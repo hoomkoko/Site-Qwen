@@ -1,0 +1,505 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { State } from '@/lib/state';
+import { generateSecureId, isValidEmail } from '@/lib/security';
+import { useAuth } from '@/context/AuthContext';
+import { useCart } from '@/context/CartContext';
+import { useCurrency } from '@/context/CurrencyContext';
+import { useI18n } from '@/context/I18nContext';
+import { toast } from '@/components/Toast';
+import {
+  CreditCard,
+  Wallet,
+  Banknote,
+  ShieldCheck,
+  Trash2,
+} from 'lucide-react';
+
+interface CartItem {
+  id: string | number;
+  title: string;
+  image: string;
+  date: string;
+  adults: number;
+  children: number;
+  infants: number;
+  total: number;
+}
+
+export default function CheckoutPage() {
+  const router = useRouter();
+  const { user } = useAuth();
+  const { cart, removeFromCart } = useCart();
+  const { formatPrice, currency } = useCurrency();
+  const { t } = useI18n();
+
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState('card');
+  const [cardNumber, setCardNumber] = useState('');
+  const [cardExpiry, setCardExpiry] = useState('');
+  const [cardCvc, setCardCvc] = useState('');
+  const [processing, setProcessing] = useState(false);
+
+  useEffect(() => {
+    if (user) {
+      const parts = (user.name || '').split(' ');
+      setFirstName(parts[0] || '');
+      setLastName(parts.slice(1).join(' ') || '');
+      setEmail(user.email || '');
+    }
+  }, [user]);
+
+  const cartItems: CartItem[] = cart || [];
+  const subtotal = cartItems.reduce((s, item) => s + (item.total || 0), 0);
+  const tax = subtotal * 0.08;
+  const total = subtotal + tax;
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (processing) return;
+
+    if (!firstName || !lastName || !email || !phone) {
+      toast(t('fill_contact_info') || 'Please fill in all contact information.', 'warning');
+      return;
+    }
+
+    if (!isValidEmail(email)) {
+      toast(t('invalid_email') || 'Please enter a valid email address.', 'error');
+      return;
+    }
+
+    if (paymentMethod === 'card') {
+      if (!cardNumber || !cardExpiry || !cardCvc) {
+        toast(t('fill_card_details') || 'Please fill in card details.', 'warning');
+        return;
+      }
+    }
+
+    if (cartItems.length === 0) {
+      toast(t('cart_empty') || 'Your cart is empty.', 'warning');
+      return;
+    }
+
+    setProcessing(true);
+
+    const booking = {
+      id: Date.now(),
+      orderId: 'SL-' + generateSecureId().substring(0, 8).toUpperCase(),
+      customer: { name: `${firstName} ${lastName}`, email },
+      email,
+      phone,
+      items: cartItems,
+      total,
+      paymentMethod,
+      paymentStatus: paymentMethod === 'cash' ? 'payment_pending' : 'payment_paid',
+      status: 'Pending',
+      date_created: new Date().toISOString(),
+    };
+
+    State.addBooking(booking);
+
+    // Clear cart
+    cartItems.forEach(item => removeFromCart(Number(item.id)));
+
+    toast(t('booking_confirmed') || 'Booking confirmed! Redirecting to your profile...', 'success');
+    setProcessing(false);
+    router.push('/profile?tab=bookings');
+  };
+
+  return (
+    <div className="checkout-page">
+      <div className="checkout-header">
+        <h1>{t('checkout') || 'Checkout'}</h1>
+        <p>{t('checkout_sub') || 'Complete your booking securely'}</p>
+      </div>
+
+      <form className="checkout-grid" onSubmit={handleSubmit}>
+        {/* Left Column */}
+        <div className="checkout-left">
+          {/* Contact Info */}
+          <div className="checkout-card">
+            <h2>{t('contact_info') || 'Contact Information'}</h2>
+            <div className="form-row">
+              <div className="form-group">
+                <label>{t('first_name') || 'First Name'}</label>
+                <input
+                  type="text"
+                  value={firstName}
+                  onChange={(e) => setFirstName(e.target.value)}
+                  required
+                  placeholder="John"
+                />
+              </div>
+              <div className="form-group">
+                <label>{t('last_name') || 'Last Name'}</label>
+                <input
+                  type="text"
+                  value={lastName}
+                  onChange={(e) => setLastName(e.target.value)}
+                  required
+                  placeholder="Doe"
+                />
+              </div>
+            </div>
+            <div className="form-row">
+              <div className="form-group">
+                <label>Email</label>
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                  placeholder="john@example.com"
+                />
+              </div>
+              <div className="form-group">
+                <label>{t('phone') || 'Phone'}</label>
+                <input
+                  type="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  required
+                  placeholder="+90 555 123 4567"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Payment Method */}
+          <div className="checkout-card">
+            <h2>{t('payment_method') || 'Payment Method'}</h2>
+            <div className="payment-options">
+              <label className={`payment-opt ${paymentMethod === 'card' ? 'active' : ''}`}>
+                <input
+                  type="radio"
+                  name="payment"
+                  value="card"
+                  checked={paymentMethod === 'card'}
+                  onChange={() => setPaymentMethod('card')}
+                />
+                <CreditCard size={20} />
+                <span>{t('credit_card') || 'Credit Card'}</span>
+              </label>
+              <label className={`payment-opt ${paymentMethod === 'iyzico' ? 'active' : ''}`}>
+                <input
+                  type="radio"
+                  name="payment"
+                  value="iyzico"
+                  checked={paymentMethod === 'iyzico'}
+                  onChange={() => setPaymentMethod('iyzico')}
+                />
+                <Wallet size={20} />
+                <span>Iyzico</span>
+              </label>
+              <label className={`payment-opt ${paymentMethod === 'cash' ? 'active' : ''}`}>
+                <input
+                  type="radio"
+                  name="payment"
+                  value="cash"
+                  checked={paymentMethod === 'cash'}
+                  onChange={() => setPaymentMethod('cash')}
+                />
+                <Banknote size={20} />
+                <span>{t('pay_cash') || 'Pay at Location'}</span>
+              </label>
+            </div>
+
+            {paymentMethod === 'card' && (
+              <div className="card-form">
+                <div className="form-group full">
+                  <label>{t('card_number') || 'Card Number'}</label>
+                  <input
+                    type="text"
+                    value={cardNumber}
+                    onChange={(e) => setCardNumber(e.target.value.replace(/\D/g, '').slice(0, 16))}
+                    placeholder="4242 4242 4242 4242"
+                    maxLength={16}
+                  />
+                </div>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>{t('expiry') || 'Expiry'}</label>
+                    <input
+                      type="text"
+                      value={cardExpiry}
+                      onChange={(e) => setCardExpiry(e.target.value.slice(0, 5))}
+                      placeholder="MM/YY"
+                      maxLength={5}
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>CVC</label>
+                    <input
+                      type="text"
+                      value={cardCvc}
+                      onChange={(e) => setCardCvc(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                      placeholder="123"
+                      maxLength={4}
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <button
+            type="submit"
+            className="btn btn-primary checkout-submit-btn"
+            disabled={processing || cartItems.length === 0}
+          >
+            <ShieldCheck size={18} />
+            {processing ? 'Processing...' : `${t('complete_booking') || 'Complete Booking'} • ${formatPrice(total)}`}
+          </button>
+        </div>
+
+        {/* Right Column - Order Summary */}
+        <div className="checkout-right">
+          <div className="order-summary">
+            <h2>{t('order_summary') || 'Order Summary'}</h2>
+            {cartItems.length === 0 ? (
+              <p style={{ color: '#94a3b8', textAlign: 'center', padding: '2rem 0' }}>
+                {t('cart_empty') || 'Your cart is empty'}
+              </p>
+            ) : (
+              <>
+                {cartItems.map((item) => (
+                  <div key={item.id} className="order-summary-item">
+                    <img src={item.image} alt={item.title} />
+                    <div className="item-info">
+                      <h4>{item.title}</h4>
+                      <p>{item.date} &bull; {item.adults}A {item.children > 0 ? `${item.children}C ` : ''}{item.infants > 0 ? `${item.infants}I` : ''}</p>
+                      <strong>{formatPrice(item.total)}</strong>
+                    </div>
+                    <button
+                      type="button"
+                      className="remove-item-btn"
+                      onClick={() => removeFromCart(Number(item.id))}
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  </div>
+                ))}
+
+                <div className="price-breakdown">
+                  <div className="price-row">
+                    <span>Subtotal</span>
+                    <span>{formatPrice(subtotal)}</span>
+                  </div>
+                  <div className="price-row">
+                    <span>{t('tax') || 'Tax'} (8%)</span>
+                    <span>{formatPrice(tax)}</span>
+                  </div>
+                  <div className="price-row total">
+                    <span>{t('total') || 'Total'}</span>
+                    <span>{formatPrice(total)}</span>
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      </form>
+
+      <style jsx>{`
+        .checkout-page {
+          max-width: 1200px;
+          margin: 0 auto;
+          padding: 3rem 2rem 6rem;
+        }
+        .checkout-header {
+          text-align: center;
+          margin-bottom: 3rem;
+        }
+        .checkout-header h1 {
+          font-size: 2.5rem;
+          font-weight: 800;
+          font-family: var(--font-heading);
+          color: var(--secondary, #1e293b);
+        }
+        .checkout-header p {
+          color: #64748b;
+          margin-top: 0.5rem;
+        }
+        .checkout-grid {
+          display: grid;
+          grid-template-columns: 1.2fr 0.8fr;
+          gap: 3rem;
+          align-items: start;
+        }
+        .checkout-card {
+          background: white;
+          border-radius: 24px;
+          padding: 2rem;
+          margin-bottom: 1.5rem;
+          border: 1px solid #eef2f6;
+          box-shadow: 0 4px 20px rgba(0,0,0,0.03);
+        }
+        .checkout-card h2 {
+          font-size: 1.2rem;
+          font-weight: 700;
+          margin-bottom: 1.5rem;
+          color: var(--secondary, #1e293b);
+        }
+        .form-row {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 1rem;
+          margin-bottom: 1rem;
+        }
+        .form-group {
+          display: flex;
+          flex-direction: column;
+          gap: 0.4rem;
+        }
+        .form-group.full { grid-column: 1 / -1; }
+        .form-group label {
+          font-size: 0.85rem;
+          font-weight: 600;
+          color: #475569;
+        }
+        .form-group input {
+          padding: 0.9rem 1rem;
+          border: 2px solid #f1f5f9;
+          border-radius: 14px;
+          font-size: 0.95rem;
+          transition: border-color 0.2s;
+          outline: none;
+        }
+        .form-group input:focus {
+          border-color: var(--primary);
+        }
+        .payment-options {
+          display: flex;
+          gap: 1rem;
+          margin-bottom: 1.5rem;
+        }
+        .payment-opt {
+          flex: 1;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 0.5rem;
+          padding: 1.2rem;
+          border: 2px solid #f1f5f9;
+          border-radius: 16px;
+          cursor: pointer;
+          transition: all 0.3s;
+          font-weight: 600;
+          font-size: 0.85rem;
+          color: #64748b;
+        }
+        .payment-opt input { display: none; }
+        .payment-opt.active {
+          border-color: var(--primary);
+          background: rgba(89, 69, 174, 0.05);
+          color: var(--primary);
+        }
+        .card-form {
+          margin-top: 1rem;
+        }
+        .card-form .form-group { margin-bottom: 1rem; }
+        .checkout-submit-btn {
+          width: 100%;
+          padding: 1.2rem;
+          font-size: 1.1rem;
+          font-weight: 700;
+          border-radius: 16px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 0.5rem;
+          margin-top: 0.5rem;
+        }
+        .checkout-submit-btn:disabled {
+          opacity: 0.6;
+          cursor: not-allowed;
+        }
+        .order-summary {
+          background: white;
+          border-radius: 24px;
+          padding: 2rem;
+          border: 1px solid #eef2f6;
+          box-shadow: 0 4px 20px rgba(0,0,0,0.03);
+          position: sticky;
+          top: 100px;
+        }
+        .order-summary h2 {
+          font-size: 1.2rem;
+          font-weight: 700;
+          margin-bottom: 1.5rem;
+          color: var(--secondary, #1e293b);
+        }
+        .order-summary-item {
+          display: flex;
+          gap: 1rem;
+          padding: 1rem 0;
+          border-bottom: 1px solid #f1f5f9;
+          align-items: center;
+        }
+        .order-summary-item img {
+          width: 70px;
+          height: 70px;
+          border-radius: 14px;
+          object-fit: cover;
+        }
+        .item-info {
+          flex: 1;
+        }
+        .item-info h4 {
+          font-size: 0.9rem;
+          font-weight: 700;
+          color: var(--secondary, #1e293b);
+        }
+        .item-info p {
+          font-size: 0.8rem;
+          color: #94a3b8;
+          margin: 4px 0;
+        }
+        .item-info strong {
+          color: var(--primary);
+          font-size: 0.9rem;
+        }
+        .remove-item-btn {
+          background: none;
+          border: none;
+          color: #ef4444;
+          cursor: pointer;
+          padding: 8px;
+          border-radius: 8px;
+          transition: background 0.2s;
+        }
+        .remove-item-btn:hover { background: #fef2f2; }
+        .price-breakdown {
+          margin-top: 1.5rem;
+          padding-top: 1.5rem;
+          border-top: 2px solid #f1f5f9;
+        }
+        .price-row {
+          display: flex;
+          justify-content: space-between;
+          padding: 0.6rem 0;
+          font-size: 0.95rem;
+          color: #64748b;
+        }
+        .price-row.total {
+          font-size: 1.2rem;
+          font-weight: 800;
+          color: var(--secondary, #1e293b);
+          border-top: 2px solid #f1f5f9;
+          margin-top: 0.5rem;
+          padding-top: 1rem;
+        }
+        @media (max-width: 768px) {
+          .checkout-grid { grid-template-columns: 1fr; }
+          .payment-options { flex-direction: column; }
+          .form-row { grid-template-columns: 1fr; }
+        }
+      `}</style>
+    </div>
+  );
+}

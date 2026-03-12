@@ -1,0 +1,525 @@
+'use client';
+
+import { useEffect, useState, useRef } from 'react';
+import { useParams, useRouter } from 'next/navigation';
+import Link from 'next/link';
+import Image from 'next/image';
+import { State } from '@/lib/state';
+import { sanitizeHtml } from '@/lib/security';
+import { useI18n } from '@/context/I18nContext';
+import { useCurrency } from '@/context/CurrencyContext';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Instagram,
+  Phone,
+  Music2,
+  TrendingUp,
+} from 'lucide-react';
+
+interface Block {
+  type: string;
+  value: string | string[];
+}
+
+interface Post {
+  id: string;
+  slug: string;
+  title: string;
+  image?: string;
+  categories?: string[];
+  author?: string;
+  date: string;
+  content?: string;
+  status?: string;
+}
+
+interface Tour {
+  id: string | number;
+  title: string;
+  image: string;
+  price: number;
+}
+
+function renderBlock(block: Block, idx: number) {
+  switch (block.type) {
+    case 'heading':
+      return (
+        <h2 key={idx}>{block.value as string}</h2>
+      );
+    case 'quote':
+      return (
+        <blockquote key={idx}>{block.value as string}</blockquote>
+      );
+    case 'image':
+      return (
+        <img key={idx} src={block.value as string} alt="Content image" style={{ width: '100%', borderRadius: 20, margin: '2.5rem 0' }} />
+      );
+    case 'gallery': {
+      const imgs = Array.isArray(block.value) ? block.value : [];
+      return (
+        <div key={idx} className="post-gallery">
+          {imgs.map((img, i) => (
+            <img key={i} src={img} alt="" className="gallery-img" />
+          ))}
+        </div>
+      );
+    }
+    case 'slider': {
+      const imgs = Array.isArray(block.value) ? block.value : [];
+      return <SliderBlock key={idx} images={imgs} />;
+    }
+    case 'list': {
+      const items = (block.value as string).split('\n').filter(li => li.trim());
+      return (
+        <ul key={idx} style={{ margin: '2.5rem 0', paddingLeft: '1rem', listStyle: 'none' }}>
+          {items.map((li, i) => (
+            <li key={i} style={{ marginBottom: '1.2rem', display: 'flex', gap: 15, alignItems: 'flex-start' }}>
+              <span style={{
+                color: 'var(--primary)', fontWeight: 900,
+                background: 'rgba(89, 69, 174, 0.1)', width: 32, height: 32,
+                borderRadius: '50%', display: 'flex', alignItems: 'center',
+                justifyContent: 'center', flexShrink: 0
+              }}>✓</span>
+              <span>{li.replace(/^[•-]\s*/, '')}</span>
+            </li>
+          ))}
+        </ul>
+      );
+    }
+    default:
+      return (
+        <p key={idx} dangerouslySetInnerHTML={{ __html: sanitizeHtml(((block.value as string) || '').replace(/\n/g, '<br>')) }} />
+      );
+  }
+}
+
+function SliderBlock({ images }: { images: string[] }) {
+  const ref = useRef<HTMLDivElement>(null);
+  return (
+    <div className="post-slider-container" style={{ position: 'relative' }}>
+      <button
+        className="slider-nav prev"
+        onClick={() => ref.current?.scrollBy({ left: -600, behavior: 'smooth' })}
+        style={{
+          position: 'absolute', left: 20, top: '50%', transform: 'translateY(-50%)',
+          zIndex: 10, background: 'white', border: 'none', borderRadius: '50%',
+          width: 50, height: 50, cursor: 'pointer', boxShadow: '0 10px 20px rgba(0,0,0,0.1)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+        }}
+      >
+        <ChevronLeft size={20} />
+      </button>
+      <div ref={ref} className="post-slider">
+        {images.map((img, i) => (
+          <img key={i} src={img} alt="" className="slider-item" />
+        ))}
+      </div>
+      <button
+        className="slider-nav next"
+        onClick={() => ref.current?.scrollBy({ left: 600, behavior: 'smooth' })}
+        style={{
+          position: 'absolute', right: 20, top: '50%', transform: 'translateY(-50%)',
+          zIndex: 10, background: 'white', border: 'none', borderRadius: '50%',
+          width: 50, height: 50, cursor: 'pointer', boxShadow: '0 10px 20px rgba(0,0,0,0.1)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+        }}
+      >
+        <ChevronRight size={20} />
+      </button>
+    </div>
+  );
+}
+
+export default function BlogPostPage() {
+  const params = useParams();
+  const router = useRouter();
+  const { t, lang } = useI18n();
+  const { formatPrice } = useCurrency();
+
+  const [post, setPost] = useState<Post | null>(null);
+  const [blocks, setBlocks] = useState<Block[]>([]);
+  const [tours, setTours] = useState<Tour[]>([]);
+  const [scrollProgress, setScrollProgress] = useState(0);
+  const [heroActive, setHeroActive] = useState(false);
+
+  useEffect(() => {
+    const slug = params.slug as string;
+    const posts = State.getPosts();
+    const found = posts.find((p: Post) => p.slug === slug);
+    if (!found) {
+      router.push('/blog');
+      return;
+    }
+    setPost(found);
+
+    // Parse blocks
+    if (found.content && found.content.startsWith('[')) {
+      try {
+        setBlocks(JSON.parse(found.content));
+      } catch {
+        setBlocks([{ type: 'text', value: found.content }]);
+      }
+    } else {
+      setBlocks([{ type: 'text', value: found.content || t('no_content') }]);
+    }
+
+    // Trending tours
+    setTours(State.getTours().slice(0, 4));
+
+    // Activate hero
+    setTimeout(() => setHeroActive(true), 100);
+  }, [params.slug, router, t]);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
+      const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+      setScrollProgress(height > 0 ? (winScroll / height) * 100 : 0);
+    };
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  if (!post) return null;
+
+  return (
+    <>
+      {/* Reading progress bar */}
+      <div
+        id="reading-progress"
+        style={{ width: `${scrollProgress}%` }}
+      />
+
+      <section className={`post-hero ${heroActive ? 'active' : ''}`} id="post-hero">
+        {post.image && (
+          <img src={post.image} alt={post.title} className="post-hero-bg" />
+        )}
+        <div className="hero-content">
+          <span className="post-category-tag">
+            {(post.categories && post.categories[0]) || 'Travel Guide'}
+          </span>
+          <h1 className="post-main-title">{post.title}</h1>
+          <div style={{ fontWeight: 500, fontSize: '1.1rem', opacity: 0.8, letterSpacing: 1 }}>
+            <span>{post.date}</span> &bull; <span>{t('by_author')} {post.author || 'SeaLand Team'}</span>
+          </div>
+        </div>
+      </section>
+
+      <div className="post-container">
+        <article className="post-content-area">
+          <div className="post-body">
+            {blocks.map((b, i) => renderBlock(b, i))}
+          </div>
+        </article>
+
+        <aside className="post-sidebar">
+          <div className="sticky-card">
+            <div className="sidebar-widget author-card">
+              <Image src="/images/SealandLogo.png" alt="SeaLand" width={80} height={80} />
+              <h3>SeaLand Trip</h3>
+              <p>Crafting unforgettable luxury experiences in Istanbul. Join us for unique sunsets and high-end city escapes.</p>
+              <div className="social-share-sidebar">
+                <a href="https://www.instagram.com/sealandtrip/" target="_blank" rel="noopener noreferrer" className="share-btn">
+                  <Instagram size={18} />
+                </a>
+                <a
+                  href="#"
+                  className="share-btn"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    window.open(
+                      `https://api.whatsapp.com/send?text=Check out this post: ${window.location.href}`,
+                      '_blank'
+                    );
+                  }}
+                >
+                  <Phone size={18} />
+                </a>
+                <a href="https://www.tiktok.com/@sealandtrip" target="_blank" rel="noopener noreferrer" className="share-btn">
+                  <Music2 size={18} />
+                </a>
+              </div>
+            </div>
+
+            <div className="sidebar-widget">
+              <h3 style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <TrendingUp size={18} />
+                {t('trending_tours')}
+              </h3>
+              <div id="recommended-tours">
+                {tours.map((tour) => (
+                  <Link key={tour.id} href={`/tours/${tour.id}`} className="mini-tour-card">
+                    <img src={tour.image} alt={tour.title} />
+                    <div className="mini-tour-info">
+                      <h4>{tour.title}</h4>
+                      <div className="price">{t('from')} {formatPrice(tour.price)}</div>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <style jsx>{`
+        #reading-progress {
+          position: fixed;
+          top: 0;
+          left: 0;
+          height: 4px;
+          background: linear-gradient(90deg, var(--primary), var(--accent, #ff6b6b));
+          z-index: 9999;
+          transition: width 0.1s linear;
+          border-radius: 0 2px 2px 0;
+        }
+        .post-hero {
+          position: relative;
+          height: 70vh;
+          min-height: 500px;
+          display: flex;
+          align-items: flex-end;
+          padding: 4rem;
+          overflow: hidden;
+        }
+        .post-hero::after {
+          content: '';
+          position: absolute;
+          inset: 0;
+          background: linear-gradient(to top, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.2) 50%, rgba(0,0,0,0.1) 100%);
+        }
+        .post-hero-bg {
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          transition: transform 1.5s ease, opacity 1s ease;
+          opacity: 0;
+          transform: scale(1.1);
+        }
+        .post-hero.active .post-hero-bg {
+          opacity: 1;
+          transform: scale(1);
+        }
+        .post-hero .hero-content {
+          position: relative;
+          z-index: 2;
+          color: white;
+          max-width: 800px;
+        }
+        .post-category-tag {
+          background: var(--primary);
+          color: white;
+          padding: 8px 20px;
+          border-radius: 30px;
+          font-size: 0.85rem;
+          font-weight: 700;
+          letter-spacing: 1px;
+          text-transform: uppercase;
+          display: inline-block;
+          margin-bottom: 1.5rem;
+        }
+        .post-main-title {
+          font-size: 4rem;
+          font-weight: 800;
+          line-height: 1.1;
+          margin-bottom: 1.5rem;
+          font-family: var(--font-heading);
+        }
+        .post-container {
+          max-width: 1400px;
+          margin: 0 auto;
+          padding: 4rem 2rem;
+          display: grid;
+          grid-template-columns: 1fr 340px;
+          gap: 4rem;
+        }
+        .post-body {
+          font-size: 1.15rem;
+          line-height: 1.9;
+          color: #334155;
+        }
+        .post-body h2 {
+          font-size: 2rem;
+          font-weight: 800;
+          color: var(--secondary, #1e293b);
+          margin: 3rem 0 1.5rem;
+          font-family: var(--font-heading);
+        }
+        .post-body blockquote {
+          background: linear-gradient(135deg, #f8f7ff 0%, #f1f0ff 100%);
+          border-left: 5px solid var(--primary);
+          padding: 2rem 2.5rem;
+          margin: 2.5rem 0;
+          border-radius: 0 20px 20px 0;
+          font-style: italic;
+          font-size: 1.2rem;
+          color: #475569;
+        }
+        .post-body p {
+          margin-bottom: 1.8rem;
+        }
+        .post-gallery {
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 1rem;
+          margin: 2.5rem 0;
+          border-radius: 20px;
+          overflow: hidden;
+        }
+        .post-gallery .gallery-img {
+          width: 100%;
+          height: 280px;
+          object-fit: cover;
+          border-radius: 15px;
+          transition: transform 0.4s ease;
+          cursor: pointer;
+        }
+        .post-gallery .gallery-img:hover {
+          transform: scale(1.03);
+        }
+        .post-gallery .gallery-img:first-child {
+          grid-column: span 2;
+          height: 350px;
+        }
+        .post-sidebar {
+          padding-top: 2rem;
+        }
+        .sticky-card {
+          position: sticky;
+          top: 100px;
+          display: flex;
+          flex-direction: column;
+          gap: 2rem;
+        }
+        .sidebar-widget {
+          background: #f8fafc;
+          border-radius: 25px;
+          padding: 2rem;
+          border: 1px solid #eef2f6;
+        }
+        .sidebar-widget h3 {
+          font-size: 1.1rem;
+          font-weight: 800;
+          color: var(--secondary, #1e293b);
+          margin-bottom: 1.5rem;
+        }
+        .author-card {
+          text-align: center;
+        }
+        .author-card img {
+          width: 80px;
+          height: 80px;
+          object-fit: contain;
+          margin-bottom: 1rem;
+        }
+        .author-card p {
+          font-size: 0.9rem;
+          color: #64748b;
+          line-height: 1.6;
+          margin-top: 0.8rem;
+        }
+        .social-share-sidebar {
+          display: flex;
+          justify-content: center;
+          gap: 1rem;
+          margin-top: 1.5rem;
+        }
+        .share-btn {
+          width: 40px;
+          height: 40px;
+          border-radius: 50%;
+          background: white;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          color: var(--secondary, #1e293b);
+          transition: all 0.3s;
+          box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+        .share-btn:hover {
+          background: var(--primary);
+          color: white;
+          transform: translateY(-2px);
+        }
+        .mini-tour-card {
+          display: flex;
+          gap: 14px;
+          padding: 12px 0;
+          border-bottom: 1px solid #eef2f6;
+          text-decoration: none;
+          color: inherit;
+          transition: all 0.3s;
+        }
+        .mini-tour-card:hover {
+          transform: translateX(5px);
+        }
+        .mini-tour-card img {
+          width: 70px;
+          height: 70px;
+          border-radius: 14px;
+          object-fit: cover;
+        }
+        .mini-tour-info h4 {
+          font-size: 0.9rem;
+          font-weight: 700;
+          color: var(--secondary, #1e293b);
+          margin-bottom: 4px;
+        }
+        .mini-tour-info .price {
+          color: var(--primary);
+          font-weight: 700;
+          font-size: 0.85rem;
+        }
+        .post-slider-container {
+          position: relative;
+          margin: 2.5rem 0;
+        }
+        .post-slider {
+          display: flex;
+          overflow-x: auto;
+          scroll-snap-type: x mandatory;
+          gap: 1.5rem;
+          border-radius: 40px;
+          scrollbar-width: none;
+          scroll-behavior: smooth;
+        }
+        .post-slider::-webkit-scrollbar { display: none; }
+        .slider-item {
+          min-width: 100%;
+          height: 550px;
+          object-fit: cover;
+          border-radius: 40px;
+          scroll-snap-align: center;
+        }
+        @media (max-width: 1024px) {
+          .post-container {
+            grid-template-columns: 1fr;
+            gap: 3rem;
+          }
+          .post-sidebar { padding-top: 0; }
+          .sticky-card { position: static; }
+          .post-main-title { font-size: 2.5rem; }
+          .post-hero { padding: 2rem; min-height: 400px; }
+          .post-gallery { grid-template-columns: repeat(2, 1fr); }
+          .post-gallery .gallery-img:first-child { grid-column: span 2; height: 280px; }
+        }
+        @media (max-width: 640px) {
+          .post-hero { height: 50vh; min-height: 320px; padding: 1.5rem; }
+          .post-main-title { font-size: 1.75rem; }
+          .post-container { padding: 2rem 1rem; gap: 2rem; }
+          .post-body { font-size: 1rem; }
+          .post-body h2 { font-size: 1.5rem; margin: 2rem 0 1rem; }
+          .post-body blockquote { padding: 1.2rem 1.5rem; font-size: 1rem; margin: 1.5rem 0; }
+          .post-gallery { grid-template-columns: 1fr; }
+          .post-gallery .gallery-img { height: 200px; }
+          .post-gallery .gallery-img:first-child { grid-column: span 1; height: 200px; }
+          .slider-item { height: 300px; }
+          .post-category-tag { font-size: 0.75rem; padding: 6px 14px; }
+        }
+      `}</style>
+    </>
+  );
+}
