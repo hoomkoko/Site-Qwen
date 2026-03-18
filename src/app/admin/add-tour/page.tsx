@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useRef, useCallback } from 'react';
+import { useEffect, useState, useRef, useCallback, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import './page.css';
@@ -151,6 +151,14 @@ const sectionLabels: Record<string, string> = {
 };
 
 export default function AddTourPage() {
+  return (
+    <Suspense fallback={<div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh' }}>Loading...</div>}>
+      <AddTourPageContent />
+    </Suspense>
+  );
+}
+
+function AddTourPageContent() {
   const router = useRouter();
   const params = useSearchParams();
   const { user, isAdmin } = useAuth();
@@ -216,7 +224,7 @@ export default function AddTourPage() {
           infantPrice: found.infantPrice || 0,
           infantDiscount: found.infantDiscount || 0,
           duration: found.duration || '2h',
-          shortDesc: found.shortDesc || found.subtitle || '',
+          shortDesc: found.subtitle || found.shortDesc || '',
           fullDesc: found.fullDesc || found.description || '',
           videoUrl: found.videoUrl || '',
           verticalVideo: found.verticalVideo || '',
@@ -302,7 +310,12 @@ export default function AddTourPage() {
   const openGalleryModal = async (mode: 'main' | 'gallery') => {
     try {
       const res = await galleryApi.list({ limit: '1000' });
-      setGalleryItems(res.images || res || []);
+      const raw = res.images || res || [];
+      setGalleryItems(raw.map((img: any) => ({
+        id: img.id,
+        url: img.url || img.path || '',
+        alt: img.alt || img.url?.split('/').pop() || 'image',
+      })));
     } catch { setGalleryItems([]); }
     setGalleryModalMode(mode);
     setIsGalleryModalOpen(true);
@@ -368,11 +381,17 @@ export default function AddTourPage() {
     const computedSlug = p.slug?.trim() || p.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '');
 
     const tourData: any = {
+      status: finalStatus,
       title: p.title,
       slug: computedSlug,
+      subtitle: p.shortDesc,
       description: p.fullDesc,
+      videoUrl: p.videoUrl,
+      verticalVideo: p.verticalVideo,
       price: computedBasePrice || p.basePrice,
       pricingType: p.pricingType,
+      badge: p.category ? null : undefined, // preserve badge from DB on edit
+      customTag: p.customTag || null,
       mainImage: p.mainImage,
       gallery: p.gallery,
       highlights: p.highlights.filter(h => h.trim()),
@@ -392,13 +411,22 @@ export default function AddTourPage() {
     };
 
     try {
+      let savedId = p.id;
       if (p.id) {
         await toursApi.update(String(p.id), tourData);
       } else {
-        await toursApi.create(tourData);
+        const created = await toursApi.create(tourData);
+        savedId = (created.tour || created)?.id || null;
       }
       toast(`Tour ${finalStatus === 'active' ? 'published' : 'saved as draft'} successfully!`, 'success');
-      router.push('/admin#tours');
+      if (finalStatus === 'draft') {
+        // Stay in editor so user can continue editing
+        if (!p.id && savedId) {
+          router.replace(`/admin/add-tour?id=${savedId}`);
+        }
+      } else {
+        router.push('/admin#tours');
+      }
     } catch {
       toast('Failed to save tour', 'error');
     }
@@ -1372,8 +1400,8 @@ export default function AddTourPage() {
                         className={`gm-card ${isSelected ? 'selected' : ''}`}
                         onClick={() => handleGallerySelect(img.url)}
                       >
-                        <img src={img.url} alt={img.file} className="gm-img" />
-                        <div className="gm-info">{img.file}</div>
+                        <img src={img.url} alt={img.alt} className="gm-img" />
+                        <div className="gm-info">{img.alt}</div>
                       </div>
                     );
                   })}

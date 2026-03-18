@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { bookingsApi } from '@/lib/api-client';
 import { useAuth } from '@/context/AuthContext';
@@ -33,6 +33,14 @@ interface Booking {
 }
 
 export default function ProfilePage() {
+  return (
+    <Suspense fallback={<div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh' }}>Loading...</div>}>
+      <ProfilePageContent />
+    </Suspense>
+  );
+}
+
+function ProfilePageContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const { user, logout, updateUser, changePassword } = useAuth();

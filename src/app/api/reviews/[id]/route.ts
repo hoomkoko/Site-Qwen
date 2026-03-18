@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin, requireAuth, AuthError } from "@/lib/auth";
-import { errorResponse, successResponse } from "@/lib/api-utils";
+import { errorResponse, successResponse, safeJsonParse, validateMaxLength, logAudit, getClientIp } from "@/lib/api-utils";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -28,7 +28,11 @@ export async function PUT(req: NextRequest, { params }: Params) {
   try {
     const user = await requireAuth();
     const { id } = await params;
-    const body = await req.json();
+    const body = await safeJsonParse(req);
+    if (!body) return errorResponse("Invalid JSON body", 400);
+
+    const tooLong = validateMaxLength(body, { comment: 5000, adminReply: 5000 });
+    if (tooLong) return errorResponse(`${tooLong} is too long`, 400);
 
     const review = await prisma.review.findUnique({ where: { id } });
     if (!review) return errorResponse("Review not found", 404);
@@ -51,7 +55,7 @@ export async function PUT(req: NextRequest, { params }: Params) {
 
     if (isOwner) {
       if (body.rating !== undefined) {
-        const rating = parseInt(body.rating);
+        const rating = parseInt(body.rating as string);
         if (isNaN(rating) || rating < 1 || rating > 5) {
           return errorResponse("Rating must be between 1 and 5", 400);
         }
@@ -87,7 +91,7 @@ export async function PUT(req: NextRequest, { params }: Params) {
 }
 
 // DELETE /api/reviews/[id] — admin or owner
-export async function DELETE(_req: NextRequest, { params }: Params) {
+export async function DELETE(req: NextRequest, { params }: Params) {
   try {
     const user = await requireAuth();
     const { id } = await params;
@@ -99,6 +103,16 @@ export async function DELETE(_req: NextRequest, { params }: Params) {
     }
 
     await prisma.review.delete({ where: { id } });
+
+    await logAudit({
+      userId: user.id,
+      userEmail: user.email ?? "",
+      action: "DELETE_REVIEW",
+      targetType: "Review",
+      targetId: id,
+      metadata: { tourId: review.tourId, rating: review.rating },
+      ip: getClientIp(req),
+    });
 
     // Recalculate tour rating
     const agg = await prisma.review.aggregate({

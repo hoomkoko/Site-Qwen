@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useI18n } from '@/context/I18nContext';
@@ -10,6 +10,14 @@ import { toursApi, destinationsApi } from '@/lib/api-client';
 import { Search, SearchX, Heart, Clock, Star, MapPin, ArrowRight, X, Play } from 'lucide-react';
 
 export default function ToursPage() {
+  return (
+    <Suspense fallback={<div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh' }}>Loading...</div>}>
+      <ToursPageContent />
+    </Suspense>
+  );
+}
+
+function ToursPageContent() {
   const { t } = useI18n();
   const { formatPrice } = useCurrency();
   const searchParams = useSearchParams();
@@ -68,12 +76,16 @@ export default function ToursPage() {
     if (q) { setSearchQuery(q); setDebouncedQuery(q); }
   }, [searchParams]);
 
-  const categories = useMemo(() => [...new Set(allTours.map((t: any) => t.category))], [allTours]);
+  const categories = useMemo(() => {
+    const map = new Map<string, any>();
+    allTours.forEach((t: any) => { if (t.category?.id) map.set(t.category.id, t.category); });
+    return [...map.values()];
+  }, [allTours]);
 
   const filtered = useMemo(() => {
     let result = allTours.filter((tour: any) => {
-      const locMatch = selectedLocs.length === 0 || selectedLocs.includes(tour.location);
-      const catMatch = selectedCats.length === 0 || selectedCats.includes(tour.category);
+      const locMatch = selectedLocs.length === 0 || selectedLocs.includes(tour.location?.name);
+      const catMatch = selectedCats.length === 0 || selectedCats.includes(tour.category?.name);
       const priceMatch = tour.price <= maxPrice;
 
       let durMatch = selectedDurs.length === 0;
@@ -83,7 +95,7 @@ export default function ToursPage() {
       if (selectedDurs.includes('long') && hours > 6) durMatch = true;
 
       const q = debouncedQuery.toLowerCase();
-      const queryMatch = !q || tour.title.toLowerCase().includes(q) || tour.location?.toLowerCase().includes(q) || tour.category.toLowerCase().includes(q);
+      const queryMatch = !q || tour.title.toLowerCase().includes(q) || tour.location?.name?.toLowerCase().includes(q) || tour.category?.name?.toLowerCase().includes(q);
 
       return locMatch && catMatch && priceMatch && durMatch && queryMatch;
     });
@@ -150,9 +162,9 @@ export default function ToursPage() {
               <div>
                 <h4 style={{ marginBottom: '0.8rem', fontWeight: 700, color: 'var(--secondary)' }}>{t('category') || 'Category'}</h4>
                 {categories.map((cat: any) => (
-                  <label key={cat} style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6, cursor: 'pointer', fontSize: '0.9rem' }}>
-                    <input type="checkbox" checked={selectedCats.includes(cat)} onChange={() => toggleFilter(selectedCats, cat, setSelectedCats)} />
-                    {cat}
+                  <label key={cat.id} style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6, cursor: 'pointer', fontSize: '0.9rem' }}>
+                    <input type="checkbox" checked={selectedCats.includes(cat.name)} onChange={() => toggleFilter(selectedCats, cat.name, setSelectedCats)} />
+                    {cat.name}
                   </label>
                 ))}
               </div>
@@ -243,7 +255,7 @@ function TourCard({ tour, allTours, formatPrice, t, setActiveVideo }: { tour: an
   }
 
   return (
-    <div className="tour-card" data-category={tour.category}>
+    <div className="tour-card" data-category={tour.category?.name}>
       <div className="tour-img">
         <img src={tour.image || tour.mainImage} alt={tour.title} loading="lazy" />
         {tour.isGroupPackage ? (
@@ -262,7 +274,7 @@ function TourCard({ tour, allTours, formatPrice, t, setActiveVideo }: { tour: an
       </div>
       <div className="tour-details">
         <div className="tour-meta">
-          <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><MapPin size={14} />{tour.location && t(tour.location.toLowerCase())}</span>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><MapPin size={14} />{tour.location?.name}</span>
           <div className="tour-rating">
             <Star size={14} style={{ fill: '#ffb800', color: '#ffb800' }} />
             <span>{tour.rating}</span>

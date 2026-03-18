@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { galleryApi, postsApi, locationsApi } from '@/lib/api-client';
@@ -57,6 +57,14 @@ const blockTypes = [
 ];
 
 export default function AddPostPage() {
+  return (
+    <Suspense fallback={<div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh' }}>Loading...</div>}>
+      <AddPostPageContent />
+    </Suspense>
+  );
+}
+
+function AddPostPageContent() {
   const router = useRouter();
   const params = useSearchParams();
   const { user, isAdmin } = useAuth();

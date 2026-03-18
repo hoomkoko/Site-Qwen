@@ -1,7 +1,11 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth, requireAdmin, AuthError } from "@/lib/auth";
-import { errorResponse, successResponse } from "@/lib/api-utils";
+import { errorResponse, successResponse, safeJsonParse, isValidStatus, logAudit, getClientIp } from "@/lib/api-utils";
+import { BookingStatus } from "@/generated/prisma";
+
+const BOOKING_STATUSES = ["PENDING", "PAID", "FAILED", "CANCELLED"];
+const PAYMENT_STATUSES = ["PENDING", "PAID", "REFUNDED", "FAILED"];
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -36,7 +40,8 @@ export async function PUT(req: NextRequest, { params }: Params) {
   try {
     const user = await requireAuth();
     const { id } = await params;
-    const body = await req.json();
+    const body = await safeJsonParse(req);
+    if (!body) return errorResponse("Invalid JSON body", 400);
 
     const booking = await prisma.booking.findUnique({ where: { id } });
     if (!booking) return errorResponse("Booking not found", 404);
@@ -48,16 +53,35 @@ export async function PUT(req: NextRequest, { params }: Params) {
       if (booking.status !== "PENDING") return errorResponse("Only pending bookings can be cancelled", 400);
     }
 
+    if (body.status && !isValidStatus(body.status, BOOKING_STATUSES)) {
+      return errorResponse("Invalid booking status", 400);
+    }
+    if (body.paymentStatus && !isValidStatus(body.paymentStatus, PAYMENT_STATUSES)) {
+      return errorResponse("Invalid payment status", 400);
+    }
+
     const updated = await prisma.booking.update({
       where: { id },
       data: {
-        status: body.status ?? booking.status,
-        paymentStatus: body.paymentStatus ?? booking.paymentStatus,
-        iyzicoToken: body.iyzicoToken ?? booking.iyzicoToken,
-        iyzicoPaymentId: body.iyzicoPaymentId ?? booking.iyzicoPaymentId,
+        status: (body.status as BookingStatus) ?? booking.status,
+        paymentStatus: (body.paymentStatus as string) ?? booking.paymentStatus,
+        iyzicoToken: (body.iyzicoToken as string) ?? booking.iyzicoToken,
+        iyzicoPaymentId: (body.iyzicoPaymentId as string) ?? booking.iyzicoPaymentId,
       },
       include: { tour: { select: { id: true, title: true, slug: true } } },
     });
+
+    if (user.role === "ADMIN") {
+      await logAudit({
+        userId: user.id,
+        userEmail: user.email ?? "",
+        action: "UPDATE_BOOKING",
+        targetType: "Booking",
+        targetId: id,
+        metadata: { status: body.status, paymentStatus: body.paymentStatus },
+        ip: getClientIp(req),
+      });
+    }
 
     return successResponse(updated);
   } catch (err: unknown) {
@@ -67,15 +91,26 @@ export async function PUT(req: NextRequest, { params }: Params) {
 }
 
 // DELETE /api/bookings/[id] — admin only
-export async function DELETE(_req: NextRequest, { params }: Params) {
+export async function DELETE(req: NextRequest, { params }: Params) {
   try {
-    await requireAdmin();
+    const admin = await requireAdmin();
     const { id } = await params;
 
     const booking = await prisma.booking.findUnique({ where: { id } });
     if (!booking) return errorResponse("Booking not found", 404);
 
     await prisma.booking.delete({ where: { id } });
+
+    await logAudit({
+      userId: admin.id,
+      userEmail: admin.email ?? "",
+      action: "DELETE_BOOKING",
+      targetType: "Booking",
+      targetId: id,
+      metadata: { tourId: booking.tourId, totalPrice: booking.totalPrice },
+      ip: getClientIp(req),
+    });
+
     return successResponse({ message: "Booking deleted" });
   } catch (err: unknown) {
     if (err instanceof AuthError) return errorResponse(err.message, err.status);

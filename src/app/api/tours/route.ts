@@ -1,13 +1,21 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { Prisma } from "@/generated/prisma";
 import { requireAdmin } from "@/lib/auth";
 import {
   errorResponse,
   successResponse,
   validateRequired,
-  slugify,
+  validateMaxLength,
   parsePagination,
+  safeJsonParse,
+  safeParseDate,
+  isValidStatus,
+  generateSlug,
+  handlePrismaUniqueError,
 } from "@/lib/api-utils";
+
+const TOUR_STATUSES = ["active", "inactive", "draft"];
 
 // GET /api/tours — public list with filters
 export async function GET(req: NextRequest) {
@@ -22,7 +30,7 @@ export async function GET(req: NextRequest) {
     const maxPrice = sp.get("maxPrice");
     const sort = sp.get("sort"); // price_asc, price_desc, rating, newest
 
-    const where: Record<string, unknown> = {};
+    const where: Record<string, unknown> = { status: "active" };
     if (category) where.category = { slug: category };
     if (location) where.location = { slug: location };
     if (search) where.title = { contains: search, mode: "insensitive" };
@@ -64,53 +72,72 @@ export async function POST(req: NextRequest) {
   try {
     await requireAdmin();
 
-    const body = await req.json();
+    const body = await safeJsonParse(req);
+    if (!body) return errorResponse("Invalid JSON body", 400);
+
     const missing = validateRequired(body, ["title", "price"]);
     if (missing) return errorResponse(`${missing} is required`, 400);
 
-    const slug =
-      body.slug || slugify(body.title) + "-" + Date.now().toString(36);
+    const tooLong = validateMaxLength(body, { title: 300, description: 10000, subtitle: 500 });
+    if (tooLong) return errorResponse(`${tooLong} is too long`, 400);
+
+    if (body.status && !isValidStatus(body.status, TOUR_STATUSES)) {
+      return errorResponse(`Invalid status. Allowed: ${TOUR_STATUSES.join(", ")}`, 400);
+    }
+
+    const slug = body.slug as string || generateSlug(body.title as string);
+
+    const startDate = body.startDate ? safeParseDate(body.startDate) : null;
+    const endDate = body.endDate ? safeParseDate(body.endDate) : null;
+    if (body.startDate && !startDate) return errorResponse("Invalid startDate format", 400);
+    if (body.endDate && !endDate) return errorResponse("Invalid endDate format", 400);
 
     const tour = await prisma.tour.create({
       data: {
-        title: body.title,
+        title: body.title as string,
         slug,
-        description: body.description || null,
-        price: parseFloat(body.price),
-        durationText: body.durationText || null,
-        durationHours: body.durationHours ? parseFloat(body.durationHours) : null,
-        currency: body.currency || "TRY",
-        capacity: body.capacity ? parseInt(body.capacity) : 20,
-        mainImage: body.mainImage || null,
-        sideImages: body.sideImages || [],
-        images: body.images || [],
-        gallery: body.gallery || [],
-        badge: body.badge || null,
-        highlights: body.highlights || [],
-        itinerary: body.itinerary || null,
-        includes: body.includes || [],
-        excludes: body.excludes || [],
-        pricingType: body.pricingType || "PER_PERSON",
-        adultPrice: body.adultPrice ? parseFloat(body.adultPrice) : null,
-        adultDiscount: body.adultDiscount ? parseFloat(body.adultDiscount) : null,
-        childPrice: body.childPrice ? parseFloat(body.childPrice) : null,
-        childDiscount: body.childDiscount ? parseFloat(body.childDiscount) : null,
-        infantPrice: body.infantPrice ? parseFloat(body.infantPrice) : null,
-        infantDiscount: body.infantDiscount ? parseFloat(body.infantDiscount) : null,
-        basePriceDiscount: body.basePriceDiscount ? parseFloat(body.basePriceDiscount) : null,
-        guideInfo: body.guideInfo || null,
-        meetingInfo: body.meetingInfo || null,
-        durationParams: body.durationParams || null,
-        startDate: body.startDate ? new Date(body.startDate) : null,
-        endDate: body.endDate ? new Date(body.endDate) : null,
-        categoryId: body.categoryId || null,
-        locationId: body.locationId || null,
+        status: (body.status as string) || 'active',
+        subtitle: (body.subtitle as string) || null,
+        videoUrl: (body.videoUrl as string) || null,
+        verticalVideo: (body.verticalVideo as string) || null,
+        description: (body.description as string) || null,
+        price: parseFloat(body.price as string),
+        durationText: (body.durationText as string) || null,
+        durationHours: body.durationHours ? parseFloat(body.durationHours as string) : null,
+        currency: (body.currency as string) || "TRY",
+        capacity: body.capacity ? parseInt(body.capacity as string) : 20,
+        mainImage: (body.mainImage as string) || null,
+        sideImages: (body.sideImages as string[]) || [],
+        images: (body.images as string[]) || [],
+        gallery: (body.gallery as string[]) || [],
+        badge: (body.badge as string) || null,
+        highlights: (body.highlights as string[]) || [],
+        itinerary: body.itinerary || Prisma.DbNull,
+        includes: (body.includes as string[]) || [],
+        excludes: (body.excludes as string[]) || [],
+        pricingType: (body.pricingType as string) || "PER_PERSON",
+        adultPrice: body.adultPrice ? parseFloat(body.adultPrice as string) : null,
+        adultDiscount: body.adultDiscount ? parseFloat(body.adultDiscount as string) : null,
+        childPrice: body.childPrice ? parseFloat(body.childPrice as string) : null,
+        childDiscount: body.childDiscount ? parseFloat(body.childDiscount as string) : null,
+        infantPrice: body.infantPrice ? parseFloat(body.infantPrice as string) : null,
+        infantDiscount: body.infantDiscount ? parseFloat(body.infantDiscount as string) : null,
+        basePriceDiscount: body.basePriceDiscount ? parseFloat(body.basePriceDiscount as string) : null,
+        guideInfo: body.guideInfo || Prisma.DbNull,
+        meetingInfo: body.meetingInfo || Prisma.DbNull,
+        durationParams: body.durationParams || Prisma.DbNull,
+        startDate,
+        endDate,
+        categoryId: (body.categoryId as string) || null,
+        locationId: (body.locationId as string) || null,
       },
       include: { category: true, location: true },
     });
 
     return successResponse(tour, 201);
   } catch (err: unknown) {
+    const uniqueErr = handlePrismaUniqueError(err);
+    if (uniqueErr) return uniqueErr;
     if (err && typeof err === "object" && "status" in err) {
       const authErr = err as { message: string; status: number };
       return errorResponse(authErr.message, authErr.status);

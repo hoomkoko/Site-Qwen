@@ -1,7 +1,10 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { Prisma } from "@/generated/prisma";
 import { requireAdmin, AuthError } from "@/lib/auth";
-import { errorResponse, successResponse } from "@/lib/api-utils";
+import { errorResponse, successResponse, safeJsonParse, isValidStatus, safeParseDate, validateMaxLength, slugify, logAudit, getClientIp } from "@/lib/api-utils";
+
+const POST_STATUSES = ["draft", "published"];
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -33,34 +36,47 @@ export async function PUT(req: NextRequest, { params }: Params) {
   try {
     await requireAdmin();
     const { slug } = await params;
-    const body = await req.json();
+    const body = await safeJsonParse(req);
+    if (!body) return errorResponse("Invalid JSON body", 400);
 
     const existing = await prisma.post.findUnique({ where: { slug } });
     if (!existing) return errorResponse("Post not found", 404);
 
+    const tooLong = validateMaxLength(body, { title: 300, content: 100000, metaDescription: 500 });
+    if (tooLong) return errorResponse(`${tooLong} is too long`, 400);
+
+    if (body.status && !isValidStatus(body.status, POST_STATUSES)) {
+      return errorResponse("Invalid status. Allowed: draft, published", 400);
+    }
+
     // If slug is being changed, check uniqueness
     if (body.slug && body.slug !== slug) {
-      const conflict = await prisma.post.findUnique({ where: { slug: body.slug } });
+      const newSlug = slugify(body.slug as string);
+      const conflict = await prisma.post.findUnique({ where: { slug: newSlug } });
       if (conflict) return errorResponse("Slug already in use", 409);
+      body.slug = newSlug;
     }
+
+    const parsedDate = body.date ? safeParseDate(body.date) : null;
+    if (body.date && !parsedDate) return errorResponse("Invalid date format", 400);
 
     const post = await prisma.post.update({
       where: { slug },
       data: {
-        title: body.title ?? existing.title,
-        slug: body.slug ?? existing.slug,
-        content: body.content !== undefined ? body.content : existing.content,
-        status: body.status ?? existing.status,
-        image: body.image !== undefined ? body.image : existing.image,
-        date: body.date ? new Date(body.date) : existing.date,
-        categories: body.categories ?? existing.categories,
-        isCornerstone: body.isCornerstone ?? existing.isCornerstone,
-        metaDescription: body.metaDescription !== undefined ? body.metaDescription : existing.metaDescription,
-        focusKeyphrase: body.focusKeyphrase !== undefined ? body.focusKeyphrase : existing.focusKeyphrase,
-        seoScore: body.seoScore !== undefined ? body.seoScore : existing.seoScore,
-        readability: body.readability !== undefined ? body.readability : existing.readability,
-        outgoingLinks: body.outgoingLinks ?? existing.outgoingLinks,
-        incomingLinks: body.incomingLinks ?? existing.incomingLinks,
+        title: (body.title as string) ?? existing.title,
+        slug: (body.slug as string) ?? existing.slug,
+        content: body.content !== undefined ? ((body.content ?? Prisma.DbNull) as Prisma.InputJsonValue) : (existing.content ?? Prisma.DbNull) as Prisma.InputJsonValue,
+        status: (body.status as string) ?? existing.status,
+        image: body.image !== undefined ? (body.image as string) : existing.image,
+        date: parsedDate ?? existing.date,
+        categories: (body.categories as string[]) ?? existing.categories,
+        isCornerstone: (body.isCornerstone as boolean) ?? existing.isCornerstone,
+        metaDescription: body.metaDescription !== undefined ? (body.metaDescription as string) : existing.metaDescription,
+        focusKeyphrase: body.focusKeyphrase !== undefined ? (body.focusKeyphrase as string) : existing.focusKeyphrase,
+        seoScore: body.seoScore !== undefined ? (body.seoScore as string) : existing.seoScore,
+        readability: body.readability !== undefined ? (body.readability as string) : existing.readability,
+        outgoingLinks: (body.outgoingLinks as number) ?? existing.outgoingLinks,
+        incomingLinks: (body.incomingLinks as number) ?? existing.incomingLinks,
       },
       include: {
         author: { select: { id: true, name: true, image: true } },
@@ -75,15 +91,26 @@ export async function PUT(req: NextRequest, { params }: Params) {
 }
 
 // DELETE /api/posts/[slug] — admin
-export async function DELETE(_req: NextRequest, { params }: Params) {
+export async function DELETE(req: NextRequest, { params }: Params) {
   try {
-    await requireAdmin();
+    const admin = await requireAdmin();
     const { slug } = await params;
 
     const existing = await prisma.post.findUnique({ where: { slug } });
     if (!existing) return errorResponse("Post not found", 404);
 
     await prisma.post.delete({ where: { slug } });
+
+    await logAudit({
+      userId: admin.id,
+      userEmail: admin.email ?? "",
+      action: "DELETE_POST",
+      targetType: "Post",
+      targetId: existing.id,
+      metadata: { title: existing.title, slug },
+      ip: getClientIp(req),
+    });
+
     return successResponse({ message: "Post deleted" });
   } catch (err: unknown) {
     if (err instanceof AuthError) return errorResponse(err.message, err.status);

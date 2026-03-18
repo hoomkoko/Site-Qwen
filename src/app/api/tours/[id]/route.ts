@@ -1,7 +1,20 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { Prisma } from "@/generated/prisma";
 import { requireAdmin } from "@/lib/auth";
-import { errorResponse, successResponse } from "@/lib/api-utils";
+import {
+  errorResponse,
+  successResponse,
+  safeJsonParse,
+  safeParseDate,
+  isValidStatus,
+  validateMaxLength,
+  handlePrismaUniqueError,
+  logAudit,
+  getClientIp,
+} from "@/lib/api-utils";
+
+const TOUR_STATUSES = ["active", "inactive", "draft"];
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -34,54 +47,82 @@ export async function GET(_req: NextRequest, { params }: Params) {
 // PUT /api/tours/[id] — admin only
 export async function PUT(req: NextRequest, { params }: Params) {
   try {
-    await requireAdmin();
+    const admin = await requireAdmin();
     const { id } = await params;
-    const body = await req.json();
+    const body = await safeJsonParse(req);
+    if (!body) return errorResponse("Invalid JSON body", 400);
 
     const existing = await prisma.tour.findUnique({ where: { id } });
     if (!existing) return errorResponse("Tour not found", 404);
+
+    const tooLong = validateMaxLength(body, { title: 300, description: 10000, subtitle: 500 });
+    if (tooLong) return errorResponse(`${tooLong} is too long`, 400);
+
+    if (body.status !== undefined && !isValidStatus(body.status, TOUR_STATUSES)) {
+      return errorResponse(`Invalid status. Allowed: ${TOUR_STATUSES.join(", ")}`, 400);
+    }
+
+    const startDate = body.startDate ? safeParseDate(body.startDate) : undefined;
+    const endDate = body.endDate ? safeParseDate(body.endDate) : undefined;
+    if (body.startDate && !startDate) return errorResponse("Invalid startDate format", 400);
+    if (body.endDate && !endDate) return errorResponse("Invalid endDate format", 400);
 
     const tour = await prisma.tour.update({
       where: { id },
       data: {
         title: body.title ?? existing.title,
         slug: body.slug ?? existing.slug,
+        status: body.status ?? existing.status,
+        subtitle: body.subtitle !== undefined ? body.subtitle : existing.subtitle,
+        videoUrl: body.videoUrl !== undefined ? body.videoUrl : existing.videoUrl,
+        verticalVideo: body.verticalVideo !== undefined ? body.verticalVideo : existing.verticalVideo,
         description: body.description ?? existing.description,
-        price: body.price !== undefined ? parseFloat(body.price) : existing.price,
+        price: body.price !== undefined ? parseFloat(body.price as string) : existing.price,
         durationText: body.durationText ?? existing.durationText,
-        durationHours: body.durationHours !== undefined ? parseFloat(body.durationHours) : existing.durationHours,
+        durationHours: body.durationHours !== undefined ? parseFloat(body.durationHours as string) : existing.durationHours,
         currency: body.currency ?? existing.currency,
-        capacity: body.capacity !== undefined ? parseInt(body.capacity) : existing.capacity,
+        capacity: body.capacity !== undefined ? parseInt(body.capacity as string) : existing.capacity,
         mainImage: body.mainImage ?? existing.mainImage,
         sideImages: body.sideImages ?? existing.sideImages,
         images: body.images ?? existing.images,
         gallery: body.gallery ?? existing.gallery,
         badge: body.badge ?? existing.badge,
         highlights: body.highlights ?? existing.highlights,
-        itinerary: body.itinerary ?? existing.itinerary,
+        itinerary: (body.itinerary ?? existing.itinerary ?? Prisma.DbNull) as Prisma.InputJsonValue,
         includes: body.includes ?? existing.includes,
         excludes: body.excludes ?? existing.excludes,
         pricingType: body.pricingType ?? existing.pricingType,
-        adultPrice: body.adultPrice !== undefined ? parseFloat(body.adultPrice) : existing.adultPrice,
-        adultDiscount: body.adultDiscount !== undefined ? parseFloat(body.adultDiscount) : existing.adultDiscount,
-        childPrice: body.childPrice !== undefined ? parseFloat(body.childPrice) : existing.childPrice,
-        childDiscount: body.childDiscount !== undefined ? parseFloat(body.childDiscount) : existing.childDiscount,
-        infantPrice: body.infantPrice !== undefined ? parseFloat(body.infantPrice) : existing.infantPrice,
-        infantDiscount: body.infantDiscount !== undefined ? parseFloat(body.infantDiscount) : existing.infantDiscount,
-        basePriceDiscount: body.basePriceDiscount !== undefined ? parseFloat(body.basePriceDiscount) : existing.basePriceDiscount,
-        guideInfo: body.guideInfo ?? existing.guideInfo,
-        meetingInfo: body.meetingInfo ?? existing.meetingInfo,
-        durationParams: body.durationParams ?? existing.durationParams,
-        startDate: body.startDate ? new Date(body.startDate) : existing.startDate,
-        endDate: body.endDate ? new Date(body.endDate) : existing.endDate,
+        adultPrice: body.adultPrice !== undefined ? parseFloat(body.adultPrice as string) : existing.adultPrice,
+        adultDiscount: body.adultDiscount !== undefined ? parseFloat(body.adultDiscount as string) : existing.adultDiscount,
+        childPrice: body.childPrice !== undefined ? parseFloat(body.childPrice as string) : existing.childPrice,
+        childDiscount: body.childDiscount !== undefined ? parseFloat(body.childDiscount as string) : existing.childDiscount,
+        infantPrice: body.infantPrice !== undefined ? parseFloat(body.infantPrice as string) : existing.infantPrice,
+        infantDiscount: body.infantDiscount !== undefined ? parseFloat(body.infantDiscount as string) : existing.infantDiscount,
+        basePriceDiscount: body.basePriceDiscount !== undefined ? parseFloat(body.basePriceDiscount as string) : existing.basePriceDiscount,
+        guideInfo: (body.guideInfo ?? existing.guideInfo ?? Prisma.DbNull) as Prisma.InputJsonValue,
+        meetingInfo: (body.meetingInfo ?? existing.meetingInfo ?? Prisma.DbNull) as Prisma.InputJsonValue,
+        durationParams: (body.durationParams ?? existing.durationParams ?? Prisma.DbNull) as Prisma.InputJsonValue,
+        startDate: startDate !== undefined ? startDate : existing.startDate,
+        endDate: endDate !== undefined ? endDate : existing.endDate,
         categoryId: body.categoryId ?? existing.categoryId,
         locationId: body.locationId ?? existing.locationId,
       },
       include: { category: true, location: true },
     });
 
+    await logAudit({
+      userId: admin.id,
+      userEmail: admin.email ?? "",
+      action: "UPDATE_TOUR",
+      targetType: "Tour",
+      targetId: id,
+      ip: getClientIp(req),
+    });
+
     return successResponse(tour);
   } catch (err: unknown) {
+    const uniqueErr = handlePrismaUniqueError(err);
+    if (uniqueErr) return uniqueErr;
     if (err && typeof err === "object" && "status" in err) {
       const authErr = err as { message: string; status: number };
       return errorResponse(authErr.message, authErr.status);
@@ -91,15 +132,26 @@ export async function PUT(req: NextRequest, { params }: Params) {
 }
 
 // DELETE /api/tours/[id] — admin only
-export async function DELETE(_req: NextRequest, { params }: Params) {
+export async function DELETE(req: NextRequest, { params }: Params) {
   try {
-    await requireAdmin();
+    const admin = await requireAdmin();
     const { id } = await params;
 
     const existing = await prisma.tour.findUnique({ where: { id } });
     if (!existing) return errorResponse("Tour not found", 404);
 
     await prisma.tour.delete({ where: { id } });
+
+    await logAudit({
+      userId: admin.id,
+      userEmail: admin.email ?? "",
+      action: "DELETE_TOUR",
+      targetType: "Tour",
+      targetId: id,
+      metadata: { title: existing.title },
+      ip: getClientIp(req),
+    });
+
     return successResponse({ message: "Tour deleted" });
   } catch (err: unknown) {
     if (err && typeof err === "object" && "status" in err) {

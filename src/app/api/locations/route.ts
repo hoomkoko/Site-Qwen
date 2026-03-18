@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin, AuthError } from "@/lib/auth";
-import { errorResponse, successResponse, validateRequired, slugify } from "@/lib/api-utils";
+import { errorResponse, successResponse, validateRequired, slugify, safeJsonParse, handlePrismaUniqueError } from "@/lib/api-utils";
 
 // GET /api/locations — public list
 export async function GET() {
@@ -20,25 +20,28 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   try {
     await requireAdmin();
-    const body = await req.json();
+    const body = await safeJsonParse(req);
+    if (!body) return errorResponse("Invalid JSON body", 400);
 
     const missing = validateRequired(body, ["name"]);
     if (missing) return errorResponse(`Missing required field: ${missing}`, 400);
 
-    const slug = body.slug || slugify(body.name);
+    const slug = body.slug ? slugify(body.slug as string) : slugify(body.name as string);
 
     const location = await prisma.tourLocation.create({
       data: {
-        name: body.name,
+        name: body.name as string,
         slug,
-        image: body.image || null,
-        country: body.country || null,
+        image: (body.image as string) || null,
+        country: (body.country as string) || null,
       },
     });
 
     return successResponse(location, 201);
   } catch (err: unknown) {
     if (err instanceof AuthError) return errorResponse(err.message, err.status);
+    const uniqueErr = handlePrismaUniqueError(err);
+    if (uniqueErr) return uniqueErr;
     return errorResponse("Internal server error", 500);
   }
 }

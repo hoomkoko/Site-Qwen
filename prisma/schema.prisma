@@ -26,6 +26,7 @@ model User {
   reviews       Review[]
   wishlist      Wishlist[]
   posts         Post[]
+  passwordResets PasswordReset[]
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 }
@@ -112,6 +113,11 @@ model Tour {
 
   startDate     DateTime?
   endDate       DateTime?
+
+  status        String   @default("active")
+  subtitle      String?
+  videoUrl      String?
+  verticalVideo String?
 
   categoryId    String?
   category      TourCategory? @relation(fields: [categoryId], references: [id])
@@ -260,4 +266,30 @@ model ContactMessage {
   message   String
   isRead    Boolean  @default(false)
   createdAt DateTime @default(now())
+}
+
+// --- AUDIT LOG ---
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  userId     String
+  userEmail  String
+  action     String   // e.g. "DELETE_TOUR", "UPDATE_USER_ROLE", "CREATE_BOOKING"
+  targetType String   // e.g. "Tour", "User", "Booking", "Review", "Post"
+  targetId   String
+  metadata   Json?
+  ip         String?
+  createdAt  DateTime @default(now())
+}
+
+// --- PASSWORD RESET ---
+
+model PasswordReset {
+  id        String    @id @default(cuid())
+  userId    String
+  token     String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 }

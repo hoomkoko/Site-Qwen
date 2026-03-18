@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
 
     const hashedPassword = await hashPassword(password);
     const user = await prisma.user.create({
-      data: { name, email, password: hashedPassword },
+      data: { name, email, password: hashedPassword, emailVerified: new Date() },
     });
 
     const token = await createToken(user);

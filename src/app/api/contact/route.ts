@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin, AuthError } from "@/lib/auth";
-import { errorResponse, successResponse, validateRequired, isValidEmail, parsePagination } from "@/lib/api-utils";
+import { errorResponse, successResponse, validateRequired, isValidEmail, parsePagination, safeJsonParse, validateMaxLength } from "@/lib/api-utils";
 
 // GET /api/contact — admin: list messages
 export async function GET(req: NextRequest) {
@@ -35,19 +35,24 @@ export async function GET(req: NextRequest) {
 // POST /api/contact — public: send contact message
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
+    const body = await safeJsonParse(req);
+    if (!body) return errorResponse("Invalid JSON body", 400);
 
     const missing = validateRequired(body, ["name", "email", "subject", "message"]);
     if (missing) return errorResponse(`Missing required field: ${missing}`, 400);
-    if (!isValidEmail(body.email)) return errorResponse("Invalid email format", 400);
+
+    if (typeof body.email !== "string" || !isValidEmail(body.email)) return errorResponse("Invalid email format", 400);
+
+    const tooLong = validateMaxLength(body, { name: 200, email: 254, subject: 300, message: 10000, phone: 30 });
+    if (tooLong) return errorResponse(`${tooLong} is too long`, 400);
 
     const message = await prisma.contactMessage.create({
       data: {
-        name: body.name,
-        email: body.email,
-        phone: body.phone || null,
-        subject: body.subject,
-        message: body.message,
+        name: body.name as string,
+        email: body.email as string,
+        phone: (body.phone as string) || null,
+        subject: body.subject as string,
+        message: body.message as string,
       },
     });
 

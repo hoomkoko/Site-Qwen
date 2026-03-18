@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin, AuthError } from "@/lib/auth";
-import { errorResponse, successResponse } from "@/lib/api-utils";
+import { errorResponse, successResponse, logAudit, getClientIp } from "@/lib/api-utils";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -33,15 +33,25 @@ export async function PUT(req: NextRequest, { params }: Params) {
 }
 
 // DELETE /api/gallery/[id] — admin
-export async function DELETE(_req: NextRequest, { params }: Params) {
+export async function DELETE(req: NextRequest, { params }: Params) {
   try {
-    await requireAdmin();
+    const admin = await requireAdmin();
     const { id } = await params;
 
     const existing = await prisma.galleryImage.findUnique({ where: { id } });
     if (!existing) return errorResponse("Image not found", 404);
 
     await prisma.galleryImage.delete({ where: { id } });
+
+    await logAudit({
+      userId: admin.id,
+      userEmail: admin.email ?? "",
+      action: "DELETE_GALLERY_IMAGE",
+      targetType: "GalleryImage",
+      targetId: id,
+      ip: getClientIp(req),
+    });
+
     return successResponse({ message: "Image deleted" });
   } catch (err: unknown) {
     if (err instanceof AuthError) return errorResponse(err.message, err.status);

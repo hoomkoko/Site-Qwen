@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { requireAuth, requireAdmin, AuthError } from "@/lib/auth";
-import { errorResponse, successResponse, validateRequired, parsePagination } from "@/lib/api-utils";
+import { requireAuth, AuthError } from "@/lib/auth";
+import { errorResponse, successResponse, validateRequired, parsePagination, safeJsonParse } from "@/lib/api-utils";
 
 // GET /api/bookings — user gets own bookings, admin gets all
 export async function GET(req: NextRequest) {
@@ -45,16 +45,31 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const user = await requireAuth();
-    const body = await req.json();
+    const body = await safeJsonParse(req);
+    if (!body) return errorResponse("Invalid JSON body", 400);
 
     const missing = validateRequired(body, ["tourId"]);
     if (missing) return errorResponse(`Missing required field: ${missing}`, 400);
 
-    const tour = await prisma.tour.findUnique({ where: { id: body.tourId } });
+    const tour = await prisma.tour.findUnique({ where: { id: body.tourId as string } });
     if (!tour) return errorResponse("Tour not found", 404);
 
-    const adultCount = parseInt(body.adultCount) || 1;
-    const childCount = parseInt(body.childCount) || 0;
+    // Reject booking for inactive/draft tours
+    if (tour.status !== "active") {
+      return errorResponse("This tour is not currently available for booking", 400);
+    }
+
+    const adultCount = parseInt(body.adultCount as string) || 1;
+    const childCount = parseInt(body.childCount as string) || 0;
+    const totalGuests = adultCount + childCount;
+
+    if (adultCount < 1) return errorResponse("At least 1 adult is required", 400);
+    if (childCount < 0) return errorResponse("Child count cannot be negative", 400);
+
+    // Capacity check
+    if (totalGuests > tour.capacity) {
+      return errorResponse(`Booking exceeds tour capacity (max ${tour.capacity} guests)`, 400);
+    }
 
     // Calculate total price
     let totalPrice = 0;
@@ -66,10 +81,14 @@ export async function POST(req: NextRequest) {
       totalPrice = tour.price;
     }
 
+    if (totalPrice <= 0) {
+      return errorResponse("Invalid price calculation", 400);
+    }
+
     const booking = await prisma.booking.create({
       data: {
         userId: user.id,
-        tourId: body.tourId,
+        tourId: body.tourId as string,
         adultCount,
         childCount,
         totalPrice,

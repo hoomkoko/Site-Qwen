@@ -1,14 +1,14 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin, AuthError } from "@/lib/auth";
-import { errorResponse, successResponse } from "@/lib/api-utils";
+import { errorResponse, successResponse, logAudit, getClientIp } from "@/lib/api-utils";
 
 type Params = { params: Promise<{ id: string }> };
 
 // PUT /api/admin/users/[id] — admin update user role
 export async function PUT(req: NextRequest, { params }: Params) {
   try {
-    await requireAdmin();
+    const admin = await requireAdmin();
     const { id } = await params;
     const body = await req.json();
 
@@ -28,6 +28,16 @@ export async function PUT(req: NextRequest, { params }: Params) {
       where: { id },
       data,
       select: { id: true, name: true, email: true, role: true },
+    });
+
+    await logAudit({
+      userId: admin.id,
+      userEmail: admin.email ?? "",
+      action: "UPDATE_USER_ROLE",
+      targetType: "User",
+      targetId: id,
+      metadata: { oldRole: user.role, newRole: body.role },
+      ip: getClientIp(req),
     });
 
     return successResponse(updated);

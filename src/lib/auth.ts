@@ -4,9 +4,19 @@ import bcrypt from "bcryptjs";
 import { prisma } from "./prisma";
 import type { User } from "../generated/prisma";
 
-const JWT_SECRET = new TextEncoder().encode(
-  process.env.JWT_SECRET || "sealand-dev-secret-change-in-production"
-);
+function getJwtSecret(): Uint8Array {
+  const secret = process.env.JWT_SECRET;
+  if (!secret) {
+    if (process.env.NODE_ENV === "production") {
+      throw new Error("JWT_SECRET environment variable is required in production");
+    }
+    console.warn("[auth] WARNING: Using fallback JWT secret. Set JWT_SECRET env variable.");
+    return new TextEncoder().encode("sealand-dev-secret-change-in-production");
+  }
+  return new TextEncoder().encode(secret);
+}
+
+const JWT_SECRET = getJwtSecret();
 const COOKIE_NAME = "sealand_token";
 const TOKEN_EXPIRY = "7d";
 

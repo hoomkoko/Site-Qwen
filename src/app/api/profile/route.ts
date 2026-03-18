@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth, AuthError } from "@/lib/auth";
-import { errorResponse, successResponse, isValidEmail } from "@/lib/api-utils";
+import { errorResponse, successResponse, isValidEmail, safeJsonParse, validateMaxLength } from "@/lib/api-utils";
 
 // GET /api/profile — get current user profile
 export async function GET() {
@@ -28,15 +28,19 @@ export async function GET() {
 export async function PUT(req: NextRequest) {
   try {
     const user = await requireAuth();
-    const body = await req.json();
+    const body = await safeJsonParse(req);
+    if (!body) return errorResponse("Invalid JSON body", 400);
 
-    if (body.email && !isValidEmail(body.email)) {
+    const tooLong = validateMaxLength(body, { name: 200, email: 254, phone: 30, address: 500, image: 500 });
+    if (tooLong) return errorResponse(`${tooLong} is too long`, 400);
+
+    if (body.email && (typeof body.email !== "string" || !isValidEmail(body.email))) {
       return errorResponse("Invalid email format", 400);
     }
 
     // Check email uniqueness if changing
     if (body.email && body.email !== user.email) {
-      const existing = await prisma.user.findUnique({ where: { email: body.email } });
+      const existing = await prisma.user.findUnique({ where: { email: body.email as string } });
       if (existing) return errorResponse("Email already in use", 409);
     }
 

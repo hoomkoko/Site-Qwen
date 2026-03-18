@@ -38,6 +38,97 @@ export default function TourDetailsPage() {
     }).finally(() => setLoading(false));
   }, [paramId]);
 
+  // === ALL UI HOOKS — must be before any conditional return (React Rules of Hooks) ===
+
+  /* Booking Form */
+  const [counts, setCounts] = useState({ adult: 2, child: 0, infant: 0, hours: 1 });
+  const [bookDate, setBookDate] = useState(() => new Date().toISOString().split('T')[0]);
+
+  /* Lightbox & Video & Share */
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [lightboxIdx, setLightboxIdx] = useState(0);
+  const [videoModalOpen, setVideoModalOpen] = useState(false);
+  const [reviewLightboxOpen, setReviewLightboxOpen] = useState(false);
+  const [reviewLightboxImages, setReviewLightboxImages] = useState<string[]>([]);
+  const [reviewLightboxIdx, setReviewLightboxIdx] = useState(0);
+  const [shareModalOpen, setShareModalOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const pathname = usePathname();
+
+  /* Reviews */
+  const [reviews, setReviews] = useState<any[]>([]);
+  useEffect(() => { if (tour) setReviews((tour as any).reviews || []); }, [tour]);
+  const [reviewForm, setReviewForm] = useState<{rating: number; text: string; images: string[]}>({ rating: 5, text: '', images: [] });
+  const [inlineReplyId, setInlineReplyId] = useState<string | null>(null);
+  const [inlineReplyText, setInlineReplyText] = useState('');
+
+  /* Maps */
+  const mapRef = useRef<HTMLDivElement>(null);
+  const meetingMapRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!mapRef.current || typeof window === 'undefined' || !tour) return;
+    let mapInstance: any = null;
+    const itinerary: any[] = (tour as any).itinerary?.length > 0 ? (tour as any).itinerary : [
+      { title: 'Meeting point', desc: 'Kabataş İskelesi', icon: 'map-pin', type: 'pin-start', duration: '15 min before', coords: [41.0337, 28.9921] },
+      { title: 'Tour Experience', desc: 'Enjoy the beautiful sights of Istanbul', icon: 'ship', duration: '2 hours', coords: [41.0450, 29.0150] },
+      { title: 'Return', desc: 'Back to original meeting point', icon: 'anchor', type: 'pin-start', duration: 'End of tour', coords: [41.0337, 28.9921] },
+    ];
+    const loadMap = async () => {
+      const L = (await import('leaflet')).default;
+      // @ts-expect-error -- CSS import for leaflet styles
+      await import('leaflet/dist/leaflet.css');
+      if (!mapRef.current) return;
+      const points = itinerary.filter((i: any) => i.coords).map((i: any) => i.coords);
+      if (points.length === 0) return;
+      mapInstance = L.map(mapRef.current as HTMLElement, { scrollWheelZoom: false, zoomControl: true, attributionControl: false });
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png').addTo(mapInstance);
+      const bounds = L.latLngBounds(points);
+      const usedCoords: Record<string, number> = {};
+      itinerary.forEach((item: any, idx: number) => {
+        if (!item.coords) return;
+        let lat = item.coords[0], lng = item.coords[1];
+        const key = `${lat.toFixed(6)},${lng.toFixed(6)}`;
+        if (usedCoords[key]) { lat += 0.00015 * usedCoords[key]; lng += 0.00015 * usedCoords[key]; usedCoords[key]++; } else { usedCoords[key] = 1; }
+        const isStart = item.type === 'pin-start' || idx === 0;
+        const color = isStart ? '#ff5a5f' : '#c56161';
+        const icon = L.divIcon({
+          className: 'custom-map-marker',
+          html: `<div style="background:${color}; width:32px; height:32px; border-radius:50%; border:3px solid white; box-shadow:0 10px 20px rgba(0,0,0,0.15); display:flex; align-items:center; justify-content:center; color:white; font-weight:700; font-size:13px;">${idx + 1}</div>`,
+          iconSize: [32, 32], iconAnchor: [16, 16],
+        });
+        L.marker([lat, lng], { icon }).addTo(mapInstance).bindPopup(`<strong>${idx + 1}. ${item.title || 'Stop'}</strong><br><span style="color:#666">${item.desc || ''}</span>`);
+      });
+      L.polyline(points, { color: '#c56161', weight: 10, opacity: 0.1, lineCap: 'round' }).addTo(mapInstance);
+      L.polyline(points, { color: '#c56161', weight: 4, opacity: 0.8, lineCap: 'round', lineJoin: 'round' }).addTo(mapInstance);
+      mapInstance.fitBounds(bounds, { padding: [50, 50] });
+    };
+    const loadMeetingMap = async () => {
+      const L = (await import('leaflet')).default;
+      if (!meetingMapRef.current) return;
+      const meetingPoints = (tour as any).meetingInfo?.meetingPoints || [];
+      if (meetingPoints.length === 0) return;
+      const mPoints = meetingPoints.filter((mp: any) => mp.lat && mp.lng);
+      if (mPoints.length === 0) return;
+      const meetingMapInstance = L.map(meetingMapRef.current as HTMLElement, { scrollWheelZoom: false, zoomControl: true, attributionControl: false });
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png').addTo(meetingMapInstance);
+      const mBounds = L.latLngBounds(mPoints.map((mp: any) => [mp.lat, mp.lng]));
+      mPoints.forEach((mp: any, idx: number) => {
+        void idx;
+        const icon = L.divIcon({
+          className: 'custom-map-marker',
+          html: `<div style="background:#0f766e; width:32px; height:32px; border-radius:50%; border:3px solid white; box-shadow:0 10px 20px rgba(0,0,0,0.15); display:flex; align-items:center; justify-content:center; color:white; font-weight:700; font-size:13px;"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg></div>`,
+          iconSize: [32, 32], iconAnchor: [16, 16],
+        });
+        L.marker([mp.lat, mp.lng], { icon }).addTo(meetingMapInstance).bindPopup(`<strong>${mp.address || 'Meeting Point'}</strong>`);
+      });
+      meetingMapInstance.fitBounds(mBounds, { padding: [50, 50], maxZoom: 15 });
+    };
+    loadMap();
+    loadMeetingMap();
+    return () => { if (mapInstance) { mapInstance.remove(); mapInstance = null; } };
+  }, [tour]);
+  // === END OF HOOKS ===
+
   if (loading) return (
     <div className="container" style={{ padding: '10rem 0', textAlign: 'center' }}>
       <div style={{ width: 48, height: 48, border: '3px solid #fee2e2', borderTopColor: '#309cc7', borderRadius: '50%', animation: 'spin 0.8s linear infinite', margin: '0 auto' }} />
@@ -75,8 +166,6 @@ export default function TourDetailsPage() {
   // if (data.isGroupPackage && data.packageTourIds?.length) { ... }
 
   /* Booking Form */
-  const [counts, setCounts] = useState({ adult: 2, child: 0, infant: 0, hours: 1 });
-  const [bookDate, setBookDate] = useState(() => new Date().toISOString().split('T')[0]);
   const today = new Date().toISOString().split('T')[0];
 
   const updateCount = (type: string, inc: boolean) => {
@@ -126,19 +215,6 @@ export default function TourDetailsPage() {
   };
 
   /* Lightbox & Video & Share */
-  const [lightboxOpen, setLightboxOpen] = useState(false);
-  const [lightboxIdx, setLightboxIdx] = useState(0);
-  const [videoModalOpen, setVideoModalOpen] = useState(false);
-
-  // Review Images Lightbox
-  const [reviewLightboxOpen, setReviewLightboxOpen] = useState(false);
-  const [reviewLightboxImages, setReviewLightboxImages] = useState<string[]>([]);
-  const [reviewLightboxIdx, setReviewLightboxIdx] = useState(0);
-
-  const [shareModalOpen, setShareModalOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
-
-  const pathname = usePathname();
   const currentUrl = typeof window !== 'undefined' ? `${window.location.origin}${pathname}` : '';
 
   const handleCopyLink = () => {
@@ -179,11 +255,6 @@ export default function TourDetailsPage() {
   };
 
   /* Reviews */
-  const [reviews, setReviews] = useState<any[]>(data.reviews || []);
-  const [reviewForm, setReviewForm] = useState<{rating: number; text: string; images: string[]}>({ rating: 5, text: '', images: [] });
-  
-  const [inlineReplyId, setInlineReplyId] = useState<string | null>(null);
-  const [inlineReplyText, setInlineReplyText] = useState('');
 
   const submitInlineReply = async (reviewId: string) => {
     if (!inlineReplyText.trim()) return;
@@ -269,81 +340,6 @@ export default function TourDetailsPage() {
       toast(t('review_error') || 'Error submitting review.', 'error');
     }
   };
-
-  /* Maps */
-  const mapRef = useRef<HTMLDivElement>(null);
-  const meetingMapRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!mapRef.current || typeof window === 'undefined') return;
-    let mapInstance: any = null;
-    const loadMap = async () => {
-      const L = (await import('leaflet')).default;
-      // @ts-expect-error -- CSS import for leaflet styles
-      await import('leaflet/dist/leaflet.css');
-
-      if (!mapRef.current) return;
-
-      const points = data.itinerary.filter((i: any) => i.coords).map((i: any) => i.coords);
-      if (points.length === 0) return;
-
-      mapInstance = L.map(mapRef.current as HTMLElement, { scrollWheelZoom: false, zoomControl: true, attributionControl: false });
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png').addTo(mapInstance);
-
-      const bounds = L.latLngBounds(points);
-      const usedCoords: Record<string, number> = {};
-
-      data.itinerary.forEach((item: any, idx: number) => {
-        if (!item.coords) return;
-        let lat = item.coords[0], lng = item.coords[1];
-        const key = `${lat.toFixed(6)},${lng.toFixed(6)}`;
-        if (usedCoords[key]) { lat += 0.00015 * usedCoords[key]; lng += 0.00015 * usedCoords[key]; usedCoords[key]++; } else { usedCoords[key] = 1; }
-
-        const isStart = item.type === 'pin-start' || idx === 0;
-        const color = isStart ? '#ff5a5f' : '#c56161';
-        const icon = L.divIcon({
-          className: 'custom-map-marker',
-          html: `<div style="background:${color}; width:32px; height:32px; border-radius:50%; border:3px solid white; box-shadow:0 10px 20px rgba(0,0,0,0.15); display:flex; align-items:center; justify-content:center; color:white; font-weight:700; font-size:13px;">${idx + 1}</div>`,
-          iconSize: [32, 32], iconAnchor: [16, 16],
-        });
-        L.marker([lat, lng], { icon }).addTo(mapInstance).bindPopup(`<strong>${idx + 1}. ${item.title || 'Stop'}</strong><br><span style="color:#666">${item.desc || ''}</span>`);
-      });
-
-      L.polyline(points, { color: '#c56161', weight: 10, opacity: 0.1, lineCap: 'round' }).addTo(mapInstance);
-      L.polyline(points, { color: '#c56161', weight: 4, opacity: 0.8, lineCap: 'round', lineJoin: 'round' }).addTo(mapInstance);
-      mapInstance.fitBounds(bounds, { padding: [50, 50] });
-    };
-
-    const loadMeetingMap = async () => {
-      const L = (await import('leaflet')).default;
-      if (!meetingMapRef.current) return;
-
-      const meetingPoints = data.meetingInfo?.meetingPoints || [];
-      if (meetingPoints.length === 0) return;
-
-      const mPoints = meetingPoints.filter((mp: any) => mp.lat && mp.lng);
-      if (mPoints.length === 0) return;
-
-      const meetingMapInstance = L.map(meetingMapRef.current as HTMLElement, { scrollWheelZoom: false, zoomControl: true, attributionControl: false });
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png').addTo(meetingMapInstance);
-
-      const mBounds = L.latLngBounds(mPoints.map((mp: any) => [mp.lat, mp.lng]));
-      
-      mPoints.forEach((mp: any, idx: number) => {
-        const icon = L.divIcon({
-          className: 'custom-map-marker',
-          html: `<div style="background:#0f766e; width:32px; height:32px; border-radius:50%; border:3px solid white; box-shadow:0 10px 20px rgba(0,0,0,0.15); display:flex; align-items:center; justify-content:center; color:white; font-weight:700; font-size:13px;"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg></div>`,
-          iconSize: [32, 32], iconAnchor: [16, 16],
-        });
-        L.marker([mp.lat, mp.lng], { icon }).addTo(meetingMapInstance).bindPopup(`<strong>${mp.address || 'Meeting Point'}</strong>`);
-      });
-
-      meetingMapInstance.fitBounds(mBounds, { padding: [50, 50], maxZoom: 15 });
-    };
-
-    loadMap();
-    loadMeetingMap();
-    return () => { if (mapInstance) { mapInstance.remove(); mapInstance = null; } };
-  }, [data.itinerary]);
 
   const reviewLabel = data.reviews_count === 1 ? t('review') : t('reviews_label');
   const avgRating = reviews.length > 0 ? (reviews.reduce((s: number, r: any) => s + r.rating, 0) / reviews.length).toFixed(1) : data.rating;

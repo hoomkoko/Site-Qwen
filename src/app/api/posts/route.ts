@@ -1,7 +1,10 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { Prisma } from "@/generated/prisma";
 import { requireAdmin, AuthError } from "@/lib/auth";
-import { errorResponse, successResponse, validateRequired, slugify, parsePagination } from "@/lib/api-utils";
+import { errorResponse, successResponse, validateRequired, slugify, parsePagination, safeJsonParse, validateMaxLength, isValidStatus, handlePrismaUniqueError } from "@/lib/api-utils";
+
+const POST_STATUSES = ["draft", "published"];
 
 // GET /api/posts — public list
 export async function GET(req: NextRequest) {
@@ -44,31 +47,39 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const user = await requireAdmin();
-    const body = await req.json();
+    const body = await safeJsonParse(req);
+    if (!body) return errorResponse("Invalid JSON body", 400);
 
     const missing = validateRequired(body, ["title"]);
     if (missing) return errorResponse(`Missing required field: ${missing}`, 400);
 
-    const slug = body.slug || slugify(body.title);
+    const tooLong = validateMaxLength(body, { title: 300, content: 100000, metaDescription: 500 });
+    if (tooLong) return errorResponse(`${tooLong} is too long`, 400);
+
+    if (body.status && !isValidStatus(body.status, POST_STATUSES)) {
+      return errorResponse("Invalid status. Allowed: draft, published", 400);
+    }
+
+    const slug = body.slug ? slugify(body.slug as string) : slugify(body.title as string);
 
     const existing = await prisma.post.findUnique({ where: { slug } });
     if (existing) return errorResponse("A post with this slug already exists", 409);
 
     const post = await prisma.post.create({
       data: {
-        title: body.title,
+        title: body.title as string,
         slug,
-        content: body.content || null,
-        status: body.status || "draft",
-        image: body.image || null,
+        content: body.content ? (body.content as Prisma.InputJsonValue) : Prisma.DbNull,
+        status: (body.status as string) || "draft",
+        image: (body.image as string) || null,
         authorId: user.id,
-        date: body.date ? new Date(body.date) : new Date(),
-        categories: body.categories || [],
-        isCornerstone: body.isCornerstone || false,
-        metaDescription: body.metaDescription || null,
-        focusKeyphrase: body.focusKeyphrase || null,
-        seoScore: body.seoScore || null,
-        readability: body.readability || null,
+        date: body.date ? new Date(body.date as string) : new Date(),
+        categories: (body.categories as string[]) || [],
+        isCornerstone: (body.isCornerstone as boolean) || false,
+        metaDescription: (body.metaDescription as string) || null,
+        focusKeyphrase: (body.focusKeyphrase as string) || null,
+        seoScore: (body.seoScore as string) || null,
+        readability: (body.readability as string) || null,
       },
       include: {
         author: { select: { id: true, name: true, image: true } },
@@ -78,6 +89,8 @@ export async function POST(req: NextRequest) {
     return successResponse(post, 201);
   } catch (err: unknown) {
     if (err instanceof AuthError) return errorResponse(err.message, err.status);
+    const uniqueErr = handlePrismaUniqueError(err);
+    if (uniqueErr) return uniqueErr;
     return errorResponse("Internal server error", 500);
   }
 }

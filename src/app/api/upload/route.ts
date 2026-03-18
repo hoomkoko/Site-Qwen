@@ -40,10 +40,17 @@ export async function POST(req: NextRequest) {
     await mkdir(UPLOAD_DIR, { recursive: true });
 
     // Optimize with sharp: resize if too large, convert to WebP
-    await sharp(buffer)
-      .resize(1920, 1920, { fit: "inside", withoutEnlargement: true })
-      .webp({ quality: 82 })
-      .toFile(join(UPLOAD_DIR, outputFilename));
+    let optimized: Buffer;
+    try {
+      optimized = await sharp(buffer)
+        .resize(1920, 1920, { fit: "inside", withoutEnlargement: true })
+        .webp({ quality: 82 })
+        .toBuffer();
+    } catch {
+      return errorResponse("Invalid or corrupt image file", 400);
+    }
+
+    await writeFile(join(UPLOAD_DIR, outputFilename), optimized);
 
     const url = `/uploads/${outputFilename}`;
 

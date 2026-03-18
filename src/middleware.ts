@@ -2,15 +2,67 @@ import { NextRequest, NextResponse } from "next/server";
 import { jwtVerify } from "jose";
 
 const JWT_SECRET = new TextEncoder().encode(
-  process.env.JWT_SECRET || "sealand-dev-secret-change-in-production"
+  process.env.JWT_SECRET || (process.env.NODE_ENV === "production"
+    ? (() => { throw new Error("JWT_SECRET is required in production"); })()
+    : "sealand-dev-secret-change-in-production")
 );
 const COOKIE_NAME = "sealand_token";
 
 const PROTECTED_PATHS = ["/profile"];
 const ADMIN_PATHS = ["/admin"];
 
+// ─── RATE LIMITING ──────────────────────────────────────────
+const RATE_LIMIT_PATHS = [
+  "/api/auth/login",
+  "/api/auth/register",
+  "/api/auth/change-password",
+  "/api/contact",
+];
+const RATE_LIMIT = 10; // max requests per window
+const WINDOW_MS = 60 * 1000; // 1 minute
+
+const rateLimitMap = new Map<string, { count: number; resetAt: number }>();
+
+function isRateLimited(ip: string): boolean {
+  const now = Date.now();
+  const entry = rateLimitMap.get(ip);
+
+  if (!entry || now > entry.resetAt) {
+    rateLimitMap.set(ip, { count: 1, resetAt: now + WINDOW_MS });
+    return false;
+  }
+
+  entry.count++;
+  if (entry.count > RATE_LIMIT) return true;
+  return false;
+}
+
+// Periodically clean stale entries to prevent memory leak
+setInterval(() => {
+  const now = Date.now();
+  for (const [key, val] of rateLimitMap) {
+    if (now > val.resetAt) rateLimitMap.delete(key);
+  }
+}, 60 * 1000);
+
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
+
+  // ─── Rate limit check for sensitive endpoints ─────────
+  if (RATE_LIMIT_PATHS.some((p) => pathname.startsWith(p))) {
+    const ip =
+      req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+      req.headers.get("x-real-ip") ||
+      "unknown";
+    if (isRateLimited(ip)) {
+      return NextResponse.json(
+        { error: "Too many requests. Please try again later." },
+        { status: 429 }
+      );
+    }
+  }
+
+  // ─── Auth guards ──────────────────────────────────────
 
   const isProtected = PROTECTED_PATHS.some((p) => pathname.startsWith(p));
   const isAdmin = ADMIN_PATHS.some((p) => pathname.startsWith(p));
@@ -40,5 +92,12 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*", "/profile/:path*"],
+  matcher: [
+    "/admin/:path*",
+    "/profile/:path*",
+    "/api/auth/login",
+    "/api/auth/register",
+    "/api/auth/change-password",
+    "/api/contact",
+  ],
 };

@@ -77,9 +77,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const changePassword = useCallback(async (_oldPassword: string, _newPassword: string) => {
-    // TODO: Implement password change API endpoint
-    return { success: false, message: 'Not implemented yet' };
+  const changePassword = useCallback(async (oldPassword: string, newPassword: string) => {
+    try {
+      const res = await fetch('/api/auth/change-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ currentPassword: oldPassword, newPassword }),
+      });
+      const data = await res.json();
+      return { success: res.ok, message: data.error || data.message };
+    } catch {
+      return { success: false, message: 'Failed to change password' };
+    }
   }, []);
 
   const isAdmin = user?.role === 'ADMIN' || user?.role === 'Admin';

@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin, AuthError } from "@/lib/auth";
-import { errorResponse, successResponse, isValidEmail, parsePagination } from "@/lib/api-utils";
+import { errorResponse, successResponse, isValidEmail, parsePagination, safeJsonParse } from "@/lib/api-utils";
 
 // GET /api/newsletter — admin: list subscribers
 export async function GET(req: NextRequest) {
@@ -27,14 +27,20 @@ export async function GET(req: NextRequest) {
 // POST /api/newsletter — public: subscribe
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
+    const body = await safeJsonParse(req);
+    if (!body) return errorResponse("Invalid JSON body", 400);
     if (!body.email) return errorResponse("Email is required", 400);
-    if (!isValidEmail(body.email)) return errorResponse("Invalid email format", 400);
+    if (typeof body.email !== "string" || !isValidEmail(body.email)) return errorResponse("Invalid email format", 400);
 
-    const existing = await prisma.newsletter.findUnique({ where: { email: body.email.toLowerCase() } });
-    if (existing) return successResponse({ message: "Already subscribed" });
+    const email = body.email.toLowerCase();
 
-    await prisma.newsletter.create({ data: { email: body.email.toLowerCase() } });
+    // Upsert to avoid race condition between check-and-create
+    await prisma.newsletter.upsert({
+      where: { email },
+      update: {},
+      create: { email },
+    });
+
     return successResponse({ message: "Successfully subscribed" }, 201);
   } catch {
     return errorResponse("Internal server error", 500);

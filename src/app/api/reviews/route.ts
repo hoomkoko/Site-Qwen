@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth, getCurrentUser, AuthError } from "@/lib/auth";
-import { errorResponse, successResponse, validateRequired, parsePagination } from "@/lib/api-utils";
+import { errorResponse, successResponse, validateRequired, parsePagination, safeJsonParse, validateMaxLength } from "@/lib/api-utils";
 
 // GET /api/reviews — public, filterable by tourId
 export async function GET(req: NextRequest) {
@@ -49,31 +49,35 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const user = await requireAuth();
-    const body = await req.json();
+    const body = await safeJsonParse(req);
+    if (!body) return errorResponse("Invalid JSON body", 400);
 
     const missing = validateRequired(body, ["tourId", "rating"]);
     if (missing) return errorResponse(`Missing required field: ${missing}`, 400);
 
-    const rating = parseInt(body.rating);
+    const tooLong = validateMaxLength(body, { comment: 5000 });
+    if (tooLong) return errorResponse(`${tooLong} is too long`, 400);
+
+    const rating = parseInt(body.rating as string);
     if (isNaN(rating) || rating < 1 || rating > 5) {
       return errorResponse("Rating must be between 1 and 5", 400);
     }
 
-    const tour = await prisma.tour.findUnique({ where: { id: body.tourId } });
+    const tour = await prisma.tour.findUnique({ where: { id: body.tourId as string } });
     if (!tour) return errorResponse("Tour not found", 404);
 
     // Check unique constraint
     const existing = await prisma.review.findUnique({
-      where: { tourId_userId: { tourId: body.tourId, userId: user.id } },
+      where: { tourId_userId: { tourId: body.tourId as string, userId: user.id } },
     });
     if (existing) return errorResponse("You have already reviewed this tour", 409);
 
     const review = await prisma.review.create({
       data: {
-        tourId: body.tourId,
+        tourId: body.tourId as string,
         userId: user.id,
         rating,
-        comment: body.comment || null,
+        comment: (body.comment as string) || null,
         isApproved: false,
       },
       include: {
