@@ -8,7 +8,7 @@ import { useI18n } from '@/context/I18nContext';
 import { useCurrency } from '@/context/CurrencyContext';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
-import { State } from '@/lib/state';
+import { postsApi } from '@/lib/api-client';
 import {
   ChevronDown, Heart, ShoppingCart, Search, X, User, Calendar,
   ShieldCheck, LogOut, ArrowRight, Facebook, Instagram, Phone,
@@ -20,10 +20,8 @@ export default function Navbar() {
   const { currency, setCurrency, currencies } = useCurrency();
   const { user, isAdmin, logout } = useAuth();
   const { cartCount } = useCart();
-
-  const [scrolled, setScrolled] = useState(false);
   const [megaOpen, setMegaOpen] = useState(false);
-  const [megaTab, setMegaTab] = useState('activities');
+  const [megaTab, setMegaTab] = useState('tours');
   const [langOpen, setLangOpen] = useState(false);
   const [currOpen, setCurrOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -31,20 +29,12 @@ export default function Navbar() {
   const [authModal, setAuthModal] = useState<'login' | 'signup' | null>(null);
 
   const pathname = usePathname();
-  const isTourDetail = /^\/tours\/\d+$/.test(pathname);
-  const isTransparentPage = !isTourDetail && pathname !== '/wishlist';
+  const isTransparentPage = pathname === '/';
 
   const megaRef = useRef<HTMLDivElement>(null);
   const langRef = useRef<HTMLDivElement>(null);
   const currRef = useRef<HTMLDivElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 50);
-    window.addEventListener('scroll', onScroll);
-    onScroll();
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
@@ -74,15 +64,22 @@ export default function Navbar() {
   const currSymbols: Record<string, string> = { USD: '$', TRY: '₺', EUR: '€', GBP: '£' };
   const currFlags: Record<string, string> = { USD: '🇺🇸', TRY: '🇹🇷', EUR: '🇪🇺', GBP: '🇬🇧' };
 
-  const recentPosts = State.getPosts().filter((p: any) => p.status === 'published').slice(0, 3);
+  const [recentPosts, setRecentPosts] = useState<any[]>([]);
+
+  useEffect(() => {
+    postsApi.list({ limit: '3', status: 'published' }).then(res => {
+      const posts = res.posts || res || [];
+      setRecentPosts(posts.filter((p: any) => p.status === 'published').slice(0, 3));
+    }).catch(() => {});
+  }, []);
 
   return (
     <>
-      <header className={`navbar${scrolled || !isTransparentPage ? ' scrolled' : ''}`}>
+      <header className={`navbar${!isTransparentPage ? ' scrolled' : ''}`}>
         <div className="container">
           <div className="nav-left">
             <div className="logo">
-              <Link href="/"><Image src="/images/SealandLogo.png" alt="SeaLand Trip Logo" width={160} height={40} priority /></Link>
+              <Link href="/"><Image src="/logolar/SealandLogo.png" alt="SeaLand Trip Logo" width={160} height={40} priority /></Link>
             </div>
             <div className="discover-dropdown-wrapper" ref={megaRef}>
               <button className="discover-toggle-btn" onClick={(e) => { e.stopPropagation(); setMegaOpen(!megaOpen); }}>
@@ -91,12 +88,16 @@ export default function Navbar() {
               {megaOpen && (
                 <div className="mega-menu active">
                   <div className="mega-menu-content">
-                    <div className="mega-tabs">
-                      <button className={`mega-tab-btn${megaTab === 'activities' ? ' active' : ''}`} onClick={() => setMegaTab('activities')}>{t('mega_activities')}</button>
-                      <button className={`mega-tab-btn${megaTab === 'blog' ? ' active' : ''}`} onClick={() => setMegaTab('blog')}>{t('mega_blog')}</button>
+                    <div className="mega-tabs" style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: '0.5rem', marginBottom: '1.5rem', borderBottom: 'none', padding: '0 1rem' }}>
+                      <button className={`mega-tab-btn${megaTab === 'tours' ? ' active' : ''}`} onClick={() => setMegaTab('tours')} style={{ borderRadius: '12px', padding: '1.5rem' }}>{t('mega_tours')}</button>
+                      <button className={`mega-tab-btn${megaTab === 'packages' ? ' active' : ''}`} onClick={() => setMegaTab('packages')} style={{ borderRadius: '12px', padding: '0.5rem' }}>{t('mega_packages')}</button>
+                      <button className={`mega-tab-btn${megaTab === 'activities' ? ' active' : ''}`} onClick={() => setMegaTab('activities')} style={{ borderRadius: '12px', padding: '0.5rem' }}>{t('mega_activities')}</button>
+                      <button className={`mega-tab-btn${megaTab === 'hotels' ? ' active' : ''}`} onClick={() => setMegaTab('hotels')} style={{ borderRadius: '12px', padding: '0.5rem' }}>{t('mega_hotels')}</button>
+                      <button className={`mega-tab-btn${megaTab === 'rental_cars' ? ' active' : ''}`} onClick={() => setMegaTab('rental_cars')} style={{ borderRadius: '12px', padding: '0.5rem' }}>{t('mega_rental_cars')}</button>
+                      <button className={`mega-tab-btn${megaTab === 'blog' ? ' active' : ''}`} onClick={() => setMegaTab('blog')} style={{ borderRadius: '12px', padding: '0.5rem', whiteSpace: 'nowrap' }}>{t('mega_blog')}</button>
                     </div>
                     <div className="mega-grid-container">
-                      {megaTab === 'activities' && (
+                      {megaTab === 'tours' && (
                         <div className="mega-grid active">
                           <div className="mega-col">
                             <h4>{t('mega_cat')}</h4>
@@ -127,22 +128,65 @@ export default function Navbar() {
                           </div>
                         </div>
                       )}
-                      {megaTab === 'blog' && (
+                      {megaTab === 'packages' && (
                         <div className="mega-grid active">
-                          <div className="mega-blog-intro">
-                            <h4>{t('latest_insights')}</h4>
-                            <p>{t('blog_intro_desc')}</p>
-                            <Link href="/blog" className="btn btn-text" style={{ padding: 0, marginTop: '1rem', color: 'var(--primary)' }} onClick={() => setMegaOpen(false)}>
-                              {t('visit_blog_center')} <ArrowRight size={16} style={{ verticalAlign: 'middle' }} />
-                            </Link>
+                          <div className="mega-col" style={{ gridColumn: '1 / -1', textAlign: 'center', padding: '2rem 0' }}>
+                            <h4 style={{ marginBottom: '1rem', color: 'var(--primary)' }}>{t('mega_packages')}</h4>
+                            <p style={{ color: '#666', marginBottom: '1.5rem' }}>{t('discover_packages_tips') || 'Explore our exclusive bundled combo tours.'}</p>
+                            <Link href="/tours" className="btn btn-primary" onClick={() => setMegaOpen(false)}>{t('view_all')}</Link>
                           </div>
-                          <div className="mega-posts-list">
-                            {recentPosts.map((post: any) => (
-                              <Link key={post.id} href={`/blog/${post.slug}`} className="mega-post-card" onClick={() => setMegaOpen(false)}>
-                                <h5>{post.title}</h5>
-                                <span>{post.date}</span>
+                        </div>
+                      )}
+                      {megaTab === 'activities' && (
+                        <div className="mega-grid active">
+                          <div className="mega-col" style={{ gridColumn: '1 / -1', textAlign: 'center', padding: '2rem 0' }}>
+                            <h4 style={{ marginBottom: '1rem', color: 'var(--primary)' }}>{t('mega_activities')}</h4>
+                            <p style={{ color: '#666', marginBottom: '1.5rem' }}>{t('discover_tips')}...</p>
+                            <Link href="/activities" className="btn btn-primary" onClick={() => setMegaOpen(false)}>{t('view_all')}</Link>
+                          </div>
+                        </div>
+                      )}
+                      {megaTab === 'hotels' && (
+                        <div className="mega-grid active">
+                          <div className="mega-col" style={{ gridColumn: '1 / -1', textAlign: 'center', padding: '2rem 0' }}>
+                            <h4 style={{ marginBottom: '1rem', color: 'var(--primary)' }}>{t('mega_hotels')}</h4>
+                            <p style={{ color: '#666', marginBottom: '1.5rem' }}>Find the best places to stay.</p>
+                            <Link href="/hotels" className="btn btn-primary" onClick={() => setMegaOpen(false)}>{t('view_all')}</Link>
+                          </div>
+                        </div>
+                      )}
+                      {megaTab === 'rental_cars' && (
+                        <div className="mega-grid active">
+                          <div className="mega-col" style={{ gridColumn: '1 / -1', textAlign: 'center', padding: '2rem 0' }}>
+                            <h4 style={{ marginBottom: '1rem', color: 'var(--primary)' }}>{t('mega_rental_cars')}</h4>
+                            <p style={{ color: '#666', marginBottom: '1.5rem' }}>Premium fleets for your journey.</p>
+                            <Link href="/rental_cars" className="btn btn-primary" onClick={() => setMegaOpen(false)}>{t('view_all')}</Link>
+                          </div>
+                        </div>
+                      )}
+                      {megaTab === 'blog' && (
+                        <div className="mega-grid active blog-layout">
+                          <div className="mega-featured-posts">
+                            <div className="mega-header-flex">
+                              <h4>{t('latest_insights')}</h4>
+                              <Link href="/blog" className="view-all-btn-tiny" onClick={() => setMegaOpen(false)}>
+                                {t('view_all_posts') || 'View All Posts'} <ArrowRight size={14} />
                               </Link>
-                            ))}
+                            </div>
+                            <div className="mega-blog-cards">
+                              {recentPosts.map((post: any) => (
+                                <Link key={post.id} href={`/blog/${post.slug}`} className="mega-post-card-premium" onClick={() => setMegaOpen(false)}>
+                                  <div className="mp-img-wrapper">
+                                    <img src={post.image || '/images/placeholder-blog.jpg'} alt={post.title} />
+                                    <div className="mp-overlay" />
+                                  </div>
+                                  <div className="mp-content">
+                                    <span className="mp-date">{post.date}</span>
+                                    <h5>{post.title}</h5>
+                                  </div>
+                                </Link>
+                              ))}
+                            </div>
                           </div>
                         </div>
                       )}

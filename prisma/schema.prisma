@@ -1,0 +1,263 @@
+// Sealand-Next Prisma Schema
+// PostgreSQL via Docker (port 5434)
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// --- USERS & AUTH ---
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String?   @unique
+  emailVerified DateTime?
+  image         String?
+  password      String?
+  phone         String?
+  address       String?
+  role          Role      @default(CUSTOMER)
+  bookings      Booking[]
+  reviews       Review[]
+  wishlist      Wishlist[]
+  posts         Post[]
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+enum Role {
+  CUSTOMER
+  ADMIN
+  GUIDE
+}
+
+// --- TOUR ORGANIZATION ---
+
+model TourCategory {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  slug        String   @unique
+  description String?
+  tours       Tour[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model TourLocation {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  slug        String   @unique
+  image       String?
+  country     String?
+  tours       Tour[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Destination {
+  id         String   @id @default(cuid())
+  name       String   @unique
+  image      String?
+  tourCount  String?
+  langKey    String?
+  orderIndex Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+// --- TOURS ---
+
+model Tour {
+  id            String   @id @default(cuid())
+  title         String
+  slug          String?  @unique
+  description   String?
+  price         Float
+  durationParams    Json?
+  durationText      String?
+  durationHours     Float?
+  includes          String[]
+  excludes          String[]
+  currency      String   @default("TRY")
+  capacity      Int      @default(20)
+
+  mainImage     String?
+  sideImages    String[]
+  images        String[]
+  gallery       String[]
+
+  badge         String?
+  highlights    String[]
+  itinerary     Json?
+  rating        Float    @default(0)
+  reviewCount   Int      @default(0)
+
+  pricingType       String?  @default("PER_PERSON")
+  customTag         String?
+  basePriceDiscount Float?
+  adultPrice        Float?
+  adultDiscount     Float?
+  childPrice        Float?
+  childDiscount     Float?
+  infantPrice       Float?
+  infantDiscount    Float?
+
+  guideInfo         Json?
+  meetingInfo        Json?
+
+  startDate     DateTime?
+  endDate       DateTime?
+
+  categoryId    String?
+  category      TourCategory? @relation(fields: [categoryId], references: [id])
+  locationId    String?
+  location      TourLocation? @relation(fields: [locationId], references: [id])
+
+  media         Media[]
+  bookings      Booking[]
+  reviews       Review[]
+  wishlist      Wishlist[]
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Media {
+  id          String   @id @default(cuid())
+  tourId      String
+  tour        Tour     @relation(fields: [tourId], references: [id], onDelete: Cascade)
+  url         String
+  type        MediaType @default(IMAGE)
+  isFeatured  Boolean   @default(false)
+  orderIndex  Int       @default(0)
+  createdAt   DateTime  @default(now())
+}
+
+enum MediaType {
+  IMAGE
+  VIDEO
+  YOUTUBE_LINK
+}
+
+// --- BOOKINGS ---
+
+model Booking {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id])
+  tourId        String
+  tour          Tour     @relation(fields: [tourId], references: [id])
+  adultCount    Int      @default(1)
+  childCount    Int      @default(0)
+  totalPrice    Float
+  status        BookingStatus @default(PENDING)
+  paymentStatus String?
+  iyzicoToken   String?
+  iyzicoPaymentId String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+enum BookingStatus {
+  PENDING
+  PAID
+  FAILED
+  CANCELLED
+}
+
+// --- REVIEWS ---
+
+model Review {
+  id             String   @id @default(cuid())
+  rating         Int
+  comment        String?
+  tourId         String
+  tour           Tour     @relation(fields: [tourId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  isApproved     Boolean  @default(false)
+  isFeatured     Boolean  @default(false)
+  adminReply     String?
+  adminReplyDate DateTime?
+  adminName      String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([tourId, userId])
+}
+
+// --- WISHLIST ---
+
+model Wishlist {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tourId    String
+  tour      Tour     @relation(fields: [tourId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, tourId])
+}
+
+// --- BLOG ---
+
+model Post {
+  id              String   @id @default(cuid())
+  title           String
+  slug            String   @unique
+  content         Json?
+  status          String   @default("draft")
+  image           String?
+  authorId        String?
+  author          User?    @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  date            DateTime @default(now())
+  views           Int      @default(0)
+  categories      String[]
+  isCornerstone   Boolean  @default(false)
+  metaDescription String?
+  focusKeyphrase  String?
+  seoScore        String?
+  readability     String?
+  outgoingLinks   Int      @default(0)
+  incomingLinks   Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+// --- GALLERY ---
+
+model GalleryImage {
+  id         String   @id @default(cuid())
+  url        String
+  alt        String?
+  category   String?
+  orderIndex Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+// --- NEWSLETTER ---
+
+model Newsletter {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  subscribedAt DateTime @default(now())
+}
+
+// --- CONTACT ---
+
+model ContactMessage {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  phone     String?
+  subject   String
+  message   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+}

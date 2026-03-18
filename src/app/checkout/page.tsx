@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { State } from '@/lib/state';
+import { bookingsApi } from '@/lib/api-client';
 import { generateSecureId, isValidEmail } from '@/lib/security';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
@@ -59,7 +59,7 @@ export default function CheckoutPage() {
   const tax = subtotal * 0.08;
   const total = subtotal + tax;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (processing) return;
 
@@ -87,245 +87,240 @@ export default function CheckoutPage() {
 
     setProcessing(true);
 
-    const booking = {
-      id: Date.now(),
-      orderId: 'SL-' + generateSecureId().substring(0, 8).toUpperCase(),
-      customer: { name: `${firstName} ${lastName}`, email },
-      email,
-      phone,
-      items: cartItems,
-      total,
-      paymentMethod,
-      paymentStatus: paymentMethod === 'cash' ? 'payment_pending' : 'payment_paid',
-      status: 'Pending',
-      date_created: new Date().toISOString(),
-    };
+    try {
+      // Create one booking per cart item via API
+      for (const item of cartItems) {
+        await bookingsApi.create({
+          tourId: String(item.id),
+          adultCount: item.adults || 1,
+          childCount: item.children || 0,
+        });
+      }
 
-    State.addBooking(booking);
+      // Clear cart
+      cartItems.forEach(item => removeFromCart(Number(item.id)));
 
-    // Clear cart
-    cartItems.forEach(item => removeFromCart(Number(item.id)));
-
-    toast(t('booking_confirmed') || 'Booking confirmed! Redirecting to your profile...', 'success');
-    setProcessing(false);
-    router.push('/profile?tab=bookings');
+      toast(t('booking_confirmed') || 'Booking confirmed! Redirecting to your profile...', 'success');
+      router.push('/profile?tab=bookings');
+    } catch {
+      toast(t('booking_error') || 'Failed to create booking. Please try again.', 'error');
+    } finally {
+      setProcessing(false);
+    }
   };
 
   return (
-    <div className="checkout-page">
-      <div className="checkout-header">
-        <h1>{t('checkout') || 'Checkout'}</h1>
-        <p>{t('checkout_sub') || 'Complete your booking securely'}</p>
-      </div>
+    <div className="checkout-wrapper">
+      <section className="info-hero" style={{
+        height: '40vh', display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center',
+        background: 'linear-gradient(135deg, var(--secondary) 0%, var(--primary) 100%)', color: 'white',
+        marginBottom: '3rem'
+      }}>
+        <div>
+          <h1 style={{ fontSize: '3.5rem', fontFamily: "'Playfair Display', serif", marginBottom: '1rem' }}>{t('Checkout')}</h1>
+          <p style={{ opacity: 0.8 }}>{t('Complete your booking securely')}</p>
+        </div>
+      </section>
 
-      <form className="checkout-grid" onSubmit={handleSubmit}>
-        {/* Left Column */}
-        <div className="checkout-left">
-          {/* Contact Info */}
-          <div className="checkout-card">
-            <h2>{t('contact_info') || 'Contact Information'}</h2>
-            <div className="form-row">
-              <div className="form-group">
-                <label>{t('first_name') || 'First Name'}</label>
-                <input
-                  type="text"
-                  value={firstName}
-                  onChange={(e) => setFirstName(e.target.value)}
-                  required
-                  placeholder="John"
-                />
-              </div>
-              <div className="form-group">
-                <label>{t('last_name') || 'Last Name'}</label>
-                <input
-                  type="text"
-                  value={lastName}
-                  onChange={(e) => setLastName(e.target.value)}
-                  required
-                  placeholder="Doe"
-                />
-              </div>
-            </div>
-            <div className="form-row">
-              <div className="form-group">
-                <label>Email</label>
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                  placeholder="john@example.com"
-                />
-              </div>
-              <div className="form-group">
-                <label>{t('phone') || 'Phone'}</label>
-                <input
-                  type="tel"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  required
-                  placeholder="+90 555 123 4567"
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Payment Method */}
-          <div className="checkout-card">
-            <h2>{t('payment_method') || 'Payment Method'}</h2>
-            <div className="payment-options">
-              <label className={`payment-opt ${paymentMethod === 'card' ? 'active' : ''}`}>
-                <input
-                  type="radio"
-                  name="payment"
-                  value="card"
-                  checked={paymentMethod === 'card'}
-                  onChange={() => setPaymentMethod('card')}
-                />
-                <CreditCard size={20} />
-                <span>{t('credit_card') || 'Credit Card'}</span>
-              </label>
-              <label className={`payment-opt ${paymentMethod === 'iyzico' ? 'active' : ''}`}>
-                <input
-                  type="radio"
-                  name="payment"
-                  value="iyzico"
-                  checked={paymentMethod === 'iyzico'}
-                  onChange={() => setPaymentMethod('iyzico')}
-                />
-                <Wallet size={20} />
-                <span>Iyzico</span>
-              </label>
-              <label className={`payment-opt ${paymentMethod === 'cash' ? 'active' : ''}`}>
-                <input
-                  type="radio"
-                  name="payment"
-                  value="cash"
-                  checked={paymentMethod === 'cash'}
-                  onChange={() => setPaymentMethod('cash')}
-                />
-                <Banknote size={20} />
-                <span>{t('pay_cash') || 'Pay at Location'}</span>
-              </label>
-            </div>
-
-            {paymentMethod === 'card' && (
-              <div className="card-form">
-                <div className="form-group full">
-                  <label>{t('card_number') || 'Card Number'}</label>
+      <div className="checkout-page">
+        <form className="checkout-grid" onSubmit={handleSubmit}>
+          {/* Left Column */}
+          <div className="checkout-left">
+            {/* Contact Info */}
+            <div className="checkout-card">
+              <h2>{t('contact_info') || 'Contact Information'}</h2>
+              <div className="form-row">
+                <div className="form-group">
+                  <label>{t('first_name') || 'First Name'}</label>
                   <input
                     type="text"
-                    value={cardNumber}
-                    onChange={(e) => setCardNumber(e.target.value.replace(/\D/g, '').slice(0, 16))}
-                    placeholder="4242 4242 4242 4242"
-                    maxLength={16}
+                    value={firstName}
+                    onChange={(e) => setFirstName(e.target.value)}
+                    required
+                    placeholder="John"
                   />
                 </div>
-                <div className="form-row">
-                  <div className="form-group">
-                    <label>{t('expiry') || 'Expiry'}</label>
-                    <input
-                      type="text"
-                      value={cardExpiry}
-                      onChange={(e) => setCardExpiry(e.target.value.slice(0, 5))}
-                      placeholder="MM/YY"
-                      maxLength={5}
-                    />
-                  </div>
-                  <div className="form-group">
-                    <label>CVC</label>
-                    <input
-                      type="text"
-                      value={cardCvc}
-                      onChange={(e) => setCardCvc(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                      placeholder="123"
-                      maxLength={4}
-                    />
-                  </div>
+                <div className="form-group">
+                  <label>{t('last_name') || 'Last Name'}</label>
+                  <input
+                    type="text"
+                    value={lastName}
+                    onChange={(e) => setLastName(e.target.value)}
+                    required
+                    placeholder="Doe"
+                  />
                 </div>
               </div>
-            )}
-          </div>
+              <div className="form-row">
+                <div className="form-group">
+                  <label>Email</label>
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                    placeholder="john@example.com"
+                  />
+                </div>
+                <div className="form-group">
+                  <label>{t('phone') || 'Phone'}</label>
+                  <input
+                    type="tel"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    required
+                    placeholder="+90 555 123 4567"
+                  />
+                </div>
+              </div>
+            </div>
 
-          <button
-            type="submit"
-            className="btn btn-primary checkout-submit-btn"
-            disabled={processing || cartItems.length === 0}
-          >
-            <ShieldCheck size={18} />
-            {processing ? 'Processing...' : `${t('complete_booking') || 'Complete Booking'} • ${formatPrice(total)}`}
-          </button>
-        </div>
+            {/* Payment Method */}
+            <div className="checkout-card">
+              <h2>{t('payment_method') || 'Payment Method'}</h2>
+              <div className="payment-options">
+                <label className={`payment-opt ${paymentMethod === 'card' ? 'active' : ''}`}>
+                  <input
+                    type="radio"
+                    name="payment"
+                    value="card"
+                    checked={paymentMethod === 'card'}
+                    onChange={() => setPaymentMethod('card')}
+                  />
+                  <CreditCard size={20} />
+                  <span>{t('credit_card') || 'Credit Card'}</span>
+                </label>
+                <label className={`payment-opt ${paymentMethod === 'iyzico' ? 'active' : ''}`}>
+                  <input
+                    type="radio"
+                    name="payment"
+                    value="iyzico"
+                    checked={paymentMethod === 'iyzico'}
+                    onChange={() => setPaymentMethod('iyzico')}
+                  />
+                  <Wallet size={20} />
+                  <span>Iyzico</span>
+                </label>
+                <label className={`payment-opt ${paymentMethod === 'cash' ? 'active' : ''}`}>
+                  <input
+                    type="radio"
+                    name="payment"
+                    value="cash"
+                    checked={paymentMethod === 'cash'}
+                    onChange={() => setPaymentMethod('cash')}
+                  />
+                  <Banknote size={20} />
+                  <span>{t('pay_cash') || 'Pay at Location'}</span>
+                </label>
+              </div>
 
-        {/* Right Column - Order Summary */}
-        <div className="checkout-right">
-          <div className="order-summary">
-            <h2>{t('order_summary') || 'Order Summary'}</h2>
-            {cartItems.length === 0 ? (
-              <p style={{ color: '#94a3b8', textAlign: 'center', padding: '2rem 0' }}>
-                {t('cart_empty') || 'Your cart is empty'}
-              </p>
-            ) : (
-              <>
-                {cartItems.map((item) => (
-                  <div key={item.id} className="order-summary-item">
-                    <img src={item.image} alt={item.title} />
-                    <div className="item-info">
-                      <h4>{item.title}</h4>
-                      <p>{item.date} &bull; {item.adults}A {item.children > 0 ? `${item.children}C ` : ''}{item.infants > 0 ? `${item.infants}I` : ''}</p>
-                      <strong>{formatPrice(item.total)}</strong>
+              {paymentMethod === 'card' && (
+                <div className="card-form">
+                  <div className="form-group full">
+                    <label>{t('card_number') || 'Card Number'}</label>
+                    <input
+                      type="text"
+                      value={cardNumber}
+                      onChange={(e) => setCardNumber(e.target.value.replace(/\D/g, '').slice(0, 16))}
+                      placeholder="4242 4242 4242 4242"
+                      maxLength={16}
+                    />
+                  </div>
+                  <div className="form-row">
+                    <div className="form-group">
+                      <label>{t('expiry') || 'Expiry'}</label>
+                      <input
+                        type="text"
+                        value={cardExpiry}
+                        onChange={(e) => setCardExpiry(e.target.value.slice(0, 5))}
+                        placeholder="MM/YY"
+                        maxLength={5}
+                      />
                     </div>
-                    <button
-                      type="button"
-                      className="remove-item-btn"
-                      onClick={() => removeFromCart(Number(item.id))}
-                    >
-                      <Trash2 size={16} />
-                    </button>
-                  </div>
-                ))}
-
-                <div className="price-breakdown">
-                  <div className="price-row">
-                    <span>Subtotal</span>
-                    <span>{formatPrice(subtotal)}</span>
-                  </div>
-                  <div className="price-row">
-                    <span>{t('tax') || 'Tax'} (8%)</span>
-                    <span>{formatPrice(tax)}</span>
-                  </div>
-                  <div className="price-row total">
-                    <span>{t('total') || 'Total'}</span>
-                    <span>{formatPrice(total)}</span>
+                    <div className="form-group">
+                      <label>CVC</label>
+                      <input
+                        type="text"
+                        value={cardCvc}
+                        onChange={(e) => setCardCvc(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                        placeholder="123"
+                        maxLength={4}
+                      />
+                    </div>
                   </div>
                 </div>
-              </>
-            )}
+              )}
+            </div>
+
+            <button
+              type="submit"
+              className="btn btn-primary checkout-submit-btn"
+              disabled={processing || cartItems.length === 0}
+            >
+              <ShieldCheck size={18} />
+              {processing ? 'Processing...' : `${t('complete_booking') || 'Complete Booking'} • ${formatPrice(total)}`}
+            </button>
           </div>
-        </div>
-      </form>
+
+          {/* Right Column - Order Summary */}
+          <div className="checkout-right">
+            <div className="order-summary">
+              <h2>{t('order_summary') || 'Order Summary'}</h2>
+              {cartItems.length === 0 ? (
+                <p style={{ color: '#94a3b8', textAlign: 'center', padding: '2rem 0' }}>
+                  {t('cart_empty') || 'Your cart is empty'}
+                </p>
+              ) : (
+                <>
+                  {cartItems.map((item, index) => (
+                    <div key={`${item.id}-${index}`} className="order-summary-item">
+                      <img src={item.image} alt={item.title} />
+                      <div className="item-info">
+                        <h4>{item.title}</h4>
+                        <p>{item.date} &bull; {item.adults}A {item.children > 0 ? `${item.children}C ` : ''}{item.infants > 0 ? `${item.infants}I` : ''}</p>
+                        <strong>{formatPrice(item.total)}</strong>
+                      </div>
+                      <button
+                        type="button"
+                        className="remove-item-btn"
+                        onClick={() => removeFromCart(Number(item.id))}
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
+                  ))}
+
+                  <div className="price-breakdown">
+                    <div className="price-row">
+                      <span>Subtotal</span>
+                      <span>{formatPrice(subtotal)}</span>
+                    </div>
+                    <div className="price-row">
+                      <span>{t('tax') || 'Tax'} (8%)</span>
+                      <span>{formatPrice(tax)}</span>
+                    </div>
+                    <div className="price-row total">
+                      <span>{t('total') || 'Total'}</span>
+                      <span>{formatPrice(total)}</span>
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        </form>
+      </div>
 
       <style jsx>{`
         .checkout-page {
-          max-width: 1200px;
+          max-width: 1400px; /* matched to global container logic optionally, or leave as is */
           margin: 0 auto;
-          padding: 3rem 2rem 6rem;
-        }
-        .checkout-header {
-          text-align: center;
-          margin-bottom: 3rem;
-        }
-        .checkout-header h1 {
-          font-size: 2.5rem;
-          font-weight: 800;
-          font-family: var(--font-heading);
-          color: var(--secondary, #1e293b);
-        }
-        .checkout-header p {
-          color: #64748b;
-          margin-top: 0.5rem;
+          padding: 0 0 6rem; /* Removed top padding because of hero section */
         }
         .checkout-grid {
+          padding: 0 2rem;
+          max-width: 1200px;
+          margin: 0 auto;
           display: grid;
           grid-template-columns: 1.2fr 0.8fr;
           gap: 3rem;

@@ -1,0 +1,245 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
+const BASE = "";
+
+async function request<T = any>(
+  url: string,
+  options?: RequestInit
+): Promise<T> {
+  const res = await fetch(`${BASE}${url}`, {
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    credentials: "include",
+    ...options,
+  });
+
+  const data = await res.json();
+  if (!res.ok) throw new ApiError(data.error || "Request failed", res.status, data);
+  return data as T;
+}
+
+export class ApiError extends Error {
+  status: number;
+  data: any;
+  constructor(message: string, status: number, data?: any) {
+    super(message);
+    this.status = status;
+    this.data = data;
+  }
+}
+
+// ─── AUTH ────────────────────────────────────────────────────
+
+export const authApi = {
+  login: (email: string, password: string) =>
+    request("/api/auth/login", { method: "POST", body: JSON.stringify({ email, password }) }),
+
+  register: (email: string, password: string, name: string) =>
+    request("/api/auth/register", { method: "POST", body: JSON.stringify({ email, password, name }) }),
+
+  logout: () =>
+    request("/api/auth/logout", { method: "POST" }),
+
+  me: () =>
+    request("/api/auth/me"),
+};
+
+// ─── PROFILE ────────────────────────────────────────────────
+
+export const profileApi = {
+  get: () => request("/api/profile"),
+
+  update: (data: { name?: string; email?: string; phone?: string; address?: string; image?: string }) =>
+    request("/api/profile", { method: "PUT", body: JSON.stringify(data) }),
+};
+
+// ─── TOURS ──────────────────────────────────────────────────
+
+export const toursApi = {
+  list: (params?: Record<string, string>) => {
+    const qs = params ? "?" + new URLSearchParams(params).toString() : "";
+    return request(`/api/tours${qs}`);
+  },
+
+  get: (idOrSlug: string) =>
+    request(`/api/tours/${encodeURIComponent(idOrSlug)}`),
+
+  create: (data: any) =>
+    request("/api/tours", { method: "POST", body: JSON.stringify(data) }),
+
+  update: (id: string, data: any) =>
+    request(`/api/tours/${id}`, { method: "PUT", body: JSON.stringify(data) }),
+
+  delete: (id: string) =>
+    request(`/api/tours/${id}`, { method: "DELETE" }),
+};
+
+// ─── BOOKINGS ───────────────────────────────────────────────
+
+export const bookingsApi = {
+  list: (params?: Record<string, string>) => {
+    const qs = params ? "?" + new URLSearchParams(params).toString() : "";
+    return request(`/api/bookings${qs}`);
+  },
+
+  get: (id: string) =>
+    request(`/api/bookings/${id}`),
+
+  create: (data: { tourId: string; adultCount?: number; childCount?: number }) =>
+    request("/api/bookings", { method: "POST", body: JSON.stringify(data) }),
+
+  updateStatus: (id: string, status: string) =>
+    request(`/api/bookings/${id}`, { method: "PUT", body: JSON.stringify({ status }) }),
+
+  updatePayment: (id: string, paymentStatus: string) =>
+    request(`/api/bookings/${id}`, { method: "PUT", body: JSON.stringify({ paymentStatus }) }),
+
+  delete: (id: string) =>
+    request(`/api/bookings/${id}`, { method: "DELETE" }),
+};
+
+// ─── REVIEWS ────────────────────────────────────────────────
+
+export const reviewsApi = {
+  list: (params?: Record<string, string>) => {
+    const qs = params ? "?" + new URLSearchParams(params).toString() : "";
+    return request(`/api/reviews${qs}`);
+  },
+
+  get: (id: string) =>
+    request(`/api/reviews/${id}`),
+
+  create: (data: { tourId: string; rating: number; comment?: string }) =>
+    request("/api/reviews", { method: "POST", body: JSON.stringify(data) }),
+
+  update: (id: string, data: any) =>
+    request(`/api/reviews/${id}`, { method: "PUT", body: JSON.stringify(data) }),
+
+  delete: (id: string) =>
+    request(`/api/reviews/${id}`, { method: "DELETE" }),
+};
+
+// ─── POSTS ──────────────────────────────────────────────────
+
+export const postsApi = {
+  list: (params?: Record<string, string>) => {
+    const qs = params ? "?" + new URLSearchParams(params).toString() : "";
+    return request(`/api/posts${qs}`);
+  },
+
+  get: (slug: string) =>
+    request(`/api/posts/${encodeURIComponent(slug)}`),
+
+  create: (data: any) =>
+    request("/api/posts", { method: "POST", body: JSON.stringify(data) }),
+
+  update: (slug: string, data: any) =>
+    request(`/api/posts/${encodeURIComponent(slug)}`, { method: "PUT", body: JSON.stringify(data) }),
+
+  delete: (slug: string) =>
+    request(`/api/posts/${encodeURIComponent(slug)}`, { method: "DELETE" }),
+};
+
+// ─── WISHLIST ───────────────────────────────────────────────
+
+export const wishlistApi = {
+  list: () => request("/api/wishlist"),
+
+  toggle: (tourId: string) =>
+    request("/api/wishlist", { method: "POST", body: JSON.stringify({ tourId }) }),
+};
+
+// ─── CATEGORIES & LOCATIONS ─────────────────────────────────
+
+export const categoriesApi = {
+  list: () => request("/api/categories"),
+  create: (data: { name: string; slug?: string; description?: string }) =>
+    request("/api/categories", { method: "POST", body: JSON.stringify(data) }),
+};
+
+export const locationsApi = {
+  list: () => request("/api/locations"),
+  create: (data: { name: string; slug?: string; image?: string; country?: string }) =>
+    request("/api/locations", { method: "POST", body: JSON.stringify(data) }),
+  update: (id: string, data: { name?: string; slug?: string; image?: string; country?: string }) =>
+    request(`/api/locations/${id}`, { method: "PUT", body: JSON.stringify(data) }),
+  delete: (id: string) =>
+    request(`/api/locations/${id}`, { method: "DELETE" }),
+};
+
+export const destinationsApi = {
+  list: (params?: Record<string, string>) => {
+    const qs = params ? "?" + new URLSearchParams(params).toString() : "";
+    return request(`/api/destinations${qs}`);
+  },
+  create: (data: any) =>
+    request("/api/destinations", { method: "POST", body: JSON.stringify(data) }),
+  update: (id: string, data: any) =>
+    request(`/api/destinations/${id}`, { method: "PUT", body: JSON.stringify(data) }),
+  delete: (id: string) =>
+    request(`/api/destinations/${id}`, { method: "DELETE" }),
+};
+
+// ─── GALLERY ────────────────────────────────────────────────
+
+export const galleryApi = {
+  list: (params?: Record<string, string>) => {
+    const qs = params ? "?" + new URLSearchParams(params).toString() : "";
+    return request(`/api/gallery${qs}`);
+  },
+
+  create: (data: { url: string; alt?: string; category?: string; orderIndex?: number }) =>
+    request("/api/gallery", { method: "POST", body: JSON.stringify(data) }),
+
+  update: (id: string, data: any) =>
+    request(`/api/gallery/${id}`, { method: "PUT", body: JSON.stringify(data) }),
+
+  delete: (id: string) =>
+    request(`/api/gallery/${id}`, { method: "DELETE" }),
+};
+
+// ─── NEWSLETTER ─────────────────────────────────────────────
+
+export const newsletterApi = {
+  list: (params?: Record<string, string>) => {
+    const qs = params ? "?" + new URLSearchParams(params).toString() : "";
+    return request(`/api/newsletter${qs}`);
+  },
+
+  subscribe: (email: string) =>
+    request("/api/newsletter", { method: "POST", body: JSON.stringify({ email }) }),
+
+  unsubscribe: (email: string) =>
+    request(`/api/newsletter?email=${encodeURIComponent(email)}`, { method: "DELETE" }),
+};
+
+// ─── CONTACT ────────────────────────────────────────────────
+
+export const contactApi = {
+  list: (params?: Record<string, string>) => {
+    const qs = params ? "?" + new URLSearchParams(params).toString() : "";
+    return request(`/api/contact${qs}`);
+  },
+
+  send: (data: { name: string; email: string; phone?: string; subject: string; message: string }) =>
+    request("/api/contact", { method: "POST", body: JSON.stringify(data) }),
+
+  markRead: (id: string, isRead = true) =>
+    request(`/api/contact/${id}`, { method: "PUT", body: JSON.stringify({ isRead }) }),
+
+  delete: (id: string) =>
+    request(`/api/contact/${id}`, { method: "DELETE" }),
+};
+
+// ─── ADMIN ──────────────────────────────────────────────────
+
+export const adminApi = {
+  stats: () => request("/api/admin/stats"),
+
+  users: (params?: Record<string, string>) => {
+    const qs = params ? "?" + new URLSearchParams(params).toString() : "";
+    return request(`/api/admin/users${qs}`);
+  },
+
+  updateUserRole: (id: string, role: string) =>
+    request(`/api/admin/users/${id}`, { method: "PUT", body: JSON.stringify({ role }) }),
+};

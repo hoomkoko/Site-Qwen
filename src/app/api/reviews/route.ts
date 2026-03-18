@@ -1,0 +1,89 @@
+import { NextRequest } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { requireAuth, getCurrentUser, AuthError } from "@/lib/auth";
+import { errorResponse, successResponse, validateRequired, parsePagination } from "@/lib/api-utils";
+
+// GET /api/reviews — public, filterable by tourId
+export async function GET(req: NextRequest) {
+  try {
+    const { page, limit, skip } = parsePagination(req.nextUrl.searchParams);
+    const tourId = req.nextUrl.searchParams.get("tourId");
+    const featured = req.nextUrl.searchParams.get("featured");
+
+    // Check if admin is requesting all (including unapproved)
+    let showAll = false;
+    try {
+      const user = await getCurrentUser();
+      if (user?.role === "ADMIN") showAll = true;
+    } catch { /* not logged in, fine */ }
+
+    const where: Record<string, unknown> = {};
+    if (!showAll) where.isApproved = true;
+    if (tourId) where.tourId = tourId;
+    if (featured === "true") where.isFeatured = true;
+
+    const [reviews, total] = await Promise.all([
+      prisma.review.findMany({
+        where,
+        include: {
+          user: { select: { id: true, name: true, image: true } },
+          tour: { select: { id: true, title: true, slug: true } },
+        },
+        orderBy: { createdAt: "desc" },
+        skip,
+        take: limit,
+      }),
+      prisma.review.count({ where }),
+    ]);
+
+    return successResponse({
+      reviews,
+      pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
+    });
+  } catch {
+    return errorResponse("Internal server error", 500);
+  }
+}
+
+// POST /api/reviews — authenticated user creates review
+export async function POST(req: NextRequest) {
+  try {
+    const user = await requireAuth();
+    const body = await req.json();
+
+    const missing = validateRequired(body, ["tourId", "rating"]);
+    if (missing) return errorResponse(`Missing required field: ${missing}`, 400);
+
+    const rating = parseInt(body.rating);
+    if (isNaN(rating) || rating < 1 || rating > 5) {
+      return errorResponse("Rating must be between 1 and 5", 400);
+    }
+
+    const tour = await prisma.tour.findUnique({ where: { id: body.tourId } });
+    if (!tour) return errorResponse("Tour not found", 404);
+
+    // Check unique constraint
+    const existing = await prisma.review.findUnique({
+      where: { tourId_userId: { tourId: body.tourId, userId: user.id } },
+    });
+    if (existing) return errorResponse("You have already reviewed this tour", 409);
+
+    const review = await prisma.review.create({
+      data: {
+        tourId: body.tourId,
+        userId: user.id,
+        rating,
+        comment: body.comment || null,
+        isApproved: false,
+      },
+      include: {
+        user: { select: { id: true, name: true, image: true } },
+      },
+    });
+
+    return successResponse(review, 201);
+  } catch (err: unknown) {
+    if (err instanceof AuthError) return errorResponse(err.message, err.status);
+    return errorResponse("Internal server error", 500);
+  }
+}

@@ -3,13 +3,13 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { State } from '@/lib/state';
+import { galleryApi, postsApi, locationsApi } from '@/lib/api-client';
 import { useAuth } from '@/context/AuthContext';
 import { toast } from '@/components/Toast';
 import {
   ArrowLeft, Save, Eye, Plus, Trash2, ChevronUp, ChevronDown,
   Upload, Type, ImageIcon, Quote, List, HelpCircle, Layers,
-  Search, CheckCircle, AlertCircle, XCircle,
+  Search, CheckCircle, AlertCircle, XCircle, ImageIcon as ImageIconIcon, X,
 } from 'lucide-react';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -34,13 +34,15 @@ interface PostData {
   is_cornerstone: boolean;
   author: string;
   date: string;
+  location: string;
 }
 
-const defaultPost = (): PostData => ({
+const defaultPost = (user?: { name: string }): PostData => ({
   id: null, title: '', slug: '', content: '[]', image: '', status: 'draft',
   categories: [], meta_description: '', focus_keyphrase: '',
   seo_score: 'needs_improvement', readability_score: 'needs_improvement',
-  is_cornerstone: false, author: 'Admin', date: new Date().toISOString().split('T')[0],
+  is_cornerstone: false, author: user?.name || 'Admin', date: new Date().toISOString().split('T')[0],
+  location: '',
 });
 
 const blockTypes = [
@@ -64,24 +66,42 @@ export default function AddPostPage() {
   const [readResults, setReadResults] = useState<any[]>([]);
   const [showBlockMenu, setShowBlockMenu] = useState(false);
   const [activeTab, setActiveTab] = useState<'editor' | 'seo'>('editor');
+  
+  // Gallery Modal State
+  const [isGalleryModalOpen, setIsGalleryModalOpen] = useState(false);
+  const [galleryModalMode, setGalleryModalMode] = useState<'featured' | 'block' | 'gallery_block'>('featured');
+  const [activeBlockIdx, setActiveBlockIdx] = useState<number | null>(null);
+  const [galleryItems, setGalleryItems] = useState<any[]>([]);
+
+  const [locationsList, setLocationsList] = useState<any[]>([]);
+
+  useEffect(() => {
+    if (isGalleryModalOpen) {
+      galleryApi.list({ limit: '1000' }).then(res => setGalleryItems(res.images || res || [])).catch(() => setGalleryItems([]));
+    }
+  }, [isGalleryModalOpen]);
 
   useEffect(() => {
     if (!user || !isAdmin) { router.push('/'); return; }
+
+    locationsApi.list().then(res => setLocationsList(Array.isArray(res) ? res : res.locations || [])).catch(() => setLocationsList([]));
+
     const editId = params.get('id');
     if (editId) {
-      const posts = State.getPosts();
-      const found = posts.find((p: any) => p.id === editId);
-      if (found) {
-        setPost({
-          ...defaultPost(),
-          ...found,
-          categories: Array.isArray(found.categories) ? found.categories : (found.categories || '').split(',').map((c: string) => c.trim()).filter(Boolean),
-        });
-        try {
-          const parsed = JSON.parse(found.content || '[]');
-          setBlocks(Array.isArray(parsed) ? parsed : []);
-        } catch { setBlocks([]); }
-      }
+      postsApi.get(editId).then((res: any) => {
+        const found = res.post || res;
+        if (found) {
+          setPost({
+            ...defaultPost(),
+            ...found,
+            categories: Array.isArray(found.categories) ? found.categories : (found.categories || '').split(',').map((c: string) => c.trim()).filter(Boolean),
+          });
+          try {
+            const parsed = JSON.parse(found.content || '[]');
+            setBlocks(Array.isArray(parsed) ? parsed : []);
+          } catch { setBlocks([]); }
+        }
+      }).catch(() => { toast('Post not found', 'error'); });
     }
   }, [user, isAdmin, router, params]);
 
@@ -199,15 +219,49 @@ export default function AddPostPage() {
 
   const savePost = async (redirect: boolean) => {
     const postData = {
-      ...post,
-      id: post.id || 'p' + Date.now(),
+      title: post.title,
+      slug: post.slug || post.title.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
       content: JSON.stringify(blocks),
-      categories: post.categories,
+      image: post.image,
+      status: post.status,
+      metaDescription: post.meta_description,
     };
-    await State.savePost(postData);
-    if (redirect) {
-      toast('Post published successfully!', 'success');
-      router.push('/admin#posts');
+    try {
+      if (post.id) {
+        await postsApi.update(post.id, postData);
+      } else {
+        await postsApi.create(postData);
+      }
+      if (redirect) {
+        toast('Post published successfully!', 'success');
+        router.push('/admin#posts');
+      }
+    } catch {
+      toast('Failed to save post', 'error');
+    }
+  };
+
+  const openGalleryModal = (mode: 'featured' | 'block' | 'gallery_block', idx: number | null = null) => {
+    setGalleryModalMode(mode);
+    setActiveBlockIdx(idx);
+    setIsGalleryModalOpen(true);
+  };
+
+  const handleGallerySelect = (url: string) => {
+    if (galleryModalMode === 'featured') {
+      updatePost('image', url);
+      setIsGalleryModalOpen(false);
+    } else if (galleryModalMode === 'block' && activeBlockIdx !== null) {
+      updateBlock(activeBlockIdx, url);
+      setIsGalleryModalOpen(false);
+    } else if (galleryModalMode === 'gallery_block' && activeBlockIdx !== null) {
+      const block = blocks[activeBlockIdx];
+      const currentVal = Array.isArray(block.value) ? block.value : [];
+      if (currentVal.includes(url)) {
+        updateBlock(activeBlockIdx, currentVal.filter((u: string) => u !== url));
+      } else {
+        updateBlock(activeBlockIdx, [...currentVal, url]);
+      }
     }
   };
 
@@ -230,7 +284,15 @@ export default function AddPostPage() {
           }}>
             <Eye size={16} /> Preview
           </button>
-          <button className="btn btn-primary" onClick={() => { setPost(p => ({ ...p, status: 'published' })); savePost(true); }}>
+          <button className="btn btn-primary" onClick={() => { 
+            if (post.seo_score === 'needs_improvement' || post.readability_score === 'needs_improvement') {
+              if (confirm('SEO or Readability needs improvement. Publish anyway?')) {
+                setPost(p => ({ ...p, status: 'published' })); savePost(true);
+              }
+            } else {
+              setPost(p => ({ ...p, status: 'published' })); savePost(true);
+            }
+          }}>
             Publish
           </button>
         </div>
@@ -318,14 +380,10 @@ export default function AddPostPage() {
                             <button className="remove-img" onClick={() => updateBlock(idx, '')}><Trash2 size={14} /></button>
                           </div>
                         ) : (
-                          <label className="upload-zone">
-                            <Upload size={28} />
-                            <span>Upload image</span>
-                            <input type="file" hidden accept="image/*" onChange={e => {
-                              const file = e.target.files?.[0];
-                              if (file) handleImageUpload(file, (src) => updateBlock(idx, src));
-                            }} />
-                          </label>
+                          <div className="upload-zone" onClick={() => openGalleryModal('block', idx)}>
+                            <ImageIconIcon size={28} />
+                            <span>Select image from Gallery</span>
+                          </div>
                         )}
                       </div>
                     )}
@@ -341,16 +399,9 @@ export default function AddPostPage() {
                               }}><Trash2 size={12} /></button>
                             </div>
                           ))}
-                          <label className="bg-add">
+                          <div className="bg-add" onClick={() => openGalleryModal('gallery_block', idx)}>
                             <Plus size={20} />
-                            <input type="file" hidden accept="image/*" multiple onChange={e => {
-                              Array.from(e.target.files || []).forEach(file => {
-                                handleImageUpload(file, (src) => {
-                                  setBlocks(prev => prev.map((b, i) => i === idx ? { ...b, value: [...(b.value as string[]), src] } : b));
-                                });
-                              });
-                            }} />
-                          </label>
+                          </div>
                         </div>
                       </div>
                     )}
@@ -404,13 +455,19 @@ export default function AddPostPage() {
                   <div className="check-list">
                     {seoResults.map((check, i) => (
                       <div key={i} className={`check-item ${check.pass ? 'pass' : 'fail'}`}>
-                        {check.pass ? <CheckCircle size={16} /> : <XCircle size={16} />}
-                        <span>{check.label}</span>
+                        {check.pass ? <CheckCircle size={16} /> : <AlertCircle size={16} />}
+                        <div className="check-text">
+                          <span className="check-label">{check.label}</span>
+                          {!check.pass && <p className="check-tip">Tip: Try to include your keyphrase "{post.focus_keyphrase}" naturally in this section.</p>}
+                        </div>
                       </div>
                     ))}
                   </div>
                 ) : (
-                  <p className="hint">Enter a focus keyphrase to see SEO analysis.</p>
+                  <div className="empty-seo">
+                    <AlertCircle size={32} style={{ opacity: 0.2, marginBottom: '1rem' }} />
+                    <p className="hint">Enter a focus keyphrase to unlock advanced SEO analysis and optimization tips.</p>
+                  </div>
                 )}
               </div>
 
@@ -450,14 +507,10 @@ export default function AddPostPage() {
                 <button onClick={() => updatePost('image', '')}><Trash2 size={14} /></button>
               </div>
             ) : (
-              <label className="upload-zone small">
-                <Upload size={20} />
-                <span>Upload</span>
-                <input type="file" hidden accept="image/*" onChange={e => {
-                  const file = e.target.files?.[0];
-                  if (file) handleImageUpload(file, (src) => updatePost('image', src));
-                }} />
-              </label>
+              <div className="upload-zone small" onClick={() => openGalleryModal('featured')}>
+                <ImageIconIcon size={20} />
+                <span>Select from Gallery</span>
+              </div>
             )}
           </div>
 
@@ -475,6 +528,17 @@ export default function AddPostPage() {
               onChange={e => updatePost('categories', e.target.value.split(',').map(c => c.trim()).filter(Boolean))}
               placeholder="Travel, Istanbul, Tips"
             />
+          </div>
+
+          {/* Location */}
+          <div className="sidebar-card">
+            <h3>Location</h3>
+            <select value={post.location} onChange={e => updatePost('location', e.target.value)}>
+              <option value="">Select a Location</option>
+              {locationsList.map((loc: any) => (
+                <option key={loc.id} value={loc.name}>{loc.name}</option>
+              ))}
+            </select>
           </div>
 
           {/* Focus Keyphrase */}
@@ -582,11 +646,14 @@ export default function AddPostPage() {
         .seo-panel { display: flex; flex-direction: column; gap: 1.5rem; }
         .seo-card { background: white; border: 1px solid #eef2f6; border-radius: 18px; padding: 1.5rem; }
         .seo-card h3 { display: flex; align-items: center; gap: 8px; font-size: 1.1rem; margin-bottom: 1rem; }
-        .check-list { display: flex; flex-direction: column; gap: 0.5rem; }
-        .check-item { display: flex; align-items: center; gap: 8px; padding: 0.6rem 1rem; border-radius: 10px; font-size: 0.9rem; font-weight: 500; }
-        .check-item.pass { background: #f0fdf4; color: #166534; }
-        .check-item.fail { background: #fef2f2; color: #991b1b; }
-        .hint { color: #94a3b8; font-size: 0.9rem; }
+        .check-item { display: flex; align-items: flex-start; gap: 12px; padding: 1rem; border-radius: 14px; font-size: 0.9rem; }
+        .check-item.pass { background: #f0fdf4; color: #15803d; }
+        .check-item.fail { background: #fff7ed; color: #c2410c; }
+        .check-text { display: flex; flex-direction: column; gap: 4px; }
+        .check-label { font-weight: 700; }
+        .check-tip { font-size: 0.8rem; margin: 0; opacity: 0.8; line-height: 1.4; }
+        .empty-seo { text-align: center; padding: 3rem; background: #f8fafc; border-radius: 20px; border: 2px dashed #e2e8f0; }
+        .hint { color: #64748b; font-size: 0.95rem; font-weight: 500; }
         /* Sidebar */
         .pe-sidebar { width: 320px; flex-shrink: 0; }
         .sidebar-card { background: white; border: 1px solid #eef2f6; border-radius: 16px; padding: 1.2rem; margin-bottom: 1rem; }
@@ -604,7 +671,74 @@ export default function AddPostPage() {
           .pe-layout { flex-direction: column; }
           .pe-sidebar { width: 100%; }
         }
+
+        /* Gallery Modal Styles */
+        .gallery-modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 9999; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(8px); }
+        .gallery-modal { background: white; width: 900px; max-width: 95vw; height: 80vh; border-radius: 30px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.2); }
+        .gm-header { padding: 1.5rem 2rem; border-bottom: 1px solid #f1f5f9; display: flex; justify-content: space-between; align-items: center; background: #fafbfc; }
+        .gm-header h3 { margin: 0; font-size: 1.25rem; font-weight: 800; color: var(--secondary); }
+        .gm-close { background: none; border: none; cursor: pointer; color: #94a3b8; transition: color 0.2s; }
+        .gm-close:hover { color: #ef4444; }
+        .gm-body { flex: 1; overflow-y: auto; padding: 2rem; background: #f8fafc; }
+        .gm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 1.5rem; }
+        .gm-card { background: white; border-radius: 16px; overflow: hidden; cursor: pointer; border: 2px solid transparent; transition: all 0.2s; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); }
+        .gm-card:hover { transform: translateY(-4px); box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); border-color: #e2e8f0; }
+        .gm-card.selected { border-color: var(--primary); background: rgba(89, 69, 174, 0.03); }
+        .gm-img { width: 100%; aspect-ratio: 1; object-fit: cover; }
+        .gm-info { padding: 0.8rem; font-size: 0.75rem; font-weight: 600; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; border-top: 1px solid #f1f5f9; }
+        .gm-footer { padding: 1.2rem 2rem; border-top: 1px solid #f1f5f9; display: flex; justify-content: space-between; align-items: center; background: white; }
+        .gm-btn.primary { background: var(--primary); color: white; border: none; padding: 0.7rem 2rem; border-radius: 12px; font-weight: 700; cursor: pointer; transition: transform 0.2s; }
+        .gm-btn.primary:hover { transform: scale(1.02); }
       `}</style>
+
+      {/* Gallery Selector Modal */}
+      {isGalleryModalOpen && (
+        <div className="gallery-modal-overlay" onClick={() => setIsGalleryModalOpen(false)}>
+          <div className="gallery-modal" onClick={e => e.stopPropagation()}>
+            <div className="gm-header">
+              <h3>Select {galleryModalMode === 'featured' ? 'Featured Image' : 'Gallery Images'}</h3>
+              <button className="gm-close" onClick={() => setIsGalleryModalOpen(false)}><X size={24} /></button>
+            </div>
+            <div className="gm-body">
+              {galleryItems.length === 0 ? (
+                <div style={{ textAlign: 'center', padding: '3rem', color: '#94a3b8' }}>
+                  <ImageIconIcon size={48} style={{ opacity: 0.3, marginBottom: '1rem' }} />
+                  <p>No images found in your Global Gallery.</p>
+                  <button className="btn btn-primary" style={{ marginTop: '1rem' }} onClick={() => router.push('/admin/add-gallery')}>
+                    Go to Gallery Manager
+                  </button>
+                </div>
+              ) : (
+                <div className="gm-grid">
+                  {galleryItems.map((img: any) => {
+                    let isSelected = false;
+                    if (galleryModalMode === 'featured') isSelected = post.image === img.url;
+                    else if (galleryModalMode === 'block' && activeBlockIdx !== null) isSelected = blocks[activeBlockIdx].value === img.url;
+                    else if (galleryModalMode === 'gallery_block' && activeBlockIdx !== null) isSelected = (blocks[activeBlockIdx].value as string[]).includes(img.url);
+                    
+                    return (
+                      <div 
+                        key={img.id} 
+                        className={`gm-card ${isSelected ? 'selected' : ''}`}
+                        onClick={() => handleGallerySelect(img.url)}
+                      >
+                        <img src={img.url} alt={img.file} className="gm-img" />
+                        <div className="gm-info">{img.file}</div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+            <div className="gm-footer">
+              <span style={{ fontSize: '0.85rem', color: '#64748b' }}>
+                {galleryModalMode === 'gallery_block' ? 'Click multiple images to add them. Close when done.' : 'Click an image to select it.'}
+              </span>
+              <button className="gm-btn primary" onClick={() => setIsGalleryModalOpen(false)}>Done</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

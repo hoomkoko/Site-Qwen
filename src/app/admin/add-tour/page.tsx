@@ -3,12 +3,14 @@
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { State } from '@/lib/state';
+import './page.css';
+import { toursApi, galleryApi, destinationsApi, locationsApi } from '@/lib/api-client';
 import { useAuth } from '@/context/AuthContext';
 import { toast } from '@/components/Toast';
+import { useI18n } from '@/context/I18nContext';
 import {
   ArrowLeft, Save, Copy, Eye, Plus, Trash2, X as XIcon,
-  Upload, GripVertical, MapPin, ChevronRight, Image as ImageIcon,
+  Upload, GripVertical, MapPin, ChevronRight, Image as ImageIcon, Play,
 } from 'lucide-react';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -30,8 +32,16 @@ interface VariantData {
 }
 
 interface ProductState {
-  id: number | null; status: string; title: string; refCode: string;
+  id: string | null; status: string; title: string; slug: string; refCode: string;
   category: string; basePrice: number; duration: string;
+  pricingType: 'PER_PERSON' | 'PER_HOUR';
+  basePriceDiscount: number;
+  adultPrice: number;
+  adultDiscount: number;
+  childPrice: number;
+  childDiscount: number;
+  infantPrice: number;
+  infantDiscount: number;
   shortDesc: string; fullDesc: string; videoUrl: string;
   mainImage: string; gallery: string[];
   locations: string[];
@@ -41,6 +51,26 @@ interface ProductState {
   itinerary: { title: string; type: string; description: string; duration: string; lat: number; lng: number }[];
   logistics: { transport: string; guide: string; guideLangs: string };
   business: { commAmir: string; commAziz: string; viatorId: string; gygId: string; seasonMode: string };
+  isGroupCombo?: boolean;
+  comboTourIds?: number[];
+  verticalVideo?: string; // New field for vertical video URLs
+  customTag?: string; // New field for promotional badge
+  guideInfo?: {
+    hasGuides: boolean;
+    inPersonType: 'OFFICIAL' | 'INDEPENDENT' | 'NONE';
+    supportedLangs: { language: string; inPerson: boolean; audio: boolean; written: boolean }[];
+  };
+  meetingInfo?: {
+    meetingType: 'MEET_AT_POINT' | 'PICKUP_ONLY' | 'MEET_OR_PICKUP';
+    pickupGeneralAreas: boolean;
+    pickupSpecificLocs: string[];
+    allowCustomPickup: boolean;
+    pickupStartValue: number;
+    pickupStartUnit: 'minutes' | 'hours';
+    pickupDetails: string;
+    meetingPoints: { address: string; instructions: string; lat: number; lng: number; mapUrl?: string }[];
+    endAtMeetingPoint: boolean;
+  };
 }
 
 const defaultVariant = (): VariantData => ({
@@ -56,8 +86,18 @@ const defaultVariant = (): VariantData => ({
 });
 
 const defaultState = (): ProductState => ({
-  id: null, status: 'active', title: '', refCode: '', category: 'yacht',
-  basePrice: 0, duration: '2h', shortDesc: '', fullDesc: '', videoUrl: '',
+  id: null, status: 'active', title: '', slug: '', refCode: '', category: 'yacht',
+  basePrice: 0,
+  pricingType: 'PER_PERSON',
+  customTag: '',
+  basePriceDiscount: 0,
+  adultPrice: 0,
+  adultDiscount: 0,
+  childPrice: 0,
+  childDiscount: 0,
+  infantPrice: 0,
+  infantDiscount: 0,
+  duration: '2h', shortDesc: '', fullDesc: '', videoUrl: '', verticalVideo: '',
   mainImage: '', gallery: [],
   locations: [], highlights: [''], inclusions: [''], exclusions: [''],
   rules: { notSuitable: [], petPolicy: 'Not Allowed', refundPolicy: 'Free Cancellation up to 24h', knowBefore: '' },
@@ -65,6 +105,26 @@ const defaultState = (): ProductState => ({
   itinerary: [],
   logistics: { transport: 'Boat', guide: 'Live Guide', guideLangs: 'English, Turkish' },
   business: { commAmir: '', commAziz: '', viatorId: '', gygId: '', seasonMode: 'year-round' },
+  isGroupCombo: false,
+  comboTourIds: [],
+  guideInfo: {
+    hasGuides: true,
+    inPersonType: 'NONE',
+    supportedLangs: [
+      { language: 'English', inPerson: true, audio: true, written: false }
+    ]
+  },
+  meetingInfo: {
+    meetingType: 'PICKUP_ONLY',
+    pickupGeneralAreas: false,
+    pickupSpecificLocs: [],
+    allowCustomPickup: false,
+    pickupStartValue: 0,
+    pickupStartUnit: 'minutes',
+    pickupDetails: '',
+    meetingPoints: [],
+    endAtMeetingPoint: true,
+  }
 });
 
 const categories = [
@@ -80,47 +140,86 @@ const sectionGroups = [
   { title: 'Core Content', items: ['basic', 'description', 'media'] },
   { title: 'Listing Details', items: ['locations', 'highlights', 'rules'] },
   { title: 'Engine & Variants', items: ['variants', 'itinerary'] },
-  { title: 'Advanced', items: ['logistics', 'business'] },
+  { title: 'Advanced', items: ['logistics', 'meeting'] },
 ];
 
 const sectionLabels: Record<string, string> = {
   basic: 'Basic Info', description: 'Description', media: 'Media & Gallery',
   locations: 'Locations', highlights: 'Highlights & Lists', rules: 'Rules & Policies',
   variants: 'Variants / Options', itinerary: 'Route & Itinerary',
-  logistics: 'Logistics', business: 'Business Settings',
+  logistics: 'Logistics', meeting: 'Meeting & Pickup',
 };
 
 export default function AddTourPage() {
   const router = useRouter();
   const params = useSearchParams();
   const { user, isAdmin } = useAuth();
+  const { t } = useI18n();
   const [product, setProduct] = useState<ProductState>(defaultState());
   const [activeSection, setActiveSection] = useState('basic');
   const [variantModal, setVariantModal] = useState<number | null>(null);
   const [variantTab, setVariantTab] = useState('setup');
   const [variantDraft, setVariantDraft] = useState<VariantData>(defaultVariant());
   const [pricingStep, setPricingStep] = useState(0);
+
+  // Gallery Modal State
+  const [isGalleryModalOpen, setIsGalleryModalOpen] = useState(false);
+  const [galleryModalMode, setGalleryModalMode] = useState<'main' | 'gallery'>('main');
+  const [galleryItems, setGalleryItems] = useState<any[]>([]);
+  const [draggedIdx, setDraggedIdx] = useState<number | null>(null);
+
   const mapRef = useRef<any>(null);
   const mapContainerRef = useRef<HTMLDivElement>(null);
 
+  const meetingMapRef = useRef<any>(null);
+  const meetingMapContainerRef = useRef<HTMLDivElement>(null);
+
+  const [availableTours, setAvailableTours] = useState<any[]>([]);
+  const [destinations, setDestinations] = useState<any[]>([]);
+  const [locationsList, setLocationsList] = useState<any[]>([]);
+
   useEffect(() => {
     if (!user || !isAdmin) { router.push('/'); return; }
+
+    // Load reference data
+    Promise.all([
+      toursApi.list({ limit: '1000' }).catch(() => ({ tours: [] })),
+      destinationsApi.list({ limit: '1000' }).catch(() => ({ destinations: [] })),
+      locationsApi.list().catch(() => []),
+    ]).then(([toursRes, destsRes, locsRes]) => {
+      setAvailableTours(toursRes.tours || []);
+      setDestinations(destsRes.destinations || destsRes || []);
+      setLocationsList(Array.isArray(locsRes) ? locsRes : locsRes.locations || []);
+    });
+
     const editId = params.get('id');
     if (editId) {
-      const tours = State.getTours();
-      const found = tours.find((t: any) => String(t.id) === editId);
-      if (found) {
+      toursApi.get(editId).then((res: any) => {
+        const found = res.tour || res;
+        if (found) {
         setProduct({
           ...defaultState(),
           id: found.id,
+          status: found.status || 'active',
           title: found.title || '',
+          slug: found.slug || '',
           refCode: found.refCode || '',
           category: found.category || 'yacht',
           basePrice: found.price || found.basePrice || 0,
+          pricingType: found.pricingType || 'PER_PERSON',
+          customTag: found.customTag || '',
+          basePriceDiscount: found.basePriceDiscount || 0,
+          adultPrice: found.adultPrice || 0,
+          adultDiscount: found.adultDiscount || 0,
+          childPrice: found.childPrice || 0,
+          childDiscount: found.childDiscount || 0,
+          infantPrice: found.infantPrice || 0,
+          infantDiscount: found.infantDiscount || 0,
           duration: found.duration || '2h',
           shortDesc: found.shortDesc || found.subtitle || '',
           fullDesc: found.fullDesc || found.description || '',
           videoUrl: found.videoUrl || '',
+          verticalVideo: found.verticalVideo || '',
           mainImage: found.image || found.mainImage || '',
           gallery: found.gallery || [],
           locations: found.locations || (found.location ? [found.location] : []),
@@ -132,9 +231,13 @@ export default function AddTourPage() {
           itinerary: found.itinerary || [],
           logistics: { ...defaultState().logistics, ...(found.logistics || {}) },
           business: { ...defaultState().business, ...(found.business || {}) },
-          status: found.status || 'active',
+          isGroupCombo: found.isGroupCombo || false,
+          comboTourIds: found.comboTourIds || [],
+          guideInfo: found.guideInfo || defaultState().guideInfo,
+          meetingInfo: found.meetingInfo || defaultState().meetingInfo,
         });
-      }
+        }
+      }).catch(() => { toast('Tour not found', 'error'); });
     }
   }, [user, isAdmin, router, params]);
 
@@ -164,6 +267,82 @@ export default function AddTourPage() {
     });
   }, [activeSection]);
 
+  // Init leaflet map for Meeting Points
+  useEffect(() => {
+    if (activeSection !== 'meeting' || !meetingMapContainerRef.current || meetingMapRef.current) return;
+    import('leaflet').then((L) => {
+      const map = L.map(meetingMapContainerRef.current!, { scrollWheelZoom: true }).setView([41.0337, 28.9921], 12);
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+        attribution: '&copy; OSM &copy; CARTO',
+      }).addTo(map);
+      map.on('click', (e: any) => {
+        setProduct(prev => {
+          const mp = prev.meetingInfo?.meetingPoints || [];
+          return {
+            ...prev,
+            meetingInfo: {
+              ...(prev.meetingInfo || defaultState().meetingInfo!),
+              meetingPoints: [...mp, {
+                address: `Meeting Point ${mp.length + 1}`,
+                instructions: '',
+                lat: e.latlng.lat,
+                lng: e.latlng.lng,
+                mapUrl: ''
+              }]
+            }
+          };
+        });
+      });
+      meetingMapRef.current = map;
+      setTimeout(() => map.invalidateSize(), 200);
+    });
+  }, [activeSection]);
+
+  // Load available gallery items when needed
+  const openGalleryModal = async (mode: 'main' | 'gallery') => {
+    try {
+      const res = await galleryApi.list({ limit: '1000' });
+      setGalleryItems(res.images || res || []);
+    } catch { setGalleryItems([]); }
+    setGalleryModalMode(mode);
+    setIsGalleryModalOpen(true);
+  };
+
+  const handleGallerySelect = (imgUrl: string) => {
+    if (galleryModalMode === 'main') {
+      update('mainImage', imgUrl);
+      setIsGalleryModalOpen(false);
+    } else {
+      setProduct(prev => {
+        if (!prev.gallery.includes(imgUrl)) {
+          return { ...prev, gallery: [...prev.gallery, imgUrl] };
+        }
+        return prev;
+      });
+      toast('Image added to tour gallery', 'success');
+    }
+  };
+
+  const handleDragStart = (e: React.DragEvent, index: number) => {
+    setDraggedIdx(index);
+    e.dataTransfer.effectAllowed = 'move';
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+  };
+
+  const handleDrop = (e: React.DragEvent, index: number) => {
+    e.preventDefault();
+    if (draggedIdx === null || draggedIdx === index) return;
+    const newGallery = [...product.gallery];
+    const [draggedItem] = newGallery.splice(draggedIdx, 1);
+    newGallery.splice(index, 0, draggedItem);
+    update('gallery', newGallery);
+    setDraggedIdx(null);
+  };
+
   const update = useCallback((path: string, value: any) => {
     setProduct(prev => {
       const copy = JSON.parse(JSON.stringify(prev));
@@ -175,45 +354,54 @@ export default function AddTourPage() {
     });
   }, []);
 
-  const handleSave = () => {
+  const handleSave = async (forcedStatus?: string) => {
     const p = product;
-    const tourObj: any = {
-      id: p.id || Date.now(),
+    const finalStatus = forcedStatus || p.status;
+
+    let computedBasePrice = p.basePrice;
+    if (p.pricingType === 'PER_PERSON') {
+      computedBasePrice = Math.max(0, p.adultPrice * (1 - (p.adultDiscount || 0) / 100));
+    } else {
+      computedBasePrice = Math.max(0, p.basePrice * (1 - (p.basePriceDiscount || 0) / 100));
+    }
+
+    const computedSlug = p.slug?.trim() || p.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '');
+
+    const tourData: any = {
       title: p.title,
-      refCode: p.refCode,
-      category: p.category,
-      price: p.basePrice,
-      basePrice: p.basePrice,
-      duration: p.duration,
-      subtitle: p.shortDesc,
-      shortDesc: p.shortDesc,
-      fullDesc: p.fullDesc,
+      slug: computedSlug,
       description: p.fullDesc,
-      videoUrl: p.videoUrl,
-      image: p.mainImage,
+      price: computedBasePrice || p.basePrice,
+      pricingType: p.pricingType,
       mainImage: p.mainImage,
       gallery: p.gallery,
-      locations: p.locations,
-      location: p.locations.join(', '),
       highlights: p.highlights.filter(h => h.trim()),
-      inclusions: p.inclusions.filter(i => i.trim()),
-      exclusions: p.exclusions.filter(e => e.trim()),
-      rules: p.rules,
-      variants: p.variants,
+      includes: p.inclusions.filter(i => i.trim()),
+      excludes: p.exclusions.filter(e => e.trim()),
+      adultPrice: p.adultPrice,
+      adultDiscount: p.adultDiscount,
+      childPrice: p.childPrice,
+      childDiscount: p.childDiscount,
+      infantPrice: p.infantPrice,
+      infantDiscount: p.infantDiscount,
+      basePriceDiscount: p.basePriceDiscount,
+      durationText: p.duration,
       itinerary: p.itinerary,
-      logistics: p.logistics,
-      business: p.business,
-      status: p.status,
-      rating: 4.8,
-      reviews: 0,
+      guideInfo: p.guideInfo,
+      meetingInfo: p.meetingInfo,
     };
-    if (p.id) {
-      State.updateTour(tourObj);
-    } else {
-      State.addTour(tourObj);
+
+    try {
+      if (p.id) {
+        await toursApi.update(String(p.id), tourData);
+      } else {
+        await toursApi.create(tourData);
+      }
+      toast(`Tour ${finalStatus === 'active' ? 'published' : 'saved as draft'} successfully!`, 'success');
+      router.push('/admin#tours');
+    } catch {
+      toast('Failed to save tour', 'error');
     }
-    toast('Tour saved successfully!', 'success');
-    router.push('/admin#tours');
   };
 
   const handleClone = () => {
@@ -256,8 +444,6 @@ export default function AddTourPage() {
     setProduct(prev => ({ ...prev, variants: prev.variants.filter((_, i) => i !== idx) }));
   };
 
-  const destinations = State.getDestinations();
-
   if (!user || !isAdmin) return null;
 
   return (
@@ -276,7 +462,13 @@ export default function AddTourPage() {
         <div className="header-actions">
           <button className="btn btn-ghost" onClick={handleClone}><Copy size={16} /> Clone</button>
           <button className="btn btn-ghost" onClick={handlePreview}><Eye size={16} /> Preview</button>
-          <button className="btn btn-primary" onClick={handleSave}><Save size={16} /> Save Tour</button>
+          {product.videoUrl && (
+            <a href={product.videoUrl} target="_blank" rel="noopener noreferrer" className="btn btn-ghost" style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#ff3b30', textDecoration: 'none' }}>
+              <Play size={16} fill="currentColor" /> Watch Video
+            </a>
+          )}
+          <button className="btn btn-ghost" onClick={() => handleSave('draft')}><Save size={16} /> Save Draft</button>
+          <button className="btn btn-primary" onClick={() => handleSave('active')}>Publish</button>
         </div>
       </header>
 
@@ -286,12 +478,15 @@ export default function AddTourPage() {
           {sectionGroups.map(group => (
             <div key={group.title} className="nav-group">
               <span className="nav-group-title">{group.title}</span>
-              {group.items.map(id => (
-                <button key={id} className={`nav-btn ${activeSection === id ? 'active' : ''}`} onClick={() => setActiveSection(id)}>
-                  {sectionLabels[id]}
-                  <ChevronRight size={14} />
-                </button>
-              ))}
+              {group.items.map(id => {
+                if (id === 'itinerary' && product.isGroupCombo) return null;
+                return (
+                  <button key={id} className={`nav-btn ${activeSection === id ? 'active' : ''}`} onClick={() => setActiveSection(id)}>
+                    {sectionLabels[id]}
+                    <ChevronRight size={14} />
+                  </button>
+                );
+              })}
             </div>
           ))}
         </aside>
@@ -308,6 +503,12 @@ export default function AddTourPage() {
                 </Field>
               </FormRow>
               <FormRow>
+                <Field label="Custom URL Slug (Optional)" full>
+                  <input value={product.slug || ''} onChange={e => update('slug', e.target.value)} placeholder="e.g. bosphorus-sunset-cruise" />
+                  <span style={{ fontSize: '0.8rem', color: '#666', marginTop: '4px', display: 'block' }}>Leave blank to auto-generate from title. Example: /tours/your-custom-slug</span>
+                </Field>
+              </FormRow>
+              <FormRow>
                 <Field label="Reference Code">
                   <input value={product.refCode} onChange={e => update('refCode', e.target.value)} placeholder="SL-YC-001" />
                 </Field>
@@ -318,16 +519,91 @@ export default function AddTourPage() {
                 </Field>
               </FormRow>
               <FormRow>
-                <Field label="Base Price (€)">
-                  <input type="number" value={product.basePrice} onChange={e => update('basePrice', Number(e.target.value))} />
-                </Field>
-                <Field label="Duration">
-                  <input value={product.duration} onChange={e => update('duration', e.target.value)} placeholder="2h 30m" />
+                <Field label="Custom Promo Tag (e.g. Lowest Price) (Optional)" full>
+                  <input value={product.customTag || ''} onChange={e => update('customTag', e.target.value)} placeholder="e.g. Black Friday, Most Popular" />
                 </Field>
               </FormRow>
               <FormRow>
+                <Field label="Is Group Combo?">
+                  <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontWeight: 600 }}>
+                    <input type="checkbox" checked={product.isGroupCombo} onChange={e => {
+                      update('isGroupCombo', e.target.checked);
+                      if (!e.target.checked) update('comboTourIds', []);
+                    }} style={{ width: 18, height: 18 }} />
+                    This is a Combo Tour (Includes multiple tours)
+                  </label>
+                </Field>
+                {product.isGroupCombo && (
+                  <Field label="Tours Included in Combo Tour">
+                    <select
+                      multiple
+                      value={product.comboTourIds?.map(String) || []}
+                      onChange={e => {
+                        const vals = Array.from(e.target.selectedOptions, option => Number(option.value));
+                        update('comboTourIds', vals);
+                      }}
+                      style={{ height: '80px' }}
+                    >
+                      {availableTours.filter((t: any) => t.id !== product.id).map((t: any) => (
+                        <option key={t.id} value={t.id}>{t.title} ({t.basePrice}€)</option>
+                      ))}
+                    </select>
+                    <small style={{ color: '#94a3b8', fontSize: '0.75rem', display: 'block', marginTop: '4px' }}>Hold CMD/CTRL to select multiple</small>
+                  </Field>
+                )}
+              </FormRow>
+              <FormRow>
+                <Field label={t('pricing_type') || "Pricing Type"}>
+                  <select value={product.pricingType} onChange={e => update('pricingType', e.target.value)}>
+                    <option value="PER_PERSON">{t('per_person_label') || "Per Person"}</option>
+                    <option value="PER_HOUR">{t('per_hour_label') || "Per Hour"}</option>
+                  </select>
+                </Field>
+                <Field label={t('duration') || "Duration"}>
+                  <input value={product.duration} onChange={e => update('duration', e.target.value)} placeholder="2h 30m" />
+                </Field>
+              </FormRow>
+
+              {product.pricingType === 'PER_HOUR' ? (
+                <FormRow>
+                  <Field label={product.isGroupCombo ? "Combo Sale Price (€)" : (t('base_price_hour') || "Base Price (Per Hour) (€)")}>
+                    <input type="number" value={product.basePrice} onChange={e => update('basePrice', Number(e.target.value))} />
+                  </Field>
+                  <Field label={(t('discount_amount') || "Discount Amount") + " (€)"}>
+                    <input type="number" value={product.basePriceDiscount} onChange={e => update('basePriceDiscount', Number(e.target.value))} />
+                  </Field>
+                </FormRow>
+              ) : (
+                <>
+                  <FormRow>
+                    <Field label={(t('adult_price') || "Adult Price") + " (€)"}>
+                      <input type="number" value={product.adultPrice} onChange={e => update('adultPrice', Number(e.target.value))} />
+                    </Field>
+                    <Field label={(t('adult_discount') || "Adult Discount") + " (€)"}>
+                      <input type="number" value={product.adultDiscount} onChange={e => update('adultDiscount', Number(e.target.value))} />
+                    </Field>
+                  </FormRow>
+                  <FormRow>
+                    <Field label={(t('child_price') || "Child Price") + " (€)"}>
+                      <input type="number" value={product.childPrice} onChange={e => update('childPrice', Number(e.target.value))} />
+                    </Field>
+                    <Field label={(t('child_discount') || "Child Discount") + " (€)"}>
+                      <input type="number" value={product.childDiscount} onChange={e => update('childDiscount', Number(e.target.value))} />
+                    </Field>
+                  </FormRow>
+                  <FormRow>
+                    <Field label={(t('infant_price') || "Infant Price") + " (€)"}>
+                      <input type="number" value={product.infantPrice} onChange={e => update('infantPrice', Number(e.target.value))} />
+                    </Field>
+                    <Field label={(t('infant_discount') || "Infant Discount") + " (€)"}>
+                      <input type="number" value={product.infantDiscount} onChange={e => update('infantDiscount', Number(e.target.value))} />
+                    </Field>
+                  </FormRow>
+                </>
+              )}
+              <FormRow>
                 <Field label="Short Description" full>
-                  <textarea value={product.shortDesc} onChange={e => update('shortDesc', e.target.value)} rows={2} placeholder="Brief one-liner…" />
+                  <textarea value={product.shortDesc} onChange={e => update('shortDesc', e.target.value)} rows={1} placeholder="Brief one-liner…" />
                 </Field>
               </FormRow>
             </Section>
@@ -345,7 +621,7 @@ export default function AddTourPage() {
             </Section>
           )}
 
-          {/* Media */}
+          {/* Media & Gallery */}
           {activeSection === 'media' && (
             <Section title="Media & Gallery" desc="Main image and photo gallery.">
               <Field label="Main Image" full>
@@ -356,43 +632,49 @@ export default function AddTourPage() {
                       <button className="remove-btn" onClick={() => update('mainImage', '')}><XIcon size={14} /></button>
                     </div>
                   ) : (
-                    <label className="upload-placeholder">
-                      <Upload size={32} />
-                      <span>Upload main image</span>
-                      <input type="file" hidden accept="image/*" onChange={e => {
-                        const file = e.target.files?.[0];
-                        if (file) {
-                          const reader = new FileReader();
-                          reader.onload = (ev) => update('mainImage', ev.target?.result as string);
-                          reader.readAsDataURL(file);
-                        }
-                      }} />
-                    </label>
+                    <div className="upload-placeholder" onClick={() => openGalleryModal('main')}>
+                      <ImageIcon size={32} />
+                      <span>Select Main Image</span>
+                      <span style={{ fontSize: '0.8rem', opacity: 0.7 }}>Browse Global Gallery</span>
+                    </div>
                   )}
                 </div>
               </Field>
-              <Field label="Gallery" full>
+              <Field label="Vertical Video URL (Optional)" full>
+                <div style={{ marginBottom: '0.5rem', color: '#64748b', fontSize: '0.85rem' }}>
+                  Add a YouTube Shorts or direct MP4 link for an engaging vertical video gallery view.
+                </div>
+                <input 
+                  type="text" 
+                  value={product.verticalVideo || ''} 
+                  onChange={e => update('verticalVideo', e.target.value)} 
+                  placeholder="https://youtube.com/shorts/... or https://.../video.mp4" 
+                />
+              </Field>
+              <Field label="Gallery Images" full>
                 <div className="gallery-grid">
                   {product.gallery.map((img, i) => (
-                    <div key={i} className="gallery-thumb">
+                    <div 
+                      key={i} 
+                      className="gallery-thumb"
+                      draggable
+                      onDragStart={(e) => handleDragStart(e, i)}
+                      onDragOver={handleDragOver}
+                      onDrop={(e) => handleDrop(e, i)}
+                      style={{ opacity: draggedIdx === i ? 0.5 : 1 }}
+                    >
+                      <div className="drag-handle" style={{ position: 'absolute', top: 5, left: 5, background: 'rgba(255,255,255,0.8)', padding: 4, borderRadius: 4, cursor: 'grab', zIndex: 10, display: 'flex' }}>
+                        <GripVertical size={14} color="#333" />
+                      </div>
                       <img src={img} alt="" />
                       <button className="remove-btn" onClick={() => {
                         const g = [...product.gallery]; g.splice(i, 1); update('gallery', g);
                       }}><XIcon size={12} /></button>
                     </div>
                   ))}
-                  <label className="gallery-add">
+                  <div className="gallery-add" onClick={() => openGalleryModal('gallery')} title="Add from Gallery">
                     <Plus size={24} />
-                    <input type="file" hidden accept="image/*" multiple onChange={e => {
-                      Array.from(e.target.files || []).forEach(file => {
-                        const reader = new FileReader();
-                        reader.onload = (ev) => {
-                          setProduct(prev => ({ ...prev, gallery: [...prev.gallery, ev.target?.result as string] }));
-                        };
-                        reader.readAsDataURL(file);
-                      });
-                    }} />
-                  </label>
+                  </div>
                 </div>
               </Field>
             </Section>
@@ -400,14 +682,14 @@ export default function AddTourPage() {
 
           {/* Locations */}
           {activeSection === 'locations' && (
-            <Section title="Locations" desc="Select which destinations this tour covers.">
+            <Section title="Locations" desc="Select which locations this tour covers.">
               <div className="pills-grid">
-                {destinations.map((d: any) => (
+                {locationsList.map((d: any) => (
                   <label key={d.id} className={`pill-check ${product.locations.includes(d.name) ? 'active' : ''}`}>
                     <input type="checkbox" hidden checked={product.locations.includes(d.name)}
                       onChange={() => {
                         const locs = product.locations.includes(d.name)
-                          ? product.locations.filter(l => l !== d.name)
+                          ? product.locations.filter((l: string) => l !== d.name)
                           : [...product.locations, d.name];
                         update('locations', locs);
                       }}
@@ -415,7 +697,7 @@ export default function AddTourPage() {
                     <MapPin size={14} /> {d.name}
                   </label>
                 ))}
-                {destinations.length === 0 && <p style={{ color: '#94a3b8' }}>No destinations. Add some in Admin → Destinations.</p>}
+                {locationsList.length === 0 && <p style={{ color: '#94a3b8' }}>No locations. Add some in Admin → Manage Locations.</p>}
               </div>
             </Section>
           )}
@@ -519,53 +801,295 @@ export default function AddTourPage() {
 
           {/* Logistics */}
           {activeSection === 'logistics' && (
-            <Section title="Logistics" desc="Transport and guide settings.">
+            <Section title="Logistics & Guides" desc="Transport and professional guide settings.">
               <FormRow>
                 <Field label="Transport Type">
                   <select value={product.logistics.transport} onChange={e => update('logistics.transport', e.target.value)}>
                     <option>Boat</option><option>Bus</option><option>Walking</option><option>Van</option><option>Mixed</option>
                   </select>
                 </Field>
-                <Field label="Guide Type">
-                  <select value={product.logistics.guide} onChange={e => update('logistics.guide', e.target.value)}>
-                    <option>Live Guide</option><option>Audio Guide</option><option>Self-Guided</option><option>None</option>
-                  </select>
-                </Field>
               </FormRow>
-              <Field label="Guide Languages" full>
-                <input value={product.logistics.guideLangs} onChange={e => update('logistics.guideLangs', e.target.value)} placeholder="English, Turkish, Arabic" />
-              </Field>
+
+              <div style={{ marginTop: '2rem', padding: '1.5rem', border: '1px solid #e2e8f0', borderRadius: '12px', background: '#f8fafc' }}>
+                <h3 style={{ fontSize: '1.1rem', marginBottom: '1.5rem', color: '#1e293b', fontWeight: 600 }}>Professional Guide Options</h3>
+
+                {/* Question 1 */}
+                <div style={{ marginBottom: '2rem' }}>
+                  <label style={{ display: 'block', fontWeight: 600, marginBottom: '0.8rem', color: '#475569' }}>Do you offer in-person, audio or written guides?</label>
+                  <div style={{ display: 'flex', gap: '1.5rem' }}>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}>
+                      <input type="radio" name="hasGuides" checked={product.guideInfo?.hasGuides === true}
+                            onChange={() => update('guideInfo.hasGuides', true)} />
+                      Yes
+                    </label>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}>
+                      <input type="radio" name="hasGuides" checked={product.guideInfo?.hasGuides === false}
+                            onChange={() => update('guideInfo.hasGuides', false)} />
+                      No
+                    </label>
+                  </div>
+                </div>
+
+                {product.guideInfo?.hasGuides && (
+                  <>
+                    {/* Question 2 */}
+                    <div style={{ marginBottom: '2rem' }}>
+                      <label style={{ display: 'block', fontWeight: 600, marginBottom: '0.8rem', color: '#475569' }}>Are your in-person guides official or independent?</label>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
+                        <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}>
+                          <input type="radio" name="inPersonType" checked={product.guideInfo.inPersonType === 'OFFICIAL'}
+                                onChange={() => update('guideInfo.inPersonType', 'OFFICIAL')} />
+                          Official
+                        </label>
+                        <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}>
+                          <input type="radio" name="inPersonType" checked={product.guideInfo.inPersonType === 'INDEPENDENT'}
+                                onChange={() => update('guideInfo.inPersonType', 'INDEPENDENT')} />
+                          Independent
+                        </label>
+                        <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}>
+                          <input type="radio" name="inPersonType" checked={product.guideInfo.inPersonType === 'NONE'}
+                                onChange={() => update('guideInfo.inPersonType', 'NONE')} />
+                          I do not have in-person guides
+                        </label>
+                      </div>
+                    </div>
+
+                    {/* Question 3: Table */}
+                    <div>
+                      <label style={{ display: 'block', fontWeight: 600, marginBottom: '1rem', color: '#475569' }}>What type of guide is included?</label>
+                      
+                      <div style={{ overflowX: 'auto' }}>
+                        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'center', marginBottom: '1rem', background: 'white', borderRadius: 8, overflow: 'hidden' }}>
+                          <thead>
+                            <tr style={{ borderBottom: '2px solid #e2e8f0', background: '#f1f5f9' }}>
+                              <th style={{ textAlign: 'left', padding: '1rem', color: '#64748b', fontWeight: 600, fontSize: '0.9rem' }}>Languages</th>
+                              <th style={{ padding: '1rem', color: '#64748b', fontWeight: 600, fontSize: '0.9rem' }}>
+                                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
+                                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                                  In-person
+                                </div>
+                              </th>
+                              <th style={{ padding: '1rem', color: '#64748b', fontWeight: 600, fontSize: '0.9rem' }}>
+                                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
+                                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 18v-6a9 9 0 0 1 18 0v6"></path><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 9 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"></path></svg>
+                                  Audio
+                                </div>
+                              </th>
+                              <th style={{ padding: '1rem', color: '#64748b', fontWeight: 600, fontSize: '0.9rem' }}>
+                                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
+                                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+                                  Written
+                                </div>
+                              </th>
+                              <th style={{ padding: '1rem', width: '40px' }}></th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {product.guideInfo.supportedLangs.map((lang, idx) => (
+                              <tr key={idx} style={{ borderBottom: '1px solid #e2e8f0' }}>
+                                <td style={{ textAlign: 'left', padding: '1rem', color: '#334155' }}>{lang.language}</td>
+                                <td style={{ padding: '1rem' }}>
+                                  <input type="checkbox" checked={lang.inPerson} disabled={product.guideInfo?.inPersonType === 'NONE'}
+                                        onChange={e => {
+                                          const newLangs = [...(product.guideInfo?.supportedLangs || [])];
+                                          newLangs[idx].inPerson = e.target.checked;
+                                          update('guideInfo.supportedLangs', newLangs);
+                                        }} style={{ width: 18, height: 18, accentColor: '#0f766e', cursor: 'pointer' }} />
+                                </td>
+                                <td style={{ padding: '1rem' }}>
+                                  <input type="checkbox" checked={lang.audio}
+                                        onChange={e => {
+                                          const newLangs = [...(product.guideInfo?.supportedLangs || [])];
+                                          newLangs[idx].audio = e.target.checked;
+                                          update('guideInfo.supportedLangs', newLangs);
+                                        }} style={{ width: 18, height: 18, accentColor: '#0f766e', cursor: 'pointer' }} />
+                                </td>
+                                <td style={{ padding: '1rem' }}>
+                                  <input type="checkbox" checked={lang.written}
+                                        onChange={e => {
+                                          const newLangs = [...(product.guideInfo?.supportedLangs || [])];
+                                          newLangs[idx].written = e.target.checked;
+                                          update('guideInfo.supportedLangs', newLangs);
+                                        }} style={{ width: 18, height: 18, accentColor: '#0f766e', cursor: 'pointer' }} />
+                                </td>
+                                <td style={{ padding: '0.5rem' }}>
+                                  <button className="btn-icon delete" type="button" onClick={() => {
+                                    const newLangs = product.guideInfo?.supportedLangs.filter((_, i) => i !== idx);
+                                    update('guideInfo.supportedLangs', newLangs);
+                                  }} style={{ background: 'transparent', color: '#94a3b8', border: 'none' }}>
+                                    <XIcon size={18} />
+                                  </button>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+
+                      {/* Add Language Dropdown */}
+                      <div style={{ marginTop: '0.5rem' }}>
+                        <select 
+                          value=""
+                          onChange={(e) => {
+                            if (!e.target.value) return;
+                            const alreadyExists = product.guideInfo?.supportedLangs.some(l => l.language === e.target.value);
+                            if (alreadyExists) return toast('Language already added', 'error');
+                            const newLangs = [...(product.guideInfo?.supportedLangs || []), { language: e.target.value, inPerson: false, audio: true, written: true }];
+                            update('guideInfo.supportedLangs', newLangs);
+                          }}
+                          style={{ width: '100%', padding: '0.8rem 1rem', borderRadius: '8px', border: '1px solid #cbd5e1', outline: 'none', color: '#475569', fontSize: '0.95rem', cursor: 'pointer' }}
+                        >
+                          <option value="" disabled>Add another language v</option>
+                          {['English', 'Spanish', 'French', 'German', 'Italian', 'Arabic', 'Russian', 'Turkish', 'Chinese (Simplified)', 'Greek', 'Romanian', 'Portuguese', 'Japanese'].map(l => (
+                            <option key={l} value={l}>{l}</option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+                  </>
+                )}
+              </div>
             </Section>
           )}
 
-          {/* Business */}
-          {activeSection === 'business' && (
-            <Section title="Business Settings" desc="Internal and partner configurations.">
-              <FormRow>
-                <Field label="Commission Amir (%)">
-                  <input value={product.business.commAmir} onChange={e => update('business.commAmir', e.target.value)} placeholder="15" />
-                </Field>
-                <Field label="Commission Aziz (%)">
-                  <input value={product.business.commAziz} onChange={e => update('business.commAziz', e.target.value)} placeholder="10" />
-                </Field>
-              </FormRow>
-              <FormRow>
-                <Field label="Viator ID">
-                  <input value={product.business.viatorId} onChange={e => update('business.viatorId', e.target.value)} />
-                </Field>
-                <Field label="GetYourGuide ID">
-                  <input value={product.business.gygId} onChange={e => update('business.gygId', e.target.value)} />
-                </Field>
-              </FormRow>
-              <Field label="Season Mode" full>
-                <select value={product.business.seasonMode} onChange={e => update('business.seasonMode', e.target.value)}>
-                  <option value="year-round">Year-Round</option>
-                  <option value="summer">Summer Only</option>
-                  <option value="winter">Winter Only</option>
+          {/* Meeting & Pickup */}
+          {activeSection === 'meeting' && (
+            <Section title="Tell us how and where you meet your travelers" desc="Meeting points and pickup rules">
+              <Field label="How do you meet your travelers?" full>
+                <select 
+                  value={product.meetingInfo?.meetingType} 
+                  onChange={e => update('meetingInfo.meetingType', e.target.value)}
+                  style={{ width: '100%', padding: '0.8rem', borderRadius: '8px', border: '1px solid #cbd5e1' }}
+                >
+                  <option value="PICKUP_ONLY">We pick up all travelers</option>
+                  <option value="MEET_AT_POINT">No, we meet all travelers at a meeting point</option>
+                  <option value="MEET_OR_PICKUP">We can pick them up or meet them at a meeting point</option>
                 </select>
               </Field>
+
+              {(product.meetingInfo?.meetingType === 'PICKUP_ONLY' || product.meetingInfo?.meetingType === 'MEET_OR_PICKUP') && (
+                <div style={{ marginTop: '2rem', padding: '1.5rem', border: '1px solid #e2e8f0', borderRadius: '12px', background: '#f8fafc' }}>
+                  <h3 style={{ fontSize: '1.1rem', marginBottom: '1.5rem', color: '#1e293b', fontWeight: 600 }}>Now tell us where you pick up travelers</h3>
+                  
+                  <div style={{ marginBottom: '1.5rem' }}>
+                    <label style={{ display: 'block', fontWeight: 600, marginBottom: '0.8rem', color: '#475569' }}>Do you pickup from general areas?</label>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                      <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}>
+                        <input type="radio" checked={product.meetingInfo.pickupGeneralAreas === true} onChange={() => update('meetingInfo.pickupGeneralAreas', true)} /> Yes
+                      </label>
+                      <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}>
+                        <input type="radio" checked={product.meetingInfo.pickupGeneralAreas === false} onChange={() => update('meetingInfo.pickupGeneralAreas', false)} /> No
+                      </label>
+                    </div>
+                  </div>
+
+                  {product.meetingInfo.pickupGeneralAreas && (
+                    <div style={{ marginBottom: '1.5rem' }}>
+                      <label style={{ display: 'block', fontWeight: 600, marginBottom: '0.8rem', color: '#475569' }}>Enter any specific locations you pick up from ⚠</label>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
+                        {['Hotel', 'Port', 'Airport', 'Other'].map(loc => (
+                          <label key={loc} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}>
+                            <input type="checkbox" checked={product.meetingInfo?.pickupSpecificLocs.includes(loc)} 
+                                  onChange={e => {
+                                    const locs = e.target.checked 
+                                      ? [...(product.meetingInfo?.pickupSpecificLocs || []), loc]
+                                      : (product.meetingInfo?.pickupSpecificLocs || []).filter((l: string) => l !== loc);
+                                    update('meetingInfo.pickupSpecificLocs', locs);
+                                  }} /> {loc}
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  <div style={{ marginBottom: '1.5rem' }}>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}>
+                      <input type="checkbox" checked={product.meetingInfo?.allowCustomPickup} onChange={e => update('meetingInfo.allowCustomPickup', e.target.value)} />
+                      Allow travelers to specify their own pickup point
+                    </label>
+                  </div>
+
+                  <div style={{ marginBottom: '1.5rem' }}>
+                    <label style={{ display: 'block', fontWeight: 600, marginBottom: '0.8rem', color: '#475569' }}>How long before departure does your pickup start?</label>
+                    <div style={{ display: 'flex', gap: '0.5rem', maxWidth: '300px' }}>
+                      <input type="number" style={{ flex: 1, padding: '0.8rem', borderRadius: '8px', border: '1px solid #cbd5e1' }}
+                            value={product.meetingInfo?.pickupStartValue} onChange={e => update('meetingInfo.pickupStartValue', Number(e.target.value))} />
+                      <select style={{ flex: 1, padding: '0.8rem', borderRadius: '8px', border: '1px solid #cbd5e1' }}
+                            value={product.meetingInfo?.pickupStartUnit} onChange={e => update('meetingInfo.pickupStartUnit', e.target.value)}>
+                        <option value="minutes">minutes</option>
+                        <option value="hours">hours</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div style={{ marginBottom: '1.5rem' }}>
+                    <Field label="Add any additional pickup details you'd like travelers to know (Optional)" full>
+                      <span style={{ fontSize: '0.8rem', color: '#64748b', display: 'block', marginBottom: 4 }}>This will be displayed on both the product page and travelers' tickets.</span>
+                      <textarea rows={4} value={product.meetingInfo?.pickupDetails} onChange={e => update('meetingInfo.pickupDetails', e.target.value)} placeholder="E.g. how to find the pickup location, how travelers can find you." />
+                    </Field>
+                  </div>
+                </div>
+              )}
+
+              {(product.meetingInfo?.meetingType === 'MEET_AT_POINT' || product.meetingInfo?.meetingType === 'MEET_OR_PICKUP') && (
+                <div style={{ marginTop: '2rem', padding: '1.5rem', border: '1px solid #e2e8f0', borderRadius: '12px', background: '#f8fafc' }}>
+                  <h3 style={{ fontSize: '1.1rem', marginBottom: '1.5rem', color: '#1e293b', fontWeight: 600 }}>Now tell us where you meet travelers</h3>
+                  
+                  {product.meetingInfo?.meetingPoints.map((mp, idx) => (
+                    <div key={idx} style={{ padding: '1.5rem', background: 'white', borderRadius: 12, border: '1px solid #e2e8f0', marginBottom: '1rem' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#0f766e', fontWeight: 600 }}>
+                          <MapPin size={18} /> Meeting Point
+                        </div>
+                        <button className="btn-icon delete" type="button" onClick={() => {
+                          const newPoints = product.meetingInfo?.meetingPoints.filter((_, i) => i !== idx);
+                          update('meetingInfo.meetingPoints', newPoints);
+                        }}><Trash2 size={16} /></button>
+                      </div>
+                      
+                      <input style={{ width: '100%', padding: '0.8rem', borderRadius: '8px', border: '1px solid #cbd5e1', marginBottom: '1rem' }}
+                            value={mp.address} onChange={e => {
+                              const points = [...(product.meetingInfo?.meetingPoints || [])];
+                              points[idx].address = e.target.value;
+                              update('meetingInfo.meetingPoints', points);
+                            }} placeholder="Search address or enter name..." />
+                            
+                      <textarea style={{ width: '100%', padding: '0.8rem', borderRadius: '8px', border: '1px solid #cbd5e1' }} rows={4}
+                            value={mp.instructions} onChange={e => {
+                              const points = [...(product.meetingInfo?.meetingPoints || [])];
+                              points[idx].instructions = e.target.value;
+                              update('meetingInfo.meetingPoints', points);
+                            }} placeholder="*Please check in at our office next to the pier..." />
+                    </div>
+                  ))}
+
+                  <button type="button" onClick={() => {
+                    const points = [...(product.meetingInfo?.meetingPoints || []), { address: `Meeting Point ${(product.meetingInfo?.meetingPoints || []).length + 1}`, instructions: '', lat: 41.0337, lng: 28.9921 }];
+                    update('meetingInfo.meetingPoints', points);
+                  }} style={{ background: 'transparent', color: '#0f766e', border: 'none', fontWeight: 600, cursor: 'pointer', padding: 0 }}>+ Add a meeting point manually</button>
+                  
+                  <div style={{ marginTop: '2.5rem' }}>
+                    <h4 style={{ fontSize: '1.05rem', color: '#1e293b', marginBottom: '0.5rem' }}>Set Location on Map</h4>
+                    <p style={{ fontSize: '0.85rem', color: '#64748b', marginBottom: '1rem' }}>Click anywhere on the map to instantly drop a new meeting point.</p>
+                    <div ref={meetingMapContainerRef} style={{ height: 350, borderRadius: 16, border: '2px solid #eef2f6', background: '#f8fafc' }} />
+                  </div>
+
+                  <div style={{ marginTop: '2rem', marginBottom: '1.5rem' }}>
+                    <label style={{ display: 'block', fontWeight: 600, marginBottom: '0.8rem', color: '#475569' }}>Does this tour end back at the meeting point(s)?</label>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                      <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}>
+                        <input type="radio" checked={product.meetingInfo?.endAtMeetingPoint === true} onChange={() => update('meetingInfo.endAtMeetingPoint', true)} /> Yes
+                      </label>
+                      <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}>
+                        <input type="radio" checked={product.meetingInfo?.endAtMeetingPoint === false} onChange={() => update('meetingInfo.endAtMeetingPoint', false)} /> No
+                      </label>
+                    </div>
+                  </div>
+                </div>
+              )}
             </Section>
           )}
+
         </main>
       </div>
 
@@ -743,6 +1267,9 @@ export default function AddTourPage() {
                           <Field label="Min Participants"><input type="number" value={variantDraft.minCapacity} onChange={e => setVariantDraft(d => ({ ...d, minCapacity: Number(e.target.value) }))} /></Field>
                           <Field label="Max Capacity"><input type="number" value={variantDraft.maxCapacity} onChange={e => setVariantDraft(d => ({ ...d, maxCapacity: Number(e.target.value) }))} /></Field>
                         </FormRow>
+                        <p style={{ fontSize: '0.85rem', color: '#64748b', marginTop: '1rem' }}>
+                      Combo Tour functionality allows you to select several individual tours and offer them as a single bookable product.
+                    </p>
                         <div style={{ display: 'flex', gap: '0.5rem', marginTop: '1rem' }}>
                           <button className="btn btn-ghost" onClick={() => setPricingStep(0)}>← Back</button>
                           <button className="btn btn-primary" onClick={() => setPricingStep(2)}>Next →</button>
@@ -815,114 +1342,53 @@ export default function AddTourPage() {
         </div>
       )}
 
-      <style jsx>{`
-        .editor-wrapper { min-height: 100vh; background: #f4f6fa; font-family: var(--font-admin, var(--font-body)); }
-        .editor-header { display: flex; justify-content: space-between; align-items: center; padding: 1rem 2rem; background: white; border-bottom: 1px solid #eef2f6; position: sticky; top: 0; z-index: 100; }
-        .header-left { display: flex; align-items: center; gap: 1rem; }
-        .header-left h1 { font-size: 1.3rem; font-weight: 800; color: var(--secondary); }
-        .back-btn { width: 38px; height: 38px; border-radius: 12px; border: 1px solid #eef2f6; display: flex; align-items: center; justify-content: center; color: #64748b; text-decoration: none; }
-        .status-select { padding: 6px 14px; border: 2px solid #eef2f6; border-radius: 10px; font-weight: 700; font-size: 0.8rem; }
-        .header-actions { display: flex; gap: 0.5rem; }
-        .editor-layout { display: flex; gap: 0; }
-        .editor-sidebar { width: 240px; background: white; border-right: 1px solid #eef2f6; padding: 1.5rem 1rem; position: sticky; top: 62px; height: calc(100vh - 62px); overflow-y: auto; }
-        .nav-group { margin-bottom: 1.5rem; }
-        .nav-group-title { font-size: 0.7rem; font-weight: 800; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; padding: 0 0.5rem; margin-bottom: 0.5rem; display: block; }
-        .nav-btn { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 0.65rem 0.8rem; border: none; background: none; border-radius: 10px; font-size: 0.87rem; font-weight: 500; color: #64748b; cursor: pointer; transition: all 0.15s; text-align: left; }
-        .nav-btn:hover { background: #f8fafc; color: var(--primary); }
-        .nav-btn.active { background: rgba(89,69,174,0.08); color: var(--primary); font-weight: 700; }
-        .editor-main { flex: 1; padding: 2rem; max-width: 900px; }
-        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem; }
-        .field { margin-bottom: 1.5rem; }
-        .field.full { grid-column: 1 / -1; }
-        .field label { display: block; margin-bottom: 0.5rem; font-weight: 700; font-size: 0.85rem; color: var(--secondary); }
-        .field input, .field select, .field textarea { width: 100%; padding: 0.85rem 1rem; border: 2px solid #f1f5f9; border-radius: 14px; font-size: 0.9rem; font-weight: 500; outline: none; transition: border 0.2s; resize: vertical; font-family: inherit; }
-        .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--primary); }
-        .image-upload-area { min-height: 200px; }
-        .image-preview { position: relative; display: inline-block; }
-        .image-preview img { max-height: 250px; border-radius: 16px; border: 2px solid #eef2f6; }
-        .remove-btn { position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; border-radius: 50%; background: rgba(0,0,0,0.6); color: white; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; }
-        .upload-placeholder { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem; min-height: 200px; border: 2px dashed #e2e8f0; border-radius: 16px; cursor: pointer; color: #94a3b8; transition: all 0.2s; }
-        .upload-placeholder:hover { border-color: var(--primary); color: var(--primary); }
-        .gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 1rem; }
-        .gallery-thumb { position: relative; aspect-ratio: 1; border-radius: 12px; overflow: hidden; border: 2px solid #eef2f6; }
-        .gallery-thumb img { width: 100%; height: 100%; object-fit: cover; }
-        .gallery-add { display: flex; align-items: center; justify-content: center; aspect-ratio: 1; border: 2px dashed #e2e8f0; border-radius: 12px; cursor: pointer; color: #94a3b8; transition: all 0.2s; }
-        .gallery-add:hover { border-color: var(--primary); color: var(--primary); }
-        .pills-grid { display: flex; flex-wrap: wrap; gap: 0.75rem; }
-        .pill-check { display: flex; align-items: center; gap: 6px; padding: 0.6rem 1.2rem; border: 2px solid #eef2f6; border-radius: 30px; cursor: pointer; font-weight: 600; font-size: 0.85rem; color: #64748b; transition: all 0.2s; }
-        .pill-check.active { background: rgba(89,69,174,0.08); border-color: var(--primary); color: var(--primary); }
-        .checkbox-row { display: flex; flex-wrap: wrap; gap: 1rem; }
-        .check-label { display: flex; align-items: center; gap: 6px; font-size: 0.9rem; cursor: pointer; }
-        .variant-list { display: flex; flex-direction: column; gap: 1rem; }
-        .variant-card { display: flex; justify-content: space-between; align-items: center; padding: 1.2rem 1.5rem; background: #f8fafc; border: 1px solid #eef2f6; border-radius: 16px; }
-        .vc-info { display: flex; align-items: center; gap: 12px; }
-        .vc-info strong { display: block; font-size: 1rem; }
-        .vc-info span { font-size: 0.8rem; color: #94a3b8; }
-        .vc-actions { display: flex; gap: 0.5rem; }
-        .itinerary-list { display: flex; flex-direction: column; gap: 1rem; }
-        .itinerary-item { display: flex; align-items: center; gap: 1rem; padding: 1rem; background: #f8fafc; border-radius: 14px; border: 1px solid #eef2f6; }
-        .it-number { width: 32px; height: 32px; border-radius: 50%; background: var(--primary); color: white; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.85rem; flex-shrink: 0; }
-        .it-fields { flex: 1; display: flex; gap: 0.75rem; }
-        .it-fields input, .it-fields select { padding: 0.6rem; border: 1px solid #e2e8f0; border-radius: 10px; font-size: 0.85rem; }
-        .it-fields input:first-child { flex: 2; }
-        .it-fields select { width: 130px; }
-        .it-fields input:last-child { width: 100px; }
-        /* Modal */
-        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 9999; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(4px); }
-        .variant-modal { background: white; border-radius: 24px; width: 700px; max-width: 95vw; max-height: 90vh; display: flex; flex-direction: column; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); }
-        .vm-header { display: flex; justify-content: space-between; align-items: center; padding: 1.5rem 2rem; border-bottom: 1px solid #f1f5f9; }
-        .vm-header h2 { margin: 0; font-size: 1.4rem; }
-        .vm-tabs { display: flex; gap: 0.3rem; padding: 0 2rem; border-bottom: 1px solid #f1f5f9; }
-        .vm-tab { padding: 0.8rem 1.2rem; border: none; background: none; font-weight: 600; font-size: 0.9rem; cursor: pointer; color: #94a3b8; border-bottom: 2px solid transparent; transition: all 0.2s; }
-        .vm-tab.active { color: var(--primary); border-bottom-color: var(--primary); }
-        .vm-body { flex: 1; padding: 2rem; overflow-y: auto; }
-        .vm-section { }
-        .vm-footer { display: flex; justify-content: flex-end; gap: 0.5rem; padding: 1.5rem 2rem; border-top: 1px solid #f1f5f9; }
-        .lang-pills { display: flex; gap: 0.5rem; }
-        .lang-pill { padding: 0.5rem 1rem; border: 2px solid #eef2f6; border-radius: 10px; background: none; font-weight: 700; font-size: 0.8rem; cursor: pointer; transition: all 0.2s; }
-        .lang-pill.active { background: var(--primary); color: white; border-color: var(--primary); }
-        .toggle-row { display: flex; flex-wrap: wrap; gap: 1.5rem; margin-top: 1rem; align-items: center; }
-        .radio-group { display: flex; gap: 1rem; }
-        .radio-card { padding: 1rem 1.5rem; border: 2px solid #eef2f6; border-radius: 14px; cursor: pointer; font-weight: 600; transition: all 0.2s; text-align: center; flex: 1; }
-        .radio-card.active { border-color: var(--primary); background: rgba(89,69,174,0.05); color: var(--primary); }
-        .pricing-wizard { }
-        .wizard-steps { display: flex; gap: 0.5rem; margin-bottom: 2rem; }
-        .wizard-step { padding: 0.5rem 1rem; border-radius: 10px; font-size: 0.8rem; font-weight: 600; color: #94a3b8; cursor: pointer; display: flex; align-items: center; gap: 6px; }
-        .wizard-step span { width: 24px; height: 24px; border-radius: 50%; background: #eef2f6; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 800; }
-        .wizard-step.active { color: var(--primary); }
-        .wizard-step.active span { background: var(--primary); color: white; }
-        .wizard-step.done span { background: #22c55e; color: white; }
-        .cat-list { display: flex; flex-direction: column; gap: 0.75rem; margin-top: 1rem; }
-        .cat-row { display: flex; align-items: center; gap: 0.5rem; padding: 0.75rem 1rem; background: #f8fafc; border-radius: 12px; }
-        .cat-row input { flex: 1; padding: 0.5rem; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 0.85rem; }
-        .pricing-summary { background: #f8fafc; padding: 1.5rem; border-radius: 16px; }
-        .summary-grid { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 1rem; font-size: 0.9rem; }
-        /* Buttons */
-        .btn { display: inline-flex; align-items: center; gap: 6px; padding: 0.65rem 1.2rem; border: none; border-radius: 12px; font-weight: 700; font-size: 0.85rem; cursor: pointer; transition: all 0.2s; text-decoration: none; }
-        .btn-primary { background: var(--primary); color: white; }
-        .btn-primary:hover { opacity: 0.9; }
-        .btn-ghost { background: #f8fafc; border: 1px solid #eef2f6; color: #64748b; }
-        .btn-ghost:hover { background: #f1f5f9; }
-        .btn-outline { background: none; border: 2px dashed #e2e8f0; color: #94a3b8; padding: 0.8rem; border-radius: 14px; width: 100%; justify-content: center; }
-        .btn-outline:hover { border-color: var(--primary); color: var(--primary); }
-        .btn-sm { padding: 0.4rem 0.8rem; font-size: 0.8rem; border-radius: 8px; border: 1px solid #eef2f6; background: white; color: #64748b; cursor: pointer; }
-        .btn-sm.delete { color: #ef4444; }
-        .btn-sm.delete:hover { background: #fef2f2; }
-        .btn-icon { width: 34px; height: 34px; border-radius: 10px; border: 1px solid #eef2f6; background: white; display: flex; align-items: center; justify-content: center; cursor: pointer; color: #64748b; }
-        .btn-icon.delete:hover { background: #fef2f2; color: #ef4444; }
-        .dynamic-list { margin-bottom: 2rem; }
-        .dl-label { font-weight: 700; font-size: 0.9rem; color: var(--secondary); margin-bottom: 0.75rem; }
-        .dl-items { display: flex; flex-direction: column; gap: 0.5rem; }
-        .dl-row { display: flex; gap: 0.5rem; }
-        .dl-row input { flex: 1; padding: 0.7rem 1rem; border: 2px solid #f1f5f9; border-radius: 12px; font-size: 0.9rem; }
-        .dl-row input:focus { border-color: var(--primary); outline: none; }
-        @media (max-width: 768px) {
-          .editor-layout { flex-direction: column; }
-          .editor-sidebar { width: 100%; height: auto; position: static; flex-direction: row; overflow-x: auto; display: flex; }
-          .form-row { grid-template-columns: 1fr; }
-          .it-fields { flex-direction: column; }
-        }
-      `}</style>
+      {/* Gallery Selector Modal */}
+      {isGalleryModalOpen && (
+        <div className="gallery-modal-overlay" onClick={() => setIsGalleryModalOpen(false)}>
+          <div className="gallery-modal" onClick={e => e.stopPropagation()}>
+            <div className="gm-header">
+              <h3>Select {galleryModalMode === 'main' ? 'Main Image' : 'Gallery Images'}</h3>
+              <button className="gm-close" onClick={() => setIsGalleryModalOpen(false)}><XIcon size={24} /></button>
+            </div>
+            <div className="gm-body">
+              {galleryItems.length === 0 ? (
+                <div style={{ textAlign: 'center', padding: '3rem', color: '#94a3b8' }}>
+                  <ImageIcon size={48} style={{ opacity: 0.3, marginBottom: '1rem' }} />
+                  <p>No images found in your Global Gallery.</p>
+                  <button className="btn btn-primary" style={{ marginTop: '1rem' }} onClick={() => router.push('/admin/add-gallery')}>
+                    Go to Gallery Manager
+                  </button>
+                </div>
+              ) : (
+                <div className="gm-grid">
+                  {galleryItems.map((img: any) => {
+                    const isSelected = galleryModalMode === 'main' 
+                      ? product.mainImage === img.url 
+                      : product.gallery.includes(img.url);
+                    
+                    return (
+                      <div 
+                        key={img.id} 
+                        className={`gm-card ${isSelected ? 'selected' : ''}`}
+                        onClick={() => handleGallerySelect(img.url)}
+                      >
+                        <img src={img.url} alt={img.file} className="gm-img" />
+                        <div className="gm-info">{img.file}</div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+            <div className="gm-footer">
+              <span style={{ fontSize: '0.85rem', color: '#64748b' }}>
+                {galleryModalMode === 'gallery' ? 'Click multiple images to add them. Close when done.' : 'Click an image to select it.'}
+              </span>
+              <button className="gm-btn primary" onClick={() => setIsGalleryModalOpen(false)}>Done</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -930,9 +1396,9 @@ export default function AddTourPage() {
 // Sub-components
 function Section({ title, desc, children }: { title: string; desc: string; children: React.ReactNode }) {
   return (
-    <div style={{ background: 'white', borderRadius: 24, padding: '2rem', border: '1px solid #eef2f6', marginBottom: '1.5rem' }}>
-      <h2 style={{ fontSize: '1.4rem', fontWeight: 800, color: 'var(--secondary)', marginBottom: 4 }}>{title}</h2>
-      <p style={{ color: '#94a3b8', marginBottom: '1.5rem', fontSize: '0.9rem' }}>{desc}</p>
+    <div style={{ background: 'white', borderRadius: '24px', padding: '2.5rem', border: '1px solid #e2e8f0', marginBottom: '2rem', boxShadow: '0 4px 20px rgba(0,0,0,0.02)' }}>
+      <h2 style={{ fontSize: '1.4rem', fontWeight: 800, color: '#0f172a', marginBottom: '8px', letterSpacing: '-0.01em' }}>{title}</h2>
+      <p style={{ color: '#64748b', marginBottom: '2rem', fontSize: '0.95rem', lineHeight: 1.5 }}>{desc}</p>
       {children}
     </div>
   );
@@ -958,19 +1424,20 @@ function DynamicList({ label, items, onChange }: { label: string; items: string[
       <div className="dl-items">
         {items.map((item, i) => (
           <div key={i} className="dl-row">
+            <div className="dl-bullet" />
             <input value={item} onChange={e => {
               const copy = [...items]; copy[i] = e.target.value; onChange(copy);
-            }} placeholder={`${label} item ${i + 1}`} />
+            }} placeholder={`Enter ${label.toLowerCase()} detail...`} />
             {items.length > 1 && (
-              <button className="btn-icon delete" onClick={() => onChange(items.filter((_, j) => j !== i))}
-                style={{ width: 34, height: 34, border: '1px solid #eef2f6', borderRadius: 10, background: 'white', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b' }}
-              ><Trash2 size={14} /></button>
+              <button className="btn-icon delete" onClick={() => onChange(items.filter((_, j) => j !== i))} title="Remove">
+                <Trash2 size={16} />
+              </button>
             )}
           </div>
         ))}
-        <button className="btn btn-outline" style={{ marginTop: 4, padding: '0.5rem', fontSize: '0.8rem' }}
+        <button className="btn btn-outline" style={{ marginTop: '0.5rem', padding: '0.75rem', fontSize: '0.85rem', width: 'auto', alignSelf: 'flex-start' }}
           onClick={() => onChange([...items, ''])}
-        ><Plus size={14} /> Add {label}</button>
+        ><Plus size={16} /> Add another item</button>
       </div>
     </div>
   );
@@ -978,16 +1445,17 @@ function DynamicList({ label, items, onChange }: { label: string; items: string[
 
 function ToggleSwitch({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
-    <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: '0.9rem', fontWeight: 600 }}>
+    <label style={{ display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer', fontSize: '0.95rem', fontWeight: 600, color: '#334155' }}>
       <div onClick={() => onChange(!checked)} style={{
-        width: 44, height: 24, borderRadius: 12, padding: 2,
-        background: checked ? 'var(--primary)' : '#e2e8f0',
-        transition: 'background 0.2s', cursor: 'pointer',
+        width: '48px', height: '26px', borderRadius: '13px', padding: '3px',
+        background: checked ? 'var(--primary)' : '#cbd5e1',
+        transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)', cursor: 'pointer',
+        boxShadow: checked ? 'inset 0 2px 4px rgba(0,0,0,0.1)' : 'inset 0 2px 4px rgba(0,0,0,0.05)',
       }}>
         <div style={{
-          width: 20, height: 20, borderRadius: 10, background: 'white',
-          transform: checked ? 'translateX(20px)' : 'translateX(0)',
-          transition: 'transform 0.2s', boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
+          width: '20px', height: '20px', borderRadius: '50%', background: 'white',
+          transform: checked ? 'translateX(22px)' : 'translateX(0)',
+          transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)', boxShadow: '0 2px 5px rgba(0,0,0,0.2)',
         }} />
       </div>
       {label}

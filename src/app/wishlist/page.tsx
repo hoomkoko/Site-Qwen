@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { State } from '@/lib/state';
+import { toursApi, wishlistApi } from '@/lib/api-client';
 import { useCart } from '@/context/CartContext';
 import { useCurrency } from '@/context/CurrencyContext';
 import { useI18n } from '@/context/I18nContext';
@@ -17,6 +17,7 @@ import {
 
 interface Tour {
   id: string | number;
+  slug?: string;
   title: string;
   image: string;
   price: number;
@@ -34,20 +35,31 @@ export default function WishlistPage() {
   const [tours, setTours] = useState<Tour[]>([]);
 
   useEffect(() => {
-    const allTours = State.getTours();
-    const wl = State.getWishlist();
-    const filtered = allTours.filter((tour: Tour) =>
-      wl.includes(Number(tour.id))
-    );
-    setTours(filtered);
+    Promise.all([
+      toursApi.list({ limit: '1000' }).catch(() => ({ tours: [] })),
+      wishlistApi.list().catch(() => ({ wishlist: [] })),
+    ]).then(([toursRes, wlRes]) => {
+      const allTours = toursRes.tours || [];
+      const wl = (wlRes.wishlist || wlRes || []).map((w: any) => w.tourId || w.id || w);
+      const filtered = allTours.filter((tour: Tour) => wl.includes(tour.id));
+      setTours(filtered);
+    });
   }, [wishlist]);
 
   return (
-    <div className="wishlist-page">
-      <div className="wishlist-header">
-        <h1>{t('my_wishlist') || 'My Wishlist'}</h1>
-        <p>{tours.length} {tours.length === 1 ? 'tour' : 'tours'} {t('saved') || 'saved'}</p>
-      </div>
+    <div className="wishlist-wrapper">
+      <section className="info-hero" style={{
+        height: '40vh', display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center',
+        background: 'linear-gradient(135deg, var(--secondary) 0%, var(--primary) 100%)', color: 'white',
+        marginBottom: '3rem'
+      }}>
+        <div>
+          <h1 style={{ fontSize: '3.5rem', fontFamily: "'Playfair Display', serif", marginBottom: '1rem' }}>{t('my_wishlist') || 'My Wishlist'}</h1>
+          <p style={{ opacity: 0.8 }}>{tours.length} {tours.length === 1 ? 'tour' : 'tours'} {t('saved') || 'saved'}</p>
+        </div>
+      </section>
+
+      <div className="wishlist-page">
 
       {tours.length === 0 ? (
         <div className="empty-state">
@@ -64,12 +76,12 @@ export default function WishlistPage() {
           {tours.map((tour) => (
             <div key={tour.id} className="tour-card">
               <div className="card-image">
-                <Link href={`/tours/${tour.id}`}>
+                <Link href={`/tours/${tour.slug || tour.id}`}>
                   <img src={tour.image} alt={tour.title} />
                 </Link>
                 <button
                   className="wishlist-btn active"
-                  onClick={() => toggleWishlist(Number(tour.id))}
+                  onClick={() => toggleWishlist(String(tour.id))}
                   title="Remove from wishlist"
                 >
                   <Heart size={18} fill="white" />
@@ -82,7 +94,7 @@ export default function WishlistPage() {
                   <span>{tour.rating}</span>
                   <span className="review-count">({tour.reviews})</span>
                 </div>
-                <Link href={`/tours/${tour.id}`}>
+                <Link href={`/tours/${tour.slug || tour.id}`}>
                   <h3>{tour.title}</h3>
                 </Link>
                 <div className="card-meta">
@@ -96,7 +108,7 @@ export default function WishlistPage() {
                   </div>
                   <button
                     className="remove-btn"
-                    onClick={() => toggleWishlist(Number(tour.id))}
+                    onClick={() => toggleWishlist(String(tour.id))}
                   >
                     <Trash2 size={16} />
                     {t('remove') || 'Remove'}
@@ -107,27 +119,13 @@ export default function WishlistPage() {
           ))}
         </div>
       )}
+      </div>
 
       <style jsx>{`
         .wishlist-page {
-          max-width: 1200px;
+          max-width: 1400px;
           margin: 0 auto;
-          padding: 3rem 2rem 6rem;
-        }
-        .wishlist-header {
-          text-align: center;
-          margin-bottom: 3rem;
-        }
-        .wishlist-header h1 {
-          font-size: 2.5rem;
-          font-weight: 800;
-          font-family: var(--font-heading);
-          color: var(--secondary, #1e293b);
-          margin-top: 0.5rem;
-        }
-        .wishlist-header p {
-          color: #94a3b8;
-          font-weight: 500;
+          padding: 0 0 6rem;
         }
         .empty-state {
           text-align: center;
@@ -149,6 +147,9 @@ export default function WishlistPage() {
           gap: 8px;
         }
         .wishlist-grid {
+          padding: 0 2rem;
+          max-width: 1200px;
+          margin: 0 auto;
           display: grid;
           grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
           gap: 2rem;

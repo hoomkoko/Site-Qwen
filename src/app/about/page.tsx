@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import { useI18n } from '@/context/I18nContext';
 
 export default function AboutPage() {
@@ -50,6 +51,31 @@ export default function AboutPage() {
           color: #4b5563;
           margin-bottom: 2rem;
         }
+        .partner-card {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 1rem;
+          text-decoration: none;
+          color: var(--secondary);
+          transition: transform 0.3s ease, filter 0.3s ease, opacity 0.3s ease;
+          filter: grayscale(100%);
+          opacity: 0.6;
+        }
+        .partner-card:hover {
+          filter: grayscale(0%);
+          opacity: 1;
+          transform: translateY(-5px);
+        }
+        .partner-name {
+          font-size: 1.5rem;
+          font-weight: bold;
+          color: #64748b; /* Sleek slate gray */
+          transition: color 0.3s ease;
+        }
+        .partner-card:hover .partner-name {
+          color: var(--primary);
+        }
       `}</style>
 
       <section className="info-hero">
@@ -74,11 +100,22 @@ export default function AboutPage() {
         <div id="partners" className="info-section">
           <h2>{t('partners')}</h2>
           <p>We collaborate with the world&apos;s leading travel platforms and local hospitality experts to provide a seamless experience for our guests.</p>
-          <div style={{ display: 'flex', gap: '3rem', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', marginTop: '3rem', filter: 'grayscale(100%)', opacity: 0.6 }}>
-            <span style={{ fontSize: '1.5rem', fontWeight: 'bold' }}>TripAdvisor</span>
-            <span style={{ fontSize: '1.5rem', fontWeight: 'bold' }}>Viator</span>
-            <span style={{ fontSize: '1.5rem', fontWeight: 'bold' }}>GetYourGuide</span>
-            <span style={{ fontSize: '2rem', fontWeight: 'bold', color: 'var(--secondary)', filter: 'none', opacity: 1 }}>TURSAB</span>
+          <div style={{ display: 'flex', gap: '3rem', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', marginTop: '3rem' }}>
+            <Link href="https://www.tripadvisor.com/Attraction_Review-g293974-d23335315-Reviews-SeaLand_Trip-Istanbul.html" target="_blank" rel="noopener noreferrer" className="partner-card">
+              <span className="partner-name">TripAdvisor</span>
+            </Link>
+            
+            <Link href="https://www.getyourguide.com/sea-land-travel-agency-s259500/" target="_blank" rel="noopener noreferrer" className="partner-card">
+              <span className="partner-name">GetYourGuide</span>
+            </Link>
+            
+            <Link href="https://getexperience.com/experiences/3741?date=2026/03/16" target="_blank" rel="noopener noreferrer" className="partner-card">
+              <span className="partner-name">GetExperience.com</span>
+            </Link>
+            
+            <Link href="https://alle.travel/en/istanbul/activities/43154-sightseeing-cruise-with-audio-guide-tea?event_date=2026-03-15&option_id=43154&event_id=35500041&ticket_id_2433=1" target="_blank" rel="noopener noreferrer" className="partner-card">
+              <span className="partner-name">Alle.Travel</span>
+            </Link>
           </div>
         </div>
       </section>

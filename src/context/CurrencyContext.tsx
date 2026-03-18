@@ -1,8 +1,9 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
-import { State } from '@/lib/state';
 import { formatPrice as fp, fetchLiveRates, getSupportedCurrencies } from '@/lib/currency';
+
+const CURRENCY_KEY = 'sealand_currency';
 
 interface CurrencyContextType {
   currency: string;
@@ -17,15 +18,13 @@ export function CurrencyProvider({ children }: { children: ReactNode }) {
   const [currency, setCurrencyState] = useState('EUR');
 
   useEffect(() => {
-    setCurrencyState(State.getCurrency());
+    const saved = localStorage.getItem(CURRENCY_KEY);
+    if (saved) setCurrencyState(saved);
     fetchLiveRates();
-    const handler = (e: Event) => setCurrencyState((e as CustomEvent).detail);
-    window.addEventListener('currencyChange', handler);
-    return () => window.removeEventListener('currencyChange', handler);
   }, []);
 
   const setCurrency = useCallback((c: string) => {
-    State.setCurrency(c);
+    localStorage.setItem(CURRENCY_KEY, c);
     setCurrencyState(c);
   }, []);
 

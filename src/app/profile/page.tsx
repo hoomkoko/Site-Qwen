@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { State } from '@/lib/state';
+import { bookingsApi } from '@/lib/api-client';
 import { useAuth } from '@/context/AuthContext';
 import { useCurrency } from '@/context/CurrencyContext';
 import { useI18n } from '@/context/I18nContext';
@@ -14,20 +14,22 @@ import {
   Calendar,
   Shield,
   Heart,
+  ShoppingCart,
   LogOut,
   XCircle,
   Eye,
 } from 'lucide-react';
 
 interface Booking {
-  id: number;
-  orderId: string;
-  items: { title: string; date: string; adults: number; children: number; infants: number; total: number }[];
-  total: number;
+  id: string;
+  tourId: string;
+  tour: { id: string; title: string; slug: string; mainImage: string; price?: number };
+  adultCount: number;
+  childCount: number;
+  totalPrice: number;
   status: string;
-  paymentMethod: string;
-  paymentStatus: string;
-  date_created: string;
+  paymentStatus: string | null;
+  createdAt: string;
 }
 
 export default function ProfilePage() {
@@ -50,7 +52,7 @@ export default function ProfilePage() {
   const [confirmPass, setConfirmPass] = useState('');
 
   // Expandable booking
-  const [expandedBooking, setExpandedBooking] = useState<number | null>(null);
+  const [expandedBooking, setExpandedBooking] = useState<string | null>(null);
 
   useEffect(() => {
     if (!user) {
@@ -63,7 +65,9 @@ export default function ProfilePage() {
     }
     setName(user.name || '');
     setEmail(user.email || '');
-    setBookings(State.getBookings());
+    bookingsApi.list({ limit: '100' }).then(res => {
+      setBookings(res.bookings || []);
+    }).catch(() => setBookings([]));
   }, [user, searchParams, router]);
 
   if (!user) return null;
@@ -95,10 +99,13 @@ export default function ProfilePage() {
     }
   };
 
-  const handleCancelBooking = (id: number) => {
+  const handleCancelBooking = async (id: string) => {
     if (confirm(t('cancel_booking_confirm') || 'Are you sure you want to cancel this booking?')) {
-      State.cancelBooking(id);
-      setBookings(State.getBookings());
+      try {
+        await bookingsApi.updateStatus(String(id), 'CANCELLED');
+        const res = await bookingsApi.list({ limit: '100' });
+        setBookings(res.bookings || []);
+      } catch { toast('Failed to cancel booking', 'error'); }
     }
   };
 
@@ -126,7 +133,19 @@ export default function ProfilePage() {
   };
 
   return (
-    <div className="profile-page">
+    <div className="profile-wrapper">
+      <section className="info-hero" style={{
+        height: '40vh', display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center',
+        background: 'linear-gradient(135deg, var(--secondary) 0%, var(--primary) 100%)', color: 'white',
+        marginBottom: '3rem'
+      }}>
+        <div>
+          <h1 style={{ fontSize: '3.5rem', fontFamily: "'Playfair Display', serif", marginBottom: '1rem' }}>{t('My Profile')}</h1>
+          <p style={{ opacity: 0.8 }}>{t('Manage your bookings and account settings')}</p>
+        </div>
+      </section>
+
+      <div className="profile-page">
       <div className="profile-container">
         {/* Sidebar */}
         <aside className="profile-sidebar">
@@ -140,25 +159,39 @@ export default function ProfilePage() {
             <button
               className={`profile-nav-btn ${activeTab === 'info' ? 'active' : ''}`}
               onClick={() => setActiveTab('info')}
+              style={{ display: 'flex' }}
             >
               <User size={18} /> {t('personal_info') || 'Personal Info'}
             </button>
             <button
               className={`profile-nav-btn ${activeTab === 'bookings' ? 'active' : ''}`}
               onClick={() => setActiveTab('bookings')}
+              style={{ display: 'flex' }}
             >
               <Calendar size={18} /> {t('my_bookings') || 'My Bookings'}
             </button>
             <button
               className={`profile-nav-btn ${activeTab === 'security' ? 'active' : ''}`}
               onClick={() => setActiveTab('security')}
+              style={{ display: 'flex' }}
             >
-              <Shield size={18} /> {t('security') || 'Security'}
+              <Shield size={18} /> {t('Security')}
             </button>
-            <Link href="/wishlist" className="profile-nav-btn">
+            <button
+              className="profile-nav-btn"
+              style={{ display: 'flex' }}
+              onClick={() => router.push('/wishlist')}
+            >
               <Heart size={18} /> {t('wishlist') || 'Wishlist'}
-            </Link>
-            <button className="profile-nav-btn logout" onClick={handleLogout}>
+            </button>
+            <button
+              className="profile-nav-btn"
+              style={{ display: 'flex' }}
+              onClick={() => router.push('/checkout')}
+            >
+              <ShoppingCart size={18} /> {t('checkout') || 'Checkout'}
+            </button>
+            <button className="profile-nav-btn logout" onClick={handleLogout} style={{ display: 'flex' }}>
               <LogOut size={18} /> {t('logout') || 'Logout'}
             </button>
           </nav>
@@ -214,9 +247,9 @@ export default function ProfilePage() {
                     <div key={booking.id} className="booking-item">
                       <div className="booking-header">
                         <div className="booking-id">
-                          <strong>{booking.orderId}</strong>
+                          <strong>{booking.tour?.title || 'Tour'}</strong>
                           <span className="booking-date">
-                            {booking.date_created ? new Date(booking.date_created).toLocaleDateString() : ''}
+                            {booking.createdAt ? new Date(booking.createdAt).toLocaleDateString() : ''}
                           </span>
                         </div>
                         <div className="booking-meta">
@@ -229,18 +262,13 @@ export default function ProfilePage() {
                           >
                             {booking.status}
                           </span>
-                          <strong className="booking-total">{formatPrice(booking.total)}</strong>
+                          <strong className="booking-total">{formatPrice(booking.totalPrice)}</strong>
                         </div>
                       </div>
 
-                      {booking.items && booking.items.length > 0 && (
-                        <div className="booking-items-preview">
-                          <span>{booking.items[0].title}</span>
-                          {booking.items.length > 1 && (
-                            <span className="more-items">+{booking.items.length - 1} more</span>
-                          )}
-                        </div>
-                      )}
+                      <div className="booking-items-preview">
+                        <span>{booking.adultCount} Adult{booking.adultCount > 1 ? 's' : ''}{booking.childCount > 0 ? `, ${booking.childCount} Child${booking.childCount > 1 ? 'ren' : ''}` : ''}</span>
+                      </div>
 
                       <div className="booking-actions">
                         <button
@@ -261,16 +289,13 @@ export default function ProfilePage() {
 
                       {expandedBooking === booking.id && (
                         <div className="booking-detail">
-                          {booking.items?.map((item, i) => (
-                            <div key={i} className="detail-item">
-                              <strong>{item.title}</strong>
-                              <span>{item.date} &bull; {item.adults}A {item.children}C {item.infants}I</span>
-                              <span>{formatPrice(item.total)}</span>
-                            </div>
-                          ))}
+                          <div className="detail-item">
+                            <strong>{booking.tour?.title}</strong>
+                            <span>{booking.adultCount} Adults, {booking.childCount} Children</span>
+                            <span>{formatPrice(booking.totalPrice)}</span>
+                          </div>
                           <div className="detail-item" style={{ fontWeight: 700 }}>
-                            <span>Payment: {(booking.paymentMethod || 'N/A').replace('_', ' ')}</span>
-                            <span>{booking.paymentStatus === 'payment_paid' ? 'PAID' : 'UNPAID'}</span>
+                            <span>Payment: {booking.paymentStatus || 'PENDING'}</span>
                           </div>
                         </div>
                       )}
@@ -306,7 +331,7 @@ export default function ProfilePage() {
                   />
                 </div>
                 <div className="form-group">
-                  <label>{t('confirm_password') || 'Confirm New Password'}</label>
+                  <label>{t('Confirm New Password')}</label>
                   <input
                     type="password"
                     value={confirmPass}
@@ -323,14 +348,18 @@ export default function ProfilePage() {
           )}
         </div>
       </div>
+      </div>
 
       <style jsx>{`
         .profile-page {
-          max-width: 1200px;
+          max-width: 1400px;
           margin: 0 auto;
-          padding: 3rem 2rem 6rem;
+          padding: 0 0 6rem;
         }
         .profile-container {
+          padding: 0 2rem;
+          max-width: 1200px;
+          margin: 0 auto;
           display: grid;
           grid-template-columns: 300px 1fr;
           gap: 3rem;

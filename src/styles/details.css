@@ -64,7 +64,7 @@
     background: #f8f8f8;
     border-color: #ccc;
     transform: translateY(-2px);
-    box-shadow: 0 6px 20px rgba(0,0,0,0.1);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
 }
 
 .video-trigger-btn:active {

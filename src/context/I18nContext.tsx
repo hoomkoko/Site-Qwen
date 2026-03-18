@@ -1,8 +1,9 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
-import { State } from '@/lib/state';
 import { translate as t, translations } from '@/lib/i18n';
+
+const LANGUAGE_KEY = 'sealand_language';
 
 interface I18nContextType {
   lang: string;
@@ -19,14 +20,12 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState('en');
 
   useEffect(() => {
-    setLangState(State.getLanguage());
-    const handler = (e: Event) => setLangState((e as CustomEvent).detail);
-    window.addEventListener('languageChange', handler);
-    return () => window.removeEventListener('languageChange', handler);
+    const saved = localStorage.getItem(LANGUAGE_KEY);
+    if (saved) setLangState(saved);
   }, []);
 
   const setLang = useCallback((newLang: string) => {
-    State.setLanguage(newLang);
+    localStorage.setItem(LANGUAGE_KEY, newLang);
     setLangState(newLang);
     document.documentElement.lang = newLang;
   }, []);

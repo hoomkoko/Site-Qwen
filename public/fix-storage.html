@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html>
+<body>
+  <h1>Fixing Storage</h1>
+  <script>
+    try {
+      // Get locations
+      const locsStr = localStorage.getItem('sealand_locations');
+      if (locsStr) {
+        const locs = JSON.parse(locsStr);
+        // Clear out huge base64 images that might cause quota issues
+        const fixedLocs = locs.map(l => {
+          if (l.image && l.image.startsWith('data:image') && l.image.length > 50000) {
+            console.log('Removed huge image from location:', l.name);
+            return { ...l, image: '' };
+          }
+          return l;
+        });
+        localStorage.setItem('sealand_locations', JSON.stringify(fixedLocs));
+        console.log('Fixed locations array.');
+      }
+      
+      const galleryStr = localStorage.getItem('sealand_gallery');
+      if (galleryStr) {
+        const gallery = JSON.parse(galleryStr);
+        const fixedGallery = gallery.map(g => {
+           if (g.url && g.url.startsWith('data:image') && g.url.length > 500000) {
+              console.log('Removed huge image from gallery:', g.file);
+              return { ...g, url: '' };
+           }
+           return g;
+        });
+        localStorage.setItem('sealand_gallery', JSON.stringify(fixedGallery));
+        console.log('Fixed gallery array.');
+      }
+      
+      document.write('Storage check complete. Look at console.');
+    } catch (e) {
+      document.write('Error: ' + e.message);
+      // Fallback: clear locations completely if it's utterly broken
+      // localStorage.removeItem('sealand_locations');
+    }
+  </script>
+</body>
+</html>

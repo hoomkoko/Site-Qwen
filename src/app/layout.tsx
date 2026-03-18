@@ -47,7 +47,7 @@ export const metadata: Metadata = {
     icon: '/images/favicon.ico',
   },
   other: {
-    'theme-color': '#c0392b',
+    'theme-color': '#309cc7',
   },
 };
 

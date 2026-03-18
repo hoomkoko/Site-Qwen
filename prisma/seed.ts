@@ -1,0 +1,379 @@
+import { PrismaClient } from "../src/generated/prisma";
+import { PrismaPg } from "@prisma/adapter-pg";
+import bcrypt from "bcryptjs";
+import dotenv from "dotenv";
+
+dotenv.config();
+
+const connectionString = process.env.DATABASE_URL!;
+const adapter = new PrismaPg({ connectionString });
+const prisma = new PrismaClient({ adapter });
+
+// ─── SLUGIFY ────────────────────────────────────────────────
+
+function slugify(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)+/g, "");
+}
+
+// ─── SEED DATA ──────────────────────────────────────────────
+
+async function main() {
+  console.log("🌱 Seeding database...\n");
+
+  // --- 1. CATEGORIES ---
+  const categoryNames = [
+    "Sunset Cruises",
+    "Dinner Shows",
+    "Private Yachts",
+    "City Tours",
+  ];
+
+  const categories: Record<string, string> = {};
+  for (const name of categoryNames) {
+    const cat = await prisma.tourCategory.upsert({
+      where: { slug: slugify(name) },
+      update: {},
+      create: { name, slug: slugify(name) },
+    });
+    categories[name] = cat.id;
+  }
+  console.log(`✅ ${Object.keys(categories).length} categories`);
+
+  // --- 2. LOCATIONS ---
+  const locationData = [
+    { name: "Istanbul", image: "/fotolar/10.jpg", country: "Turkey" },
+    { name: "Bursa", image: "/fotolar/35.jpg", country: "Turkey" },
+    { name: "Cappadocia", image: "/fotolar/28.jpg", country: "Turkey" },
+    { name: "Izmir", image: "/fotolar/17.jpg", country: "Turkey" },
+    { name: "Pamukkale", image: "/fotolar/26.jpg", country: "Turkey" },
+    { name: "Sile", image: "/fotolar/13.jpg", country: "Turkey" },
+    { name: "Sapanca", image: "/fotolar/20.jpg", country: "Turkey" },
+  ];
+
+  const locations: Record<string, string> = {};
+  for (const loc of locationData) {
+    const created = await prisma.tourLocation.upsert({
+      where: { slug: slugify(loc.name) },
+      update: { image: loc.image },
+      create: {
+        name: loc.name,
+        slug: slugify(loc.name),
+        image: loc.image,
+        country: loc.country,
+      },
+    });
+    locations[loc.name] = created.id;
+  }
+  console.log(`✅ ${Object.keys(locations).length} locations`);
+
+  // --- 3. DESTINATIONS ---
+  const destinationData = [
+    { name: "Istanbul", image: "/fotolar/10.jpg", tourCount: "120+", langKey: "istanbul", orderIndex: 0 },
+    { name: "Cappadocia", image: "/fotolar/28.jpg", tourCount: "45+", langKey: "cappadocia", orderIndex: 1 },
+    { name: "Izmir", image: "/fotolar/17.jpg", tourCount: "30+", langKey: "izmir", orderIndex: 2 },
+    { name: "Pamukkale", image: "/fotolar/26.jpg", tourCount: "25+", langKey: "pamukkale", orderIndex: 3 },
+    { name: "Bursa", image: "/fotolar/35.jpg", tourCount: "15+", langKey: "bursa", orderIndex: 4 },
+  ];
+
+  for (const dest of destinationData) {
+    await prisma.destination.upsert({
+      where: { name: dest.name },
+      update: { image: dest.image, tourCount: dest.tourCount, langKey: dest.langKey, orderIndex: dest.orderIndex },
+      create: dest,
+    });
+  }
+  console.log(`✅ ${destinationData.length} destinations`);
+
+  // --- 4. TOURS ---
+  const tourData = [
+    {
+      title: "Bosphorus Sunset Cruise on Luxury Yacht",
+      slug: "bosphorus-sunset-cruise-on-luxury-yacht",
+      price: 45,
+      mainImage: "/fotolar/8.jpg",
+      sideImages: ["/fotolar/1.jpg", "/fotolar/2.jpg"],
+      images: ["/fotolar/8.jpg"],
+      gallery: ["/fotolar/1.jpg", "/fotolar/2.jpg", "/fotolar/3.jpg", "/fotolar/4.jpg", "/fotolar/14.jpg"],
+      durationText: "2 Hours",
+      durationHours: 2,
+      rating: 4.9,
+      reviewCount: 1240,
+      category: "Sunset Cruises",
+      location: "Istanbul",
+      badge: "Bestseller",
+      highlights: [
+        "Sail between two continents (Europe & Asia)",
+        "Admire Dolmabahce Palace and Rumeli Fortress",
+        "Professional live guide onboard",
+        "Complimentary Turkish tea and Nescafe",
+      ],
+      itinerary: [
+        { title: "Meeting point", desc: "Kabatas Iskelesi", icon: "map-pin", type: "pin-start", duration: "15 min before", coords: [41.0337, 28.9921] },
+        { title: "Boarding", desc: "Luxury yacht departs", icon: "ship", duration: "10 min", coords: [41.035, 28.994] },
+        { title: "Dolmabahce Palace", desc: "Passing by magnificent palace", icon: "camera", type: "pin-location", duration: "Passing by", coords: [41.0394, 29.0024] },
+        { title: "Return", desc: "Back at Kabatas Pier", icon: "anchor", type: "pin-start", duration: "End", coords: [41.0337, 28.9921] },
+      ],
+    },
+    {
+      title: "Dinner Cruise With Turkish Night Shows",
+      slug: "dinner-cruise-with-turkish-night-shows",
+      price: 65,
+      mainImage: "/fotolar/14.jpg",
+      sideImages: ["/fotolar/15.jpg", "/fotolar/16.jpg"],
+      images: ["/fotolar/14.jpg"],
+      gallery: [],
+      durationText: "3.5 Hours",
+      durationHours: 3.5,
+      rating: 4.8,
+      reviewCount: 3150,
+      category: "Dinner Shows",
+      location: "Istanbul",
+      badge: "Most Popular",
+      highlights: [
+        "Traditional Turkish folk dance shows",
+        "International dinner menu",
+        "Views of illuminated bridges",
+        "Unlimited soft drinks",
+      ],
+      itinerary: [
+        { title: "Pick-up", desc: "Shuttle from hotels", icon: "bus", type: "pin-start", duration: "30-45 min", coords: [41.0082, 28.9784] },
+        { title: "Welcome", desc: "Embarkation and drinks", icon: "glass-water", duration: "20 min", coords: [41.0337, 28.9921] },
+        { title: "Shows", desc: "Belly dance and folk shows", icon: "music", type: "pin-location", duration: "120 min", coords: [41.041, 29.01] },
+      ],
+    },
+    {
+      title: "SeaLand Ricos Private Private Yacht",
+      slug: "sealand-ricos-private-yacht",
+      price: 250,
+      mainImage: "/fotolar/2.jpg",
+      sideImages: ["/fotolar/3.jpg", "/fotolar/4.jpg"],
+      images: ["/fotolar/2.jpg"],
+      gallery: [],
+      durationText: "2-4 Hours",
+      durationHours: 3,
+      rating: 5.0,
+      reviewCount: 420,
+      category: "Private Yachts",
+      location: "Istanbul",
+      badge: "Premium",
+      highlights: [
+        "Fully private for your group",
+        "Customizable route",
+        "Experienced VIP service",
+        "Complimentary snacks",
+      ],
+      itinerary: [
+        { title: "VIP Meet", desc: "Meet at central pier", icon: "user-check", type: "pin-start", duration: "Flex", coords: [41.0337, 28.9921] },
+        { title: "Cruising", desc: "Custom route along Bosphorus", icon: "anchor", duration: "90 min", coords: [41.045, 29.015] },
+      ],
+    },
+    {
+      title: "Morning Bosphorus Cruise Tour",
+      slug: "morning-bosphorus-cruise-tour",
+      price: 35,
+      mainImage: "/fotolar/3.jpg",
+      sideImages: ["/fotolar/1.jpg", "/fotolar/2.jpg"],
+      images: ["/fotolar/3.jpg"],
+      gallery: [],
+      durationText: "2 Hours",
+      durationHours: 2,
+      rating: 4.7,
+      reviewCount: 840,
+      category: "City Tours",
+      location: "Istanbul",
+      badge: "Early Bird",
+      highlights: ["Morning breeze", "Live guided tour"],
+      itinerary: [],
+    },
+    {
+      title: "Istanbul Full Day Old City & Bosphorus",
+      slug: "istanbul-full-day-old-city-bosphorus",
+      price: 85,
+      mainImage: "/fotolar/6.jpg",
+      sideImages: ["/fotolar/7.jpg", "/fotolar/8.jpg"],
+      images: ["/fotolar/6.jpg"],
+      gallery: [],
+      durationText: "8 Hours",
+      durationHours: 8,
+      rating: 4.9,
+      reviewCount: 2100,
+      category: "City Tours",
+      location: "Istanbul",
+      badge: "All-Inclusive",
+      highlights: ["Hagia Sophia & Blue Mosque"],
+      itinerary: [],
+    },
+    {
+      title: "Afternoon Bosphorus Cruise Tour",
+      slug: "afternoon-bosphorus-cruise-tour",
+      price: 40,
+      mainImage: "/fotolar/1.jpg",
+      sideImages: ["/fotolar/2.jpg", "/fotolar/3.jpg"],
+      images: ["/fotolar/1.jpg"],
+      gallery: [],
+      durationText: "2 Hours",
+      durationHours: 2,
+      rating: 4.6,
+      reviewCount: 620,
+      category: "City Tours",
+      location: "Istanbul",
+      badge: "Daily",
+      highlights: ["Afternoon break", "Historical monuments"],
+      itinerary: [],
+    },
+    {
+      title: "Istanbul Princes Islands Tour + Lunch",
+      slug: "istanbul-princes-islands-tour-lunch",
+      price: 55,
+      mainImage: "/fotolar/5.png",
+      sideImages: ["/fotolar/10.jpg", "/fotolar/17.jpg"],
+      images: ["/fotolar/5.png"],
+      gallery: [],
+      durationText: "6 Hours",
+      durationHours: 6,
+      rating: 4.8,
+      reviewCount: 950,
+      category: "City Tours",
+      location: "Istanbul",
+      badge: "Full Day",
+      highlights: ["Buyukada escape", "Seafood lunch"],
+      itinerary: [],
+    },
+    {
+      title: "Green Bursa Tour from Istanbul",
+      slug: "green-bursa-tour-from-istanbul",
+      price: 95,
+      mainImage: "/fotolar/13.jpg",
+      sideImages: ["/fotolar/14.jpg", "/fotolar/15.jpg"],
+      images: ["/fotolar/13.jpg"],
+      gallery: [],
+      durationText: "10 Hours",
+      durationHours: 10,
+      rating: 4.7,
+      reviewCount: 780,
+      category: "City Tours",
+      location: "Bursa",
+      badge: "Nature",
+      highlights: ["First Ottoman capital", "Uludag Mountain"],
+      itinerary: [],
+    },
+  ];
+
+  for (const tour of tourData) {
+    const { category, location, itinerary, ...rest } = tour;
+    await prisma.tour.upsert({
+      where: { slug: tour.slug },
+      update: {
+        ...rest,
+        itinerary: itinerary.length > 0 ? itinerary : undefined,
+        categoryId: categories[category],
+        locationId: locations[location],
+      },
+      create: {
+        ...rest,
+        itinerary: itinerary.length > 0 ? itinerary : undefined,
+        categoryId: categories[category],
+        locationId: locations[location],
+      },
+    });
+  }
+  console.log(`✅ ${tourData.length} tours`);
+
+  // --- 5. ADMIN USER ---
+  const adminPassword = await bcrypt.hash("sealandadmin123!", 12);
+  await prisma.user.upsert({
+    where: { email: "admin@sealandtrip.com" },
+    update: { password: adminPassword, role: "ADMIN" },
+    create: {
+      name: "Master Admin",
+      email: "admin@sealandtrip.com",
+      password: adminPassword,
+      role: "ADMIN",
+    },
+  });
+  console.log("✅ Admin user (admin@sealandtrip.com)");
+
+  // --- 6. BLOG POSTS ---
+  const postsData = [
+    {
+      title: "Top 10 Things to Do in Istanbul",
+      slug: "top-10-istanbul",
+      status: "published",
+      date: new Date("2024-03-01"),
+      image: "/fotolar/8.jpg",
+      views: 1240,
+      categories: ["Travel Tips"],
+      isCornerstone: true,
+      metaDescription: "Discover the best attractions in Istanbul from the Bosphorus to the Grand Bazaar.",
+      focusKeyphrase: "things to do in Istanbul",
+      seoScore: "good",
+      readability: "good",
+      outgoingLinks: 5,
+      incomingLinks: 12,
+      content: [
+        { type: "image", value: "/fotolar/8.jpg" },
+        { type: "heading", value: "1. Sail the Bosphorus" },
+        { type: "text", value: "The heart of Istanbul is the Bosphorus strait. A sunset cruise is the perfect way to see the city skyline and historical palaces." },
+        { type: "heading", value: "2. Visit Hagia Sophia" },
+        { type: "text", value: "A masterpiece of architecture, Hagia Sophia is a must-see for every traveler." },
+      ],
+    },
+    {
+      title: "Luxury Yacht Guide: Bosphorus Dreams",
+      slug: "yacht-guide",
+      status: "draft",
+      date: new Date("2024-03-02"),
+      image: null,
+      views: 0,
+      categories: ["Luxury"],
+      isCornerstone: false,
+      metaDescription: "How to choose the perfect private yacht for your Bosphorus cruise.",
+      focusKeyphrase: "luxury yacht Bosphorus",
+      seoScore: "ok",
+      readability: "needs_improvement",
+      outgoingLinks: 2,
+      incomingLinks: 3,
+      content: [
+        { type: "heading", value: "Choosing Your Vessel" },
+        { type: "text", value: "From intimate 2-person yachts to large celebration vessels, here is what to look for." },
+      ],
+    },
+  ];
+
+  for (const post of postsData) {
+    await prisma.post.upsert({
+      where: { slug: post.slug },
+      update: {
+        title: post.title,
+        content: post.content,
+        status: post.status,
+        image: post.image,
+        views: post.views,
+        categories: post.categories,
+        isCornerstone: post.isCornerstone,
+        metaDescription: post.metaDescription,
+        focusKeyphrase: post.focusKeyphrase,
+        seoScore: post.seoScore,
+        readability: post.readability,
+        outgoingLinks: post.outgoingLinks,
+        incomingLinks: post.incomingLinks,
+      },
+      create: post,
+    });
+  }
+  console.log(`✅ ${postsData.length} blog posts`);
+
+  console.log("\n🎉 Seed completed successfully!");
+}
+
+main()
+  .catch((e) => {
+    console.error("❌ Seed failed:", e);
+    process.exit(1);
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
+  });

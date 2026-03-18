@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useI18n } from '@/context/I18nContext';
 import { useCurrency } from '@/context/CurrencyContext';
 import { useCart } from '@/context/CartContext';
-import { State } from '@/lib/state';
+import { locationsApi, toursApi, reviewsApi } from '@/lib/api-client';
 import { Search, ChevronLeft, ChevronRight, ArrowRight, Heart, Clock, Star, Ticket, Map, CalendarCheck, Signpost } from 'lucide-react';
 import { sanitizeHtml } from '@/lib/security';
 
@@ -42,9 +42,24 @@ export default function HomePage() {
     }
   };
 
-  const destinations = State.getDestinations();
-  const allTours = State.getTours();
-  const topTours = [...allTours].sort((a, b) => b.rating !== a.rating ? b.rating - a.rating : b.reviews - a.reviews).slice(0, 3);
+  const [locations, setLocations] = useState<any[]>([]);
+  const [allTours, setAllTours] = useState<any[]>([]);
+  const [topTours, setTopTours] = useState<any[]>([]);
+  const [featuredReviews, setFeaturedReviews] = useState<any[]>([]);
+
+  useEffect(() => {
+    Promise.all([
+      locationsApi.list().catch(() => []),
+      toursApi.list({ limit: '1000' }).catch(() => ({ tours: [] })),
+      reviewsApi.list({ featured: 'true', limit: '20' }).catch(() => ({ reviews: [] })),
+    ]).then(([locsRes, toursRes, reviewsRes]) => {
+      setLocations(Array.isArray(locsRes) ? locsRes : locsRes.locations || []);
+      const tours = (toursRes.tours || []).filter((t: any) => t.status === 'active' || !t.status);
+      setAllTours(tours);
+      setTopTours([...tours].sort((a, b) => b.rating !== a.rating ? b.rating - a.rating : (b.reviewCount || b.reviews || 0) - (a.reviewCount || a.reviews || 0)).slice(0, 3));
+      setFeaturedReviews(reviewsRes.reviews || []);
+    });
+  }, []);
 
   const destRef = useRef<HTMLDivElement>(null);
   const scrollDest = (dir: number) => {
@@ -52,6 +67,14 @@ export default function HomePage() {
     const card = destRef.current.querySelector('.dest-card') as HTMLElement;
     const w = card ? card.offsetWidth + 40 : 350;
     destRef.current.scrollBy({ left: dir * w, behavior: 'smooth' });
+  };
+
+  const reviewRef = useRef<HTMLDivElement>(null);
+  const scrollReviews = (dir: number) => {
+    if (!reviewRef.current) return;
+    const card = reviewRef.current.querySelector('.review-card') as HTMLElement;
+    const w = card ? card.offsetWidth + 20 : 350;
+    reviewRef.current.scrollBy({ left: dir * w, behavior: 'smooth' });
   };
 
   return (
@@ -92,17 +115,17 @@ export default function HomePage() {
         <div className="destinations-container-wrapper">
           <button className="dest-nav-btn prev" onClick={() => scrollDest(-1)}><ChevronLeft size={20} /></button>
           <div className="destinations-grid" ref={destRef}>
-            {destinations.map((dest: any, i: number) => {
+            {locations.filter((loc: any) => loc.image).map((loc: any, i: number) => {
               const tourCount = allTours.filter((tour: any) => {
-                const locs = tour.locations || (tour.location ? [tour.location] : []);
-                return locs.some((l: string) => l.toLowerCase() === dest.name.toLowerCase());
+                const locName = typeof tour.location === 'string' ? tour.location : tour.location?.name;
+                return locName && locName.toLowerCase() === loc.name.toLowerCase();
               }).length;
               return (
-                <Link key={dest.id} href={`/tours?location=${encodeURIComponent(dest.name)}`} className="dest-card" style={{ backgroundColor: DEST_COLORS[i % DEST_COLORS.length], textDecoration: 'none' }}>
-                  <img src={dest.image} alt={dest.name} loading="lazy" />
+                <Link key={loc.id} href={`/tours?location=${encodeURIComponent(loc.name)}`} className="dest-card" style={{ backgroundColor: DEST_COLORS[i % DEST_COLORS.length], textDecoration: 'none' }}>
+                  <img src={loc.image} alt={loc.name} loading="lazy" />
                   <div className="dest-overlay">
-                    <h3>{t(dest.langKey || dest.name.toLowerCase())}</h3>
-                    <span>{tourCount}+ {t('tours_plus')}</span>
+                    <h3>{t(loc.langKey || loc.name.toLowerCase()) || loc.name}</h3>
+                    <span>{tourCount} {t('tours_plus') || 'Tours'}</span>
                   </div>
                 </Link>
               );
@@ -130,6 +153,70 @@ export default function HomePage() {
         </div>
       </section>
 
+      {/* Featured Customer Reviews Widget */}
+      {featuredReviews.length > 0 && (
+        <section className="featured-reviews-section container" style={{ padding: '4rem 1rem' }}>
+          <div className="section-header" style={{ marginBottom: '2rem', textAlign: 'center' }}>
+            <span className="badge" style={{ display: 'inline-block', padding: '0.4rem 1rem', background: 'var(--primary-light, #e0f2fe)', color: 'var(--primary, #0284c7)', borderRadius: 20, fontSize: '0.85rem', fontWeight: 600, marginBottom: '0.5rem' }}>
+              {t('testimonials') || 'Testimonials'}
+            </span>
+            <h2 style={{ fontSize: '2.5rem', fontFamily: "'Playfair Display', serif", color: 'var(--secondary)' }}>Customer Reviews</h2>
+          </div>
+          
+          <div style={{ position: 'relative', maxWidth: '1200px', margin: '0 auto' }}>
+            <button 
+              onClick={() => scrollReviews(-1)} 
+              style={{ position: 'absolute', left: -20, top: '50%', transform: 'translateY(-50%)', zIndex: 10, background: 'white', border: '1px solid #ddd', borderRadius: '50%', width: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', boxShadow: '0 4px 6px rgba(0,0,0,0.1)' }}
+            >
+              <ChevronLeft size={24} />
+            </button>
+            
+            <div 
+              ref={reviewRef} 
+              style={{ display: 'flex', gap: '1.5rem', overflowX: 'auto', padding: '1rem', scrollBehavior: 'smooth', scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+              className="featured-reviews-grid"
+            >
+              {featuredReviews.map((r: any) => {
+                const tour = allTours.find((t: any) => t.id == r.tourId);
+                return (
+                  <div key={r.id} className="review-card" style={{ flex: '0 0 auto', width: '350px', background: 'white', borderRadius: 20, padding: '1.5rem', boxShadow: '0 10px 25px rgba(0,0,0,0.05)', border: '1px solid #f1f5f9', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                      <div style={{ width: 48, height: 48, background: 'var(--primary, #0284c7)', color: 'white', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.25rem', fontWeight: 'bold' }}>
+                        {r.userName.charAt(0).toUpperCase()}
+                      </div>
+                      <div>
+                        <strong style={{ display: 'block', fontSize: '1.1rem', color: 'var(--secondary)' }}>{r.userName}</strong>
+                        <div style={{ display: 'flex', color: '#ffb800', marginTop: 4 }}>
+                          {[...Array(5)].map((_, i) => <Star key={i} size={14} fill={i < r.rating ? 'currentColor' : 'none'} color={i < r.rating ? '#ffb800' : '#e2e8f0'} />)}
+                        </div>
+                      </div>
+                    </div>
+                    <p style={{ color: '#475569', fontSize: '0.95rem', lineHeight: 1.6, flexGrow: 1, fontStyle: 'italic' }}>"{r.text || r.body}"</p>
+                    {tour && (
+                      <div style={{ padding: '0.75rem', background: '#f8fafc', borderRadius: 12, fontSize: '0.85rem' }}>
+                        <span style={{ color: '#64748b', display: 'block', marginBottom: 2 }}>Tour:</span>
+                        <Link href={`/tours/${tour.id}`} style={{ color: 'var(--primary)', textDecoration: 'none', fontWeight: 600 }}>{tour.title}</Link>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+            
+            <button 
+              onClick={() => scrollReviews(1)} 
+              style={{ position: 'absolute', right: -20, top: '50%', transform: 'translateY(-50%)', zIndex: 10, background: 'white', border: '1px solid #ddd', borderRadius: '50%', width: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', boxShadow: '0 4px 6px rgba(0,0,0,0.1)' }}
+            >
+              <ChevronRight size={24} />
+            </button>
+          </div>
+          
+          <style dangerouslySetInnerHTML={{__html: `
+            .featured-reviews-grid::-webkit-scrollbar { display: none; }
+          `}} />
+        </section>
+      )}
+
       {/* Why Choose Us */}
       <section className="why-choose-us container" id="why-choose-us">
         <div className="section-header">
@@ -138,7 +225,7 @@ export default function HomePage() {
         </div>
         <div className="why-choose-grid">
           <svg className="wave-bg" viewBox="0 0 1200 120" preserveAspectRatio="none">
-            <path d="M0,60 C150,110 350,10 500,60 C650,110 850,10 1000,60 L1200,60" stroke="#c0392b" strokeWidth="2" fill="none" strokeDasharray="8 8" opacity="0.3" />
+            <path d="M0,60 C150,110 350,10 500,60 C650,110 850,10 1000,60 L1200,60" stroke="#309cc7" strokeWidth="2" fill="none" strokeDasharray="8 8" opacity="0.3" />
           </svg>
           <div className="choose-card">
             <div className="choose-icon-wrapper"><Ticket size={24} /></div>
@@ -193,7 +280,7 @@ function TourCard({ tour, formatPrice, t }: { tour: any; formatPrice: (p: number
             <span>{t('from')}</span>
             <h4>{formatPrice(tour.price)}</h4>
           </div>
-          <Link href={`/tours/${tour.id}`} className="btn btn-primary" style={{ textDecoration: 'none' }}>{t('book_now')}</Link>
+          <Link href={`/tours/${tour.slug || tour.id}`} className="btn btn-primary" style={{ textDecoration: 'none' }}>{t('book_now')}</Link>
         </div>
       </div>
     </div>

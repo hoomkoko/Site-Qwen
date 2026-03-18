@@ -4,7 +4,7 @@ import { useEffect, useState, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
-import { State } from '@/lib/state';
+import { postsApi, toursApi } from '@/lib/api-client';
 import { sanitizeHtml } from '@/lib/security';
 import { useI18n } from '@/context/I18nContext';
 import { useCurrency } from '@/context/CurrencyContext';
@@ -36,6 +36,7 @@ interface Post {
 
 interface Tour {
   id: string | number;
+  slug?: string;
   title: string;
   image: string;
   price: number;
@@ -144,31 +145,36 @@ export default function BlogPostPage() {
   const [heroActive, setHeroActive] = useState(false);
 
   useEffect(() => {
-    const slug = params.slug as string;
-    const posts = State.getPosts();
-    const found = posts.find((p: Post) => p.slug === slug);
-    if (!found) {
-      router.push('/blog');
-      return;
-    }
-    setPost(found);
-
-    // Parse blocks
-    if (found.content && found.content.startsWith('[')) {
-      try {
-        setBlocks(JSON.parse(found.content));
-      } catch {
-        setBlocks([{ type: 'text', value: found.content }]);
+    const slugStr = params.slug as string;
+    Promise.all([
+      postsApi.get(slugStr),
+      toursApi.list({ limit: '4' }),
+    ]).then(([foundPost, toursRes]) => {
+      if (!foundPost) {
+        router.push('/blog');
+        return;
       }
-    } else {
-      setBlocks([{ type: 'text', value: found.content || t('no_content') }]);
-    }
+      setPost(foundPost);
 
-    // Trending tours
-    setTours(State.getTours().slice(0, 4));
+      // Parse blocks
+      if (foundPost.content && foundPost.content.startsWith('[')) {
+        try {
+          setBlocks(JSON.parse(foundPost.content));
+        } catch {
+          setBlocks([{ type: 'text', value: foundPost.content }]);
+        }
+      } else {
+        setBlocks([{ type: 'text', value: foundPost.content || t('no_content') }]);
+      }
 
-    // Activate hero
-    setTimeout(() => setHeroActive(true), 100);
+      // Trending tours
+      setTours((toursRes.tours || []).slice(0, 4));
+
+      // Activate hero
+      setTimeout(() => setHeroActive(true), 100);
+    }).catch(() => {
+      router.push('/blog');
+    });
   }, [params.slug, router, t]);
 
   useEffect(() => {
@@ -249,7 +255,7 @@ export default function BlogPostPage() {
               </h3>
               <div id="recommended-tours">
                 {tours.map((tour) => (
-                  <Link key={tour.id} href={`/tours/${tour.id}`} className="mini-tour-card">
+                  <Link key={tour.id} href={`/tours/${tour.slug || tour.id}`} className="mini-tour-card">
                     <img src={tour.image} alt={tour.title} />
                     <div className="mini-tour-info">
                       <h4>{tour.title}</h4>

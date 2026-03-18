@@ -1,5 +1,3 @@
-import { State } from './state';
-
 let EXCHANGE_RATES: Record<string, number> = {
   EUR: 1,
   USD: 1.09,
@@ -51,11 +49,3 @@ export function getSupportedCurrencies(): string[] {
   return Object.keys(SYMBOLS);
 }
 
-export function updateDOMPrices() {
-  if (typeof document === 'undefined') return;
-  const currency = State.getCurrency();
-  document.querySelectorAll('[data-price-usd]').forEach((el) => {
-    const usdAmount = parseFloat(el.getAttribute('data-price-usd') || '0');
-    el.textContent = formatPrice(usdAmount, currency);
-  });
-}

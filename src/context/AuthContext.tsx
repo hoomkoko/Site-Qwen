@@ -1,59 +1,91 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
-import { State } from '@/lib/state';
+import { authApi, profileApi, ApiError } from '@/lib/api-client';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 interface AuthContextType {
   user: any | null;
   isAdmin: boolean;
+  loading: boolean;
   login: (email: string, password: string) => Promise<{ success: boolean; message?: string; user?: any }>;
   register: (email: string, password: string, name: string) => Promise<{ success: boolean; message?: string }>;
-  logout: () => void;
-  updateUser: (updatedUser: any) => boolean;
+  logout: () => Promise<void>;
+  updateUser: (data: any) => Promise<boolean>;
   changePassword: (oldPassword: string, newPassword: string) => Promise<{ success: boolean; message?: string }>;
+  refreshUser: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    setUser(State.getCurrentUser());
-    const handler = (e: Event) => setUser((e as CustomEvent).detail);
-    window.addEventListener('authChange', handler);
-    return () => window.removeEventListener('authChange', handler);
+  const refreshUser = useCallback(async () => {
+    try {
+      const data = await authApi.me();
+      setUser(data);
+    } catch {
+      setUser(null);
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
+  useEffect(() => {
+    refreshUser();
+  }, [refreshUser]);
+
   const login = useCallback(async (email: string, password: string) => {
-    const result = await State.login(email, password);
-    if (result.success) setUser(result.user);
-    return result;
+    try {
+      const data = await authApi.login(email, password);
+      setUser(data.user);
+      return { success: true, user: data.user };
+    } catch (err) {
+      const message = err instanceof ApiError ? err.message : 'Login failed';
+      return { success: false, message };
+    }
   }, []);
 
   const register = useCallback(async (email: string, password: string, name: string) => {
-    return await State.register(email, password, name);
+    try {
+      const data = await authApi.register(email, password, name);
+      setUser(data.user);
+      return { success: true };
+    } catch (err) {
+      const message = err instanceof ApiError ? err.message : 'Registration failed';
+      return { success: false, message };
+    }
   }, []);
 
-  const logout = useCallback(() => {
-    State.logout();
+  const logout = useCallback(async () => {
+    try {
+      await authApi.logout();
+    } catch { /* ignore */ }
     setUser(null);
   }, []);
 
-  const updateUser = useCallback((updatedUser: any) => {
-    const result = State.updateUserData(updatedUser);
-    if (result) setUser({ ...updatedUser });
-    return result;
+  const updateUser = useCallback(async (data: any) => {
+    try {
+      const updated = await profileApi.update(data);
+      setUser(updated);
+      return true;
+    } catch {
+      return false;
+    }
   }, []);
 
-  const changePassword = useCallback(async (oldPassword: string, newPassword: string) => {
-    return await State.changePassword(oldPassword, newPassword);
+  const changePassword = useCallback(async (_oldPassword: string, _newPassword: string) => {
+    // TODO: Implement password change API endpoint
+    return { success: false, message: 'Not implemented yet' };
   }, []);
+
+  const isAdmin = user?.role === 'ADMIN' || user?.role === 'Admin';
 
   return (
-    <AuthContext.Provider value={{ user, isAdmin: user?.role === 'Admin', login, register, logout, updateUser, changePassword }}>
+    <AuthContext.Provider value={{ user, isAdmin, loading, login, register, logout, updateUser, changePassword, refreshUser }}>
       {children}
     </AuthContext.Provider>
   );

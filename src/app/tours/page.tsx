@@ -6,16 +6,26 @@ import { useSearchParams } from 'next/navigation';
 import { useI18n } from '@/context/I18nContext';
 import { useCurrency } from '@/context/CurrencyContext';
 import { useCart } from '@/context/CartContext';
-import { State } from '@/lib/state';
-import { Search, SearchX, Heart, Clock, Star, MapPin, ArrowRight, X } from 'lucide-react';
+import { toursApi, destinationsApi } from '@/lib/api-client';
+import { Search, SearchX, Heart, Clock, Star, MapPin, ArrowRight, X, Play } from 'lucide-react';
 
 export default function ToursPage() {
   const { t } = useI18n();
   const { formatPrice } = useCurrency();
   const searchParams = useSearchParams();
 
-  const allTours = State.getTours();
-  const destinations = State.getDestinations();
+  const [allTours, setAllTours] = useState<any[]>([]);
+  const [destinations, setDestinations] = useState<any[]>([]);
+
+  useEffect(() => {
+    Promise.all([
+      toursApi.list({ limit: '1000' }).catch(() => ({ tours: [] })),
+      destinationsApi.list({ limit: '1000' }).catch(() => ({ destinations: [] })),
+    ]).then(([toursRes, destsRes]) => {
+      setAllTours((toursRes.tours || []).filter((t: any) => t.status === 'active' || !t.status));
+      setDestinations(destsRes.destinations || destsRes || []);
+    });
+  }, []);
 
   const [searchQuery, setSearchQuery] = useState(searchParams.get('q') || '');
   const [debouncedQuery, setDebouncedQuery] = useState(searchQuery);
@@ -37,6 +47,16 @@ export default function ToursPage() {
   const [selectedDurs, setSelectedDurs] = useState<string[]>([]);
   const [maxPrice, setMaxPrice] = useState(500);
   const [sortBy, setSortBy] = useState('recommended');
+
+  // Video Modal State
+  const [activeVideo, setActiveVideo] = useState<string | null>(null);
+
+  const getEmbedUrl = (url: string) => {
+    if (!url) return '';
+    if (url.includes('youtube.com/watch?v=')) return url.replace('watch?v=', 'embed/');
+    if (url.includes('youtu.be/')) return url.replace('youtu.be/', 'youtube.com/embed/');
+    return url;
+  };
 
   // Sync URL params to state on client-side navigation
   useEffect(() => {
@@ -180,33 +200,69 @@ export default function ToursPage() {
             ) : (
               <div className="tour-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '2rem' }}>
                 {filtered.map((tour: any) => (
-                  <TourCard key={tour.id} tour={tour} formatPrice={formatPrice} t={t} />
+                  <TourCard key={tour.id} tour={tour} allTours={allTours} formatPrice={formatPrice} t={t} setActiveVideo={setActiveVideo} />
                 ))}
               </div>
             )}
           </div>
         </div>
       </section>
+
+      {/* Video Modal */}
+      {activeVideo && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.9)', zIndex: 100000, display: 'flex', alignItems: 'center', justifyContent: 'center' }} onClick={() => setActiveVideo(null)}>
+          <button onClick={() => setActiveVideo(null)}
+            style={{ position: 'absolute', top: 20, right: 20, background: 'rgba(255,255,255,0.2)', border: 'none', color: 'white', width: 40, height: 40, borderRadius: '50%', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100001 }}>
+            <X size={20} />
+          </button>
+          <div style={{ width: '90%', maxWidth: '1000px', aspectRatio: '16/9', background: '#000', borderRadius: 12, overflow: 'hidden' }} onClick={e => e.stopPropagation()}>
+            <iframe
+              src={getEmbedUrl(activeVideo)}
+              title="Tour Video"
+              style={{ width: '100%', height: '100%', border: 'none' }}
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen
+            ></iframe>
+          </div>
+        </div>
+      )}
     </>
   );
 }
 
-function TourCard({ tour, formatPrice, t }: { tour: any; formatPrice: (p: number) => string; t: (k: string) => string }) {
+function TourCard({ tour, allTours, formatPrice, t, setActiveVideo }: { tour: any; allTours: any[]; formatPrice: (p: number) => string; t: (k: string) => string; setActiveVideo: (url: string) => void }) {
   const { toggleWishlist, isInWishlist } = useCart();
   const wishlisted = isInWishlist(tour.id);
+
+  let originalPrice = 0;
+  if (tour.isGroupPackage && tour.packageTourIds?.length) {
+    tour.packageTourIds.forEach((id: number) => {
+      const sub = allTours.find((t: any) => t.id === id);
+      if (sub) originalPrice += (sub.price || sub.basePrice || 0);
+    });
+  }
 
   return (
     <div className="tour-card" data-category={tour.category}>
       <div className="tour-img">
-        <img src={tour.image} alt={tour.title} loading="lazy" />
-        {tour.badge && <div className="tour-badge">{t(tour.badge.toLowerCase().replace(/ /g, '_').replace(/-/g, '_'))}</div>}
+        <img src={tour.image || tour.mainImage} alt={tour.title} loading="lazy" />
+        {tour.isGroupPackage ? (
+          <div className="tour-badge" style={{ background: '#ff3b30' }}>🌟 Combo Deal</div>
+        ) : (
+          tour.badge && <div className="tour-badge">{t(tour.badge.toLowerCase().replace(/ /g, '_').replace(/-/g, '_'))}</div>
+        )}
+        {tour.videoUrl && (
+          <button className="video-btn-small" onClick={(e) => { e.preventDefault(); e.stopPropagation(); setActiveVideo(tour.videoUrl); }} style={{ position: 'absolute', top: 15, right: 55, background: 'rgba(255,255,255,0.9)', color: 'var(--primary)', width: 32, height: 32, borderRadius: '50%', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 10px rgba(0,0,0,0.1)', zIndex: 10 }}>
+            <Play size={14} fill="currentColor" style={{ marginLeft: 2 }} />
+          </button>
+        )}
         <button className={`wishlist-btn${wishlisted ? ' active' : ''}`} onClick={(e) => { e.preventDefault(); toggleWishlist(tour.id); }}>
           <Heart size={18} />
         </button>
       </div>
       <div className="tour-details">
         <div className="tour-meta">
-          <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><MapPin size={14} />{t(tour.location.toLowerCase())}</span>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><MapPin size={14} />{tour.location && t(tour.location.toLowerCase())}</span>
           <div className="tour-rating">
             <Star size={14} style={{ fill: '#ffb800', color: '#ffb800' }} />
             <span>{tour.rating}</span>
@@ -215,10 +271,13 @@ function TourCard({ tour, formatPrice, t }: { tour: any; formatPrice: (p: number
         <h3 className="tour-title" style={{ margin: '0.8rem 0', minHeight: '3.2rem', overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', lineHeight: 1.2 }}>{tour.title}</h3>
         <div className="tour-footer">
           <div className="tour-price">
-            <span>{t('from')}</span>
-            <h4>{formatPrice(tour.price)}</h4>
+            {tour.isGroupPackage && originalPrice > tour.price && (
+              <span style={{ textDecoration: 'line-through', color: '#94a3b8', fontSize: '0.8rem', display: 'block' }}>{formatPrice(originalPrice)}</span>
+            )}
+            <span style={{ display: tour.isGroupPackage ? 'inline' : 'block' }}>{t('from')} </span>
+            <h4 style={{ display: 'inline', color: tour.isGroupPackage ? '#ff3b30' : 'inherit' }}>{formatPrice(tour.price || tour.basePrice)}</h4>
           </div>
-          <Link href={`/tours/${tour.id}`} className="btn btn-primary" style={{ textDecoration: 'none' }}>{t('book_now')}</Link>
+          <Link href={`/tours/${tour.slug || tour.id}`} className="btn btn-primary" style={{ textDecoration: 'none' }}>{t('book_now')}</Link>
         </div>
       </div>
     </div>

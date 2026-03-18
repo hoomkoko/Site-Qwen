@@ -1,0 +1,58 @@
+import { NextRequest } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { requireAdmin, AuthError } from "@/lib/auth";
+import { errorResponse, successResponse, isValidEmail, parsePagination } from "@/lib/api-utils";
+
+// GET /api/newsletter — admin: list subscribers
+export async function GET(req: NextRequest) {
+  try {
+    await requireAdmin();
+    const { page, limit, skip } = parsePagination(req.nextUrl.searchParams);
+
+    const [subscribers, total] = await Promise.all([
+      prisma.newsletter.findMany({ orderBy: { subscribedAt: "desc" }, skip, take: limit }),
+      prisma.newsletter.count(),
+    ]);
+
+    return successResponse({
+      subscribers,
+      pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
+    });
+  } catch (err: unknown) {
+    if (err instanceof AuthError) return errorResponse(err.message, err.status);
+    return errorResponse("Internal server error", 500);
+  }
+}
+
+// POST /api/newsletter — public: subscribe
+export async function POST(req: NextRequest) {
+  try {
+    const body = await req.json();
+    if (!body.email) return errorResponse("Email is required", 400);
+    if (!isValidEmail(body.email)) return errorResponse("Invalid email format", 400);
+
+    const existing = await prisma.newsletter.findUnique({ where: { email: body.email.toLowerCase() } });
+    if (existing) return successResponse({ message: "Already subscribed" });
+
+    await prisma.newsletter.create({ data: { email: body.email.toLowerCase() } });
+    return successResponse({ message: "Successfully subscribed" }, 201);
+  } catch {
+    return errorResponse("Internal server error", 500);
+  }
+}
+
+// DELETE /api/newsletter — unsubscribe by email
+export async function DELETE(req: NextRequest) {
+  try {
+    const email = req.nextUrl.searchParams.get("email");
+    if (!email) return errorResponse("Email parameter is required", 400);
+
+    const existing = await prisma.newsletter.findUnique({ where: { email: email.toLowerCase() } });
+    if (!existing) return errorResponse("Email not found", 404);
+
+    await prisma.newsletter.delete({ where: { email: email.toLowerCase() } });
+    return successResponse({ message: "Successfully unsubscribed" });
+  } catch {
+    return errorResponse("Internal server error", 500);
+  }
+}

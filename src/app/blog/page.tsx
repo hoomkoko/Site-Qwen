@@ -1,14 +1,21 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
 import { useI18n } from '@/context/I18nContext';
-import { State } from '@/lib/state';
+import { postsApi } from '@/lib/api-client';
 import { ArrowRight } from 'lucide-react';
 
 export default function BlogPage() {
   const { t } = useI18n();
-  const allPosts = State.getPosts().filter((p: any) => p.status === 'published');
+  const [allPosts, setAllPosts] = useState<any[]>([]);
+
+  useEffect(() => {
+    postsApi.list({ limit: '1000' }).then(res => {
+      setAllPosts((res.posts || []).filter((p: any) => p.status === 'published'));
+    }).catch(() => setAllPosts([]));
+  }, []);
+
   const categories = useMemo(() => [...new Set(allPosts.flatMap((p: any) => p.categories || []))], [allPosts]);
   const [activeCat, setActiveCat] = useState('all');
 

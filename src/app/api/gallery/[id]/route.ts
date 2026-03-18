@@ -1,0 +1,50 @@
+import { NextRequest } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { requireAdmin, AuthError } from "@/lib/auth";
+import { errorResponse, successResponse } from "@/lib/api-utils";
+
+type Params = { params: Promise<{ id: string }> };
+
+// PUT /api/gallery/[id] — admin update
+export async function PUT(req: NextRequest, { params }: Params) {
+  try {
+    await requireAdmin();
+    const { id } = await params;
+    const body = await req.json();
+
+    const existing = await prisma.galleryImage.findUnique({ where: { id } });
+    if (!existing) return errorResponse("Image not found", 404);
+
+    const image = await prisma.galleryImage.update({
+      where: { id },
+      data: {
+        url: body.url ?? existing.url,
+        alt: body.alt !== undefined ? body.alt : existing.alt,
+        category: body.category !== undefined ? body.category : existing.category,
+        orderIndex: body.orderIndex ?? existing.orderIndex,
+      },
+    });
+
+    return successResponse(image);
+  } catch (err: unknown) {
+    if (err instanceof AuthError) return errorResponse(err.message, err.status);
+    return errorResponse("Internal server error", 500);
+  }
+}
+
+// DELETE /api/gallery/[id] — admin
+export async function DELETE(_req: NextRequest, { params }: Params) {
+  try {
+    await requireAdmin();
+    const { id } = await params;
+
+    const existing = await prisma.galleryImage.findUnique({ where: { id } });
+    if (!existing) return errorResponse("Image not found", 404);
+
+    await prisma.galleryImage.delete({ where: { id } });
+    return successResponse({ message: "Image deleted" });
+  } catch (err: unknown) {
+    if (err instanceof AuthError) return errorResponse(err.message, err.status);
+    return errorResponse("Internal server error", 500);
+  }
+}
