@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo, useCallback, useRef, Suspense } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useSearchParams } from 'next/navigation';
 import { useI18n } from '@/context/I18nContext';
 import { useCurrency } from '@/context/CurrencyContext';
@@ -257,7 +258,7 @@ function TourCard({ tour, allTours, formatPrice, t, setActiveVideo }: { tour: an
   return (
     <div className="tour-card" data-category={tour.category?.name}>
       <div className="tour-img">
-        <img src={tour.image || tour.mainImage} alt={tour.title} loading="lazy" />
+        <Image src={tour.image || tour.mainImage} alt={tour.title} fill sizes="(max-width: 768px) 100vw, 33vw" style={{ objectFit: 'cover' }} />
         {tour.isGroupPackage ? (
           <div className="tour-badge" style={{ background: '#ff3b30' }}>🌟 Combo Deal</div>
         ) : (

@@ -16,7 +16,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${BASE_URL}/terms`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.5 },
   ];
 
-  // Dynamic tour pages from DB
+  // Dynamic tour pages
   const tours = await prisma.tour.findMany({
     select: { slug: true, id: true, updatedAt: true },
   });
@@ -28,7 +28,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.8,
   }));
 
-  // Dynamic blog pages from DB
+  // Dynamic blog pages
   const posts = await prisma.post.findMany({
     where: { status: 'published' },
     select: { slug: true, updatedAt: true },
@@ -41,5 +41,29 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.7,
   }));
 
-  return [...staticPages, ...tourPages, ...postPages];
+  // Category filter pages
+  const categories = await prisma.tourCategory.findMany({
+    select: { name: true, updatedAt: true },
+  });
+
+  const categoryPages: MetadataRoute.Sitemap = categories.map((cat) => ({
+    url: `${BASE_URL}/tours?category=${encodeURIComponent(cat.name)}`,
+    lastModified: cat.updatedAt,
+    changeFrequency: 'weekly' as const,
+    priority: 0.7,
+  }));
+
+  // Location filter pages
+  const locations = await prisma.tourLocation.findMany({
+    select: { name: true, updatedAt: true },
+  });
+
+  const locationPages: MetadataRoute.Sitemap = locations.map((loc) => ({
+    url: `${BASE_URL}/tours?location=${encodeURIComponent(loc.name)}`,
+    lastModified: loc.updatedAt,
+    changeFrequency: 'weekly' as const,
+    priority: 0.7,
+  }));
+
+  return [...staticPages, ...tourPages, ...postPages, ...categoryPages, ...locationPages];
 }

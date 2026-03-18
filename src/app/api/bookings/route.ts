@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth, AuthError } from "@/lib/auth";
 import { errorResponse, successResponse, validateRequired, parsePagination, safeJsonParse } from "@/lib/api-utils";
+import { sendBookingConfirmation } from "@/lib/email";
 
 // GET /api/bookings — user gets own bookings, admin gets all
 export async function GET(req: NextRequest) {
@@ -98,6 +99,15 @@ export async function POST(req: NextRequest) {
         tour: { select: { id: true, title: true, slug: true, mainImage: true } },
       },
     });
+
+    // Send booking confirmation email (non-blocking)
+    if (user.email) {
+      sendBookingConfirmation(
+        { id: booking.id, adultCount, childCount, totalPrice, createdAt: booking.createdAt },
+        { title: tour.title, slug: tour.slug ?? "" },
+        { name: user.name ?? "", email: user.email }
+      );
+    }
 
     return successResponse(booking, 201);
   } catch (err: unknown) {

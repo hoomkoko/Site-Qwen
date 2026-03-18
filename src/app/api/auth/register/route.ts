@@ -12,6 +12,7 @@ import {
   isValidEmail,
   isValidPassword,
 } from "@/lib/api-utils";
+import { sendWelcomeEmail } from "@/lib/email";
 
 export async function POST(req: NextRequest) {
   try {
@@ -40,6 +41,12 @@ export async function POST(req: NextRequest) {
     await setSessionCookie(token);
 
     const { password: _, ...safeUser } = user;
+
+    // Send welcome email (non-blocking)
+    if (user.email) {
+      sendWelcomeEmail({ name: user.name ?? "", email: user.email });
+    }
+
     return successResponse({ user: safeUser, token }, 201);
   } catch {
     return errorResponse("Internal server error", 500);

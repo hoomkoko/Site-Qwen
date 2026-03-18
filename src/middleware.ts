@@ -16,6 +16,8 @@ const RATE_LIMIT_PATHS = [
   "/api/auth/login",
   "/api/auth/register",
   "/api/auth/change-password",
+  "/api/auth/forgot-password",
+  "/api/auth/reset-password",
   "/api/contact",
 ];
 const RATE_LIMIT = 10; // max requests per window
@@ -98,6 +100,8 @@ export const config = {
     "/api/auth/login",
     "/api/auth/register",
     "/api/auth/change-password",
+    "/api/auth/forgot-password",
+    "/api/auth/reset-password",
     "/api/contact",
   ],
 };

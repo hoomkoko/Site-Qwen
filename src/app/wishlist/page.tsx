@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { toursApi, wishlistApi } from '@/lib/api-client';
 import { useCart } from '@/context/CartContext';
 import { useCurrency } from '@/context/CurrencyContext';
@@ -77,7 +78,7 @@ export default function WishlistPage() {
             <div key={tour.id} className="tour-card">
               <div className="card-image">
                 <Link href={`/tours/${tour.slug || tour.id}`}>
-                  <img src={tour.image} alt={tour.title} />
+                  <Image src={tour.image} alt={tour.title} fill sizes="(max-width: 768px) 100vw, 33vw" style={{ objectFit: 'cover' }} />
                 </Link>
                 <button
                   className="wishlist-btn active"

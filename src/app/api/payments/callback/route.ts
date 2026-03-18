@@ -1,0 +1,83 @@
+import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { getIyzipay } from "@/lib/iyzipay";
+import { sendBookingStatusEmail } from "@/lib/email";
+
+export async function POST(req: NextRequest) {
+  try {
+    const formData = await req.formData();
+    const token = formData.get("token") as string;
+    const bookingIdsParam = req.nextUrl.searchParams.get("bookingIds") || "";
+    const bookingIds = bookingIdsParam.split(",").filter(Boolean);
+
+    if (!token) {
+      return NextResponse.redirect(new URL("/checkout/failure?reason=no_token", req.url));
+    }
+
+    const iyzipay = getIyzipay();
+
+    const result = await new Promise<Record<string, unknown>>((resolve) => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      iyzipay.checkoutForm.retrieve(
+        { locale: "tr" as const, token } as any,
+        (_err: any, res: any) => resolve(res as Record<string, unknown>)
+      );
+    });
+
+    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000";
+
+    if (result.paymentStatus === "SUCCESS" || result.status === "success") {
+      // Update all related bookings to PAID
+      for (const bookingId of bookingIds) {
+        await prisma.booking.update({
+          where: { id: bookingId },
+          data: {
+            status: "PAID",
+            paymentStatus: "PAID",
+            iyzicoPaymentId: (result.paymentId as string) || null,
+            iyzicoToken: token,
+          },
+        });
+
+        // Send payment confirmation emails
+        const booking = await prisma.booking.findUnique({
+          where: { id: bookingId },
+          include: {
+            tour: { select: { title: true } },
+            user: { select: { name: true, email: true } },
+          },
+        });
+
+        if (booking?.user?.email) {
+          sendBookingStatusEmail(
+            { name: booking.user.name, email: booking.user.email },
+            { title: booking.tour.title },
+            "PAID",
+            bookingId
+          );
+        }
+      }
+
+      return NextResponse.redirect(
+        new URL(`/checkout/success?bookingIds=${bookingIds.join(",")}`, baseUrl)
+      );
+    } else {
+      // Payment failed — update bookings to FAILED
+      for (const bookingId of bookingIds) {
+        await prisma.booking.update({
+          where: { id: bookingId },
+          data: { status: "FAILED", paymentStatus: "FAILED" },
+        });
+      }
+
+      const reason = (result.errorMessage as string) || "payment_failed";
+      return NextResponse.redirect(
+        new URL(`/checkout/failure?reason=${encodeURIComponent(reason)}`, baseUrl)
+      );
+    }
+  } catch (err) {
+    console.error("[payments] Callback error:", err);
+    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000";
+    return NextResponse.redirect(new URL("/checkout/failure?reason=server_error", baseUrl));
+  }
+}

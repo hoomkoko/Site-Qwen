@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth, requireAdmin, AuthError } from "@/lib/auth";
 import { errorResponse, successResponse, safeJsonParse, isValidStatus, logAudit, getClientIp } from "@/lib/api-utils";
+import { sendBookingStatusEmail } from "@/lib/email";
 import { BookingStatus } from "@/generated/prisma";
 
 const BOOKING_STATUSES = ["PENDING", "PAID", "FAILED", "CANCELLED"];
@@ -81,6 +82,19 @@ export async function PUT(req: NextRequest, { params }: Params) {
         metadata: { status: body.status, paymentStatus: body.paymentStatus },
         ip: getClientIp(req),
       });
+    }
+
+    // Send status notification email for PAID or CANCELLED
+    if (body.status && ["PAID", "CANCELLED"].includes(body.status as string)) {
+      const bookingUser = await prisma.user.findUnique({ where: { id: booking.userId }, select: { name: true, email: true } });
+      if (bookingUser?.email) {
+        sendBookingStatusEmail(
+          { name: bookingUser.name, email: bookingUser.email },
+          { title: updated.tour?.title ?? "Tour" },
+          body.status as string,
+          id
+        );
+      }
     }
 
     return successResponse(updated);

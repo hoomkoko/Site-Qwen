@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, useRef, useCallback } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useI18n } from '@/context/I18nContext';
 import { useCurrency } from '@/context/CurrencyContext';
@@ -122,7 +123,7 @@ export default function HomePage() {
               }).length;
               return (
                 <Link key={loc.id} href={`/tours?location=${encodeURIComponent(loc.name)}`} className="dest-card" style={{ backgroundColor: DEST_COLORS[i % DEST_COLORS.length], textDecoration: 'none' }}>
-                  <img src={loc.image} alt={loc.name} loading="lazy" />
+                  <Image src={loc.image} alt={loc.name} fill sizes="(max-width: 768px) 50vw, 25vw" style={{ objectFit: 'cover' }} />
                   <div className="dest-overlay">
                     <h3>{t(loc.langKey || loc.name.toLowerCase()) || loc.name}</h3>
                     <span>{tourCount} {t('tours_plus') || 'Tours'}</span>
@@ -260,7 +261,7 @@ function TourCard({ tour, formatPrice, t }: { tour: any; formatPrice: (p: number
   return (
     <div className="tour-card" data-category={tour.category}>
       <div className="tour-img">
-        <img src={tour.image} alt={tour.title} loading="lazy" />
+        <Image src={tour.image} alt={tour.title} fill sizes="(max-width: 768px) 100vw, 33vw" style={{ objectFit: 'cover' }} />
         {tour.badge && <div className="tour-badge">{t(tour.badge.toLowerCase().replace(/ /g, '_').replace(/-/g, '_'))}</div>}
         <button className={`wishlist-btn${wishlisted ? ' active' : ''}`} onClick={(e) => { e.preventDefault(); toggleWishlist(tour.id); }}>
           <Heart size={18} />

@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin, AuthError } from "@/lib/auth";
 import { errorResponse, successResponse, validateRequired, isValidEmail, parsePagination, safeJsonParse, validateMaxLength } from "@/lib/api-utils";
+import { sendContactNotification } from "@/lib/email";
 
 // GET /api/contact — admin: list messages
 export async function GET(req: NextRequest) {
@@ -54,6 +55,15 @@ export async function POST(req: NextRequest) {
         subject: body.subject as string,
         message: body.message as string,
       },
+    });
+
+    // Notify admin via email (non-blocking)
+    sendContactNotification({
+      name: body.name as string,
+      email: body.email as string,
+      phone: (body.phone as string) || null,
+      subject: body.subject as string,
+      message: body.message as string,
     });
 
     return successResponse({ id: message.id, message: "Message sent successfully" }, 201);

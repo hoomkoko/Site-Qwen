@@ -13,7 +13,7 @@ import {
   Mail, Globe, ImageIcon, FileText, Home, Search, Plus,
   Edit3, Trash2, Copy, Eye, Star, MapPin, ChevronLeft, ChevronRight,
   DollarSign, TrendingUp, UserPlus, FileCheck, Upload, X as XIcon,
-  Download, Filter, BarChart3, Link as LinkIcon
+  Download, Filter, BarChart3, Link as LinkIcon, Shield
 } from 'lucide-react';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -29,6 +29,7 @@ const screens = [
   { id: 'posts', label: 'Our Blog', icon: FileText },
   { id: 'locations', label: 'Manage Locations', icon: MapPin },
   { id: 'gallery', label: 'Gallery', icon: ImageIcon },
+  { id: 'audit', label: 'Audit Logs', icon: Shield },
 ];
 
 export default function AdminPage() {
@@ -51,6 +52,25 @@ export default function AdminPage() {
   const [gallery, setGallery] = useState<any[]>([]);
   const [subscribers, setSubscribers] = useState<any[]>([]);
   const dataLoaded = useRef(false);
+
+  // Pagination state
+  const [tourPage, setTourPage] = useState(1);
+  const [tourTotal, setTourTotal] = useState(0);
+  const [bookingPage, setBookingPage] = useState(1);
+  const [bookingTotal, setBookingTotal] = useState(0);
+  const [userPage, setUserPage] = useState(1);
+  const [userTotal, setUserTotal] = useState(0);
+  const [reviewPage, setReviewPage] = useState(1);
+  const [reviewTotal, setReviewTotal] = useState(0);
+  const [subscriberPage, setSubscriberPage] = useState(1);
+  const [subscriberTotal, setSubscriberTotal] = useState(0);
+
+  // Audit logs
+  const [auditLogs, setAuditLogs] = useState<any[]>([]);
+  const [auditPage, setAuditPage] = useState(1);
+  const [auditTotal, setAuditTotal] = useState(0);
+  const [auditActionFilter, setAuditActionFilter] = useState('');
+  const [auditTypeFilter, setAuditTypeFilter] = useState('');
 
   // Destination modal
   const [destModalOpen, setDestModalOpen] = useState(false);
@@ -99,36 +119,60 @@ export default function AdminPage() {
   const loadData = useCallback(async () => {
     try {
       const [toursRes, bookingsRes, usersRes, reviewsRes, postsRes, destsRes, locsRes, galleryRes, subsRes] = await Promise.all([
-        toursApi.list({ limit: '1000' }).catch(() => ({ tours: [] })),
-        bookingsApi.list({ limit: '1000' }).catch(() => ({ bookings: [] })),
-        adminApi.users({ limit: '1000' }).catch(() => ({ users: [] })),
-        reviewsApi.list({ limit: '1000' }).catch(() => ({ reviews: [] })),
-        postsApi.list({ limit: '1000' }).catch(() => ({ posts: [] })),
+        toursApi.list({ limit: '20', page: String(tourPage) }).catch(() => ({ tours: [], pagination: { total: 0 } })),
+        bookingsApi.list({ limit: '25', page: String(bookingPage) }).catch(() => ({ bookings: [], pagination: { total: 0 } })),
+        adminApi.users({ limit: '20', page: String(userPage) }).catch(() => ({ users: [], pagination: { total: 0 } })),
+        reviewsApi.list({ limit: '20', page: String(reviewPage) }).catch(() => ({ reviews: [], pagination: { total: 0 } })),
+        postsApi.list({ limit: '20', page: String(postPage + 1) }).catch(() => ({ posts: [], pagination: { total: 0 } })),
         destinationsApi.list({ limit: '1000' }).catch(() => ({ destinations: [] })),
         locationsApi.list().catch(() => []),
         galleryApi.list({ limit: '1000' }).catch(() => ({ images: [] })),
-        newsletterApi.list({ limit: '1000' }).catch(() => ({ subscribers: [] })),
+        newsletterApi.list({ limit: '50', page: String(subscriberPage) }).catch(() => ({ subscribers: [], pagination: { total: 0 } })),
       ]);
       setTours(toursRes.tours || toursRes || []);
+      setTourTotal(toursRes.pagination?.total ?? 0);
       setAllBookings(bookingsRes.bookings || bookingsRes || []);
+      setBookingTotal(bookingsRes.pagination?.total ?? 0);
       setUsers(usersRes.users || usersRes || []);
+      setUserTotal(usersRes.pagination?.total ?? 0);
       setReviews(reviewsRes.reviews || reviewsRes || []);
+      setReviewTotal(reviewsRes.pagination?.total ?? 0);
       setPosts(postsRes.posts || postsRes || []);
       setDestinations(destsRes.destinations || destsRes || []);
       setLocations(Array.isArray(locsRes) ? locsRes : locsRes.locations || []);
       setGallery(galleryRes.images || galleryRes || []);
       setSubscribers(subsRes.subscribers || subsRes || []);
+      setSubscriberTotal(subsRes.pagination?.total ?? 0);
     } catch (err) {
       console.error('Failed to load admin data', err);
     }
-  }, []);
+  }, [tourPage, bookingPage, userPage, reviewPage, postPage, subscriberPage]);
+
+  const loadAuditLogs = useCallback(async () => {
+    try {
+      const params: Record<string, string> = { limit: '50', page: String(auditPage) };
+      if (auditActionFilter) params.action = auditActionFilter;
+      if (auditTypeFilter) params.targetType = auditTypeFilter;
+      const qs = '?' + new URLSearchParams(params).toString();
+      const res = await fetch(`/api/admin/audit-logs${qs}`, { credentials: 'include' }).then(r => r.json());
+      setAuditLogs(res.data || []);
+      setAuditTotal(res.pagination?.total ?? 0);
+    } catch {
+      console.error('Failed to load audit logs');
+    }
+  }, [auditPage, auditActionFilter, auditTypeFilter]);
 
   useEffect(() => {
-    if (user && isAdmin && !dataLoaded.current) {
-      dataLoaded.current = true;
+    if (user && isAdmin) {
       loadData();
     }
   }, [user, isAdmin, loadData]);
+
+  useEffect(() => {
+    if (user && isAdmin && activeScreen === 'audit') {
+      loadAuditLogs();
+    }
+  }, [user, isAdmin, activeScreen, loadAuditLogs]);
 
   useEffect(() => {
     if (user && !isAdmin) router.push('/');
@@ -149,6 +193,22 @@ export default function AdminPage() {
 
   // Search filter helper
   const matchesSearch = (text: string) => !searchQuery || text.toLowerCase().includes(searchQuery.toLowerCase());
+
+  // Pagination helper
+  const PaginationBar = ({ page, total, perPage, onPageChange }: { page: number; total: number; perPage: number; onPageChange: (p: number) => void }) => {
+    const totalPages = Math.ceil(total / perPage);
+    if (totalPages <= 1) return null;
+    return (
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1rem 1.5rem', borderTop: '1px solid #f1f5f9' }}>
+        <span style={{ fontSize: '0.85rem', color: '#94a3b8' }}>Showing {Math.min((page - 1) * perPage + 1, total)}–{Math.min(page * perPage, total)} of {total}</span>
+        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+          <button className="btn-icon" disabled={page <= 1} onClick={() => onPageChange(page - 1)}><ChevronLeft size={16} /></button>
+          <span style={{ padding: '6px 12px', fontSize: '0.85rem', fontWeight: 600 }}>{page} / {totalPages}</span>
+          <button className="btn-icon" disabled={page >= totalPages} onClick={() => onPageChange(page + 1)}><ChevronRight size={16} /></button>
+        </div>
+      </div>
+    );
+  };
 
   // CSV export helper
   const exportCSV = (filename: string, headers: string[], rows: string[][]) => {
@@ -429,6 +489,7 @@ export default function AdminPage() {
                     </tbody>
                   </table>
                 </div>
+                <PaginationBar page={tourPage} total={tourTotal} perPage={20} onPageChange={setTourPage} />
               </div>
             </section>
           )}
@@ -511,6 +572,7 @@ export default function AdminPage() {
                     </tbody>
                   </table>
                 </div>
+                <PaginationBar page={bookingPage} total={bookingTotal} perPage={25} onPageChange={setBookingPage} />
               </div>
             </section>
           )}
@@ -551,6 +613,7 @@ export default function AdminPage() {
                     </tbody>
                   </table>
                 </div>
+                <PaginationBar page={userPage} total={userTotal} perPage={20} onPageChange={setUserPage} />
               </div>
             </section>
           )}
@@ -642,6 +705,7 @@ export default function AdminPage() {
                     </tbody>
                   </table>
                 </div>
+                <PaginationBar page={reviewPage} total={reviewTotal} perPage={20} onPageChange={setReviewPage} />
               </div>
             </section>
           )}
@@ -683,6 +747,7 @@ export default function AdminPage() {
                     </tbody>
                   </table>
                 </div>
+                <PaginationBar page={subscriberPage} total={subscriberTotal} perPage={50} onPageChange={setSubscriberPage} />
               </div>
             </section>
           )}
@@ -972,6 +1037,71 @@ export default function AdminPage() {
                     )}
                   </div>
                 </div>
+              </div>
+            </section>
+          )}
+
+          {/* AUDIT LOGS */}
+          {activeScreen === 'audit' && (
+            <section>
+              <div className="screen-header">
+                <div><h1>Audit Logs</h1><p>Track all administrative actions and changes.</p></div>
+              </div>
+
+              <div className="filter-bar">
+                <div className="filter-group">
+                  <Filter size={16} />
+                  {['all', 'CREATE', 'UPDATE', 'DELETE', 'LOGIN', 'LOGOUT'].map(act => (
+                    <button key={act} className={`filter-btn ${auditActionFilter === (act === 'all' ? '' : act) ? 'active' : ''}`}
+                      onClick={() => setAuditActionFilter(act === 'all' ? '' : act)}
+                    >{act === 'all' ? 'All Actions' : act}</button>
+                  ))}
+                </div>
+                <div className="filter-group">
+                  {['all', 'USER', 'TOUR', 'BOOKING', 'REVIEW', 'POST', 'SETTING'].map(tt => (
+                    <button key={tt} className={`filter-btn ${auditTypeFilter === (tt === 'all' ? '' : tt) ? 'active' : ''}`}
+                      onClick={() => setAuditTypeFilter(tt === 'all' ? '' : tt)}
+                    >{tt === 'all' ? 'All Types' : tt}</button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="data-card">
+                <div className="table-wrapper">
+                  <table>
+                    <thead><tr><th>Date</th><th>Admin</th><th>Action</th><th>Target</th><th>IP Address</th><th>Details</th></tr></thead>
+                    <tbody>
+                      {auditLogs.map((log: any) => (
+                        <tr key={log.id}>
+                          <td style={{ whiteSpace: 'nowrap' }}>
+                            <small>{new Date(log.createdAt).toLocaleDateString()}</small><br />
+                            <small style={{ color: '#94a3b8' }}>{new Date(log.createdAt).toLocaleTimeString()}</small>
+                          </td>
+                          <td>
+                            <strong>{log.userName || 'System'}</strong>
+                            {log.userEmail && <><br /><small style={{ color: '#64748b' }}>{log.userEmail}</small></>}
+                          </td>
+                          <td>
+                            <span className="badge-tag" style={{
+                              background: log.action === 'DELETE' ? '#fef2f2' : log.action === 'CREATE' ? '#f0fdf4' : log.action === 'UPDATE' ? '#eff6ff' : '#f8fafc',
+                              color: log.action === 'DELETE' ? '#dc2626' : log.action === 'CREATE' ? '#16a34a' : log.action === 'UPDATE' ? '#2563eb' : '#64748b',
+                            }}>{log.action}</span>
+                          </td>
+                          <td>
+                            <span className="badge-tag">{log.targetType}</span>
+                            {log.targetId && <><br /><small style={{ color: '#94a3b8' }}>#{String(log.targetId).slice(-8)}</small></>}
+                          </td>
+                          <td><small style={{ color: '#64748b' }}>{log.ipAddress || '-'}</small></td>
+                          <td style={{ maxWidth: 250 }}>
+                            <small style={{ color: '#64748b', wordBreak: 'break-word' }}>{log.details ? (typeof log.details === 'string' ? log.details : JSON.stringify(log.details).slice(0, 100)) : '-'}</small>
+                          </td>
+                        </tr>
+                      ))}
+                      {auditLogs.length === 0 && <tr><td colSpan={6} style={{ textAlign: 'center', padding: '3rem' }}>No audit logs found.</td></tr>}
+                    </tbody>
+                  </table>
+                </div>
+                <PaginationBar page={auditPage} total={auditTotal} perPage={50} onPageChange={setAuditPage} />
               </div>
             </section>
           )}

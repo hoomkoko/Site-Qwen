@@ -177,7 +177,7 @@ export default function Navbar() {
                               {recentPosts.map((post: any) => (
                                 <Link key={post.id} href={`/blog/${post.slug}`} className="mega-post-card-premium" onClick={() => setMegaOpen(false)}>
                                   <div className="mp-img-wrapper">
-                                    <img src={post.image || '/images/placeholder-blog.jpg'} alt={post.title} />
+                                    <Image src={post.image || '/images/placeholder-blog.jpg'} alt={post.title} fill sizes="200px" style={{ objectFit: 'cover' }} />
                                     <div className="mp-overlay" />
                                   </div>
                                   <div className="mp-content">
@@ -469,7 +469,7 @@ function CartSidebar({ open, onClose }: { open: boolean; onClose: () => void }) 
           ) : (
             cart.map((item: any) => (
               <div key={item.cartId} className="cart-item" style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
-                <img src={item.image} alt={item.title} style={{ width: '80px', height: '80px', borderRadius: '15px', objectFit: 'cover' }} />
+                <Image src={item.image} alt={item.title} width={80} height={80} style={{ borderRadius: '15px', objectFit: 'cover' }} />
                 <div style={{ flex: 1 }}>
                   <h4 style={{ fontSize: '0.95rem', marginBottom: '0.2rem' }}>{item.title}</h4>
                   <p style={{ fontSize: '0.8rem', color: '#666' }}>{item.date} • {item.adults} {t('adults_plural')}</p>

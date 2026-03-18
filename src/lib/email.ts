@@ -1,0 +1,220 @@
+import { Resend } from "resend";
+
+const resend = new Resend(process.env.RESEND_API_KEY);
+
+const FROM_EMAIL = process.env.FROM_EMAIL || "Sealand Trip <noreply@sealandtrip.com>";
+const ADMIN_EMAIL = process.env.ADMIN_EMAIL || "info@sealandtrip.com";
+const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000";
+
+// ─── WELCOME EMAIL ──────────────────────────────────────────
+
+export async function sendWelcomeEmail(user: { name: string | null; email: string }) {
+  try {
+    await resend.emails.send({
+      from: FROM_EMAIL,
+      to: user.email,
+      subject: "Welcome to Sealand Trip! 🌊",
+      html: `
+        <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 40px 20px;">
+          <div style="text-align: center; margin-bottom: 30px;">
+            <h1 style="color: #1e293b; font-size: 28px; margin: 0;">Welcome to Sealand Trip!</h1>
+          </div>
+          <p style="color: #475569; font-size: 16px; line-height: 1.6;">
+            Hi ${user.name || "there"},
+          </p>
+          <p style="color: #475569; font-size: 16px; line-height: 1.6;">
+            Thank you for joining Sealand Trip! We're excited to help you discover amazing tours and unforgettable experiences.
+          </p>
+          <div style="text-align: center; margin: 30px 0;">
+            <a href="${BASE_URL}/tours" style="background: #5945ae; color: white; padding: 14px 32px; border-radius: 12px; text-decoration: none; font-weight: 600; font-size: 16px;">
+              Explore Tours
+            </a>
+          </div>
+          <p style="color: #94a3b8; font-size: 14px; text-align: center;">
+            If you have any questions, feel free to contact us anytime.
+          </p>
+        </div>
+      `,
+    });
+  } catch (err) {
+    console.error("[email] Failed to send welcome email:", err);
+  }
+}
+
+// ─── BOOKING CONFIRMATION ───────────────────────────────────
+
+export async function sendBookingConfirmation(
+  booking: { id: string; adultCount: number; childCount: number; totalPrice: number; createdAt: Date },
+  tour: { title: string; slug: string },
+  user: { name: string | null; email: string }
+) {
+  try {
+    await resend.emails.send({
+      from: FROM_EMAIL,
+      to: user.email,
+      subject: `Booking Confirmed: ${tour.title}`,
+      html: `
+        <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 40px 20px;">
+          <div style="text-align: center; margin-bottom: 30px;">
+            <h1 style="color: #1e293b; font-size: 28px; margin: 0;">Booking Confirmed! ✅</h1>
+          </div>
+          <p style="color: #475569; font-size: 16px; line-height: 1.6;">
+            Hi ${user.name || "there"},
+          </p>
+          <p style="color: #475569; font-size: 16px; line-height: 1.6;">
+            Your booking has been successfully created. Here are the details:
+          </p>
+          <div style="background: #f8fafc; border-radius: 12px; padding: 20px; margin: 20px 0; border: 1px solid #e2e8f0;">
+            <table style="width: 100%; border-collapse: collapse;">
+              <tr><td style="padding: 8px 0; color: #64748b;">Booking ID</td><td style="padding: 8px 0; font-weight: 600; text-align: right;">${booking.id}</td></tr>
+              <tr><td style="padding: 8px 0; color: #64748b;">Tour</td><td style="padding: 8px 0; font-weight: 600; text-align: right;">${tour.title}</td></tr>
+              <tr><td style="padding: 8px 0; color: #64748b;">Adults</td><td style="padding: 8px 0; font-weight: 600; text-align: right;">${booking.adultCount}</td></tr>
+              <tr><td style="padding: 8px 0; color: #64748b;">Children</td><td style="padding: 8px 0; font-weight: 600; text-align: right;">${booking.childCount}</td></tr>
+              <tr style="border-top: 2px solid #e2e8f0;"><td style="padding: 12px 0; color: #1e293b; font-weight: 700;">Total</td><td style="padding: 12px 0; font-weight: 700; text-align: right; color: #5945ae; font-size: 18px;">₺${booking.totalPrice.toFixed(2)}</td></tr>
+            </table>
+          </div>
+          <div style="text-align: center; margin: 30px 0;">
+            <a href="${BASE_URL}/profile?tab=bookings" style="background: #5945ae; color: white; padding: 14px 32px; border-radius: 12px; text-decoration: none; font-weight: 600; font-size: 16px;">
+              View My Bookings
+            </a>
+          </div>
+          <p style="color: #94a3b8; font-size: 14px; text-align: center;">
+            Thank you for choosing Sealand Trip!
+          </p>
+        </div>
+      `,
+    });
+  } catch (err) {
+    console.error("[email] Failed to send booking confirmation:", err);
+  }
+}
+
+// ─── BOOKING STATUS UPDATE ──────────────────────────────────
+
+export async function sendBookingStatusEmail(
+  user: { name: string | null; email: string },
+  tour: { title: string },
+  status: string,
+  bookingId: string
+) {
+  const statusMessages: Record<string, { subject: string; heading: string; body: string; color: string }> = {
+    PAID: {
+      subject: `Payment Confirmed: ${tour.title}`,
+      heading: "Payment Confirmed! 🎉",
+      body: "Your payment has been received and your booking is now confirmed. Get ready for an amazing experience!",
+      color: "#16a34a",
+    },
+    CANCELLED: {
+      subject: `Booking Cancelled: ${tour.title}`,
+      heading: "Booking Cancelled",
+      body: "Your booking has been cancelled. If you have any questions, please don't hesitate to contact us.",
+      color: "#dc2626",
+    },
+  };
+
+  const info = statusMessages[status];
+  if (!info) return;
+
+  try {
+    await resend.emails.send({
+      from: FROM_EMAIL,
+      to: user.email,
+      subject: info.subject,
+      html: `
+        <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 40px 20px;">
+          <div style="text-align: center; margin-bottom: 30px;">
+            <h1 style="color: ${info.color}; font-size: 28px; margin: 0;">${info.heading}</h1>
+          </div>
+          <p style="color: #475569; font-size: 16px; line-height: 1.6;">Hi ${user.name || "there"},</p>
+          <p style="color: #475569; font-size: 16px; line-height: 1.6;">${info.body}</p>
+          <div style="background: #f8fafc; border-radius: 12px; padding: 16px; margin: 20px 0; border: 1px solid #e2e8f0;">
+            <p style="margin: 0; color: #64748b;">Booking ID: <strong>${bookingId}</strong></p>
+            <p style="margin: 8px 0 0; color: #64748b;">Tour: <strong>${tour.title}</strong></p>
+          </div>
+          <div style="text-align: center; margin: 30px 0;">
+            <a href="${BASE_URL}/profile?tab=bookings" style="background: #5945ae; color: white; padding: 14px 32px; border-radius: 12px; text-decoration: none; font-weight: 600;">
+              View My Bookings
+            </a>
+          </div>
+        </div>
+      `,
+    });
+  } catch (err) {
+    console.error("[email] Failed to send booking status email:", err);
+  }
+}
+
+// ─── PASSWORD RESET ─────────────────────────────────────────
+
+export async function sendPasswordResetEmail(email: string, token: string) {
+  const resetUrl = `${BASE_URL}/reset-password?token=${token}`;
+
+  try {
+    await resend.emails.send({
+      from: FROM_EMAIL,
+      to: email,
+      subject: "Reset Your Password — Sealand Trip",
+      html: `
+        <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 40px 20px;">
+          <div style="text-align: center; margin-bottom: 30px;">
+            <h1 style="color: #1e293b; font-size: 28px; margin: 0;">Password Reset Request</h1>
+          </div>
+          <p style="color: #475569; font-size: 16px; line-height: 1.6;">
+            We received a request to reset your password. Click the button below to set a new password:
+          </p>
+          <div style="text-align: center; margin: 30px 0;">
+            <a href="${resetUrl}" style="background: #5945ae; color: white; padding: 14px 32px; border-radius: 12px; text-decoration: none; font-weight: 600; font-size: 16px;">
+              Reset Password
+            </a>
+          </div>
+          <p style="color: #94a3b8; font-size: 14px; line-height: 1.6;">
+            This link will expire in 1 hour. If you didn't request a password reset, you can safely ignore this email.
+          </p>
+          <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 30px 0;" />
+          <p style="color: #94a3b8; font-size: 12px;">
+            If the button doesn't work, copy and paste this URL into your browser:<br />
+            <a href="${resetUrl}" style="color: #5945ae; word-break: break-all;">${resetUrl}</a>
+          </p>
+        </div>
+      `,
+    });
+  } catch (err) {
+    console.error("[email] Failed to send password reset email:", err);
+  }
+}
+
+// ─── CONTACT NOTIFICATION (TO ADMIN) ────────────────────────
+
+export async function sendContactNotification(message: {
+  name: string;
+  email: string;
+  phone?: string | null;
+  subject: string;
+  message: string;
+}) {
+  try {
+    await resend.emails.send({
+      from: FROM_EMAIL,
+      to: ADMIN_EMAIL,
+      subject: `[Contact Form] ${message.subject}`,
+      html: `
+        <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 40px 20px;">
+          <h1 style="color: #1e293b; font-size: 24px; margin: 0 0 20px;">New Contact Message</h1>
+          <div style="background: #f8fafc; border-radius: 12px; padding: 20px; border: 1px solid #e2e8f0;">
+            <table style="width: 100%; border-collapse: collapse;">
+              <tr><td style="padding: 8px 0; color: #64748b; width: 100px;">Name</td><td style="padding: 8px 0; font-weight: 600;">${message.name}</td></tr>
+              <tr><td style="padding: 8px 0; color: #64748b;">Email</td><td style="padding: 8px 0;"><a href="mailto:${message.email}" style="color: #5945ae;">${message.email}</a></td></tr>
+              ${message.phone ? `<tr><td style="padding: 8px 0; color: #64748b;">Phone</td><td style="padding: 8px 0;">${message.phone}</td></tr>` : ""}
+              <tr><td style="padding: 8px 0; color: #64748b;">Subject</td><td style="padding: 8px 0; font-weight: 600;">${message.subject}</td></tr>
+            </table>
+          </div>
+          <div style="margin-top: 20px; padding: 20px; background: white; border-radius: 12px; border: 1px solid #e2e8f0;">
+            <p style="color: #475569; font-size: 15px; line-height: 1.6; white-space: pre-wrap; margin: 0;">${message.message}</p>
+          </div>
+        </div>
+      `,
+    });
+  } catch (err) {
+    console.error("[email] Failed to send contact notification:", err);
+  }
+}

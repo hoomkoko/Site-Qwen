@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { bookingsApi } from '@/lib/api-client';
-import { generateSecureId, isValidEmail } from '@/lib/security';
+import { isValidEmail } from '@/lib/security';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
 import { useCurrency } from '@/context/CurrencyContext';
@@ -11,7 +11,6 @@ import { useI18n } from '@/context/I18nContext';
 import { toast } from '@/components/Toast';
 import {
   CreditCard,
-  Wallet,
   Banknote,
   ShieldCheck,
   Trash2,
@@ -39,11 +38,10 @@ export default function CheckoutPage() {
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState('card');
-  const [cardNumber, setCardNumber] = useState('');
-  const [cardExpiry, setCardExpiry] = useState('');
-  const [cardCvc, setCardCvc] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState('iyzico');
   const [processing, setProcessing] = useState(false);
+  const [iyzicoFormHtml, setIyzicoFormHtml] = useState<string | null>(null);
+  const iyzicoFormRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (user) {
@@ -59,6 +57,24 @@ export default function CheckoutPage() {
   const tax = subtotal * 0.08;
   const total = subtotal + tax;
 
+  // Execute Iyzico scripts when form HTML is loaded
+  useEffect(() => {
+    if (iyzicoFormHtml && iyzicoFormRef.current) {
+      iyzicoFormRef.current.innerHTML = iyzicoFormHtml;
+      // Execute scripts in the injected HTML
+      const scripts = iyzicoFormRef.current.querySelectorAll('script');
+      scripts.forEach((oldScript) => {
+        const newScript = document.createElement('script');
+        if (oldScript.src) {
+          newScript.src = oldScript.src;
+        } else {
+          newScript.textContent = oldScript.textContent;
+        }
+        oldScript.parentNode?.replaceChild(newScript, oldScript);
+      });
+    }
+  }, [iyzicoFormHtml]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (processing) return;
@@ -73,13 +89,6 @@ export default function CheckoutPage() {
       return;
     }
 
-    if (paymentMethod === 'card') {
-      if (!cardNumber || !cardExpiry || !cardCvc) {
-        toast(t('fill_card_details') || 'Please fill in card details.', 'warning');
-        return;
-      }
-    }
-
     if (cartItems.length === 0) {
       toast(t('cart_empty') || 'Your cart is empty.', 'warning');
       return;
@@ -88,20 +97,51 @@ export default function CheckoutPage() {
     setProcessing(true);
 
     try {
-      // Create one booking per cart item via API
-      for (const item of cartItems) {
-        await bookingsApi.create({
-          tourId: String(item.id),
-          adultCount: item.adults || 1,
-          childCount: item.children || 0,
+      if (paymentMethod === 'iyzico' || paymentMethod === 'card') {
+        // Iyzico payment flow
+        const res = await fetch('/api/payments/initialize', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({
+            cartItems: cartItems.map(item => ({
+              tourId: String(item.id),
+              adultCount: item.adults || 1,
+              childCount: item.children || 0,
+            })),
+            firstName,
+            lastName,
+            email,
+            phone,
+          }),
         });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+          toast(data.error || 'Payment initialization failed', 'error');
+          setProcessing(false);
+          return;
+        }
+
+        // Show Iyzico checkout form
+        setIyzicoFormHtml(data.checkoutFormContent);
+        // Clear cart after initializing payment
+        cartItems.forEach(item => removeFromCart(Number(item.id)));
+      } else {
+        // Cash payment — create bookings directly
+        for (const item of cartItems) {
+          await bookingsApi.create({
+            tourId: String(item.id),
+            adultCount: item.adults || 1,
+            childCount: item.children || 0,
+          });
+        }
+
+        cartItems.forEach(item => removeFromCart(Number(item.id)));
+        toast(t('booking_confirmed') || 'Booking confirmed! Redirecting to your profile...', 'success');
+        router.push('/profile?tab=bookings');
       }
-
-      // Clear cart
-      cartItems.forEach(item => removeFromCart(Number(item.id)));
-
-      toast(t('booking_confirmed') || 'Booking confirmed! Redirecting to your profile...', 'success');
-      router.push('/profile?tab=bookings');
     } catch {
       toast(t('booking_error') || 'Failed to create booking. Please try again.', 'error');
     } finally {
@@ -179,17 +219,6 @@ export default function CheckoutPage() {
             <div className="checkout-card">
               <h2>{t('payment_method') || 'Payment Method'}</h2>
               <div className="payment-options">
-                <label className={`payment-opt ${paymentMethod === 'card' ? 'active' : ''}`}>
-                  <input
-                    type="radio"
-                    name="payment"
-                    value="card"
-                    checked={paymentMethod === 'card'}
-                    onChange={() => setPaymentMethod('card')}
-                  />
-                  <CreditCard size={20} />
-                  <span>{t('credit_card') || 'Credit Card'}</span>
-                </label>
                 <label className={`payment-opt ${paymentMethod === 'iyzico' ? 'active' : ''}`}>
                   <input
                     type="radio"
@@ -198,8 +227,8 @@ export default function CheckoutPage() {
                     checked={paymentMethod === 'iyzico'}
                     onChange={() => setPaymentMethod('iyzico')}
                   />
-                  <Wallet size={20} />
-                  <span>Iyzico</span>
+                  <CreditCard size={20} />
+                  <span>{t('credit_card') || 'Credit / Debit Card'}</span>
                 </label>
                 <label className={`payment-opt ${paymentMethod === 'cash' ? 'active' : ''}`}>
                   <input
@@ -214,40 +243,15 @@ export default function CheckoutPage() {
                 </label>
               </div>
 
-              {paymentMethod === 'card' && (
-                <div className="card-form">
-                  <div className="form-group full">
-                    <label>{t('card_number') || 'Card Number'}</label>
-                    <input
-                      type="text"
-                      value={cardNumber}
-                      onChange={(e) => setCardNumber(e.target.value.replace(/\D/g, '').slice(0, 16))}
-                      placeholder="4242 4242 4242 4242"
-                      maxLength={16}
-                    />
-                  </div>
-                  <div className="form-row">
-                    <div className="form-group">
-                      <label>{t('expiry') || 'Expiry'}</label>
-                      <input
-                        type="text"
-                        value={cardExpiry}
-                        onChange={(e) => setCardExpiry(e.target.value.slice(0, 5))}
-                        placeholder="MM/YY"
-                        maxLength={5}
-                      />
-                    </div>
-                    <div className="form-group">
-                      <label>CVC</label>
-                      <input
-                        type="text"
-                        value={cardCvc}
-                        onChange={(e) => setCardCvc(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                        placeholder="123"
-                        maxLength={4}
-                      />
-                    </div>
-                  </div>
+              {paymentMethod === 'iyzico' && (
+                <div style={{ 
+                  background: '#f8fafc', borderRadius: '12px', padding: '1rem',
+                  border: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', gap: '0.75rem'
+                }}>
+                  <ShieldCheck size={20} style={{ color: '#16a34a', flexShrink: 0 }} />
+                  <p style={{ color: '#64748b', fontSize: '0.85rem', margin: 0 }}>
+                    {t('iyzico_secure') || 'Your payment will be securely processed by iyzico. Card details are never stored on our servers.'}
+                  </p>
                 </div>
               )}
             </div>
@@ -309,6 +313,21 @@ export default function CheckoutPage() {
             </div>
           </div>
         </form>
+
+        {/* Iyzico Checkout Form */}
+        {iyzicoFormHtml && (
+          <div style={{ maxWidth: '800px', margin: '2rem auto', padding: '0 2rem' }}>
+            <div style={{
+              background: 'white', borderRadius: '24px', padding: '2rem',
+              border: '1px solid #eef2f6', boxShadow: '0 4px 20px rgba(0,0,0,0.03)'
+            }}>
+              <h2 style={{ fontSize: '1.2rem', fontWeight: 700, marginBottom: '1.5rem', color: 'var(--secondary, #1e293b)', textAlign: 'center' }}>
+                {t('secure_payment') || 'Secure Payment'}
+              </h2>
+              <div ref={iyzicoFormRef} id="iyzipay-checkout-form" />
+            </div>
+          </div>
+        )}
       </div>
 
       <style jsx>{`

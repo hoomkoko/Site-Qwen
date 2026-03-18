@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useI18n } from '@/context/I18nContext';
 import { postsApi } from '@/lib/api-client';
 import { ArrowRight } from 'lucide-react';
@@ -50,7 +51,7 @@ export default function BlogPage() {
             {filtered.map((post: any) => (
               <article key={post.id} style={{ background: 'white', borderRadius: 35, overflow: 'hidden', border: '1px solid #f1f5f9', transition: 'all 0.5s', display: 'flex', flexDirection: 'column' }}>
                 <div style={{ height: 250, position: 'relative', overflow: 'hidden' }}>
-                  {post.image && <img src={post.image} alt={post.title} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
+                  {post.image && <Image src={post.image} alt={post.title} fill sizes="(max-width: 768px) 100vw, 33vw" style={{ objectFit: 'cover' }} />}
                   <span style={{ position: 'absolute', top: 25, left: 25, background: 'white', color: 'var(--secondary)', padding: '0.5rem 1.2rem', borderRadius: 50, fontSize: '0.75rem', fontWeight: 800, letterSpacing: 1, textTransform: 'uppercase' }}>
                     {post.categories?.[0] || 'TRAVEL'}
                   </span>

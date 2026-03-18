@@ -7,6 +7,9 @@ export async function GET() {
   try {
     await requireAdmin();
 
+    const now = new Date();
+    const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+
     const [
       totalUsers,
       totalTours,
@@ -18,6 +21,9 @@ export async function GET() {
       totalPosts,
       totalSubscribers,
       unreadMessages,
+      weeklyBookings,
+      topBookedTours,
+      topWishlistedTours,
     ] = await Promise.all([
       prisma.user.count(),
       prisma.tour.count(),
@@ -29,17 +35,65 @@ export async function GET() {
       prisma.post.count(),
       prisma.newsletter.count(),
       prisma.contactMessage.count({ where: { isRead: false } }),
+      prisma.booking.count({ where: { createdAt: { gte: sevenDaysAgo } } }),
+      prisma.booking.groupBy({
+        by: ["tourId"],
+        _count: { tourId: true },
+        orderBy: { _count: { tourId: "desc" } },
+        take: 5,
+      }),
+      prisma.wishlist.groupBy({
+        by: ["tourId"],
+        _count: { tourId: true },
+        orderBy: { _count: { tourId: "desc" } },
+        take: 5,
+      }),
     ]);
+
+    // Monthly revenue for last 12 months
+    const monthlyRevenue: { month: string; revenue: number }[] = [];
+    for (let i = 11; i >= 0; i--) {
+      const start = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const end = new Date(now.getFullYear(), now.getMonth() - i + 1, 1);
+      const agg = await prisma.booking.aggregate({
+        where: { status: "PAID", createdAt: { gte: start, lt: end } },
+        _sum: { totalPrice: true },
+      });
+      monthlyRevenue.push({
+        month: start.toLocaleDateString("en-US", { year: "numeric", month: "short" }),
+        revenue: agg._sum.totalPrice ?? 0,
+      });
+    }
+
+    // Resolve tour names for top lists
+    const topBookedIds = topBookedTours.map((t) => t.tourId);
+    const topWishlistedIds = topWishlistedTours.map((t) => t.tourId);
+    const allIds = [...new Set([...topBookedIds, ...topWishlistedIds])];
+    const tourNames = allIds.length > 0
+      ? await prisma.tour.findMany({ where: { id: { in: allIds } }, select: { id: true, title: true } })
+      : [];
+    const nameMap = new Map(tourNames.map((t) => [t.id, t.title]));
 
     return successResponse({
       users: totalUsers,
       tours: totalTours,
-      bookings: { total: totalBookings, pending: pendingBookings },
+      bookings: { total: totalBookings, pending: pendingBookings, lastWeek: weeklyBookings },
       revenue: totalRevenue._sum.totalPrice ?? 0,
+      monthlyRevenue,
       reviews: { total: totalReviews, pending: pendingReviews },
       posts: totalPosts,
       subscribers: totalSubscribers,
       unreadMessages,
+      topBookedTours: topBookedTours.map((t) => ({
+        tourId: t.tourId,
+        title: nameMap.get(t.tourId) || "Unknown",
+        count: t._count.tourId,
+      })),
+      topWishlistedTours: topWishlistedTours.map((t) => ({
+        tourId: t.tourId,
+        title: nameMap.get(t.tourId) || "Unknown",
+        count: t._count.tourId,
+      })),
     });
   } catch (err: unknown) {
     if (err instanceof AuthError) return errorResponse(err.message, err.status);
