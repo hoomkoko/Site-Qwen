@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
-import { galleryApi } from '@/lib/api-client';
+import { galleryApi, uploadApi } from '@/lib/api-client';
 import { useAuth } from '@/context/AuthContext';
 import { toast } from '@/components/Toast';
 import { Upload, Trash2, Edit2, ChevronLeft, Map, Compass, Building, Car, FileText, Image as ImageIcon } from 'lucide-react';
@@ -41,29 +41,28 @@ export default function AdminGallery() {
     setIsLoading(false);
   };
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (file.size > 5 * 1024 * 1024) {
-      toast('File size must be less than 5MB', 'error');
+    if (file.size > 10 * 1024 * 1024) {
+      toast('File size must be less than 10MB', 'error');
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = async (event) => {
-      const url = event.target?.result as string;
-      try {
-        const newImg = await galleryApi.create({
-          url,
-          alt: file.name,
-          category: activeFilter !== 'All' ? activeFilter : 'General',
-        });
-        setImages((prev) => [newImg, ...prev]);
-        toast('Image uploaded successfully', 'success');
-      } catch { toast('Failed to upload image', 'error'); }
-    };
-    reader.readAsDataURL(file);
+    try {
+      toast('Uploading...', 'info');
+      const { url } = await uploadApi.upload(file);
+      const newImg = await galleryApi.create({
+        url,
+        alt: file.name.replace(/\.[^.]+$/, ''),
+        category: activeFilter !== 'All' ? activeFilter : 'General',
+      });
+      setImages((prev) => [newImg, ...prev]);
+      toast('Image uploaded successfully', 'success');
+    } catch {
+      toast('Failed to upload image', 'error');
+    }
   };
 
   const handleDelete = async (id: string, e?: React.MouseEvent) => {
@@ -86,8 +85,8 @@ export default function AdminGallery() {
     if (!editingImage) return;
     try {
       await galleryApi.update(editingImage.id, {
-        alt: editingImage.file,
-        category: editingImage.uploadedTo,
+        alt: editingImage.alt,
+        category: editingImage.category,
       });
       setEditingImage(null);
       loadGallery();
@@ -184,26 +183,25 @@ export default function AdminGallery() {
 
           {/* Gallery Grid */}
           <div className="section-card">
-            <h2>Media Library ({images.filter(img => activeFilter === 'All' || img.uploadedTo === activeFilter).length})</h2>
+            <h2>Media Library ({images.filter(img => activeFilter === 'All' || img.category === activeFilter).length})</h2>
             <p className="desc">Manage your existing uploads for <strong>{activeFilter}</strong>.</p>
             
-            {images.filter(img => activeFilter === 'All' || img.uploadedTo === activeFilter).length === 0 ? (
+            {images.filter(img => activeFilter === 'All' || img.category === activeFilter).length === 0 ? (
               <div style={{ textAlign: 'center', padding: '3rem', color: '#94a3b8' }}>
                 <ImageIcon size={48} style={{ opacity: 0.3, marginBottom: '1rem' }} />
                 <p>No images found {activeFilter !== 'All' ? `for ${activeFilter}` : 'yet'}.</p>
               </div>
             ) : (
               <div className="photos-grid">
-                {images.filter(img => activeFilter === 'All' || img.uploadedTo === activeFilter).map(img => (
+                {images.filter(img => activeFilter === 'All' || img.category === activeFilter).map(img => (
                   <div key={img.id} className="photo-card">
-                    <img src={img.url} alt={img.file} className="photo-img" />
+                    <img src={img.url} alt={img.alt} className="photo-img" />
                     <div className="photo-info">
-                      <div className="photo-title" title={img.file}>{img.file || 'Untitled Image'}</div>
+                      <div className="photo-title" title={img.alt}>{img.alt || 'Untitled Image'}</div>
                       <div className="photo-meta">
-                        <span><strong>Author:</strong> {img.author || 'Unknown'}</span>
-                        <span><strong>Tag:</strong> {img.uploadedTo || 'General'}</span>
+                        <span><strong>Category:</strong> {img.category || 'General'}</span>
                         <span style={{ color: '#94a3b8', fontSize: '0.75rem', marginTop: '4px' }}>
-                          {new Date(img.date).toLocaleString()}
+                          {new Date(img.createdAt).toLocaleString()}
                         </span>
                       </div>
                       <div className="photo-actions">
@@ -228,24 +226,17 @@ export default function AdminGallery() {
             </div>
             <div className="em-body">
               <div className="form-field">
-                <label>File Name</label>
+                <label>Alt Text / Description</label>
                 <input 
-                  value={editingImage.file || ''} 
-                  onChange={e => setEditingImage({ ...editingImage, file: e.target.value })} 
-                />
-              </div>
-              <div className="form-field">
-                <label>Author / Photographer</label>
-                <input 
-                  value={editingImage.author || ''} 
-                  onChange={e => setEditingImage({ ...editingImage, author: e.target.value })} 
+                  value={editingImage.alt || ''} 
+                  onChange={e => setEditingImage({ ...editingImage, alt: e.target.value })} 
                 />
               </div>
               <div className="form-field">
                 <label>Category Tag (e.g., Tours, Activities)</label>
                 <select 
-                  value={editingImage.uploadedTo || 'General'} 
-                  onChange={e => setEditingImage({ ...editingImage, uploadedTo: e.target.value })}
+                  value={editingImage.category || 'General'} 
+                  onChange={e => setEditingImage({ ...editingImage, category: e.target.value })}
                 >
                   <option value="General">General</option>
                   <option value="Locations">Locations</option>

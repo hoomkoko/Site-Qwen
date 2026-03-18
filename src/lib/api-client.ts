@@ -243,3 +243,21 @@ export const adminApi = {
   updateUserRole: (id: string, role: string) =>
     request(`/api/admin/users/${id}`, { method: "PUT", body: JSON.stringify({ role }) }),
 };
+
+// ─── UPLOAD ─────────────────────────────────────────────────
+
+export const uploadApi = {
+  /** Upload an image file, returns { url, filename } */
+  upload: async (file: File): Promise<{ url: string; filename: string }> => {
+    const formData = new FormData();
+    formData.append("file", file);
+    const res = await fetch("/api/upload", {
+      method: "POST",
+      credentials: "include",
+      body: formData,
+    });
+    const data = await res.json();
+    if (!res.ok) throw new ApiError(data.error || "Upload failed", res.status, data);
+    return data;
+  },
+};
