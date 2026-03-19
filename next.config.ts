@@ -28,6 +28,7 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  output: "standalone",
   serverExternalPackages: ["iyzipay"],
   images: {
     formats: ["image/avif", "image/webp"],
