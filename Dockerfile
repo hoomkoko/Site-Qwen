@@ -28,6 +28,10 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
+# Prisma generate sonucu oluşan dosyalar .gitignore'da olduğu için
+# build context'ten gelmiyor — deps stage'den kopyalıyoruz
+COPY --from=deps /app/src/generated ./src/generated
+
 # next.config.ts'de output: "standalone" olmalı (aşağıda ekliyoruz)
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV NODE_ENV=production
