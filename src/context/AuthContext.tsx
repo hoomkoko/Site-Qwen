@@ -10,7 +10,7 @@ interface AuthContextType {
   isAdmin: boolean;
   loading: boolean;
   login: (email: string, password: string) => Promise<{ success: boolean; message?: string; user?: any }>;
-  register: (email: string, password: string, name: string) => Promise<{ success: boolean; message?: string }>;
+  register: (email: string, password: string, name: string, captchaToken?: string) => Promise<{ success: boolean; message?: string }>;
   logout: () => Promise<void>;
   updateUser: (data: any) => Promise<boolean>;
   changePassword: (oldPassword: string, newPassword: string) => Promise<{ success: boolean; message?: string }>;
@@ -49,9 +49,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const register = useCallback(async (email: string, password: string, name: string) => {
+  const register = useCallback(async (email: string, password: string, name: string, captchaToken?: string) => {
     try {
-      const data = await authApi.register(email, password, name);
+      const data = await authApi.register(email, password, name, captchaToken);
       setUser(data.user);
       return { success: true };
     } catch (err) {

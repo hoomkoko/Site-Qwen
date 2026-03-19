@@ -57,6 +57,13 @@ export async function middleware(req: NextRequest) {
       req.headers.get("x-real-ip") ||
       "unknown";
     if (isRateLimited(ip)) {
+      console.warn(JSON.stringify({
+        timestamp: new Date().toISOString(),
+        level: "warn",
+        event: "RATE_LIMIT_HIT",
+        ip,
+        details: { path: pathname },
+      }));
       return NextResponse.json(
         { error: "Too many requests. Please try again later." },
         { status: 429 }

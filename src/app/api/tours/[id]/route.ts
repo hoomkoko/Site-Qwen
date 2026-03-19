@@ -13,6 +13,7 @@ import {
   logAudit,
   getClientIp,
 } from "@/lib/api-utils";
+import { log } from "@/lib/logger";
 
 const TOUR_STATUSES = ["active", "inactive", "draft"];
 
@@ -99,6 +100,9 @@ export async function PUT(req: NextRequest, { params }: Params) {
         infantPrice: body.infantPrice !== undefined ? parseFloat(body.infantPrice as string) : existing.infantPrice,
         infantDiscount: body.infantDiscount !== undefined ? parseFloat(body.infantDiscount as string) : existing.infantDiscount,
         basePriceDiscount: body.basePriceDiscount !== undefined ? parseFloat(body.basePriceDiscount as string) : existing.basePriceDiscount,
+        isGroupPackage: body.isGroupPackage !== undefined ? body.isGroupPackage === true : existing.isGroupPackage,
+        packageTourIds: body.packageTourIds !== undefined ? (Array.isArray(body.packageTourIds) ? body.packageTourIds : []) : existing.packageTourIds,
+        comboDiscount: body.comboDiscount !== undefined ? (body.comboDiscount ? parseFloat(body.comboDiscount as string) : null) : existing.comboDiscount,
         guideInfo: (body.guideInfo ?? existing.guideInfo ?? Prisma.DbNull) as Prisma.InputJsonValue,
         meetingInfo: (body.meetingInfo ?? existing.meetingInfo ?? Prisma.DbNull) as Prisma.InputJsonValue,
         durationParams: (body.durationParams ?? existing.durationParams ?? Prisma.DbNull) as Prisma.InputJsonValue,
@@ -118,6 +122,7 @@ export async function PUT(req: NextRequest, { params }: Params) {
       targetId: id,
       ip: getClientIp(req),
     });
+    log("info", "ADMIN_ACTION", { userId: admin.id, ip: getClientIp(req), details: { action: "UPDATE_TOUR", targetId: id } });
 
     return successResponse(tour);
   } catch (err: unknown) {
@@ -151,6 +156,7 @@ export async function DELETE(req: NextRequest, { params }: Params) {
       metadata: { title: existing.title },
       ip: getClientIp(req),
     });
+    log("info", "ADMIN_ACTION", { userId: admin.id, ip: getClientIp(req), details: { action: "DELETE_TOUR", targetId: id, title: existing.title } });
 
     return successResponse({ message: "Tour deleted" });
   } catch (err: unknown) {

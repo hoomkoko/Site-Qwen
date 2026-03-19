@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "crypto";
 import { prisma } from "./prisma";
+import { log } from "./logger";
 
 /** Standard JSON error response */
 export function errorResponse(message: string, status: number) {
@@ -133,7 +134,7 @@ export async function logAudit(params: {
     });
   } catch {
     // Audit logging should never break the main flow
-    console.error("[audit] Failed to log audit event:", params.action);
+    log("error", "AUDIT_LOG_FAILED", { details: { action: params.action } });
   }
 }
 

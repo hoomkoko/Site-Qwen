@@ -1,11 +1,51 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useRef, useCallback } from 'react';
+import dynamic from 'next/dynamic';
 import { useI18n } from '@/context/I18nContext';
+import { contactApi } from '@/lib/api-client';
 import { MapPin, Phone, Mail, Clock, ArrowRight } from 'lucide-react';
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const HCaptcha = dynamic(() => import('@hcaptcha/react-hcaptcha'), { ssr: false }) as any;
+const HCAPTCHA_SITE_KEY = process.env.NEXT_PUBLIC_HCAPTCHA_SITE_KEY;
 
 export default function ContactPage() {
   const { t } = useI18n();
+  const [sending, setSending] = useState(false);
+  const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const captchaRef = useRef<any>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  const onCaptchaVerify = useCallback((token: string) => setCaptchaToken(token), []);
+  const onCaptchaExpire = useCallback(() => setCaptchaToken(null), []);
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setSending(true);
+    setMessage(null);
+
+    const form = new FormData(e.currentTarget);
+    try {
+      await contactApi.send({
+        name: form.get('name') as string,
+        email: form.get('email') as string,
+        phone: (form.get('phone') as string) || undefined,
+        subject: 'Contact Form',
+        message: form.get('message') as string,
+        captchaToken: captchaToken || undefined,
+      });
+      setMessage({ type: 'success', text: 'Message sent successfully!' });
+      formRef.current?.reset();
+      setCaptchaToken(null);
+      captchaRef.current?.resetCaptcha();
+    } catch {
+      setMessage({ type: 'error', text: 'Failed to send message. Please try again.' });
+    } finally {
+      setSending(false);
+    }
+  };
 
   return (
     <>
@@ -229,19 +269,27 @@ export default function ContactPage() {
 
           <div className="form-section">
             <h2>Send a message</h2>
-          <form className="contact-form" onSubmit={(e) => { e.preventDefault(); alert('Message sent successfully!'); }}>
+          <form className="contact-form" ref={formRef} onSubmit={handleSubmit}>
             <div className="form-row">
-              <input type="text" placeholder="Your name*" required />
-              <input type="tel" placeholder="Phone number" />
+              <input type="text" name="name" placeholder="Your name*" required />
+              <input type="tel" name="phone" placeholder="Phone number" />
             </div>
             <div className="form-row">
-              <input type="email" placeholder="Your email*" required />
+              <input type="email" name="email" placeholder="Your email*" required />
             </div>
             <div className="form-row">
-              <textarea placeholder="Message" rows={11}></textarea>
+              <textarea name="message" placeholder="Message" rows={11} required></textarea>
             </div>
-            <button type="submit" className="submit-btn">
-              <span>Submit</span> <ArrowRight size={20} />
+            {HCAPTCHA_SITE_KEY && (
+              <div style={{ display: 'flex', justifyContent: 'center', margin: '1rem 0' }}>
+                <HCaptcha sitekey={HCAPTCHA_SITE_KEY} onVerify={onCaptchaVerify} onExpire={onCaptchaExpire} ref={captchaRef as any} />
+              </div>
+            )}
+            {message && (
+              <p style={{ color: message.type === 'success' ? '#22c55e' : '#ef4444', textAlign: 'center', marginBottom: '1rem' }}>{message.text}</p>
+            )}
+            <button type="submit" className="submit-btn" disabled={sending}>
+              <span>{sending ? 'Sending...' : 'Submit'}</span> <ArrowRight size={20} />
             </button>
           </form>
         </div>

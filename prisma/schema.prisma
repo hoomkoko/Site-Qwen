@@ -27,6 +27,7 @@ model User {
   wishlist      Wishlist[]
   posts         Post[]
   passwordResets PasswordReset[]
+  cartItems     CartItem[]
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 }
@@ -108,6 +109,10 @@ model Tour {
   infantPrice       Float?
   infantDiscount    Float?
 
+  isGroupPackage    Boolean  @default(false)
+  packageTourIds    String[]
+  comboDiscount     Float?
+
   guideInfo         Json?
   meetingInfo        Json?
 
@@ -128,6 +133,7 @@ model Tour {
   bookings      Booking[]
   reviews       Review[]
   wishlist      Wishlist[]
+  cartItems     CartItem[]
 
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
@@ -148,6 +154,20 @@ enum MediaType {
   IMAGE
   VIDEO
   YOUTUBE_LINK
+}
+
+// --- CART ---
+
+model CartItem {
+  id         String   @id @default(cuid())
+  userId     String
+  tourId     String
+  adultCount Int      @default(1)
+  childCount Int      @default(0)
+  date       String?
+  createdAt  DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tour       Tour     @relation(fields: [tourId], references: [id], onDelete: Cascade)
 }
 
 // --- BOOKINGS ---
@@ -188,6 +208,7 @@ model Review {
   user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   isApproved     Boolean  @default(false)
   isFeatured     Boolean  @default(false)
+  language       String?
   adminReply     String?
   adminReplyDate DateTime?
   adminName      String?
@@ -266,6 +287,15 @@ model ContactMessage {
   message   String
   isRead    Boolean  @default(false)
   createdAt DateTime @default(now())
+}
+
+// --- EXCHANGE RATES ---
+
+model ExchangeRate {
+  id        String   @id @default("current")
+  base      String   @default("EUR")
+  rates     Json
+  updatedAt DateTime @updatedAt
 }
 
 // --- AUDIT LOG ---

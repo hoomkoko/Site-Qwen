@@ -239,8 +239,8 @@ function AddTourPageContent() {
           itinerary: found.itinerary || [],
           logistics: { ...defaultState().logistics, ...(found.logistics || {}) },
           business: { ...defaultState().business, ...(found.business || {}) },
-          isGroupCombo: found.isGroupCombo || false,
-          comboTourIds: found.comboTourIds || [],
+          isGroupCombo: found.isGroupPackage || false,
+          comboTourIds: (found.packageTourIds || []).map(Number),
           guideInfo: found.guideInfo || defaultState().guideInfo,
           meetingInfo: found.meetingInfo || defaultState().meetingInfo,
         });
@@ -408,6 +408,9 @@ function AddTourPageContent() {
       itinerary: p.itinerary,
       guideInfo: p.guideInfo,
       meetingInfo: p.meetingInfo,
+      isGroupPackage: p.isGroupCombo || false,
+      packageTourIds: (p.comboTourIds || []).map(String),
+      comboDiscount: p.basePriceDiscount || null,
     };
 
     try {

@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin, AuthError } from "@/lib/auth";
 import { errorResponse, successResponse, logAudit, getClientIp } from "@/lib/api-utils";
+import { log } from "@/lib/logger";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -51,6 +52,7 @@ export async function DELETE(req: NextRequest, { params }: Params) {
       targetId: id,
       ip: getClientIp(req),
     });
+    log("info", "ADMIN_ACTION", { userId: admin.id, ip: getClientIp(req), details: { action: "DELETE_GALLERY_IMAGE", targetId: id } });
 
     return successResponse({ message: "Image deleted" });
   } catch (err: unknown) {

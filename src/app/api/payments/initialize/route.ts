@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { requireAuth, AuthError } from "@/lib/auth";
 import { errorResponse, successResponse, safeJsonParse, validateRequired, getClientIp } from "@/lib/api-utils";
 import { getIyzipay } from "@/lib/iyzipay";
+import { log } from "@/lib/logger";
 
 export async function POST(req: NextRequest) {
   try {
@@ -142,13 +143,13 @@ export async function POST(req: NextRequest) {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       iyzipay.checkoutFormInitialize.create(request as any, ((err: any, result: any) => {
         if (err) {
-          console.error("[iyzico] Initialize error:", err);
+          log("error", "IYZICO_INIT_ERROR", { details: { error: String(err) } });
           resolve(errorResponse("Payment initialization failed", 500));
           return;
         }
 
         if (result.status !== "success") {
-          console.error("[iyzico] Initialize failed:", result.errorMessage);
+          log("error", "IYZICO_INIT_FAILED", { details: { errorMessage: result.errorMessage } });
           resolve(errorResponse(
             (result.errorMessage as string) || "Payment initialization failed",
             400
@@ -165,7 +166,7 @@ export async function POST(req: NextRequest) {
     });
   } catch (err: unknown) {
     if (err instanceof AuthError) return errorResponse(err.message, err.status);
-    console.error("[payments] Initialize error:", err);
+    log("error", "PAYMENT_INIT_ERROR", { details: { error: String(err) } });
     return errorResponse("Internal server error", 500);
   }
 }

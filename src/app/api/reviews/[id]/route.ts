@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin, requireAuth, AuthError } from "@/lib/auth";
 import { errorResponse, successResponse, safeJsonParse, validateMaxLength, logAudit, getClientIp } from "@/lib/api-utils";
+import { log } from "@/lib/logger";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -113,6 +114,7 @@ export async function DELETE(req: NextRequest, { params }: Params) {
       metadata: { tourId: review.tourId, rating: review.rating },
       ip: getClientIp(req),
     });
+    log("info", "ADMIN_ACTION", { userId: user.id, ip: getClientIp(req), details: { action: "DELETE_REVIEW", targetId: id } });
 
     // Recalculate tour rating
     const agg = await prisma.review.aggregate({

@@ -13,6 +13,8 @@ import {
   isValidPassword,
 } from "@/lib/api-utils";
 import { sendWelcomeEmail } from "@/lib/email";
+import { verifyCaptcha } from "@/lib/captcha";
+import { log } from "@/lib/logger";
 
 export async function POST(req: NextRequest) {
   try {
@@ -20,7 +22,15 @@ export async function POST(req: NextRequest) {
     const missing = validateRequired(body, ["name", "email", "password"]);
     if (missing) return errorResponse(`${missing} is required`, 400);
 
-    const { name, email, password } = body;
+    const { name, email, password, captchaToken } = body;
+
+    // Verify CAPTCHA
+    if (captchaToken) {
+      const valid = await verifyCaptcha(captchaToken);
+      if (!valid) return errorResponse("CAPTCHA verification failed", 400);
+    } else if (process.env.HCAPTCHA_SECRET_KEY) {
+      return errorResponse("CAPTCHA token is required", 400);
+    }
 
     if (!isValidEmail(email)) return errorResponse("Invalid email format", 400);
     if (!isValidPassword(password))
@@ -41,6 +51,8 @@ export async function POST(req: NextRequest) {
     await setSessionCookie(token);
 
     const { password: _, ...safeUser } = user;
+
+    log("info", "USER_REGISTER", { userId: user.id, details: { email } });
 
     // Send welcome email (non-blocking)
     if (user.email) {

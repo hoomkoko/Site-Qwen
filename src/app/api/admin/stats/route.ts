@@ -65,6 +65,20 @@ export async function GET() {
       });
     }
 
+    // Daily bookings for last 7 days (sparkline data)
+    const dailyBookings: { date: string; count: number }[] = [];
+    for (let i = 6; i >= 0; i--) {
+      const dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+      const dayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i + 1);
+      const count = await prisma.booking.count({
+        where: { createdAt: { gte: dayStart, lt: dayEnd } },
+      });
+      dailyBookings.push({
+        date: dayStart.toLocaleDateString("en-US", { weekday: "short" }),
+        count,
+      });
+    }
+
     // Resolve tour names for top lists
     const topBookedIds = topBookedTours.map((t) => t.tourId);
     const topWishlistedIds = topWishlistedTours.map((t) => t.tourId);
@@ -80,6 +94,7 @@ export async function GET() {
       bookings: { total: totalBookings, pending: pendingBookings, lastWeek: weeklyBookings },
       revenue: totalRevenue._sum.totalPrice ?? 0,
       monthlyRevenue,
+      dailyBookings,
       reviews: { total: totalReviews, pending: pendingReviews },
       posts: totalPosts,
       subscribers: totalSubscribers,

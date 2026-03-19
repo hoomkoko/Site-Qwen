@@ -9,6 +9,7 @@ export async function GET(req: NextRequest) {
     const { page, limit, skip } = parsePagination(req.nextUrl.searchParams);
     const tourId = req.nextUrl.searchParams.get("tourId");
     const featured = req.nextUrl.searchParams.get("featured");
+    const minRating = req.nextUrl.searchParams.get("minRating");
 
     // Check if admin is requesting all (including unapproved)
     let showAll = false;
@@ -21,6 +22,10 @@ export async function GET(req: NextRequest) {
     if (!showAll) where.isApproved = true;
     if (tourId) where.tourId = tourId;
     if (featured === "true") where.isFeatured = true;
+    if (minRating) {
+      const mr = parseInt(minRating);
+      if (!isNaN(mr) && mr >= 1 && mr <= 5) where.rating = { gte: mr };
+    }
 
     const [reviews, total] = await Promise.all([
       prisma.review.findMany({
@@ -78,6 +83,7 @@ export async function POST(req: NextRequest) {
         userId: user.id,
         rating,
         comment: (body.comment as string) || null,
+        language: (body.language as string) || null,
         isApproved: false,
       },
       include: {

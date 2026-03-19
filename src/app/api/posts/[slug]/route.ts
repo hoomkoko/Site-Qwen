@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { Prisma } from "@/generated/prisma";
 import { requireAdmin, AuthError } from "@/lib/auth";
 import { errorResponse, successResponse, safeJsonParse, isValidStatus, safeParseDate, validateMaxLength, slugify, logAudit, getClientIp } from "@/lib/api-utils";
+import { log } from "@/lib/logger";
 
 const POST_STATUSES = ["draft", "published"];
 
@@ -110,6 +111,7 @@ export async function DELETE(req: NextRequest, { params }: Params) {
       metadata: { title: existing.title, slug },
       ip: getClientIp(req),
     });
+    log("info", "ADMIN_ACTION", { userId: admin.id, ip: getClientIp(req), details: { action: "DELETE_POST", targetId: existing.id } });
 
     return successResponse({ message: "Post deleted" });
   } catch (err: unknown) {

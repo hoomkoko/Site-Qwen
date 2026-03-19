@@ -1,4 +1,5 @@
 import { Resend } from "resend";
+import { log } from "./logger";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -37,7 +38,7 @@ export async function sendWelcomeEmail(user: { name: string | null; email: strin
       `,
     });
   } catch (err) {
-    console.error("[email] Failed to send welcome email:", err);
+    log("error", "EMAIL_SEND_FAILED", { details: { type: "welcome", error: String(err) } });
   }
 }
 
@@ -85,7 +86,7 @@ export async function sendBookingConfirmation(
       `,
     });
   } catch (err) {
-    console.error("[email] Failed to send booking confirmation:", err);
+    log("error", "EMAIL_SEND_FAILED", { details: { type: "booking_confirmation", error: String(err) } });
   }
 }
 
@@ -140,7 +141,7 @@ export async function sendBookingStatusEmail(
       `,
     });
   } catch (err) {
-    console.error("[email] Failed to send booking status email:", err);
+    log("error", "EMAIL_SEND_FAILED", { details: { type: "booking_status", error: String(err) } });
   }
 }
 
@@ -179,7 +180,7 @@ export async function sendPasswordResetEmail(email: string, token: string) {
       `,
     });
   } catch (err) {
-    console.error("[email] Failed to send password reset email:", err);
+    log("error", "EMAIL_SEND_FAILED", { details: { type: "password_reset", error: String(err) } });
   }
 }
 
@@ -215,6 +216,6 @@ export async function sendContactNotification(message: {
       `,
     });
   } catch (err) {
-    console.error("[email] Failed to send contact notification:", err);
+    log("error", "EMAIL_SEND_FAILED", { details: { type: "contact_notification", error: String(err) } });
   }
 }

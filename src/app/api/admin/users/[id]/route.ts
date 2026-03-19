@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin, AuthError } from "@/lib/auth";
 import { errorResponse, successResponse, logAudit, getClientIp } from "@/lib/api-utils";
+import { log } from "@/lib/logger";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -39,6 +40,7 @@ export async function PUT(req: NextRequest, { params }: Params) {
       metadata: { oldRole: user.role, newRole: body.role },
       ip: getClientIp(req),
     });
+    log("info", "ADMIN_ACTION", { userId: admin.id, ip: getClientIp(req), details: { action: "UPDATE_USER_ROLE", targetId: id, oldRole: user.role, newRole: body.role } });
 
     return successResponse(updated);
   } catch (err: unknown) {

@@ -15,7 +15,7 @@ const HERO_IMAGES = [8, 9, 10, 28, 14, 3, 17, 26, 6, 13, 20, 35, 43, 2, 11].map(
 const DEST_COLORS = ['#FFF5F5', '#FFE6E6', '#FFD9D9', '#FFCCCC', '#FEE0E0', '#F1F5F9', '#ECFDF5'];
 
 export default function HomePage() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { formatPrice } = useCurrency();
   const router = useRouter();
 
@@ -58,7 +58,17 @@ export default function HomePage() {
       const tours = (toursRes.tours || []).filter((t: any) => t.status === 'active' || !t.status);
       setAllTours(tours);
       setTopTours([...tours].sort((a, b) => b.rating !== a.rating ? b.rating - a.rating : (b.reviewCount || b.reviews || 0) - (a.reviewCount || a.reviews || 0)).slice(0, 3));
-      setFeaturedReviews(reviewsRes.reviews || []);
+      const reviews = reviewsRes.reviews || [];
+      reviews.sort((a: any, b: any) => {
+        const aLang = a.language || '';
+        const bLang = b.language || '';
+        if (aLang === lang && bLang !== lang) return -1;
+        if (bLang === lang && aLang !== lang) return 1;
+        if (aLang === 'en' && bLang !== 'en') return -1;
+        if (bLang === 'en' && aLang !== 'en') return 1;
+        return 0;
+      });
+      setFeaturedReviews(reviews);
     });
   }, []);
 

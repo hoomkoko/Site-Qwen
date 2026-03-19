@@ -1,14 +1,15 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin, AuthError } from "@/lib/auth";
-import { errorResponse, successResponse, slugify } from "@/lib/api-utils";
+import { errorResponse, successResponse, slugify, logAudit, getClientIp } from "@/lib/api-utils";
+import { log } from "@/lib/logger";
 
 type Params = { params: Promise<{ id: string }> };
 
 // PUT /api/locations/[id] — admin update
 export async function PUT(req: NextRequest, { params }: Params) {
   try {
-    await requireAdmin();
+    const admin = await requireAdmin();
     const { id } = await params;
     const body = await req.json();
 
@@ -24,6 +25,17 @@ export async function PUT(req: NextRequest, { params }: Params) {
     if (body.country !== undefined) data.country = body.country || null;
 
     const updated = await prisma.tourLocation.update({ where: { id }, data });
+
+    await logAudit({
+      userId: admin.id,
+      userEmail: admin.email ?? "",
+      action: "UPDATE_LOCATION",
+      targetType: "TourLocation",
+      targetId: id,
+      ip: getClientIp(req),
+    });
+    log("info", "ADMIN_ACTION", { userId: admin.id, ip: getClientIp(req), details: { action: "UPDATE_LOCATION", targetId: id } });
+
     return successResponse(updated);
   } catch (err: unknown) {
     if (err instanceof AuthError) return errorResponse(err.message, err.status);
@@ -32,15 +44,27 @@ export async function PUT(req: NextRequest, { params }: Params) {
 }
 
 // DELETE /api/locations/[id] — admin
-export async function DELETE(_req: NextRequest, { params }: Params) {
+export async function DELETE(req: NextRequest, { params }: Params) {
   try {
-    await requireAdmin();
+    const admin = await requireAdmin();
     const { id } = await params;
 
     const existing = await prisma.tourLocation.findUnique({ where: { id } });
     if (!existing) return errorResponse("Location not found", 404);
 
     await prisma.tourLocation.delete({ where: { id } });
+
+    await logAudit({
+      userId: admin.id,
+      userEmail: admin.email ?? "",
+      action: "DELETE_LOCATION",
+      targetType: "TourLocation",
+      targetId: id,
+      metadata: { name: existing.name },
+      ip: getClientIp(req),
+    });
+    log("info", "ADMIN_ACTION", { userId: admin.id, ip: getClientIp(req), details: { action: "DELETE_LOCATION", targetId: id } });
+
     return successResponse({ message: "Location deleted" });
   } catch (err: unknown) {
     if (err instanceof AuthError) return errorResponse(err.message, err.status);

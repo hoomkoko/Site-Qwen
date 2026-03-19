@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getIyzipay } from "@/lib/iyzipay";
 import { sendBookingStatusEmail } from "@/lib/email";
+import { log } from "@/lib/logger";
 
 export async function POST(req: NextRequest) {
   try {
@@ -58,6 +59,10 @@ export async function POST(req: NextRequest) {
         }
       }
 
+      log("info", "PAYMENT_SUCCESS", {
+        details: { bookingIds, paymentId: result.paymentId, token },
+      });
+
       return NextResponse.redirect(
         new URL(`/checkout/success?bookingIds=${bookingIds.join(",")}`, baseUrl)
       );
@@ -71,12 +76,19 @@ export async function POST(req: NextRequest) {
       }
 
       const reason = (result.errorMessage as string) || "payment_failed";
+
+      log("warn", "PAYMENT_FAILED", {
+        details: { bookingIds, reason, token },
+      });
+
       return NextResponse.redirect(
         new URL(`/checkout/failure?reason=${encodeURIComponent(reason)}`, baseUrl)
       );
     }
   } catch (err) {
-    console.error("[payments] Callback error:", err);
+    log("error", "PAYMENT_CALLBACK_ERROR", {
+      details: { error: err instanceof Error ? err.message : "Unknown error" },
+    });
     const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000";
     return NextResponse.redirect(new URL("/checkout/failure?reason=server_error", baseUrl));
   }

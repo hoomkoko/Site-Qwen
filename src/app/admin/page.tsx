@@ -95,6 +95,31 @@ export default function AdminPage() {
   // Gallery Selection Modal
   const [isGalleryModalOpen, setIsGalleryModalOpen] = useState(false);
   const [galleryModalMode, setGalleryModalMode] = useState<'featured' | 'gallery' | 'location'>('featured');
+  const [syncingRates, setSyncingRates] = useState(false);
+
+  // Bulk actions
+  const [selectedBookings, setSelectedBookings] = useState<Set<string>>(new Set());
+
+  // Stats (sparkline + badge)
+  const [dailyBookings, setDailyBookings] = useState<{ date: string; count: number }[]>([]);
+  const [pendingBookingCount, setPendingBookingCount] = useState(0);
+
+  const syncRates = async () => {
+    setSyncingRates(true);
+    try {
+      const res = await fetch('/api/admin/sync-rates', { method: 'POST' });
+      const data = await res.json();
+      if (res.ok) {
+        toast('Exchange rates synced successfully!', 'success');
+      } else {
+        toast(data.error || 'Failed to sync rates', 'error');
+      }
+    } catch {
+      toast('Failed to sync rates', 'error');
+    } finally {
+      setSyncingRates(false);
+    }
+  };
 
   useEffect(() => {
     if (!user || !isAdmin) {
@@ -165,6 +190,16 @@ export default function AdminPage() {
   useEffect(() => {
     if (user && isAdmin) {
       loadData();
+      // Fetch stats for sparkline and badge
+      fetch('/api/admin/stats', { credentials: 'include' })
+        .then(r => r.json())
+        .then(data => {
+          if (data.data) {
+            setDailyBookings(data.data.dailyBookings || []);
+            setPendingBookingCount(data.data.bookings?.pending || 0);
+          }
+        })
+        .catch(() => {});
     }
   }, [user, isAdmin, loadData]);
 
@@ -233,6 +268,56 @@ export default function AdminPage() {
       toast(`Booking status → ${newStatus}`, 'success');
       loadData();
     } catch { toast('Failed to update status', 'error'); }
+  };
+
+  // Bulk booking actions
+  const toggleBookingSelection = (id: string) => {
+    setSelectedBookings(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleAllBookings = (bookingIds: string[]) => {
+    setSelectedBookings(prev => {
+      const allSelected = bookingIds.every(id => prev.has(id));
+      if (allSelected) return new Set();
+      return new Set(bookingIds);
+    });
+  };
+
+  const bulkUpdateBookings = async (status: string) => {
+    if (selectedBookings.size === 0) return;
+    try {
+      await Promise.all([...selectedBookings].map(id => bookingsApi.updateStatus(id, status)));
+      toast(`${selectedBookings.size} booking(s) → ${status}`, 'success');
+      setSelectedBookings(new Set());
+      loadData();
+    } catch { toast('Bulk update failed', 'error'); }
+  };
+
+  // SVG Sparkline component
+  const Sparkline = ({ data, width = 140, height = 40 }: { data: { date: string; count: number }[]; width?: number; height?: number }) => {
+    if (!data.length) return null;
+    const max = Math.max(...data.map(d => d.count), 1);
+    const points = data.map((d, i) => {
+      const x = (i / (data.length - 1)) * width;
+      const y = height - (d.count / max) * height;
+      return `${x},${y}`;
+    }).join(' ');
+    const areaPoints = `0,${height} ${points} ${width},${height}`;
+    return (
+      <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} style={{ overflow: 'visible' }}>
+        <polygon points={areaPoints} fill="rgba(89,69,174,0.1)" />
+        <polyline points={points} fill="none" stroke="var(--primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        {data.map((d, i) => {
+          const x = (i / (data.length - 1)) * width;
+          const y = height - (d.count / max) * height;
+          return <circle key={i} cx={x} cy={y} r="3" fill="var(--primary)" />;
+        })}
+      </svg>
+    );
   };
 
   // Admin Reply to Review
@@ -321,6 +406,9 @@ export default function AdminPage() {
               >
                 <s.icon size={18} />
                 <span>{s.label}</span>
+                {s.id === 'bookings' && pendingBookingCount > 0 && (
+                  <span className="nav-badge">{pendingBookingCount}</span>
+                )}
               </button>
             </div>
           ))}
@@ -358,9 +446,14 @@ export default function AdminPage() {
           {/* OVERVIEW */}
           {activeScreen === 'overview' && (
             <section>
-              <div className="screen-header">
-                <h1>Executive Overview</h1>
-                <p>Welcome back, here&apos;s what&apos;s happening with SeaLand today.</p>
+              <div className="screen-header row">
+                <div>
+                  <h1>Executive Overview</h1>
+                  <p>Welcome back, here&apos;s what&apos;s happening with SeaLand today.</p>
+                </div>
+                <button className="btn btn-primary" onClick={syncRates} disabled={syncingRates} style={{ gap: '0.5rem' }}>
+                  <DollarSign size={16} /> {syncingRates ? 'Syncing...' : 'Sync Rates'}
+                </button>
               </div>
               <div className="stats-grid">
                 <StatCard icon={<DollarSign />} label="Total Revenue" value={formatPrice(totalRevenue)} color="purple" />
@@ -370,6 +463,29 @@ export default function AdminPage() {
                 <StatCard icon={<FileCheck />} label="Published" value={String(posts.filter((p: any) => p.status === 'published').length)} color="purple" />
                 <StatCard icon={<Mail />} label="Subscribers" value={String(subscribers.length)} color="blue" />
               </div>
+
+              {/* Sparkline Chart - Last 7 Days */}
+              {dailyBookings.length > 0 && (
+                <div className="data-card" style={{ marginTop: '2rem', padding: '1.5rem 2rem' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+                    <div>
+                      <h3 style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--secondary)', margin: 0 }}>Bookings — Last 7 Days</h3>
+                      <p style={{ fontSize: '0.8rem', color: '#94a3b8', margin: '4px 0 0' }}>
+                        {dailyBookings.reduce((s, d) => s + d.count, 0)} total bookings this week
+                      </p>
+                    </div>
+                    <Sparkline data={dailyBookings} width={200} height={50} />
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: '#94a3b8' }}>
+                    {dailyBookings.map((d, i) => (
+                      <span key={i} style={{ textAlign: 'center' }}>
+                        <strong style={{ display: 'block', color: 'var(--secondary)', fontSize: '0.85rem' }}>{d.count}</strong>
+                        {d.date}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               <div className="data-card" style={{ marginTop: '2rem' }}>
                 <div className="card-header">
@@ -529,10 +645,31 @@ export default function AdminPage() {
                 </div>
               </div>
 
+              {/* Bulk Action Bar */}
+              {selectedBookings.size > 0 && (
+                <div className="bulk-bar">
+                  <span>{selectedBookings.size} booking(s) selected</span>
+                  <div style={{ display: 'flex', gap: '0.5rem' }}>
+                    <button className="btn btn-sm" style={{ background: '#166534', color: 'white' }} onClick={() => bulkUpdateBookings('Confirmed')}>✓ Confirm</button>
+                    <button className="btn btn-sm" style={{ background: '#92400e', color: 'white' }} onClick={() => bulkUpdateBookings('Rejected')}>✗ Reject</button>
+                    <button className="btn btn-sm" style={{ background: '#991b1b', color: 'white' }} onClick={() => bulkUpdateBookings('Cancelled')}>Cancel</button>
+                    <button className="btn btn-sm" style={{ background: '#64748b', color: 'white' }} onClick={() => setSelectedBookings(new Set())}>Deselect</button>
+                  </div>
+                </div>
+              )}
+
               <div className="data-card">
                 <div className="table-wrapper">
                   <table>
-                    <thead><tr><th>Order</th><th>Customer</th><th>Tour</th><th>Date</th><th>People</th><th>Total</th><th>Payment</th><th>Status</th><th>Detail</th></tr></thead>
+                    <thead><tr>
+                      <th style={{ width: 40 }}>
+                        <input type="checkbox"
+                          checked={allBookings.length > 0 && allBookings.every((b: any) => selectedBookings.has(b.id))}
+                          onChange={() => toggleAllBookings(allBookings.map((b: any) => b.id))}
+                        />
+                      </th>
+                      <th>Order</th><th>Customer</th><th>Tour</th><th>Date</th><th>People</th><th>Total</th><th>Payment</th><th>Status</th><th>Detail</th>
+                    </tr></thead>
                     <tbody>
                       {(() => {
                         let filtered = allBookings.filter((b: any) => matchesSearch((b.orderId || '') + (b.user?.name || '') + (b.tour?.title || '')));
@@ -544,6 +681,7 @@ export default function AdminPage() {
                           const paid = b.paymentStatus === 'PAID';
                           return (
                             <tr key={b.id} className="clickable-row">
+                              <td><input type="checkbox" checked={selectedBookings.has(b.id)} onChange={() => toggleBookingSelection(b.id)} /></td>
                               <td style={{ fontWeight: 'bold' }}>{b.orderId || `#${String(b.id).slice(-6)}`}</td>
                               <td><strong>{b.user?.name || 'Guest'}</strong><br /><small style={{ color: '#666' }}>{b.user?.email}</small></td>
                               <td><strong>{b.tour?.title || 'Unknown'}</strong></td>
@@ -568,7 +706,7 @@ export default function AdminPage() {
                           );
                         });
                       })()}
-                      {allBookings.length === 0 && <tr><td colSpan={9} className="empty-state"><BarChart3 size={40} /><span>No bookings yet</span></td></tr>}
+                      {allBookings.length === 0 && <tr><td colSpan={10} className="empty-state"><BarChart3 size={40} /><span>No bookings yet</span></td></tr>}
                     </tbody>
                   </table>
                 </div>
@@ -580,7 +718,17 @@ export default function AdminPage() {
           {/* USERS */}
           {activeScreen === 'users' && (
             <section>
-              <div className="screen-header"><h1>User Management</h1><p>Monitor registered accounts.</p></div>
+              <div className="screen-header row">
+                <div><h1>User Management</h1><p>Monitor registered accounts.</p></div>
+                <button className="btn btn-primary" onClick={() => {
+                  const rows = users.map((u: any) => [
+                    u.name || '', u.email || '', u.role || 'CUSTOMER',
+                    u.createdAt ? new Date(u.createdAt).toLocaleDateString() : '',
+                    u._count?.bookings || 0
+                  ]);
+                  exportCSV('users.csv', ['Name', 'Email', 'Role', 'Joined', 'Bookings'], rows);
+                }}><Download size={16} /> Export CSV</button>
+              </div>
               <div className="data-card">
                 <div className="table-wrapper">
                   <table>
@@ -1377,6 +1525,12 @@ export default function AdminPage() {
         .btn-danger:hover { background: #dc2626; }
         /* Active sidebar enhancement */
         .nav-item.active { background: rgba(89, 69, 174, 0.12); color: var(--primary); font-weight: 700; box-shadow: inset 3px 0 0 var(--primary); }
+        /* Notification badge */
+        .nav-badge { background: #ef4444; color: white; font-size: 0.65rem; font-weight: 800; padding: 2px 7px; border-radius: 10px; margin-left: auto; min-width: 18px; text-align: center; }
+        /* Bulk action bar */
+        .bulk-bar { display: flex; justify-content: space-between; align-items: center; background: var(--primary); color: white; padding: 0.8rem 1.5rem; border-radius: 14px; margin-bottom: 1rem; font-size: 0.9rem; font-weight: 600; }
+        .btn-sm { padding: 0.4rem 0.9rem; border: none; border-radius: 8px; font-size: 0.8rem; font-weight: 700; cursor: pointer; transition: opacity 0.2s; }
+        .btn-sm:hover { opacity: 0.85; }
         @media (max-width: 768px) {
           .admin-wrapper { flex-direction: column; }
           .admin-sidebar { width: 100%; height: auto; position: static; flex-direction: row; overflow-x: auto; }

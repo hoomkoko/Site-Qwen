@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { hashPassword } from "@/lib/auth";
 import { errorResponse, successResponse, safeJsonParse, isValidPassword } from "@/lib/api-utils";
+import { log } from "@/lib/logger";
 
 export async function POST(req: NextRequest) {
   try {
@@ -49,6 +50,8 @@ export async function POST(req: NextRequest) {
         data: { usedAt: new Date() },
       }),
     ]);
+
+    log("info", "PASSWORD_RESET_COMPLETED", { userId: resetRecord.userId });
 
     return successResponse({ message: "Password has been reset successfully. You can now log in." });
   } catch {

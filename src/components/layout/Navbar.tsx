@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 import { useI18n } from '@/context/I18nContext';
 import { useCurrency } from '@/context/CurrencyContext';
@@ -367,11 +368,20 @@ export default function Navbar() {
 }
 
 /* ─── Auth Modal ─── */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const HCaptcha = dynamic(() => import('@hcaptcha/react-hcaptcha'), { ssr: false }) as any;
+const HCAPTCHA_SITE_KEY = process.env.NEXT_PUBLIC_HCAPTCHA_SITE_KEY;
+
 function AuthModal({ type, onClose, onSwitch }: { type: 'login' | 'signup' | null; onClose: () => void; onSwitch: (t: 'login' | 'signup') => void }) {
   const { t } = useI18n();
   const { login, register } = useAuth();
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const captchaRef = useRef<any>(null);
+
+  const onCaptchaVerify = useCallback((token: string) => setCaptchaToken(token), []);
+  const onCaptchaExpire = useCallback(() => setCaptchaToken(null), []);
 
   if (!type) return null;
   const isLogin = type === 'login';
@@ -390,9 +400,11 @@ function AuthModal({ type, onClose, onSwitch }: { type: 'login' | 'signup' | nul
       else { setError(t('login_failed')); }
     } else {
       const name = form.get('name') as string;
-      const result = await register(email, password, name);
+      const result = await register(email, password, name, captchaToken || undefined);
       if (result.success) {
         setSuccess(t('account_created_login'));
+        setCaptchaToken(null);
+        captchaRef.current?.resetCaptcha();
         setTimeout(() => onSwitch('login'), 1500);
       } else {
         setError(result.message || 'Error');
@@ -426,6 +438,11 @@ function AuthModal({ type, onClose, onSwitch }: { type: 'login' | 'signup' | nul
               <label style={{ fontWeight: 700, fontSize: '0.9rem' }}>Password</label>
               <input type="password" name="password" placeholder="••••••••" required style={{ padding: '1rem', borderRadius: '15px', border: '1px solid #ddd', outline: 'none' }} />
             </div>
+            {!isLogin && HCAPTCHA_SITE_KEY && (
+              <div style={{ display: 'flex', justifyContent: 'center' }}>
+                <HCaptcha sitekey={HCAPTCHA_SITE_KEY} onVerify={onCaptchaVerify} onExpire={onCaptchaExpire} ref={captchaRef as any} />
+              </div>
+            )}
             {error && <p style={{ color: '#ef4444', textAlign: 'center', fontSize: '0.9rem' }}>{error}</p>}
             {success && <p style={{ color: '#22c55e', textAlign: 'center', fontSize: '0.9rem' }}>{success}</p>}
             <button type="submit" className="btn btn-primary" style={{ padding: '1.2rem', fontWeight: 700 }}>

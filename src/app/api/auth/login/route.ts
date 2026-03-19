@@ -9,7 +9,9 @@ import {
   errorResponse,
   successResponse,
   validateRequired,
+  getClientIp,
 } from "@/lib/api-utils";
+import { log } from "@/lib/logger";
 
 export async function POST(req: NextRequest) {
   try {
@@ -18,16 +20,24 @@ export async function POST(req: NextRequest) {
     if (missing) return errorResponse(`${missing} is required`, 400);
 
     const { email, password } = body;
+    const ip = getClientIp(req);
 
     const user = await prisma.user.findUnique({ where: { email } });
-    if (!user || !user.password)
+    if (!user || !user.password) {
+      log("warn", "USER_LOGIN_FAILED", { ip, details: { email, reason: "invalid_credentials" } });
       return errorResponse("Invalid email or password", 401);
+    }
 
     const valid = await verifyPassword(password, user.password);
-    if (!valid) return errorResponse("Invalid email or password", 401);
+    if (!valid) {
+      log("warn", "USER_LOGIN_FAILED", { userId: user.id, ip, details: { email, reason: "wrong_password" } });
+      return errorResponse("Invalid email or password", 401);
+    }
 
     const token = await createToken(user);
     await setSessionCookie(token);
+
+    log("info", "USER_LOGIN", { userId: user.id, ip });
 
     const { password: _, ...safeUser } = user;
     return successResponse({ user: safeUser, token });

@@ -1,8 +1,9 @@
 import { NextRequest } from "next/server";
 import { randomBytes } from "crypto";
 import { prisma } from "@/lib/prisma";
-import { errorResponse, successResponse, safeJsonParse, isValidEmail } from "@/lib/api-utils";
+import { errorResponse, successResponse, safeJsonParse, isValidEmail, getClientIp } from "@/lib/api-utils";
 import { sendPasswordResetEmail } from "@/lib/email";
+import { log } from "@/lib/logger";
 
 export async function POST(req: NextRequest) {
   try {
@@ -38,6 +39,8 @@ export async function POST(req: NextRequest) {
 
       // Send email (non-blocking, failures are logged internally)
       sendPasswordResetEmail(email, token);
+
+      log("info", "PASSWORD_RESET_REQUESTED", { userId: user.id, ip: getClientIp(req) });
     }
 
     return successResponse({

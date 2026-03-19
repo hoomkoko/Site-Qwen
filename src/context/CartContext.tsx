@@ -1,7 +1,7 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
-import { wishlistApi } from '@/lib/api-client';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef, ReactNode } from 'react';
+import { wishlistApi, cartApi } from '@/lib/api-client';
 import { useAuth } from './AuthContext';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -12,7 +12,7 @@ interface CartContextType {
   cart: any[];
   wishlist: string[];
   addToCart: (item: any) => void;
-  removeFromCart: (cartId: number) => void;
+  removeFromCart: (cartId: string | number) => void;
   clearCart: () => void;
   toggleWishlist: (tourId: string) => Promise<boolean>;
   isInWishlist: (tourId: string) => boolean;
@@ -21,14 +21,14 @@ interface CartContextType {
 
 const CartContext = createContext<CartContextType | null>(null);
 
-function loadCart(): any[] {
+function loadLocalCart(): any[] {
   if (typeof window === 'undefined') return [];
   try {
     return JSON.parse(localStorage.getItem(CART_KEY) || '[]');
   } catch { return []; }
 }
 
-function saveCart(cart: any[]) {
+function saveLocalCart(cart: any[]) {
   localStorage.setItem(CART_KEY, JSON.stringify(cart));
 }
 
@@ -36,11 +36,53 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const [cart, setCart] = useState<any[]>([]);
   const [wishlist, setWishlist] = useState<string[]>([]);
+  const prevUserRef = useRef<any>(null);
 
-  // Load cart from localStorage
+  // Load cart: from DB if logged in, localStorage if not
   useEffect(() => {
-    setCart(loadCart());
-  }, []);
+    if (user) {
+      const localItems = loadLocalCart();
+      cartApi.list()
+        .then(async (res: any) => {
+          let dbItems: any[] = res.items || [];
+          // Merge localStorage items into DB on login
+          if (localItems.length > 0) {
+            const existingTourIds = new Set(dbItems.map((i: any) => i.tourId));
+            for (const local of localItems) {
+              if (!existingTourIds.has(local.tourId)) {
+                try {
+                  const created = await cartApi.add({
+                    tourId: local.tourId,
+                    adultCount: local.adultCount || 1,
+                    childCount: local.childCount || 0,
+                    date: local.date,
+                  });
+                  dbItems.push(created.item);
+                } catch { /* ignore duplicates */ }
+              }
+            }
+            saveLocalCart([]);
+          }
+          setCart(dbItems.map((i: any) => ({
+            ...i,
+            cartId: i.id,
+            title: i.tour?.title,
+            image: i.tour?.mainImage,
+            price: i.tour?.price,
+            slug: i.tour?.slug,
+          })));
+        })
+        .catch(() => setCart(loadLocalCart()));
+    } else {
+      // User logged out — clear DB cart reference, use localStorage
+      if (prevUserRef.current) {
+        setCart(loadLocalCart());
+      } else {
+        setCart(loadLocalCart());
+      }
+    }
+    prevUserRef.current = user;
+  }, [user]);
 
   // Load wishlist from API when user logs in
   useEffect(() => {
@@ -54,25 +96,56 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [user]);
 
   const addToCart = useCallback((item: any) => {
-    setCart(prev => {
-      const newCart = [...prev, { ...item, cartId: Date.now() }];
-      saveCart(newCart);
-      return newCart;
-    });
-  }, []);
+    if (user) {
+      cartApi.add({
+        tourId: item.tourId,
+        adultCount: item.adultCount || 1,
+        childCount: item.childCount || 0,
+        date: item.date,
+      }).then((res: any) => {
+        const created = res.item;
+        setCart(prev => [...prev, {
+          ...created,
+          cartId: created.id,
+          title: created.tour?.title,
+          image: created.tour?.mainImage,
+          price: created.tour?.price,
+          slug: created.tour?.slug,
+        }]);
+      }).catch(() => {});
+    } else {
+      setCart(prev => {
+        const newCart = [...prev, { ...item, cartId: String(Date.now()) }];
+        saveLocalCart(newCart);
+        return newCart;
+      });
+    }
+  }, [user]);
 
-  const removeFromCart = useCallback((cartId: number) => {
-    setCart(prev => {
-      const newCart = prev.filter(i => i.cartId !== cartId);
-      saveCart(newCart);
-      return newCart;
-    });
-  }, []);
+  const removeFromCart = useCallback((cartId: string | number) => {
+    if (user) {
+      cartApi.remove(String(cartId)).then(() => {
+        setCart(prev => prev.filter(i => i.cartId !== cartId && i.id !== cartId));
+      }).catch(() => {});
+    } else {
+      setCart(prev => {
+        const newCart = prev.filter(i => i.cartId !== cartId);
+        saveLocalCart(newCart);
+        return newCart;
+      });
+    }
+  }, [user]);
 
   const clearCart = useCallback(() => {
-    setCart([]);
-    saveCart([]);
-  }, []);
+    if (user) {
+      cartApi.clear().then(() => {
+        setCart([]);
+      }).catch(() => {});
+    } else {
+      setCart([]);
+      saveLocalCart([]);
+    }
+  }, [user]);
 
   const toggleWishlist = useCallback(async (tourId: string): Promise<boolean> => {
     if (!user) return false;

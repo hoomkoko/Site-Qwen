@@ -33,8 +33,8 @@ export const authApi = {
   login: (email: string, password: string) =>
     request("/api/auth/login", { method: "POST", body: JSON.stringify({ email, password }) }),
 
-  register: (email: string, password: string, name: string) =>
-    request("/api/auth/register", { method: "POST", body: JSON.stringify({ email, password, name }) }),
+  register: (email: string, password: string, name: string, captchaToken?: string) =>
+    request("/api/auth/register", { method: "POST", body: JSON.stringify({ email, password, name, captchaToken }) }),
 
   logout: () =>
     request("/api/auth/logout", { method: "POST" }),
@@ -148,6 +148,21 @@ export const wishlistApi = {
     request("/api/wishlist", { method: "POST", body: JSON.stringify({ tourId }) }),
 };
 
+// ─── CART (DB-BACKED) ───────────────────────────────────────
+
+export const cartApi = {
+  list: () => request("/api/cart"),
+
+  add: (data: { tourId: string; adultCount?: number; childCount?: number; date?: string }) =>
+    request("/api/cart", { method: "POST", body: JSON.stringify(data) }),
+
+  remove: (id: string) =>
+    request(`/api/cart?id=${encodeURIComponent(id)}`, { method: "DELETE" }),
+
+  clear: () =>
+    request("/api/cart?all=true", { method: "DELETE" }),
+};
+
 // ─── CATEGORIES & LOCATIONS ─────────────────────────────────
 
 export const categoriesApi = {
@@ -220,7 +235,7 @@ export const contactApi = {
     return request(`/api/contact${qs}`);
   },
 
-  send: (data: { name: string; email: string; phone?: string; subject: string; message: string }) =>
+  send: (data: { name: string; email: string; phone?: string; subject: string; message: string; captchaToken?: string }) =>
     request("/api/contact", { method: "POST", body: JSON.stringify(data) }),
 
   markRead: (id: string, isRead = true) =>

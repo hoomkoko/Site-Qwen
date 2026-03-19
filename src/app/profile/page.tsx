@@ -1,14 +1,15 @@
 'use client';
 
-import { useEffect, useState, Suspense } from 'react';
+import { useEffect, useState, Suspense, useRef } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { bookingsApi } from '@/lib/api-client';
+import { bookingsApi, wishlistApi } from '@/lib/api-client';
 import { useAuth } from '@/context/AuthContext';
 import { useCurrency } from '@/context/CurrencyContext';
 import { useI18n } from '@/context/I18nContext';
 import { toast } from '@/components/Toast';
 import { validatePassword } from '@/lib/security';
 import Link from 'next/link';
+import Image from 'next/image';
 import {
   User,
   Calendar,
@@ -18,6 +19,11 @@ import {
   LogOut,
   XCircle,
   Eye,
+  Star,
+  Camera,
+  Trash2,
+  Clock,
+  MapPin,
 } from 'lucide-react';
 
 interface Booking {
@@ -30,6 +36,26 @@ interface Booking {
   status: string;
   paymentStatus: string | null;
   createdAt: string;
+}
+
+interface UserReview {
+  id: string;
+  tourId: string;
+  tour: { id: string; title: string; slug: string; mainImage?: string };
+  rating: number;
+  comment: string | null;
+  isApproved: boolean;
+  createdAt: string;
+}
+
+interface WishlistItem {
+  id: string;
+  tourId: string;
+  tour: {
+    id: string; title: string; slug: string; mainImage: string;
+    price: number; rating: number; durationText: string;
+    category?: { name: string }; location?: { name: string };
+  };
 }
 
 export default function ProfilePage() {
@@ -49,6 +75,10 @@ function ProfilePageContent() {
 
   const [activeTab, setActiveTab] = useState('info');
   const [bookings, setBookings] = useState<Booking[]>([]);
+  const [reviews, setReviews] = useState<UserReview[]>([]);
+  const [wishlistItems, setWishlistItems] = useState<WishlistItem[]>([]);
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Profile form
   const [name, setName] = useState('');
@@ -68,7 +98,7 @@ function ProfilePageContent() {
       return;
     }
     const tab = searchParams.get('tab');
-    if (tab && ['info', 'bookings', 'security'].includes(tab)) {
+    if (tab && ['info', 'bookings', 'security', 'reviews', 'wishlist'].includes(tab)) {
       setActiveTab(tab);
     }
     setName(user.name || '');
@@ -76,6 +106,12 @@ function ProfilePageContent() {
     bookingsApi.list({ limit: '100' }).then(res => {
       setBookings(res.bookings || []);
     }).catch(() => setBookings([]));
+    fetch('/api/profile/reviews').then(r => r.json()).then(data => {
+      setReviews(data.data || []);
+    }).catch(() => setReviews([]));
+    wishlistApi.list().then(data => {
+      setWishlistItems(data || []);
+    }).catch(() => setWishlistItems([]));
   }, [user, searchParams, router]);
 
   if (!user) return null;
@@ -122,6 +158,44 @@ function ProfilePageContent() {
     router.push('/');
   };
 
+  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const res = await fetch('/api/profile/avatar', { method: 'POST', body: formData });
+      const data = await res.json();
+      if (res.ok) {
+        updateUser({ image: data.url });
+        toast(t('profile_photo_updated') || 'Profile photo updated!', 'success');
+      } else {
+        toast(data.error || 'Upload failed', 'error');
+      }
+    } catch {
+      toast('Upload failed', 'error');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleRemoveWishlist = async (tourId: string) => {
+    try {
+      await wishlistApi.toggle(tourId);
+      setWishlistItems(prev => prev.filter(w => w.tour.id !== tourId));
+      toast(t('removed_from_wishlist') || 'Removed from wishlist', 'success');
+    } catch {
+      toast('Failed', 'error');
+    }
+  };
+
+  const renderStars = (rating: number) => {
+    return Array.from({ length: 5 }, (_, i) => (
+      <Star key={i} size={14} fill={i < rating ? '#f59e0b' : 'none'} color={i < rating ? '#f59e0b' : '#cbd5e1'} />
+    ));
+  };
+
   const getStatusColor = (status: string) => {
     switch (status.toLowerCase()) {
       case 'confirmed': return '#166534';
@@ -157,8 +231,36 @@ function ProfilePageContent() {
       <div className="profile-container">
         {/* Sidebar */}
         <aside className="profile-sidebar">
-          <div className="profile-avatar">
-            {user.name?.charAt(0).toUpperCase() || 'U'}
+          <div className="profile-avatar-wrapper">
+            {user.image ? (
+              <Image
+                src={user.image}
+                alt={user.name || 'Avatar'}
+                width={80}
+                height={80}
+                className="profile-avatar-img"
+                style={{ borderRadius: '50%', objectFit: 'cover' }}
+              />
+            ) : (
+              <div className="profile-avatar">
+                {user.name?.charAt(0).toUpperCase() || 'U'}
+              </div>
+            )}
+            <button
+              className="avatar-upload-btn"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={uploading}
+              title={t('change_photo') || 'Change photo'}
+            >
+              <Camera size={14} />
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/avif"
+              onChange={handleAvatarUpload}
+              style={{ display: 'none' }}
+            />
           </div>
           <h3 className="profile-name">{user.name}</h3>
           <p className="profile-email">{user.email}</p>
@@ -186,9 +288,16 @@ function ProfilePageContent() {
               <Shield size={18} /> {t('Security')}
             </button>
             <button
-              className="profile-nav-btn"
+              className={`profile-nav-btn ${activeTab === 'reviews' ? 'active' : ''}`}
+              onClick={() => setActiveTab('reviews')}
               style={{ display: 'flex' }}
-              onClick={() => router.push('/wishlist')}
+            >
+              <Star size={18} /> {t('my_reviews') || 'My Reviews'}
+            </button>
+            <button
+              className={`profile-nav-btn ${activeTab === 'wishlist' ? 'active' : ''}`}
+              onClick={() => setActiveTab('wishlist')}
+              style={{ display: 'flex' }}
             >
               <Heart size={18} /> {t('wishlist') || 'Wishlist'}
             </button>
@@ -354,6 +463,108 @@ function ProfilePageContent() {
               </form>
             </div>
           )}
+
+          {/* Reviews Tab */}
+          {activeTab === 'reviews' && (
+            <div className="content-card">
+              <h2>{t('my_reviews') || 'My Reviews'}</h2>
+              {reviews.length === 0 ? (
+                <div className="empty-state">
+                  <Star size={48} color="#cbd5e1" />
+                  <p>{t('no_reviews') || 'You haven\'t written any reviews yet.'}</p>
+                  <Link href="/tours" className="btn btn-primary">
+                    {t('explore_tours') || 'Explore Tours'}
+                  </Link>
+                </div>
+              ) : (
+                <div className="reviews-list">
+                  {reviews.map((review) => (
+                    <div key={review.id} className="review-item">
+                      <div className="review-header">
+                        <div>
+                          <Link href={`/tours/${review.tour?.slug}`} className="review-tour-title">
+                            {review.tour?.title || 'Tour'}
+                          </Link>
+                          <div className="review-stars">{renderStars(review.rating)}</div>
+                        </div>
+                        <div className="review-meta">
+                          <span
+                            className="status-badge"
+                            style={{
+                              background: review.isApproved ? '#dcfce7' : '#fef3c7',
+                              color: review.isApproved ? '#166534' : '#92400e',
+                            }}
+                          >
+                            {review.isApproved ? (t('approved') || 'Approved') : (t('pending') || 'Pending')}
+                          </span>
+                          <span className="review-date">
+                            {new Date(review.createdAt).toLocaleDateString()}
+                          </span>
+                        </div>
+                      </div>
+                      {review.comment && (
+                        <p className="review-comment">{review.comment}</p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Wishlist Tab */}
+          {activeTab === 'wishlist' && (
+            <div className="content-card">
+              <h2>{t('wishlist') || 'Wishlist'}</h2>
+              {wishlistItems.length === 0 ? (
+                <div className="empty-state">
+                  <Heart size={48} color="#cbd5e1" />
+                  <p>{t('empty_wishlist') || 'Your wishlist is empty.'}</p>
+                  <Link href="/tours" className="btn btn-primary">
+                    {t('explore_tours') || 'Explore Tours'}
+                  </Link>
+                </div>
+              ) : (
+                <div className="wishlist-grid">
+                  {wishlistItems.map((item) => (
+                    <div key={item.id} className="wishlist-card">
+                      <Link href={`/tours/${item.tour.slug}`} className="wishlist-card-img-link">
+                        <Image
+                          src={item.tour.mainImage || '/images/placeholder.jpg'}
+                          alt={item.tour.title}
+                          width={320}
+                          height={200}
+                          style={{ width: '100%', height: '180px', objectFit: 'cover', borderRadius: '14px 14px 0 0' }}
+                        />
+                      </Link>
+                      <div className="wishlist-card-body">
+                        <Link href={`/tours/${item.tour.slug}`} className="wishlist-card-title">
+                          {item.tour.title}
+                        </Link>
+                        <div className="wishlist-card-info">
+                          {item.tour.location && (
+                            <span><MapPin size={12} /> {item.tour.location.name}</span>
+                          )}
+                          {item.tour.durationText && (
+                            <span><Clock size={12} /> {item.tour.durationText}</span>
+                          )}
+                        </div>
+                        <div className="wishlist-card-footer">
+                          <strong className="wishlist-price">{formatPrice(item.tour.price)}</strong>
+                          <button
+                            className="btn-text danger"
+                            onClick={() => handleRemoveWishlist(item.tour.id)}
+                          >
+                            <Trash2 size={14} /> {t('remove') || 'Remove'}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
       </div>
@@ -396,6 +607,33 @@ function ProfilePageContent() {
           justify-content: center;
           margin: 0 auto 1rem;
         }
+        .profile-avatar-wrapper {
+          position: relative;
+          width: 80px;
+          margin: 0 auto 1rem;
+        }
+        .profile-avatar-img {
+          width: 80px;
+          height: 80px;
+        }
+        .avatar-upload-btn {
+          position: absolute;
+          bottom: 0;
+          right: -4px;
+          width: 28px;
+          height: 28px;
+          border-radius: 50%;
+          background: var(--primary);
+          color: white;
+          border: 2px solid white;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          transition: transform 0.2s;
+        }
+        .avatar-upload-btn:hover { transform: scale(1.1); }
+        .avatar-upload-btn:disabled { opacity: 0.6; cursor: not-allowed; }
         .profile-name {
           font-size: 1.2rem;
           font-weight: 700;
@@ -564,6 +802,104 @@ function ProfilePageContent() {
           color: #64748b;
           flex-wrap: wrap;
           gap: 0.5rem;
+        }
+        .reviews-list {
+          display: flex;
+          flex-direction: column;
+          gap: 1rem;
+        }
+        .review-item {
+          border: 1px solid #eef2f6;
+          border-radius: 18px;
+          padding: 1.5rem;
+          transition: box-shadow 0.2s;
+        }
+        .review-item:hover {
+          box-shadow: 0 4px 16px rgba(0,0,0,0.04);
+        }
+        .review-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: flex-start;
+          flex-wrap: wrap;
+          gap: 0.8rem;
+        }
+        .review-tour-title {
+          font-weight: 700;
+          color: var(--secondary, #1e293b);
+          text-decoration: none;
+          font-size: 0.95rem;
+        }
+        .review-tour-title:hover { color: var(--primary); }
+        .review-stars {
+          display: flex;
+          gap: 2px;
+          margin-top: 4px;
+        }
+        .review-meta {
+          display: flex;
+          align-items: center;
+          gap: 0.8rem;
+        }
+        .review-date {
+          font-size: 0.8rem;
+          color: #94a3b8;
+        }
+        .review-comment {
+          margin-top: 0.8rem;
+          font-size: 0.9rem;
+          color: #64748b;
+          line-height: 1.5;
+        }
+        .wishlist-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+          gap: 1.5rem;
+        }
+        .wishlist-card {
+          border: 1px solid #eef2f6;
+          border-radius: 18px;
+          overflow: hidden;
+          transition: box-shadow 0.2s;
+        }
+        .wishlist-card:hover {
+          box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+        }
+        .wishlist-card-img-link {
+          display: block;
+        }
+        .wishlist-card-body {
+          padding: 1rem 1.2rem 1.2rem;
+        }
+        .wishlist-card-title {
+          font-weight: 700;
+          color: var(--secondary, #1e293b);
+          text-decoration: none;
+          font-size: 0.95rem;
+          display: block;
+        }
+        .wishlist-card-title:hover { color: var(--primary); }
+        .wishlist-card-info {
+          display: flex;
+          gap: 1rem;
+          margin-top: 0.5rem;
+          font-size: 0.8rem;
+          color: #94a3b8;
+        }
+        .wishlist-card-info span {
+          display: flex;
+          align-items: center;
+          gap: 4px;
+        }
+        .wishlist-card-footer {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-top: 0.8rem;
+        }
+        .wishlist-price {
+          font-size: 1.1rem;
+          color: var(--primary);
         }
         @media (max-width: 768px) {
           .profile-container { grid-template-columns: 1fr; }

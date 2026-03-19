@@ -4,6 +4,7 @@ import { requireAuth, requireAdmin, AuthError } from "@/lib/auth";
 import { errorResponse, successResponse, safeJsonParse, isValidStatus, logAudit, getClientIp } from "@/lib/api-utils";
 import { sendBookingStatusEmail } from "@/lib/email";
 import { BookingStatus } from "@/generated/prisma";
+import { log } from "@/lib/logger";
 
 const BOOKING_STATUSES = ["PENDING", "PAID", "FAILED", "CANCELLED"];
 const PAYMENT_STATUSES = ["PENDING", "PAID", "REFUNDED", "FAILED"];
@@ -82,6 +83,7 @@ export async function PUT(req: NextRequest, { params }: Params) {
         metadata: { status: body.status, paymentStatus: body.paymentStatus },
         ip: getClientIp(req),
       });
+      log("info", "ADMIN_ACTION", { userId: user.id, ip: getClientIp(req), details: { action: "UPDATE_BOOKING", targetId: id } });
     }
 
     // Send status notification email for PAID or CANCELLED
@@ -124,6 +126,7 @@ export async function DELETE(req: NextRequest, { params }: Params) {
       metadata: { tourId: booking.tourId, totalPrice: booking.totalPrice },
       ip: getClientIp(req),
     });
+    log("info", "ADMIN_ACTION", { userId: admin.id, ip: getClientIp(req), details: { action: "DELETE_BOOKING", targetId: id } });
 
     return successResponse({ message: "Booking deleted" });
   } catch (err: unknown) {

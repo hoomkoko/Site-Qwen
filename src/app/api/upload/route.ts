@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { requireAdmin, AuthError } from "@/lib/auth";
 import { errorResponse, successResponse } from "@/lib/api-utils";
+import { log } from "@/lib/logger";
 import { writeFile, mkdir } from "fs/promises";
 import { join } from "path";
 import { randomBytes } from "crypto";
@@ -57,7 +58,7 @@ export async function POST(req: NextRequest) {
     return successResponse({ url, filename: outputFilename }, 201);
   } catch (err: unknown) {
     if (err instanceof AuthError) return errorResponse(err.message, err.status);
-    console.error("Upload error:", err);
+    log("error", "UPLOAD_ERROR", { details: { error: String(err) } });
     return errorResponse("Upload failed", 500);
   }
 }

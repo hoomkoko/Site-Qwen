@@ -2,6 +2,7 @@ import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 import bcrypt from "bcryptjs";
 import { prisma } from "./prisma";
+import { log } from "./logger";
 import type { User } from "../generated/prisma";
 
 function getJwtSecret(): Uint8Array {
@@ -10,7 +11,7 @@ function getJwtSecret(): Uint8Array {
     if (process.env.NODE_ENV === "production") {
       throw new Error("JWT_SECRET environment variable is required in production");
     }
-    console.warn("[auth] WARNING: Using fallback JWT secret. Set JWT_SECRET env variable.");
+    log("warn", "JWT_SECRET_MISSING", { details: "Using fallback JWT secret — set JWT_SECRET env variable" });
     return new TextEncoder().encode("sealand-dev-secret-change-in-production");
   }
   return new TextEncoder().encode(secret);

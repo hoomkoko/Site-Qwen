@@ -18,6 +18,7 @@ import {
 
 interface CartItem {
   id: string | number;
+  cartId?: string | number;
   title: string;
   image: string;
   date: string;
@@ -127,7 +128,7 @@ export default function CheckoutPage() {
         // Show Iyzico checkout form
         setIyzicoFormHtml(data.checkoutFormContent);
         // Clear cart after initializing payment
-        cartItems.forEach(item => removeFromCart(Number(item.id)));
+        cartItems.forEach(item => removeFromCart(item.cartId || item.id));
       } else {
         // Cash payment — create bookings directly
         for (const item of cartItems) {
@@ -138,7 +139,7 @@ export default function CheckoutPage() {
           });
         }
 
-        cartItems.forEach(item => removeFromCart(Number(item.id)));
+        cartItems.forEach(item => removeFromCart(item.cartId || item.id));
         toast(t('booking_confirmed') || 'Booking confirmed! Redirecting to your profile...', 'success');
         router.push('/profile?tab=bookings');
       }
@@ -287,7 +288,7 @@ export default function CheckoutPage() {
                       <button
                         type="button"
                         className="remove-item-btn"
-                        onClick={() => removeFromCart(Number(item.id))}
+                        onClick={() => removeFromCart(item.cartId || item.id)}
                       >
                         <Trash2 size={16} />
                       </button>

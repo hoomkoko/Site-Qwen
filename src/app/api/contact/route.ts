@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { requireAdmin, AuthError } from "@/lib/auth";
 import { errorResponse, successResponse, validateRequired, isValidEmail, parsePagination, safeJsonParse, validateMaxLength } from "@/lib/api-utils";
 import { sendContactNotification } from "@/lib/email";
+import { verifyCaptcha } from "@/lib/captcha";
 
 // GET /api/contact — admin: list messages
 export async function GET(req: NextRequest) {
@@ -46,6 +47,14 @@ export async function POST(req: NextRequest) {
 
     const tooLong = validateMaxLength(body, { name: 200, email: 254, subject: 300, message: 10000, phone: 30 });
     if (tooLong) return errorResponse(`${tooLong} is too long`, 400);
+
+    // Verify CAPTCHA
+    if (body.captchaToken) {
+      const valid = await verifyCaptcha(body.captchaToken as string);
+      if (!valid) return errorResponse("CAPTCHA verification failed", 400);
+    } else if (process.env.HCAPTCHA_SECRET_KEY) {
+      return errorResponse("CAPTCHA token is required", 400);
+    }
 
     const message = await prisma.contactMessage.create({
       data: {

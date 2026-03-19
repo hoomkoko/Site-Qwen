@@ -1,8 +1,9 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth, AuthError } from "@/lib/auth";
-import { errorResponse, successResponse, validateRequired, parsePagination, safeJsonParse } from "@/lib/api-utils";
+import { errorResponse, successResponse, validateRequired, parsePagination, safeJsonParse, getClientIp } from "@/lib/api-utils";
 import { sendBookingConfirmation } from "@/lib/email";
+import { log } from "@/lib/logger";
 
 // GET /api/bookings — user gets own bookings, admin gets all
 export async function GET(req: NextRequest) {
@@ -98,6 +99,12 @@ export async function POST(req: NextRequest) {
       include: {
         tour: { select: { id: true, title: true, slug: true, mainImage: true } },
       },
+    });
+
+    log("info", "BOOKING_CREATED", {
+      userId: user.id,
+      ip: getClientIp(req),
+      details: { bookingId: booking.id, tourId: tour.id, totalPrice, adultCount, childCount },
     });
 
     // Send booking confirmation email (non-blocking)

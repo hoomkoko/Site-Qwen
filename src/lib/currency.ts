@@ -14,19 +14,19 @@ const SYMBOLS: Record<string, string> = {
 
 export async function fetchLiveRates() {
   try {
-    const response = await fetch('https://open.er-api.com/v6/latest/EUR');
+    const response = await fetch('/api/rates');
     const data = await response.json();
-    if (data && data.rates) {
+    if (data?.data?.rates) {
+      const rates = data.data.rates as Record<string, number>;
       EXCHANGE_RATES = {
         EUR: 1,
-        USD: data.rates.USD || 1.09,
-        TRY: data.rates.TRY || 34.2,
-        GBP: data.rates.GBP || 0.84,
+        USD: rates.USD || 1.09,
+        TRY: rates.TRY || 34.2,
+        GBP: rates.GBP || 0.84,
       };
-      console.log('SeaLand Engine: Live rates updated successfully.');
     }
   } catch {
-    console.warn('SeaLand Engine: Rate fetch failed, using internal fallbacks.');
+    // Rate fetch failed silently — using internal fallbacks
   }
 }
 

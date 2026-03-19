@@ -6,8 +6,10 @@ import {
   successResponse,
   safeJsonParse,
   isValidPassword,
+  getClientIp,
 } from "@/lib/api-utils";
 import { NextRequest } from "next/server";
+import { log } from "@/lib/logger";
 
 export async function POST(req: NextRequest) {
   try {
@@ -48,6 +50,7 @@ export async function POST(req: NextRequest) {
     // Verify current password
     const isValid = await verifyPassword(currentPassword, dbUser.password);
     if (!isValid) {
+      log("warn", "AUTH_ERROR", { userId: user.id, ip: getClientIp(req), details: { reason: "wrong_current_password" } });
       return errorResponse("Current password is incorrect", 401);
     }
 
@@ -57,6 +60,8 @@ export async function POST(req: NextRequest) {
       where: { id: user.id },
       data: { password: newHash },
     });
+
+    log("info", "PASSWORD_CHANGED", { userId: user.id, ip: getClientIp(req) });
 
     return successResponse({ message: "Password changed successfully" });
   } catch (err) {
