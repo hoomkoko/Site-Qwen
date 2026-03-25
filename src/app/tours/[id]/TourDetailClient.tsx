@@ -68,6 +68,7 @@ export default function TourDetailClient() {
   useEffect(() => {
     if (!mapRef.current || typeof window === 'undefined' || !tour) return;
     let mapInstance: any = null;
+    let meetingMapInstance: any = null;
     const itinerary: any[] = (tour as any).itinerary?.length > 0 ? (tour as any).itinerary : [
       { title: 'Meeting point', desc: 'Kabataş İskelesi', icon: 'map-pin', type: 'pin-start', duration: '15 min before', coords: [41.0337, 28.9921] },
       { title: 'Tour Experience', desc: 'Enjoy the beautiful sights of Istanbul', icon: 'ship', duration: '2 hours', coords: [41.0450, 29.0150] },
@@ -109,7 +110,8 @@ export default function TourDetailClient() {
       if (meetingPoints.length === 0) return;
       const mPoints = meetingPoints.filter((mp: any) => mp.lat && mp.lng);
       if (mPoints.length === 0) return;
-      const meetingMapInstance = L.map(meetingMapRef.current as HTMLElement, { scrollWheelZoom: false, zoomControl: true, attributionControl: false });
+      if (meetingMapInstance) return;
+      meetingMapInstance = L.map(meetingMapRef.current as HTMLElement, { scrollWheelZoom: false, zoomControl: true, attributionControl: false });
       L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png').addTo(meetingMapInstance);
       const mBounds = L.latLngBounds(mPoints.map((mp: any) => [mp.lat, mp.lng]));
       mPoints.forEach((mp: any, idx: number) => {
@@ -125,7 +127,10 @@ export default function TourDetailClient() {
     };
     loadMap();
     loadMeetingMap();
-    return () => { if (mapInstance) { mapInstance.remove(); mapInstance = null; } };
+    return () => { 
+      if (mapInstance) { mapInstance.remove(); mapInstance = null; } 
+      if (meetingMapInstance) { meetingMapInstance.remove(); meetingMapInstance = null; }
+    };
   }, [tour]);
   // === END OF HOOKS ===
 

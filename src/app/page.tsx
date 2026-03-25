@@ -271,7 +271,7 @@ function TourCard({ tour, formatPrice, t }: { tour: any; formatPrice: (p: number
   return (
     <div className="tour-card" data-category={tour.category}>
       <div className="tour-img">
-        <Image src={tour.image} alt={tour.title} fill sizes="(max-width: 768px) 100vw, 33vw" style={{ objectFit: 'cover' }} />
+        <Image src={tour.image || tour.mainImage || '/placeholder.jpg'} alt={tour.title} fill sizes="(max-width: 768px) 100vw, 33vw" style={{ objectFit: 'cover' }} />
         {tour.badge && <div className="tour-badge">{t(tour.badge.toLowerCase().replace(/ /g, '_').replace(/-/g, '_'))}</div>}
         <button className={`wishlist-btn${wishlisted ? ' active' : ''}`} onClick={(e) => { e.preventDefault(); toggleWishlist(tour.id); }}>
           <Heart size={18} />

@@ -90,7 +90,7 @@ export default function AdminPage() {
   const [bookingDetail, setBookingDetail] = useState<any>(null);
 
   // Confirm delete modal
-  const [confirmModal, setConfirmModal] = useState<{ open: boolean; title: string; message: string; onConfirm: () => void }>({ open: false, title: '', message: '', onConfirm: () => {} });
+  const [confirmModal, setConfirmModal] = useState<{ open: boolean; title: string; message: string; onConfirm: () => void }>({ open: false, title: '', message: '', onConfirm: () => { } });
 
   // Gallery Selection Modal
   const [isGalleryModalOpen, setIsGalleryModalOpen] = useState(false);
@@ -199,7 +199,7 @@ export default function AdminPage() {
             setPendingBookingCount(data.data.bookings?.pending || 0);
           }
         })
-        .catch(() => {});
+        .catch(() => { });
     }
   }, [user, isAdmin, loadData]);
 
@@ -782,9 +782,9 @@ export default function AdminPage() {
                             <td style={{ minWidth: '150px' }}>
                               <strong>{tour ? tour.title : (r.tour?.title || 'Deleted Tour')}</strong>
                               {(tour || r.tour) && (
-                                <Link 
-                                  href={`/tours/${tour?.slug || r.tour?.slug || r.tourId}`} 
-                                  target="_blank" 
+                                <Link
+                                  href={`/tours/${tour?.slug || r.tour?.slug || r.tourId}`}
+                                  target="_blank"
                                   style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: '0.75rem', color: 'var(--primary)', textDecoration: 'none', marginTop: 4, fontWeight: 500 }}
                                 >
                                   <LinkIcon size={12} /> View Tour
@@ -808,11 +808,11 @@ export default function AdminPage() {
                               {r.images && r.images.length > 0 && (
                                 <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
                                   {r.images.map((img: string, idx: number) => (
-                                    <img 
-                                      key={idx} 
-                                      src={img} 
-                                      alt="User attachment" 
-                                      style={{ width: 32, height: 32, borderRadius: '50%', objectFit: 'cover', border: '1px solid #e2e8f0' }} 
+                                    <img
+                                      key={idx}
+                                      src={img}
+                                      alt="User attachment"
+                                      style={{ width: 32, height: 32, borderRadius: '50%', objectFit: 'cover', border: '1px solid #e2e8f0' }}
                                     />
                                   ))}
                                 </div>
@@ -824,16 +824,16 @@ export default function AdminPage() {
                             </td>
                             <td>
                               <div style={{ display: 'flex', gap: '0.5rem' }}>
-                                <button 
-                                  className="btn-icon" 
-                                  style={{ background: r.isFeatured ? '#fef3c7' : '#f8fafc', color: r.isFeatured ? '#d97706' : '#94a3b8' }} 
+                                <button
+                                  className="btn-icon"
+                                  style={{ background: r.isFeatured ? '#fef3c7' : '#f8fafc', color: r.isFeatured ? '#d97706' : '#94a3b8' }}
                                   onClick={async () => {
                                     try {
                                       await reviewsApi.update(r.id, { isFeatured: !r.isFeatured });
                                       toast(r.isFeatured ? 'Review removed from homepage' : 'Review Featured!', 'success');
                                       loadData();
                                     } catch { toast('Failed to update review', 'error'); }
-                                  }} 
+                                  }}
                                   title={r.isFeatured ? "Remove from Homepage" : "Feature on Homepage"}
                                 >
                                   <Star size={16} fill={r.isFeatured ? 'currentColor' : 'none'} />
@@ -1112,7 +1112,7 @@ export default function AdminPage() {
                   <p>Add and manage locations available for tours and blog posts.</p>
                 </div>
               </div>
-              
+
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 300px', gap: '2rem', alignItems: 'start' }}>
                 <div className="data-card">
                   <div className="table-wrapper">
@@ -1123,7 +1123,7 @@ export default function AdminPage() {
                           <tr key={loc.id}>
                             <td style={{ color: '#94a3b8' }}>#{loc.id}</td>
                             <td>
-                               {loc.image ? <img src={loc.image} alt={loc.name} style={{ width: 40, height: 40, borderRadius: 8, objectFit: 'cover' }} /> : <div style={{ width: 40, height: 40, borderRadius: 8, background: '#e2e8f0' }} />}
+                              {loc.image ? <img src={loc.image} alt={loc.name} style={{ width: 40, height: 40, borderRadius: 8, objectFit: 'cover' }} /> : <div style={{ width: 40, height: 40, borderRadius: 8, background: '#e2e8f0' }} />}
                             </td>
                             <td><strong>{loc.name}</strong></td>
                             <td>
@@ -1144,9 +1144,9 @@ export default function AdminPage() {
                   <h3 style={{ fontSize: '1.1rem', marginBottom: '1.5rem', color: 'var(--secondary)' }}>{locEditId ? 'Edit Location' : 'Add New Location'}</h3>
                   <div style={{ marginBottom: '1.5rem' }}>
                     <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.85rem', fontWeight: 600, color: '#64748b' }}>Location Name</label>
-                    <input 
-                      type="text" 
-                      style={{ width: '100%', padding: '0.8rem 1rem', borderRadius: 12, border: '1px solid #eef2f6', outline: 'none' }} 
+                    <input
+                      type="text"
+                      style={{ width: '100%', padding: '0.8rem 1rem', borderRadius: 12, border: '1px solid #eef2f6', outline: 'none' }}
                       placeholder="e.g. Istanbul"
                       value={locName}
                       onChange={e => setLocName(e.target.value)}
@@ -1156,21 +1156,21 @@ export default function AdminPage() {
                     <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.85rem', fontWeight: 600, color: '#64748b' }}>Location Image</label>
                     {locImage ? (
                       <div style={{ position: 'relative', width: '100%', aspectRatio: '16/9', borderRadius: 12, overflow: 'hidden', marginBottom: '0.5rem' }}>
-                         <img src={locImage} alt="Selected" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                         <button 
-                            onClick={() => setLocImage('')} 
-                            style={{ position: 'absolute', top: 8, right: 8, background: 'rgba(0,0,0,0.5)', border: 'none', color: 'white', borderRadius: '50%', width: 28, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
-                         >
-                            <XIcon size={14} />
-                         </button>
+                        <img src={locImage} alt="Selected" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                        <button
+                          onClick={() => setLocImage('')}
+                          style={{ position: 'absolute', top: 8, right: 8, background: 'rgba(0,0,0,0.5)', border: 'none', color: 'white', borderRadius: '50%', width: 28, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
+                        >
+                          <XIcon size={14} />
+                        </button>
                       </div>
                     ) : (
-                      <div 
-                         style={{ width: '100%', aspectRatio: '16/9', borderRadius: 12, border: '2px dashed #cbd5e1', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: '#64748b', cursor: 'pointer' }}
-                         onClick={() => { setGalleryModalMode('location'); setIsGalleryModalOpen(true); }}
+                      <div
+                        style={{ width: '100%', aspectRatio: '16/9', borderRadius: 12, border: '2px dashed #cbd5e1', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: '#64748b', cursor: 'pointer' }}
+                        onClick={() => { setGalleryModalMode('location'); setIsGalleryModalOpen(true); }}
                       >
-                         <ImageIcon size={24} style={{ marginBottom: 8 }} />
-                         <span style={{ fontSize: '0.85rem', fontWeight: 500 }}>Select from Gallery</span>
+                        <ImageIcon size={24} style={{ marginBottom: 8 }} />
+                        <span style={{ fontSize: '0.85rem', fontWeight: 500 }}>Select from Gallery</span>
                       </div>
                     )}
                   </div>
@@ -1275,8 +1275,8 @@ export default function AdminPage() {
               ) : (
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: '1rem' }}>
                   {gallery.map((img: any) => (
-                    <div 
-                      key={img.id} 
+                    <div
+                      key={img.id}
                       onClick={() => {
                         if (galleryModalMode === 'featured') {
                           setDestImage(img.url);
@@ -1285,7 +1285,7 @@ export default function AdminPage() {
                         }
                         setIsGalleryModalOpen(false);
                       }}
-                      style={{ 
+                      style={{
                         aspectRatio: '1', borderRadius: 12, overflow: 'hidden', cursor: 'pointer', position: 'relative',
                         border: '2px solid transparent', transition: 'all 0.2s ease'
                       }}
@@ -1320,16 +1320,16 @@ export default function AdminPage() {
               </div>
               <div className="bd-row">
                 <div className="bd-label">Customer</div>
-                <div className="bd-value">{bookingDetail.user?.name || 'Guest'}<br/><small style={{color:'#64748b'}}>{bookingDetail.user?.email}</small></div>
+                <div className="bd-value">{bookingDetail.user?.name || 'Guest'}<br /><small style={{ color: '#64748b' }}>{bookingDetail.user?.email}</small></div>
               </div>
               <div className="bd-row">
                 <div className="bd-label">Total</div>
-                <div className="bd-value"><strong style={{color:'var(--primary)', fontSize:'1.2rem'}}>{formatPrice(bookingDetail.totalPrice || 0)}</strong></div>
+                <div className="bd-value"><strong style={{ color: 'var(--primary)', fontSize: '1.2rem' }}>{formatPrice(bookingDetail.totalPrice || 0)}</strong></div>
               </div>
               <div className="bd-row">
                 <div className="bd-label">Status</div>
                 <div className="bd-value">
-                  <select className={`status-select-inline ${bookingDetail.status?.toLowerCase()}`} value={bookingDetail.status} onChange={e => { changeBookingStatus(bookingDetail.id, e.target.value); setBookingDetail({...bookingDetail, status: e.target.value}); }}>
+                  <select className={`status-select-inline ${bookingDetail.status?.toLowerCase()}`} value={bookingDetail.status} onChange={e => { changeBookingStatus(bookingDetail.id, e.target.value); setBookingDetail({ ...bookingDetail, status: e.target.value }); }}>
                     <option value="Pending">Pending</option><option value="Confirmed">Confirmed</option><option value="Cancelled">Cancelled</option><option value="Rejected">Rejected</option>
                   </select>
                 </div>
@@ -1338,24 +1338,24 @@ export default function AdminPage() {
                 <div className="bd-label">Payment</div>
                 <div className="bd-value">
                   <span className={`payment-badge ${bookingDetail.paymentStatus === 'PAID' ? 'paid' : 'unpaid'}`}
-                    onClick={async () => { const newPS = bookingDetail.paymentStatus === 'PAID' ? 'PENDING' : 'PAID'; try { await bookingsApi.updatePayment(bookingDetail.id, newPS); setBookingDetail({...bookingDetail, paymentStatus: newPS}); loadData(); } catch { toast('Failed to update payment', 'error'); } }}
+                    onClick={async () => { const newPS = bookingDetail.paymentStatus === 'PAID' ? 'PENDING' : 'PAID'; try { await bookingsApi.updatePayment(bookingDetail.id, newPS); setBookingDetail({ ...bookingDetail, paymentStatus: newPS }); loadData(); } catch { toast('Failed to update payment', 'error'); } }}
                   >{bookingDetail.paymentStatus === 'PAID' ? 'PAID' : 'UNPAID'}</span>
                 </div>
               </div>
               {bookingDetail.tour && (
                 <>
-                  <h3 style={{marginTop:'1.5rem', fontSize:'1rem', fontWeight:700, color:'var(--secondary)'}}>Tour</h3>
+                  <h3 style={{ marginTop: '1.5rem', fontSize: '1rem', fontWeight: 700, color: 'var(--secondary)' }}>Tour</h3>
                   <div className="bd-item-card">
                     <strong>{bookingDetail.tour.title}</strong>
-                    <div style={{display:'flex', gap:'1.5rem', marginTop:'0.5rem', fontSize:'0.85rem', color:'#64748b'}}>
+                    <div style={{ display: 'flex', gap: '1.5rem', marginTop: '0.5rem', fontSize: '0.85rem', color: '#64748b' }}>
                       <span>📅 {bookingDetail.date ? new Date(bookingDetail.date).toLocaleDateString() : 'N/A'}</span>
-                      <span>👥 {(bookingDetail.adultCount||0)}A {(bookingDetail.childCount||0)}C</span>
+                      <span>👥 {(bookingDetail.adultCount || 0)}A {(bookingDetail.childCount || 0)}C</span>
                       <span>💰 {formatPrice(bookingDetail.totalPrice || 0)}</span>
                     </div>
                   </div>
                 </>
               )}
-              <div style={{marginTop:'1rem', fontSize:'0.8rem', color:'#94a3b8'}}>Created: {bookingDetail.createdAt ? new Date(bookingDetail.createdAt).toLocaleString() : 'N/A'}</div>
+              <div style={{ marginTop: '1rem', fontSize: '0.8rem', color: '#94a3b8' }}>Created: {bookingDetail.createdAt ? new Date(bookingDetail.createdAt).toLocaleString() : 'N/A'}</div>
             </div>
           </div>
         </div>
@@ -1384,7 +1384,7 @@ export default function AdminPage() {
 
       {/* CONFIRM DELETE MODAL */}
       {confirmModal.open && (
-        <div className="modal-overlay" onClick={() => setConfirmModal(m => ({...m, open: false}))}>
+        <div className="modal-overlay" onClick={() => setConfirmModal(m => ({ ...m, open: false }))}>
           <div className="modal-box confirm-modal" onClick={e => e.stopPropagation()}>
             <div className="confirm-icon">
               <Trash2 size={32} />
@@ -1392,8 +1392,8 @@ export default function AdminPage() {
             <h2>{confirmModal.title}</h2>
             <p>{confirmModal.message}</p>
             <div className="confirm-actions">
-              <button className="btn btn-ghost" onClick={() => setConfirmModal(m => ({...m, open: false}))}>Cancel</button>
-              <button className="btn btn-danger" onClick={() => { confirmModal.onConfirm(); setConfirmModal(m => ({...m, open: false})); }}>Delete</button>
+              <button className="btn btn-ghost" onClick={() => setConfirmModal(m => ({ ...m, open: false }))}>Cancel</button>
+              <button className="btn btn-danger" onClick={() => { confirmModal.onConfirm(); setConfirmModal(m => ({ ...m, open: false })); }}>Delete</button>
             </div>
           </div>
         </div>
