@@ -35,6 +35,8 @@ COPY --from=deps /app/src/generated ./src/generated
 # next.config.ts'de output: "standalone" olmalı (aşağıda ekliyoruz)
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV NODE_ENV=production
+# Build zamanında JWT_SECRET gerekli (auth.ts module-level olarak getirilir)
+ENV JWT_SECRET=sealand-build-placeholder-secret-change-in-production
 
 RUN npm run build
 
