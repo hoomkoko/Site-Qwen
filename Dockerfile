@@ -53,7 +53,6 @@ COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 COPY --from=builder /app/src/generated ./src/generated
 COPY --from=deps /app/prisma ./prisma
-COPY --from=deps /app/prisma.config.ts ./prisma.config.ts
 
 RUN mkdir -p /app/public/uploads /app/public/fotolar /app/public/logolar && \
     chown -R nextjs:nodejs /app/public/uploads /app/public/fotolar /app/public/logolar
