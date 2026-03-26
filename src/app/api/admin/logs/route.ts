@@ -1,3 +1,4 @@
+export const dynamic = "force-dynamic";
 import { NextRequest } from "next/server";
 import { requireAdmin, AuthError } from "@/lib/auth";
 import { errorResponse, successResponse, parsePagination } from "@/lib/api-utils";

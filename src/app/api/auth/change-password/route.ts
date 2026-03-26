@@ -1,3 +1,4 @@
+export const dynamic = "force-dynamic";
 import { requireAuth, verifyPassword, hashPassword } from "@/lib/auth";
 import { AuthError } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";

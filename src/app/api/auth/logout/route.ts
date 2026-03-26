@@ -1,3 +1,4 @@
+export const dynamic = "force-dynamic";
 import { removeSessionCookie } from "@/lib/auth";
 import { successResponse, errorResponse } from "@/lib/api-utils";
 

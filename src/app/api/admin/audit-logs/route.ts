@@ -1,3 +1,4 @@
+export const dynamic = "force-dynamic";
 import { requireAdmin, AuthError } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { errorResponse, successResponse, parsePagination } from "@/lib/api-utils";
