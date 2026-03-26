@@ -1,6 +1,7 @@
-import Iyzipay from "iyzipay";
+/* eslint-disable @typescript-eslint/no-require-imports, @typescript-eslint/no-explicit-any */
+const Iyzipay: any = require("iyzipay");
 
-function getIyzipayClient(): Iyzipay {
+function getIyzipayClient() {
   const apiKey = process.env.IYZICO_API_KEY;
   const secretKey = process.env.IYZICO_SECRET_KEY;
   const uri = process.env.IYZICO_BASE_URL || "https://sandbox-api.iyzipay.com";
@@ -16,9 +17,9 @@ function getIyzipayClient(): Iyzipay {
   });
 }
 
-let iyzipayInstance: Iyzipay | null = null;
+let iyzipayInstance: any = null;
 
-export function getIyzipay(): Iyzipay {
+export function getIyzipay() {
   if (!iyzipayInstance) {
     iyzipayInstance = getIyzipayClient();
   }
