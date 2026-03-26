@@ -13,7 +13,7 @@ RUN \
   elif [ -f yarn.lock ]; then \
     yarn install --frozen-lockfile; \
   elif [ -f package-lock.json ]; then \
-    npm ci; \
+    npm install --frozen-lockfile; \
   else \
     npm install; \
   fi
