@@ -3,20 +3,12 @@ FROM node:22-alpine AS deps
 RUN apk add --no-cache libc6-compat
 WORKDIR /app
 
-COPY package.json package-lock.json* yarn.lock* pnpm-lock.yaml* ./
+COPY package.json package-lock.json* ./
 COPY prisma ./prisma/
 COPY prisma.config.ts ./
 
-RUN \
-  if [ -f pnpm-lock.yaml ]; then \
-    corepack enable pnpm && pnpm install --frozen-lockfile; \
-  elif [ -f yarn.lock ]; then \
-    yarn install --frozen-lockfile; \
-  elif [ -f package-lock.json ]; then \
-    npm install --frozen-lockfile; \
-  else \
-    npm install; \
-  fi
+# Install all dependencies (dev + prod) for build
+RUN npm ci
 
 # Generate Prisma Client
 RUN npx prisma generate
@@ -25,18 +17,22 @@ RUN npx prisma generate
 FROM node:22-alpine AS builder
 WORKDIR /app
 
+# Coolify "Available at Buildtime" → docker --build-arg olarak gelir
+# ARG tanımı olmadan bu değişkenler build sırasında ULAŞILAMAZ
+ARG DATABASE_URL
+ARG JWT_SECRET
+ARG NODE_ENV=production
+ARG NEXT_PUBLIC_BASE_URL
+
+ENV DATABASE_URL=$DATABASE_URL
+ENV JWT_SECRET=$JWT_SECRET
+ENV NODE_ENV=$NODE_ENV
+ENV NEXT_PUBLIC_BASE_URL=$NEXT_PUBLIC_BASE_URL
+ENV NEXT_TELEMETRY_DISABLED=1
+
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-
-# Prisma generate sonucu oluşan dosyalar .gitignore'da olduğu için
-# build context'ten gelmiyor — deps stage'den kopyalıyoruz
 COPY --from=deps /app/src/generated ./src/generated
-
-# next.config.ts'de output: "standalone" olmalı (aşağıda ekliyoruz)
-ENV NEXT_TELEMETRY_DISABLED=1
-ENV NODE_ENV=production
-# Build zamanında JWT_SECRET gerekli (auth.ts module-level olarak getirilir)
-ENV JWT_SECRET=sealand-build-placeholder-secret-change-in-production
 
 RUN npm run build
 
@@ -44,26 +40,21 @@ RUN npm run build
 FROM node:22-alpine AS runner
 WORKDIR /app
 
-ENV NEXT_TELEMETRY_DISABLED=1
 ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
 ENV PORT=3000
 ENV HOSTNAME="0.0.0.0"
 
 RUN addgroup --system --gid 1001 nodejs && \
     adduser --system --uid 1001 nextjs
 
-# Standalone output dosyaları
 COPY --from=builder /app/public ./public
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
-
-# Prisma engine dosyaları (runtime için gerekli)
 COPY --from=builder /app/src/generated ./src/generated
 
-# Upload klasörü için volume mount noktası
-RUN mkdir -p /app/public/uploads && chown nextjs:nodejs /app/public/uploads
-RUN mkdir -p /app/public/fotolar && chown nextjs:nodejs /app/public/fotolar
-RUN mkdir -p /app/public/logolar && chown nextjs:nodejs /app/public/logolar
+RUN mkdir -p /app/public/uploads /app/public/fotolar /app/public/logolar && \
+    chown -R nextjs:nodejs /app/public/uploads /app/public/fotolar /app/public/logolar
 
 USER nextjs
 
