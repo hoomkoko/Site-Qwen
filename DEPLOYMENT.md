@@ -1,204 +1,118 @@
-# SeaLand Trip — Deployment Rehberi
+# SeaLand Trip — Deployment Rehberi (Coolify)
 
-Bu dokümantasyon, projenin Hostinger VPS üzerinde production ortamına deploy edilmesini kapsar.
-
----
-
-## Gereksinimler
-
-- Ubuntu 22.04+ VPS
-- Node.js 20+ (LTS)
-- PostgreSQL 15+
-- Nginx
-- PM2 (`npm install -g pm2`)
-- Certbot (SSL)
+Bu proje **Hostinger VPS + Coolify** uzerinde Docker container olarak calisir.
+Nginx, PM2 veya manuel deploy gerekmez — Coolify her seyi otomatik yonetir.
 
 ---
 
-## 1. Sunucu Hazırlık
+## Altyapi Ozeti
 
-```bash
-# Sistem güncellemesi
-sudo apt update && sudo apt upgrade -y
+| Bilesen | Teknoloji | Aciklama |
+|---------|-----------|----------|
+| VPS | Hostinger, Ubuntu 24.04 | 2 vCPU, 8GB RAM, Frankfurt |
+| Deploy Platform | Coolify (port 8000) | Dashboard: http://187.124.170.232:8000 |
+| Reverse Proxy | Traefik (Coolify yonetir) | SSL termination + routing |
+| Database | PostgreSQL (Coolify Docker) | Internal hostname ile baglanti |
+| Build | Dockerfile (3-stage) | deps → builder → runner |
+| Runtime | node:22-alpine, standalone | CMD node server.js |
 
-# Node.js 20 LTS
-curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
-sudo apt install -y nodejs
+---
 
-# PM2
-sudo npm install -g pm2
+## Environment Variables (Coolify Dashboard)
 
-# Nginx
-sudo apt install -y nginx
+**Coolify → Applications → "SeaLand Site" → Environment Variables**
 
-# Certbot
-sudo apt install -y certbot python3-certbot-nginx
+Her degisken icin "Available at Buildtime" toggle ACIK olmali.
 
-# PostgreSQL
-sudo apt install -y postgresql postgresql-contrib
+| Name | Deger | Not |
+|------|-------|-----|
+| DATABASE_URL | postgres://postgres:<SIFRE>@o1wy319zwhbzfr5nag33n6dk:5432/postgres | Internal hostname kullan |
+| JWT_SECRET | <uretilen-deger> | JWT imzalama anahtari |
+| NODE_ENV | production | |
+| NEXT_PUBLIC_BASE_URL | http://cy7vi947imysmsi3jf1k9pjo.187.124.170.232.sslip.io | sslip.io URL, 3000 portu degil |
+
+> UYARI: DATABASE_URL icin internal hostname kullanilmali (o1wy319zwhbzfr5nag33n6dk:5432),
+> dis IP (187.124.170.232:5555) degil. Dis IP sadece kendi bilgisayarindan DB erisimine yarar.
+
+### Opsiyonel Env Degiskenleri (Sonradan eklenebilir)
+
+```
+IYZICO_API_KEY=...
+IYZICO_SECRET_KEY=...
+IYZICO_BASE_URL=https://sandbox-api.iyzipay.com
+RESEND_API_KEY=...
+NEXT_PUBLIC_HCAPTCHA_SITE_KEY=...
+HCAPTCHA_SECRET_KEY=...
 ```
 
 ---
 
-## 2. Veritabanı Kurulumu
+## Ilk Kurulum
 
+### 1. Coolify'da Uygulama Olustur
+- Coolify Dashboard → New Resource → Application
+- Source: GitHub (Deploy Key ile bagli)
+- Repo: erencankur/sealand-next, Branch: main
+- Build Pack: Dockerfile
+- Port: 3000
+
+### 2. Environment Variables Ekle
+Yukardaki tabloyu kullanarak tum zorunlu degiskenleri ekle.
+Her degisken icin "Available at Buildtime" toggle ACIK olmali.
+
+### 3. Ilk Deploy'u Baslat
+Coolify → Applications → SeaLand Site → Deploy
+
+### 4. Prisma Migrationlari Calistir — ZORUNLU, yalnizca ilk kurulumda
+Deploy basarili olduktan sonra Coolify Terminal sekmesinden:
 ```bash
-sudo -u postgres psql
-
-CREATE USER sealand WITH PASSWORD 'STRONG_PASSWORD_HERE';
-CREATE DATABASE sealand_prod OWNER sealand;
-GRANT ALL PRIVILEGES ON DATABASE sealand_prod TO sealand;
-\q
-```
-
----
-
-## 3. Proje Kurulumu
-
-```bash
-# Proje dizini
-sudo mkdir -p /var/www/sealand
-sudo chown $USER:$USER /var/www/sealand
-
-# Repo clone
-cd /var/www/sealand
-git clone <repo-url> .
-
-# Ortam değişkenleri
-cp .env.production.example .env
-# .env dosyasını düzenle — tüm değerleri gerçek production değerleri ile doldur
-nano .env
-
-# Bağımlılıklar
-npm ci --omit=dev
-
-# Prisma
-npx prisma generate
 npx prisma migrate deploy
+```
+Beklenen cikti: 6 migrations applied successfully
 
-# Seed (opsiyonel — ilk kurulumda)
-npx tsx prisma/seed.ts
-
-# Build
-npm run build
+### 5. Admin Kullanicisi Olustur — ZORUNLU, yalnizca ilk kurulumda
+```bash
+npx prisma db seed
 ```
 
 ---
 
-## 4. Nginx Yapılandırması
+## Sonraki Deploylar (Otomatik)
 
-```bash
-sudo cp nginx/sealand.conf /etc/nginx/sites-available/sealand.conf
-sudo ln -s /etc/nginx/sites-available/sealand.conf /etc/nginx/sites-enabled/
-sudo rm -f /etc/nginx/sites-enabled/default
-sudo nginx -t
-sudo systemctl reload nginx
-```
+main branch'e push yapildiginda Coolify otomatik olarak:
+1. Yeni Docker image build eder
+2. Health check yapar
+3. Sifir-downtime ile yeni container'i ayaga kaldirır
 
----
-
-## 5. SSL Sertifikası
-
-```bash
-sudo certbot --nginx -d sealandtrip.com -d www.sealandtrip.com
-```
-
-Certbot, Nginx yapılandırmasını otomatik günceler ve yenileme cron'u ekler.
+Manuel tetiklemek icin: Coolify → Applications → SeaLand Site → Redeploy
 
 ---
 
-## 6. PM2 ile Başlatma
+## Log ve Monitoring
 
-```bash
-cd /var/www/sealand
-pm2 start ecosystem.config.js
-pm2 save
-pm2 startup  # Sistem başlangıcında otomatik başlat
-```
-
-### PM2 Komutları
-
-| Komut | Açıklama |
-|-------|----------|
-| `pm2 status` | Process durumu |
-| `pm2 logs sealand` | Canlı loglar |
-| `pm2 restart sealand` | Yeniden başlat |
-| `pm2 stop sealand` | Durdur |
-| `pm2 monit` | Canlı monitor |
-
----
-
-## 7. Otomatik Yedekleme
-
-```bash
-# Backup dizini
-sudo mkdir -p /backups/sealand
-
-# Cron ayarla
-crontab -e
-# Ekle: Her gece 02:00
-0 2 * * * /var/www/sealand/scripts/backup.sh
-```
-
----
-
-## 8. Firewall
-
-```bash
-sudo ufw allow 22/tcp    # SSH
-sudo ufw allow 80/tcp    # HTTP
-sudo ufw allow 443/tcp   # HTTPS
-sudo ufw enable
-sudo ufw status
-```
-
----
-
-## 9. Güncelleme (Sonraki Deploy'lar)
-
-```bash
-cd /var/www/sealand
-./scripts/deploy.sh
-```
-
-Veya manuel:
-```bash
-git pull origin main
-npm ci --omit=dev
-npx prisma migrate deploy
-npx prisma generate
-npm run build
-pm2 restart sealand
-```
-
----
-
-## 10. Health Check
-
-Uygulama sağlık durumu: `GET /api/health`
-
-```json
-{
-  "status": "ok",
-  "uptime": 3600,
-  "database": "connected",
-  "timestamp": "2025-01-01T00:00:00.000Z"
-}
-```
-
-PM2 ile monitoring:
-```bash
-pm2 monit
-```
+| Kontrol | Yer |
+|---------|-----|
+| Uygulama loglari | Coolify → SeaLand Site → Logs |
+| Build loglari | Coolify → SeaLand Site → Deployments → ilgili deployment |
+| DB yonetimi | Coolify → Databases → SeaLandDB |
+| Health check | GET /api/health |
 
 ---
 
 ## Sorun Giderme
 
-| Sorun | Çözüm |
-|-------|-------|
-| 502 Bad Gateway | `pm2 status` kontrol, `pm2 restart sealand` |
-| DB bağlantı hatası | `DATABASE_URL` kontrol, PostgreSQL servis durumu |
-| SSL hatası | `sudo certbot renew --dry-run` |
-| Permission hatası | `sudo chown -R $USER:$USER /var/www/sealand` |
-| Build hatası | `npx tsc --noEmit` ile hata kontrol |
+| Sorun | Kontrol |
+|-------|---------|
+| Build failed | Coolify → Deployments → Deploy log |
+| Site acilmiyor | Coolify → Logs → runtime hatalari |
+| DB baglanti hatasi | DATABASE_URL internal hostname kullaniyor mu? |
+| 187.124.170.232:3000 acilmiyor | Normal — Traefik routing yapiyor, sslip.io URL'i kullan |
+
+---
+
+## Domain (sealandtrip.com) Eklenince
+
+1. Coolify → SeaLand Site → Settings → Domains → sealandtrip.com ekle
+2. DNS: A record → 187.124.170.232
+3. Coolify Traefik otomatik Let's Encrypt SSL sertifikasi alir
+4. NEXT_PUBLIC_BASE_URL degerini https://sealandtrip.com olarak guncelle → Redeploy
