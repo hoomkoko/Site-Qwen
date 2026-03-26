@@ -1,14 +1,14 @@
-export const dynamic = "force-dynamic";
 'use client';
+export const dynamic = "force-dynamic";
 
 import React, { useState, useRef, useCallback } from 'react';
-import dynamic from 'next/dynamic';
+import dynamicImport from 'next/dynamic';
 import { useI18n } from '@/context/I18nContext';
 import { contactApi } from '@/lib/api-client';
 import { MapPin, Phone, Mail, Clock, ArrowRight } from 'lucide-react';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const HCaptcha = dynamic(() => import('@hcaptcha/react-hcaptcha'), { ssr: false }) as any;
+const HCaptcha = dynamicImport(() => import('@hcaptcha/react-hcaptcha'), { ssr: false }) as any;
 const HCAPTCHA_SITE_KEY = process.env.NEXT_PUBLIC_HCAPTCHA_SITE_KEY;
 
 export default function ContactPage() {
