@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useState, useRef, useCallback, useMemo } from 'react';
-import { useRouter } from 'next/navigation';
 import { createPortal } from 'react-dom';
+import { useRouter } from 'next/navigation';
 import { bookingsApi, toursApi } from '@/lib/api-client';
 import { isValidEmail } from '@/lib/security';
 import { useAuth } from '@/context/AuthContext';
@@ -59,6 +59,87 @@ function CartTimer({ expiresAt }: { expiresAt: number }) {
   );
 }
 
+/* ── Terms & Conditions Modal ── */
+function TermsAndConditionsModal({
+  isOpen,
+  onClose,
+  onAgree,
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  onAgree: () => void;
+}) {
+  const [scrolledEnd, setScrolledEnd] = useState(false);
+  const sentinelRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setScrolledEnd(false);
+    const el = sentinelRef.current;
+    if (!el) return;
+    const obs = new IntersectionObserver(
+      ([e]) => { if (e.isIntersecting) setScrolledEnd(true); },
+      { root: scrollRef.current, threshold: 0.1 }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [isOpen]);
+
+  if (!isOpen) return null;
+
+  return createPortal(
+    <div className="tc-overlay" onClick={e => { if (e.target === e.currentTarget) onClose(); }} role="dialog" aria-modal="true">
+      <div className="tc-modal">
+        <div className="tc-modal-header">
+          <h2 className="tc-modal-title">Terms and Conditions</h2>
+          <button className="tc-modal-close" onClick={onClose} aria-label="Close"><X size={20} /></button>
+        </div>
+        <div className="tc-scroll-hint"><span>↓ Scroll to bottom to agree</span></div>
+        <div className="tc-body" ref={scrollRef}>
+          <div className="tc-section">
+            <h3>General Agreement</h3>
+            <p>By booking with SEALAND TRIP, you confirm acceptance of these terms for yourself and all party members. A contract is formed when a confirmation invoice is issued. Governed by Turkish Tourism Laws and EU Directive 90/314.</p>
+          </div>
+          <div className="tc-section">
+            <h3>Payment Terms</h3>
+            <ul>
+              <li>30% non-refundable deposit at confirmation.</li>
+              <li>Final balance due 60 days before departure.</li>
+              <li>All invoices in EUR (€).</li>
+            </ul>
+          </div>
+          <div className="tc-section">
+            <h3>Cancellations</h3>
+            <ul>
+              <li>60+ days before: 30% deposit forfeited.</li>
+              <li>60–46 days: 50% penalty.</li>
+              <li>45–31 days: 75% penalty.</li>
+              <li>30 days or less: 100% penalty.</li>
+            </ul>
+          </div>
+          <div className="tc-section">
+            <h3>Liability</h3>
+            <p>SEALAND TRIP is not responsible for losses from force majeure events. Comprehensive travel insurance is strongly recommended.</p>
+          </div>
+          <div ref={sentinelRef} className="tc-sentinel" aria-hidden="true" />
+        </div>
+        <div className="tc-modal-footer">
+          {!scrolledEnd && <p className="tc-must-scroll">↓ Scroll to bottom to enable Agree</p>}
+          <div className="tc-footer-btns">
+            <button type="button" className="tc-btn-decline" onClick={onClose}>Decline</button>
+            <button type="button" className={`tc-btn-agree${scrolledEnd ? ' enabled' : ''}`} disabled={!scrolledEnd}
+              onClick={() => { onAgree(); onClose(); }}>
+              <Check size={15} /> I Agree
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>,
+    document.body
+  );
+}
+
 export default function CheckoutPage() {
   const router = useRouter();
   const { user } = useAuth();
@@ -83,9 +164,6 @@ export default function CheckoutPage() {
   const [processing, setProcessing] = useState(false);
   const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [termsOpen, setTermsOpen] = useState(false);
-  const [scrolledEnd, setScrolledEnd] = useState(false);
-  const sentinelRef = useRef<HTMLDivElement>(null);
-  const scrollRef = useRef<HTMLDivElement>(null);
 
   // Iyzico form
   const [iyzicoFormHtml, setIyzicoFormHtml] = useState<string | null>(null);
@@ -127,26 +205,6 @@ export default function CheckoutPage() {
       });
     }
   }, [iyzicoFormHtml]);
-
-  // T&C scroll detection
-  useEffect(() => {
-    if (!termsOpen) return;
-    setScrolledEnd(false);
-    const el = sentinelRef.current;
-    if (!el) return;
-    const obs = new IntersectionObserver(
-      ([e]) => { if (e.isIntersecting) setScrolledEnd(true); },
-      { root: scrollRef.current, threshold: 0.1 }
-    );
-    obs.observe(el);
-    return () => obs.disconnect();
-  }, [termsOpen]);
-
-  const openTerms = useCallback(() => {
-    setTermsOpen(true);
-    setScrolledEnd(false);
-    setTimeout(() => { if (scrollRef.current) scrollRef.current.scrollTop = 0; }, 50);
-  }, []);
 
   // Promo codes
   const PROMOS: Record<string, { discount: number; type: 'pct' | 'fixed' }> = {
@@ -612,13 +670,13 @@ export default function CheckoutPage() {
             {/* T&C */}
             <label className="co-terms-label">
               <div className={`co-terms-checkbox${agreedToTerms ? ' checked' : ''}`}
-                onClick={() => { if (!agreedToTerms) openTerms(); else setAgreedToTerms(false); }}
+                onClick={() => { if (!agreedToTerms) setTermsOpen(true); else setAgreedToTerms(false); }}
                 role="checkbox" aria-checked={agreedToTerms} tabIndex={0}
-                onKeyDown={e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!agreedToTerms) openTerms(); else setAgreedToTerms(false); } }}>
+                onKeyDown={e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!agreedToTerms) setTermsOpen(true); else setAgreedToTerms(false); } }}>
                 {agreedToTerms && <svg width="11" height="9" viewBox="0 0 11 9" fill="none"><path d="M1 4L4 7.5L10 1" stroke="white" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/></svg>}
               </div>
               <span className="co-terms-text">
-                I agree to the <button type="button" className="co-terms-link" onClick={e => { e.preventDefault(); openTerms(); }}>Terms and Conditions</button>. <span className="co-required">*</span>
+                I agree to the <button type="button" className="co-terms-link" onClick={e => { e.preventDefault(); setTermsOpen(true); }}>Terms and Conditions</button>. <span className="co-required">*</span>
               </span>
             </label>
 
@@ -646,56 +704,11 @@ export default function CheckoutPage() {
       )}
 
       {/* T&C Modal */}
-      {termsOpen && typeof document !== 'undefined' && createPortal(
-        <div className="tc-overlay" onClick={e => { if (e.target === e.currentTarget) setTermsOpen(false); }} role="dialog" aria-modal="true">
-          <div className="tc-modal">
-            <div className="tc-modal-header">
-              <h2 className="tc-modal-title">Terms and Conditions</h2>
-              <button className="tc-modal-close" onClick={() => setTermsOpen(false)}><X size={20} /></button>
-            </div>
-            <div className="tc-scroll-hint"><span>↓ Scroll to bottom to agree</span></div>
-            <div className="tc-body" ref={scrollRef}>
-              <div className="tc-section">
-                <h3>General Agreement</h3>
-                <p>By booking with SEALAND TRIP, you confirm acceptance of these terms for yourself and all party members. A contract is formed when a confirmation invoice is issued. Governed by Turkish Tourism Laws and EU Directive 90/314.</p>
-              </div>
-              <div className="tc-section">
-                <h3>Payment Terms</h3>
-                <ul>
-                  <li>30% non-refundable deposit at confirmation.</li>
-                  <li>Final balance due 60 days before departure.</li>
-                  <li>All invoices in EUR (€).</li>
-                </ul>
-              </div>
-              <div className="tc-section">
-                <h3>Cancellations</h3>
-                <ul>
-                  <li>60+ days before: 30% deposit forfeited.</li>
-                  <li>60–46 days: 50% penalty.</li>
-                  <li>45–31 days: 75% penalty.</li>
-                  <li>30 days or less: 100% penalty.</li>
-                </ul>
-              </div>
-              <div className="tc-section">
-                <h3>Liability</h3>
-                <p>SEALAND TRIP is not responsible for losses from force majeure events. Comprehensive travel insurance is strongly recommended.</p>
-              </div>
-              <div ref={sentinelRef} className="tc-sentinel" aria-hidden="true" />
-            </div>
-            <div className="tc-modal-footer">
-              {!scrolledEnd && <p className="tc-must-scroll">↓ Scroll to bottom to enable Agree</p>}
-              <div className="tc-footer-btns">
-                <button type="button" className="tc-btn-decline" onClick={() => setTermsOpen(false)}>Decline</button>
-                <button type="button" className={`tc-btn-agree${scrolledEnd ? ' enabled' : ''}`} disabled={!scrolledEnd}
-                  onClick={() => { setAgreedToTerms(true); setTermsOpen(false); }}>
-                  <Check size={15} /> I Agree
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>,
-        document.body
-      )}
+      <TermsAndConditionsModal
+        isOpen={termsOpen}
+        onClose={() => setTermsOpen(false)}
+        onAgree={() => setAgreedToTerms(true)}
+      />
     </div>
   );
 }
