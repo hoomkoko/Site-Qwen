@@ -1,5 +1,4 @@
 'use client';
-export const dynamic = "force-dynamic";
 
 import { useEffect, useState, useRef, useCallback, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -162,7 +161,7 @@ export default function AddTourPage() {
 function AddTourPageContent() {
   const router = useRouter();
   const params = useSearchParams();
-  const { user, isAdmin } = useAuth();
+  const { user, isAdmin, loading } = useAuth();
   const { t } = useI18n();
   const [product, setProduct] = useState<ProductState>(defaultState());
   const [activeSection, setActiveSection] = useState('basic');
@@ -188,6 +187,7 @@ function AddTourPageContent() {
   const [locationsList, setLocationsList] = useState<any[]>([]);
 
   useEffect(() => {
+    if (loading) return;
     if (!user || !isAdmin) { router.push('/'); return; }
 
     // Load reference data

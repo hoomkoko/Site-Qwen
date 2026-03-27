@@ -1,5 +1,4 @@
 'use client';
-export const dynamic = "force-dynamic";
 
 import React, { useState, useRef, useCallback } from 'react';
 import dynamicImport from 'next/dynamic';

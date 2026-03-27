@@ -1,5 +1,4 @@
 'use client';
-export const dynamic = "force-dynamic";
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -16,6 +15,8 @@ import {
   Trash2,
   Compass,
 } from 'lucide-react';
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
 
 interface Tour {
   id: string | number;
@@ -43,7 +44,20 @@ export default function WishlistPage() {
     ]).then(([toursRes, wlRes]) => {
       const allTours = toursRes.tours || [];
       const wl = (wlRes.wishlist || wlRes || []).map((w: any) => w.tourId || w.id || w);
-      const filtered = allTours.filter((tour: Tour) => wl.includes(tour.id));
+      const filtered = allTours
+        .filter((tour: any) => wl.includes(tour.id))
+        .map((tour: any): Tour => ({
+          id: tour.id,
+          slug: tour.slug,
+          title: tour.title,
+          image: tour.image || tour.mainImage || '',
+          price: tour.price ?? 0,
+          rating: tour.rating ?? 0,
+          reviews: typeof tour.reviews === 'number' ? tour.reviews : (tour.reviewCount ?? tour.reviews?.length ?? 0),
+          duration: tour.duration || tour.durationText || '',
+          location: typeof tour.location === 'string' ? tour.location : (tour.location?.name || ''),
+          category: typeof tour.category === 'string' ? tour.category : (tour.category?.name || ''),
+        }));
       setTours(filtered);
     });
   }, [wishlist]);

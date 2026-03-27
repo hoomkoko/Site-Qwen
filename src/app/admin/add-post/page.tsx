@@ -1,5 +1,4 @@
 'use client';
-export const dynamic = "force-dynamic";
 
 import { useEffect, useState, useCallback, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -68,7 +67,7 @@ export default function AddPostPage() {
 function AddPostPageContent() {
   const router = useRouter();
   const params = useSearchParams();
-  const { user, isAdmin } = useAuth();
+  const { user, isAdmin, loading } = useAuth();
   const [post, setPost] = useState<PostData>(defaultPost());
   const [blocks, setBlocks] = useState<Block[]>([]);
   const [seoResults, setSeoResults] = useState<any[]>([]);
@@ -91,6 +90,7 @@ function AddPostPageContent() {
   }, [isGalleryModalOpen]);
 
   useEffect(() => {
+    if (loading) return;
     if (!user || !isAdmin) { router.push('/'); return; }
 
     locationsApi.list().then(res => setLocationsList(Array.isArray(res) ? res : res.locations || [])).catch(() => setLocationsList([]));

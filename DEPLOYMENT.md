@@ -99,6 +99,29 @@ Manuel tetiklemek icin: Coolify → Applications → SeaLand Site → Redeploy
 
 ---
 
+## ⚠️ Kalici Dosya Depolama (Uploads)
+
+Yüklenen resimler container icinde `public/uploads/` dizinine kaydedilir.
+**Yeni deploy yapildiginda container yeniden olusturulur ve yuklenen dosyalar KAYBOLUR.**
+
+### Coolify'da Volume Ayari (ZORUNLU)
+
+1. Coolify → Applications → SeaLand Site → **Storages** sekmesi
+2. Asagidaki volume'leri ekle:
+
+| Container Path | Aciklama |
+|----------------|----------|
+| `/app/public/uploads` | Yuklenen resimler |
+| `/app/public/fotolar` | Tur fotolari |
+| `/app/public/logolar` | Logo dosyalari |
+
+3. **Redeploy** yap ki volume mount aktif olsun
+
+> NOT: Volume eklenmeden yuklenen tum dosyalar bir sonraki deploy'da kaybolur.
+> docker-compose.yml'da zaten tanimli ancak Coolify Dockerfile build'de docker-compose kullanmaz.
+
+---
+
 ## Sorun Giderme
 
 | Sorun | Kontrol |

@@ -1,5 +1,4 @@
 'use client';
-export const dynamic = "force-dynamic";
 
 import React, { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
@@ -12,7 +11,7 @@ import './page.css';
 
 export default function AdminGallery() {
   const router = useRouter();
-  const { user, isAdmin } = useAuth();
+  const { user, isAdmin, loading } = useAuth();
   
   const [images, setImages] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -25,13 +24,13 @@ export default function AdminGallery() {
   const [activeFilter, setActiveFilter] = useState('All');
 
   useEffect(() => {
-    if (user === undefined) return;
+    if (loading) return;
     if (!user || (!isAdmin && user.role !== 'editor')) {
-      router.push('/login');
+      router.push('/');
       return;
     }
     loadGallery();
-  }, [user, isAdmin, router]);
+  }, [user, isAdmin, loading, router]);
 
   const loadGallery = async () => {
     try {
