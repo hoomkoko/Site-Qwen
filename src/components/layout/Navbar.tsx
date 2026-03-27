@@ -835,7 +835,7 @@ function CartSidebar({ open, onClose }: { open: boolean; onClose: () => void }) 
           ) : (
             cart.map((item: any) => (
               <div key={item.cartId} className="cart-item" style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
-                <Image src={item.image} alt={item.title} width={80} height={80} style={{ borderRadius: '15px', objectFit: 'cover' }} />
+                <Image src={item.image || '/images/1.jpg'} alt={item.title || 'Tour'} width={80} height={80} style={{ borderRadius: '15px', objectFit: 'cover' }} />
                 <div style={{ flex: 1 }}>
                   <h4 style={{ fontSize: '0.95rem', marginBottom: '0.2rem' }}>{item.title}</h4>
                   <p style={{ fontSize: '0.8rem', color: '#666' }}>{item.date} • {item.adults} {t('adults_plural')}</p>

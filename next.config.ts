@@ -20,7 +20,7 @@ const securityHeaders = [
       "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://hcaptcha.com https://*.hcaptcha.com",
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com https://hcaptcha.com https://*.hcaptcha.com",
       "font-src 'self' https://fonts.gstatic.com",
-      "img-src 'self' data: blob: https://*.tile.openstreetmap.org",
+      "img-src 'self' data: blob: https://*.tile.openstreetmap.org https://flagcdn.com",
       "connect-src 'self' https://hcaptcha.com https://*.hcaptcha.com",
       "frame-src https://hcaptcha.com https://*.hcaptcha.com",
     ].join("; "),
@@ -32,6 +32,9 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["iyzipay"],
   images: {
     formats: ["image/avif", "image/webp"],
+    remotePatterns: [
+      { protocol: "https", hostname: "**" },
+    ],
   },
   async headers() {
     return [

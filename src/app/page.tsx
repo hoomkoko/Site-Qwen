@@ -345,7 +345,7 @@ export default function HomePage() {
               }).length;
               return (
                 <Link key={loc.id} href={`/tours?location=${encodeURIComponent(loc.name)}`} className="dest-card" style={{ backgroundColor: DEST_COLORS[i % DEST_COLORS.length], textDecoration: 'none' }}>
-                  <Image src={loc.image} alt={loc.name} fill sizes="(max-width: 768px) 50vw, 25vw" style={{ objectFit: 'cover' }} />
+                  <Image src={loc.image || '/images/1.jpg'} alt={loc.name || 'Destination'} fill sizes="(max-width: 768px) 50vw, 25vw" style={{ objectFit: 'cover' }} />
                   <div className="dest-overlay">
                     <h3>{t(loc.langKey || loc.name.toLowerCase()) || loc.name}</h3>
                     <span>{tourCount} {t('tours_plus') || 'Tours'}</span>
@@ -406,10 +406,10 @@ export default function HomePage() {
                   <div key={r.id} className="review-card" style={{ flex: '0 0 auto', width: 'clamp(280px, 85vw, 350px)', background: 'white', borderRadius: 20, padding: '1.5rem', boxShadow: '0 10px 25px rgba(0,0,0,0.05)', border: '1px solid #f1f5f9', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
                       <div style={{ width: 48, height: 48, background: 'var(--primary)', color: 'white', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.25rem', fontWeight: 'bold', flexShrink: 0 }}>
-                        {r.userName.charAt(0).toUpperCase()}
+                        {(r.userName || 'U').charAt(0).toUpperCase()}
                       </div>
                       <div>
-                        <strong style={{ display: 'block', fontSize: '1.1rem', color: 'var(--secondary)' }}>{r.userName}</strong>
+                        <strong style={{ display: 'block', fontSize: '1.1rem', color: 'var(--secondary)' }}>{r.userName || 'Guest'}</strong>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 2 }}>
                           <div style={{ display: 'flex', color: 'var(--accent-warm)' }}>
                             {[...Array(5)].map((_, i) => <Star key={i} size={13} fill={i < r.rating ? 'currentColor' : 'none'} color={i < r.rating ? 'var(--accent-warm)' : '#e2e8f0'} />)}
@@ -552,7 +552,7 @@ function TourCard({ tour, formatPrice, t }: { tour: any; formatPrice: (p: number
           style={{ objectFit: 'cover' }}
           loading="lazy"
         />
-        {tour.badge && <div className="tour-badge">{t(tour.badge.toLowerCase().replace(/ /g, '_').replace(/-/g, '_'))}</div>}
+        {tour.badge && typeof tour.badge === 'string' && <div className="tour-badge">{t(tour.badge.toLowerCase().replace(/ /g, '_').replace(/-/g, '_'))}</div>}
         <button className={`wishlist-btn${wishlisted ? ' active' : ''}`} onClick={(e) => { e.preventDefault(); e.stopPropagation(); toggleWishlist(tour.id); }}>
           <Heart size={18} />
         </button>
