@@ -24,7 +24,13 @@ import {
   Trash2,
   Clock,
   MapPin,
+  FileText,
+  RefreshCw,
 } from 'lucide-react';
+import BookingTimeline from '@/components/common/BookingTimeline';
+import VoucherModal from '@/components/common/VoucherModal';
+import ReviewModal from '@/components/common/ReviewModal';
+import RescheduleModal from '@/components/common/RescheduleModal';
 
 interface Booking {
   id: string;

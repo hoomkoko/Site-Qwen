@@ -93,6 +93,9 @@ export const bookingsApi = {
   updatePayment: (id: string, paymentStatus: string) =>
     request(`/api/bookings/${id}`, { method: "PUT", body: JSON.stringify({ paymentStatus }) }),
 
+  reschedule: (id: string, newDate: string) =>
+    request(`/api/bookings/${id}`, { method: "PUT", body: JSON.stringify({ rescheduleDate: newDate }) }),
+
   delete: (id: string) =>
     request(`/api/bookings/${id}`, { method: "DELETE" }),
 };

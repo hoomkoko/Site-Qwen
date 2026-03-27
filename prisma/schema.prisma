@@ -188,6 +188,7 @@ model Booking {
   adultCount    Int      @default(1)
   childCount    Int      @default(0)
   totalPrice    Float
+  bookingDate   DateTime?
   status        BookingStatus @default(PENDING)
   paymentStatus String?
   iyzicoToken   String?

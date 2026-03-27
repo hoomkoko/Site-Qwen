@@ -49,9 +49,27 @@ export async function PUT(req: NextRequest, { params }: Params) {
     const booking = await prisma.booking.findUnique({ where: { id } });
     if (!booking) return errorResponse("Booking not found", 404);
 
-    // User can only cancel their own; admin can update any status
+    // User can only cancel or reschedule their own; admin can update any status
     if (user.role !== "ADMIN") {
       if (booking.userId !== user.id) return errorResponse("Access denied", 403);
+
+      // Reschedule flow
+      if (body.rescheduleDate) {
+        if (booking.status !== "PENDING" && booking.status !== "PAID") {
+          return errorResponse("Only pending or paid bookings can be rescheduled", 400);
+        }
+        const newDate = new Date(body.rescheduleDate);
+        if (isNaN(newDate.getTime()) || newDate <= new Date()) {
+          return errorResponse("Invalid reschedule date", 400);
+        }
+        const rescheduled = await prisma.booking.update({
+          where: { id },
+          data: { bookingDate: newDate },
+          include: { tour: { select: { id: true, title: true, slug: true } } },
+        });
+        return successResponse(rescheduled);
+      }
+
       if (body.status !== "CANCELLED") return errorResponse("You can only cancel your booking", 400);
       if (booking.status !== "PENDING") return errorResponse("Only pending bookings can be cancelled", 400);
     }
