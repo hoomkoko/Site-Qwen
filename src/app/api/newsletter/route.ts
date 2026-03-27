@@ -3,6 +3,7 @@ import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin, AuthError } from "@/lib/auth";
 import { errorResponse, successResponse, isValidEmail, parsePagination, safeJsonParse } from "@/lib/api-utils";
+import { log } from "@/lib/logger";
 
 // GET /api/newsletter — admin: list subscribers
 export async function GET(req: NextRequest) {
@@ -43,7 +44,8 @@ export async function POST(req: NextRequest) {
     });
 
     return successResponse({ message: "Successfully subscribed" }, 201);
-  } catch {
+  } catch (err: unknown) {
+    log("error", "NEWSLETTER_ERROR", { details: { error: String(err) } });
     return errorResponse("Internal server error", 500);
   }
 }
@@ -59,7 +61,8 @@ export async function DELETE(req: NextRequest) {
 
     await prisma.newsletter.delete({ where: { email: email.toLowerCase() } });
     return successResponse({ message: "Successfully unsubscribed" });
-  } catch {
+  } catch (err: unknown) {
+    log("error", "NEWSLETTER_ERROR", { details: { error: String(err) } });
     return errorResponse("Internal server error", 500);
   }
 }

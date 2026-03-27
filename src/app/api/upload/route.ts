@@ -11,6 +11,7 @@ import sharp from "sharp";
 const UPLOAD_DIR = join(process.cwd(), "public", "uploads");
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/avif", "image/gif"];
+const ALLOWED_EXTENSIONS = [".jpg", ".jpeg", ".png", ".webp", ".avif", ".gif"];
 
 // POST /api/upload — admin: upload image file
 export async function POST(req: NextRequest) {
@@ -26,6 +27,12 @@ export async function POST(req: NextRequest) {
 
     if (!ALLOWED_TYPES.includes(file.type)) {
       return errorResponse("Invalid file type. Allowed: JPEG, PNG, WebP, AVIF, GIF", 400);
+    }
+
+    // Validate file extension alongside MIME type
+    const ext = (file.name || "").toLowerCase().split(".").pop();
+    if (!ext || !ALLOWED_EXTENSIONS.includes(`.${ext}`)) {
+      return errorResponse("Invalid file extension. Allowed: jpg, jpeg, png, webp, avif, gif", 400);
     }
 
     if (file.size > MAX_FILE_SIZE) {

@@ -1,6 +1,7 @@
 export const dynamic = "force-dynamic";
 import { prisma } from "@/lib/prisma";
 import { successResponse, errorResponse } from "@/lib/api-utils";
+import { log } from "@/lib/logger";
 
 const FALLBACK_RATES: Record<string, number> = {
   EUR: 1,
@@ -27,7 +28,8 @@ export async function GET() {
       rates: FALLBACK_RATES,
       updatedAt: null,
     });
-  } catch {
+  } catch (err: unknown) {
+    log("error", "RATES_ERROR", { details: { error: String(err) } });
     return errorResponse("Internal server error", 500);
   }
 }

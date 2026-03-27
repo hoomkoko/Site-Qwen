@@ -15,6 +15,7 @@ import {
   generateSlug,
   handlePrismaUniqueError,
 } from "@/lib/api-utils";
+import { log } from "@/lib/logger";
 
 const TOUR_STATUSES = ["active", "inactive", "draft"];
 
@@ -63,7 +64,8 @@ export async function GET(req: NextRequest) {
       tours,
       pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
     });
-  } catch {
+  } catch (err: unknown) {
+    log("error", "TOURS_ERROR", { details: { error: String(err) } });
     return errorResponse("Internal server error", 500);
   }
 }

@@ -5,6 +5,7 @@ import { requireAuth, AuthError } from "@/lib/auth";
 import { errorResponse, successResponse, validateRequired, parsePagination, safeJsonParse, getClientIp } from "@/lib/api-utils";
 import { sendBookingConfirmation } from "@/lib/email";
 import { log } from "@/lib/logger";
+import { calculateBookingPrice } from "@/lib/pricing";
 
 // GET /api/bookings — user gets own bookings, admin gets all
 export async function GET(req: NextRequest) {
@@ -74,15 +75,22 @@ export async function POST(req: NextRequest) {
       return errorResponse(`Booking exceeds tour capacity (max ${tour.capacity} guests)`, 400);
     }
 
-    // Calculate total price
-    let totalPrice = 0;
-    if (tour.pricingType === "PER_PERSON") {
-      const adultUnitPrice = tour.adultPrice ?? tour.price;
-      const childUnitPrice = tour.childPrice ?? tour.price * 0.5;
-      totalPrice = adultUnitPrice * adultCount + childUnitPrice * childCount;
-    } else {
-      totalPrice = tour.price;
+    // Duplicate booking check: prevent same user booking same tour within 10 minutes
+    const tenMinutesAgo = new Date(Date.now() - 10 * 60 * 1000);
+    const duplicateBooking = await prisma.booking.findFirst({
+      where: {
+        userId: user.id,
+        tourId: body.tourId as string,
+        createdAt: { gte: tenMinutesAgo },
+        status: { in: ["PENDING", "PAID"] },
+      },
+    });
+    if (duplicateBooking) {
+      return errorResponse("You already have a recent booking for this tour. Please wait before booking again.", 409);
     }
+
+    // Calculate total price using centralized pricing
+    const totalPrice = calculateBookingPrice(tour, adultCount, childCount);
 
     if (totalPrice <= 0) {
       return errorResponse("Invalid price calculation", 400);

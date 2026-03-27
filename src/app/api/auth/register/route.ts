@@ -13,9 +13,10 @@ import {
   isValidEmail,
   isValidPassword,
 } from "@/lib/api-utils";
-import { sendWelcomeEmail } from "@/lib/email";
+import { sendVerificationEmail } from "@/lib/email";
 import { verifyCaptcha } from "@/lib/captcha";
 import { log } from "@/lib/logger";
+import { randomBytes } from "crypto";
 
 export async function POST(req: NextRequest) {
   try {
@@ -44,24 +45,26 @@ export async function POST(req: NextRequest) {
     if (existing) return errorResponse("Email already registered", 409);
 
     const hashedPassword = await hashPassword(password);
+    const verificationToken = randomBytes(32).toString("hex");
     const user = await prisma.user.create({
-      data: { name, email, password: hashedPassword, emailVerified: new Date() },
+      data: { name, email, password: hashedPassword, verificationToken },
     });
 
     const token = await createToken(user);
     await setSessionCookie(token);
 
-    const { password: _, ...safeUser } = user;
+    const { password: _, verificationToken: __, ...safeUser } = user;
 
     log("info", "USER_REGISTER", { userId: user.id, details: { email } });
 
-    // Send welcome email (non-blocking)
+    // Send verification email (non-blocking)
     if (user.email) {
-      sendWelcomeEmail({ name: user.name ?? "", email: user.email });
+      sendVerificationEmail(user.email, verificationToken);
     }
 
     return successResponse({ user: safeUser, token }, 201);
-  } catch {
+  } catch (err: unknown) {
+    log("error", "REGISTER_ERROR", { details: { error: String(err) } });
     return errorResponse("Internal server error", 500);
   }
 }

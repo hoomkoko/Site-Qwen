@@ -9,6 +9,43 @@ const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000";
 
 // ─── WELCOME EMAIL ──────────────────────────────────────────
 
+export async function sendVerificationEmail(email: string, token: string) {
+  const verifyUrl = `${BASE_URL}/api/auth/verify-email?token=${encodeURIComponent(token)}`;
+
+  try {
+    await resend.emails.send({
+      from: FROM_EMAIL,
+      to: email,
+      subject: "Verify Your Email — Sealand Trip",
+      html: `
+        <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 40px 20px;">
+          <div style="text-align: center; margin-bottom: 30px;">
+            <h1 style="color: #1e293b; font-size: 28px; margin: 0;">Verify Your Email</h1>
+          </div>
+          <p style="color: #475569; font-size: 16px; line-height: 1.6;">
+            Thank you for registering at Sealand Trip! Please click the button below to verify your email address:
+          </p>
+          <div style="text-align: center; margin: 30px 0;">
+            <a href="${verifyUrl}" style="background: #5945ae; color: white; padding: 14px 32px; border-radius: 12px; text-decoration: none; font-weight: 600; font-size: 16px;">
+              Verify Email
+            </a>
+          </div>
+          <p style="color: #94a3b8; font-size: 14px; line-height: 1.6;">
+            This link will expire in 24 hours. If you didn't create this account, you can safely ignore this email.
+          </p>
+          <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 30px 0;" />
+          <p style="color: #94a3b8; font-size: 12px;">
+            If the button doesn't work, copy and paste this URL:<br />
+            <a href="${verifyUrl}" style="color: #5945ae; word-break: break-all;">${verifyUrl}</a>
+          </p>
+        </div>
+      `,
+    });
+  } catch (err) {
+    log("error", "EMAIL_SEND_FAILED", { details: { type: "verification", error: String(err) } });
+  }
+}
+
 export async function sendWelcomeEmail(user: { name: string | null; email: string }) {
   try {
     await resend.emails.send({

@@ -3,6 +3,7 @@ import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin, AuthError } from "@/lib/auth";
 import { errorResponse, successResponse, parsePagination } from "@/lib/api-utils";
+import { log } from "@/lib/logger";
 
 // GET /api/destinations — public
 export async function GET(req: NextRequest) {
@@ -18,7 +19,8 @@ export async function GET(req: NextRequest) {
       destinations,
       pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
     });
-  } catch {
+  } catch (err: unknown) {
+    log("error", "DESTINATIONS_ERROR", { details: { error: String(err) } });
     return errorResponse("Internal server error", 500);
   }
 }

@@ -5,6 +5,7 @@ import { requireAdmin, AuthError } from "@/lib/auth";
 import { errorResponse, successResponse, validateRequired, isValidEmail, parsePagination, safeJsonParse, validateMaxLength } from "@/lib/api-utils";
 import { sendContactNotification } from "@/lib/email";
 import { verifyCaptcha } from "@/lib/captcha";
+import { log } from "@/lib/logger";
 
 // GET /api/contact — admin: list messages
 export async function GET(req: NextRequest) {
@@ -77,7 +78,8 @@ export async function POST(req: NextRequest) {
     });
 
     return successResponse({ id: message.id, message: "Message sent successfully" }, 201);
-  } catch {
+  } catch (err: unknown) {
+    log("error", "CONTACT_ERROR", { details: { error: String(err) } });
     return errorResponse("Internal server error", 500);
   }
 }

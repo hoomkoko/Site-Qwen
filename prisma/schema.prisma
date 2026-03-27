@@ -13,23 +13,24 @@ datasource db {
 // --- USERS & AUTH ---
 
 model User {
-  id            String    @id @default(cuid())
-  name          String?
-  email         String?   @unique
-  emailVerified DateTime?
-  image         String?
-  password      String?
-  phone         String?
-  address       String?
-  role          Role      @default(CUSTOMER)
-  bookings      Booking[]
-  reviews       Review[]
-  wishlist      Wishlist[]
-  posts         Post[]
-  passwordResets PasswordReset[]
-  cartItems     CartItem[]
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  id                String    @id @default(cuid())
+  name              String?
+  email             String?   @unique
+  emailVerified     DateTime?
+  verificationToken String?
+  image             String?
+  password          String?
+  phone             String?
+  address           String?
+  role              Role      @default(CUSTOMER)
+  bookings          Booking[]
+  reviews           Review[]
+  wishlist          Wishlist[]
+  posts             Post[]
+  passwordResets    PasswordReset[]
+  cartItems         CartItem[]
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
 }
 
 enum Role {

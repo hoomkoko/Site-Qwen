@@ -47,6 +47,37 @@ export async function POST(req: NextRequest) {
   }
 }
 
+// PUT /api/cart — update cart item quantity
+export async function PUT(req: NextRequest) {
+  try {
+    const user = await requireAuth();
+    const body = await req.json();
+    const { id, adultCount, childCount } = body;
+
+    if (!id) return NextResponse.json({ error: 'Item id is required' }, { status: 400 });
+
+    const item = await prisma.cartItem.findUnique({ where: { id } });
+    if (!item || item.userId !== user.id) {
+      return NextResponse.json({ error: 'Not found' }, { status: 404 });
+    }
+
+    const data: Record<string, number> = {};
+    if (adultCount !== undefined) data.adultCount = Math.max(0, Number(adultCount) || 0);
+    if (childCount !== undefined) data.childCount = Math.max(0, Number(childCount) || 0);
+
+    const updated = await prisma.cartItem.update({
+      where: { id },
+      data,
+      include: { tour: { select: { id: true, title: true, slug: true, price: true, mainImage: true, adultPrice: true, adultDiscount: true, childPrice: true, childDiscount: true, infantPrice: true, infantDiscount: true, pricingType: true, durationText: true, currency: true } } },
+    });
+
+    return NextResponse.json({ item: updated });
+  } catch (err) {
+    if (err instanceof AuthError) return NextResponse.json({ error: err.message }, { status: err.status });
+    return NextResponse.json({ error: 'Server error' }, { status: 500 });
+  }
+}
+
 export async function DELETE(req: NextRequest) {
   try {
     const user = await requireAuth();

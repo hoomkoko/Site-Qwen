@@ -42,7 +42,8 @@ export async function POST(req: NextRequest) {
 
     const { password: _, ...safeUser } = user;
     return successResponse({ user: safeUser, token });
-  } catch {
+  } catch (err: unknown) {
+    log("error", "LOGIN_ERROR", { details: { error: String(err) } });
     return errorResponse("Internal server error", 500);
   }
 }

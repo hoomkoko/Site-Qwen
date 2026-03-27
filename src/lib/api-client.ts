@@ -159,6 +159,9 @@ export const cartApi = {
   remove: (id: string) =>
     request(`/api/cart?id=${encodeURIComponent(id)}`, { method: "DELETE" }),
 
+  update: (id: string, data: { adultCount?: number; childCount?: number }) =>
+    request("/api/cart", { method: "PUT", body: JSON.stringify({ id, ...data }) }),
+
   clear: () =>
     request("/api/cart?all=true", { method: "DELETE" }),
 };

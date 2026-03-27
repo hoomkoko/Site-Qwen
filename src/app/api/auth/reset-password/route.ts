@@ -55,7 +55,8 @@ export async function POST(req: NextRequest) {
     log("info", "PASSWORD_RESET_COMPLETED", { userId: resetRecord.userId });
 
     return successResponse({ message: "Password has been reset successfully. You can now log in." });
-  } catch {
+  } catch (err: unknown) {
+    log("error", "RESET_PASSWORD_ERROR", { details: { error: String(err) } });
     return errorResponse("Internal server error", 500);
   }
 }

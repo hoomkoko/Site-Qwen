@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { Prisma } from "@/generated/prisma";
 import { requireAdmin, AuthError } from "@/lib/auth";
 import { errorResponse, successResponse, validateRequired, slugify, parsePagination, safeJsonParse, validateMaxLength, isValidStatus, handlePrismaUniqueError } from "@/lib/api-utils";
+import { log } from "@/lib/logger";
 
 const POST_STATUSES = ["draft", "published"];
 
@@ -39,7 +40,8 @@ export async function GET(req: NextRequest) {
       posts,
       pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
     });
-  } catch {
+  } catch (err: unknown) {
+    log("error", "POSTS_ERROR", { details: { error: String(err) } });
     return errorResponse("Internal server error", 500);
   }
 }

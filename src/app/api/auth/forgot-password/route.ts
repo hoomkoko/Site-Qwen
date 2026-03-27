@@ -47,7 +47,8 @@ export async function POST(req: NextRequest) {
     return successResponse({
       message: "If an account with that email exists, a password reset link has been sent.",
     });
-  } catch {
+  } catch (err: unknown) {
+    log("error", "FORGOT_PASSWORD_ERROR", { details: { error: String(err) } });
     return errorResponse("Internal server error", 500);
   }
 }

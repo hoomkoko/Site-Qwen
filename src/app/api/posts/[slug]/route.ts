@@ -28,7 +28,8 @@ export async function GET(_req: NextRequest, { params }: Params) {
     prisma.post.update({ where: { slug }, data: { views: { increment: 1 } } }).catch(() => {});
 
     return successResponse(post);
-  } catch {
+  } catch (err: unknown) {
+    log("error", "POST_DETAIL_ERROR", { details: { error: String(err) } });
     return errorResponse("Internal server error", 500);
   }
 }

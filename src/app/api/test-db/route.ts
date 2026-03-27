@@ -4,6 +4,11 @@ import { prisma } from "@/lib/prisma";
 import { requireAdmin, AuthError } from "@/lib/auth";
 
 export async function GET() {
+  // Disable in production
+  if (process.env.NODE_ENV === "production") {
+    return NextResponse.json({ error: "Not available in production" }, { status: 403 });
+  }
+
   try {
     await requireAdmin();
   } catch (e) {

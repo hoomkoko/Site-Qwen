@@ -23,10 +23,24 @@ const RATE_LIMIT_PATHS = [
 const RATE_LIMIT = 10; // max requests per window
 const WINDOW_MS = 60 * 1000; // 1 minute
 
+const MAX_MAP_SIZE = 10_000;
 const rateLimitMap = new Map<string, { count: number; resetAt: number }>();
+
+function pruneExpiredEntries() {
+  const now = Date.now();
+  for (const [key, val] of rateLimitMap) {
+    if (now > val.resetAt) rateLimitMap.delete(key);
+  }
+}
 
 function isRateLimited(ip: string): boolean {
   const now = Date.now();
+
+  // Inline cleanup: prune expired entries when map grows too large
+  if (rateLimitMap.size > MAX_MAP_SIZE) {
+    pruneExpiredEntries();
+  }
+
   const entry = rateLimitMap.get(ip);
 
   if (!entry || now > entry.resetAt) {
@@ -38,14 +52,6 @@ function isRateLimited(ip: string): boolean {
   if (entry.count > RATE_LIMIT) return true;
   return false;
 }
-
-// Periodically clean stale entries to prevent memory leak
-setInterval(() => {
-  const now = Date.now();
-  for (const [key, val] of rateLimitMap) {
-    if (now > val.resetAt) rateLimitMap.delete(key);
-  }
-}, 60 * 1000);
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;

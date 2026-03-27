@@ -47,9 +47,20 @@ export function CartProvider({ children }: { children: ReactNode }) {
           let dbItems: any[] = res.items || [];
           // Merge localStorage items into DB on login
           if (localItems.length > 0) {
-            const existingTourIds = new Set(dbItems.map((i: any) => i.tourId));
+            const existingByTourId = new Map(dbItems.map((i: any) => [i.tourId, i]));
             for (const local of localItems) {
-              if (!existingTourIds.has(local.tourId)) {
+              const existing = existingByTourId.get(local.tourId);
+              if (existing) {
+                // Update existing item with merged quantities
+                try {
+                  const updated = await cartApi.update(existing.id, {
+                    adultCount: (existing.adultCount || 0) + (local.adultCount || 1),
+                    childCount: (existing.childCount || 0) + (local.childCount || 0),
+                  });
+                  const idx = dbItems.findIndex((i: any) => i.id === existing.id);
+                  if (idx >= 0) dbItems[idx] = updated.item || updated;
+                } catch { /* ignore errors */ }
+              } else {
                 try {
                   const created = await cartApi.add({
                     tourId: local.tourId,

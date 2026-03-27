@@ -20,7 +20,8 @@ export async function GET(_req: NextRequest, { params }: Params) {
     });
     if (!review) return errorResponse("Review not found", 404);
     return successResponse(review);
-  } catch {
+  } catch (err: unknown) {
+    log("error", "REVIEW_DETAIL_ERROR", { details: { error: String(err) } });
     return errorResponse("Internal server error", 500);
   }
 }

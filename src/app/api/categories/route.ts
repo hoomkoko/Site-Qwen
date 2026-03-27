@@ -3,6 +3,7 @@ import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin, AuthError } from "@/lib/auth";
 import { errorResponse, successResponse, validateRequired, slugify, safeJsonParse, handlePrismaUniqueError } from "@/lib/api-utils";
+import { log } from "@/lib/logger";
 
 // GET /api/categories — public list
 export async function GET() {
@@ -12,7 +13,8 @@ export async function GET() {
       orderBy: { name: "asc" },
     });
     return successResponse(categories);
-  } catch {
+  } catch (err: unknown) {
+    log("error", "CATEGORIES_ERROR", { details: { error: String(err) } });
     return errorResponse("Internal server error", 500);
   }
 }

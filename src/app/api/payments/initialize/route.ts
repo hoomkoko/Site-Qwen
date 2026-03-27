@@ -5,6 +5,7 @@ import { requireAuth, AuthError } from "@/lib/auth";
 import { errorResponse, successResponse, safeJsonParse, validateRequired, getClientIp } from "@/lib/api-utils";
 import { getIyzipay } from "@/lib/iyzipay";
 import { log } from "@/lib/logger";
+import { calculateBookingPrice } from "@/lib/pricing";
 
 export async function POST(req: NextRequest) {
   try {
@@ -52,14 +53,7 @@ export async function POST(req: NextRequest) {
       const adultCount = Math.max(1, parseInt(String(item.adultCount)) || 1);
       const childCount = Math.max(0, parseInt(String(item.childCount)) || 0);
 
-      let itemPrice = 0;
-      if (tour.pricingType === "PER_PERSON") {
-        const adultUnitPrice = tour.adultPrice ?? tour.price;
-        const childUnitPrice = tour.childPrice ?? tour.price * 0.5;
-        itemPrice = adultUnitPrice * adultCount + childUnitPrice * childCount;
-      } else {
-        itemPrice = tour.price;
-      }
+      const itemPrice = calculateBookingPrice(tour, adultCount, childCount);
 
       totalPrice += itemPrice;
 
