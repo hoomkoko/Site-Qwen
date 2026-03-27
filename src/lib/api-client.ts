@@ -208,7 +208,7 @@ export const galleryApi = {
     return request(`/api/gallery${qs}`);
   },
 
-  create: (data: { url: string; alt?: string; category?: string; orderIndex?: number }) =>
+  create: (data: { url: string; alt?: string; category?: string; orderIndex?: number; author?: string }) =>
     request("/api/gallery", { method: "POST", body: JSON.stringify(data) }),
 
   update: (id: string, data: any) =>

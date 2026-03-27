@@ -58,7 +58,7 @@ export async function PUT(req: NextRequest, { params }: Params) {
         if (booking.status !== "PENDING" && booking.status !== "PAID") {
           return errorResponse("Only pending or paid bookings can be rescheduled", 400);
         }
-        const newDate = new Date(body.rescheduleDate);
+        const newDate = new Date(body.rescheduleDate as string);
         if (isNaN(newDate.getTime()) || newDate <= new Date()) {
           return errorResponse("Invalid reschedule date", 400);
         }
