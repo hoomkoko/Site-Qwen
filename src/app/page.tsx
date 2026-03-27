@@ -338,16 +338,16 @@ export default function HomePage() {
         <div className="destinations-container-wrapper">
           <button className="dest-nav-btn prev" onClick={() => scrollDest(-1)}><ChevronLeft size={20} /></button>
           <div className="destinations-grid" ref={destRef}>
-            {locations.filter((loc: any) => loc.image).map((loc: any, i: number) => {
+            {locations.filter((loc: any) => loc.image && loc.name).map((loc: any, i: number) => {
               const tourCount = allTours.filter((tour: any) => {
                 const locName = typeof tour.location === 'string' ? tour.location : tour.location?.name;
-                return locName && locName.toLowerCase() === loc.name.toLowerCase();
+                return locName && loc.name && locName.toLowerCase() === (typeof loc.name === 'string' ? loc.name.toLowerCase() : '');
               }).length;
               return (
                 <Link key={loc.id} href={`/tours?location=${encodeURIComponent(loc.name)}`} className="dest-card" style={{ backgroundColor: DEST_COLORS[i % DEST_COLORS.length], textDecoration: 'none' }}>
                   <Image src={loc.image || '/images/1.jpg'} alt={loc.name || 'Destination'} fill sizes="(max-width: 768px) 50vw, 25vw" style={{ objectFit: 'cover' }} />
                   <div className="dest-overlay">
-                    <h3>{t(loc.langKey || loc.name.toLowerCase()) || loc.name}</h3>
+                    <h3>{t((loc.langKey || (typeof loc.name === 'string' ? loc.name.toLowerCase() : ''))) || (loc.name || 'Destination')}</h3>
                     <span>{tourCount} {t('tours_plus') || 'Tours'}</span>
                   </div>
                 </Link>
@@ -530,8 +530,8 @@ const CATEGORY_COLORS: Record<string, { dot: string; bg: string; text: string }>
   'Adventure':        { dot: '#ef4444', bg: '#fee2e2', text: '#991b1b' },
 };
 const DEFAULT_CATEGORY_COLOR = { dot: '#64748b', bg: '#f1f5f9', text: '#475569' };
-function getCategoryColor(category: string) {
-  if (!category) return DEFAULT_CATEGORY_COLOR;
+function getCategoryColor(category: any) {
+  if (!category || typeof category !== 'string') return DEFAULT_CATEGORY_COLOR;
   const key = Object.keys(CATEGORY_COLORS).find(k => k.toLowerCase() === category.toLowerCase());
   return key ? CATEGORY_COLORS[key] : DEFAULT_CATEGORY_COLOR;
 }
