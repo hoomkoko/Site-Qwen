@@ -54,7 +54,7 @@ function renderBlock(block: Block, idx: number) {
       );
     case 'image':
       return (
-        <div key={idx} style={{ position: 'relative', width: '100%', height: 400, borderRadius: 20, overflow: 'hidden', margin: '2.5rem 0' }}>
+        <div key={idx} style={{ position: 'relative', width: '100%', aspectRatio: '16/9', borderRadius: 20, overflow: 'hidden', margin: '2.5rem 0' }}>
           <Image src={block.value as string} alt="Content image" fill sizes="(max-width: 768px) 100vw, 800px" style={{ objectFit: 'cover' }} />
         </div>
       );
@@ -63,7 +63,9 @@ function renderBlock(block: Block, idx: number) {
       return (
         <div key={idx} className="post-gallery">
           {imgs.map((img, i) => (
-            <img key={i} src={img} alt="" className="gallery-img" />
+            <div key={i} className="gallery-img-wrapper">
+              <Image src={img} alt="" fill sizes="(max-width:640px) 100vw, 33vw" style={{ objectFit: 'cover' }} />
+            </div>
           ))}
         </div>
       );
@@ -115,7 +117,9 @@ function SliderBlock({ images }: { images: string[] }) {
       </button>
       <div ref={ref} className="post-slider">
         {images.map((img, i) => (
-          <img key={i} src={img} alt="" className="slider-item" />
+          <div key={i} className="slider-item-wrapper">
+            <Image src={img} alt="" fill sizes="100vw" style={{ objectFit: 'cover' }} loading={i === 0 ? 'eager' : 'lazy'} />
+          </div>
         ))}
       </div>
       <button
@@ -185,7 +189,7 @@ export default function BlogDetailClient() {
       const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
       setScrollProgress(height > 0 ? (winScroll / height) * 100 : 0);
     };
-    window.addEventListener('scroll', handleScroll);
+    window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
@@ -224,27 +228,25 @@ export default function BlogDetailClient() {
         <aside className="post-sidebar">
           <div className="sticky-card">
             <div className="sidebar-widget author-card">
-              <Image src="/images/SealandLogo.png" alt="SeaLand" width={80} height={80} />
+              <Image src="/logolar/SealandLogo.png" alt="SeaLand" width={80} height={80} style={{ objectFit: 'contain' }} />
               <h3>SeaLand Trip</h3>
               <p>Crafting unforgettable luxury experiences in Istanbul. Join us for unique sunsets and high-end city escapes.</p>
               <div className="social-share-sidebar">
-                <a href="https://www.instagram.com/sealandtrip/" target="_blank" rel="noopener noreferrer" className="share-btn">
+                <a href="https://www.instagram.com/sealandtrip/" target="_blank" rel="noopener noreferrer" className="share-btn" aria-label="Instagram">
                   <Instagram size={18} />
                 </a>
-                <a
-                  href="#"
+                <button
+                  type="button"
                   className="share-btn"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    window.open(
-                      `https://api.whatsapp.com/send?text=Check out this post: ${window.location.href}`,
-                      '_blank'
-                    );
-                  }}
+                  aria-label="Share on WhatsApp"
+                  onClick={() => window.open(
+                    `https://api.whatsapp.com/send?text=Check out this post: ${window.location.href}`,
+                    '_blank'
+                  )}
                 >
                   <Phone size={18} />
-                </a>
-                <a href="https://www.tiktok.com/@sealandtrip" target="_blank" rel="noopener noreferrer" className="share-btn">
+                </button>
+                <a href="https://www.tiktok.com/@sealandtrip" target="_blank" rel="noopener noreferrer" className="share-btn" aria-label="TikTok">
                   <Music2 size={18} />
                 </a>
               </div>
@@ -258,7 +260,9 @@ export default function BlogDetailClient() {
               <div id="recommended-tours">
                 {tours.map((tour) => (
                   <Link key={tour.id} href={`/tours/${tour.slug || tour.id}`} className="mini-tour-card">
-                    <img src={tour.image} alt={tour.title} />
+                    <div className="mini-tour-card-img">
+                      <Image src={tour.image} alt={tour.title} fill sizes="70px" style={{ objectFit: 'cover', borderRadius: 14 }} />
+                    </div>
                     <div className="mini-tour-info">
                       <h4>{tour.title}</h4>
                       <div className="price">{t('from')} {formatPrice(tour.price)}</div>
@@ -377,18 +381,19 @@ export default function BlogDetailClient() {
           border-radius: 20px;
           overflow: hidden;
         }
-        .post-gallery .gallery-img {
+        .post-gallery :global(.gallery-img-wrapper) {
+          position: relative;
           width: 100%;
           height: 280px;
-          object-fit: cover;
           border-radius: 15px;
+          overflow: hidden;
           transition: transform 0.4s ease;
           cursor: pointer;
         }
-        .post-gallery .gallery-img:hover {
+        .post-gallery :global(.gallery-img-wrapper:hover) {
           transform: scale(1.03);
         }
-        .post-gallery .gallery-img:first-child {
+        .post-gallery :global(.gallery-img-wrapper:first-child) {
           grid-column: span 2;
           height: 350px;
         }
@@ -464,11 +469,13 @@ export default function BlogDetailClient() {
         .mini-tour-card:hover {
           transform: translateX(5px);
         }
-        .mini-tour-card img {
+        .mini-tour-card :global(.mini-tour-card-img) {
+          position: relative;
           width: 70px;
           height: 70px;
           border-radius: 14px;
-          object-fit: cover;
+          overflow: hidden;
+          flex-shrink: 0;
         }
         .mini-tour-info h4 {
           font-size: 0.9rem;
@@ -495,11 +502,12 @@ export default function BlogDetailClient() {
           scroll-behavior: smooth;
         }
         .post-slider::-webkit-scrollbar { display: none; }
-        .slider-item {
+        .post-slider :global(.slider-item-wrapper) {
+          position: relative;
           min-width: 100%;
           height: 550px;
-          object-fit: cover;
           border-radius: 40px;
+          overflow: hidden;
           scroll-snap-align: center;
         }
         @media (max-width: 1024px) {
@@ -512,7 +520,7 @@ export default function BlogDetailClient() {
           .post-main-title { font-size: 2.5rem; }
           .post-hero { padding: 2rem; min-height: 400px; }
           .post-gallery { grid-template-columns: repeat(2, 1fr); }
-          .post-gallery .gallery-img:first-child { grid-column: span 2; height: 280px; }
+          .post-gallery :global(.gallery-img-wrapper:first-child) { grid-column: span 2; height: 280px; }
         }
         @media (max-width: 640px) {
           .post-hero { height: 50vh; min-height: 320px; padding: 1.5rem; }
@@ -522,9 +530,9 @@ export default function BlogDetailClient() {
           .post-body h2 { font-size: 1.5rem; margin: 2rem 0 1rem; }
           .post-body blockquote { padding: 1.2rem 1.5rem; font-size: 1rem; margin: 1.5rem 0; }
           .post-gallery { grid-template-columns: 1fr; }
-          .post-gallery .gallery-img { height: 200px; }
-          .post-gallery .gallery-img:first-child { grid-column: span 1; height: 200px; }
-          .slider-item { height: 300px; }
+          .post-gallery :global(.gallery-img-wrapper) { height: 200px; }
+          .post-gallery :global(.gallery-img-wrapper:first-child) { grid-column: span 1; height: 200px; }
+          .post-slider :global(.slider-item-wrapper) { height: 300px; }
           .post-category-tag { font-size: 0.75rem; padding: 6px 14px; }
         }
       `}</style>

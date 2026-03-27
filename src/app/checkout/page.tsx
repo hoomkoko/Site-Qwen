@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { bookingsApi } from '@/lib/api-client';
+import { createPortal } from 'react-dom';
+import { bookingsApi, toursApi } from '@/lib/api-client';
 import { isValidEmail } from '@/lib/security';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
@@ -10,10 +11,9 @@ import { useCurrency } from '@/context/CurrencyContext';
 import { useI18n } from '@/context/I18nContext';
 import { toast } from '@/components/Toast';
 import {
-  CreditCard,
-  Banknote,
-  ShieldCheck,
-  Trash2,
+  CreditCard, Banknote, ShieldCheck, Trash2,
+  Check, ChevronRight, X, Clock, Tag, Gift, Download,
+  Calendar, MapPin, MessageCircle,
 } from 'lucide-react';
 
 interface CartItem {
@@ -22,27 +22,87 @@ interface CartItem {
   title: string;
   image: string;
   date: string;
+  time?: string;
+  language?: string;
+  option?: { id: string; label: string };
+  addons?: string[];
+  bookingAnswers?: Record<string, string>;
   adults: number;
   children: number;
   infants: number;
   total: number;
 }
 
+/* ── QR E-Ticket ── */
+function QRCodeDisplay({ value, size = 160 }: { value: string; size?: number }) {
+  const encoded = encodeURIComponent(value);
+  const src = `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&data=${encoded}&bgcolor=ffffff&color=1e3a5f&margin=10`;
+  return <img src={src} alt="Booking QR Code" width={size} height={size} style={{ borderRadius: 8, display: 'block' }} />;
+}
+
+/* ── Cart Hold Timer ── */
+function CartTimer({ expiresAt }: { expiresAt: number }) {
+  const [remaining, setRemaining] = useState(() => Math.max(0, expiresAt - Date.now()));
+  useEffect(() => {
+    const id = setInterval(() => setRemaining(Math.max(0, expiresAt - Date.now())), 1000);
+    return () => clearInterval(id);
+  }, [expiresAt]);
+  if (remaining <= 0) return null;
+  const mins = Math.floor(remaining / 60000);
+  const secs = Math.floor((remaining % 60000) / 1000);
+  const urgent = remaining < 5 * 60000;
+  return (
+    <div className={`co-cart-timer${urgent ? ' co-cart-timer--urgent' : ''}`}>
+      <Clock size={14} />
+      <span>Spots held for <strong>{mins}:{secs.toString().padStart(2, '0')}</strong></span>
+    </div>
+  );
+}
+
 export default function CheckoutPage() {
   const router = useRouter();
   const { user } = useAuth();
   const { cart, removeFromCart } = useCart();
-  const { formatPrice, currency } = useCurrency();
+  const { formatPrice } = useCurrency();
   const { t } = useI18n();
 
+  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
+
+  // Contact
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
+  const [isGuest, setIsGuest] = useState(!user);
+
+  // Booking questions
+  const [questionAnswers, setQuestionAnswers] = useState<Record<string, Record<string, string>>>({});
+
+  // Payment
   const [paymentMethod, setPaymentMethod] = useState('iyzico');
   const [processing, setProcessing] = useState(false);
+  const [agreedToTerms, setAgreedToTerms] = useState(false);
+  const [termsOpen, setTermsOpen] = useState(false);
+  const [scrolledEnd, setScrolledEnd] = useState(false);
+  const sentinelRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  // Iyzico form
   const [iyzicoFormHtml, setIyzicoFormHtml] = useState<string | null>(null);
   const iyzicoFormRef = useRef<HTMLDivElement>(null);
+
+  // Promo
+  const [promoCode, setPromoCode] = useState('');
+  const [promoApplied, setPromoApplied] = useState<{ code: string; discount: number; type: 'pct' | 'fixed' } | null>(null);
+  const [promoError, setPromoError] = useState('');
+
+  // Cart timer (60 min)
+  const [cartExpiresAt] = useState(() => Date.now() + 60 * 60 * 1000);
+
+  // Confirmed booking for step 4
+  const [confirmedBooking, setConfirmedBooking] = useState<any>(null);
+
+  const cartItems: CartItem[] = cart || [];
 
   useEffect(() => {
     if (user) {
@@ -50,55 +110,121 @@ export default function CheckoutPage() {
       setFirstName(parts[0] || '');
       setLastName(parts.slice(1).join(' ') || '');
       setEmail(user.email || '');
+      setIsGuest(false);
     }
   }, [user]);
 
-  const cartItems: CartItem[] = cart || [];
-  const subtotal = cartItems.reduce((s, item) => s + (item.total || 0), 0);
-  const tax = subtotal * 0.08;
-  const total = subtotal + tax;
-
-  // Execute Iyzico scripts when form HTML is loaded
+  // Iyzico script execution
   useEffect(() => {
     if (iyzicoFormHtml && iyzicoFormRef.current) {
       iyzicoFormRef.current.innerHTML = iyzicoFormHtml;
-      // Execute scripts in the injected HTML
       const scripts = iyzicoFormRef.current.querySelectorAll('script');
       scripts.forEach((oldScript) => {
         const newScript = document.createElement('script');
-        if (oldScript.src) {
-          newScript.src = oldScript.src;
-        } else {
-          newScript.textContent = oldScript.textContent;
-        }
+        if (oldScript.src) newScript.src = oldScript.src;
+        else newScript.textContent = oldScript.textContent;
         oldScript.parentNode?.replaceChild(newScript, oldScript);
       });
     }
   }, [iyzicoFormHtml]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  // T&C scroll detection
+  useEffect(() => {
+    if (!termsOpen) return;
+    setScrolledEnd(false);
+    const el = sentinelRef.current;
+    if (!el) return;
+    const obs = new IntersectionObserver(
+      ([e]) => { if (e.isIntersecting) setScrolledEnd(true); },
+      { root: scrollRef.current, threshold: 0.1 }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [termsOpen]);
+
+  const openTerms = useCallback(() => {
+    setTermsOpen(true);
+    setScrolledEnd(false);
+    setTimeout(() => { if (scrollRef.current) scrollRef.current.scrollTop = 0; }, 50);
+  }, []);
+
+  // Promo codes
+  const PROMOS: Record<string, { discount: number; type: 'pct' | 'fixed' }> = {
+    'SEALAND10':  { discount: 10, type: 'pct' },
+    'WELCOME15':  { discount: 15, type: 'pct' },
+    'ISTANBUL20': { discount: 20, type: 'fixed' },
+    'SUMMER25':   { discount: 25, type: 'pct' },
+  };
+
+  const applyPromo = () => {
+    const code = promoCode.trim().toUpperCase();
+    if (PROMOS[code]) {
+      setPromoApplied({ code, ...PROMOS[code] });
+      setPromoError('');
+      toast(`Promo "${code}" applied!`, 'success');
+    } else {
+      setPromoError('Invalid promo code.');
+      setPromoApplied(null);
+    }
+  };
+
+  // Pricing
+  const subtotal = cartItems.reduce((s, i) => s + (i.total || 0), 0);
+  const promoDisc = promoApplied
+    ? promoApplied.type === 'pct' ? subtotal * promoApplied.discount / 100 : promoApplied.discount
+    : 0;
+  const tax = (subtotal - promoDisc) * 0.08;
+  const total = subtotal - promoDisc + tax;
+
+  // Booking questions: fetch tour details for items
+  const [allTours, setAllTours] = useState<any[]>([]);
+  useEffect(() => {
+    toursApi.list({ limit: '50' }).then(res => setAllTours(res.tours || [])).catch(() => {});
+  }, []);
+
+  const itemsWithQ = useMemo(() =>
+    cartItems.filter(item => {
+      const tour = allTours.find((t2: any) => t2.id === item.id || t2.id === (item as any).tourId);
+      return (tour?.bookingQuestions?.length || 0) > 0;
+    }),
+  [cartItems, allTours]);
+
+  const getItemTour = (item: CartItem) =>
+    allTours.find((t2: any) => t2.id === item.id || t2.id === (item as any).tourId);
+
+  const hasQ = itemsWithQ.length > 0;
+
+  // Step navigation
+  const handleS1 = () => {
+    if (!firstName || !email || !phone) { toast('Fill in all required fields.', 'warning'); return; }
+    if (!isValidEmail(email)) { toast('Invalid email address.', 'error'); return; }
+    setStep(hasQ ? 2 : 3);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleS2 = () => {
+    for (const item of itemsWithQ) {
+      const tour = getItemTour(item);
+      for (const q of (tour?.bookingQuestions || [])) {
+        if (!questionAnswers[String(item.cartId)]?.[q]?.trim()) {
+          toast(`Please answer: "${q}"`, 'warning');
+          return;
+        }
+      }
+    }
+    setStep(3);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleSubmit = async () => {
     if (processing) return;
-
-    if (!firstName || !lastName || !email || !phone) {
-      toast(t('fill_contact_info') || 'Please fill in all contact information.', 'warning');
-      return;
-    }
-
-    if (!isValidEmail(email)) {
-      toast(t('invalid_email') || 'Please enter a valid email address.', 'error');
-      return;
-    }
-
-    if (cartItems.length === 0) {
-      toast(t('cart_empty') || 'Your cart is empty.', 'warning');
-      return;
-    }
+    if (!agreedToTerms) { toast('Please agree to the Terms.', 'warning'); return; }
+    if (!cartItems.length) { toast('Cart is empty.', 'warning'); return; }
 
     setProcessing(true);
 
     try {
-      if (paymentMethod === 'iyzico' || paymentMethod === 'card') {
+      if (paymentMethod === 'iyzico' || paymentMethod === 'card' || paymentMethod === 'apple_pay' || paymentMethod === 'google_pay') {
         // Iyzico payment flow
         const res = await fetch('/api/payments/initialize', {
           method: 'POST',
@@ -110,411 +236,466 @@ export default function CheckoutPage() {
               adultCount: item.adults || 1,
               childCount: item.children || 0,
             })),
-            firstName,
-            lastName,
-            email,
-            phone,
+            firstName, lastName, email, phone,
+            promoCode: promoApplied?.code || null,
+            promoDiscount: promoDisc,
           }),
         });
 
         const data = await res.json();
-
         if (!res.ok) {
           toast(data.error || 'Payment initialization failed', 'error');
           setProcessing(false);
           return;
         }
-
-        // Show Iyzico checkout form
         setIyzicoFormHtml(data.checkoutFormContent);
-        // Clear cart after initializing payment
-        cartItems.forEach(item => removeFromCart(item.cartId || item.id));
       } else {
-        // Cash payment — create bookings directly
+        // Cash payment
+        const bookingResults = [];
         for (const item of cartItems) {
-          await bookingsApi.create({
+          const result = await bookingsApi.create({
             tourId: String(item.id),
             adultCount: item.adults || 1,
             childCount: item.children || 0,
           });
+          bookingResults.push(result);
         }
 
+        const firstTour = getItemTour(cartItems[0]);
+        const meetingPoint = firstTour?.itinerary?.[0]?.desc || 'Meeting point';
+        const orderId = bookingResults[0]?.id ? `SL-${String(bookingResults[0].id).padStart(6, '0')}` : `SL-${Date.now().toString(36).toUpperCase()}`;
+
+        setConfirmedBooking({
+          orderId,
+          customer: { name: `${firstName} ${lastName}`, email },
+          email, phone,
+          items: cartItems,
+          subtotal, promoCode: promoApplied?.code || null, promoDiscount: promoDisc, tax, total,
+          paymentMethod: 'cash',
+          status: 'Confirmed',
+          meetingPoint,
+        });
+
         cartItems.forEach(item => removeFromCart(item.cartId || item.id));
-        toast(t('booking_confirmed') || 'Booking confirmed! Redirecting to your profile...', 'success');
-        router.push('/profile?tab=bookings');
+        setStep(4);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       }
     } catch {
-      toast(t('booking_error') || 'Failed to create booking. Please try again.', 'error');
+      toast('Failed to create booking. Please try again.', 'error');
     } finally {
       setProcessing(false);
     }
   };
 
-  return (
-    <div className="checkout-wrapper">
-      <section className="info-hero" style={{
-        height: '40vh', display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center',
-        background: 'linear-gradient(135deg, var(--secondary) 0%, var(--primary) 100%)', color: 'white',
-        marginBottom: '3rem'
-      }}>
-        <div>
-          <h1 style={{ fontSize: '3.5rem', fontFamily: "'Playfair Display', serif", marginBottom: '1rem' }}>{t('Checkout')}</h1>
-          <p style={{ opacity: 0.8 }}>{t('Complete your booking securely')}</p>
+  /* ════ STEP 4 — Confirmation + QR E-Ticket ════ */
+  if (step === 4 && confirmedBooking) {
+    const qrValue = `${confirmedBooking.orderId}|${confirmedBooking.customer?.name}|${confirmedBooking.items?.[0]?.title}|${confirmedBooking.items?.[0]?.date}`;
+
+    const buildIcal = () => {
+      const item = confirmedBooking.items?.[0];
+      if (!item) return;
+      const ds = (item.date || '').replace(/-/g, '');
+      const ical = [
+        'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//SeaLand Trip//EN',
+        'BEGIN:VEVENT',
+        `UID:${confirmedBooking.orderId}@sealandtrip.com`,
+        `DTSTART:${ds}T${(item.time || '09:00').replace(':', '')}00`,
+        `SUMMARY:${item.title}`,
+        `DESCRIPTION:Booking ref: ${confirmedBooking.orderId}`,
+        `LOCATION:${confirmedBooking.meetingPoint}`,
+        'END:VEVENT', 'END:VCALENDAR',
+      ].join('\r\n');
+      const blob = new Blob([ical], { type: 'text/calendar' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${confirmedBooking.orderId}.ics`;
+      a.click();
+    };
+
+    const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(confirmedBooking.meetingPoint)}`;
+    const waText = encodeURIComponent(`I just booked ${confirmedBooking.items?.[0]?.title} with SeaLand Trip! Ref: ${confirmedBooking.orderId}`);
+
+    return (
+      <div className="co-page co-page--confirm">
+        <div className="co-confirm-card">
+          <div className="co-confirm-header">
+            <div className="co-confirm-check"><Check size={32} strokeWidth={3} /></div>
+            <h1 className="co-confirm-title">Booking Confirmed!</h1>
+            <p className="co-confirm-ref">Ref: <strong>{confirmedBooking.orderId}</strong></p>
+            <p className="co-confirm-email">Confirmation sent to <strong>{confirmedBooking.email}</strong></p>
+          </div>
+
+          <div className="co-qr-ticket">
+            <div className="co-qr-info">
+              <p className="co-qr-label">E-TICKET</p>
+              <p className="co-qr-ref-sm">{confirmedBooking.orderId}</p>
+              {confirmedBooking.items?.map((item: any, i: number) => (
+                <div key={i} className="co-qr-item">
+                  <strong>{item.title}</strong>
+                  <span>{item.date}{item.time ? ` · ${item.time}` : ''}</span>
+                  <span>{item.adults} Adult{item.adults !== 1 ? 's' : ''}{item.children > 0 ? ` · ${item.children}C` : ''}</span>
+                  {item.language && <span>🌐 {item.language}</span>}
+                  {item.option && <span>📦 {item.option.label}</span>}
+                </div>
+              ))}
+              <div className="co-qr-meeting"><MapPin size={13} /><span>{confirmedBooking.meetingPoint}</span></div>
+              <div className="co-qr-total">Total paid: <strong>{formatPrice(confirmedBooking.total)}</strong></div>
+            </div>
+            <div className="co-qr-code-wrap">
+              <QRCodeDisplay value={qrValue} size={148} />
+              <p className="co-qr-hint">Scan at meeting point</p>
+            </div>
+          </div>
+
+          <div className="co-confirm-actions">
+            <button className="co-confirm-btn" onClick={buildIcal}><Calendar size={15} /> Add to Calendar</button>
+            <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className="co-confirm-btn"><MapPin size={15} /> Meeting Point</a>
+            <a href={`https://wa.me/?text=${waText}`} target="_blank" rel="noopener noreferrer" className="co-confirm-btn co-confirm-btn--wa"><MessageCircle size={15} /> Share</a>
+            <button className="co-confirm-btn" onClick={() => window.print()}><Download size={15} /> Download</button>
+          </div>
+
+          {isGuest && (
+            <div className="co-account-offer">
+              <Gift size={18} />
+              <div>
+                <p className="co-account-offer-title">Save your booking to an account</p>
+                <p className="co-account-offer-sub">Track bookings, reschedule and get exclusive offers</p>
+              </div>
+              <button className="co-account-offer-btn" onClick={() => router.push('/profile')}>Create Account</button>
+            </div>
+          )}
+
+          <button className="co-confirm-explore" onClick={() => router.push('/tours')}>Explore More Tours</button>
         </div>
-      </section>
+      </div>
+    );
+  }
 
-      <div className="checkout-page">
-        <form className="checkout-grid" onSubmit={handleSubmit}>
-          {/* Left Column */}
-          <div className="checkout-left">
-            {/* Contact Info */}
-            <div className="checkout-card">
-              <h2>{t('contact_info') || 'Contact Information'}</h2>
-              <div className="form-row">
-                <div className="form-group">
-                  <label>{t('first_name') || 'First Name'}</label>
-                  <input
-                    type="text"
-                    value={firstName}
-                    onChange={(e) => setFirstName(e.target.value)}
-                    required
-                    placeholder="John"
-                  />
-                </div>
-                <div className="form-group">
-                  <label>{t('last_name') || 'Last Name'}</label>
-                  <input
-                    type="text"
-                    value={lastName}
-                    onChange={(e) => setLastName(e.target.value)}
-                    required
-                    placeholder="Doe"
-                  />
-                </div>
-              </div>
-              <div className="form-row">
-                <div className="form-group">
-                  <label>Email</label>
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    required
-                    placeholder="john@example.com"
-                  />
-                </div>
-                <div className="form-group">
-                  <label>{t('phone') || 'Phone'}</label>
-                  <input
-                    type="tel"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    required
-                    placeholder="+90 555 123 4567"
-                  />
-                </div>
-              </div>
+  /* ════ STEPS 1-3 ════ */
+  const stepLabels = [
+    { n: 1, label: 'Your Details' },
+    ...(hasQ ? [{ n: 2, label: 'Tour Info' }] : []),
+    { n: hasQ ? 3 : 2, label: 'Review & Pay' },
+  ];
+  const displayStep = Math.min(step, stepLabels.length);
+
+  const OrderSummary = () => (
+    <div className="co-summary-card">
+      <h2 className="co-summary-title">Order Summary</h2>
+      <CartTimer expiresAt={cartExpiresAt} />
+
+      {!cartItems.length ? (
+        <p className="co-summary-empty">Your cart is empty</p>
+      ) : (<>
+        {cartItems.map((item, i) => (
+          <div key={`${item.id}-${i}`} className="co-summary-item">
+            <div className="co-summary-item-info">
+              <span className="co-summary-item-name">{item.title}</span>
+              <span className="co-summary-item-price">{formatPrice(item.total)}</span>
             </div>
-
-            {/* Payment Method */}
-            <div className="checkout-card">
-              <h2>{t('payment_method') || 'Payment Method'}</h2>
-              <div className="payment-options">
-                <label className={`payment-opt ${paymentMethod === 'iyzico' ? 'active' : ''}`}>
-                  <input
-                    type="radio"
-                    name="payment"
-                    value="iyzico"
-                    checked={paymentMethod === 'iyzico'}
-                    onChange={() => setPaymentMethod('iyzico')}
-                  />
-                  <CreditCard size={20} />
-                  <span>{t('credit_card') || 'Credit / Debit Card'}</span>
-                </label>
-                <label className={`payment-opt ${paymentMethod === 'cash' ? 'active' : ''}`}>
-                  <input
-                    type="radio"
-                    name="payment"
-                    value="cash"
-                    checked={paymentMethod === 'cash'}
-                    onChange={() => setPaymentMethod('cash')}
-                  />
-                  <Banknote size={20} />
-                  <span>{t('pay_cash') || 'Pay at Location'}</span>
-                </label>
-              </div>
-
-              {paymentMethod === 'iyzico' && (
-                <div style={{ 
-                  background: '#f8fafc', borderRadius: '12px', padding: '1rem',
-                  border: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', gap: '0.75rem'
-                }}>
-                  <ShieldCheck size={20} style={{ color: '#16a34a', flexShrink: 0 }} />
-                  <p style={{ color: '#64748b', fontSize: '0.85rem', margin: 0 }}>
-                    {t('iyzico_secure') || 'Your payment will be securely processed by iyzico. Card details are never stored on our servers.'}
-                  </p>
-                </div>
-              )}
-            </div>
-
-            <button
-              type="submit"
-              className="btn btn-primary checkout-submit-btn"
-              disabled={processing || cartItems.length === 0}
-            >
-              <ShieldCheck size={18} />
-              {processing ? 'Processing...' : `${t('complete_booking') || 'Complete Booking'} • ${formatPrice(total)}`}
-            </button>
+            <p className="co-summary-item-meta">
+              {item.date}{item.time ? ` · ${item.time}` : ''}
+              {' · '}{item.adults}A{item.children > 0 ? ` ${item.children}C` : ''}
+              {item.option ? ` · ${item.option.label}` : ''}
+              {item.language ? ` · ${item.language}` : ''}
+            </p>
+            {step === 1 && (
+              <button type="button" className="co-summary-remove" onClick={() => removeFromCart(item.cartId || item.id)}>
+                <Trash2 size={14} />
+              </button>
+            )}
           </div>
+        ))}
 
-          {/* Right Column - Order Summary */}
-          <div className="checkout-right">
-            <div className="order-summary">
-              <h2>{t('order_summary') || 'Order Summary'}</h2>
-              {cartItems.length === 0 ? (
-                <p style={{ color: '#94a3b8', textAlign: 'center', padding: '2rem 0' }}>
-                  {t('cart_empty') || 'Your cart is empty'}
-                </p>
-              ) : (
-                <>
-                  {cartItems.map((item, index) => (
-                    <div key={`${item.id}-${index}`} className="order-summary-item">
-                      <img src={item.image} alt={item.title} />
-                      <div className="item-info">
-                        <h4>{item.title}</h4>
-                        <p>{item.date} &bull; {item.adults}A {item.children > 0 ? `${item.children}C ` : ''}{item.infants > 0 ? `${item.infants}I` : ''}</p>
-                        <strong>{formatPrice(item.total)}</strong>
-                      </div>
-                      <button
-                        type="button"
-                        className="remove-item-btn"
-                        onClick={() => removeFromCart(item.cartId || item.id)}
-                      >
-                        <Trash2 size={16} />
-                      </button>
-                    </div>
-                  ))}
+        <div className="co-summary-divider" />
 
-                  <div className="price-breakdown">
-                    <div className="price-row">
-                      <span>Subtotal</span>
-                      <span>{formatPrice(subtotal)}</span>
-                    </div>
-                    <div className="price-row">
-                      <span>{t('tax') || 'Tax'} (8%)</span>
-                      <span>{formatPrice(tax)}</span>
-                    </div>
-                    <div className="price-row total">
-                      <span>{t('total') || 'Total'}</span>
-                      <span>{formatPrice(total)}</span>
-                    </div>
-                  </div>
-                </>
-              )}
-            </div>
+        {/* Promo code */}
+        <div className="co-promo">
+          <div className="co-promo-row">
+            <Tag size={13} />
+            <input className="co-promo-input" type="text" value={promoCode}
+              onChange={e => { setPromoCode(e.target.value); setPromoError(''); }}
+              onKeyDown={e => e.key === 'Enter' && applyPromo()}
+              placeholder="Promo code" />
+            <button className="co-promo-btn" onClick={applyPromo}>Apply</button>
           </div>
-        </form>
+          {promoError && <p className="co-promo-error">{promoError}</p>}
+          {promoApplied && (
+            <p className="co-promo-ok">
+              ✓ {promoApplied.code}: {promoApplied.type === 'pct' ? `${promoApplied.discount}% off` : `€${promoApplied.discount} off`}
+              <button onClick={() => { setPromoApplied(null); setPromoCode(''); }}
+                style={{ background: 'none', border: 'none', cursor: 'pointer', marginLeft: 6, color: '#dc2626', fontSize: '0.78rem' }}>✕</button>
+            </p>
+          )}
+        </div>
 
-        {/* Iyzico Checkout Form */}
-        {iyzicoFormHtml && (
-          <div style={{ maxWidth: '800px', margin: '2rem auto', padding: '0 2rem' }}>
-            <div style={{
-              background: 'white', borderRadius: '24px', padding: '2rem',
-              border: '1px solid #eef2f6', boxShadow: '0 4px 20px rgba(0,0,0,0.03)'
-            }}>
-              <h2 style={{ fontSize: '1.2rem', fontWeight: 700, marginBottom: '1.5rem', color: 'var(--secondary, #1e293b)', textAlign: 'center' }}>
-                {t('secure_payment') || 'Secure Payment'}
-              </h2>
-              <div ref={iyzicoFormRef} id="iyzipay-checkout-form" />
+        <div className="co-summary-divider" />
+        <div className="co-summary-rows">
+          <div className="co-summary-row"><span>Subtotal</span><span>{formatPrice(subtotal)}</span></div>
+          {promoApplied && (
+            <div className="co-summary-row co-summary-row--disc">
+              <span>Promo ({promoApplied.code})</span>
+              <span style={{ color: '#16a34a' }}>−{formatPrice(promoDisc)}</span>
+            </div>
+          )}
+          <div className="co-summary-row"><span>Tax (8%)</span><span>{formatPrice(tax)}</span></div>
+        </div>
+        <div className="co-summary-divider" />
+        <div className="co-summary-total-row">
+          <span>Total</span>
+          <span className="co-summary-total-amount">{formatPrice(total)}</span>
+        </div>
+      </>)}
+
+      <div className="co-summary-trust"><ShieldCheck size={13} /><span>Secure checkout · No hidden fees</span></div>
+    </div>
+  );
+
+  return (
+    <div className="co-page">
+      {/* Step bar */}
+      <div className="co-steps-bar">
+        {stepLabels.map((s, idx) => (
+          <div key={s.n} style={{ display: 'flex', alignItems: 'center' }}>
+            <div className={`co-step${displayStep >= idx + 1 ? ' co-step--active' : ''}${displayStep > idx + 1 ? ' co-step--done' : ''}`}>
+              <div className="co-step-circle">{displayStep > idx + 1 ? <Check size={13} strokeWidth={3} /> : idx + 1}</div>
+              <span className="co-step-label">{s.label}</span>
+            </div>
+            {idx < stepLabels.length - 1 && (
+              <div className={`co-step-connector${displayStep > idx + 1 ? ' co-step-connector--done' : ''}`} />
+            )}
+          </div>
+        ))}
+      </div>
+
+      <div className="co-layout">
+        {/* STEP 1 — Details */}
+        {step === 1 && (
+          <div className="co-main">
+            <div className="co-card">
+              <h2 className="co-card-title">Your Details</h2>
+              {isGuest && (
+                <div className="co-guest-badge"><ShieldCheck size={15} /> Checking out as guest — no account required</div>
+              )}
+              <div className="co-form-row">
+                <div className="co-form-group">
+                  <label className="co-label">First Name <span className="co-required">*</span></label>
+                  <input className="co-input" type="text" value={firstName} onChange={e => setFirstName(e.target.value)} placeholder="John" />
+                </div>
+                <div className="co-form-group">
+                  <label className="co-label">Last Name</label>
+                  <input className="co-input" type="text" value={lastName} onChange={e => setLastName(e.target.value)} placeholder="Doe" />
+                </div>
+              </div>
+              <div className="co-form-row">
+                <div className="co-form-group">
+                  <label className="co-label">Email <span className="co-required">*</span></label>
+                  <input className="co-input" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="john@example.com" />
+                </div>
+                <div className="co-form-group">
+                  <label className="co-label">Phone <span className="co-required">*</span></label>
+                  <input className="co-input" type="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="+90 555 123 4567" />
+                </div>
+              </div>
+              <button type="button" className="co-btn-primary" onClick={handleS1} disabled={!cartItems.length}>
+                Continue <ChevronRight size={18} />
+              </button>
+              {isGuest && !user && (
+                <p className="co-signin-hint">Already have an account? <a href="/profile" className="co-signin-link">Sign in</a> to pre-fill details</p>
+              )}
             </div>
           </div>
         )}
+
+        {/* STEP 2 — Booking Questions */}
+        {step === 2 && hasQ && (
+          <div className="co-main">
+            <div className="co-card">
+              <h2 className="co-card-title">Tour Information</h2>
+              <p className="co-card-sub">A few details to prepare your experience</p>
+              {itemsWithQ.map(item => {
+                const tour = getItemTour(item);
+                const qs: string[] = tour?.bookingQuestions || [];
+                const key = String(item.cartId);
+                return (
+                  <div key={key} className="co-bq-block">
+                    <p className="co-bq-tour">{item.title}</p>
+                    {qs.map((q: string) => (
+                      <div key={q} className="co-form-group co-form-group--full">
+                        <label className="co-label">{q} <span className="co-required">*</span></label>
+                        <input className="co-input" type="text"
+                          value={questionAnswers[key]?.[q] || ''}
+                          onChange={e => setQuestionAnswers(prev => ({
+                            ...prev, [key]: { ...(prev[key] || {}), [q]: e.target.value }
+                          }))}
+                          placeholder="Your answer..." />
+                      </div>
+                    ))}
+                  </div>
+                );
+              })}
+              <button type="button" className="co-btn-primary" onClick={handleS2}>
+                Continue <ChevronRight size={18} />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* STEP 3 — Review & Pay */}
+        {step === 3 && (
+          <div className="co-main">
+            <div className="co-card">
+              <div className="co-card-title-row">
+                <h2 className="co-card-title">Booking Details</h2>
+                <button className="co-edit-btn" onClick={() => setStep(1)}>Edit</button>
+              </div>
+              <div className="co-recap-grid">
+                <div className="co-recap-item"><span className="co-recap-label">Name</span><span className="co-recap-value">{firstName} {lastName}</span></div>
+                <div className="co-recap-item"><span className="co-recap-label">Email</span><span className="co-recap-value">{email}</span></div>
+                <div className="co-recap-item"><span className="co-recap-label">Phone</span><span className="co-recap-value">{phone}</span></div>
+              </div>
+            </div>
+
+            <div className="co-card">
+              <h2 className="co-card-title">Payment Method</h2>
+              {/* Express pay buttons */}
+              <div className="co-express-pay">
+                <button type="button"
+                  className={`co-express-btn co-express-btn--apple${paymentMethod === 'apple_pay' ? ' co-express-btn--selected' : ''}`}
+                  onClick={() => setPaymentMethod('apple_pay')}>
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>
+                  Pay
+                </button>
+                <button type="button"
+                  className={`co-express-btn co-express-btn--google${paymentMethod === 'google_pay' ? ' co-express-btn--selected' : ''}`}
+                  onClick={() => setPaymentMethod('google_pay')}>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                    <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+                    <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+                    <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
+                    <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+                  </svg>
+                  Pay
+                </button>
+                <div className="co-express-divider"><span>or pay with</span></div>
+              </div>
+
+              <div className="co-payment-options">
+                <label className={`co-payment-opt${paymentMethod === 'iyzico' || paymentMethod === 'card' ? ' active' : ''}`}>
+                  <input type="radio" name="pay" value="iyzico" checked={paymentMethod === 'iyzico' || paymentMethod === 'card'}
+                    onChange={() => setPaymentMethod('iyzico')} />
+                  <CreditCard size={19} />
+                  <span>Credit / Debit Card</span>
+                </label>
+                <label className={`co-payment-opt${paymentMethod === 'cash' ? ' active' : ''}`}>
+                  <input type="radio" name="pay" value="cash" checked={paymentMethod === 'cash'}
+                    onChange={() => setPaymentMethod('cash')} />
+                  <Banknote size={19} />
+                  <span>Pay at Location</span>
+                </label>
+              </div>
+
+              {(paymentMethod === 'iyzico' || paymentMethod === 'card') && (
+                <div style={{ background: '#f8fafc', borderRadius: 12, padding: '1rem', border: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                  <ShieldCheck size={20} style={{ color: '#16a34a', flexShrink: 0 }} />
+                  <p style={{ color: '#64748b', fontSize: '0.85rem', margin: 0 }}>Your payment will be securely processed by iyzico. Card details are never stored on our servers.</p>
+                </div>
+              )}
+              {(paymentMethod === 'apple_pay' || paymentMethod === 'google_pay') && (
+                <div className="co-express-note">One-tap payment — you will confirm in {paymentMethod === 'apple_pay' ? 'Apple Pay' : 'Google Pay'}.</div>
+              )}
+              {paymentMethod === 'cash' && (
+                <p className="co-payment-note">Payment collected at meeting point. Confirmation sent immediately.</p>
+              )}
+            </div>
+
+            {/* T&C */}
+            <label className="co-terms-label">
+              <div className={`co-terms-checkbox${agreedToTerms ? ' checked' : ''}`}
+                onClick={() => { if (!agreedToTerms) openTerms(); else setAgreedToTerms(false); }}
+                role="checkbox" aria-checked={agreedToTerms} tabIndex={0}
+                onKeyDown={e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!agreedToTerms) openTerms(); else setAgreedToTerms(false); } }}>
+                {agreedToTerms && <svg width="11" height="9" viewBox="0 0 11 9" fill="none"><path d="M1 4L4 7.5L10 1" stroke="white" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/></svg>}
+              </div>
+              <span className="co-terms-text">
+                I agree to the <button type="button" className="co-terms-link" onClick={e => { e.preventDefault(); openTerms(); }}>Terms and Conditions</button>. <span className="co-required">*</span>
+              </span>
+            </label>
+
+            <button type="button" className="co-btn-primary co-btn-submit"
+              disabled={processing || !cartItems.length || !agreedToTerms}
+              onClick={handleSubmit}>
+              <ShieldCheck size={18} />
+              {processing ? 'Processing...' : `Complete Booking · ${formatPrice(total)}`}
+            </button>
+            <p className="co-secure-note"><ShieldCheck size={13} /> Secured · No hidden fees</p>
+          </div>
+        )}
+
+        <aside className="co-sidebar"><OrderSummary /></aside>
       </div>
 
-      <style jsx>{`
-        .checkout-page {
-          max-width: 1400px; /* matched to global container logic optionally, or leave as is */
-          margin: 0 auto;
-          padding: 0 0 6rem; /* Removed top padding because of hero section */
-        }
-        .checkout-grid {
-          padding: 0 2rem;
-          max-width: 1200px;
-          margin: 0 auto;
-          display: grid;
-          grid-template-columns: 1.2fr 0.8fr;
-          gap: 3rem;
-          align-items: start;
-        }
-        .checkout-card {
-          background: white;
-          border-radius: 24px;
-          padding: 2rem;
-          margin-bottom: 1.5rem;
-          border: 1px solid #eef2f6;
-          box-shadow: 0 4px 20px rgba(0,0,0,0.03);
-        }
-        .checkout-card h2 {
-          font-size: 1.2rem;
-          font-weight: 700;
-          margin-bottom: 1.5rem;
-          color: var(--secondary, #1e293b);
-        }
-        .form-row {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 1rem;
-          margin-bottom: 1rem;
-        }
-        .form-group {
-          display: flex;
-          flex-direction: column;
-          gap: 0.4rem;
-        }
-        .form-group.full { grid-column: 1 / -1; }
-        .form-group label {
-          font-size: 0.85rem;
-          font-weight: 600;
-          color: #475569;
-        }
-        .form-group input {
-          padding: 0.9rem 1rem;
-          border: 2px solid #f1f5f9;
-          border-radius: 14px;
-          font-size: 0.95rem;
-          transition: border-color 0.2s;
-          outline: none;
-        }
-        .form-group input:focus {
-          border-color: var(--primary);
-        }
-        .payment-options {
-          display: flex;
-          gap: 1rem;
-          margin-bottom: 1.5rem;
-        }
-        .payment-opt {
-          flex: 1;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          gap: 0.5rem;
-          padding: 1.2rem;
-          border: 2px solid #f1f5f9;
-          border-radius: 16px;
-          cursor: pointer;
-          transition: all 0.3s;
-          font-weight: 600;
-          font-size: 0.85rem;
-          color: #64748b;
-        }
-        .payment-opt input { display: none; }
-        .payment-opt.active {
-          border-color: var(--primary);
-          background: rgba(89, 69, 174, 0.05);
-          color: var(--primary);
-        }
-        .card-form {
-          margin-top: 1rem;
-        }
-        .card-form .form-group { margin-bottom: 1rem; }
-        .checkout-submit-btn {
-          width: 100%;
-          padding: 1.2rem;
-          font-size: 1.1rem;
-          font-weight: 700;
-          border-radius: 16px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          gap: 0.5rem;
-          margin-top: 0.5rem;
-        }
-        .checkout-submit-btn:disabled {
-          opacity: 0.6;
-          cursor: not-allowed;
-        }
-        .order-summary {
-          background: white;
-          border-radius: 24px;
-          padding: 2rem;
-          border: 1px solid #eef2f6;
-          box-shadow: 0 4px 20px rgba(0,0,0,0.03);
-          position: sticky;
-          top: 100px;
-        }
-        .order-summary h2 {
-          font-size: 1.2rem;
-          font-weight: 700;
-          margin-bottom: 1.5rem;
-          color: var(--secondary, #1e293b);
-        }
-        .order-summary-item {
-          display: flex;
-          gap: 1rem;
-          padding: 1rem 0;
-          border-bottom: 1px solid #f1f5f9;
-          align-items: center;
-        }
-        .order-summary-item img {
-          width: 70px;
-          height: 70px;
-          border-radius: 14px;
-          object-fit: cover;
-        }
-        .item-info {
-          flex: 1;
-        }
-        .item-info h4 {
-          font-size: 0.9rem;
-          font-weight: 700;
-          color: var(--secondary, #1e293b);
-        }
-        .item-info p {
-          font-size: 0.8rem;
-          color: #94a3b8;
-          margin: 4px 0;
-        }
-        .item-info strong {
-          color: var(--primary);
-          font-size: 0.9rem;
-        }
-        .remove-item-btn {
-          background: none;
-          border: none;
-          color: #ef4444;
-          cursor: pointer;
-          padding: 8px;
-          border-radius: 8px;
-          transition: background 0.2s;
-        }
-        .remove-item-btn:hover { background: #fef2f2; }
-        .price-breakdown {
-          margin-top: 1.5rem;
-          padding-top: 1.5rem;
-          border-top: 2px solid #f1f5f9;
-        }
-        .price-row {
-          display: flex;
-          justify-content: space-between;
-          padding: 0.6rem 0;
-          font-size: 0.95rem;
-          color: #64748b;
-        }
-        .price-row.total {
-          font-size: 1.2rem;
-          font-weight: 800;
-          color: var(--secondary, #1e293b);
-          border-top: 2px solid #f1f5f9;
-          margin-top: 0.5rem;
-          padding-top: 1rem;
-        }
-        @media (max-width: 768px) {
-          .checkout-grid { grid-template-columns: 1fr; }
-          .payment-options { flex-direction: column; }
-          .form-row { grid-template-columns: 1fr; }
-        }
-      `}</style>
+      {/* Iyzico Form */}
+      {iyzicoFormHtml && (
+        <div style={{ maxWidth: 800, margin: '2rem auto', padding: '0 2rem' }}>
+          <div style={{ background: 'white', borderRadius: 24, padding: '2rem', border: '1px solid #eef2f6', boxShadow: '0 4px 20px rgba(0,0,0,0.03)' }}>
+            <h2 style={{ fontSize: '1.2rem', fontWeight: 700, marginBottom: '1.5rem', color: 'var(--secondary)', textAlign: 'center' }}>Secure Payment</h2>
+            <div ref={iyzicoFormRef} id="iyzipay-checkout-form" />
+          </div>
+        </div>
+      )}
+
+      {/* T&C Modal */}
+      {termsOpen && typeof document !== 'undefined' && createPortal(
+        <div className="tc-overlay" onClick={e => { if (e.target === e.currentTarget) setTermsOpen(false); }} role="dialog" aria-modal="true">
+          <div className="tc-modal">
+            <div className="tc-modal-header">
+              <h2 className="tc-modal-title">Terms and Conditions</h2>
+              <button className="tc-modal-close" onClick={() => setTermsOpen(false)}><X size={20} /></button>
+            </div>
+            <div className="tc-scroll-hint"><span>↓ Scroll to bottom to agree</span></div>
+            <div className="tc-body" ref={scrollRef}>
+              <div className="tc-section">
+                <h3>General Agreement</h3>
+                <p>By booking with SEALAND TRIP, you confirm acceptance of these terms for yourself and all party members. A contract is formed when a confirmation invoice is issued. Governed by Turkish Tourism Laws and EU Directive 90/314.</p>
+              </div>
+              <div className="tc-section">
+                <h3>Payment Terms</h3>
+                <ul>
+                  <li>30% non-refundable deposit at confirmation.</li>
+                  <li>Final balance due 60 days before departure.</li>
+                  <li>All invoices in EUR (€).</li>
+                </ul>
+              </div>
+              <div className="tc-section">
+                <h3>Cancellations</h3>
+                <ul>
+                  <li>60+ days before: 30% deposit forfeited.</li>
+                  <li>60–46 days: 50% penalty.</li>
+                  <li>45–31 days: 75% penalty.</li>
+                  <li>30 days or less: 100% penalty.</li>
+                </ul>
+              </div>
+              <div className="tc-section">
+                <h3>Liability</h3>
+                <p>SEALAND TRIP is not responsible for losses from force majeure events. Comprehensive travel insurance is strongly recommended.</p>
+              </div>
+              <div ref={sentinelRef} className="tc-sentinel" aria-hidden="true" />
+            </div>
+            <div className="tc-modal-footer">
+              {!scrolledEnd && <p className="tc-must-scroll">↓ Scroll to bottom to enable Agree</p>}
+              <div className="tc-footer-btns">
+                <button type="button" className="tc-btn-decline" onClick={() => setTermsOpen(false)}>Decline</button>
+                <button type="button" className={`tc-btn-agree${scrolledEnd ? ' enabled' : ''}`} disabled={!scrolledEnd}
+                  onClick={() => { setAgreedToTerms(true); setTermsOpen(false); }}>
+                  <Check size={15} /> I Agree
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
     </div>
   );
 }
