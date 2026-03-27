@@ -48,8 +48,25 @@ function BackToTop() {
 }
 
 export default function Providers({ children }: { children: React.ReactNode }) {
+  const [ready, setReady] = useState(false);
   const pathname = usePathname();
   const isAdmin = pathname?.startsWith('/admin');
+
+  useEffect(() => {
+    setReady(true);
+  }, []);
+
+  if (!ready) {
+    return (
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#F9FAFB' }}>
+        <div style={{ textAlign: 'center' }}>
+          <div style={{ width: 48, height: 48, border: '3px solid #fee2e2', borderTopColor: '#309cc7', borderRadius: '50%', animation: 'spin 0.8s linear infinite', margin: '0 auto 1.5rem' }} />
+          <p style={{ fontWeight: 600, color: '#4a1a1a', fontSize: '1rem', letterSpacing: 1 }}>SeaLand Trip</p>
+          <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <AuthProvider>
