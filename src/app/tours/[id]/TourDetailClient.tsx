@@ -1626,7 +1626,7 @@ export default function TourDetailClient() {
       {/* Similar Experiences */}
       {(() => {
         const similar = allTours
-          .filter((t2: any) => t2.id !== data.id && ((t2.category?.name || t2.category) === data.category || (t2.location?.name || t2.location) === data.location))
+          .filter((t2: any) => t2.id !== data.id && ((t2.category?.name || (typeof t2.category === 'string' ? t2.category : '')) === data.category || (t2.location?.name || (typeof t2.location === 'string' ? t2.location : '')) === data.location))
           .slice(0, 4);
         if (similar.length === 0) return null;
         return (
@@ -1648,7 +1648,7 @@ export default function TourDetailClient() {
                       )}
                     </div>
                     <div style={{ padding: '1rem', flex: 1 }}>
-                      <p style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--primary)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.3rem' }}>{st.category?.name || st.category}</p>
+                      <p style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--primary)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.3rem' }}>{st.category?.name || (typeof st.category === 'string' ? st.category : '')}</p>
                       <h3 style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--secondary)', lineHeight: 1.3, marginBottom: '0.5rem', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{st.title}</h3>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginBottom: '0.5rem' }}>
                         <span style={{ color: '#f59e0b', fontSize: '0.85rem' }}>★</span>

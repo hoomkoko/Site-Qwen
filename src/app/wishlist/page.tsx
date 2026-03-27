@@ -102,7 +102,7 @@ export default function WishlistPage() {
                 >
                   <Heart size={18} fill="white" />
                 </button>
-                <span className="card-category">{tour.category}</span>
+                <span className="card-category">{tour.category || ''}</span>
               </div>
               <div className="card-body">
                 <div className="card-rating">

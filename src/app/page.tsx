@@ -96,7 +96,7 @@ export default function HomePage() {
     const tourMatches = allTours
       .filter((t: any) => t.title?.toLowerCase().includes(q))
       .slice(0, 4)
-      .map((t: any) => ({ type: 'tour', label: t.title, sub: t.location, href: `/tours/${t.id}` }));
+      .map((t: any) => ({ type: 'tour', label: t.title, sub: typeof t.location === 'string' ? t.location : (t.location?.name || ''), href: `/tours/${t.id}` }));
     const destMatches = locations
       .filter((l: any) => l.name?.toLowerCase().includes(q))
       .slice(0, 3)
@@ -541,7 +541,7 @@ function TourCard({ tour, formatPrice, t }: { tour: any; formatPrice: (p: number
   const wishlisted = isInWishlist(tour.id);
 
   return (
-    <Link href={`/tours/${tour.slug || tour.id}`} className="tour-card gyg-card" data-category={tour.category} style={{ textDecoration: 'none', display: 'flex', flexDirection: 'column' }}>
+    <Link href={`/tours/${tour.slug || tour.id}`} className="tour-card gyg-card" data-category={typeof tour.category === 'string' ? tour.category : (tour.category?.name || '')} style={{ textDecoration: 'none', display: 'flex', flexDirection: 'column' }}>
       {/* Image */}
       <div className="tour-img" style={{ borderRadius: '16px', overflow: 'hidden', flexShrink: 0, position: 'relative', aspectRatio: '4/3' }}>
         <Image
@@ -562,12 +562,13 @@ function TourCard({ tour, formatPrice, t }: { tour: any; formatPrice: (p: number
       <div style={{ padding: '0.75rem 0.25rem 0.25rem', display: 'flex', flexDirection: 'column' }}>
         {/* Category with color dot */}
         {tour.category && (() => {
-          const c = getCategoryColor(tour.category);
+          const categoryName = typeof tour.category === 'string' ? tour.category : (tour.category?.name || '');
+          const c = getCategoryColor(categoryName);
           return (
             <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginBottom: '0.3rem' }}>
               <span style={{ width: 6, height: 6, borderRadius: '50%', background: c.dot, flexShrink: 0, display: 'inline-block' }} />
               <span style={{ fontSize: '0.68rem', fontWeight: 700, color: c.text, textTransform: 'uppercase', letterSpacing: '0.07em', fontFamily: 'var(--font-ui, sans-serif)' }}>
-                {tour.category}
+                {categoryName}
               </span>
             </div>
           );
