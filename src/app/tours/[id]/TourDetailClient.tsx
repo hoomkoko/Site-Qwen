@@ -151,7 +151,10 @@ export default function TourDetailClient() {
 
   const data = {
     ...tour,
-    reviews_count: tour.reviews || 0,
+    reviews_count: Array.isArray(tour.reviews) ? tour.reviews.length : (tour.reviewCount || 0),
+    location: tour.location?.name || '',
+    category: tour.category?.name || '',
+    duration: tour.durationText || tour.duration || '',
     mainImage: tour.mainImage || tour.image,
     sideImages: tour.sideImages || [tour.image, tour.image],
     highlights: tour.highlights || ['Premium Experience', 'Expert Local Guide', 'Bosphorus Views'],
@@ -672,15 +675,15 @@ export default function TourDetailClient() {
                 <div key={rev.id || idx} style={{ padding: '1.5rem', marginBottom: '1rem', background: 'white', borderRadius: 16, border: '1px solid #f0f0f0' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '1rem' }}>
                     <div style={{ width: 40, height: 40, borderRadius: '50%', background: bgColors[col], display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontWeight: 700 }}>
-                      {rev.userName?.charAt(0) || 'U'}
+                      {(rev.user?.name || rev.userName)?.charAt(0) || 'U'}
                     </div>
                     <div>
-                      <strong style={{ color: 'var(--primary)' }}>{rev.userName}</strong>
-                      <div style={{ fontSize: '0.8rem', color: '#999' }}>{rev.date} - {t('verified_booking') || 'Verified Booking'}</div>
+                      <strong style={{ color: 'var(--primary)' }}>{rev.user?.name || rev.userName || 'Guest'}</strong>
+                      <div style={{ fontSize: '0.8rem', color: '#999' }}>{rev.createdAt ? new Date(rev.createdAt).toLocaleDateString() : rev.date} - {t('verified_booking') || 'Verified Booking'}</div>
                     </div>
                   </div>
                   <div style={{ color: '#ffb800', marginBottom: '0.5rem' }}>{'★'.repeat(rev.rating)}{'☆'.repeat(5 - rev.rating)}</div>
-                  <p style={{ color: '#4b5563', lineHeight: 1.8 }}>{rev.text}</p>
+                  <p style={{ color: '#4b5563', lineHeight: 1.8 }}>{rev.comment || rev.text}</p>
                   
                   {rev.images && rev.images.length > 0 && (
                     <div style={{ display: 'flex', gap: '10px', marginTop: '1rem', flexWrap: 'wrap' }}>

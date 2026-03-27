@@ -4,7 +4,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import dynamic from 'next/dynamic';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useI18n } from '@/context/I18nContext';
 import { useCurrency } from '@/context/CurrencyContext';
 import { useAuth } from '@/context/AuthContext';
@@ -30,6 +30,7 @@ export default function Navbar() {
   const [authModal, setAuthModal] = useState<'login' | 'signup' | null>(null);
 
   const pathname = usePathname();
+  const router = useRouter();
   const isTransparentPage = pathname === '/';
 
   const megaRef = useRef<HTMLDivElement>(null);
@@ -318,19 +319,19 @@ export default function Navbar() {
                         <p style={{ fontWeight: 700, color: 'var(--secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user.email}</p>
                       </div>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-                        <Link href="/profile?tab=info" className="menu-item" onClick={() => setProfileOpen(false)}
-                          style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '0.8rem', borderRadius: '12px', color: 'var(--secondary)', textDecoration: 'none', fontWeight: 600 }}>
+                        <button className="menu-item" onClick={() => { setProfileOpen(false); router.push('/profile?tab=info'); }}
+                          style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '0.8rem', borderRadius: '12px', color: 'var(--secondary)', textDecoration: 'none', fontWeight: 600, background: 'none', border: 'none', width: '100%', cursor: 'pointer', fontSize: 'inherit' }}>
                           <User size={18} style={{ color: 'var(--primary)' }} /> {t('profile')}
-                        </Link>
-                        <Link href="/profile?tab=bookings" className="menu-item" onClick={() => setProfileOpen(false)}
-                          style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '0.8rem', borderRadius: '12px', color: 'var(--secondary)', textDecoration: 'none', fontWeight: 600 }}>
+                        </button>
+                        <button className="menu-item" onClick={() => { setProfileOpen(false); router.push('/profile?tab=bookings'); }}
+                          style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '0.8rem', borderRadius: '12px', color: 'var(--secondary)', textDecoration: 'none', fontWeight: 600, background: 'none', border: 'none', width: '100%', cursor: 'pointer', fontSize: 'inherit' }}>
                           <Calendar size={18} style={{ color: 'var(--primary)' }} /> {t('bookings')}
-                        </Link>
+                        </button>
                         {isAdmin && (
-                          <Link href="/admin" className="menu-item" onClick={() => setProfileOpen(false)}
-                            style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '0.8rem', borderRadius: '12px', color: 'var(--secondary)', textDecoration: 'none', fontWeight: 600, borderLeft: '3px solid var(--primary)', background: 'rgba(178, 60, 50, 0.05)' }}>
+                          <button className="menu-item" onClick={() => { setProfileOpen(false); router.push('/admin'); }}
+                            style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '0.8rem', borderRadius: '12px', color: 'var(--secondary)', textDecoration: 'none', fontWeight: 600, borderLeft: '3px solid var(--primary)', background: 'rgba(178, 60, 50, 0.05)', border: 'none', width: '100%', cursor: 'pointer', fontSize: 'inherit' }}>
                             <ShieldCheck size={18} style={{ color: 'var(--primary)' }} /> Admin Panel
-                          </Link>
+                          </button>
                         )}
                       </div>
                       <hr style={{ margin: '0.8rem 0', border: 'none', borderTop: '1px solid #f0f0f0' }} />
