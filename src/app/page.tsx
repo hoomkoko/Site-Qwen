@@ -414,11 +414,11 @@ export default function HomePage() {
                           <div style={{ display: 'flex', color: 'var(--accent-warm)' }}>
                             {[...Array(5)].map((_, i) => <Star key={i} size={13} fill={i < r.rating ? 'currentColor' : 'none'} color={i < r.rating ? 'var(--accent-warm)' : '#e2e8f0'} />)}
                           </div>
-                          {r.date && <span style={{ fontSize: '0.72rem', color: '#94a3b8', fontWeight: 500 }}>{r.date}</span>}
+                          {r.date && typeof r.date === 'string' && <span style={{ fontSize: '0.72rem', color: '#94a3b8', fontWeight: 500 }}>{r.date}</span>}
                         </div>
                       </div>
                     </div>
-                    <p style={{ color: '#475569', fontSize: '0.95rem', lineHeight: 1.6, flexGrow: 1, fontStyle: 'italic' }}>&quot;{r.text || r.body}&quot;</p>
+                    <p style={{ color: '#475569', fontSize: '0.95rem', lineHeight: 1.6, flexGrow: 1, fontStyle: 'italic' }}>&quot;{typeof r.text === 'string' ? r.text : typeof r.body === 'string' ? r.body : 'Great experience!'}&quot;</p>
                     {tour && (
                       <div style={{ padding: '0.75rem', background: '#f8fafc', borderRadius: 12, fontSize: '0.85rem' }}>
                         <span style={{ color: '#64748b', display: 'block', marginBottom: 2 }}>Tour:</span>

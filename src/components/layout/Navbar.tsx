@@ -523,8 +523,8 @@ export default function Navbar() {
                                   <div className="mp-overlay" />
                                 </div>
                                 <div className="mp-content">
-                                  <span className="mp-date">{post.date}</span>
-                                  <h5>{post.title}</h5>
+                                  <span className="mp-date">{typeof post.date === 'string' ? post.date : ''}</span>
+                                  <h5>{post.title || 'Untitled'}</h5>
                                 </div>
                               </Link>
                             ))}
