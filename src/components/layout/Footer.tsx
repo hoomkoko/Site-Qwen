@@ -5,46 +5,56 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useI18n } from '@/context/I18nContext';
 import { newsletterApi } from '@/lib/api-client';
-import { Facebook, Instagram, Phone, Youtube, Music2, ArrowRight } from 'lucide-react';
+import { Facebook, Instagram, Phone, Youtube, Music2, Send } from 'lucide-react';
 
 export default function Footer() {
   const { t } = useI18n();
   const [email, setEmail] = useState('');
   const [subMsg, setSubMsg] = useState('');
+  const [subSuccess, setSubSuccess] = useState(false);
 
-  const handleNewsletter = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleNewsletter = async () => {
     if (!email) return;
     try {
       await newsletterApi.subscribe(email);
       setSubMsg(t('newsletter_thanks') || 'Thank you for subscribing!');
+      setSubSuccess(true);
       setEmail('');
     } catch {
       setSubMsg('Already subscribed');
+      setSubSuccess(false);
     }
     setTimeout(() => setSubMsg(''), 3000);
+  };
+
+  const handleEmailKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') handleNewsletter();
   };
 
   return (
     <footer className="footer">
       <div className="container">
         <div className="footer-grid">
+
+          {/* ── Brand column: social + address ── */}
           <div className="footer-col brand-col">
-            <div className="social-links">
+            <div className="footer-social-block">
               <h4 className="footer-heading">{t('social media')}</h4>
-              <a href="https://www.facebook.com/sealandtriptursab/" target="_blank" rel="noopener noreferrer" aria-label="Facebook"><Facebook size={30} /></a>
-              <a href="https://www.instagram.com/sealandtrip" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><Instagram size={30} /></a>
-              <a href="https://wa.me/905527419093" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp"><Phone size={30} /></a>
-              <a href="https://www.youtube.com/@SealandTrip" target="_blank" rel="noopener noreferrer" aria-label="YouTube"><Youtube size={30} /></a>
-              <a href="https://www.tiktok.com/@sealandtrip" target="_blank" rel="noopener noreferrer" aria-label="TikTok"><Music2 size={30} /></a>
+              <div className="footer-social-icons">
+                <a href="https://www.facebook.com/sealandtriptursab/" target="_blank" rel="noopener noreferrer" aria-label="Facebook"><Facebook size={20} /></a>
+                <a href="https://www.instagram.com/sealandtrip" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><Instagram size={20} /></a>
+                <a href="https://wa.me/905527419093" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp"><Phone size={20} /></a>
+                <a href="https://www.youtube.com/@SealandTrip" target="_blank" rel="noopener noreferrer" aria-label="YouTube"><Youtube size={20} /></a>
+                <a href="https://www.tiktok.com/@sealandtrip" target="_blank" rel="noopener noreferrer" aria-label="TikTok"><Music2 size={20} /></a>
+              </div>
             </div>
-            <div className="footer-address" style={{ marginTop: '2rem', color: '#c0c8d4ff', fontSize: '0.9rem', lineHeight: '1.5' }}>
+            <div className="footer-address-block">
               <h4 className="footer-heading">{t('address')}</h4>
-              Hobyar, Ankara Caddesi, Cağaloğlu Ykş.<br />
-              NO: 19/A, 34112 İstanbul - Turkey
+              <p>Hobyar, Ankara Caddesi, Cağaloğlu Ykş.<br />NO: 19/A, 34112 İstanbul - Turkey</p>
             </div>
           </div>
 
+          {/* ── Partner websites ── */}
           <div className="footer-col">
             <h4 className="footer-heading">{t('partner websites')}</h4>
             <ul className="footer-links">
@@ -55,6 +65,7 @@ export default function Footer() {
             </ul>
           </div>
 
+          {/* ── More info ── */}
           <div className="footer-col">
             <h4 className="footer-heading">{t('more info')}</h4>
             <ul className="footer-links">
@@ -65,6 +76,7 @@ export default function Footer() {
             </ul>
           </div>
 
+          {/* ── Quick links ── */}
           <div className="footer-col">
             <h4 className="footer-heading">{t('quick links')}</h4>
             <ul className="footer-links">
@@ -74,12 +86,44 @@ export default function Footer() {
             </ul>
           </div>
 
+          {/* ── Newsletter ── */}
+          <div className="footer-col footer-newsletter-col">
+            <h4 className="footer-heading">{t('newsletter') || 'Newsletter'}</h4>
+            <p className="footer-newsletter-desc">
+              {t('newsletter_sub') || 'Get exclusive deals and travel tips straight to your inbox.'}
+            </p>
+            <div className="footer-newsletter-form">
+              <input
+                type="email"
+                value={email}
+                onChange={e => setEmail(e.target.value)}
+                onKeyDown={handleEmailKeyDown}
+                placeholder={t('email_placeholder') || 'your@email.com'}
+                className="footer-newsletter-input"
+                aria-label="Newsletter email"
+              />
+              <button
+                className="footer-newsletter-btn"
+                onClick={handleNewsletter}
+                aria-label="Subscribe"
+              >
+                <Send size={16} />
+              </button>
+            </div>
+            {subMsg && (
+              <p className={`footer-newsletter-msg${subSuccess ? ' success' : ' error'}`}>
+                {subMsg}
+              </p>
+            )}
+          </div>
+
         </div>
 
-        <div className="footer-bottom" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: '1rem', marginTop: '1rem' }}>
+        {/* ── Bottom bar ── */}
+        <div className="footer-bottom">
           <p>© {new Date().getFullYear()} SeaLand Trip. {t('rights_reserved')}</p>
-          <Image src="/logolar/tursab.png" alt="TURSAB" width={120} height={50} style={{ objectFit: 'contain' }} />        
-          <Image src="/logolar/iyzico_logo.png" alt="Iyzico Secure Payment" width={380} height={25} />
+          <Image src="/logolar/tursab.png" alt="TURSAB" width={120} height={50} style={{ objectFit: 'contain' }} />
+          <Image src="/logolar/iyzico_logo.png" alt="Iyzico Secure Payment" width={240} height={25} style={{ maxWidth: '100%', height: 'auto' }} />
         </div>
       </div>
     </footer>
