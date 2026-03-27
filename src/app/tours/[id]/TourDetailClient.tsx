@@ -314,6 +314,48 @@ export default function TourDetailClient() {
   }, [tour]);
   // === END OF HOOKS ===
 
+  /* Lightbox items — must be before conditional returns (Rules of Hooks) */
+  const lightboxItemsMemo = useMemo(() => {
+    if (!tour) return [];
+    const mainImg = (tour as any).mainImage || (tour as any).image;
+    const galleryImgs = [mainImg, ...((tour as any).gallery || [])].filter(Boolean);
+    const items: { src: string; type: 'image' | 'video' }[] = [];
+    galleryImgs.forEach((img: string) => items.push({ src: img, type: 'image' }));
+    if ((tour as any).videoUrl) items.push({ src: (tour as any).videoUrl, type: 'video' });
+    if ((tour as any).videos?.length) ((tour as any).videos as string[]).forEach((v: string) => items.push({ src: v, type: 'video' }));
+    return items;
+  }, [tour]);
+
+  /* Tour add-ons */
+  const tourAddons: any[] = useMemo(() => (tour as any)?.addons || [], [tour]);
+
+  /* Time slots */
+  const timeSlots: string[] = useMemo(() => {
+    if (!tour) return [];
+    const opts: any[] = (tour as any).options || [];
+    const activeOpt = opts.length > 0 ? opts[selectedOptionId] : null;
+    if (activeOpt?.timeSlots?.length) return activeOpt.timeSlots;
+    if ((tour as any).schedule?.slots?.length) return (tour as any).schedule.slots;
+    return [];
+  }, [tour, selectedOptionId]);
+
+  /* Available languages */
+  const availableLanguages: string[] = useMemo(() => {
+    if (!tour) return ['English'];
+    const opts: any[] = (tour as any).options || [];
+    const activeOpt = opts.length > 0 ? opts[selectedOptionId] : null;
+    if (activeOpt?.languages?.length) return activeOpt.languages;
+    if ((tour as any).guideInfo?.supportedLangs?.length) return (tour as any).guideInfo.supportedLangs.map((l: any) => l.language);
+    return ['English'];
+  }, [tour, selectedOptionId]);
+
+  /* Guest photos aggregated from reviews */
+  const guestPhotos = useMemo(() => {
+    const photos: string[] = [];
+    reviews.forEach((r: any) => { if (r.images?.length) photos.push(...r.images); });
+    return photos.slice(0, 8);
+  }, [reviews]);
+
   if (loading) return (
     <div className="container" style={{ padding: '10rem 0', textAlign: 'center' }}>
       <div style={{ width: 48, height: 48, border: '3px solid #fee2e2', borderTopColor: '#309cc7', borderRadius: '50%', animation: 'spin 0.8s linear infinite', margin: '0 auto' }} />
@@ -348,42 +390,9 @@ export default function TourDetailClient() {
   const gallery = [data.mainImage, ...(data.gallery || [])].filter(Boolean);
   const wishlisted = isInWishlist(data.id);
 
-  /* Lightbox items: images + videos */
-  const lightboxItemsMemo = useMemo(() => {
-    const items: { src: string; type: 'image' | 'video' }[] = [];
-    gallery.forEach(img => items.push({ src: img, type: 'image' }));
-    if (data.videoUrl) items.push({ src: data.videoUrl, type: 'video' });
-    if (data.videos?.length) data.videos.forEach((v: string) => items.push({ src: v, type: 'video' }));
-    return items;
-  }, [gallery.length, data.videoUrl, data.videos]);
-
   /* Tour options (variant cards) */
   const tourOptions: any[] = data.options || [];
   const activeOption = tourOptions.length > 0 ? tourOptions[selectedOptionId] : null;
-
-  /* Tour add-ons */
-  const tourAddons: any[] = useMemo(() => data.addons || [], [data.addons]);
-
-  /* Time slots */
-  const timeSlots: string[] = useMemo(() => {
-    if (activeOption?.timeSlots?.length) return activeOption.timeSlots;
-    if (data.schedule?.slots?.length) return data.schedule.slots;
-    return [];
-  }, [activeOption, data.schedule]);
-
-  /* Available languages */
-  const availableLanguages: string[] = useMemo(() => {
-    if (activeOption?.languages?.length) return activeOption.languages;
-    if (data.guideInfo?.supportedLangs?.length) return data.guideInfo.supportedLangs.map((l: any) => l.language);
-    return ['English'];
-  }, [activeOption, data.guideInfo]);
-
-  /* Guest photos aggregated from reviews */
-  const guestPhotos = useMemo(() => {
-    const photos: string[] = [];
-    reviews.forEach((r: any) => { if (r.images?.length) photos.push(...r.images); });
-    return photos.slice(0, 8);
-  }, [reviews]);
 
   let originalPrice = 0;
   const packageToursList: any[] = [];
