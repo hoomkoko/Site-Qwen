@@ -538,87 +538,74 @@ export default function Navbar() {
               )}
             </div>
           </div>
+          {/* ── Right action strip ── */}
           <div className="nav-actions">
-            <div className="header-selectors" style={{ display: 'flex', gap: '0.4rem', marginRight: '1rem' }}>
-              {/* Language Selector */}
-              <div className="custom-dropdown lang-selector" style={{ position: 'relative' }} ref={langRef}>
-                <button className="dropdown-trigger" onClick={(e) => { e.stopPropagation(); setLangOpen(!langOpen); setCurrOpen(false); setProfileOpen(false); }}
-                  style={{
-                    background: langOpen ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.08)',
-                    border: '1px solid rgba(255,255,255,0.15)',
-                    color: 'white', padding: '0.45rem 0.75rem', borderRadius: '12px', cursor: 'pointer',
-                    fontSize: '0.82rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px',
-                    height: '36px', transition: 'all 0.25s ease', backdropFilter: 'blur(10px)',
-                  }}>
-                  <span style={{ fontSize: '1.1rem', lineHeight: 1 }}>{langFlags[lang]}</span>
-                  <span>{lang.toUpperCase()}</span>
-                  <ChevronDown size={13} style={{ transition: 'transform 0.25s ease', transform: langOpen ? 'rotate(180deg)' : 'rotate(0)' }} />
+            <a href="https://wa.me/905439366370" target="_blank" rel="noopener noreferrer" className="nav-whatsapp-btn" aria-label="Chat on WhatsApp">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
+              </svg>
+              +90 543 936 63 70
+            </a>
+
+            <div className="header-selectors">
+              {/* Language */}
+              <div className="selector-wrapper" ref={langRef}>
+                <button
+                  className={`selector-trigger${langOpen ? ' open' : ''}`}
+                  onClick={(e) => { e.stopPropagation(); setLangOpen(o => !o); setCurrOpen(false); setProfileOpen(false); }}
+                  aria-expanded={langOpen}
+                  aria-haspopup="listbox"
+                  aria-label={`Language: ${langNames[lang]}`}
+                >
+                  <img src={langFlags[lang]} alt={langNames[lang]} className="sel-flag-img" />
+                  <span className="sel-lang-name">{langNames[lang]}</span>
+                  <ChevronDown size={11} className={`sel-chevron${langOpen ? ' open' : ''}`} />
                 </button>
                 {langOpen && (
-                  <div style={{
-                    display: 'flex', flexDirection: 'column', position: 'absolute', top: 'calc(100% + 8px)', right: 0,
-                    background: 'rgba(255,255,255,0.95)', backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)',
-                    borderRadius: '16px', boxShadow: '0 20px 60px rgba(0,0,0,0.15), 0 0 0 1px rgba(255,255,255,0.2)',
-                    width: '180px', padding: '6px', zIndex: 1000,
-                    animation: 'dropIn 0.2s ease',
-                  }}>
-                    {supportedLangs.map((l) => (
-                      <button key={l} onClick={() => { setLang(l); setLangOpen(false); }}
-                        style={{
-                          width: '100%', textAlign: 'left', padding: '0.55rem 0.75rem', border: 'none',
-                          background: l === lang ? 'linear-gradient(135deg, rgba(192,57,43,0.1), rgba(192,57,43,0.05))' : 'transparent',
-                          borderRadius: '10px', cursor: 'pointer', fontSize: '0.88rem', fontWeight: 600,
-                          color: l === lang ? 'var(--primary)' : '#444',
-                          display: 'flex', alignItems: 'center', gap: '10px', transition: 'all 0.15s ease',
-                        }}
-                        onMouseEnter={(e) => { if (l !== lang) (e.currentTarget.style.background = 'rgba(0,0,0,0.04)'); }}
-                        onMouseLeave={(e) => { if (l !== lang) (e.currentTarget.style.background = 'transparent'); }}
+                  <div className="selector-dropdown" role="listbox" aria-label="Select language">
+                    {supportedLangs.map(l => (
+                      <button
+                        key={l}
+                        role="option"
+                        aria-selected={l === lang}
+                        className={`selector-item${l === lang ? ' active' : ''}`}
+                        onClick={() => { setLang(l); setLangOpen(false); }}
                       >
-                        <span style={{ fontSize: '1.2rem', lineHeight: 1 }}>{langFlags[l]}</span>
-                        <span style={{ flex: 1 }}>{langNames[l]}</span>
-                        {l === lang && <span style={{ fontSize: '0.75rem', color: 'var(--primary)' }}>✓</span>}
+                        <img src={langFlags[l]} alt={langNames[l]} className="sel-flag-img" />
+                        <span className="sel-item-name">{langNames[l]}</span>
+                        {l === lang && <span className="sel-item-check" aria-hidden="true">✓</span>}
                       </button>
                     ))}
                   </div>
                 )}
               </div>
-              {/* Currency Selector */}
-              <div className="custom-dropdown curr-selector" style={{ position: 'relative' }} ref={currRef}>
-                <button className="dropdown-trigger" onClick={(e) => { e.stopPropagation(); setCurrOpen(!currOpen); setLangOpen(false); setProfileOpen(false); }}
-                  style={{
-                    background: currOpen ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.08)',
-                    border: '1px solid rgba(255,255,255,0.15)',
-                    color: 'white', padding: '0.45rem 0.75rem', borderRadius: '12px', cursor: 'pointer',
-                    fontSize: '0.82rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px',
-                    height: '36px', transition: 'all 0.25s ease', backdropFilter: 'blur(10px)',
-                  }}>
-                  <span style={{ fontSize: '1rem', fontWeight: 700, opacity: 0.9 }}>{currSymbols[currency]}</span>
-                  <span>{currency}</span>
-                  <ChevronDown size={13} style={{ transition: 'transform 0.25s ease', transform: currOpen ? 'rotate(180deg)' : 'rotate(0)' }} />
+
+              {/* Currency */}
+              <div className="selector-wrapper" ref={currRef}>
+                <button
+                  className={`selector-trigger${currOpen ? ' open' : ''}`}
+                  onClick={(e) => { e.stopPropagation(); setCurrOpen(o => !o); setLangOpen(false); setProfileOpen(false); }}
+                  aria-expanded={currOpen}
+                  aria-haspopup="listbox"
+                  aria-label={`Currency: ${currency}`}
+                >
+                  <span className="sel-symbol">{currSymbols[currency]}</span>
+                  <span className="sel-code">{currency}</span>
+                  <ChevronDown size={11} className={`sel-chevron${currOpen ? ' open' : ''}`} />
                 </button>
                 {currOpen && (
-                  <div style={{
-                    display: 'flex', flexDirection: 'column', position: 'absolute', top: 'calc(100% + 8px)', right: 0,
-                    background: 'rgba(255,255,255,0.95)', backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)',
-                    borderRadius: '16px', boxShadow: '0 20px 60px rgba(0,0,0,0.15), 0 0 0 1px rgba(255,255,255,0.2)',
-                    width: '170px', padding: '6px', zIndex: 1000,
-                    animation: 'dropIn 0.2s ease',
-                  }}>
-                    {currencies.map((c) => (
-                      <button key={c} onClick={() => { setCurrency(c); setCurrOpen(false); }}
-                        style={{
-                          width: '100%', textAlign: 'left', padding: '0.55rem 0.75rem', border: 'none',
-                          background: c === currency ? 'linear-gradient(135deg, rgba(192,57,43,0.1), rgba(192,57,43,0.05))' : 'transparent',
-                          borderRadius: '10px', cursor: 'pointer', fontSize: '0.88rem', fontWeight: 600,
-                          color: c === currency ? 'var(--primary)' : '#444',
-                          display: 'flex', alignItems: 'center', gap: '10px', transition: 'all 0.15s ease',
-                        }}
-                        onMouseEnter={(e) => { if (c !== currency) (e.currentTarget.style.background = 'rgba(0,0,0,0.04)'); }}
-                        onMouseLeave={(e) => { if (c !== currency) (e.currentTarget.style.background = 'transparent'); }}
+                  <div className="selector-dropdown selector-dropdown--wide" role="listbox" aria-label="Select currency">
+                    {currencies.map(c => (
+                      <button
+                        key={c}
+                        role="option"
+                        aria-selected={c === currency}
+                        className={`selector-item${c === currency ? ' active' : ''}`}
+                        onClick={() => { setCurrency(c); setCurrOpen(false); }}
                       >
-                        <span style={{ fontSize: '1.1rem', lineHeight: 1 }}>{currFlags[c]}</span>
-                        <span style={{ flex: 1 }}>{c}</span>
-                        <span style={{ color: c === currency ? 'var(--primary)' : '#999', fontWeight: 700, fontSize: '0.85rem' }}>{currSymbols[c]}</span>
+                        <span className="sel-item-flag">{currFlags[c]}</span>
+                        <span className="sel-item-name">{c} <span className="sel-item-sym">{currSymbols[c]}</span></span>
+                        <span className="sel-item-rate">{RATES[c] || ''}</span>
                       </button>
                     ))}
                   </div>
@@ -626,89 +613,111 @@ export default function Navbar() {
               </div>
             </div>
 
-            {/* Wishlist / Cart / Auth */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '1.2rem' }}>
-              <Link href="/wishlist" className="nav-icon-btn" title={t('wishlist')} aria-label="Wishlist" style={{ color: 'white', display: 'flex', alignItems: 'center', position: 'relative' }}>
-                <Heart size={20} />
-              </Link>
-              <div className="cart-wrapper" style={{ position: 'relative' }}>
-                <button className="nav-icon-btn" onClick={() => setCartOpen(true)} title={t('cart_title')} aria-label="Shopping Cart" style={{ color: 'white', display: 'flex', alignItems: 'center', background: 'none', border: 'none', cursor: 'pointer' }}>
-                  <ShoppingCart size={20} />
-                  {cartCount > 0 && (
-                    <span className="cart-badge" style={{ position: 'absolute', top: '-5px', right: '-8px', background: 'var(--primary)', color: 'white', fontSize: '10px', width: '18px', height: '18px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid var(--secondary)' }}>
-                      {cartCount}
-                    </span>
-                  )}
-                </button>
-              </div>
+            {/* Wishlist */}
+            <Link href="/wishlist" className="nav-icon-btn" aria-label="View wishlist" onClick={() => setMegaOpen(false)}>
+              <Heart size={20} />
+            </Link>
 
-              {user ? (
-                <div className="user-profile-dropdown" style={{ position: 'relative' }} ref={profileRef}>
-                  <button className="profile-toggle" onClick={(e) => { e.stopPropagation(); setProfileOpen(!profileOpen); setLangOpen(false); setCurrOpen(false); }}
-                    style={{ background: 'none', border: 'none', color: 'white', display: 'flex', alignItems: 'center', gap: '0.6rem', cursor: 'pointer' }}>
-                    <div className="avatar-small" style={{ width: '32px', height: '32px', background: 'rgba(255,255,255,0.2)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '0.9rem' }}>
-                      {user.name?.charAt(0) || 'U'}
-                    </div>
-                    <span className="user-name-text" style={{ fontWeight: 700, fontSize: '0.9rem', maxWidth: '120px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user.name}</span>
-                    <ChevronDown size={16} />
-                  </button>
-                  {profileOpen && (
-                    <div className="profile-menu glass" style={{ position: 'absolute', top: '120%', right: 0, background: 'white', borderRadius: '20px', boxShadow: '0 15px 45px rgba(0,0,0,0.1)', width: '240px', padding: '1.2rem', zIndex: 1000 }}>
-                      <div style={{ marginBottom: '1rem', paddingBottom: '1rem', borderBottom: '1px solid #f0f0f0' }}>
-                        <p style={{ fontSize: '0.8rem', color: '#999', marginBottom: '5px' }}>{t('signed_in_as')}</p>
-                        <p style={{ fontWeight: 700, color: 'var(--secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user.email}</p>
-                      </div>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-                        <button className="menu-item" onClick={() => { setProfileOpen(false); router.push('/profile?tab=info'); }}
-                          style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '0.8rem', borderRadius: '12px', color: 'var(--secondary)', textDecoration: 'none', fontWeight: 600, background: 'none', border: 'none', width: '100%', cursor: 'pointer', fontSize: 'inherit' }}>
-                          <User size={18} style={{ color: 'var(--primary)' }} /> {t('profile')}
-                        </button>
-                        <button className="menu-item" onClick={() => { setProfileOpen(false); router.push('/profile?tab=bookings'); }}
-                          style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '0.8rem', borderRadius: '12px', color: 'var(--secondary)', textDecoration: 'none', fontWeight: 600, background: 'none', border: 'none', width: '100%', cursor: 'pointer', fontSize: 'inherit' }}>
-                          <Calendar size={18} style={{ color: 'var(--primary)' }} /> {t('bookings')}
-                        </button>
-                        {isAdmin && (
-                          <button className="menu-item" onClick={() => { setProfileOpen(false); router.push('/admin'); }}
-                            style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '0.8rem', borderRadius: '12px', color: 'var(--secondary)', textDecoration: 'none', fontWeight: 600, borderLeft: '3px solid var(--primary)', background: 'rgba(178, 60, 50, 0.05)', border: 'none', width: '100%', cursor: 'pointer', fontSize: 'inherit' }}>
-                            <ShieldCheck size={18} style={{ color: 'var(--primary)' }} /> Admin Panel
-                          </button>
-                        )}
-                      </div>
-                      <hr style={{ margin: '0.8rem 0', border: 'none', borderTop: '1px solid #f0f0f0' }} />
-                      <button onClick={() => { logout(); setProfileOpen(false); }} className="menu-item"
-                        style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '0.8rem', borderRadius: '12px', color: '#ef4444', border: 'none', background: 'none', width: '100%', textAlign: 'left', cursor: 'pointer', fontWeight: 600 }}>
-                        <LogOut size={18} /> {t('logout')}
-                      </button>
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <div style={{ display: 'flex', gap: '0.8rem', alignItems: 'center' }}>
-                  <button className="login-btn" onClick={() => setAuthModal('login')}
-                    style={{ background: 'transparent', border: '1px solid rgba(255,255,255,0.3)', color: 'white', padding: '0.6rem 1.2rem', borderRadius: '50px', fontWeight: 700, cursor: 'pointer', height: '36px', display: 'flex', alignItems: 'center' }}>
-                    {t('login')}
-                  </button>
-                  <button className="signup-btn" onClick={() => setAuthModal('signup')}
-                    style={{ background: 'white', border: 'none', color: 'var(--primary)', padding: '0.6rem 1.2rem', borderRadius: '50px', fontWeight: 700, cursor: 'pointer', boxShadow: '0 4px 15px rgba(0,0,0,0.1)', height: '36px', display: 'flex', alignItems: 'center' }}>
-                    {t('signup')}
-                  </button>
-                </div>
-              )}
+            {/* Cart */}
+            <div className="cart-wrapper">
+              <button
+                className="nav-icon-btn"
+                onClick={() => setCartOpen(true)}
+                aria-label={`Shopping cart, ${cartCount} item${cartCount !== 1 ? 's' : ''}`}
+              >
+                <ShoppingCart size={20} />
+                {cartCount > 0 && (
+                  <span className={`cart-badge${cartPulse ? ' pulse' : ''}`} aria-live="polite" aria-atomic="true">
+                    {cartCount}
+                  </span>
+                )}
+              </button>
             </div>
+
+            {/* Auth */}
+            {user ? (
+              <div className="user-profile-dropdown" ref={profileRef}>
+                <button
+                  className="profile-toggle"
+                  onClick={(e) => { e.stopPropagation(); setProfileOpen(o => !o); setLangOpen(false); setCurrOpen(false); }}
+                  aria-expanded={profileOpen}
+                  aria-haspopup="true"
+                  aria-label={`User menu for ${user.name}`}
+                >
+                  <div className="profile-avatar" aria-hidden="true">
+                    {user.name?.charAt(0)?.toUpperCase() || 'U'}
+                  </div>
+                  <span className="user-name-text">{user.name}</span>
+                  <ChevronDown size={14} className={`sel-chevron${profileOpen ? ' open' : ''}`} />
+                </button>
+                {profileOpen && (
+                  <div className="profile-dropdown" role="menu">
+                    <div className="profile-dropdown-header">
+                      <p className="profile-signed-as">{t('signed_in_as')}</p>
+                      <p className="profile-email">{user.email}</p>
+                    </div>
+                    <div className="profile-menu-items">
+                      <Link href="/profile?tab=info" className="profile-menu-item" role="menuitem" onClick={() => { setProfileOpen(false); setMegaOpen(false); }}><User size={15} /> {t('profile')}</Link>
+                      <Link href="/profile?tab=bookings" className="profile-menu-item" role="menuitem" onClick={() => { setProfileOpen(false); setMegaOpen(false); }}><Calendar size={15} /> {t('bookings')}</Link>
+                      <Link href="/wishlist" className="profile-menu-item" role="menuitem" onClick={() => { setProfileOpen(false); setMegaOpen(false); }}><Heart size={15} /> Wishlist</Link>
+                      {isAdmin && (
+                        <Link href="/admin" className="profile-menu-item profile-menu-item--admin" role="menuitem" onClick={() => { setProfileOpen(false); setMegaOpen(false); }}>
+                          <ShieldCheck size={15} /> Admin Panel
+                        </Link>
+                      )}
+                    </div>
+                    <hr className="profile-divider" />
+                    <button className="profile-logout" role="menuitem" onClick={() => { logout(); setProfileOpen(false); }}>
+                      <LogOut size={15} /> {t('logout')}
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="auth-buttons">
+                <button className="auth-sign-in" onClick={() => setAuthModal('login')} aria-label="Sign in">{t('login')}</button>
+                <button className="auth-sign-up" onClick={() => setAuthModal('signup')} aria-label="Create account">{t('signup')}</button>
+              </div>
+            )}
           </div>
         </div>
       </header>
 
-      {/* Auth Modal */}
       <AuthModal type={authModal} onClose={() => setAuthModal(null)} onSwitch={(type) => setAuthModal(type)} />
 
       {/* Cart Sidebar */}
       <CartSidebar open={cartOpen} onClose={() => setCartOpen(false)} />
+
+      {/* Mobile tab bar */}
+      <nav className="mob-tab-bar" aria-label="Mobile bottom navigation">
+        {[
+          { href: '/', icon: Home, label: 'Home' },
+          { href: '/tours', icon: Map, label: 'Tours' },
+          { href: '/wishlist', icon: Heart, label: 'Saved' },
+          { href: user ? '/profile' : '#', icon: User, label: user ? 'Profile' : 'Login',
+            onClick: !user ? () => setAuthModal('login') : undefined },
+        ].map(tab => {
+          const Icon = tab.icon;
+          const isActive = tab.href !== '#' && (tab.href === '/' ? pathname === '/' : pathname.startsWith(tab.href));
+          return (
+            <Link
+              key={tab.href}
+              href={tab.href}
+              className={`mob-tab-item${isActive ? ' mob-tab-active' : ''}`}
+              onClick={tab.onClick}
+              aria-current={isActive ? 'page' : undefined}
+            >
+              <Icon size={22} aria-hidden="true" />
+              <span>{tab.label}</span>
+            </Link>
+          );
+        })}
+      </nav>
     </>
   );
 }
 
-/* ─── Auth Modal ─── */
+/* ─── Auth Modal (with hCaptcha) ─── */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const HCaptcha = dynamic(() => import('@hcaptcha/react-hcaptcha'), { ssr: false }) as any;
 const HCAPTCHA_SITE_KEY = process.env.NEXT_PUBLIC_HCAPTCHA_SITE_KEY;
@@ -756,7 +765,7 @@ function AuthModal({ type, onClose, onSwitch }: { type: 'login' | 'signup' | nul
   return (
     <div className="modal-overlay" style={{ display: 'flex' }} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="modal-content glass" onClick={(e) => e.stopPropagation()}>
-        <button className="close-modal" onClick={onClose}><X size={24} /></button>
+        <button className="close-modal" onClick={onClose} aria-label="Close"><X size={24} /></button>
         <div className="auth-form" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
           <div style={{ textAlign: 'center' }}>
             <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: '2rem', marginBottom: '0.5rem' }}>
