@@ -22,6 +22,7 @@ model User {
   password          String?
   phone             String?
   address           String?
+  loyaltyPoints     Int       @default(0)
   role              Role      @default(CUSTOMER)
   bookings          Booking[]
   reviews           Review[]
@@ -113,6 +114,11 @@ model Tour {
   isGroupPackage    Boolean  @default(false)
   packageTourIds    String[]
   comboDiscount     Float?
+
+  otaPrice          Float?
+  importantInfo     String[]
+  bookingQuestions  Json?
+  addons            Json?
 
   guideInfo         Json?
   meetingInfo        Json?
@@ -264,6 +270,7 @@ model GalleryImage {
   url        String
   alt        String?
   category   String?
+  author     String?
   orderIndex Int      @default(0)
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
@@ -297,6 +304,21 @@ model ExchangeRate {
   base      String   @default("EUR")
   rates     Json
   updatedAt DateTime @updatedAt
+}
+
+// --- PROMO CODES ---
+
+model PromoCode {
+  id            String    @id @default(cuid())
+  code          String    @unique
+  discountType  String    // "PERCENT" | "FIXED"
+  discountValue Float
+  maxUses       Int?
+  usedCount     Int       @default(0)
+  validFrom     DateTime?
+  validUntil    DateTime?
+  isActive      Boolean   @default(true)
+  createdAt     DateTime  @default(now())
 }
 
 // --- AUDIT LOG ---
