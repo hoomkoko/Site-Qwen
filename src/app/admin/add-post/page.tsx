@@ -185,7 +185,7 @@ function AddPostPageContent() {
   const autoSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    if (!post.id) return; // only auto-save existing posts
+    if (!post.id || !post.slug) return; // only auto-save existing posts with slug
     const snapshot = JSON.stringify({ title: post.title, blocks });
     if (snapshot === lastSavedRef.current) return;
     setSaveStatus('unsaved');
@@ -194,7 +194,7 @@ function AddPostPageContent() {
     autoSaveTimer.current = setTimeout(async () => {
       setSaveStatus('saving');
       try {
-        await postsApi.update(post.id!, {
+        await postsApi.update(post.slug, {
           title: post.title,
           slug: post.slug,
           content: JSON.stringify(blocks),
@@ -330,6 +330,12 @@ function AddPostPageContent() {
           <h1>{post.id ? 'Edit Post' : 'New Post'}</h1>
         </div>
         <div className="pe-header-actions">
+          <span style={{ fontSize: '0.8rem', opacity: 0.7, marginRight: 8 }}>
+            {contentStats.words} words · ~{contentStats.readingTime} min read
+            {post.id && (
+              <> · {saveStatus === 'saving' ? '⏳ Saving...' : saveStatus === 'saved' ? '✅ Saved' : '● Unsaved'}</>
+            )}
+          </span>
           <button className="btn btn-ghost" onClick={() => { setPost(p => ({ ...p, status: 'draft' })); savePost(false); }}>
             <Save size={16} /> Save Draft
           </button>

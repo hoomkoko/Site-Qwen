@@ -256,3 +256,50 @@ export async function sendContactNotification(message: {
     log("error", "EMAIL_SEND_FAILED", { details: { type: "contact_notification", error: String(err) } });
   }
 }
+
+// ─── ABANDONED CART RECOVERY EMAIL (B16) ────────────────────
+
+export async function sendAbandonedCartEmail(email: string, items: { title: string; price: string }[]) {
+  const checkoutUrl = `${BASE_URL}/checkout`;
+  const itemsHtml = items.map(i => `
+    <tr>
+      <td style="padding: 10px 0; border-bottom: 1px solid #f1f5f9; color: #334155; font-weight: 500;">${i.title}</td>
+      <td style="padding: 10px 0; border-bottom: 1px solid #f1f5f9; color: #334155; text-align: right;">${i.price}</td>
+    </tr>
+  `).join('');
+
+  try {
+    await resend.emails.send({
+      from: FROM_EMAIL,
+      to: email,
+      subject: "You left something behind — Sealand Trip",
+      html: `
+        <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 40px 20px;">
+          <div style="text-align: center; margin-bottom: 30px;">
+            <h1 style="color: #1e293b; font-size: 26px; margin: 0;">Still thinking it over?</h1>
+            <p style="color: #64748b; font-size: 16px; margin-top: 8px;">Your cart is waiting for you</p>
+          </div>
+          <div style="background: #f8fafc; border-radius: 12px; padding: 20px; border: 1px solid #e2e8f0; margin-bottom: 24px;">
+            <table style="width: 100%; border-collapse: collapse;">
+              <tr><th style="text-align: left; padding-bottom: 10px; color: #94a3b8; font-size: 13px;">Item</th><th style="text-align: right; padding-bottom: 10px; color: #94a3b8; font-size: 13px;">Price</th></tr>
+              ${itemsHtml}
+            </table>
+          </div>
+          <div style="text-align: center; margin: 30px 0;">
+            <a href="${checkoutUrl}" style="background: #5945ae; color: white; padding: 14px 36px; border-radius: 12px; text-decoration: none; font-weight: 600; font-size: 16px;">
+              Complete Your Booking
+            </a>
+          </div>
+          <p style="color: #94a3b8; font-size: 13px; text-align: center; line-height: 1.6;">
+            Spots fill up fast — we'd hate for you to miss out!<br />
+            If you have any questions, reply to this email or <a href="${BASE_URL}/contact" style="color: #5945ae;">contact us</a>.
+          </p>
+        </div>
+      `,
+    });
+    return true;
+  } catch (err) {
+    log("error", "EMAIL_SEND_FAILED", { details: { type: "abandoned_cart", error: String(err) } });
+    return false;
+  }
+}

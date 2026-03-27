@@ -8941,6 +8941,14 @@ button.co-terms-link {
   padding-bottom: 0 !important;
 }
 
+/* ── Booking Widget: Popup Portal / Backdrop / Card ─── */
+.bw-popup-portal { pointer-events: auto; z-index: 11000; }
+.bw-popup-backdrop { position: fixed; inset: 0; z-index: 10999; background: transparent; cursor: default; }
+.bw-popup-card { background: white; border-radius: 14px; box-shadow: 0 8px 32px rgba(0,0,0,0.15), 0 2px 8px rgba(0,0,0,0.08); border: 1px solid #e2e8f0; padding: 0.75rem 1rem 1rem; min-width: 280px; }
+.bw-popup-card--date { padding: 0; overflow: hidden; border-radius: 14px; }
+.bw-popup-card .bw-guest-row { padding: 0.7rem 0.25rem; border-bottom: 1px solid #f1f5f9; }
+.bw-popup-card .bw-guest-row:last-of-type { border-bottom: none; }
+
 /* Circle stepper buttons — GYG style */
 .bw-step-btn--circle {
   width: 30px !important;

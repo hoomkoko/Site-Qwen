@@ -192,6 +192,37 @@ export default function CheckoutPage() {
     }
   }, [user]);
 
+  // B16 — Record cart start time for abandoned cart recovery
+  useEffect(() => {
+    if (typeof localStorage !== 'undefined' && cartItems.length > 0) {
+      if (!localStorage.getItem('sealand_cart_started')) {
+        localStorage.setItem('sealand_cart_started', Date.now().toString());
+      }
+      if (email) localStorage.setItem('sealand_cart_email', email);
+    }
+  }, [cartItems.length, email]);
+
+  // B16 — Send abandoned cart email when user leaves with items in cart
+  useEffect(() => {
+    if (step === 4 || cartItems.length === 0) return; // skip if completed or empty
+    const sendAbandonedEmail = () => {
+      const savedEmail = localStorage.getItem('sealand_cart_email');
+      const started = localStorage.getItem('sealand_cart_started');
+      if (!savedEmail || !started) return;
+      const minutesAgo = (Date.now() - parseInt(started)) / 60000;
+      if (minutesAgo < 5) return; // only send if they've been in checkout >5 min
+      const alreadySent = localStorage.getItem('sealand_cart_email_sent');
+      if (alreadySent && Date.now() - parseInt(alreadySent) < 3600000) return; // max 1 per hour
+      localStorage.setItem('sealand_cart_email_sent', Date.now().toString());
+      navigator.sendBeacon('/api/cart/abandoned', JSON.stringify({
+        email: savedEmail,
+        items: cartItems.map(i => ({ title: i.title || 'Tour', price: `€${i.total || 0}` })),
+      }));
+    };
+    window.addEventListener('beforeunload', sendAbandonedEmail);
+    return () => window.removeEventListener('beforeunload', sendAbandonedEmail);
+  }, [step, cartItems]);
+
   // Iyzico script execution
   useEffect(() => {
     if (iyzicoFormHtml && iyzicoFormRef.current) {
@@ -349,6 +380,11 @@ export default function CheckoutPage() {
         });
 
         cartItems.forEach(item => removeFromCart(item.cartId || item.id));
+        // B16 — Clear abandoned cart tracking on success
+        if (typeof localStorage !== 'undefined') {
+          localStorage.removeItem('sealand_cart_started');
+          localStorage.removeItem('sealand_cart_email');
+        }
         setStep(4);
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
@@ -562,7 +598,7 @@ export default function CheckoutPage() {
               <div className="co-form-row">
                 <div className="co-form-group">
                   <label className="co-label">Email <span className="co-required">*</span></label>
-                  <input className="co-input" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="john@example.com" />
+                  <input className="co-input" type="email" value={email} onChange={e => { setEmail(e.target.value); if (typeof localStorage !== 'undefined') localStorage.setItem('sealand_cart_email', e.target.value); }} placeholder="john@example.com" />
                 </div>
                 <div className="co-form-group">
                   <label className="co-label">Phone <span className="co-required">*</span></label>

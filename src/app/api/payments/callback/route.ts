@@ -60,6 +60,26 @@ export async function POST(req: NextRequest) {
         }
       }
 
+      // B17 — Award loyalty points (10 points per €1)
+      try {
+        const paidBookings = await prisma.booking.findMany({
+          where: { id: { in: bookingIds } },
+          select: { userId: true, totalPrice: true },
+        });
+        const totalSpent = paidBookings.reduce((sum, b) => sum + b.totalPrice, 0);
+        const pointsEarned = Math.floor(totalSpent * 10);
+        const userId = paidBookings[0]?.userId;
+        if (userId && pointsEarned > 0) {
+          await prisma.user.update({
+            where: { id: userId },
+            data: { loyaltyPoints: { increment: pointsEarned } },
+          });
+          log("info", "LOYALTY_POINTS_AWARDED", { userId, details: { pointsEarned, totalSpent } });
+        }
+      } catch (loyaltyErr) {
+        log("error", "LOYALTY_POINTS_ERROR", { details: { error: String(loyaltyErr) } });
+      }
+
       log("info", "PAYMENT_SUCCESS", {
         details: { bookingIds, paymentId: result.paymentId, token },
       });

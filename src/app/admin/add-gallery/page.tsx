@@ -22,6 +22,9 @@ export default function AdminGallery() {
   
   // Filter State
   const [activeFilter, setActiveFilter] = useState('All');
+  
+  // Author State (B24)
+  const [defaultAuthor, setDefaultAuthor] = useState('');
 
   useEffect(() => {
     if (loading) return;
@@ -57,6 +60,7 @@ export default function AdminGallery() {
         url,
         alt: file.name.replace(/\.[^.]+$/, ''),
         category: activeFilter !== 'All' ? activeFilter : 'General',
+        author: defaultAuthor || undefined,
       });
       setImages((prev) => [newImg, ...prev]);
       toast('Image uploaded successfully', 'success');
@@ -87,6 +91,7 @@ export default function AdminGallery() {
       await galleryApi.update(editingImage.id, {
         alt: editingImage.alt,
         category: editingImage.category,
+        author: editingImage.author || null,
       });
       setEditingImage(null);
       loadGallery();
@@ -169,6 +174,15 @@ export default function AdminGallery() {
           <div className="section-card" style={{ marginBottom: '2rem' }}>
             <h2>Upload Media</h2>
             <p className="desc">Add new images to your central gallery. They will be available across all tours and activities.</p>
+            <div className="form-field" style={{ marginBottom: '1rem' }}>
+              <label>Photographer / Author</label>
+              <input
+                placeholder="e.g. John Doe Photography"
+                value={defaultAuthor}
+                onChange={e => setDefaultAuthor(e.target.value)}
+                style={{ maxWidth: 320 }}
+              />
+            </div>
             <input type="file" accept="image/*" onChange={handleFileUpload} ref={fileInputRef} hidden />
             <div className="upload-zone" onClick={() => fileInputRef.current?.click()}>
               <div className="icon-box">
@@ -200,6 +214,7 @@ export default function AdminGallery() {
                       <div className="photo-title" title={img.alt}>{img.alt || 'Untitled Image'}</div>
                       <div className="photo-meta">
                         <span><strong>Category:</strong> {img.category || 'General'}</span>
+                        {img.author && <span><strong>Author:</strong> {img.author}</span>}
                         <span style={{ color: '#94a3b8', fontSize: '0.75rem', marginTop: '4px' }}>
                           {new Date(img.createdAt).toLocaleString()}
                         </span>
@@ -230,6 +245,14 @@ export default function AdminGallery() {
                 <input 
                   value={editingImage.alt || ''} 
                   onChange={e => setEditingImage({ ...editingImage, alt: e.target.value })} 
+                />
+              </div>
+              <div className="form-field">
+                <label>Author / Photographer</label>
+                <input 
+                  value={editingImage.author || ''} 
+                  onChange={e => setEditingImage({ ...editingImage, author: e.target.value })} 
+                  placeholder="e.g. John Doe Photography"
                 />
               </div>
               <div className="form-field">

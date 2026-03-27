@@ -284,6 +284,11 @@ function ProfilePageContent() {
           </div>
           <h3 className="profile-name">{user.name}</h3>
           <p className="profile-email">{user.email}</p>
+          {(user as any).loyaltyPoints > 0 && (
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginTop: 8, padding: '6px 14px', background: 'linear-gradient(135deg, #fef3c7, #fde68a)', borderRadius: 20, fontSize: '0.85rem', fontWeight: 600, color: '#92400e' }}>
+              ⭐ {(user as any).loyaltyPoints.toLocaleString()} Loyalty Points
+            </div>
+          )}
 
           <nav className="profile-nav">
             <button

@@ -118,6 +118,22 @@ export async function PUT(req: NextRequest, { params }: Params) {
       }
     }
 
+    // B17 — Award loyalty points when booking marked as PAID (10 pts per €1)
+    if (body.status === "PAID" && booking.status !== "PAID") {
+      try {
+        const pointsEarned = Math.floor(booking.totalPrice * 10);
+        if (pointsEarned > 0) {
+          await prisma.user.update({
+            where: { id: booking.userId },
+            data: { loyaltyPoints: { increment: pointsEarned } },
+          });
+          log("info", "LOYALTY_POINTS_AWARDED", { userId: booking.userId, details: { pointsEarned, bookingId: id } });
+        }
+      } catch (loyaltyErr) {
+        log("error", "LOYALTY_POINTS_ERROR", { details: { error: String(loyaltyErr) } });
+      }
+    }
+
     return successResponse(updated);
   } catch (err: unknown) {
     if (err instanceof AuthError) return errorResponse(err.message, err.status);
