@@ -11,6 +11,7 @@ import {
   Trash2, Clock, ShieldCheck, CircleCheck,
   MessageCircle, Pencil, ShoppingCart,
 } from 'lucide-react';
+import CartTimer from '@/components/common/CartTimer';
 
 export default function CartPage() {
   const router = useRouter();
@@ -42,7 +43,6 @@ export default function CartPage() {
   };
 
   /* Cart hold: 30 min from first item added */
-  const holdMins = 30;
 
   return (
     <div className="cart-page">
@@ -53,12 +53,7 @@ export default function CartPage() {
           <h1 className="cart-heading">{t('shopping_cart') || 'Shopping cart'}</h1>
 
           {/* Hold timer banner */}
-          {cartItems.length > 0 && (
-            <div className="cart-hold-banner">
-              <Clock size={15} />
-              <span>We&apos;ll hold your spot for <strong>{holdMins}:00 minutes.</strong></span>
-            </div>
-          )}
+          <CartTimer itemCount={cartItems.length} />
 
           {cartItems.length === 0 ? (
             <div className="cart-empty">

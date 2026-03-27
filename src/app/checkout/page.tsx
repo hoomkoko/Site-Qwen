@@ -206,24 +206,38 @@ export default function CheckoutPage() {
     }
   }, [iyzicoFormHtml]);
 
-  // Promo codes
-  const PROMOS: Record<string, { discount: number; type: 'pct' | 'fixed' }> = {
-    'SEALAND10':  { discount: 10, type: 'pct' },
-    'WELCOME15':  { discount: 15, type: 'pct' },
-    'ISTANBUL20': { discount: 20, type: 'fixed' },
-    'SUMMER25':   { discount: 25, type: 'pct' },
-  };
+  // Promo codes — API-based validation
+  const [promoLoading, setPromoLoading] = useState(false);
 
-  const applyPromo = () => {
+  const applyPromo = async () => {
     const code = promoCode.trim().toUpperCase();
-    if (PROMOS[code]) {
-      setPromoApplied({ code, ...PROMOS[code] });
-      setPromoError('');
-      toast(`Promo "${code}" applied!`, 'success');
-    } else {
-      setPromoError('Invalid promo code.');
+    if (!code) { setPromoError('Please enter a promo code.'); return; }
+    setPromoLoading(true);
+    try {
+      const sub = cartItems.reduce((s, i) => s + (i.total || 0), 0);
+      const res = await fetch('/api/promo', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code, subtotal: sub }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setPromoApplied({
+          code: data.code,
+          discount: data.discountType === 'PERCENTAGE' ? data.discountValue : data.discount,
+          type: data.discountType === 'PERCENTAGE' ? 'pct' : 'fixed',
+        });
+        setPromoError('');
+        toast(`Promo "${data.code}" applied!`, 'success');
+      } else {
+        setPromoError(data.error || 'Invalid promo code.');
+        setPromoApplied(null);
+      }
+    } catch {
+      setPromoError('Failed to validate promo code.');
       setPromoApplied(null);
     }
+    setPromoLoading(false);
   };
 
   // Pricing
@@ -475,7 +489,7 @@ export default function CheckoutPage() {
               onChange={e => { setPromoCode(e.target.value); setPromoError(''); }}
               onKeyDown={e => e.key === 'Enter' && applyPromo()}
               placeholder="Promo code" />
-            <button className="co-promo-btn" onClick={applyPromo}>Apply</button>
+            <button className="co-promo-btn" onClick={applyPromo} disabled={promoLoading}>{promoLoading ? '...' : 'Apply'}</button>
           </div>
           {promoError && <p className="co-promo-error">{promoError}</p>}
           {promoApplied && (

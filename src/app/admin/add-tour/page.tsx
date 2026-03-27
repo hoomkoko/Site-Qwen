@@ -71,6 +71,10 @@ interface ProductState {
     meetingPoints: { address: string; instructions: string; lat: number; lng: number; mapUrl?: string }[];
     endAtMeetingPoint: boolean;
   };
+  otaPrice?: number;
+  importantInfo?: string[];
+  bookingQuestions?: { question: string; required: boolean }[];
+  addons?: { label: string; price: number; perPerson: boolean }[];
 }
 
 const defaultVariant = (): VariantData => ({
@@ -124,7 +128,11 @@ const defaultState = (): ProductState => ({
     pickupDetails: '',
     meetingPoints: [],
     endAtMeetingPoint: true,
-  }
+  },
+  otaPrice: 0,
+  importantInfo: [''],
+  bookingQuestions: [],
+  addons: [],
 });
 
 const categories = [
@@ -140,14 +148,14 @@ const sectionGroups = [
   { title: 'Core Content', items: ['basic', 'description', 'media'] },
   { title: 'Listing Details', items: ['locations', 'highlights', 'rules'] },
   { title: 'Engine & Variants', items: ['variants', 'itinerary'] },
-  { title: 'Advanced', items: ['logistics', 'meeting'] },
+  { title: 'Advanced', items: ['logistics', 'meeting', 'extras'] },
 ];
 
 const sectionLabels: Record<string, string> = {
   basic: 'Basic Info', description: 'Description', media: 'Media & Gallery',
   locations: 'Locations', highlights: 'Highlights & Lists', rules: 'Rules & Policies',
   variants: 'Variants / Options', itinerary: 'Route & Itinerary',
-  logistics: 'Logistics', meeting: 'Meeting & Pickup',
+  logistics: 'Logistics', meeting: 'Meeting & Pickup', extras: 'Extras & Addons',
 };
 
 export default function AddTourPage() {
@@ -244,6 +252,10 @@ function AddTourPageContent() {
           comboTourIds: (found.packageTourIds || []).map(Number),
           guideInfo: found.guideInfo || defaultState().guideInfo,
           meetingInfo: found.meetingInfo || defaultState().meetingInfo,
+          otaPrice: found.otaPrice || 0,
+          importantInfo: found.importantInfo?.length ? found.importantInfo : [''],
+          bookingQuestions: found.bookingQuestions || [],
+          addons: found.addons || [],
         });
         }
       }).catch(() => { toast('Tour not found', 'error'); });
@@ -412,6 +424,10 @@ function AddTourPageContent() {
       isGroupPackage: p.isGroupCombo || false,
       packageTourIds: (p.comboTourIds || []).map(String),
       comboDiscount: p.basePriceDiscount || null,
+      otaPrice: p.otaPrice || null,
+      importantInfo: (p.importantInfo || []).filter(i => i.trim()),
+      bookingQuestions: p.bookingQuestions || [],
+      addons: p.addons || [],
     };
 
     try {
@@ -1120,6 +1136,105 @@ function AddTourPageContent() {
                 </div>
               )}
             </Section>
+          )}
+
+          {activeSection === 'extras' && (
+            <div className="section-card">
+              <h3 className="section-card-title">Extras & Addons</h3>
+
+              {/* OTA Price */}
+              <div className="form-row-2col">
+                <div className="field-group">
+                  <label className="field-label">OTA Price (GetYourGuide ref.)</label>
+                  <input type="number" className="field-input" value={product.otaPrice || ''} onChange={e => setProduct(p => ({ ...p, otaPrice: parseFloat(e.target.value) || 0 }))} placeholder="e.g. 89.99" />
+                </div>
+                <div className="field-group">
+                  <label className="field-label">Custom Tag</label>
+                  <input type="text" className="field-input" value={product.customTag || ''} onChange={e => setProduct(p => ({ ...p, customTag: e.target.value }))} placeholder="e.g. Best Seller, Hot Deal" />
+                </div>
+              </div>
+
+              {/* Important Info */}
+              <div className="field-group" style={{ marginTop: '1.5rem' }}>
+                <label className="field-label">Important Info (for travelers)</label>
+                {(product.importantInfo || ['']).map((info, i) => (
+                  <div key={i} style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
+                    <input className="field-input" value={info} onChange={e => {
+                      const arr = [...(product.importantInfo || [''])];
+                      arr[i] = e.target.value;
+                      setProduct(p => ({ ...p, importantInfo: arr }));
+                    }} placeholder="e.g. Bring your passport" />
+                    {(product.importantInfo || []).length > 1 && (
+                      <button type="button" className="btn btn-ghost btn-sm" onClick={() => setProduct(p => ({ ...p, importantInfo: (p.importantInfo || []).filter((_, j) => j !== i) }))}>
+                        <Trash2 size={14} />
+                      </button>
+                    )}
+                  </div>
+                ))}
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => setProduct(p => ({ ...p, importantInfo: [...(p.importantInfo || []), ''] }))}>
+                  <Plus size={14} /> Add Info
+                </button>
+              </div>
+
+              {/* Booking Questions */}
+              <div className="field-group" style={{ marginTop: '1.5rem' }}>
+                <label className="field-label">Booking Questions</label>
+                {(product.bookingQuestions || []).map((q, i) => (
+                  <div key={i} style={{ display: 'flex', gap: 8, marginBottom: 8, alignItems: 'center' }}>
+                    <input className="field-input" value={q.question} onChange={e => {
+                      const arr = [...(product.bookingQuestions || [])];
+                      arr[i] = { ...arr[i], question: e.target.value };
+                      setProduct(p => ({ ...p, bookingQuestions: arr }));
+                    }} placeholder="e.g. Any dietary requirements?" style={{ flex: 1 }} />
+                    <label style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: '0.8rem', whiteSpace: 'nowrap' }}>
+                      <input type="checkbox" checked={q.required} onChange={e => {
+                        const arr = [...(product.bookingQuestions || [])];
+                        arr[i] = { ...arr[i], required: e.target.checked };
+                        setProduct(p => ({ ...p, bookingQuestions: arr }));
+                      }} /> Required
+                    </label>
+                    <button type="button" className="btn btn-ghost btn-sm" onClick={() => setProduct(p => ({ ...p, bookingQuestions: (p.bookingQuestions || []).filter((_, j) => j !== i) }))}>
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                ))}
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => setProduct(p => ({ ...p, bookingQuestions: [...(p.bookingQuestions || []), { question: '', required: false }] }))}>
+                  <Plus size={14} /> Add Question
+                </button>
+              </div>
+
+              {/* Addons */}
+              <div className="field-group" style={{ marginTop: '1.5rem' }}>
+                <label className="field-label">Add-on Services</label>
+                {(product.addons || []).map((addon, i) => (
+                  <div key={i} style={{ display: 'flex', gap: 8, marginBottom: 8, alignItems: 'center' }}>
+                    <input className="field-input" value={addon.label} onChange={e => {
+                      const arr = [...(product.addons || [])];
+                      arr[i] = { ...arr[i], label: e.target.value };
+                      setProduct(p => ({ ...p, addons: arr }));
+                    }} placeholder="e.g. Photography" style={{ flex: 1 }} />
+                    <input type="number" className="field-input" value={addon.price} onChange={e => {
+                      const arr = [...(product.addons || [])];
+                      arr[i] = { ...arr[i], price: parseFloat(e.target.value) || 0 };
+                      setProduct(p => ({ ...p, addons: arr }));
+                    }} placeholder="Price" style={{ width: 100 }} />
+                    <label style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: '0.8rem', whiteSpace: 'nowrap' }}>
+                      <input type="checkbox" checked={addon.perPerson} onChange={e => {
+                        const arr = [...(product.addons || [])];
+                        arr[i] = { ...arr[i], perPerson: e.target.checked };
+                        setProduct(p => ({ ...p, addons: arr }));
+                      }} /> Per person
+                    </label>
+                    <button type="button" className="btn btn-ghost btn-sm" onClick={() => setProduct(p => ({ ...p, addons: (p.addons || []).filter((_, j) => j !== i) }))}>
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                ))}
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => setProduct(p => ({ ...p, addons: [...(p.addons || []), { label: '', price: 0, perPerson: false }] }))}>
+                  <Plus size={14} /> Add Service
+                </button>
+              </div>
+            </div>
           )}
 
         </main>

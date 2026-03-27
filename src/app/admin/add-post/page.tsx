@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useCallback, Suspense } from 'react';
+import { useEffect, useState, useCallback, Suspense, useRef, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { galleryApi, postsApi, locationsApi } from '@/lib/api-client';
@@ -178,6 +178,51 @@ function AddPostPageContent() {
     runSEO(post, blocks);
     runReadability(blocks);
   }, [post.title, post.slug, post.meta_description, post.focus_keyphrase, blocks, runSEO, runReadability]);
+
+  // ── Auto-save (B22) ──
+  const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | 'unsaved'>('saved');
+  const lastSavedRef = useRef<string>('');
+  const autoSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (!post.id) return; // only auto-save existing posts
+    const snapshot = JSON.stringify({ title: post.title, blocks });
+    if (snapshot === lastSavedRef.current) return;
+    setSaveStatus('unsaved');
+
+    if (autoSaveTimer.current) clearTimeout(autoSaveTimer.current);
+    autoSaveTimer.current = setTimeout(async () => {
+      setSaveStatus('saving');
+      try {
+        await postsApi.update(post.id!, {
+          title: post.title,
+          slug: post.slug,
+          content: JSON.stringify(blocks),
+          image: post.image,
+          status: 'draft',
+          metaDescription: post.meta_description,
+        });
+        lastSavedRef.current = snapshot;
+        setSaveStatus('saved');
+      } catch {
+        setSaveStatus('unsaved');
+      }
+    }, 30000); // 30 second debounce
+
+    return () => { if (autoSaveTimer.current) clearTimeout(autoSaveTimer.current); };
+  }, [post.title, post.slug, post.image, post.meta_description, post.id, blocks]);
+
+  // ── Content Stats (B23) ──
+  const contentStats = useMemo(() => {
+    const allText = blocks.map(b => {
+      if (typeof b.value === 'string') return b.value;
+      if (b.type === 'faq') return (b.value.q || '') + ' ' + (b.value.a || '');
+      return '';
+    }).join(' ');
+    const words = allText.split(/\s+/).filter(w => w.length > 0).length;
+    const readingTime = Math.max(1, Math.ceil(words / 200));
+    return { words, readingTime };
+  }, [blocks]);
 
   // Block operations
   const addBlock = (type: Block['type']) => {

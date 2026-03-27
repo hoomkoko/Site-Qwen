@@ -27,7 +27,7 @@ import {
   FileText,
   RefreshCw,
 } from 'lucide-react';
-import BookingTimeline from '@/components/common/BookingTimeline';
+import BookingTimeline, { getTimelineStatus } from '@/components/common/BookingTimeline';
 import VoucherModal from '@/components/common/VoucherModal';
 import ReviewModal from '@/components/common/ReviewModal';
 import RescheduleModal from '@/components/common/RescheduleModal';
@@ -39,6 +39,7 @@ interface Booking {
   adultCount: number;
   childCount: number;
   totalPrice: number;
+  bookingDate: string | null;
   status: string;
   paymentStatus: string | null;
   createdAt: string;
@@ -98,6 +99,11 @@ function ProfilePageContent() {
   // Expandable booking
   const [expandedBooking, setExpandedBooking] = useState<string | null>(null);
 
+  // Modal states
+  const [voucherBooking, setVoucherBooking] = useState<Booking | null>(null);
+  const [reviewBooking, setReviewBooking] = useState<Booking | null>(null);
+  const [rescheduleBooking, setRescheduleBooking] = useState<Booking | null>(null);
+
   useEffect(() => {
     if (loading) return;
     if (!user) {
@@ -148,6 +154,13 @@ function ProfilePageContent() {
     } else {
       toast(result.message || t('wrong_password') || 'Current password is incorrect.', 'error');
     }
+  };
+
+  const refreshBookings = async () => {
+    try {
+      const res = await bookingsApi.list({ limit: '100' });
+      setBookings(res.bookings || []);
+    } catch { /* */ }
   };
 
   const handleCancelBooking = async (id: string) => {
@@ -390,6 +403,11 @@ function ProfilePageContent() {
                         </div>
                       </div>
 
+                      {/* Booking Timeline */}
+                      <div style={{ margin: '1rem 0 0.5rem' }}>
+                        <BookingTimeline status={getTimelineStatus(booking)} />
+                      </div>
+
                       <div className="booking-items-preview">
                         <span>{booking.adultCount} Adult{booking.adultCount > 1 ? 's' : ''}{booking.childCount > 0 ? `, ${booking.childCount} Child${booking.childCount > 1 ? 'ren' : ''}` : ''}</span>
                       </div>
@@ -401,6 +419,21 @@ function ProfilePageContent() {
                         >
                           <Eye size={14} /> {expandedBooking === booking.id ? 'Hide Details' : 'View Details'}
                         </button>
+                        {(booking.status === 'PAID' || booking.status === 'PENDING') && (
+                          <button className="btn-text" onClick={() => setVoucherBooking(booking)}>
+                            <FileText size={14} /> E-Ticket
+                          </button>
+                        )}
+                        {(booking.status === 'PAID' || booking.status === 'PENDING') && (
+                          <button className="btn-text" onClick={() => setRescheduleBooking(booking)}>
+                            <RefreshCw size={14} /> Reschedule
+                          </button>
+                        )}
+                        {booking.status === 'PAID' && (
+                          <button className="btn-text" onClick={() => setReviewBooking(booking)}>
+                            <Star size={14} /> Review
+                          </button>
+                        )}
                         {booking.status.toLowerCase() === 'pending' && (
                           <button
                             className="btn-text danger"
@@ -418,6 +451,11 @@ function ProfilePageContent() {
                             <span>{booking.adultCount} Adults, {booking.childCount} Children</span>
                             <span>{formatPrice(booking.totalPrice)}</span>
                           </div>
+                          {booking.bookingDate && (
+                            <div className="detail-item">
+                              <span>Date: {new Date(booking.bookingDate).toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
+                            </div>
+                          )}
                           <div className="detail-item" style={{ fontWeight: 700 }}>
                             <span>Payment: {booking.paymentStatus || 'PENDING'}</span>
                           </div>
@@ -575,6 +613,17 @@ function ProfilePageContent() {
         </div>
       </div>
       </div>
+
+      {/* Modals */}
+      {voucherBooking && (
+        <VoucherModal booking={voucherBooking} onClose={() => setVoucherBooking(null)} />
+      )}
+      {reviewBooking && (
+        <ReviewModal booking={reviewBooking} onClose={() => setReviewBooking(null)} onSuccess={() => { setReviewBooking(null); refreshBookings(); }} />
+      )}
+      {rescheduleBooking && (
+        <RescheduleModal booking={rescheduleBooking} onClose={() => setRescheduleBooking(null)} onSuccess={() => { setRescheduleBooking(null); refreshBookings(); }} />
+      )}
 
       <style jsx>{`
         .profile-page {

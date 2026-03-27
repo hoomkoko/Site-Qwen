@@ -4,7 +4,7 @@ import React, { useState, useRef, useCallback } from 'react';
 import dynamicImport from 'next/dynamic';
 import { useI18n } from '@/context/I18nContext';
 import { contactApi } from '@/lib/api-client';
-import { MapPin, Phone, Mail, Clock, ArrowRight } from 'lucide-react';
+import { MapPin, Phone, Mail, Clock, ArrowRight, MessageCircle } from 'lucide-react';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const HCaptcha = dynamicImport(() => import('@hcaptcha/react-hcaptcha'), { ssr: false }) as any;
@@ -265,6 +265,22 @@ export default function ContactPage() {
                 <p>Mon - Sat<br />08:00 AM - 00:00 PM</p>
               </div>
             </div>
+
+            <a
+              href="https://wa.me/905343926735?text=Hi%2C%20I%20want%20to%20learn%20about%20your%20tours"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="contact-card"
+              style={{ background: '#25d366', color: 'white', textDecoration: 'none', transition: 'transform 0.2s' }}
+            >
+              <div className="icon-container" style={{ background: 'rgba(255,255,255,0.2)', color: 'white' }}>
+                <MessageCircle size={24} />
+              </div>
+              <div>
+                <h3 style={{ color: 'white' }}>WhatsApp</h3>
+                <p style={{ color: 'rgba(255,255,255,0.9)' }}>Chat with us instantly<br />for quick answers!</p>
+              </div>
+            </a>
           </div>
 
           <div className="form-section">
