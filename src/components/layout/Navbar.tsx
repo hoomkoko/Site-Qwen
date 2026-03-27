@@ -49,6 +49,14 @@ export default function Navbar() {
     return () => document.removeEventListener('click', handler);
   }, []);
 
+  // Close all dropdowns on route change
+  useEffect(() => {
+    setProfileOpen(false);
+    setMegaOpen(false);
+    setLangOpen(false);
+    setCurrOpen(false);
+  }, [pathname]);
+
   // Expose cart/auth openers via custom events instead of global window functions
   useEffect(() => {
     const handleOpenCart = () => setCartOpen(true);

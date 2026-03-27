@@ -1,5 +1,4 @@
 'use client';
-export const dynamic = "force-dynamic";
 
 import { useEffect, useState, Suspense, useRef } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
@@ -70,7 +69,7 @@ export default function ProfilePage() {
 function ProfilePageContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const { user, logout, updateUser, changePassword } = useAuth();
+  const { user, logout, updateUser, changePassword, loading } = useAuth();
   const { formatPrice } = useCurrency();
   const { t } = useI18n();
 
@@ -94,6 +93,7 @@ function ProfilePageContent() {
   const [expandedBooking, setExpandedBooking] = useState<string | null>(null);
 
   useEffect(() => {
+    if (loading) return;
     if (!user) {
       router.push('/');
       return;
@@ -113,9 +113,9 @@ function ProfilePageContent() {
     wishlistApi.list().then(data => {
       setWishlistItems(data || []);
     }).catch(() => setWishlistItems([]));
-  }, [user, searchParams, router]);
+  }, [user, loading, searchParams, router]);
 
-  if (!user) return null;
+  if (loading || !user) return null;
 
   const handleUpdateProfile = (e: React.FormEvent) => {
     e.preventDefault();

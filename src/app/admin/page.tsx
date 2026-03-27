@@ -1,5 +1,4 @@
 'use client';
-export const dynamic = "force-dynamic";
 
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
@@ -35,7 +34,7 @@ const screens = [
 
 export default function AdminPage() {
   const router = useRouter();
-  const { user, isAdmin } = useAuth();
+  const { user, isAdmin, loading } = useAuth();
   const { formatPrice } = useCurrency();
 
   const [activeScreen, setActiveScreen] = useState('overview');
@@ -211,10 +210,11 @@ export default function AdminPage() {
   }, [user, isAdmin, activeScreen, loadAuditLogs]);
 
   useEffect(() => {
+    if (loading) return;
     if (user && !isAdmin) router.push('/');
-  }, [user, isAdmin, router]);
+  }, [user, isAdmin, loading, router]);
 
-  if (!user || !isAdmin) {
+  if (loading || !user || !isAdmin) {
     return (
       <div style={{ minHeight: '80vh', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: '1rem' }}>
         <div style={{ width: 48, height: 48, border: '3px solid #fee2e2', borderTopColor: '#309cc7', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
