@@ -1050,121 +1050,126 @@ These require minimal effort but deliver visible impact:
 
 ### Phase 0 — Foundation (Current → Week 2)
 
-> Goal: Production-ready state. **Mostly Person A (backend/infra)**, Person B fixes frontend bugs and quick wins.
+> Goal: Production-ready state. Both work in parallel — A on backend/infra, B on frontend bugs and quick wins.
 
-| # | Task | Owner | Files Touched | Blocked By |
-|---|------|:---:|---|---|
-| 0.1 | Complete Iyzico sandbox → production | **A** | `src/lib/iyzipay.ts`, `src/app/api/payments/*`, `next.config.ts` (CSP) | — |
-| 0.2 | Domain + SSL setup (sealandtrip.com) | **A** | Coolify config, DNS (no code) | Domain purchase |
-| 0.3 | Fix profile menu navigation bug | **B** | `src/components/layout/Navbar.tsx`, `src/app/profile/page.tsx` | — |
-| 0.4 | Fix tour detail page client crash | **B** | `src/app/tours/[slug]/page.tsx`, related client component | — |
-| 0.5 | Configure Coolify volumes (upload persistence) | **A** | `docker-compose.yml`, Coolify UI | — |
-| 0.6 | Database backup automation (daily pg_dump) | **A** | Cron job on VPS (no app code) | 0.2 |
-| 0.7 | Set up Sentry error monitoring | **A** | `src/app/layout.tsx` (Sentry init), `next.config.ts` | 0.2 |
-| 0.8 | Set up GA4 + GTM with ecommerce events | **B** | `src/app/layout.tsx` (GTM script), new `src/lib/analytics.ts` | 0.2 |
-| 0.9 | Force HTTPS + security headers | **A** | `next.config.ts`, Coolify/Traefik config | 0.2 |
-| 0.10 | Remove fake TripAdvisor badge | **B** | `src/app/page.tsx` | — |
-| 0.11 | Add loading spinners to all action buttons | **B** | Various page files | — |
-| 0.12 | Add error toast on API failures | **B** | `src/lib/api-client.ts` (only toast layer), page files | — |
-| 0.13 | Fix hero slider (render only 3 slides) | **B** | `src/app/page.tsx` | — |
-| 0.14 | Add `rel="noopener noreferrer"` to ext. links | **B** | `src/components/layout/Footer.tsx`, `Navbar.tsx` | — |
-| 0.15 | Add `aria-label` to icon-only buttons | **B** | Various component files | — |
+| # | Task | Effort | Owner | Files Touched | Blocked By |
+|---|------|:---:|:---:|---|---|
+| 0.1 | Complete Iyzico sandbox → production | XL | **A** | `src/lib/iyzipay.ts`, `src/app/api/payments/*`, `next.config.ts` (CSP) | — |
+| 0.2 | Domain + SSL setup (sealandtrip.com) | L | **A** | Coolify config, DNS (no code) | Domain purchase |
+| 0.3 | Fix profile menu navigation bug | M | **B** | `src/components/layout/Navbar.tsx`, `src/app/profile/page.tsx` | — |
+| 0.4 | Fix tour detail page client crash | M | **B** | `src/app/tours/[slug]/page.tsx`, related client component | — |
+| 0.5 | Configure Coolify volumes (upload persistence) | M | **A** | `docker-compose.yml`, Coolify UI | — |
+| 0.6 | Database backup automation (daily pg_dump) | S | **A** | Cron job on VPS (no app code) | 0.2 |
+| 0.7 | Set up Sentry error monitoring | M | **B** | `src/app/layout.tsx` (Sentry SDK init), `sentry.*.config.ts` | 0.2 |
+| 0.8 | Set up GA4 + GTM with ecommerce events | M | **B** | `src/app/layout.tsx` (GTM script), new `src/lib/analytics.ts` | 0.2 |
+| 0.9 | Force HTTPS + security headers | M | **A** | `next.config.ts`, Coolify/Traefik config | 0.2 |
+| 0.10 | Remove fake TripAdvisor badge | S | **B** | `src/app/page.tsx` | — |
+| 0.11 | Add loading spinners to all action buttons | M | **B** | Various page files | — |
+| 0.12 | Add error handling to api-client + toast layer | M | **A** | `src/lib/api-client.ts`, `src/components/Toast.tsx` | — |
+| 0.13 | Fix hero slider (render only 3 slides) | M | **B** | `src/app/page.tsx` | — |
+| 0.14 | Add `rel="noopener noreferrer"` to ext. links | S | **B** | `src/components/layout/Footer.tsx`, `Navbar.tsx` | — |
+| 0.15 | Add `aria-label` to icon-only buttons | S | **B** | Various component files | — |
 
-**Sync Point:** After 0.1 + 0.2 are done, both pull and verify the live site works at `https://sealandtrip.com`.
+> **Effort — A: 15 pts (6 tasks) · B: 15 pts (9 tasks)** — Balanced. A has fewer but heavier tasks.
+
+**Sync Point:** After 0.1 + 0.2 are done, both pull and verify the live site works at `https://https://sitesealandtrip.duckdns.org/`.
 
 ---
 
 ### Phase 1 — Performance & SEO (Weeks 3–5)
 
-> Goal: Get indexed by Google, pass Core Web Vitals. **Split: A = API/DB optimization, B = SSR pages + markup.**
+> Goal: Get indexed by Google, pass Core Web Vitals. **Split: A = API/DB/infra SEO, B = SSR pages + frontend markup.**
 
-| # | Task | Owner | Files Touched | Blocked By |
-|---|------|:---:|---|---|
-| 1.1 | SSR homepage with ISR (revalidate 5min) | **B** | `src/app/page.tsx` → server component refactor | — |
-| 1.2 | SSR tour listing with server-side filtering | **B** | `src/app/tours/page.tsx` | 1.5 |
-| 1.3 | SSG blog posts with ISR | **B** | `src/app/blog/page.tsx`, `src/app/blog/[slug]/page.tsx` | — |
-| 1.4 | Add Cloudflare CDN | **A** | DNS config, Coolify (no app code) | Phase 0 |
-| 1.5 | Move tour filtering to API (server-side) | **A** | `src/app/api/tours/route.ts` — add Prisma `where` filters | — |
-| 1.6 | Add database indexes | **A** | `prisma/schema.prisma` (@@index directives), migration | — |
-| 1.7 | Implement Zod validation on all API endpoints | **A** | All files in `src/app/api/*/route.ts` | — |
-| 1.8 | `next/image` everywhere + blur placeholders | **B** | All page/component files with `<img>` tags | — |
-| 1.9 | Schema.org structured data (all page types) | **B** | `src/app/layout.tsx`, `src/app/tours/[slug]/page.tsx`, blog, FAQ | — |
-| 1.10 | Dynamic sitemap.xml with all pages | **B** | `src/app/sitemap.ts` | — |
-| 1.11 | Hreflang tags for multi-language | **B** | `src/app/layout.tsx`, page metadata | — |
-| 1.12 | Canonical URLs on all pages | **B** | All `page.tsx` metadata exports | — |
-| 1.13 | Core Web Vitals optimization | **B** | Hero image `priority`, font loading, image `sizes` | 1.8 |
-| 1.14 | Add cursor-based pagination to tours API | **A** | `src/app/api/tours/route.ts`, `src/lib/api-utils.ts` | 1.5 |
-| 1.15 | Prisma query optimization (select, joins) | **A** | All API route files | 1.6 |
+| # | Task | Effort | Owner | Files Touched | Blocked By |
+|---|------|:---:|:---:|---|---|
+| 1.1 | SSR homepage with ISR (revalidate 5min) | XL | **B** | `src/app/page.tsx` → server component refactor | — |
+| 1.2 | SSR tour listing with server-side filtering | L | **B** | `src/app/tours/page.tsx` | 1.5 |
+| 1.3 | SSG blog posts with ISR | M | **B** | `src/app/blog/page.tsx`, `src/app/blog/[slug]/page.tsx` | — |
+| 1.4 | Add Cloudflare CDN | S | **A** | DNS config, Coolify (no app code) | Phase 0 |
+| 1.5 | Move tour filtering to API (server-side) | L | **A** | `src/app/api/tours/route.ts` — add Prisma `where` filters | — |
+| 1.6 | Add database indexes | M | **A** | `prisma/schema.prisma` (@@index directives), migration | — |
+| 1.7 | Implement Zod validation on all API endpoints | XL | **A** | All files in `src/app/api/*/route.ts` | — |
+| 1.8 | `next/image` everywhere + blur placeholders | L | **B** | All page/component files with `<img>` tags | — |
+| 1.9 | Schema.org structured data (all page types) | L | **B** | `src/app/layout.tsx`, `src/app/tours/[slug]/page.tsx`, blog, FAQ | — |
+| 1.10 | Dynamic sitemap.xml with all pages | M | **B** | `src/app/sitemap.ts` (queries Prisma for all tours/posts) | — |
+| 1.11 | Hreflang tags + locale detection middleware | M | **B** | `src/middleware.ts`*, `src/app/layout.tsx` (metadata only) | — |
+| 1.12 | Canonical URLs on all pages | S | **B** | All `page.tsx` metadata exports | — |
+| 1.13 | Core Web Vitals optimization | M | **B** | Hero image `priority`, font loading, image `sizes` | 1.8 |
+| 1.14 | Add cursor-based pagination to tours API | M | **A** | `src/app/api/tours/route.ts`, `src/lib/api-utils.ts` | 1.5 |
+| 1.15 | Prisma query optimization (select, joins) | M | **A** | All API route files | 1.6 |
+
 
 **Sync Points:**
 - After 1.5 is done → B can start 1.2 (depends on server-side API filters)
 - After 1.6 + 1.7 done → both pull, B benefits from faster API responses
+- 1.10 (sitemap) and 1.11 (hreflang) are B's — **⚠️ 1.11 touches `middleware.ts` (A's file). Coordinate with A before editing.**
 
 ---
 
 ### Phase 2 — Booking Engine & Conversion (Weeks 6–9)
 
-> Goal: Increase conversion rate. **A builds the booking/availability engine, B builds the UI for it.**
+> Goal: Increase conversion rate. **A builds the booking/availability engine + payment flows, B builds the UI.**
 
 **⚠️ Sequential dependency chain: A builds API first → pushes → B builds UI on top.**
 
-| # | Task | Owner | Files Touched | Blocked By |
-|---|------|:---:|---|---|
-| 2.1 | `TourAvailability` model + migration | **A** | `prisma/schema.prisma`, new migration | — |
-| 2.2 | Availability API: `GET /api/tours/[id]/availability` | **A** | New file: `src/app/api/tours/[id]/availability/route.ts` | 2.1 |
-| 2.3 | Server-side cart reservation (TTL holds) | **A** | `src/app/api/cart/route.ts`, schema update | 2.1 |
-| 2.4 | Guest checkout (no account required) | **A** | `src/app/api/bookings/route.ts`, `src/app/api/payments/initialize/route.ts` | — |
-| 2.5 | Cancellation policy engine (per-tour rules) | **A** | `prisma/schema.prisma`, `src/app/api/bookings/[id]/route.ts` | — |
-| 2.6 | Full-text search with PostgreSQL `tsvector` | **A** | `prisma/schema.prisma`, `src/app/api/tours/route.ts`, new migration | — |
-| 2.7 | Availability calendar component | **B** | New: `src/components/tours/AvailabilityCalendar.tsx` | 2.2 |
-| 2.8 | Sticky booking widget (tour detail sidebar) | **B** | `src/app/tours/[slug]/` client component | 2.2 |
-| 2.9 | Image lightbox gallery with zoom | **B** | New: `src/components/tours/TourGallery.tsx` | — |
-| 2.10 | Urgency signals ("3 spots left", "12 viewing") | **B** | Tour detail client component | 2.2 |
-| 2.11 | Map with meeting point (Leaflet) | **B** | New: `src/components/tours/MeetingPointMap.tsx` | — |
-| 2.12 | "What's Included / Excluded" section | **B** | Tour detail page | — |
-| 2.13 | Breadcrumb navigation component | **B** | New: `src/components/common/Breadcrumb.tsx`, update pages | — |
-| 2.14 | Share button (WhatsApp, FB, copy link) | **B** | New: `src/components/common/ShareButton.tsx` | — |
-| 2.15 | Guest checkout frontend flow | **B** | `src/app/checkout/page.tsx` | 2.4 |
-| 2.16 | Infinite scroll on tour listing | **B** | `src/app/tours/page.tsx` | 1.14 |
-| 2.17 | Applied filters as URL params (shareable) | **B** | `src/app/tours/page.tsx` | 1.2 |
+| # | Task | Effort | Owner | Files Touched | Blocked By |
+|---|------|:---:|:---:|---|---|
+| 2.1 | `TourAvailability` model + migration | M | **A** | `prisma/schema.prisma`, new migration | — |
+| 2.2 | Availability API: `GET /api/tours/[id]/availability` | M | **A** | New file: `src/app/api/tours/[id]/availability/route.ts` | 2.1 |
+| 2.3 | Server-side cart reservation (TTL holds) | L | **A** | `src/app/api/cart/route.ts`, schema update | 2.1 |
+| 2.4 | Guest checkout (API + frontend flow) | L | **A** | `src/app/api/bookings/route.ts`, `src/app/api/payments/initialize/route.ts`, `src/app/checkout/page.tsx` | — |
+| 2.5 | Cancellation policy engine (per-tour rules) | L | **A** | `prisma/schema.prisma`, `src/app/api/bookings/[id]/route.ts` | — |
+| 2.6 | Full-text search with PostgreSQL `tsvector` | L | **A** | `prisma/schema.prisma`, `src/app/api/tours/route.ts`, new migration | — |
+| 2.7 | Availability calendar component | L | **B** | New: `src/components/tours/AvailabilityCalendar.tsx` | 2.2 |
+| 2.8 | Sticky booking widget (tour detail sidebar) | M | **B** | `src/app/tours/[slug]/` client component | 2.2 |
+| 2.9 | Image lightbox gallery with zoom | M | **B** | New: `src/components/tours/TourGallery.tsx` | — |
+| 2.10 | Urgency signals ("3 spots left", "12 viewing") | M | **B** | Tour detail client component | 2.2 |
+| 2.11 | Map with meeting point (Leaflet) | M | **B** | New: `src/components/tours/MeetingPointMap.tsx` | — |
+| 2.12 | "What's Included / Excluded" section | S | **B** | Tour detail page | — |
+| 2.13 | Breadcrumb navigation component | S | **B** | New: `src/components/common/Breadcrumb.tsx`, update pages | — |
+| 2.14 | Share button (WhatsApp, FB, copy link) | S | **B** | New: `src/components/common/ShareButton.tsx` | — |
+| 2.15 | Infinite scroll on tour listing | M | **B** | `src/app/tours/page.tsx` | 1.14 |
+| 2.16 | Applied filters as URL params (shareable) | M | **B** | `src/app/tours/page.tsx` | 1.2 |
 
 **Sync Points:**
 - After 2.1 + 2.2 pushed → B can start 2.7, 2.8, 2.10
-- After 2.4 pushed → B can start 2.15
+- A handles 2.4 end-to-end (API + checkout page) — no handoff needed
 - 2.9, 2.11, 2.12, 2.13, 2.14 have NO backend dependency — B can do anytime
 
 ---
 
 ### Phase 3 — Trust & Engagement (Weeks 10–13)
 
-> Goal: Build trust, drive repeat bookings. **A = notification/review backend, B = UI + accessibility.**
+> Goal: Build trust, drive repeat bookings. **A = review/notification backend + security, B = UI + accessibility.**
 
-| # | Task | Owner | Files Touched | Blocked By |
-|---|------|:---:|---|---|
-| 3.1 | Multi-dimension review ratings (schema + API) | **A** | `prisma/schema.prisma`, `src/app/api/reviews/route.ts` | — |
-| 3.2 | Photo upload in reviews (API) | **A** | `src/app/api/reviews/route.ts`, `src/app/api/upload/route.ts` | — |
-| 3.3 | Verified purchase badge logic | **A** | `src/app/api/reviews/route.ts` (check booking exists) | — |
-| 3.4 | `Notification` model + API | **A** | `prisma/schema.prisma`, new `src/app/api/notifications/route.ts` | — |
-| 3.5 | Post-booking email sequence (T-24h, T+2h, T+7d) | **A** | `src/lib/email.ts`, cron job or scheduled task | — |
-| 3.6 | Loyalty program tiers (Silver/Gold/Platinum) | **A** | `prisma/schema.prisma`, `src/lib/pricing.ts`, profile API | — |
-| 3.7 | Multi-dimension review UI | **B** | `src/components/common/ReviewModal.tsx`, tour detail review section | 3.1 |
-| 3.8 | Photo review display + upload UI | **B** | Review components | 3.2 |
-| 3.9 | In-app notification center (bell icon + dropdown) | **B** | `src/components/layout/Navbar.tsx`, new notification dropdown | 3.4 |
-| 3.10 | Loyalty tier display (profile + checkout) | **B** | `src/app/profile/page.tsx`, `src/app/checkout/page.tsx` | 3.6 |
-| 3.11 | Live chat widget integration (Tawk.to / Crisp) | **B** | `src/app/layout.tsx` (script tag) | — |
-| 3.12 | WCAG 2.1 AA accessibility audit + fixes | **B** | All component and page files | — |
-| 3.13 | Loading skeletons for all data sections | **B** | New: `src/components/common/Skeleton.tsx`, all pages | — |
-| 3.14 | Error boundaries per page section | **B** | `src/app/*/error.tsx` files | — |
-| 3.15 | Component refactor (break monolithic pages) | **B** | Extract from page.tsx → `src/components/{home,tours,checkout,admin}/` | — |
-| 3.16 | Google Reviews / TripAdvisor API integration | **A** | New API route + admin config | — |
-| 3.17 | CSRF token implementation | **A** | `src/middleware.ts`, all mutation API routes | — |
-| 3.18 | Redis setup (rate limiting + sessions) | **A** | New `src/lib/redis.ts`, `src/middleware.ts` | — |
+| # | Task | Effort | Owner | Files Touched | Blocked By |
+|---|------|:---:|:---:|---|---|
+| 3.1 | Multi-dimension review ratings (schema + API) | M | **A** | `prisma/schema.prisma`, `src/app/api/reviews/route.ts` | — |
+| 3.2 | Photo upload in reviews (API) | M | **A** | `src/app/api/reviews/route.ts`, `src/app/api/upload/route.ts` | — |
+| 3.3 | Verified purchase badge logic | S | **A** | `src/app/api/reviews/route.ts` (check booking exists) | — |
+| 3.4 | `Notification` model + API | M | **A** | `prisma/schema.prisma`, new `src/app/api/notifications/route.ts` | — |
+| 3.5 | Post-booking email sequence (T-24h, T+2h, T+7d) | L | **A** | `src/lib/email.ts`, cron job or scheduled task | — |
+| 3.6 | Loyalty program tiers (Silver/Gold/Platinum) | L | **A** | `prisma/schema.prisma`, `src/lib/pricing.ts`, profile API | — |
+| 3.7 | Multi-dimension review UI | M | **B** | `src/components/common/ReviewModal.tsx`, tour detail review section | 3.1 |
+| 3.8 | Photo review display + upload UI | M | **B** | Review components | 3.2 |
+| 3.9 | In-app notification center (bell icon + dropdown) | M | **B** | `src/components/layout/Navbar.tsx`, new notification dropdown | 3.4 |
+| 3.10 | Loyalty tier display (profile + checkout) | M | **B** | `src/app/profile/page.tsx`, `src/app/checkout/page.tsx` | 3.6 |
+| 3.11 | Live chat widget integration (Tawk.to / Crisp) | S | **B** | `src/app/layout.tsx` (script tag) | — |
+| 3.12 | WCAG 2.1 AA accessibility audit + fixes | XL | **B** | All component and page files | — |
+| 3.13 | Loading skeletons for all data sections | L | **B** | New: `src/components/common/Skeleton.tsx`, all pages | — |
+| 3.14 | Error boundaries per page section | M | **A** | New `src/app/*/error.tsx` files (no conflict with existing pages) | — |
+| 3.15 | Component refactor (home, tours, blog) | L | **B** | Extract from page.tsx → `src/components/{home,tours,blog}/` | — |
+| 3.16 | Component refactor (admin, checkout) | L | **A** | Extract from page.tsx → `src/components/{admin,checkout}/` | — |
+| 3.17 | Google Reviews / TripAdvisor API integration | M | **A** | New API route + admin config | — |
+| 3.18 | CSRF token implementation | L | **A** | `src/middleware.ts`, all mutation API routes | — |
+| 3.19 | Redis setup (rate limiting + sessions) | L | **A** | New `src/lib/redis.ts`, `src/middleware.ts` | — |
 
 **Sync Points:**
 - After 3.1, 3.2, 3.3 pushed → B starts 3.7, 3.8
 - After 3.4 pushed → B starts 3.9
 - After 3.6 pushed → B starts 3.10
-- B can work on 3.11–3.15 independently at any time (no backend dependency)
+- B can work on 3.11–3.13, 3.15 independently at any time (no backend dependency)
+- 3.15 (B) and 3.16 (A) touch DIFFERENT component directories — no conflict
 
 ---
 
@@ -1172,28 +1177,28 @@ These require minimal effort but deliver visible impact:
 
 > Goal: International payments, PWA, marketing tools, scalability.
 
-| # | Task | Owner | Files Touched | Blocked By |
-|---|------|:---:|---|---|
-| 4.1 | Stripe integration (international payments) | **A** | New `src/lib/stripe.ts`, new API routes | — |
-| 4.2 | Apple Pay / Google Pay backend | **A** | Payment API routes | 4.1 |
-| 4.3 | Installment plans (Iyzico taksit) | **A** | Payment initialization route | Phase 0 |
-| 4.4 | Migrate uploads to S3-compatible storage | **A** | `src/app/api/upload/route.ts`, new `src/lib/storage.ts` | — |
-| 4.5 | Redis cache layer for hot queries | **A** | New `src/lib/cache.ts`, API routes | 3.18 |
-| 4.6 | Recommendation engine API ("Similar", "Also Booked") | **A** | New `src/app/api/tours/[id]/recommendations/route.ts` | — |
-| 4.7 | Referral program backend | **A** | `prisma/schema.prisma`, new API routes | — |
-| 4.8 | Gift card / voucher system backend | **A** | `prisma/schema.prisma`, new API routes | — |
-| 4.9 | Staging environment + GitHub Actions CI/CD | **A** | `.github/workflows/`, Coolify config | — |
-| 4.10 | PWA: service worker + manifest + install prompt | **B** | `public/manifest.json`, new `src/lib/service-worker.ts`, layout | — |
-| 4.11 | URL-based i18n routing (`/en/`, `/tr/`, `/de/`) | **B** | `src/middleware.ts`*, all page routes, i18n config | — |
-| 4.12 | Add Russian (RU) + Arabic (AR) translations | **B** | `src/lib/i18n.ts`, RTL CSS support | 4.11 |
-| 4.13 | Map-based tour search (Airbnb-style) | **B** | `src/app/tours/page.tsx`, new map component | — |
-| 4.14 | Recommendation UI ("Similar Tours", "Also Booked") | **B** | Tour detail page | 4.6 |
-| 4.15 | Referral program UI | **B** | New page + profile section | 4.7 |
-| 4.16 | Gift card purchase + redeem UI | **B** | New pages | 4.8 |
-| 4.17 | Blog enhancement (rich editor, categories) | **B** | `src/app/admin/add-post/page.tsx`, blog pages | — |
-| 4.18 | Abandoned cart email automation (1h/24h/72h) | **A** | `src/lib/email.ts`, cron/scheduled job | — |
-| 4.19 | Admin analytics dashboard v2 | **B** | `src/app/admin/page.tsx` | — |
-| 4.20 | Apple Pay / Google Pay UI buttons | **B** | `src/app/checkout/page.tsx` | 4.2 |
+| # | Task | Effort | Owner | Files Touched | Blocked By |
+|---|------|:---:|:---:|---|---|
+| 4.1 | Stripe integration (international payments) | L | **A** | New `src/lib/stripe.ts`, new API routes | — |
+| 4.2 | Apple Pay / Google Pay backend | M | **A** | Payment API routes | 4.1 |
+| 4.3 | Installment plans (Iyzico taksit) | M | **A** | Payment initialization route | Phase 0 |
+| 4.4 | Migrate uploads to S3-compatible storage | L | **A** | `src/app/api/upload/route.ts`, new `src/lib/storage.ts` | — |
+| 4.5 | Redis cache layer for hot queries | M | **A** | New `src/lib/cache.ts`, API routes | 3.19 |
+| 4.6 | Recommendation engine API ("Similar", "Also Booked") | L | **A** | New `src/app/api/tours/[id]/recommendations/route.ts` | — |
+| 4.7 | Referral program backend | L | **A** | `prisma/schema.prisma`, new API routes | — |
+| 4.8 | Gift card / voucher system backend | L | **A** | `prisma/schema.prisma`, new API routes | — |
+| 4.9 | Staging environment + GitHub Actions CI/CD | L | **A** | `.github/workflows/`, Coolify config | — |
+| 4.10 | PWA: service worker + manifest + install prompt | L | **B** | `public/manifest.json`, new `src/lib/service-worker.ts`, layout | — |
+| 4.11 | URL-based i18n routing (`/en/`, `/tr/`, `/de/`) | XL | **B** | `src/middleware.ts`*, all page routes, i18n config | — |
+| 4.12 | Add Russian (RU) + Arabic (AR) translations | L | **B** | `src/lib/i18n.ts`, RTL CSS support | 4.11 |
+| 4.13 | Map-based tour search (Airbnb-style) | L | **B** | `src/app/tours/page.tsx`, new map component | — |
+| 4.14 | Recommendation UI ("Similar Tours", "Also Booked") | M | **B** | Tour detail page | 4.6 |
+| 4.15 | Referral program UI | M | **B** | New page + profile section | 4.7 |
+| 4.16 | Gift card purchase + redeem UI | M | **B** | New pages | 4.8 |
+| 4.17 | Blog enhancement (rich editor, categories) | L | **B** | `src/app/admin/add-post/page.tsx`, blog pages | — |
+| 4.18 | Abandoned cart email automation (1h/24h/72h) | M | **A** | `src/lib/email.ts`, cron/scheduled job | — |
+| 4.19 | Admin analytics dashboard v2 | L | **B** | `src/app/admin/page.tsx` | — |
+| 4.20 | Apple Pay / Google Pay UI buttons | S | **B** | `src/app/checkout/page.tsx` | 4.2 |
 
 **⚠️ Note on 4.11:** i18n routing touches `middleware.ts` (owned by A). Coordinate before starting — A should review the plan and approve the middleware changes.
 
@@ -1201,31 +1206,33 @@ These require minimal effort but deliver visible impact:
 
 ### Phase 5 — Enterprise (Weeks 19+)
 
-| # | Task | Owner | Notes |
-|---|------|:---:|---|
-| 5.1 | Native mobile app (React Native) | **B** | Separate repo |
-| 5.2 | AI chatbot for tour recommendations | **A** | New API + OpenAI integration |
-| 5.3 | Dynamic pricing engine | **A** | Pricing rules model + algorithm |
-| 5.4 | B2B travel agent portal | **A** (API) + **B** (UI) | New section, low conflict risk |
-| 5.5 | Multi-vendor marketplace | **A** (API) + **B** (UI) | Major architecture change |
-| 5.6 | A/B testing framework | **A** | Feature flags infra |
-| 5.7 | WhatsApp Business API | **A** | Twilio integration |
-| 5.8 | Video tour previews (360°) | **B** | New player component |
-| 5.9 | Fraud detection system | **A** | Payment analysis logic |
-| 5.10 | Multi-language support ticketing | **A** (API) + **B** (UI) | New feature, separate files |
+| # | Task | Effort | Owner | Notes |
+|---|------|:---:|:---:|---|
+| 5.1 | Native mobile app (React Native) | XL | **B** | Separate repo |
+| 5.2 | AI chatbot for tour recommendations | L | **A** | New API + OpenAI integration |
+| 5.3 | Dynamic pricing engine | L | **A** | Pricing rules model + algorithm |
+| 5.4 | B2B travel agent portal | XL | **A** (API) + **B** (UI) | New section, low conflict risk |
+| 5.5 | Multi-vendor marketplace | XL | **A** (API) + **B** (UI) | Major architecture change |
+| 5.6 | A/B testing framework | M | **A** | Feature flags infra |
+| 5.7 | WhatsApp Business API | L | **A** | Twilio integration |
+| 5.8 | Video tour previews (360°) | L | **B** | New player component |
+| 5.9 | Fraud detection system | L | **A** | Payment analysis logic |
+| 5.10 | Multi-language support ticketing | L | **A** (API) + **B** (UI) | New feature, separate files |
 
 ---
 
 ### Task Load Summary Per Phase
 
-| Phase | Person A Tasks | Person B Tasks | Parallel Work? |
-|-------|:-:|:-:|---|
-| **Phase 0** | 7 | 8 | ✅ High — almost no overlap |
-| **Phase 1** | 6 | 9 | ✅ High after A finishes 1.5 |
-| **Phase 2** | 6 | 11 | ⚠️ B waits on A for availability API (2.1–2.2) first, then high parallelism |
-| **Phase 3** | 8 | 10 | ⚠️ B waits on A for review/notification APIs, but has 5 independent tasks |
-| **Phase 4** | 9 | 11 | ✅ High — mostly separate systems |
-| **Phase 5** | 6 | 4 | ✅ Separate repos/features |
+> **Effort scale:** S = 1 pt, M = 2 pts, L = 3 pts, XL = 5 pts
+
+| Phase | A Tasks | A Effort | B Tasks | B Effort | Balance | Parallel Work? |
+|-------|:-:|:-:|:-:|:-:|:-:|---|
+| **Phase 0** | 6 | 15 pts | 9 | 15 pts | ✅ 50/50 | ✅ High — almost no overlap |
+| **Phase 1** | 6 | 15 pts | 9 | 23 pts | ⚠️ B-heavy (SEO) | ✅ High after A finishes 1.5 |
+| **Phase 2** | 6 | 18 pts | 10 | 18 pts | ✅ 50/50 | ⚠️ B waits on A for availability API (2.1–2.2), then high parallelism |
+| **Phase 3** | 10 | 23 pts | 9 | 22 pts | ✅ 51/49 | ⚠️ B waits on A for review/notification APIs, but has 4 independent tasks |
+| **Phase 4** | 10 | 26 pts | 10 | 27 pts | ✅ 49/51 | ✅ High — mostly separate systems |
+| **Phase 5** | 6 | — | 4 | — | — | ✅ Separate repos/features |
 
 ### Conflict Prevention Checklist
 
