@@ -12,7 +12,6 @@ import { Search, ChevronLeft, ChevronRight, ChevronDown, ArrowRight, Heart, Cloc
 import { sanitizeHtml } from '@/lib/security';
 
 const HERO_IMAGES = [8, 9, 10, 28, 14, 3, 17, 26, 6, 13, 20, 35, 43, 2, 11].map(n => `/fotolar/${n}.jpg`);
-const DEST_COLORS = ['#FFF5F5', '#FFE6E6', '#FFD9D9', '#FFCCCC', '#FEE0E0', '#F1F5F9', '#ECFDF5'];
 
 /** Safe translation: returns fallback if t() returns the raw key or empty */
 function tr(val: string, key: string, fallback: string): string {
@@ -344,7 +343,7 @@ export default function HomePage() {
                 return locName && loc.name && locName.toLowerCase() === (typeof loc.name === 'string' ? loc.name.toLowerCase() : '');
               }).length;
               return (
-                <Link key={loc.id} href={`/tours?location=${encodeURIComponent(loc.name)}`} className="dest-card" style={{ backgroundColor: DEST_COLORS[i % DEST_COLORS.length], textDecoration: 'none' }}>
+                <Link key={loc.id} href={`/tours?location=${encodeURIComponent(loc.name)}`} className="dest-card" style={{ textDecoration: 'none' }}>
                   <div className="dest-card-img">
                     <Image src={loc.image || '/images/1.jpg'} alt={loc.name || 'Destination'} fill sizes="(max-width: 768px) 50vw, 25vw" style={{ objectFit: 'cover' }} />
                   </div>

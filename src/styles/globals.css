@@ -2263,7 +2263,8 @@ textarea:focus {
     text-decoration: none;
     display: flex;
     flex-direction: column;
-    background: transparent;
+    background: white;
+    border: 1px solid #e8edf2;
 }
 
 .dest-card-img {
@@ -3461,7 +3462,10 @@ textarea:focus {
     font-weight: 800;
     letter-spacing: 2px;
     text-transform: uppercase;
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    line-height: 1;
     border: 1px solid rgba(48, 156, 199, 0.25);
     margin-bottom: 1.5rem;
 }
@@ -10118,6 +10122,7 @@ textarea:focus,
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
+    align-items: flex-start;
 }
 .section-action-box {
     flex-shrink: 0;
