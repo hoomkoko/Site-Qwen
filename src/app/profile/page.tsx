@@ -160,7 +160,7 @@ function ProfilePageContent() {
     try {
       const res = await bookingsApi.list({ limit: '100' });
       setBookings(res.bookings || []);
-    } catch { /* */ }
+    } catch { toast('Rezervasyonlar yüklenemedi', 'error'); }
   };
 
   const handleCancelBooking = async (id: string) => {

@@ -282,7 +282,7 @@ export default function CheckoutPage() {
   // Booking questions: fetch tour details for items
   const [allTours, setAllTours] = useState<any[]>([]);
   useEffect(() => {
-    toursApi.list({ limit: '50' }).then(res => setAllTours(res.tours || [])).catch(() => {});
+    toursApi.list({ limit: '50' }).then(res => setAllTours(res.tours || [])).catch(() => { toast('Turlar yüklenemedi', 'error'); });
   }, []);
 
   const itemsWithQ = useMemo(() =>

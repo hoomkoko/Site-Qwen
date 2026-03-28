@@ -6,14 +6,25 @@ async function request<T = any>(
   url: string,
   options?: RequestInit
 ): Promise<T> {
-  const res = await fetch(`${BASE}${url}`, {
-    headers: { "Content-Type": "application/json", ...options?.headers },
-    credentials: "include",
-    ...options,
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${BASE}${url}`, {
+      headers: { "Content-Type": "application/json", ...options?.headers },
+      credentials: "include",
+      ...options,
+    });
+  } catch {
+    throw new ApiError("Network error — please check your connection", 0);
+  }
 
   const data = await res.json();
-  if (!res.ok) throw new ApiError(data.error || "Request failed", res.status, data);
+  if (!res.ok) {
+    // Global 401 handler: redirect to login (browser only)
+    if (res.status === 401 && typeof window !== "undefined") {
+      window.location.href = "/login";
+    }
+    throw new ApiError(data.error || "Request failed", res.status, data);
+  }
   return data as T;
 }
 

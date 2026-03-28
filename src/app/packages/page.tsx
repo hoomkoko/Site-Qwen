@@ -57,7 +57,7 @@ export default function PackageBuilderPage() {
     toursApi.list().then((res: any) => {
       const tours = (res.tours || res || []).filter((t: any) => t.price || t.basePrice);
       setAllTours(tours);
-    }).catch(() => {}).finally(() => setLoading(false));
+    }).catch(() => { toast('Turlar yüklenemedi', 'error'); }).finally(() => setLoading(false));
   }, []);
 
   const toggle = (tour: any) => {

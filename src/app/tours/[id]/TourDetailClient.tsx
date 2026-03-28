@@ -222,7 +222,7 @@ export default function TourDetailClient() {
 
   /* Fetch similar tours */
   useEffect(() => {
-    toursApi.list({ limit: '20' }).then((res: any) => setAllTours(res.tours || [])).catch(() => {});
+    toursApi.list({ limit: '20' }).then((res: any) => setAllTours(res.tours || [])).catch(() => { toast('Benzer turlar yüklenemedi', 'error'); });
   }, []);
 
   /* Body scroll lock when lightbox or popup is open */
