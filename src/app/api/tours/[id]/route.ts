@@ -18,6 +18,63 @@ import { log } from "@/lib/logger";
 
 const TOUR_STATUSES = ["active", "inactive", "draft"];
 
+const publicTourDetailSelect = {
+  id: true,
+  title: true,
+  slug: true,
+  description: true,
+  price: true,
+  durationParams: true,
+  durationText: true,
+  durationHours: true,
+  includes: true,
+  excludes: true,
+  currency: true,
+  capacity: true,
+  mainImage: true,
+  sideImages: true,
+  images: true,
+  gallery: true,
+  badge: true,
+  highlights: true,
+  itinerary: true,
+  rating: true,
+  reviewCount: true,
+  pricingType: true,
+  customTag: true,
+  basePriceDiscount: true,
+  adultPrice: true,
+  adultDiscount: true,
+  childPrice: true,
+  childDiscount: true,
+  infantPrice: true,
+  infantDiscount: true,
+  isGroupPackage: true,
+  packageTourIds: true,
+  comboDiscount: true,
+  otaPrice: true,
+  importantInfo: true,
+  bookingQuestions: true,
+  addons: true,
+  guideInfo: true,
+  meetingInfo: true,
+  startDate: true,
+  endDate: true,
+  status: true,
+  subtitle: true,
+  videoUrl: true,
+  verticalVideo: true,
+  createdAt: true,
+  updatedAt: true,
+  category: true,
+  location: true,
+  reviews: {
+    where: { isApproved: true },
+    include: { user: { select: { id: true, name: true, image: true } } },
+    orderBy: { createdAt: "desc" as const },
+  },
+} as const;
+
 type Params = { params: Promise<{ id: string }> };
 
 // GET /api/tours/[id] — public single tour
@@ -28,15 +85,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
     // Support lookup by slug or id
     const tour = await prisma.tour.findFirst({
       where: { OR: [{ id }, { slug: id }] },
-      include: {
-        category: true,
-        location: true,
-        reviews: {
-          where: { isApproved: true },
-          include: { user: { select: { id: true, name: true, image: true } } },
-          orderBy: { createdAt: "desc" },
-        },
-      },
+      select: publicTourDetailSelect,
     });
 
     if (!tour) return errorResponse("Tour not found", 404);
