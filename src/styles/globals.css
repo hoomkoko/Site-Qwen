@@ -4399,8 +4399,6 @@ textarea:focus {
     .review-card { width: 280px !important; }
 
     /* Why Choose Us — 2 columns */
-    .why-choose-grid {
-    }
     .choose-card:nth-child(even) .choose-icon-wrapper { margin-top: 0 !important; }
     .choose-card:nth-child(odd)  .choose-icon-wrapper { margin-bottom: 1.25rem !important; }
     .choose-icon-wrapper { width: 60px !important; height: 60px !important; border-radius: 14px !important; }
@@ -9298,8 +9296,7 @@ button.co-terms-link {
 .modal-content,
 .modal-content.glass,
 .tc-modal,
-.prof-modal,
-.co-summary-card {
+.prof-modal {
   box-shadow: var(--shadow-xl) !important;
 }
 
