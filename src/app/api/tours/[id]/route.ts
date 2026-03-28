@@ -95,6 +95,7 @@ export async function PUT(req: NextRequest, { params }: Params) {
         includes: body.includes ?? existing.includes,
         excludes: body.excludes ?? existing.excludes,
         pricingType: body.pricingType ?? existing.pricingType,
+        customTag: body.customTag !== undefined ? body.customTag : existing.customTag,
         adultPrice: body.adultPrice !== undefined ? parseFloat(body.adultPrice as string) : existing.adultPrice,
         adultDiscount: body.adultDiscount !== undefined ? parseFloat(body.adultDiscount as string) : existing.adultDiscount,
         childPrice: body.childPrice !== undefined ? parseFloat(body.childPrice as string) : existing.childPrice,
@@ -105,6 +106,12 @@ export async function PUT(req: NextRequest, { params }: Params) {
         isGroupPackage: body.isGroupPackage !== undefined ? body.isGroupPackage === true : existing.isGroupPackage,
         packageTourIds: body.packageTourIds !== undefined ? (Array.isArray(body.packageTourIds) ? body.packageTourIds : []) : existing.packageTourIds,
         comboDiscount: body.comboDiscount !== undefined ? (body.comboDiscount ? parseFloat(body.comboDiscount as string) : null) : existing.comboDiscount,
+        otaPrice: body.otaPrice !== undefined
+          ? (body.otaPrice !== null && body.otaPrice !== "" ? parseFloat(body.otaPrice as string) : null)
+          : existing.otaPrice,
+        importantInfo: body.importantInfo !== undefined ? (Array.isArray(body.importantInfo) ? body.importantInfo : []) : existing.importantInfo,
+        bookingQuestions: (body.bookingQuestions ?? existing.bookingQuestions ?? Prisma.DbNull) as Prisma.InputJsonValue,
+        addons: (body.addons ?? existing.addons ?? Prisma.DbNull) as Prisma.InputJsonValue,
         guideInfo: (body.guideInfo ?? existing.guideInfo ?? Prisma.DbNull) as Prisma.InputJsonValue,
         meetingInfo: (body.meetingInfo ?? existing.meetingInfo ?? Prisma.DbNull) as Prisma.InputJsonValue,
         durationParams: (body.durationParams ?? existing.durationParams ?? Prisma.DbNull) as Prisma.InputJsonValue,

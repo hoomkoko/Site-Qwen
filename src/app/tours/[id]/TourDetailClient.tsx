@@ -327,7 +327,31 @@ export default function TourDetailClient() {
   }, [tour]);
 
   /* Tour add-ons */
-  const tourAddons: any[] = useMemo(() => (tour as any)?.addons || [], [tour]);
+  const tourAddons: any[] = useMemo(() => {
+    const raw = (tour as any)?.addons;
+    if (!Array.isArray(raw)) return [];
+    return raw.map((addon: any, idx: number) => ({
+      id: String(addon?.id || addon?.label || idx),
+      label: String(addon?.label || `Addon ${idx + 1}`),
+      price: Number(addon?.price) || 0,
+      perPerson: Boolean(addon?.perPerson),
+    }));
+  }, [tour]);
+
+  /* Booking questions normalized from admin JSON */
+  const bookingQuestionsList: { question: string; required: boolean }[] = useMemo(() => {
+    const raw = (tour as any)?.bookingQuestions;
+    if (!Array.isArray(raw)) return [];
+    return raw
+      .map((q: any) => {
+        if (typeof q === 'string') return { question: q, required: true };
+        return {
+          question: String(q?.question || '').trim(),
+          required: Boolean(q?.required),
+        };
+      })
+      .filter((q: any) => q.question.length > 0);
+  }, [tour]);
 
   /* Time slots */
   const timeSlots: string[] = useMemo(() => {
@@ -603,69 +627,8 @@ export default function TourDetailClient() {
         </div>
       </div>
 
-      {/* Header */}
-      <div className="container" style={{ marginBottom: '2rem' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '0.5rem' }}>
-              <h1 style={{ margin: 0, fontFamily: "'Playfair Display', serif", fontSize: '2.5rem', color: 'var(--secondary)' }}>{data.title}</h1>
-              {data.isGroupPackage && (
-                <span style={{ background: '#ff3b30', color: 'white', padding: '4px 12px', borderRadius: 20, fontSize: '0.8rem', fontWeight: 600 }}>🌟 Combo Deal</span>
-              )}
-            </div>
-            <div style={{ display: 'flex', gap: '1.5rem', alignItems: 'center', color: '#666' }}>
-              <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><Star size={16} style={{ fill: '#ffb800', color: '#ffb800' }} /> {data.rating} ({data.reviews_count} {reviewLabel})</span>
-              <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><Clock size={16} /> {data.duration}</span>
-              <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><MapPin size={16} /> {data.location}</span>
-            </div>
-          </div>
-          <div style={{ display: 'flex', gap: '1rem' }}>
-            {data.videoUrl && (
-              <button className="btn-video" onClick={() => setVideoModalOpen(true)}
-                style={{ display: 'flex', alignItems: 'center', gap: 8, borderRadius: 50, padding: '0.8rem 1.5rem', background: 'var(--secondary)', border: 'none', cursor: 'pointer', color: 'white', textDecoration: 'none', fontWeight: 600, boxShadow: '0 4px 15px rgba(0,0,0,0.1)', transition: 'transform 0.2s' }}>
-                <Play size={20} fill="currentColor" /> {t('watch_video') || 'Watch Video'}
-              </button>
-            )}
-            <button className={`wishlist-btn-large${wishlisted ? ' active' : ''}`} onClick={() => toggleWishlist(data.id)}
-              style={{ display: 'flex', alignItems: 'center', gap: 8, borderRadius: 50, padding: '0.8rem 1.5rem', background: 'white', border: '1px solid #ddd', fontWeight: 600, cursor: 'pointer', color: 'var(--secondary)', boxShadow: '0 4px 15px rgba(0,0,0,0.1)' }}>
-              <Heart size={20} style={wishlisted ? { fill: '#ff5a5f', color: '#ff5a5f' } : {}} /> {t('save') || 'Save'}
-            </button>
-            <button onClick={() => setShareModalOpen(true)}
-              style={{ display: 'flex', alignItems: 'center', gap: 8, borderRadius: 50, padding: '0.8rem 1.5rem', background: 'white', border: '1px solid #ddd', fontWeight: 600, cursor: 'pointer', color: 'var(--secondary)', boxShadow: '0 4px 15px rgba(0,0,0,0.1)' }}>
-              <Share2 size={20} /> {t('share') || 'Share'}
-            </button>
-          </div>
-        </div>
-
-        {/* Quick Facts Row */}
-        <div className="quick-facts-grid" style={{ display: 'flex', gap: '1.5rem', flexWrap: 'wrap', marginTop: '1rem' }}>
-          {data.duration && (
-            <div className="quick-fact" style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#475569', fontSize: '0.9rem' }}>
-              <Clock size={18} style={{ color: 'var(--primary)' }} />
-              <div><span style={{ fontWeight: 700 }}>{data.duration}</span></div>
-            </div>
-          )}
-          {data.groupSize && (
-            <div className="quick-fact" style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#475569', fontSize: '0.9rem' }}>
-              <Users size={18} style={{ color: 'var(--primary)' }} />
-              <div><span style={{ fontWeight: 700 }}>Max {data.groupSize}</span> <span style={{ color: '#94a3b8' }}>people</span></div>
-            </div>
-          )}
-          {availableLanguages.length > 0 && (
-            <div className="quick-fact" style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#475569', fontSize: '0.9rem' }}>
-              <Languages size={18} style={{ color: 'var(--primary)' }} />
-              <div><span style={{ fontWeight: 700 }}>{availableLanguages.slice(0, 3).join(', ')}</span>{availableLanguages.length > 3 && <span style={{ color: '#94a3b8' }}> +{availableLanguages.length - 3}</span>}</div>
-            </div>
-          )}
-          <div className="quick-fact" style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#475569', fontSize: '0.9rem' }}>
-            <Ticket size={18} style={{ color: 'var(--primary)' }} />
-            <div><span style={{ fontWeight: 700 }}>{data.pricingType === 'PER_HOUR' ? 'Per hour' : data.pricingType === 'PER_GROUP' ? 'Per group' : 'Per person'}</span></div>
-          </div>
-        </div>
-      </div>
-
       {/* Main Content */}
-      <div className="container" style={{ display: 'grid', gridTemplateColumns: '1fr 380px', gap: '3rem', alignItems: 'start', paddingBottom: '6rem' }}>
+      <div className="container gyg-main-content" style={{ display: 'grid', gridTemplateColumns: '1fr 380px', gap: '3rem', alignItems: 'start', paddingBottom: '6rem' }}>
         {/* Left */}
         <div>
           {/* GYG Mosaic Gallery */}
@@ -802,6 +765,124 @@ export default function TourDetailClient() {
               <LayoutGrid size={16} /> {t('view_all_photos') || 'View All Photos'} ({gallery.length})
             </button>
           </div>
+
+          {/* GYG Header — Title, Meta, Actions, Trust Badges */}
+          <div className="gyg-pdp-header">
+            <div className="gyg-pdp-header-top">
+              <div>
+                <h1 className="gyg-pdp-title">{data.title}</h1>
+                {data.isGroupPackage && (
+                  <span className="gyg-pdp-combo-badge">🌟 Combo Deal</span>
+                )}
+                <div className="gyg-pdp-meta">
+                  <span className="gyg-pdp-meta-item"><Star size={16} style={{ fill: '#ffb800', color: '#ffb800' }} /> {data.rating} ({data.reviews_count} {reviewLabel})</span>
+                  <span className="gyg-pdp-meta-item"><Clock size={16} /> {data.duration}</span>
+                  <span className="gyg-pdp-meta-item"><MapPin size={16} /> {data.location}</span>
+                </div>
+              </div>
+              <div className="gyg-pdp-actions">
+                {data.videoUrl && (
+                  <button className="gyg-pdp-action-btn gyg-pdp-action-video" onClick={() => setVideoModalOpen(true)}>
+                    <Play size={18} fill="currentColor" /> {t('watch_video') || 'Video'}
+                  </button>
+                )}
+                <button className={`gyg-pdp-action-btn${wishlisted ? ' active' : ''}`} onClick={() => toggleWishlist(data.id)}>
+                  <Heart size={18} style={wishlisted ? { fill: '#ff5a5f', color: '#ff5a5f' } : {}} /> {t('save') || 'Save'}
+                </button>
+                <button className="gyg-pdp-action-btn" onClick={() => setShareModalOpen(true)}>
+                  <Share2 size={18} /> {t('share') || 'Share'}
+                </button>
+              </div>
+            </div>
+
+            {/* GYG Trust Badges */}
+            <div className="gyg-trust-badges">
+              <div className="gyg-trust-badge">
+                <Check size={16} className="gyg-trust-icon" />
+                <span>Free cancellation</span>
+              </div>
+              {data.duration && (
+                <div className="gyg-trust-badge">
+                  <Clock size={16} className="gyg-trust-icon" />
+                  <span>{data.duration}</span>
+                </div>
+              )}
+              {data.guideInfo?.hasGuides && (
+                <div className="gyg-trust-badge">
+                  <Users size={16} className="gyg-trust-icon" />
+                  <span>{t('live_guide') || 'Live tour guide'}</span>
+                </div>
+              )}
+              {data.audioGuide?.enabled && (
+                <div className="gyg-trust-badge">
+                  <Headphones size={16} className="gyg-trust-icon" />
+                  <span>{t('audio_guide') || 'Audio guide'}</span>
+                </div>
+              )}
+              {availableLanguages.length > 0 && (
+                <div className="gyg-trust-badge">
+                  <Languages size={16} className="gyg-trust-icon" />
+                  <span>{availableLanguages.slice(0, 2).join(', ')}{availableLanguages.length > 2 ? ` +${availableLanguages.length - 2}` : ''}</span>
+                </div>
+              )}
+              <div className="gyg-trust-badge">
+                <Ticket size={16} className="gyg-trust-icon" />
+                <span>{data.pricingType === 'PER_HOUR' ? t('per_hour') || 'Per hour' : data.pricingType === 'PER_GROUP' ? t('per_group') || 'Per group' : t('per_person') || 'Per person'}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Highlights */}
+          <div className="gyg-section">
+            <h3 className="gyg-section-title">{t('highlights') || 'Highlights'}</h3>
+            <ul className="gyg-highlights-list">
+              {data.highlights.map((h: string, i: number) => (
+                <li key={i} className="gyg-highlight-item">
+                  <Check size={18} className="gyg-highlight-icon" /> {h}
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Full Description */}
+          {data.fullDesc && (
+            <div className="gyg-section">
+              <h3 className="gyg-section-title">{t('description') || 'Full description'}</h3>
+              <div className="gyg-description-body" dangerouslySetInnerHTML={{ __html: sanitizeHtml(data.fullDesc) }} />
+            </div>
+          )}
+
+          {/* Includes / Not Included */}
+          {(data.inclusions?.length > 0 || data.exclusions?.length > 0) && (
+            <div className="gyg-section">
+              <div className="gyg-includes-grid">
+                {data.inclusions?.length > 0 && (
+                  <div>
+                    <h4 className="gyg-includes-heading">{t('included') || "What's included"}</h4>
+                    <ul className="gyg-includes-list">
+                      {data.inclusions.map((item: string, i: number) => (
+                        <li key={i} className="gyg-include-item gyg-include-item--yes">
+                          <Check size={16} /> {item}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {data.exclusions?.length > 0 && (
+                  <div>
+                    <h4 className="gyg-includes-heading">{t('not_included') || 'Not included'}</h4>
+                    <ul className="gyg-includes-list">
+                      {data.exclusions.map((item: string, i: number) => (
+                        <li key={i} className="gyg-include-item gyg-include-item--no">
+                          <X size={16} /> {item}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
 
           {/* GYG Options Panel — shown after availability check */}
           {tourOptions.length > 0 && availabilityChecked && (
@@ -1010,79 +1091,27 @@ export default function TourDetailClient() {
             </div>
           )}
 
-          {/* Highlights */}
-          <div style={{ marginBottom: '3rem' }}>
-            <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: '1.5rem', marginBottom: '1.5rem' }}>{t('highlights') || 'Highlights'}</h3>
-            <ul style={{ listStyle: 'none', padding: 0, display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
-              {data.highlights.map((h: string, i: number) => (
-                <li key={i} style={{ display: 'flex', alignItems: 'center', gap: 10, color: '#4b5563' }}>
-                  <Check size={18} style={{ color: 'var(--primary)' }} /> {h}
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* Description */}
-          {data.fullDesc && (
-            <div style={{ marginBottom: '3rem' }}>
-              <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: '1.5rem', marginBottom: '1.5rem' }}>{t('description') || 'Description'}</h3>
-              <div style={{ color: '#4b5563', lineHeight: 2 }} dangerouslySetInnerHTML={{ __html: sanitizeHtml(data.fullDesc) }} />
-            </div>
-          )}
-
-          {/* Inclusions / Exclusions */}
-          {(data.inclusions?.length > 0 || data.exclusions?.length > 0) && (
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2rem', marginBottom: '3rem' }}>
-              {data.inclusions?.length > 0 && (
-                <div>
-                  <h4 style={{ marginBottom: '1rem', fontWeight: 700 }}>{t('included') || "What's Included"}</h4>
-                  <ul style={{ listStyle: 'none', padding: 0, display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-                    {data.inclusions.map((item: string, i: number) => (
-                      <li key={i} style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#4b5563' }}>
-                        <Check size={16} style={{ color: '#2ecc71' }} /> {item}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-              {data.exclusions?.length > 0 && (
-                <div>
-                  <h4 style={{ marginBottom: '1rem', fontWeight: 700 }}>{t('not_included') || 'Not Included'}</h4>
-                  <ul style={{ listStyle: 'none', padding: 0, display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-                    {data.exclusions.map((item: string, i: number) => (
-                      <li key={i} style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#4b5563' }}>
-                        <X size={16} style={{ color: '#ff5a5f' }} /> {item}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </div>
-          )}
-
           {/* Important Information */}
           {data.importantInfo?.length > 0 && (
-            <div style={{ marginBottom: '3rem' }}>
-              <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: '1.5rem', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: 8 }}>
+            <div className="gyg-section">
+              <h3 className="gyg-section-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <Info size={22} style={{ color: 'var(--primary)' }} />
-                {t('important_info') || 'Important Information'}
+                {t('important_info') || 'Important information'}
               </h3>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '1rem' }}>
+              <ul className="gyg-important-list">
                 {data.importantInfo.map((info: string, idx: number) => (
-                  <div key={idx} style={{ display: 'flex', gap: '0.75rem', padding: '1rem', background: '#fefce8', borderRadius: 12, border: '1px solid #fde68a' }}>
-                    <div style={{ width: 28, height: 28, borderRadius: '50%', background: '#f59e0b', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '0.8rem', flexShrink: 0 }}>
-                      {idx + 1}
-                    </div>
-                    <p style={{ margin: 0, color: '#78350f', fontSize: '0.9rem', lineHeight: 1.5 }}>{info}</p>
-                  </div>
+                  <li key={idx} className="gyg-important-item">
+                    <div className="gyg-important-num">{idx + 1}</div>
+                    <span>{info}</span>
+                  </li>
                 ))}
-              </div>
+              </ul>
             </div>
           )}
 
           {/* Itinerary & Map — with scroll animation */}
-          <div style={{ marginBottom: '3rem' }}>
-            <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: '1.5rem', marginBottom: '1.5rem' }}>{t('itinerary') || 'Route & Itinerary'}</h3>
+          <div className="gyg-section">
+            <h3 className="gyg-section-title">{t('itinerary') || 'Route & Itinerary'}</h3>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2rem' }}>
               <div ref={itineraryRef}>
                 {data.itinerary.map((item: any, idx: number) => (
@@ -1104,8 +1133,8 @@ export default function TourDetailClient() {
 
           {/* Guest Photos */}
           {guestPhotos.length > 0 && (
-            <div style={{ marginBottom: '3rem' }}>
-              <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: '1.5rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: 8 }}>
+            <div className="gyg-section">
+              <h3 className="gyg-section-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <Camera size={22} style={{ color: 'var(--primary)' }} />
                 {t('guest_photos') || 'Guest Photos'}
               </h3>
@@ -1121,17 +1150,17 @@ export default function TourDetailClient() {
           )}
 
           {/* Reviews */}
-          <div>
-            <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: '1.5rem', marginBottom: '1.5rem' }}>
+          <div className="gyg-section">
+            <h3 className="gyg-section-title">
               {t('reviews_title') || 'Guest Reviews'} ({reviews.length})
             </h3>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: '2rem', marginBottom: '2rem', padding: '2rem', background: '#fafafa', borderRadius: 20 }}>
-              <div style={{ textAlign: 'center' }}>
-                <div style={{ fontSize: '3rem', fontWeight: 800, color: 'var(--secondary)' }}>{avgRating}</div>
+            <div className="gyg-reviews-summary">
+              <div className="gyg-reviews-score">
+                <div className="gyg-reviews-big-num">{avgRating}</div>
                 <div style={{ color: '#ffb800' }}>{'★'.repeat(Math.round(Number(avgRating)))}</div>
               </div>
-              <p style={{ color: '#666' }}>{t('based_on_reviews')?.replace('{count}', String(reviews.length)) || `Based on ${reviews.length} reviews`}</p>
+              <p style={{ color: '#666', margin: 0 }}>{t('based_on_reviews')?.replace('{count}', String(reviews.length)) || `Based on ${reviews.length} reviews`}</p>
             </div>
 
             {reviews.map((rev: any, idx: number) => {
@@ -1529,13 +1558,15 @@ export default function TourDetailClient() {
                 )}
 
                 {/* Booking questions */}
-                {(data.bookingQuestions || []).length > 0 && (
+                {bookingQuestionsList.length > 0 && (
                   <div style={{ padding: '0 1.5rem', marginBottom: '0.75rem' }}>
                     <p style={{ fontSize: '0.8rem', fontWeight: 700, color: '#64748b', marginBottom: '0.4rem' }}>Required info</p>
-                    {(data.bookingQuestions as string[]).map((q: string) => (
-                      <div key={q} style={{ marginBottom: '0.5rem' }}>
-                        <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#475569', display: 'block', marginBottom: 3 }}>{q} *</label>
-                        <input type="text" value={bookingAnswers[q] || ''} onChange={e => setBookingAnswers(prev => ({ ...prev, [q]: e.target.value }))}
+                    {bookingQuestionsList.map((q: { question: string; required: boolean }) => (
+                      <div key={q.question} style={{ marginBottom: '0.5rem' }}>
+                        <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#475569', display: 'block', marginBottom: 3 }}>
+                          {q.question}{q.required ? ' *' : ''}
+                        </label>
+                        <input type="text" value={bookingAnswers[q.question] || ''} onChange={e => setBookingAnswers(prev => ({ ...prev, [q.question]: e.target.value }))}
                           placeholder="Your answer..." style={{ width: '100%', padding: '0.5rem 0.75rem', border: '1.5px solid #e2e8f0', borderRadius: 8, fontSize: '0.85rem', outline: 'none', boxSizing: 'border-box' }} />
                       </div>
                     ))}

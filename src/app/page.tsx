@@ -329,7 +329,7 @@ export default function HomePage() {
       </section>
 
       {/* Destinations */}
-      <section className="top-destinations container" style={{ paddingTop: '2.5rem' }}>
+      <section className="top-destinations container">
         <div className="section-header">
           <span className="badge">{tr(t('travel_guide'), 'travel_guide', 'Travel Guide')}</span>
           <h2>{tr(t('top_destinations'), 'top_destinations', 'Top Destinations')}</h2>
@@ -368,7 +368,7 @@ export default function HomePage() {
             <h2 className="section-main-title">{tr(t('top_rated'), 'top_rated', 'Top-Rated Experiences')}</h2>
           </div>
           <div className="section-action-box">
-            <Link href="/tours" className="btn btn-outline">{tr(t('view_all'), 'view_all', 'View All')} <ArrowRight size={16} style={{ verticalAlign: 'middle' }} /></Link>
+            <Link href="/tours" className="btn btn-outline">{tr(t('view_all_tours'), 'view_all_tours', 'View All Tours')} <ArrowRight size={15} /></Link>
           </div>
         </div>
         <div className="tour-grid tour-grid--home" id="tour-grid">
@@ -380,12 +380,12 @@ export default function HomePage() {
 
       {/* Featured Customer Reviews */}
       {featuredReviews.length > 0 && (
-        <section className="featured-reviews-section container" style={{ padding: '4rem 1rem' }}>
-          <div className="section-header" style={{ marginBottom: '2rem' }}>
-            <span className="badge" style={{ display: 'inline-block', padding: '0.4rem 1rem', background: 'var(--primary-light, #e0f2fe)', color: 'var(--primary, #0284c7)', borderRadius: 20, fontSize: '0.85rem', fontWeight: 600, marginBottom: '0.5rem' }}>
+        <section className="featured-reviews-section container">
+          <div className="section-header">
+            <span className="badge">
               {t('testimonials') || 'Testimonials'}
             </span>
-            <h2 style={{ fontSize: '2.5rem', fontFamily: "'Playfair Display', serif", color: 'var(--secondary)' }}>{t('customer_reviews') || 'Customer Reviews'}</h2>
+            <h2>{t('customer_reviews') || 'Customer Reviews'}</h2>
           </div>
           
           <div style={{ position: 'relative', maxWidth: '1200px', margin: '0 auto' }}>
@@ -394,37 +394,36 @@ export default function HomePage() {
               onClick={() => scrollReviews(-1)}
               aria-label="Previous reviews"
             >
-              <ChevronLeft size={24} />
+              <ChevronLeft size={20} />
             </button>
             
             <div 
               ref={reviewRef} 
-              style={{ display: 'flex', gap: '1.5rem', overflowX: 'auto', padding: '1rem', scrollBehavior: 'smooth', scrollbarWidth: 'none', msOverflowStyle: 'none' }}
               className="featured-reviews-grid"
             >
               {featuredReviews.map((r: any) => {
                 const tour = allTours.find((t: any) => t.id == r.tourId);
                 return (
-                  <div key={r.id} className="review-card" style={{ flex: '0 0 auto', width: 'clamp(280px, 85vw, 350px)', background: 'white', borderRadius: 20, padding: '1.5rem', boxShadow: '0 10px 25px rgba(0,0,0,0.05)', border: '1px solid #f1f5f9', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                      <div style={{ width: 48, height: 48, background: 'var(--primary)', color: 'white', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.25rem', fontWeight: 'bold', flexShrink: 0 }}>
+                  <div key={r.id} className="review-card">
+                    <div className="review-card-header">
+                      <div className="review-card-avatar">
                         {(r.userName || 'U').charAt(0).toUpperCase()}
                       </div>
                       <div>
-                        <strong style={{ display: 'block', fontSize: '1.1rem', color: 'var(--secondary)' }}>{r.userName || 'Guest'}</strong>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 2 }}>
-                          <div style={{ display: 'flex', color: 'var(--accent-warm)' }}>
+                        <span className="review-card-name">{r.userName || 'Guest'}</span>
+                        <div className="review-card-stars">
+                          <div className="star-row">
                             {[...Array(5)].map((_, i) => <Star key={i} size={13} fill={i < r.rating ? 'currentColor' : 'none'} color={i < r.rating ? 'var(--accent-warm)' : '#e2e8f0'} />)}
                           </div>
-                          {r.date && typeof r.date === 'string' && <span style={{ fontSize: '0.72rem', color: '#94a3b8', fontWeight: 500 }}>{r.date}</span>}
+                          {r.date && typeof r.date === 'string' && <span className="review-card-date">{r.date}</span>}
                         </div>
                       </div>
                     </div>
-                    <p style={{ color: '#475569', fontSize: '0.95rem', lineHeight: 1.6, flexGrow: 1, fontStyle: 'italic' }}>&quot;{typeof r.text === 'string' ? r.text : typeof r.body === 'string' ? r.body : 'Great experience!'}&quot;</p>
+                    <p className="review-card-body">&quot;{typeof r.text === 'string' ? r.text : typeof r.body === 'string' ? r.body : 'Great experience!'}&quot;</p>
                     {tour && (
-                      <div style={{ padding: '0.75rem', background: '#f8fafc', borderRadius: 12, fontSize: '0.85rem' }}>
-                        <span style={{ color: '#64748b', display: 'block', marginBottom: 2 }}>Tour:</span>
-                        <Link href={`/tours/${tour.id}`} style={{ color: 'var(--primary)', textDecoration: 'none', fontWeight: 600 }}>{tour.title}</Link>
+                      <div className="review-card-tour">
+                        <span>Tour:</span>
+                        <Link href={`/tours/${tour.id}`}>{tour.title}</Link>
                       </div>
                     )}
                   </div>
@@ -437,7 +436,7 @@ export default function HomePage() {
               onClick={() => scrollReviews(1)}
               aria-label="Next reviews"
             >
-              <ChevronRight size={24} />
+              <ChevronRight size={20} />
             </button>
           </div>
         </section>
