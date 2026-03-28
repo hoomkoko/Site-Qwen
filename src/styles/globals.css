@@ -4375,8 +4375,8 @@ textarea:focus {
         border-radius: 0 !important;
         border-bottom: 1px solid #f1f5f9 !important;
         padding-bottom: 1rem;
-        margin: 0 -1rem;
-        width: calc(100% + 2rem);
+        margin: 0 -1.25rem;
+        width: calc(100% + 2.5rem);
     }
     .gyg-card .tour-img {
         border-radius: 0 !important;
@@ -4384,8 +4384,8 @@ textarea:focus {
     }
     /* Add horizontal padding to card text content */
     .gyg-card > div:last-child {
-        padding-left: 1rem !important;
-        padding-right: 1rem !important;
+        padding-left: 1.25rem !important;
+        padding-right: 1.25rem !important;
     }
     .gyg-card:hover {
         transform: none !important;
@@ -10105,6 +10105,9 @@ textarea:focus,
    ═══════════════════════════════════════════════════════════════════ */
 
 /* ── Profile Page ─────────────────────────────────────────────── */
+.profile-wrapper {
+    width: 100%;
+}
 .profile-page {
     max-width: 1400px;
     margin: 0 auto;
@@ -10376,3 +10379,28 @@ textarea:focus,
 .partner-card:hover { filter: grayscale(0%); opacity: 1; transform: translateY(-5px); }
 .partner-name { font-size: 1.5rem; font-weight: bold; color: #64748b; transition: color 0.3s ease; }
 .partner-card:hover .partner-name { color: var(--primary); }
+
+/* ── Info Page Responsive ─────────────────────────────────────── */
+@media (max-width: 900px) {
+    .info-hero { height: 45vh; }
+    .info-hero h1 { font-size: 3rem; }
+    .info-content { padding: 4rem 1.5rem; }
+    .info-section { margin-bottom: 5rem; }
+    .info-section h2 { font-size: 2.5rem; }
+}
+@media (max-width: 768px) {
+    .info-hero { height: 40vh; padding-top: 70px; }
+    .info-hero h1 { font-size: 2.5rem; }
+    .info-content { padding: 3rem 1.25rem; }
+    .info-section { margin-bottom: 4rem; }
+    .info-section h2 { font-size: 2rem; }
+    .info-section p { font-size: 1.05rem; line-height: 1.8; }
+}
+@media (max-width: 640px) {
+    .info-hero { height: 35vh; padding-top: 65px; }
+    .info-hero h1 { font-size: 2rem; }
+    .info-content { padding: 2rem 1rem; }
+    .info-section { margin-bottom: 3rem; }
+    .info-section h2 { font-size: 1.75rem; }
+    .info-section p { font-size: 1rem; line-height: 1.7; }
+}
