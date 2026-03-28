@@ -17,7 +17,11 @@ function getJwtSecret(): Uint8Array {
   return new TextEncoder().encode(secret);
 }
 
-const JWT_SECRET = getJwtSecret();
+let _jwtSecretCached: Uint8Array | null = null;
+function resolveJwtSecret(): Uint8Array {
+  if (!_jwtSecretCached) _jwtSecretCached = getJwtSecret();
+  return _jwtSecretCached;
+}
 const COOKIE_NAME = "sealand_token";
 const TOKEN_EXPIRY = "7d";
 
@@ -55,12 +59,12 @@ export async function createToken(user: {
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime(TOKEN_EXPIRY)
-    .sign(JWT_SECRET);
+    .sign(resolveJwtSecret());
 }
 
 export async function verifyToken(token: string): Promise<JWTPayload | null> {
   try {
-    const { payload } = await jwtVerify(token, JWT_SECRET);
+    const { payload } = await jwtVerify(token, resolveJwtSecret());
     return payload as unknown as JWTPayload;
   } catch {
     return null;

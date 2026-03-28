@@ -63,6 +63,9 @@ RUN mkdir -p /app/public/uploads /app/public/fotolar /app/public/logolar && \
 
 USER nextjs
 
+# Mark upload directories as volumes for runtime persistence
+VOLUME ["/app/public/uploads", "/app/public/fotolar", "/app/public/logolar"]
+
 EXPOSE 3000
 
 CMD ["sh", "-c", "npx prisma migrate deploy && node server.js"]

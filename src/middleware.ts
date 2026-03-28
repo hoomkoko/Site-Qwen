@@ -1,11 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { jwtVerify } from "jose";
 
-const JWT_SECRET = new TextEncoder().encode(
-  process.env.JWT_SECRET || (process.env.NODE_ENV === "production"
-    ? (() => { throw new Error("JWT_SECRET is required in production"); })()
-    : "sealand-dev-secret-change-in-production")
-);
+let _middlewareJwtSecret: Uint8Array | null = null;
+function getMiddlewareJwtSecret(): Uint8Array {
+  if (!_middlewareJwtSecret) {
+    _middlewareJwtSecret = new TextEncoder().encode(
+      process.env.JWT_SECRET || "sealand-dev-secret-change-in-production"
+    );
+  }
+  return _middlewareJwtSecret;
+}
 const COOKIE_NAME = "sealand_token";
 
 const PROTECTED_PATHS = ["/profile"];
@@ -93,7 +97,7 @@ export async function middleware(req: NextRequest) {
   }
 
   try {
-    const { payload } = await jwtVerify(token, JWT_SECRET);
+    const { payload } = await jwtVerify(token, getMiddlewareJwtSecret());
 
     if (isAdmin && payload.role !== "ADMIN") {
       return NextResponse.redirect(new URL("/", req.url));
