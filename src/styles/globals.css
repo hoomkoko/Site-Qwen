@@ -4375,8 +4375,8 @@ textarea:focus {
         border-radius: 0 !important;
         border-bottom: 1px solid #f1f5f9 !important;
         padding-bottom: 1rem;
-        margin: 0 -1rem;
-        width: calc(100% + 2rem);
+        margin: 0 -1.25rem;
+        width: calc(100% + 2.5rem);
     }
     .gyg-card .tour-img {
         border-radius: 0 !important;
@@ -4384,8 +4384,8 @@ textarea:focus {
     }
     /* Add horizontal padding to card text content */
     .gyg-card > div:last-child {
-        padding-left: 1rem !important;
-        padding-right: 1rem !important;
+        padding-left: 1.25rem !important;
+        padding-right: 1.25rem !important;
     }
     .gyg-card:hover {
         transform: none !important;
@@ -4399,8 +4399,6 @@ textarea:focus {
     .review-card { width: 280px !important; }
 
     /* Why Choose Us — 2 columns */
-    .why-choose-grid {
-    }
     .choose-card:nth-child(even) .choose-icon-wrapper { margin-top: 0 !important; }
     .choose-card:nth-child(odd)  .choose-icon-wrapper { margin-bottom: 1.25rem !important; }
     .choose-icon-wrapper { width: 60px !important; height: 60px !important; border-radius: 14px !important; }
@@ -9298,8 +9296,7 @@ button.co-terms-link {
 .modal-content,
 .modal-content.glass,
 .tc-modal,
-.prof-modal,
-.co-summary-card {
+.prof-modal {
   box-shadow: var(--shadow-xl) !important;
 }
 
@@ -10108,6 +10105,9 @@ textarea:focus,
    ═══════════════════════════════════════════════════════════════════ */
 
 /* ── Profile Page ─────────────────────────────────────────────── */
+.profile-wrapper {
+    width: 100%;
+}
 .profile-page {
     max-width: 1400px;
     margin: 0 auto;
@@ -10196,6 +10196,43 @@ textarea:focus,
 .profile-nav-btn.active { background: rgba(89, 69, 174, 0.08); color: var(--primary); }
 .profile-nav-btn.logout { color: #ef4444; margin-top: 1rem; }
 .profile-nav-btn.logout:hover { background: #fef2f2; }
+/* Profile-page specific avatar (larger than navbar avatar) */
+.profile-page .profile-avatar {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--primary), #7c3aed);
+    color: white;
+    font-size: 2rem;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 1rem;
+}
+/* Profile form group overrides */
+.profile-page .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+}
+.profile-page .form-group label {
+    font-weight: 700;
+    font-size: 0.9rem;
+    color: var(--secondary);
+}
+.profile-page .form-group input {
+    padding: 1.2rem 1.5rem;
+    border-radius: 15px;
+    border: 1px solid #eee;
+    background: #fdfdfd;
+    font-size: 1rem;
+}
+.profile-page .form-group input:focus {
+    border-color: var(--primary);
+    background: white;
+    box-shadow: 0 0 0 3px rgba(48, 156, 199, 0.15);
+}
 .content-card {
     background: white;
     border-radius: 24px;
@@ -10277,6 +10314,11 @@ textarea:focus,
 .review-meta { display: flex; align-items: center; gap: 0.8rem; }
 .review-date { font-size: 0.8rem; color: #94a3b8; }
 .review-comment { margin-top: 0.8rem; font-size: 0.9rem; color: #64748b; line-height: 1.5; }
+.wishlist-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 1.5rem;
+}
 .wishlist-card { border: 1px solid #eef2f6; border-radius: 18px; overflow: hidden; transition: box-shadow 0.2s; }
 .wishlist-card:hover { box-shadow: 0 4px 20px rgba(0,0,0,0.06); }
 .wishlist-card-img-link { display: block; }
@@ -10337,3 +10379,28 @@ textarea:focus,
 .partner-card:hover { filter: grayscale(0%); opacity: 1; transform: translateY(-5px); }
 .partner-name { font-size: 1.5rem; font-weight: bold; color: #64748b; transition: color 0.3s ease; }
 .partner-card:hover .partner-name { color: var(--primary); }
+
+/* ── Info Page Responsive ─────────────────────────────────────── */
+@media (max-width: 900px) {
+    .info-hero { height: 45vh; }
+    .info-hero h1 { font-size: 3rem; }
+    .info-content { padding: 4rem 1.5rem; }
+    .info-section { margin-bottom: 5rem; }
+    .info-section h2 { font-size: 2.5rem; }
+}
+@media (max-width: 768px) {
+    .info-hero { height: 40vh; padding-top: 70px; }
+    .info-hero h1 { font-size: 2.5rem; }
+    .info-content { padding: 3rem 1.25rem; }
+    .info-section { margin-bottom: 4rem; }
+    .info-section h2 { font-size: 2rem; }
+    .info-section p { font-size: 1.05rem; line-height: 1.8; }
+}
+@media (max-width: 640px) {
+    .info-hero { height: 35vh; padding-top: 65px; }
+    .info-hero h1 { font-size: 2rem; }
+    .info-content { padding: 2rem 1rem; }
+    .info-section { margin-bottom: 3rem; }
+    .info-section h2 { font-size: 1.75rem; }
+    .info-section p { font-size: 1rem; line-height: 1.7; }
+}
