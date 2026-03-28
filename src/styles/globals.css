@@ -2263,8 +2263,8 @@ textarea:focus {
     text-decoration: none;
     display: flex;
     flex-direction: column;
-    background: white;
-    border: 1px solid #e8edf2;
+    background: transparent;
+    border: none;
 }
 
 .dest-card-img {
