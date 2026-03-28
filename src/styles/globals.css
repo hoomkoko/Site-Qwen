@@ -10196,6 +10196,43 @@ textarea:focus,
 .profile-nav-btn.active { background: rgba(89, 69, 174, 0.08); color: var(--primary); }
 .profile-nav-btn.logout { color: #ef4444; margin-top: 1rem; }
 .profile-nav-btn.logout:hover { background: #fef2f2; }
+/* Profile-page specific avatar (larger than navbar avatar) */
+.profile-page .profile-avatar {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--primary), #7c3aed);
+    color: white;
+    font-size: 2rem;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 1rem;
+}
+/* Profile form group overrides */
+.profile-page .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+}
+.profile-page .form-group label {
+    font-weight: 700;
+    font-size: 0.9rem;
+    color: var(--secondary);
+}
+.profile-page .form-group input {
+    padding: 1.2rem 1.5rem;
+    border-radius: 15px;
+    border: 1px solid #eee;
+    background: #fdfdfd;
+    font-size: 1rem;
+}
+.profile-page .form-group input:focus {
+    border-color: var(--primary);
+    background: white;
+    box-shadow: 0 0 0 3px rgba(48, 156, 199, 0.15);
+}
 .content-card {
     background: white;
     border-radius: 24px;
@@ -10277,6 +10314,11 @@ textarea:focus,
 .review-meta { display: flex; align-items: center; gap: 0.8rem; }
 .review-date { font-size: 0.8rem; color: #94a3b8; }
 .review-comment { margin-top: 0.8rem; font-size: 0.9rem; color: #64748b; line-height: 1.5; }
+.wishlist-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 1.5rem;
+}
 .wishlist-card { border: 1px solid #eef2f6; border-radius: 18px; overflow: hidden; transition: box-shadow 0.2s; }
 .wishlist-card:hover { box-shadow: 0 4px 20px rgba(0,0,0,0.06); }
 .wishlist-card-img-link { display: block; }
