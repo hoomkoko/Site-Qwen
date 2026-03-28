@@ -269,7 +269,7 @@ model Post {
 
 model GalleryImage {
   id         String   @id @default(cuid())
-  url        String
+  url        String   @unique
   alt        String?
   category   String?
   author     String?

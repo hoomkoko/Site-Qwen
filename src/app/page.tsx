@@ -7,11 +7,11 @@ import { useRouter } from 'next/navigation';
 import { useI18n } from '@/context/I18nContext';
 import { useCurrency } from '@/context/CurrencyContext';
 import { useCart } from '@/context/CartContext';
-import { locationsApi, toursApi, reviewsApi } from '@/lib/api-client';
+import { locationsApi, toursApi, reviewsApi, imagesApi } from '@/lib/api-client';
 import { Search, ChevronLeft, ChevronRight, ChevronDown, ArrowRight, Heart, Clock, Star, Ticket, Map, CalendarCheck, Signpost } from 'lucide-react';
 import { sanitizeHtml } from '@/lib/security';
 
-const HERO_IMAGES = [8, 9, 10, 28, 14, 3, 17, 26, 6, 13, 20, 35, 43, 2, 11].map(n => `/fotolar/${n}.jpg`);
+const HERO_FALLBACK = [8, 9, 10, 28, 14, 3, 17, 26, 6, 13, 20, 35, 43, 2, 11].map(n => `/fotolar/${n}.jpg`);
 
 /** Safe translation: returns fallback if t() returns the raw key or empty */
 function tr(val: string, key: string, fallback: string): string {
@@ -24,13 +24,15 @@ export default function HomePage() {
   const router = useRouter();
 
   const [currentSlide, setCurrentSlide] = useState(0);
+  const [heroImages, setHeroImages] = useState<string[]>(HERO_FALLBACK);
   const [whySlide, setWhySlide] = useState(0);
   const WHY_ITEMS = 4;
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const heroImagesRef = useRef<string[]>(HERO_FALLBACK);
 
   const startTimer = useCallback(() => {
     if (intervalRef.current) clearInterval(intervalRef.current);
-    intervalRef.current = setInterval(() => setCurrentSlide(prev => (prev + 1) % HERO_IMAGES.length), 7000);
+    intervalRef.current = setInterval(() => setCurrentSlide(prev => (prev + 1) % heroImagesRef.current.length), 7000);
   }, []);
 
   useEffect(() => {
@@ -39,7 +41,18 @@ export default function HomePage() {
   }, [startTimer]);
 
   const goToSlide = (i: number) => { setCurrentSlide(i); startTimer(); };
-
+  /* ── Hero images — DB-first with fallback ── */
+  useEffect(() => {
+    imagesApi.list({ category: 'fotolar', limit: 20 })
+      .then(data => {
+        if (data?.images?.length >= 5) {
+          const urls = data.images.map((img: { url: string }) => img.url);
+          heroImagesRef.current = urls;
+          setHeroImages(urls);
+        }
+      })
+      .catch(() => { /* HERO_FALLBACK already set */ });
+  }, []);
   /* ── Data fetching (API-first) ── */
   const [locations, setLocations] = useState<any[]>([]);
   const [allTours, setAllTours] = useState<any[]>([]);
@@ -164,11 +177,11 @@ export default function HomePage() {
       <section className="hero">
         <div className="hero-overlay" />
         <div className="hero-slider">
-          {HERO_IMAGES.map((img, i) => {
+          {heroImages.map((img, i) => {
             const shouldRender =
               i === currentSlide ||
-              i === (currentSlide + 1) % HERO_IMAGES.length ||
-              i === (currentSlide - 1 + HERO_IMAGES.length) % HERO_IMAGES.length;
+              i === (currentSlide + 1) % heroImages.length ||
+              i === (currentSlide - 1 + heroImages.length) % heroImages.length;
             if (!shouldRender) return null;
             return (
               <div key={i} className={`slide${i === currentSlide ? ' active' : ''}`}>

@@ -483,6 +483,9 @@ export default function TourDetailClient() {
   const gallery = [data.mainImage, ...(data.gallery || [])].filter(Boolean);
   const wishlisted = isInWishlist(data.id);
 
+  const resolveImage = (url: string | null | undefined, fallback = '/images/placeholder.jpg'): string =>
+    (url && url.trim() !== '') ? url : fallback;
+
   /* Tour options (variant cards) */
   const tourOptions: any[] = data.options || [];
   const activeOption = tourOptions.length > 0 ? tourOptions[selectedOptionId] : null;
@@ -1800,7 +1803,7 @@ export default function TourDetailClient() {
                     onMouseEnter={e => { (e.currentTarget as HTMLElement).style.transform = 'translateY(-4px)'; (e.currentTarget as HTMLElement).style.boxShadow = '0 12px 32px rgba(0,0,0,0.1)'; }}
                     onMouseLeave={e => { (e.currentTarget as HTMLElement).style.transform = ''; (e.currentTarget as HTMLElement).style.boxShadow = ''; }}>
                     <div style={{ position: 'relative', height: 180, overflow: 'hidden', flexShrink: 0 }}>
-                      <Image src={st.mainImage || st.image} alt={st.title} fill sizes="280px" style={{ objectFit: 'cover' }} />
+                      <Image src={resolveImage(st.mainImage || st.image)} alt={st.title} fill sizes="280px" style={{ objectFit: 'cover' }} />
                       {st.badge && (
                         <span style={{ position: 'absolute', top: 10, left: 10, background: 'var(--secondary)', color: 'white', fontSize: '0.65rem', fontWeight: 800, padding: '3px 10px', borderRadius: 20, textTransform: 'uppercase' }}>{st.badge}</span>
                       )}

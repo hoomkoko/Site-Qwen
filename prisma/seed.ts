@@ -366,6 +366,50 @@ async function main() {
   }
   console.log(`✅ ${postsData.length} blog posts`);
 
+  // --- 7. GALLERY IMAGES ---
+  const fotolarFiles = [
+    "0ca57e95c2784fcb1ca9760204a9c5d9f0e52ca34d7913c4a86741d18c3631ce.webp",
+    "28ac0564a52bebe5d2fde4336913c0686b28642c47f173a1d564cef570c75323.avif",
+    "30456fc1820c8258ae05d5724f6bafe821a001fe6dd87b9ec853bd23dab59990.avif",
+    "305860066b7404451cc92f9681189dfe981756be9af887311c42222972478451.avif",
+    "3e29cfaae692dd0ffb9f6e37db3797f3cf5dbfc8a4fea0ebcda869d75e8331c4.avif",
+    "5.png",
+    "600aa026883d6996b7cde36c99e3dde42a3acc0393602c2005257252ddad8638.avif",
+    "67e41598e438f9daec6177ee13bd032e2afd5da7e5b7aca336adbf7feefc0d99.avif",
+    "69d648c474f480e41f0754eae0791f937b2e610dcaf4f18606f09b4cda1e2d9d.avif",
+    "728640879c3910bff5ed88650c8821a155c2c615beff509e243ef630b9a7709e.avif",
+    "7462d1c46f867e7377e8360953f794411f127afc71c99f818c9bd205b295bc6b.avif",
+    "7817c32631c161c230a939d32acd538446226219f151edc6e7c95134232fa858.avif",
+    "7af72e7a83a9e9e1c2d9adf337e10d45eff6c2375ee62ae40f0386c3896b406f.avif",
+    "8f528560d49746cfc5ba3c49712ee654a0ddf2f5d02fb6bd7a8fcdfd814e77fb.avif",
+    "93a79a9aa6ccb633e331c66cebf8abdabe01ed0700675d736cc0affc500e9387.avif",
+    "b07e2919ae3766e0926d9bbd08f3475006f9f3c4c622cf7358730dc496799d39.avif",
+    "b530ac98f6a65e24b00baa341d6c78b599d101604a98fbb108bd2c22d70df6b4.avif",
+    "bbe3a860c3c31aaf5d0b6de373ac1c9ed64364e5f7a9e25a5e4e117166988535.avif",
+    "c9dd0163e9567e25c3434bcc4368fabc2d82b767275238567330b7dae77c91b9.avif",
+    "cea26d57dc6daa7addb4611a5387a3eaae1e69f1aae095a1aae2bb30500a636e.avif",
+    "ced8bb231818be6a24c060b8d5b33df6f5adb85fac978f2bb3a239b2b65786ff.avif",
+    "f3f69db0e2168e4bf3dc326ba4a5d2e199fc99c31ad9b5d20206c80fdd41f7ce.avif",
+    ...Array.from({ length: 45 }, (_, i) => `${i + 1}.jpg`),
+  ];
+
+  const galleryEntries: { url: string; category: string; orderIndex: number }[] = [
+    ...fotolarFiles.map((f, i) => ({ url: `/fotolar/${f}`, category: "fotolar", orderIndex: i })),
+    { url: "/uploads/5a831e446f566ee36833e6decf2c9305.webp", category: "uploads", orderIndex: fotolarFiles.length },
+    { url: "/uploads/ea4a09d802ccd8818b704ace584775df.webp", category: "uploads", orderIndex: fotolarFiles.length + 1 },
+  ];
+
+  let galleryCount = 0;
+  for (const entry of galleryEntries) {
+    await prisma.galleryImage.upsert({
+      where: { url: entry.url },
+      update: { orderIndex: entry.orderIndex, category: entry.category },
+      create: { url: entry.url, alt: entry.url.split("/").pop() ?? "", category: entry.category, orderIndex: entry.orderIndex },
+    });
+    galleryCount++;
+  }
+  console.log(`✅ ${galleryCount} gallery images`);
+
   console.log("\n🎉 Seed completed successfully!");
 }
 

@@ -265,6 +265,25 @@ export const adminApi = {
     request(`/api/admin/users/${id}`, { method: "PUT", body: JSON.stringify({ role }) }),
 };
 
+// ─── IMAGES ─────────────────────────────────────────────────
+
+export const imagesApi = {
+  list: (params?: { category?: string; limit?: number; offset?: number }) => {
+    const qs = params
+      ? "?" + new URLSearchParams(
+          Object.fromEntries(
+            Object.entries(params)
+              .filter(([, v]) => v !== undefined)
+              .map(([k, v]) => [k, String(v)])
+          )
+        ).toString()
+      : "";
+    return request<{ images: { id: string; url: string; alt: string | null; category: string | null; orderIndex: number }[]; total: number }>(`/api/images${qs}`);
+  },
+  byTour: (tourId: string) =>
+    request<{ media: { id: string; tourId: string; url: string; type: string; isFeatured: boolean; orderIndex: number }[] }>(`/api/images/tour/${tourId}`),
+};
+
 // ─── UPLOAD ─────────────────────────────────────────────────
 
 export const uploadApi = {
