@@ -2254,7 +2254,7 @@ textarea:focus {
     position: relative;
     flex: 0 0 240px;
     border-radius: 20px;
-    overflow: visible;
+    overflow: hidden;
     cursor: pointer;
     transition: transform 0.3s ease;
     scroll-snap-align: start;
@@ -2263,6 +2263,15 @@ textarea:focus {
     display: flex;
     flex-direction: column;
     background: transparent;
+}
+
+.dest-card-img {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    border-radius: 20px;
+    overflow: hidden;
+    flex-shrink: 0;
 }
 
 /* On mobile — tighter snap, momentum scroll */
@@ -2285,7 +2294,7 @@ textarea:focus {
 
 .dest-card img {
     width: 100%;
-    aspect-ratio: 3 / 4;
+    height: 100%;
     object-fit: cover;
     border-radius: 20px;
     transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
