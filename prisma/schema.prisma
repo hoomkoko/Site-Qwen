@@ -122,6 +122,7 @@ model Tour {
 
   guideInfo         Json?
   meetingInfo        Json?
+  tourContent       Json?
 
   startDate     DateTime?
   endDate       DateTime?

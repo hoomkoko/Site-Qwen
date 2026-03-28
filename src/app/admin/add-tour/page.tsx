@@ -75,6 +75,21 @@ interface ProductState {
   importantInfo?: string[];
   bookingQuestions?: { question: string; required: boolean }[];
   addons?: { label: string; price: number; perPerson: boolean }[];
+  tourContent?: {
+    aboutActivity: {
+      cancellation: string;
+      ticketType: string;
+      confirmation: string;
+      pickup: string;
+      accessibility: string;
+    };
+    important: {
+      whatToBring: string[];
+      notAllowed: string[];
+      notSuitableFor: string[];
+      knowBeforeYouGo: string[];
+    };
+  };
 }
 
 const defaultVariant = (): VariantData => ({
@@ -133,6 +148,21 @@ const defaultState = (): ProductState => ({
   importantInfo: [''],
   bookingQuestions: [],
   addons: [],
+  tourContent: {
+    aboutActivity: {
+      cancellation: 'Free cancellation',
+      ticketType: 'Mobile ticket',
+      confirmation: 'Instant confirmation',
+      pickup: '',
+      accessibility: '',
+    },
+    important: {
+      whatToBring: [''],
+      notAllowed: [''],
+      notSuitableFor: [''],
+      knowBeforeYouGo: [''],
+    },
+  },
 });
 
 const categories = [
@@ -146,14 +176,14 @@ const categories = [
 
 const sectionGroups = [
   { title: 'Core Content', items: ['basic', 'description', 'media'] },
-  { title: 'Listing Details', items: ['locations', 'highlights', 'rules'] },
+  { title: 'Listing Details', items: ['locations', 'highlights', 'content', 'rules'] },
   { title: 'Engine & Variants', items: ['variants', 'itinerary'] },
   { title: 'Advanced', items: ['logistics', 'meeting', 'extras'] },
 ];
 
 const sectionLabels: Record<string, string> = {
   basic: 'Basic Info', description: 'Description', media: 'Media & Gallery',
-  locations: 'Locations', highlights: 'Highlights & Lists', rules: 'Rules & Policies',
+  locations: 'Locations', highlights: 'Highlights & Lists', content: 'Tour Content', rules: 'Rules & Policies',
   variants: 'Variants / Options', itinerary: 'Route & Itinerary',
   logistics: 'Logistics', meeting: 'Meeting & Pickup', extras: 'Extras & Addons',
 };
@@ -256,6 +286,7 @@ function AddTourPageContent() {
           importantInfo: found.importantInfo?.length ? found.importantInfo : [''],
           bookingQuestions: found.bookingQuestions || [],
           addons: found.addons || [],
+          tourContent: found.tourContent || defaultState().tourContent,
         });
         }
       }).catch(() => { toast('Tour not found', 'error'); });
@@ -428,6 +459,7 @@ function AddTourPageContent() {
       importantInfo: (p.importantInfo || []).filter(i => i.trim()),
       bookingQuestions: p.bookingQuestions || [],
       addons: p.addons || [],
+      tourContent: p.tourContent,
     };
 
     try {
@@ -756,6 +788,44 @@ function AddTourPageContent() {
               <DynamicList label="Highlights" items={product.highlights} onChange={v => update('highlights', v)} />
               <DynamicList label="Inclusions" items={product.inclusions} onChange={v => update('inclusions', v)} />
               <DynamicList label="Exclusions" items={product.exclusions} onChange={v => update('exclusions', v)} />
+            </Section>
+          )}
+
+          {/* Tour Content */}
+          {activeSection === 'content' && (
+            <Section title="Tour Content" desc="Structured OTA-style content blocks for the PDP.">
+              <div style={{ marginBottom: '2rem', padding: '1.25rem', border: '1px solid #e2e8f0', borderRadius: 16, background: '#f8fafc' }}>
+                <h3 style={{ fontSize: '1rem', marginBottom: '1rem', color: '#1e293b', fontWeight: 700 }}>About This Activity</h3>
+                <FormRow>
+                  <Field label="Cancellation">
+                    <input value={product.tourContent?.aboutActivity.cancellation || ''} onChange={e => update('tourContent.aboutActivity.cancellation', e.target.value)} placeholder="Free cancellation" />
+                  </Field>
+                  <Field label="Ticket Type">
+                    <input value={product.tourContent?.aboutActivity.ticketType || ''} onChange={e => update('tourContent.aboutActivity.ticketType', e.target.value)} placeholder="Mobile ticket" />
+                  </Field>
+                </FormRow>
+                <FormRow>
+                  <Field label="Confirmation">
+                    <input value={product.tourContent?.aboutActivity.confirmation || ''} onChange={e => update('tourContent.aboutActivity.confirmation', e.target.value)} placeholder="Instant confirmation" />
+                  </Field>
+                  <Field label="Pickup">
+                    <input value={product.tourContent?.aboutActivity.pickup || ''} onChange={e => update('tourContent.aboutActivity.pickup', e.target.value)} placeholder="Pickup available from selected areas" />
+                  </Field>
+                </FormRow>
+                <FormRow>
+                  <Field label="Accessibility" full>
+                    <input value={product.tourContent?.aboutActivity.accessibility || ''} onChange={e => update('tourContent.aboutActivity.accessibility', e.target.value)} placeholder="Not wheelchair accessible" />
+                  </Field>
+                </FormRow>
+              </div>
+
+              <div style={{ padding: '1.25rem', border: '1px solid #e2e8f0', borderRadius: 16, background: '#fff' }}>
+                <h3 style={{ fontSize: '1rem', marginBottom: '1rem', color: '#1e293b', fontWeight: 700 }}>Important Information Blocks</h3>
+                <DynamicList label="What to Bring" items={product.tourContent?.important.whatToBring || ['']} onChange={v => update('tourContent.important.whatToBring', v)} />
+                <DynamicList label="Not Allowed" items={product.tourContent?.important.notAllowed || ['']} onChange={v => update('tourContent.important.notAllowed', v)} />
+                <DynamicList label="Not Suitable For" items={product.tourContent?.important.notSuitableFor || ['']} onChange={v => update('tourContent.important.notSuitableFor', v)} />
+                <DynamicList label="Know Before You Go" items={product.tourContent?.important.knowBeforeYouGo || ['']} onChange={v => update('tourContent.important.knowBeforeYouGo', v)} />
+              </div>
             </Section>
           )}
 

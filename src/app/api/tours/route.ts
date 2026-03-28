@@ -136,6 +136,7 @@ export async function POST(req: NextRequest) {
         addons: body.addons || Prisma.DbNull,
         guideInfo: body.guideInfo || Prisma.DbNull,
         meetingInfo: body.meetingInfo || Prisma.DbNull,
+        tourContent: body.tourContent || Prisma.DbNull,
         durationParams: body.durationParams || Prisma.DbNull,
         startDate,
         endDate,

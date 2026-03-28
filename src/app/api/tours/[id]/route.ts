@@ -114,6 +114,7 @@ export async function PUT(req: NextRequest, { params }: Params) {
         addons: (body.addons ?? existing.addons ?? Prisma.DbNull) as Prisma.InputJsonValue,
         guideInfo: (body.guideInfo ?? existing.guideInfo ?? Prisma.DbNull) as Prisma.InputJsonValue,
         meetingInfo: (body.meetingInfo ?? existing.meetingInfo ?? Prisma.DbNull) as Prisma.InputJsonValue,
+        tourContent: (body.tourContent ?? existing.tourContent ?? Prisma.DbNull) as Prisma.InputJsonValue,
         durationParams: (body.durationParams ?? existing.durationParams ?? Prisma.DbNull) as Prisma.InputJsonValue,
         startDate: startDate !== undefined ? startDate : existing.startDate,
         endDate: endDate !== undefined ? endDate : existing.endDate,

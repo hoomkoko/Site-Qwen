@@ -112,6 +112,14 @@ function getVideoPlatform(url: string): 'youtube' | 'instagram' | 'tiktok' | 'mp
   return 'unknown';
 }
 
+function humanizeLabel(value: string) {
+  return value
+    .replace(/[_-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^./, char => char.toUpperCase());
+}
+
 /* ═══════════════ Popup positioning helper ═══════════════ */
 function snapshotPopupPos(ref: React.RefObject<HTMLElement | null>): React.CSSProperties {
   if (!ref.current) return {};
@@ -127,6 +135,11 @@ export default function TourDetailClient() {
   const { addToCart } = useCart();
   const { toggleWishlist, isInWishlist } = useCart();
   const { user, isAdmin } = useAuth();
+  const uiText = useCallback((key: string, fallback: string) => {
+    const raw = t(key);
+    if (!raw || raw === key) return fallback;
+    return humanizeLabel(raw);
+  }, [t]);
 
   const paramId = params.id as string;
   const [tour, setTour] = useState<any>(null);
@@ -401,15 +414,71 @@ export default function TourDetailClient() {
     location: tour.location?.name || '',
     category: tour.category?.name || '',
     duration: tour.durationText || tour.duration || '',
+    shortDescription: tour.subtitle || tour.shortDescription || '',
+    fullDesc: tour.fullDesc || tour.description || '',
     mainImage: tour.mainImage || tour.image,
     sideImages: tour.sideImages || [tour.image, tour.image],
+    inclusions: tour.inclusions || tour.includes || [],
+    exclusions: tour.exclusions || tour.excludes || [],
     highlights: tour.highlights || ['Premium Experience', 'Expert Local Guide', 'Bosphorus Views'],
+    tourContent: tour.tourContent || {},
     itinerary: tour.itinerary?.length > 0 ? tour.itinerary : [
       { title: 'Meeting point', desc: 'Kabataş İskelesi', icon: 'map-pin', type: 'pin-start', duration: '15 min before', coords: [41.0337, 28.9921] },
       { title: 'Tour Experience', desc: 'Enjoy the beautiful sights of Istanbul', icon: 'ship', duration: '2 hours', coords: [41.0450, 29.0150] },
       { title: 'Return', desc: 'Back to original meeting point', icon: 'anchor', type: 'pin-start', duration: 'End of tour', coords: [41.0337, 28.9921] },
     ],
   };
+
+  const shortDescription = String(data.shortDescription || '').trim();
+  const itineraryItems = (data.itinerary || []).map((item: any, idx: number) => ({
+    title: humanizeLabel(String(item?.title || `Stop ${idx + 1}`)),
+    description: String(item?.description || item?.desc || '').trim(),
+    duration: humanizeLabel(String(item?.duration || 'Flexible')),
+    label: humanizeLabel(String(item?.type || 'Stop')),
+    coords: item?.coords || ((item?.lat !== undefined && item?.lng !== undefined) ? [item.lat, item.lng] : null),
+  }));
+
+  const aboutActivity = {
+    cancellation: String(data.tourContent?.aboutActivity?.cancellation || 'Free cancellation'),
+    ticketType: String(data.tourContent?.aboutActivity?.ticketType || 'Mobile ticket'),
+    confirmation: String(data.tourContent?.aboutActivity?.confirmation || 'Instant confirmation'),
+    pickup: String(
+      data.tourContent?.aboutActivity?.pickup ||
+      (data.meetingInfo?.meetingType === 'PICKUP_ONLY' || data.meetingInfo?.meetingType === 'MEET_OR_PICKUP'
+        ? 'Pickup available'
+        : 'Meet at starting point')
+    ),
+    accessibility: String(data.tourContent?.aboutActivity?.accessibility || ''),
+  };
+
+  const aboutActivityItems = [
+    { icon: Clock, label: uiText('duration', 'Duration'), value: data.duration },
+    { icon: Languages, label: uiText('language', 'Language'), value: availableLanguages.join(', ') },
+    { icon: Check, label: uiText('cancellation', 'Cancellation'), value: aboutActivity.cancellation },
+    { icon: Ticket, label: uiText('ticket_type', 'Ticket type'), value: aboutActivity.ticketType },
+    { icon: Check, label: uiText('confirmation', 'Confirmation'), value: aboutActivity.confirmation },
+    { icon: MapPin, label: uiText('pickup', 'Pickup'), value: aboutActivity.pickup },
+    { icon: Users, label: uiText('accessibility', 'Accessibility'), value: aboutActivity.accessibility },
+  ].filter(item => item.value && String(item.value).trim().length > 0);
+
+  const importantGroups = [
+    {
+      title: uiText('what_to_bring', 'What to bring'),
+      items: (data.tourContent?.important?.whatToBring || []).filter((item: string) => item?.trim()),
+    },
+    {
+      title: uiText('not_allowed', 'Not allowed'),
+      items: (data.tourContent?.important?.notAllowed || []).filter((item: string) => item?.trim()),
+    },
+    {
+      title: uiText('not_suitable_for', 'Not suitable for'),
+      items: (data.tourContent?.important?.notSuitableFor || []).filter((item: string) => item?.trim()),
+    },
+    {
+      title: uiText('know_before_you_go', 'Know before you go'),
+      items: (data.tourContent?.important?.knowBeforeYouGo || []).filter((item: string) => item?.trim()),
+    },
+  ].filter(group => group.items.length > 0);
 
   const gallery = [data.mainImage, ...(data.gallery || [])].filter(Boolean);
   const wishlisted = isInWishlist(data.id);
@@ -483,7 +552,7 @@ export default function TourDetailClient() {
       addons: selectedAddons,
       bookingAnswers,
     });
-    toast(t('added_to_cart') || 'Added to cart!', 'success');
+    toast(uiText('added_to_cart', 'Added to cart!'), 'success');
   };
 
   /* Lightbox & Video & Share */
@@ -545,7 +614,7 @@ export default function TourDetailClient() {
     if (!files.length) return;
 
     if (reviewForm.images.length + files.length > 3) {
-      toast(t('max_3_images') || 'Maximum 3 images allowed', 'warning');
+      toast(uiText('max_3_images', 'Maximum 3 images allowed'), 'warning');
       return;
     }
 
@@ -592,7 +661,7 @@ export default function TourDetailClient() {
 
   const submitReview = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user) { toast(t('login_required') || 'Please login first', 'warning'); return; }
+    if (!user) { toast(uiText('login_required', 'Please login first'), 'warning'); return; }
     try {
       await reviewsApi.create({
         tourId: data.id,
@@ -604,14 +673,14 @@ export default function TourDetailClient() {
       const tourData = res.tour || res;
       setReviews(tourData.reviews || []);
       setReviewForm({ rating: 5, text: '', images: [] });
-      toast(t('review_submitted') || 'Review submitted successfully!', 'success');
+      toast(uiText('review_submitted', 'Review submitted successfully!'), 'success');
     } catch (err: any) {
       console.error("Review submission error: ", err);
-      toast(t('review_error') || 'Error submitting review.', 'error');
+      toast(uiText('review_error', 'Error submitting review.'), 'error');
     }
   };
 
-  const reviewLabel = data.reviews_count === 1 ? t('review') : t('reviews_label');
+  const reviewLabel = data.reviews_count === 1 ? uiText('review', 'Review') : uiText('reviews_label', 'Reviews');
   const avgRating = reviews.length > 0 ? (reviews.reduce((s: number, r: any) => s + r.rating, 0) / reviews.length).toFixed(1) : data.rating;
 
   return (
@@ -762,9 +831,16 @@ export default function TourDetailClient() {
               onMouseOver={e => e.currentTarget.style.transform = 'scale(1.05)'}
               onMouseOut={e => e.currentTarget.style.transform = 'scale(1)'}
             >
-              <LayoutGrid size={16} /> {t('view_all_photos') || 'View All Photos'} ({gallery.length})
+              <LayoutGrid size={16} /> {uiText('view_all_photos', 'View all photos')} ({gallery.length})
             </button>
           </div>
+
+          {/* Short Description */}
+          {shortDescription && (
+            <div className="gyg-short-description">
+              <p>{shortDescription}</p>
+            </div>
+          )}
 
           {/* GYG Header — Title, Meta, Actions, Trust Badges */}
           <div className="gyg-pdp-header">
@@ -783,14 +859,14 @@ export default function TourDetailClient() {
               <div className="gyg-pdp-actions">
                 {data.videoUrl && (
                   <button className="gyg-pdp-action-btn gyg-pdp-action-video" onClick={() => setVideoModalOpen(true)}>
-                    <Play size={18} fill="currentColor" /> {t('watch_video') || 'Video'}
+                    <Play size={18} fill="currentColor" /> {uiText('watch_video', 'Watch video')}
                   </button>
                 )}
                 <button className={`gyg-pdp-action-btn${wishlisted ? ' active' : ''}`} onClick={() => toggleWishlist(data.id)}>
-                  <Heart size={18} style={wishlisted ? { fill: '#ff5a5f', color: '#ff5a5f' } : {}} /> {t('save') || 'Save'}
+                  <Heart size={18} style={wishlisted ? { fill: '#ff5a5f', color: '#ff5a5f' } : {}} /> {uiText('save', 'Save')}
                 </button>
                 <button className="gyg-pdp-action-btn" onClick={() => setShareModalOpen(true)}>
-                  <Share2 size={18} /> {t('share') || 'Share'}
+                  <Share2 size={18} /> {uiText('share', 'Share')}
                 </button>
               </div>
             </div>
@@ -810,13 +886,13 @@ export default function TourDetailClient() {
               {data.guideInfo?.hasGuides && (
                 <div className="gyg-trust-badge">
                   <Users size={16} className="gyg-trust-icon" />
-                  <span>{t('live_guide') || 'Live tour guide'}</span>
+                  <span>{uiText('live_guide', 'Live tour guide')}</span>
                 </div>
               )}
               {data.audioGuide?.enabled && (
                 <div className="gyg-trust-badge">
                   <Headphones size={16} className="gyg-trust-icon" />
-                  <span>{t('audio_guide') || 'Audio guide'}</span>
+                  <span>{uiText('audio_guide', 'Audio guide')}</span>
                 </div>
               )}
               {availableLanguages.length > 0 && (
@@ -827,14 +903,58 @@ export default function TourDetailClient() {
               )}
               <div className="gyg-trust-badge">
                 <Ticket size={16} className="gyg-trust-icon" />
-                <span>{data.pricingType === 'PER_HOUR' ? t('per_hour') || 'Per hour' : data.pricingType === 'PER_GROUP' ? t('per_group') || 'Per group' : t('per_person') || 'Per person'}</span>
+                <span>{data.pricingType === 'PER_HOUR' ? uiText('per_hour', 'Per hour') : data.pricingType === 'PER_GROUP' ? uiText('per_group', 'Per group') : uiText('per_person', 'Per person')}</span>
               </div>
+            </div>
+          </div>
+
+          {/* About This Activity */}
+          {aboutActivityItems.length > 0 && (
+            <div className="gyg-section">
+              <h3 className="gyg-section-title">{uiText('about_this_activity', 'About this activity')}</h3>
+              <div className="gyg-activity-grid">
+                {aboutActivityItems.map(item => {
+                  const Icon = item.icon;
+                  return (
+                    <div key={`${item.label}-${item.value}`} className="gyg-activity-card">
+                      <div className="gyg-activity-icon"><Icon size={18} /></div>
+                      <div>
+                        <div className="gyg-activity-label">{item.label}</div>
+                        <div className="gyg-activity-value">{humanizeLabel(String(item.value))}</div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Itinerary */}
+          <div className="gyg-section">
+            <h3 className="gyg-section-title">{uiText('itinerary', 'Itinerary')}</h3>
+            <div className="gyg-itinerary-layout">
+              <div ref={itineraryRef} className="gyg-itinerary-list">
+                {itineraryItems.map((item: any, idx: number) => (
+                  <div key={idx} className="gyg-itinerary-step itinerary-step--hidden">
+                    <div className="gyg-itinerary-step-badge">{idx + 1}</div>
+                    <div className="gyg-itinerary-step-body">
+                      <div className="gyg-itinerary-step-top">
+                        <span className="gyg-itinerary-step-label">{item.label}</span>
+                        <span className="gyg-itinerary-step-duration">{item.duration}</span>
+                      </div>
+                      <h4>{item.title}</h4>
+                      {item.description && <p>{item.description}</p>}
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div ref={mapRef} className="gyg-itinerary-map" />
             </div>
           </div>
 
           {/* Highlights */}
           <div className="gyg-section">
-            <h3 className="gyg-section-title">{t('highlights') || 'Highlights'}</h3>
+            <h3 className="gyg-section-title">{uiText('highlights', 'Highlights')}</h3>
             <ul className="gyg-highlights-list">
               {data.highlights.map((h: string, i: number) => (
                 <li key={i} className="gyg-highlight-item">
@@ -847,7 +967,7 @@ export default function TourDetailClient() {
           {/* Full Description */}
           {data.fullDesc && (
             <div className="gyg-section">
-              <h3 className="gyg-section-title">{t('description') || 'Full description'}</h3>
+              <h3 className="gyg-section-title">{uiText('description', 'Full description')}</h3>
               <div className="gyg-description-body" dangerouslySetInnerHTML={{ __html: sanitizeHtml(data.fullDesc) }} />
             </div>
           )}
@@ -858,7 +978,7 @@ export default function TourDetailClient() {
               <div className="gyg-includes-grid">
                 {data.inclusions?.length > 0 && (
                   <div>
-                    <h4 className="gyg-includes-heading">{t('included') || "What's included"}</h4>
+                    <h4 className="gyg-includes-heading">{uiText('included', "What's included")}</h4>
                     <ul className="gyg-includes-list">
                       {data.inclusions.map((item: string, i: number) => (
                         <li key={i} className="gyg-include-item gyg-include-item--yes">
@@ -870,7 +990,7 @@ export default function TourDetailClient() {
                 )}
                 {data.exclusions?.length > 0 && (
                   <div>
-                    <h4 className="gyg-includes-heading">{t('not_included') || 'Not included'}</h4>
+                    <h4 className="gyg-includes-heading">{uiText('not_included', 'Not included')}</h4>
                     <ul className="gyg-includes-list">
                       {data.exclusions.map((item: string, i: number) => (
                         <li key={i} className="gyg-include-item gyg-include-item--no">
@@ -884,163 +1004,36 @@ export default function TourDetailClient() {
             </div>
           )}
 
-          {/* GYG Options Panel — shown after availability check */}
-          {tourOptions.length > 0 && availabilityChecked && (
-            <div style={{ marginBottom: '2rem' }}>
-              <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: '1.3rem', marginBottom: '1rem', color: 'var(--secondary)' }}>
-                Choose your option
-              </h3>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                {tourOptions.map((opt: any, idx: number) => {
-                  const active = idx === selectedOptionId;
-                  return (
-                    <div key={idx}
-                      onClick={() => { setSelectedOptionId(idx); setSelectedTime(null); setSelectedLang(null); }}
-                      style={{
-                        border: active ? '2px solid var(--primary)' : '1.5px solid #e2e8f0',
-                        borderRadius: 16, padding: '1.25rem', cursor: 'pointer',
-                        background: active ? '#f0f9ff' : 'white',
-                        transition: 'all 0.2s',
-                      }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                        <div>
-                          <h4 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700, color: '#1e293b' }}>{opt.label || `Option ${idx + 1}`}</h4>
-                          {opt.description && <p style={{ margin: '0.3rem 0 0', color: '#64748b', fontSize: '0.85rem' }}>{opt.description}</p>}
-                        </div>
-                        <div style={{ textAlign: 'right' }}>
-                          <div style={{ fontWeight: 800, fontSize: '1.1rem', color: 'var(--accent-warm)' }}>{formatPrice(opt.price)}</div>
-                          <div style={{ fontSize: '0.7rem', color: '#94a3b8' }}>{opt.pricingType === 'PER_GROUP' ? 'per group' : 'per person'}</div>
-                        </div>
-                      </div>
-                      {active && opt.inclusions?.length > 0 && (
-                        <div style={{ marginTop: '0.75rem', paddingTop: '0.75rem', borderTop: '1px solid #e2e8f0' }}>
-                          {opt.inclusions.map((inc: string, i: number) => (
-                            <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.82rem', color: '#475569', marginBottom: 4 }}>
-                              <Check size={14} style={{ color: '#22c55e' }} /> {inc}
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                      {active && opt.cancellation && (
-                        <div style={{ marginTop: '0.5rem', fontSize: '0.78rem', color: '#16a34a', fontWeight: 600 }}>
-                          ✓ {opt.cancellation}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* Package Inclusions */}
-          {data.isGroupPackage && packageToursList.length > 0 && (
-            <div style={{ marginBottom: '3rem', padding: '2rem', background: '#f8fafc', borderRadius: 24, border: '1px solid #e2e8f0' }}>
-              <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: '1.5rem', marginBottom: '1.5rem', color: 'var(--secondary)' }}>{t('tours_included_in_package') || 'Tours Included in This Combo'}</h3>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                {packageToursList.map(pt => (
-                  <Link href={`/tours/${pt.slug || pt.id}`} key={pt.id} style={{ display: 'flex', gap: '1rem', padding: '1rem', background: 'white', borderRadius: 16, textDecoration: 'none', color: 'inherit', boxShadow: '0 2px 10px rgba(0,0,0,0.02)' }}>
-                    <img src={pt.image || pt.mainImage} alt={pt.title} style={{ width: 80, height: 80, borderRadius: 12, objectFit: 'cover' }} />
-                    <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-                      <strong style={{ fontSize: '1.1rem', marginBottom: '4px' }}>{pt.title}</strong>
-                      <span style={{ color: '#64748b', fontSize: '0.9rem', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                        <Clock size={14} /> {pt.duration} • <span style={{ textDecoration: 'line-through' }}>{formatPrice(pt.price || pt.basePrice)}</span>
-                      </span>
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Guide Options — reorganized with subsections */}
-          {data.guideInfo?.hasGuides && data.guideInfo.supportedLangs?.length > 0 && (
-            <div style={{ marginBottom: '3rem', padding: '1.5rem', background: '#f8fafc', borderRadius: 20, border: '1px solid #e2e8f0' }}>
-              <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: '1.5rem', marginBottom: '1.2rem', color: '#1e293b' }}>
-                <Check size={24} style={{ verticalAlign: 'middle', marginRight: 8, color: 'var(--primary)' }} />
-                {t('guide_options') || 'Guide Options'}
-              </h3>
-
-              {data.guideInfo.inPersonType === 'OFFICIAL' && (
-                <div style={{ marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: 8, color: '#0f766e', fontWeight: 600 }}>
-                  <Check size={18} /> {t('official_guide') || 'Official Guide Available'}
-                </div>
-              )}
-
-              {/* In-Person guides */}
-              {data.guideInfo.supportedLangs.some((l: any) => l.inPerson) && (
-                <div style={{ marginBottom: '1rem' }}>
-                  <h4 style={{ fontSize: '0.85rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.6rem' }}>
-                    🎤 In-Person Guide
-                  </h4>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
-                    {data.guideInfo.supportedLangs.filter((l: any) => l.inPerson).map((lang: any, i: number) => (
-                      <span key={i} style={{ padding: '0.4rem 0.8rem', background: 'white', border: '1px solid #e2e8f0', borderRadius: 8, fontSize: '0.85rem', color: '#334155', fontWeight: 600 }}>{lang.language}</span>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Audio guides */}
-              {data.guideInfo.supportedLangs.some((l: any) => l.audio) && (
-                <div style={{ marginBottom: '1rem' }}>
-                  <h4 style={{ fontSize: '0.85rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.6rem' }}>
-                    🎧 Audio Guide
-                  </h4>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
-                    {data.guideInfo.supportedLangs.filter((l: any) => l.audio).map((lang: any, i: number) => (
-                      <span key={i} style={{ padding: '0.4rem 0.8rem', background: 'white', border: '1px solid #e2e8f0', borderRadius: 8, fontSize: '0.85rem', color: '#334155', fontWeight: 600 }}>{lang.language}</span>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Written guides */}
-              {data.guideInfo.supportedLangs.some((l: any) => l.written) && (
-                <div>
-                  <h4 style={{ fontSize: '0.85rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.6rem' }}>
-                    📄 Written Guide
-                  </h4>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
-                    {data.guideInfo.supportedLangs.filter((l: any) => l.written).map((lang: any, i: number) => (
-                      <span key={i} style={{ padding: '0.4rem 0.8rem', background: 'white', border: '1px solid #e2e8f0', borderRadius: 8, fontSize: '0.85rem', color: '#334155', fontWeight: 600 }}>{lang.language}</span>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-
           {/* Meeting & Pickup Options */}
           {data.meetingInfo && data.meetingInfo.meetingType && data.meetingInfo.meetingType !== 'NONE' && (
-            <div style={{ marginBottom: '3rem', padding: '1.5rem', background: '#f8fafc', borderRadius: 20, border: '1px solid #e2e8f0' }}>
-              <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: '1.5rem', marginBottom: '1.5rem', color: '#1e293b', display: 'flex', alignItems: 'center', gap: 8 }}>
+            <div className="gyg-section gyg-meeting-section">
+              <h3 className="gyg-section-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <MapPin size={24} style={{ color: 'var(--primary)' }} />
-                {t('meeting_pickup') || 'Meeting & Pickup'}
+                {uiText('meeting_points', 'Meeting points')}
               </h3>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+              <div className="gyg-meeting-stack">
                 {(data.meetingInfo.meetingType === 'PICKUP_ONLY' || data.meetingInfo.meetingType === 'MEET_OR_PICKUP') && (
-                  <div style={{ paddingBottom: '1.5rem', borderBottom: (data.meetingInfo.meetingType === 'MEET_OR_PICKUP') ? '1px solid #e2e8f0' : 'none' }}>
-                    <h4 style={{ fontSize: '1.1rem', marginBottom: '0.8rem', color: '#334155', display: 'flex', alignItems: 'center', gap: 6 }}>
-                      <Check size={18} style={{ color: '#0f766e' }} /> {t('pickup_from') || 'Pickup From'}
+                  <div className="gyg-meeting-card">
+                    <h4 className="gyg-meeting-heading">
+                      <Check size={18} style={{ color: '#0f766e' }} /> {uiText('pickup_from', 'Pickup from')}
                     </h4>
                     {data.meetingInfo.pickupGeneralAreas && data.meetingInfo.pickupSpecificLocs?.length > 0 && (
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1rem' }}>
+                      <div className="gyg-meeting-pill-row">
                         {data.meetingInfo.pickupSpecificLocs.map((loc: string) => (
-                          <span key={loc} style={{ background: 'white', border: '1px solid #cbd5e1', padding: '0.4rem 0.8rem', borderRadius: 20, fontSize: '0.9rem', color: '#475569' }}>
-                            {loc}
+                          <span key={loc} className="gyg-meeting-pill">
+                            {humanizeLabel(loc)}
                           </span>
                         ))}
                       </div>
                     )}
                     {data.meetingInfo.pickupStartValue > 0 && (
-                      <div style={{ color: '#64748b', fontSize: '0.9rem', marginBottom: '0.5rem' }}>
-                        Pickup starts <strong>{data.meetingInfo.pickupStartValue} {data.meetingInfo.pickupStartUnit}</strong> before departure.
+                      <div className="gyg-meeting-copy">
+                        Pickup starts <strong>{data.meetingInfo.pickupStartValue} {humanizeLabel(data.meetingInfo.pickupStartUnit)}</strong> before departure.
                       </div>
                     )}
                     {data.meetingInfo.pickupDetails && (
-                      <div style={{ color: '#4b5563', fontSize: '0.9rem', background: 'white', padding: '1rem', borderRadius: 8, fontStyle: 'italic' }}>
+                      <div className="gyg-meeting-note">
                         {data.meetingInfo.pickupDetails}
                       </div>
                     )}
@@ -1048,19 +1041,19 @@ export default function TourDetailClient() {
                 )}
 
                 {(data.meetingInfo.meetingType === 'MEET_AT_POINT' || data.meetingInfo.meetingType === 'MEET_OR_PICKUP') && data.meetingInfo.meetingPoints?.length > 0 && (
-                  <div>
-                    <h4 style={{ fontSize: '1.1rem', marginBottom: '1rem', color: '#334155', display: 'flex', alignItems: 'center', gap: 6 }}>
-                      <MapPin size={18} style={{ color: '#0f766e' }} /> {t('meet_at') || 'Meet At'}
+                  <div className="gyg-meeting-card">
+                    <h4 className="gyg-meeting-heading">
+                      <MapPin size={18} style={{ color: '#0f766e' }} /> {uiText('meet_at', 'Meet at')}
                     </h4>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                    <div className="gyg-meeting-point-list">
                       {data.meetingInfo.meetingPoints.map((mp: any, i: number) => (
-                        <div key={i} style={{ padding: '1rem', background: 'white', borderRadius: 12, border: '1px solid #e2e8f0' }}>
-                          <strong style={{ display: 'block', color: '#1e293b', marginBottom: 4 }}>{mp.address}</strong>
-                          {mp.instructions && <span style={{ color: '#64748b', fontSize: '0.9rem', display: 'block' }}>{mp.instructions}</span>}
+                        <div key={i} className="gyg-meeting-point-card">
+                          <strong>{mp.address}</strong>
+                          {mp.instructions && <span>{mp.instructions}</span>}
                         </div>
                       ))}
                       {data.meetingInfo.meetingPoints.some((mp: any) => mp.lat && mp.lng) && (
-                        <div style={{ marginTop: '1rem', borderRadius: 12, overflow: 'hidden', border: '1px solid #e2e8f0', background: '#f8fafc', height: 250 }} ref={meetingMapRef} />
+                        <div className="gyg-meeting-map" ref={meetingMapRef} />
                       )}
                     </div>
                   </div>
@@ -1069,74 +1062,199 @@ export default function TourDetailClient() {
             </div>
           )}
 
-          {/* Audio Guide Section */}
-          {data.audioGuide?.enabled && (
-            <div style={{ marginBottom: '3rem', padding: '1.5rem', background: 'linear-gradient(135deg, #f0f9ff 0%, #f8fafc 100%)', borderRadius: 20, border: '1px solid #e2e8f0' }}>
-              <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: '1.3rem', marginBottom: '1rem', color: '#1e293b', display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Headphones size={22} style={{ color: 'var(--primary)' }} />
-                {t('audio_guide') || 'Audio Guide'}
-              </h3>
-              {data.audioGuide.description && (
-                <p style={{ color: '#475569', marginBottom: '1rem', lineHeight: 1.7 }}>{data.audioGuide.description}</p>
-              )}
-              {data.audioGuide.languages?.length > 0 && (
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
-                  {data.audioGuide.languages.map((lang: string, i: number) => (
-                    <span key={i} style={{ padding: '0.4rem 0.8rem', background: 'white', border: '1px solid #e2e8f0', borderRadius: 8, fontSize: '0.85rem', color: '#334155', fontWeight: 600 }}>
-                      🎧 {lang}
-                    </span>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
           {/* Important Information */}
-          {data.importantInfo?.length > 0 && (
+          {(importantGroups.length > 0 || data.importantInfo?.length > 0) && (
             <div className="gyg-section">
               <h3 className="gyg-section-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <Info size={22} style={{ color: 'var(--primary)' }} />
-                {t('important_info') || 'Important information'}
+                {uiText('important_info', 'Important information')}
               </h3>
-              <ul className="gyg-important-list">
-                {data.importantInfo.map((info: string, idx: number) => (
-                  <li key={idx} className="gyg-important-item">
-                    <div className="gyg-important-num">{idx + 1}</div>
-                    <span>{info}</span>
-                  </li>
-                ))}
-              </ul>
+              {importantGroups.length > 0 ? (
+                <div className="gyg-important-groups">
+                  {importantGroups.map(group => (
+                    <div key={group.title} className="gyg-important-group-card">
+                      <h4>{group.title}</h4>
+                      <ul className="gyg-important-list gyg-important-list--grouped">
+                        {group.items.map((info: string, idx: number) => (
+                          <li key={`${group.title}-${idx}`} className="gyg-important-item">
+                            <div className="gyg-important-num">{idx + 1}</div>
+                            <span>{humanizeLabel(info)}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <ul className="gyg-important-list">
+                  {data.importantInfo.map((info: string, idx: number) => (
+                    <li key={idx} className="gyg-important-item">
+                      <div className="gyg-important-num">{idx + 1}</div>
+                      <span>{humanizeLabel(info)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
           )}
 
-          {/* Itinerary & Map — with scroll animation */}
-          <div className="gyg-section">
-            <h3 className="gyg-section-title">{t('itinerary') || 'Route & Itinerary'}</h3>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2rem' }}>
-              <div ref={itineraryRef}>
-                {data.itinerary.map((item: any, idx: number) => (
-                  <div key={idx} className="itinerary-step--hidden" style={{ display: 'flex', gap: '1rem', padding: '1rem', borderRadius: 15, marginBottom: 10, cursor: 'pointer', transition: 'all 0.5s ease' }}>
-                    <div style={{ width: 40, height: 40, borderRadius: '50%', background: item.type === 'pin-start' || idx === 0 ? '#ff5a5f' : 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontWeight: 700, flexShrink: 0 }}>
-                      {idx + 1}
-                    </div>
-                    <div>
-                      <h4 style={{ margin: 0, fontSize: '1.1rem' }}>{item.title || `Stop ${idx + 1}`}</h4>
-                      <p style={{ margin: '5px 0', color: '#666' }}>{item.desc || ''}</p>
-                      <span style={{ fontSize: '0.85rem', color: '#999', fontWeight: 600 }}>{item.duration || 'Flexible'}</span>
-                    </div>
+          {/* Secondary Details */}
+          {((tourOptions.length > 0 && availabilityChecked) || (data.isGroupPackage && packageToursList.length > 0) || (data.guideInfo?.hasGuides && data.guideInfo.supportedLangs?.length > 0) || data.audioGuide?.enabled) && (
+            <>
+              {/* GYG Options Panel — shown after availability check */}
+              {tourOptions.length > 0 && availabilityChecked && (
+                <div style={{ marginBottom: '2rem' }}>
+                  <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: '1.3rem', marginBottom: '1rem', color: 'var(--secondary)' }}>
+                    {uiText('choose_your_option', 'Choose your option')}
+                  </h3>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                    {tourOptions.map((opt: any, idx: number) => {
+                      const active = idx === selectedOptionId;
+                      return (
+                        <div key={idx}
+                          onClick={() => { setSelectedOptionId(idx); setSelectedTime(null); setSelectedLang(null); }}
+                          style={{
+                            border: active ? '2px solid var(--primary)' : '1.5px solid #e2e8f0',
+                            borderRadius: 16, padding: '1.25rem', cursor: 'pointer',
+                            background: active ? '#f0f9ff' : 'white',
+                            transition: 'all 0.2s',
+                          }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                            <div>
+                              <h4 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700, color: '#1e293b' }}>{opt.label || `Option ${idx + 1}`}</h4>
+                              {opt.description && <p style={{ margin: '0.3rem 0 0', color: '#64748b', fontSize: '0.85rem' }}>{opt.description}</p>}
+                            </div>
+                            <div style={{ textAlign: 'right' }}>
+                              <div style={{ fontWeight: 800, fontSize: '1.1rem', color: 'var(--accent-warm)' }}>{formatPrice(opt.price)}</div>
+                              <div style={{ fontSize: '0.7rem', color: '#94a3b8' }}>{opt.pricingType === 'PER_GROUP' ? uiText('per_group', 'Per group') : uiText('per_person', 'Per person')}</div>
+                            </div>
+                          </div>
+                          {active && opt.inclusions?.length > 0 && (
+                            <div style={{ marginTop: '0.75rem', paddingTop: '0.75rem', borderTop: '1px solid #e2e8f0' }}>
+                              {opt.inclusions.map((inc: string, i: number) => (
+                                <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.82rem', color: '#475569', marginBottom: 4 }}>
+                                  <Check size={14} style={{ color: '#22c55e' }} /> {inc}
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                          {active && opt.cancellation && (
+                            <div style={{ marginTop: '0.5rem', fontSize: '0.78rem', color: '#16a34a', fontWeight: 600 }}>
+                              ✓ {opt.cancellation}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
-                ))}
-              </div>
-              <div ref={mapRef} style={{ height: 400, borderRadius: 20, overflow: 'hidden', background: '#f0f0f0' }} />
-            </div>
-          </div>
+                </div>
+              )}
+
+              {/* Package Inclusions */}
+              {data.isGroupPackage && packageToursList.length > 0 && (
+                <div style={{ marginBottom: '3rem', padding: '2rem', background: '#f8fafc', borderRadius: 24, border: '1px solid #e2e8f0' }}>
+                  <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: '1.5rem', marginBottom: '1.5rem', color: 'var(--secondary)' }}>{uiText('tours_included_in_package', 'Tours included in this combo')}</h3>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                    {packageToursList.map(pt => (
+                      <Link href={`/tours/${pt.slug || pt.id}`} key={pt.id} style={{ display: 'flex', gap: '1rem', padding: '1rem', background: 'white', borderRadius: 16, textDecoration: 'none', color: 'inherit', boxShadow: '0 2px 10px rgba(0,0,0,0.02)' }}>
+                        <img src={pt.image || pt.mainImage} alt={pt.title} style={{ width: 80, height: 80, borderRadius: 12, objectFit: 'cover' }} />
+                        <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+                          <strong style={{ fontSize: '1.1rem', marginBottom: '4px' }}>{pt.title}</strong>
+                          <span style={{ color: '#64748b', fontSize: '0.9rem', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                            <Clock size={14} /> {pt.duration} • <span style={{ textDecoration: 'line-through' }}>{formatPrice(pt.price || pt.basePrice)}</span>
+                          </span>
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Guide Options — reorganized with subsections */}
+              {data.guideInfo?.hasGuides && data.guideInfo.supportedLangs?.length > 0 && (
+                <div style={{ marginBottom: '3rem', padding: '1.5rem', background: '#f8fafc', borderRadius: 20, border: '1px solid #e2e8f0' }}>
+                  <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: '1.5rem', marginBottom: '1.2rem', color: '#1e293b' }}>
+                    <Check size={24} style={{ verticalAlign: 'middle', marginRight: 8, color: 'var(--primary)' }} />
+                    {uiText('guide_options', 'Guide options')}
+                  </h3>
+
+                  {data.guideInfo.inPersonType === 'OFFICIAL' && (
+                    <div style={{ marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: 8, color: '#0f766e', fontWeight: 600 }}>
+                      <Check size={18} /> {uiText('official_guide', 'Official guide available')}
+                    </div>
+                  )}
+
+                  {data.guideInfo.supportedLangs.some((l: any) => l.inPerson) && (
+                    <div style={{ marginBottom: '1rem' }}>
+                      <h4 style={{ fontSize: '0.85rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.6rem' }}>
+                        In-person guide
+                      </h4>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+                        {data.guideInfo.supportedLangs.filter((l: any) => l.inPerson).map((lang: any, i: number) => (
+                          <span key={i} style={{ padding: '0.4rem 0.8rem', background: 'white', border: '1px solid #e2e8f0', borderRadius: 8, fontSize: '0.85rem', color: '#334155', fontWeight: 600 }}>{lang.language}</span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {data.guideInfo.supportedLangs.some((l: any) => l.audio) && (
+                    <div style={{ marginBottom: '1rem' }}>
+                      <h4 style={{ fontSize: '0.85rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.6rem' }}>
+                        Audio guide
+                      </h4>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+                        {data.guideInfo.supportedLangs.filter((l: any) => l.audio).map((lang: any, i: number) => (
+                          <span key={i} style={{ padding: '0.4rem 0.8rem', background: 'white', border: '1px solid #e2e8f0', borderRadius: 8, fontSize: '0.85rem', color: '#334155', fontWeight: 600 }}>{lang.language}</span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {data.guideInfo.supportedLangs.some((l: any) => l.written) && (
+                    <div>
+                      <h4 style={{ fontSize: '0.85rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.6rem' }}>
+                        Written guide
+                      </h4>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+                        {data.guideInfo.supportedLangs.filter((l: any) => l.written).map((lang: any, i: number) => (
+                          <span key={i} style={{ padding: '0.4rem 0.8rem', background: 'white', border: '1px solid #e2e8f0', borderRadius: 8, fontSize: '0.85rem', color: '#334155', fontWeight: 600 }}>{lang.language}</span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Audio Guide Section */}
+              {data.audioGuide?.enabled && (
+                <div style={{ marginBottom: '3rem', padding: '1.5rem', background: 'linear-gradient(135deg, #f0f9ff 0%, #f8fafc 100%)', borderRadius: 20, border: '1px solid #e2e8f0' }}>
+                  <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: '1.3rem', marginBottom: '1rem', color: '#1e293b', display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <Headphones size={22} style={{ color: 'var(--primary)' }} />
+                    {uiText('audio_guide', 'Audio guide')}
+                  </h3>
+                  {data.audioGuide.description && (
+                    <p style={{ color: '#475569', marginBottom: '1rem', lineHeight: 1.7 }}>{data.audioGuide.description}</p>
+                  )}
+                  {data.audioGuide.languages?.length > 0 && (
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+                      {data.audioGuide.languages.map((lang: string, i: number) => (
+                        <span key={i} style={{ padding: '0.4rem 0.8rem', background: 'white', border: '1px solid #e2e8f0', borderRadius: 8, fontSize: '0.85rem', color: '#334155', fontWeight: 600 }}>
+                          {lang}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </>
+          )}
 
           {/* Guest Photos */}
           {guestPhotos.length > 0 && (
             <div className="gyg-section">
               <h3 className="gyg-section-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <Camera size={22} style={{ color: 'var(--primary)' }} />
-                {t('guest_photos') || 'Guest Photos'}
+                {uiText('guest_photos', 'Guest photos')}
               </h3>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))', gap: '0.5rem' }}>
                 {guestPhotos.map((photo: string, i: number) => (
@@ -1152,7 +1270,7 @@ export default function TourDetailClient() {
           {/* Reviews */}
           <div className="gyg-section">
             <h3 className="gyg-section-title">
-              {t('reviews_title') || 'Guest Reviews'} ({reviews.length})
+              {uiText('reviews_title', 'Guest reviews')} ({reviews.length})
             </h3>
 
             <div className="gyg-reviews-summary">
@@ -1160,7 +1278,7 @@ export default function TourDetailClient() {
                 <div className="gyg-reviews-big-num">{avgRating}</div>
                 <div style={{ color: '#ffb800' }}>{'★'.repeat(Math.round(Number(avgRating)))}</div>
               </div>
-              <p style={{ color: '#666', margin: 0 }}>{t('based_on_reviews')?.replace('{count}', String(reviews.length)) || `Based on ${reviews.length} reviews`}</p>
+              <p style={{ color: '#666', margin: 0 }}>{(t('based_on_reviews') && t('based_on_reviews') !== 'based_on_reviews' ? t('based_on_reviews').replace('{count}', String(reviews.length)) : `Based on ${reviews.length} reviews`)}</p>
             </div>
 
             {reviews.map((rev: any, idx: number) => {
@@ -1175,7 +1293,7 @@ export default function TourDetailClient() {
                     </div>
                     <div>
                       <strong style={{ color: 'var(--primary)' }}>{rev.user?.name || rev.userName || 'Guest'}</strong>
-                      <div style={{ fontSize: '0.8rem', color: '#999' }}>{rev.createdAt ? new Date(rev.createdAt).toLocaleDateString() : rev.date} - {t('verified_booking') || 'Verified Booking'}</div>
+                      <div style={{ fontSize: '0.8rem', color: '#999' }}>{rev.createdAt ? new Date(rev.createdAt).toLocaleDateString() : rev.date} - {uiText('verified_booking', 'Verified booking')}</div>
                     </div>
                   </div>
                   <div style={{ color: '#ffb800', marginBottom: '0.5rem' }}>{'★'.repeat(rev.rating)}{'☆'.repeat(5 - rev.rating)}</div>
@@ -1255,10 +1373,10 @@ export default function TourDetailClient() {
             {/* Review Form */}
             {user && (
               <form onSubmit={submitReview} style={{ marginTop: '2rem', padding: '2rem', background: '#fafafa', borderRadius: 20 }}>
-                <h4 style={{ marginBottom: '1rem' }}>{t('write_review') || 'Write a Review'}</h4>
+                <h4 style={{ marginBottom: '1rem' }}>{uiText('write_review', 'Write a review')}</h4>
                 <div style={{ display: 'flex', gap: '1rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
                   <div>
-                    <label style={{ fontWeight: 600, fontSize: '0.9rem', display: 'block', marginBottom: 4 }}>{t('overall_rating') || 'Overall'}</label>
+                    <label style={{ fontWeight: 600, fontSize: '0.9rem', display: 'block', marginBottom: 4 }}>{uiText('overall_rating', 'Overall')}</label>
                     <select value={reviewForm.rating} onChange={e => setReviewForm(p => ({ ...p, rating: Number(e.target.value) }))} style={{ padding: '0.5rem', borderRadius: 8, border: '1px solid #ddd' }}>
                       {[5, 4, 3, 2, 1].map(n => <option key={n} value={n}>{n} ★</option>)}
                     </select>
@@ -1268,7 +1386,7 @@ export default function TourDetailClient() {
                 {/* Image Upload Area */}
                 <div style={{ marginBottom: '1rem' }}>
                   <label style={{ fontWeight: 600, fontSize: '0.9rem', display: 'block', marginBottom: 8 }}>
-                    {t('add_photos') || 'Add Photos'} <span style={{ color: '#999', fontSize: '0.8rem', fontWeight: 400 }}>(Max 3)</span>
+                    {uiText('add_photos', 'Add photos')} <span style={{ color: '#999', fontSize: '0.8rem', fontWeight: 400 }}>(Max 3)</span>
                   </label>
                   
                   {reviewForm.images.length > 0 && (
@@ -1300,15 +1418,15 @@ export default function TourDetailClient() {
                       <label 
                         htmlFor="review-image-upload" 
                         style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '0.5rem 1rem', background: 'white', border: '1px dashed #ccc', borderRadius: 8, cursor: 'pointer', fontSize: '0.9rem', color: '#666', transition: 'all 0.2s' }}>
-                        <Plus size={16} /> {t('upload_photo') || 'Upload Photo'}
+                        <Plus size={16} /> {uiText('upload_photo', 'Upload photo')}
                       </label>
                     </div>
                   )}
                 </div>
 
-                <textarea value={reviewForm.text} onChange={e => setReviewForm(p => ({ ...p, text: e.target.value }))} placeholder={t('review_placeholder') || 'Share your experience...'}
+                <textarea value={reviewForm.text} onChange={e => setReviewForm(p => ({ ...p, text: e.target.value }))} placeholder={uiText('review_placeholder', 'Share your experience...')}
                   rows={4} required style={{ width: '100%', padding: '1rem', borderRadius: 12, border: '1px solid #ddd', outline: 'none', resize: 'vertical', marginBottom: '1rem' }} />
-                <button type="submit" className="btn btn-primary" style={{ padding: '1rem 2rem' }}>{t('submit_review') || 'Submit Review'}</button>
+                <button type="submit" className="btn btn-primary" style={{ padding: '1rem 2rem' }}>{uiText('submit_review', 'Submit review')}</button>
               </form>
             )}
           </div>
@@ -1847,14 +1965,14 @@ export default function TourDetailClient() {
               style={{ position: 'absolute', top: 15, right: 15, background: '#f1f5f9', border: 'none', color: '#64748b', width: 32, height: 32, borderRadius: '50%', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <X size={18} />
             </button>
-            <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: '1.5rem', marginBottom: '1.5rem', color: 'var(--secondary)', textAlign: 'center' }}>{t('share_tour') || 'Share this tour'}</h3>
+            <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: '1.5rem', marginBottom: '1.5rem', color: 'var(--secondary)', textAlign: 'center' }}>{uiText('share_tour', 'Share this tour')}</h3>
 
             <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '2rem', background: '#f8fafc', padding: '0.4rem', borderRadius: 12, border: '1px solid #e2e8f0' }}>
               <div style={{ flex: 1, padding: '0.6rem 1rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: '#64748b', fontSize: '0.9rem', display: 'flex', alignItems: 'center', gap: 8 }}>
                 <LinkIcon size={16} /> {currentUrl}
               </div>
               <button onClick={handleCopyLink} style={{ padding: '0.6rem 1.2rem', background: copied ? '#22c55e' : 'var(--secondary)', color: 'white', border: 'none', borderRadius: 8, cursor: 'pointer', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6, transition: '0.2s' }}>
-                {copied ? <><Check size={16} /> {t('copied') || 'Copied!'}</> : <><Copy size={16} /> {t('copy_link') || 'Copy'}</>}
+                {copied ? <><Check size={16} /> {uiText('copied', 'Copied!')}</> : <><Copy size={16} /> {uiText('copy_link', 'Copy')}</>}
               </button>
             </div>
 
