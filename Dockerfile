@@ -45,6 +45,9 @@ ENV NEXT_TELEMETRY_DISABLED=1
 ENV PORT=3000
 ENV HOSTNAME="0.0.0.0"
 
+# su-exec: lightweight setuid/setgid helper (like gosu but for Alpine)
+RUN apk add --no-cache su-exec
+
 RUN addgroup --system --gid 1001 nodejs && \
     adduser --system --uid 1001 nextjs
 
@@ -58,14 +61,16 @@ COPY --from=deps /app/prisma.config.ts ./prisma.config.ts
 # Install prisma CLI for running migrations in the container
 RUN npm install prisma@7.5.0 --no-save
 
+COPY entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
+
 RUN mkdir -p /app/public/uploads /app/public/fotolar /app/public/logolar && \
     chown -R nextjs:nodejs /app/public/uploads /app/public/fotolar /app/public/logolar
-
-USER nextjs
 
 # Mark upload directories as volumes for runtime persistence
 VOLUME ["/app/public/uploads", "/app/public/fotolar", "/app/public/logolar"]
 
 EXPOSE 3000
 
-CMD ["sh", "-c", "npx prisma migrate deploy && node server.js"]
+# Entrypoint runs as root, fixes bind-mount permissions, then drops to nextjs
+ENTRYPOINT ["/entrypoint.sh"]
