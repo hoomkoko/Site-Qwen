@@ -53,9 +53,11 @@ export default function AdminGallery() {
       return;
     }
 
+    let uploadedUrl: string | null = null;
     try {
       toast('Uploading...', 'info');
       const { url } = await uploadApi.upload(file);
+      uploadedUrl = url;
       const newImg = await galleryApi.create({
         url,
         alt: file.name.replace(/\.[^.]+$/, ''),
@@ -64,7 +66,15 @@ export default function AdminGallery() {
       });
       setImages((prev) => [newImg, ...prev]);
       toast('Image uploaded successfully', 'success');
-    } catch {
+    } catch (err: unknown) {
+      // If DB record creation failed but file was uploaded, clean up the orphan
+      if (uploadedUrl) {
+        const filename = uploadedUrl.split('/').pop();
+        if (filename) {
+          await fetch(`/api/upload/${encodeURIComponent(filename)}`, { method: 'DELETE' })
+            .catch(() => { /* best-effort cleanup */ });
+        }
+      }
       toast('Failed to upload image', 'error');
     }
   };

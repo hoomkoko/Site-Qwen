@@ -4,6 +4,8 @@ import { prisma } from "@/lib/prisma";
 import { requireAdmin, AuthError } from "@/lib/auth";
 import { errorResponse, successResponse, logAudit, getClientIp } from "@/lib/api-utils";
 import { log } from "@/lib/logger";
+import { unlink } from "fs/promises";
+import { join } from "path";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -43,6 +45,12 @@ export async function DELETE(req: NextRequest, { params }: Params) {
 
     const existing = await prisma.galleryImage.findUnique({ where: { id } });
     if (!existing) return errorResponse("Image not found", 404);
+
+    // Delete physical file for uploads only (fotolar/ are shared, leave them)
+    if (existing.url.startsWith('/uploads/')) {
+      const filePath = join(process.cwd(), 'public', existing.url);
+      await unlink(filePath).catch(() => { /* already missing — ignore */ });
+    }
 
     await prisma.galleryImage.delete({ where: { id } });
 
