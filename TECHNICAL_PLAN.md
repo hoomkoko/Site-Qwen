@@ -1072,7 +1072,7 @@ These require minimal effort but deliver visible impact:
 
 > **Effort — A: 15 pts (6 tasks) · B: 15 pts (9 tasks)** — Balanced. A has fewer but heavier tasks.
 
-**Sync Point:** After 0.1 + 0.2 are done, both pull and verify the live site works at `https://sealandtrip.com`.
+**Sync Point:** After 0.1 + 0.2 are done, both pull and verify the live site works at `https://https://sitesealandtrip.duckdns.org/`.
 
 ---
 
