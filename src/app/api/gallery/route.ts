@@ -47,6 +47,7 @@ export async function POST(req: NextRequest) {
         alt: body.alt || null,
         category: body.category || null,
         orderIndex: body.orderIndex ?? 0,
+        author: body.author || null,
       },
     });
 

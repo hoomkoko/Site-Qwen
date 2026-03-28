@@ -24,6 +24,7 @@ export async function PUT(req: NextRequest, { params }: Params) {
         alt: body.alt !== undefined ? body.alt : existing.alt,
         category: body.category !== undefined ? body.category : existing.category,
         orderIndex: body.orderIndex ?? existing.orderIndex,
+        author: body.author !== undefined ? body.author : existing.author,
       },
     });
 

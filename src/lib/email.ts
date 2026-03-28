@@ -1,11 +1,18 @@
 import { Resend } from "resend";
 import { log } from "./logger";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+// Lazy-init: Resend throws if key is undefined (happens during Docker build)
+let _resend: Resend | null = null;
+function getResend() {
+  if (!_resend) {
+    _resend = new Resend(process.env.RESEND_API_KEY || "placeholder");
+  }
+  return _resend;
+}
 
 const FROM_EMAIL = process.env.FROM_EMAIL || "Sealand Trip <noreply@sealandtrip.com>";
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL || "info@sealandtrip.com";
-const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000";
+const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL || "http://cy7vi947imysmsi3jf1k9pjo.187.124.170.232.sslip.io";
 
 // ─── WELCOME EMAIL ──────────────────────────────────────────
 
@@ -13,7 +20,7 @@ export async function sendVerificationEmail(email: string, token: string) {
   const verifyUrl = `${BASE_URL}/api/auth/verify-email?token=${encodeURIComponent(token)}`;
 
   try {
-    await resend.emails.send({
+    await getResend().emails.send({
       from: FROM_EMAIL,
       to: email,
       subject: "Verify Your Email — Sealand Trip",
@@ -48,7 +55,7 @@ export async function sendVerificationEmail(email: string, token: string) {
 
 export async function sendWelcomeEmail(user: { name: string | null; email: string }) {
   try {
-    await resend.emails.send({
+    await getResend().emails.send({
       from: FROM_EMAIL,
       to: user.email,
       subject: "Welcome to Sealand Trip! 🌊",
@@ -87,7 +94,7 @@ export async function sendBookingConfirmation(
   user: { name: string | null; email: string }
 ) {
   try {
-    await resend.emails.send({
+    await getResend().emails.send({
       from: FROM_EMAIL,
       to: user.email,
       subject: `Booking Confirmed: ${tour.title}`,
@@ -154,7 +161,7 @@ export async function sendBookingStatusEmail(
   if (!info) return;
 
   try {
-    await resend.emails.send({
+    await getResend().emails.send({
       from: FROM_EMAIL,
       to: user.email,
       subject: info.subject,
@@ -188,7 +195,7 @@ export async function sendPasswordResetEmail(email: string, token: string) {
   const resetUrl = `${BASE_URL}/reset-password?token=${token}`;
 
   try {
-    await resend.emails.send({
+    await getResend().emails.send({
       from: FROM_EMAIL,
       to: email,
       subject: "Reset Your Password — Sealand Trip",
@@ -231,7 +238,7 @@ export async function sendContactNotification(message: {
   message: string;
 }) {
   try {
-    await resend.emails.send({
+    await getResend().emails.send({
       from: FROM_EMAIL,
       to: ADMIN_EMAIL,
       subject: `[Contact Form] ${message.subject}`,
@@ -269,7 +276,7 @@ export async function sendAbandonedCartEmail(email: string, items: { title: stri
   `).join('');
 
   try {
-    await resend.emails.send({
+    await getResend().emails.send({
       from: FROM_EMAIL,
       to: email,
       subject: "You left something behind — Sealand Trip",
