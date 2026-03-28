@@ -13,6 +13,9 @@ const securityHeaders = [
     key: "Strict-Transport-Security",
     value: "max-age=63072000; includeSubDomains; preload",
   },
+  { key: "X-Permitted-Cross-Domain-Policies", value: "none" },
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+  { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
   {
     key: "Content-Security-Policy",
     value: [
@@ -23,9 +26,12 @@ const securityHeaders = [
       "img-src 'self' data: blob: https://*.tile.openstreetmap.org https://flagcdn.com",
       "connect-src 'self' https://hcaptcha.com https://*.hcaptcha.com",
       "frame-src https://hcaptcha.com https://*.hcaptcha.com",
+      "frame-ancestors 'none'",
     ].join("; "),
   },
 ];
+
+const origin = process.env.NEXT_PUBLIC_BASE_URL ?? "";
 
 const nextConfig: NextConfig = {
   output: "standalone",
@@ -35,6 +41,19 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       { protocol: "https", hostname: "**" },
     ],
+  },
+  async redirects() {
+    // HTTP → HTTPS: second safety layer behind Traefik. Only active when
+    // NEXT_PUBLIC_BASE_URL is set and starts with https://.
+    if (!origin.startsWith("https://")) return [];
+    return [
+      {
+        source: "/:path*",
+        has: [{ type: "header", key: "x-forwarded-proto", value: "http" }],
+        destination: `${origin}/:path*`,
+        permanent: true,
+      },
+    ];
   },
   async rewrites() {
     return {
@@ -53,6 +72,18 @@ const nextConfig: NextConfig = {
       {
         source: "/(.*)",
         headers: securityHeaders,
+      },
+      {
+        // Restrict API routes to same origin
+        source: "/api/:path*",
+        headers: [
+          {
+            key: "Access-Control-Allow-Origin",
+            value: origin || "same-origin",
+          },
+          { key: "Access-Control-Allow-Methods", value: "GET, POST, PUT, DELETE, OPTIONS" },
+          { key: "Access-Control-Allow-Headers", value: "Content-Type, Authorization" },
+        ],
       },
     ];
   },
