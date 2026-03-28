@@ -35,10 +35,9 @@ services:
       IYZIPAY_SECRET_KEY: ${IYZIPAY_SECRET_KEY:-}
       NEXT_PUBLIC_BASE_URL: ${NEXT_PUBLIC_BASE_URL:-http://localhost:3000}
       NODE_ENV: production
-    volumes:
-      - uploads_data:/app/public/uploads
-      - fotolar_data:/app/public/fotolar
-      - logolar_data:/app/public/logolar
+    # NOT: /app/public/uploads, /app/public/fotolar, /app/public/logolar
+    # bind mount'ları Coolify UI → Storage üzerinden yönetilir.
+    # Coolify UI'da her klasörün container path'inin doğru ayarlı olduğundan emin olun.
     depends_on:
       db:
         condition: service_healthy
@@ -47,9 +46,10 @@ services:
 
 volumes:
   postgres_data:
-  uploads_data:
-  fotolar_data:
-  logolar_data:
+    driver: local
+    labels:
+      com.sealand.description: "PostgreSQL veritabanı — SİLMEYİN"
+      com.sealand.persistent: "true"
 
 networks:
   sealand-net:
