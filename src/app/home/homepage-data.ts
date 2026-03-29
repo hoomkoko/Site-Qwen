@@ -9,7 +9,25 @@ function parseDestinationCount(value: string | null | undefined): number {
   return parsed;
 }
 
+const EMPTY_HOMEPAGE_DATA: HomePageData = {
+  heroImages: HOME_HERO_FALLBACK,
+  destinations: [],
+  categories: [],
+  tours: [],
+  featuredReviews: [],
+  posts: [],
+};
+
 export async function getHomepageData(): Promise<HomePageData> {
+  try {
+    return await fetchHomepageData();
+  } catch (err) {
+    console.error('[homepage-data] Failed to load homepage data:', err);
+    return EMPTY_HOMEPAGE_DATA;
+  }
+}
+
+async function fetchHomepageData(): Promise<HomePageData> {
   const [galleryImages, destinationsRaw, locationsRaw, categoriesRaw, toursRaw, reviewsRaw, postsRaw] = await Promise.all([
     prisma.galleryImage.findMany({
       where: { category: 'fotolar' },

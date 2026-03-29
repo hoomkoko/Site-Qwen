@@ -35,7 +35,14 @@ const origin = process.env.NEXT_PUBLIC_BASE_URL ?? "";
 
 const nextConfig: NextConfig = {
   output: "standalone",
-  serverExternalPackages: ["iyzipay"],
+  // Prisma generated client is outside node_modules — must be explicitly traced
+  // so that @prisma/client-runtime-utils and related packages end up in the
+  // standalone output.  Without this the server throws "Cannot find module"
+  // at runtime.
+  outputFileTracingIncludes: {
+    '/**': ['./src/generated/prisma/**/*'],
+  },
+  serverExternalPackages: ["iyzipay", "@prisma/client-runtime-utils"],
   images: {
     formats: ["image/avif", "image/webp"],
     remotePatterns: [

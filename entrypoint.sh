@@ -6,5 +6,12 @@ set -e
 # This entrypoint runs as root, fixes permissions, then drops to nextjs.
 chown -R nextjs:nodejs /app/public/uploads /app/public/fotolar /app/public/logolar 2>/dev/null || true
 
-# Run migrations then hand off to the app (as nextjs user via su-exec)
-exec su-exec nextjs sh -c "npx prisma migrate deploy && node server.js"
+# Validate that DATABASE_URL is set before attempting anything.
+if [ -z "$DATABASE_URL" ]; then
+  echo "FATAL: DATABASE_URL environment variable is not set. Aborting." >&2
+  exit 1
+fi
+
+# Run DB migrations as nextjs user, then start the server.
+# --skip-generate: client was already generated at build time; skip here.
+exec su-exec nextjs sh -c "prisma migrate deploy --skip-generate && node server.js"
