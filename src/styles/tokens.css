@@ -128,7 +128,7 @@
 
   /* ── Typography Scale ────────────────────────────────── */
   --font-body:    'Outfit', sans-serif;
-  --font-heading: 'Playfair Display', serif;
+  --font-heading: 'Outfit', sans-serif;
   --font-ui:      'DM Sans', 'Inter', sans-serif;
 
   /* Display — hero headlines */
