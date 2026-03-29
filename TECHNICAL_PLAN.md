@@ -105,11 +105,11 @@
 - No database indexes beyond Prisma defaults
 
 **Actions:**
-- [ ] Add composite indexes: `Tour(categoryId, status)`, `Tour(locationId, status)`, `Booking(userId, status)`, `Review(tourId, isApproved)`
-- [ ] Move ALL filtering to Prisma `where` clauses (server-side)
-- [ ] Implement cursor-based pagination for infinite scroll on tour listing
-- [ ] Add `select` clauses to avoid fetching unnecessary fields (e.g., tour listing doesn't need full `description`)
-- [ ] Use Prisma's `relationLoadStrategy: "join"` for related data
+- [x] Add composite indexes: `Tour(categoryId, status)`, `Tour(locationId, status)`, `Booking(userId, status)`, `Review(tourId, isApproved)`
+- [x] Move ALL filtering to Prisma `where` clauses (server-side)
+- [x] Implement cursor-based pagination for infinite scroll on tour listing
+- [x] Add `select` clauses to avoid fetching unnecessary fields (e.g., tour listing doesn't need full `description`)
+- [x] Use Prisma's `relationLoadStrategy: "join"` for related data
 - [ ] Consider adding Redis for session storage, rate limiting, and hot data caching
 
 ### 2.4 Image & Asset Optimization
@@ -150,9 +150,9 @@
 **Current:** Uses custom `validateRequired()`, `isValidEmail()`. No schema validation library.
 
 **Actions:**
-- [ ] Adopt **Zod** for all API input validation (type-safe, composable schemas)
-- [ ] Create Zod schemas for every API endpoint's request body
-- [ ] Validate query parameters (tour listing filters, pagination params)
+- [x] Adopt **Zod** for all API input validation (type-safe, composable schemas)
+- [x] Create Zod schemas for every API endpoint's request body
+- [x] Validate query parameters (tour listing filters, pagination params)
 - [ ] Sanitize all user-generated HTML content server-side (blog posts, review comments)
 - [ ] Add `Content-Type` header validation on all POST/PUT endpoints
 - [ ] Implement file type validation (magic bytes, not just extension) for uploads
@@ -906,9 +906,9 @@ const securityHeaders = [
 | 1.1 | SSR homepage with ISR (revalidate 5min) | — | — |
 | 1.2 | SSR tour listing with server-side filtering | — | — |
 | 1.3 | SSG blog posts with ISR | — | — |
-| 1.4 | Add Cloudflare CDN | — | 0.2 |
-| 1.5 | Implement Zod validation on all API endpoints | — | — |
-| 1.6 | Add database indexes for common queries | — | — |
+| 1.4 | Move tour filtering to API (server-side) | — | — |
+| 1.5 | Add database indexes for common queries | — | — |
+| 1.6 | Implement Zod validation on all API endpoints | — | — |
 | 1.7 | Optimize images: `next/image` everywhere, blur placeholders | — | — |
 | 1.8 | Schema.org structured data (all page types) | — | 1.1 |
 | 1.9 | Sitemap.xml with all dynamic pages | — | 1.1 |
@@ -971,6 +971,8 @@ const securityHeaders = [
 | 4.13 | Staging environment + CI/CD pipeline | — | — |
 | 4.14 | Migrate uploads to S3-compatible storage | — | — |
 | 4.15 | Redis for session/cache/rate-limiting | — | — |
+| 4.16 | Purchase the `sealandtrip.com` domain name + Coolify SSL | — | — |
+| 4.17 | Setting up the Cloudflare CDN dashboard | — | 4.16 |
 
 ### Phase 5 — Enterprise (Weeks 19+) ⚪ FUTURE
 *Focus: Enterprise-grade features for market leadership*
@@ -1077,23 +1079,22 @@ These require minimal effort but deliver visible impact:
 
 > Goal: Get indexed by Google, pass Core Web Vitals. **Split: A = API/DB/infra SEO, B = SSR pages + frontend markup.**
 
-| # | Task | Effort | Owner | Files Touched | Blocked By |
-|---|------|:---:|:---:|---|---|
-| 1.1 | SSR homepage with ISR (revalidate 5min) | XL | **B** | `src/app/page.tsx` → server component refactor | — |
-| 1.2 | SSR tour listing with server-side filtering | L | **B** | `src/app/tours/page.tsx` | 1.5 |
-| 1.3 | SSG blog posts with ISR | M | **B** | `src/app/blog/page.tsx`, `src/app/blog/[slug]/page.tsx` | — |
-| 1.4 | Add Cloudflare CDN | S | **A** | DNS config, Coolify (no app code) | Phase 0 |
-| 1.5 | Move tour filtering to API (server-side) | L | **A** | `src/app/api/tours/route.ts` — add Prisma `where` filters | — |
-| 1.6 | Add database indexes | M | **A** | `prisma/schema.prisma` (@@index directives), migration | — |
-| 1.7 | Implement Zod validation on all API endpoints | XL | **A** | All files in `src/app/api/*/route.ts` | — |
-| 1.8 | `next/image` everywhere + blur placeholders | L | **B** | All page/component files with `<img>` tags | — |
-| 1.9 | Schema.org structured data (all page types) | L | **B** | `src/app/layout.tsx`, `src/app/tours/[slug]/page.tsx`, blog, FAQ | — |
-| 1.10 | Dynamic sitemap.xml with all pages | M | **B** | `src/app/sitemap.ts` (queries Prisma for all tours/posts) | — |
-| 1.11 | Hreflang tags + locale detection middleware | M | **B** | `src/middleware.ts`*, `src/app/layout.tsx` (metadata only) | — |
-| 1.12 | Canonical URLs on all pages | S | **B** | All `page.tsx` metadata exports | — |
-| 1.13 | Core Web Vitals optimization | M | **B** | Hero image `priority`, font loading, image `sizes` | 1.8 |
-| 1.14 | Add cursor-based pagination to tours API | M | **A** | `src/app/api/tours/route.ts`, `src/lib/api-utils.ts` | 1.5 |
-| 1.15 | Prisma query optimization (select, joins) | M | **A** | All API route files | 1.6 |
+| # | Task | Effort | Owner | Files Touched | Blocked By | Done |
+|---|------|:---:|:---:|---|---|:---:|
+| 1.1 | SSR homepage with ISR (revalidate 5min) | XL | **B** | `src/app/page.tsx` → server component refactor | — | [ ] |
+| 1.2 | SSR tour listing with server-side filtering | L | **B** | `src/app/tours/page.tsx` | 1.5 | [ ] |
+| 1.3 | SSG blog posts with ISR | M | **B** | `src/app/blog/page.tsx`, `src/app/blog/[slug]/page.tsx` | — | [ ] |
+| 1.4 | Move tour filtering to API (server-side) | L | **A** | `src/app/api/tours/route.ts` — add Prisma `where` filters | — | [x] |
+| 1.5 | Add database indexes | M | **A** | `prisma/schema.prisma` (@@index directives), migration | — | [x] |
+| 1.6 | Implement Zod validation on all API endpoints | XL | **A** | All files in `src/app/api/*/route.ts` | — | [x] |
+| 1.7 | `next/image` everywhere + blur placeholders | L | **B** | All page/component files with `<img>` tags | — | [ ] |
+| 1.8 | Schema.org structured data (all page types) | L | **B** | `src/app/layout.tsx`, `src/app/tours/[slug]/page.tsx`, blog, FAQ | — | [ ] |
+| 1.9 | Dynamic sitemap.xml with all pages | M | **B** | `src/app/sitemap.ts` (queries Prisma for all tours/posts) | — | [ ] |
+| 1.10 | Hreflang tags + locale detection middleware | M | **B** | `src/middleware.ts`*, `src/app/layout.tsx` (metadata only) | — | [ ] |
+| 1.11 | Canonical URLs on all pages | S | **B** | All `page.tsx` metadata exports | — | [ ] |
+| 1.12 | Core Web Vitals optimization | M | **B** | Hero image `priority`, font loading, image `sizes` | 1.8 | [ ] |
+| 1.13 | Add cursor-based pagination to tours API | M | **A** | `src/app/api/tours/route.ts`, `src/lib/api-utils.ts` | 1.5 | [x] |
+| 1.14 | Prisma query optimization (select, joins) | M | **A** | All API route files | 1.6 | [x] |
 
 
 **Sync Points:**
@@ -1197,6 +1198,8 @@ These require minimal effort but deliver visible impact:
 | 4.18 | Abandoned cart email automation (1h/24h/72h) | M | **A** | `src/lib/email.ts`, cron/scheduled job | — |
 | 4.19 | Admin analytics dashboard v2 | L | **B** | `src/app/admin/page.tsx` | — |
 | 4.20 | Apple Pay / Google Pay UI buttons | S | **B** | `src/app/checkout/page.tsx` | 4.2 |
+| 4.21 | Purchase the `sealandtrip.com` domain name + Coolify SSL | S | **A** | Coolify dashboard, DNS (no app code) | — |
+| 4.22 | Setting up the Cloudflare CDN dashboard (görev 1.4) | S | **A** | Cloudflare dashboard, DNS config | 4.21 |
 
 **⚠️ Note on 4.11:** i18n routing touches `middleware.ts` (owned by A). Coordinate before starting — A should review the plan and approve the middleware changes.
 
