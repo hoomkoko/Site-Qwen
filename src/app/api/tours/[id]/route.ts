@@ -67,7 +67,7 @@ const publicTourDetailSelect = {
   location: true,
   cancellationPolicy: true,
   reviews: {
-    where: { isApproved: true },
+    where: { status: "approved" },
     include: { user: { select: { id: true, name: true, image: true } } },
     orderBy: { createdAt: "desc" as const },
   },

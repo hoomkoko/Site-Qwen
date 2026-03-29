@@ -93,7 +93,7 @@ export async function middleware(req: NextRequest) {
 
   const token = req.cookies.get(COOKIE_NAME)?.value;
   if (!token) {
-    const loginUrl = new URL("/", req.url);
+    const loginUrl = new URL("/login", req.url);
     return NextResponse.redirect(loginUrl);
   }
 
@@ -101,13 +101,13 @@ export async function middleware(req: NextRequest) {
     const { payload } = await jwtVerify(token, getMiddlewareJwtSecret());
 
     if (isAdmin && payload.role !== "ADMIN") {
-      return NextResponse.redirect(new URL("/", req.url));
+      return NextResponse.redirect(new URL("/login", req.url));
     }
 
     return NextResponse.next();
   } catch {
     // Invalid/expired token — clear cookie and redirect
-    const response = NextResponse.redirect(new URL("/", req.url));
+    const response = NextResponse.redirect(new URL("/login", req.url));
     response.cookies.set(COOKIE_NAME, "", { maxAge: 0, path: "/" });
     return response;
   }

@@ -1,0 +1,72 @@
+src/app/api/admin/process-emails/route.ts(4,10): error TS2305: Module '"@/lib/auth"' has no exported member 'auth'.
+src/app/api/admin/process-emails/route.ts(48,7): error TS2353: Object literal may only specify known properties, and 'adminId' does not exist in type '{ userId?: string | undefined; ip?: string | undefined; details?: unknown; }'.
+src/app/api/admin/process-emails/route.ts(107,9): error TS2353: Object literal may only specify known properties, and 'toEmail' does not exist in type 'EmailQueueSelect<DefaultArgs>'.
+src/app/api/admin/stats/route.ts(35,38): error TS2353: Object literal may only specify known properties, and 'isApproved' does not exist in type 'ReviewWhereInput'.
+src/app/api/admin/sync-external-reviews/route.ts(5,10): error TS2305: Module '"@/lib/auth"' has no exported member 'auth'.
+src/app/api/admin/sync-external-reviews/route.ts(51,39): error TS2339: Property 'errors' does not exist on type 'ZodError<unknown>'.
+src/app/api/admin/sync-external-reviews/route.ts(51,50): error TS7006: Parameter 'e' implicitly has an 'any' type.
+src/app/api/admin/sync-external-reviews/route.ts(72,9): error TS2353: Object literal may only specify known properties, and 'adminId' does not exist in type '{ userId?: string | undefined; ip?: string | undefined; details?: unknown; }'.
+src/app/api/admin/sync-external-reviews/route.ts(90,9): error TS2353: Object literal may only specify known properties, and 'adminId' does not exist in type '{ userId?: string | undefined; ip?: string | undefined; details?: unknown; }'.
+src/app/api/loyalty/history/route.ts(4,10): error TS2305: Module '"@/lib/auth"' has no exported member 'auth'.
+src/app/api/loyalty/history/route.ts(42,9): error TS2353: Object literal may only specify known properties, and 'points' does not exist in type 'LoyaltyHistorySelect<DefaultArgs>'.
+src/app/api/loyalty/route.ts(5,10): error TS2305: Module '"@/lib/auth"' has no exported member 'auth'.
+src/app/api/loyalty/route.ts(92,39): error TS2339: Property 'errors' does not exist on type 'ZodError<unknown>'.
+src/app/api/loyalty/route.ts(92,50): error TS7006: Parameter 'e' implicitly has an 'any' type.
+src/app/api/loyalty/route.ts(103,9): error TS2322: Type '"ADMIN"' is not assignable to type '"BOOKING" | "REFERRAL" | "REVIEW" | "MANUAL_ADMIN"'.
+src/app/api/loyalty/route.ts(108,9): error TS2353: Object literal may only specify known properties, and 'fromAdmin' does not exist in type '{ userId?: string | undefined; ip?: string | undefined; details?: unknown; }'.
+src/app/api/notifications/[id]/route.ts(5,10): error TS2305: Module '"@/lib/auth"' has no exported member 'auth'.
+src/app/api/notifications/[id]/route.ts(47,7): error TS2353: Object literal may only specify known properties, and 'notificationId' does not exist in type '{ userId?: string | undefined; ip?: string | undefined; details?: unknown; }'.
+src/app/api/notifications/[id]/route.ts(98,7): error TS2353: Object literal may only specify known properties, and 'notificationId' does not exist in type '{ userId?: string | undefined; ip?: string | undefined; details?: unknown; }'.
+src/app/api/notifications/route.ts(4,10): error TS2305: Module '"@/lib/auth"' has no exported member 'auth'.
+src/app/api/notifications/route.ts(28,7): error TS2554: Expected 1-3 arguments, but got 4.
+src/app/api/notifications/route.ts(41,23): error TS2339: Property 'total' does not exist on type '{ notifications: { id: string; createdAt: Date; type: string; title: string; message: string; icon: string | null; actionUrl: string | null; read: boolean; }[]; pagination: { total: number; limit: number; offset: number; hasMore: boolean; }; unreadCount: number; }'.
+src/app/api/notifications/route.ts(42,38): error TS2339: Property 'total' does not exist on type '{ notifications: { id: string; createdAt: Date; type: string; title: string; message: string; icon: string | null; actionUrl: string | null; read: boolean; }[]; pagination: { total: number; limit: number; offset: number; hasMore: boolean; }; unreadCount: number; }'.
+src/app/api/notifications/route.ts(43,25): error TS2339: Property 'hasMore' does not exist on type '{ notifications: { id: string; createdAt: Date; type: string; title: string; message: string; icon: string | null; actionUrl: string | null; read: boolean; }[]; pagination: { total: number; limit: number; offset: number; hasMore: boolean; }; unreadCount: number; }'.
+src/app/api/notifications/unread-count/route.ts(4,10): error TS2305: Module '"@/lib/auth"' has no exported member 'auth'.
+src/app/api/reviews/[id]/photos/route.ts(6,10): error TS2305: Module '"@/lib/auth"' has no exported member 'auth'.
+src/app/api/reviews/[id]/photos/route.ts(141,7): error TS2353: Object literal may only specify known properties, and 'reviewId' does not exist in type '{ userId?: string | undefined; ip?: string | undefined; details?: unknown; }'.
+src/app/api/reviews/[id]/photos/route.ts(269,7): error TS2353: Object literal may only specify known properties, and 'photoId' does not exist in type '{ userId?: string | undefined; ip?: string | undefined; details?: unknown; }'.
+src/app/api/reviews/[id]/route.ts(78,39): error TS2353: Object literal may only specify known properties, and 'isApproved' does not exist in type 'ReviewWhereInput'.
+src/app/api/reviews/[id]/route.ts(79,15): error TS2353: Object literal may only specify known properties, and 'rating' does not exist in type 'ReviewAvgAggregateInputType'.
+src/app/api/reviews/[id]/route.ts(84,23): error TS18048: 'agg._avg' is possibly 'undefined'.
+src/app/api/reviews/[id]/route.ts(84,32): error TS2339: Property 'rating' does not exist on type '{ overallRating?: number | null | undefined; helpfulCount?: number | null | undefined; unhelpfulCount?: number | null | undefined; }'.
+src/app/api/reviews/[id]/route.ts(84,45): error TS2322: Type 'true | { id?: number | undefined; tourId?: number | undefined; userId?: number | undefined; overallRating?: number | undefined; title?: number | undefined; content?: number | undefined; ... 11 more ...; _all?: number | undefined; } | undefined' is not assignable to type 'number | IntFieldUpdateOperationsInput | undefined'.
+  Type 'true' is not assignable to type 'number | IntFieldUpdateOperationsInput | undefined'.
+src/app/api/reviews/[id]/route.ts(114,57): error TS2339: Property 'rating' does not exist on type '{ id: string; status: string; createdAt: Date; userId: string; updatedAt: Date; tourId: string; title: string; content: string; overallRating: number; verified: boolean; helpfulCount: number; ... 5 more ...; isFeatured: boolean; }'.
+src/app/api/reviews/[id]/route.ts(121,39): error TS2353: Object literal may only specify known properties, and 'isApproved' does not exist in type 'ReviewWhereInput'.
+src/app/api/reviews/[id]/route.ts(122,15): error TS2353: Object literal may only specify known properties, and 'rating' does not exist in type 'ReviewAvgAggregateInputType'.
+src/app/api/reviews/[id]/route.ts(127,23): error TS18048: 'agg._avg' is possibly 'undefined'.
+src/app/api/reviews/[id]/route.ts(127,32): error TS2339: Property 'rating' does not exist on type '{ overallRating?: number | null | undefined; helpfulCount?: number | null | undefined; unhelpfulCount?: number | null | undefined; }'.
+src/app/api/reviews/[id]/route.ts(127,45): error TS2322: Type 'true | { id?: number | undefined; tourId?: number | undefined; userId?: number | undefined; overallRating?: number | undefined; title?: number | undefined; content?: number | undefined; ... 11 more ...; _all?: number | undefined; } | undefined' is not assignable to type 'number | IntFieldUpdateOperationsInput | undefined'.
+  Type 'true' is not assignable to type 'number | IntFieldUpdateOperationsInput | undefined'.
+src/app/api/reviews/route.ts(5,10): error TS2305: Module '"@/lib/auth"' has no exported member 'auth'.
+src/app/api/reviews/route.ts(105,37): error TS2339: Property 'errors' does not exist on type 'ZodError<unknown>'.
+src/app/api/reviews/route.ts(105,48): error TS7006: Parameter 'e' implicitly has an 'any' type.
+src/app/api/reviews/route.ts(237,7): error TS2353: Object literal may only specify known properties, and 'reviewId' does not exist in type '{ userId?: string | undefined; ip?: string | undefined; details?: unknown; }'.
+src/app/api/tours/[id]/route.ts(86,7): error TS2322: Type '{ readonly id: true; readonly title: true; readonly slug: true; readonly description: true; readonly price: true; readonly durationParams: true; readonly durationText: true; readonly durationHours: true; ... 42 more ...; readonly reviews: { ...; }; }' is not assignable to type 'TourSelect<DefaultArgs>'.
+  Types of property 'reviews' are incompatible.
+    Type '{ readonly where: { readonly isApproved: true; }; readonly include: { readonly user: { readonly select: { readonly id: true; readonly name: true; readonly image: true; }; }; }; readonly orderBy: { readonly createdAt: "desc"; }; }' is not assignable to type 'boolean | Tour$reviewsArgs<DefaultArgs> | undefined'.
+      Type '{ readonly where: { readonly isApproved: true; }; readonly include: { readonly user: { readonly select: { readonly id: true; readonly name: true; readonly image: true; }; }; }; readonly orderBy: { readonly createdAt: "desc"; }; }' is not assignable to type 'Tour$reviewsArgs<DefaultArgs>'.
+        Types of property 'where' are incompatible.
+          Type '{ readonly isApproved: true; }' has no properties in common with type 'ReviewWhereInput'.
+src/lib/email-scheduler.ts(44,9): error TS2353: Object literal may only specify known properties, and 'userId' does not exist in type '(Without<EmailQueueCreateInput, EmailQueueUncheckedCreateInput> & EmailQueueUncheckedCreateInput) | (Without<...> & EmailQueueCreateInput)'.
+src/lib/email-scheduler.ts(55,7): error TS2353: Object literal may only specify known properties, and 'emailId' does not exist in type '{ userId?: string | undefined; ip?: string | undefined; details?: unknown; }'.
+src/lib/email-scheduler.ts(97,7): error TS2353: Object literal may only specify known properties, and 'toEmail' does not exist in type '{ userId?: string | undefined; ip?: string | undefined; details?: unknown; }'.
+src/lib/email-scheduler.ts(129,45): error TS2353: Object literal may only specify known properties, and 'count' does not exist in type '{ userId?: string | undefined; ip?: string | undefined; details?: unknown; }'.
+src/lib/email-scheduler.ts(138,28): error TS2551: Property 'templateData' does not exist on type '{ id: string; bookingId: string; template: string; scheduledFor: Date; sentAt: Date | null; status: string; failureReason: string | null; retryCount: number; createdAt: Date; }'. Did you mean 'template'?
+src/lib/email-scheduler.ts(140,23): error TS2551: Property 'templateType' does not exist on type '{ id: string; bookingId: string; template: string; scheduledFor: Date; sentAt: Date | null; status: string; failureReason: string | null; retryCount: number; createdAt: Date; }'. Did you mean 'template'?
+src/lib/email-scheduler.ts(186,61): error TS2551: Property 'templateType' does not exist on type '{ id: string; bookingId: string; template: string; scheduledFor: Date; sentAt: Date | null; status: string; failureReason: string | null; retryCount: number; createdAt: Date; }'. Did you mean 'template'?
+src/lib/email-scheduler.ts(190,42): error TS2339: Property 'toEmail' does not exist on type '{ id: string; bookingId: string; template: string; scheduledFor: Date; sentAt: Date | null; status: string; failureReason: string | null; retryCount: number; createdAt: Date; }'.
+src/lib/email-scheduler.ts(202,11): error TS2353: Object literal may only specify known properties, and 'emailId' does not exist in type '{ userId?: string | undefined; ip?: string | undefined; details?: unknown; }'.
+src/lib/email-scheduler.ts(203,26): error TS2339: Property 'toEmail' does not exist on type '{ id: string; bookingId: string; template: string; scheduledFor: Date; sentAt: Date | null; status: string; failureReason: string | null; retryCount: number; createdAt: Date; }'.
+src/lib/email-scheduler.ts(204,31): error TS2551: Property 'templateType' does not exist on type '{ id: string; bookingId: string; template: string; scheduledFor: Date; sentAt: Date | null; status: string; failureReason: string | null; retryCount: number; createdAt: Date; }'. Did you mean 'template'?
+src/lib/email-scheduler.ts(216,13): error TS2353: Object literal may only specify known properties, and 'lastError' does not exist in type '(Without<EmailQueueUpdateInput, EmailQueueUncheckedUpdateInput> & EmailQueueUncheckedUpdateInput) | (Without<...> & EmailQueueUpdateInput)'.
+src/lib/email-scheduler.ts(221,11): error TS2353: Object literal may only specify known properties, and 'emailId' does not exist in type '{ userId?: string | undefined; ip?: string | undefined; details?: unknown; }'.
+src/lib/external-reviews.ts(102,7): error TS2353: Object literal may only specify known properties, and 'tourId' does not exist in type '{ userId?: string | undefined; ip?: string | undefined; details?: unknown; }'.
+src/lib/external-reviews.ts(175,7): error TS2353: Object literal may only specify known properties, and 'tourId' does not exist in type '{ userId?: string | undefined; ip?: string | undefined; details?: unknown; }'.
+src/lib/external-reviews.ts(198,52): error TS2353: Object literal may only specify known properties, and 'tourId' does not exist in type '{ userId?: string | undefined; ip?: string | undefined; details?: unknown; }'.
+src/lib/external-reviews.ts(206,7): error TS2353: Object literal may only specify known properties, and 'tourId' does not exist in type '{ userId?: string | undefined; ip?: string | undefined; details?: unknown; }'.
+src/lib/external-reviews.ts(239,16): error TS2353: Object literal may only specify known properties, and 'isPublished' does not exist in type 'TourWhereInput'.
+src/lib/external-reviews.ts(253,7): error TS2353: Object literal may only specify known properties, and 'toursProcessed' does not exist in type '{ userId?: string | undefined; ip?: string | undefined; details?: unknown; }'.
+src/lib/loyalty.ts(2,10): error TS2305: Module '"@prisma/client"' has no exported member 'LoyaltyTier'.
+src/lib/loyalty.ts(2,23): error TS2305: Module '"@prisma/client"' has no exported member 'Booking'.

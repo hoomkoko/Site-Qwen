@@ -37,6 +37,27 @@ export async function POST(req: NextRequest) {
 
     const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000";
 
+    // ⚡ Validate paidPrice matches expected total (prevent fraud)
+    if (result.paymentStatus === "SUCCESS" || result.status === "success") {
+      const returnedPrice = parseFloat((result.paidPrice ?? result.price ?? "0") as string);
+      const expectedTotal =
+        bookingIds.length > 0
+          ? (
+              await prisma.booking.aggregate({
+                where: { id: { in: bookingIds } },
+                _sum: { totalPrice: true },
+              })
+            )._sum.totalPrice ?? 0
+          : 0;
+
+      if (Math.abs(returnedPrice - expectedTotal) > 0.01) {
+        log("error", "CALLBACK_PRICE_MISMATCH", {
+          details: { returnedPrice, expectedTotal, bookingIds, token },
+        });
+        return NextResponse.redirect(new URL("/checkout/failure?reason=price_mismatch", baseUrl));
+      }
+    }
+
     if (result.paymentStatus === "SUCCESS" || result.status === "success") {
       // Update all related bookings to PAID
       for (const bookingId of bookingIds) {
