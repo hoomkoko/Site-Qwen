@@ -890,7 +890,6 @@ const securityHeaders = [
 
 | # | Task | Est. | Depends On |
 |---|------|------|------------|
-| 0.1 | Complete Iyzico integration (sandbox → production) | — | In progress |
 | 0.2 | Domain + SSL setup (sealandtrip.com) | — | Domain purchase |
 | 0.3 | Fix critical bugs (profile nav, tour detail crash from NOTES-TR) | — | — |
 | 0.4 | Configure Coolify volumes for upload persistence | — | — |
@@ -933,6 +932,7 @@ const securityHeaders = [
 | 2.10 | Breadcrumb navigation | — | 1.1 |
 | 2.11 | Cancellation policy engine (per-tour) | — | — |
 | 2.12 | Full-text search with PostgreSQL tsvector | — | — |
+| 2.13 | Iyzico production entegrasyonu (sandbox → production, CSP, webhook güvenliği) | — | 0.2 |
 
 ### Phase 3 — Trust & Engagement (Weeks 10-13) 🟢 MEDIUM
 *Focus: Build trust, drive repeat bookings*
@@ -1054,7 +1054,6 @@ These require minimal effort but deliver visible impact:
 
 | # | Task | Effort | Owner | Files Touched | Blocked By | Done |
 |---|------|:---:|:---:|---|---|:---:|
-| 0.1 | Complete Iyzico sandbox → production | XL | **A** | `src/lib/iyzipay.ts`, `src/app/api/payments/*`, `next.config.ts` (CSP) | — | [] |
 | 0.2 | Domain + SSL setup (sealandtrip.com) | L | **A** | Coolify config, DNS (no code) | Domain purchase | [x] |
 | 0.3 | Fix profile menu navigation bug | M | **B** | `src/components/layout/Navbar.tsx`, `src/app/profile/page.tsx` | — | [ ] |
 | 0.4 | Fix tour detail page client crash | M | **B** | `src/app/tours/[slug]/page.tsx`, related client component | — | [ ] |
@@ -1126,10 +1125,11 @@ These require minimal effort but deliver visible impact:
 | 2.10 | Urgency signals ("3 spots left", "12 viewing") | M | **B** | Tour detail client component | 2.2 |
 | 2.11 | Map with meeting point (Leaflet) | M | **B** | New: `src/components/tours/MeetingPointMap.tsx` | — |
 | 2.12 | "What's Included / Excluded" section | S | **B** | Tour detail page | — |
-| 2.13 | Breadcrumb navigation component | S | **B** | New: `src/components/common/Breadcrumb.tsx`, update pages | — |
-| 2.14 | Share button (WhatsApp, FB, copy link) | S | **B** | New: `src/components/common/ShareButton.tsx` | — |
-| 2.15 | Infinite scroll on tour listing | M | **B** | `src/app/tours/page.tsx` | 1.14 |
-| 2.16 | Applied filters as URL params (shareable) | M | **B** | `src/app/tours/page.tsx` | 1.2 |
+| 2.13 | Iyzico production entegrasyonu (sandbox → production) | XL | **A** | `src/lib/iyzipay.ts`, `src/app/api/payments/*`, `next.config.ts` (CSP), `src/app/checkout/page.tsx` | 0.2 |
+| 2.14 | Breadcrumb navigation component | S | **B** | New: `src/components/common/Breadcrumb.tsx`, update pages | — |
+| 2.15 | Share button (WhatsApp, FB, copy link) | S | **B** | New: `src/components/common/ShareButton.tsx` | — |
+| 2.16 | Infinite scroll on tour listing | M | **B** | `src/app/tours/page.tsx` | 1.14 |
+| 2.17 | Applied filters as URL params (shareable) | M | **B** | `src/app/tours/page.tsx` | 1.2 |
 
 **Sync Points:**
 - After 2.1 + 2.2 pushed → B can start 2.7, 2.8, 2.10
@@ -1181,7 +1181,7 @@ These require minimal effort but deliver visible impact:
 |---|------|:---:|:---:|---|---|
 | 4.1 | Stripe integration (international payments) | L | **A** | New `src/lib/stripe.ts`, new API routes | — |
 | 4.2 | Apple Pay / Google Pay backend | M | **A** | Payment API routes | 4.1 |
-| 4.3 | Installment plans (Iyzico taksit) | M | **A** | Payment initialization route | Phase 0 |
+| 4.3 | Installment plans (Iyzico taksit) | M | **A** | Payment initialization route | 2.13 |
 | 4.4 | Migrate uploads to S3-compatible storage | L | **A** | `src/app/api/upload/route.ts`, new `src/lib/storage.ts` | — |
 | 4.5 | Redis cache layer for hot queries | M | **A** | New `src/lib/cache.ts`, API routes | 3.19 |
 | 4.6 | Recommendation engine API ("Similar", "Also Booked") | L | **A** | New `src/app/api/tours/[id]/recommendations/route.ts` | — |
