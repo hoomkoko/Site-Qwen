@@ -1,26 +1,29 @@
 import type { Metadata } from 'next';
-import { Outfit, Playfair_Display, Inter } from 'next/font/google';
+import localFont from 'next/font/local';
 import '@/styles/tokens.css';
 import '@/styles/globals.css';
 import '@/styles/primitives.css';
 import Providers from '@/components/Providers';
 
-const outfit = Outfit({
+const outfit = localFont({
+  src: '../../public/fonts/outfit-latin-var.woff2',
   variable: '--font-body',
-  subsets: ['latin'],
-  weight: ['300', '400', '500', '600', '700', '800', '900'],
+  display: 'swap',
+  weight: '100 900',
 });
 
-const playfair = Playfair_Display({
+const playfair = localFont({
+  src: '../../public/fonts/playfair-latin-var.woff2',
   variable: '--font-heading',
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700', '800', '900'],
+  display: 'swap',
+  weight: '400 900',
 });
 
-const inter = Inter({
+const inter = localFont({
+  src: '../../public/fonts/inter-latin-var.woff2',
   variable: '--font-admin',
-  subsets: ['latin'],
-  weight: ['300', '400', '500', '600', '700'],
+  display: 'swap',
+  weight: '100 900',
 });
 
 export const metadata: Metadata = {

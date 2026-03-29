@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import path from "path";
 
 const securityHeaders = [
   { key: "X-DNS-Prefetch-Control", value: "on" },
@@ -35,10 +36,9 @@ const origin = process.env.NEXT_PUBLIC_BASE_URL ?? "";
 
 const nextConfig: NextConfig = {
   output: "standalone",
-  // Prisma generated client is outside node_modules — must be explicitly traced
-  // so that @prisma/client-runtime-utils and related packages end up in the
-  // standalone output.  Without this the server throws "Cannot find module"
-  // at runtime.
+  turbopack: {
+    root: path.resolve(__dirname),
+  },
   outputFileTracingIncludes: {
     '/**': ['./src/generated/prisma/**/*'],
   },
