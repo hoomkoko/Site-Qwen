@@ -8,15 +8,12 @@ import {
   successResponse,
   safeJsonParse,
   safeParseDate,
-  isValidStatus,
-  validateMaxLength,
   handlePrismaUniqueError,
   logAudit,
   getClientIp,
 } from "@/lib/api-utils";
+import { updateTourSchema, validateBody } from "@/lib/validations";
 import { log } from "@/lib/logger";
-
-const TOUR_STATUSES = ["active", "inactive", "draft"];
 
 const publicTourDetailSelect = {
   id: true,
@@ -107,68 +104,64 @@ export async function PUT(req: NextRequest, { params }: Params) {
     const existing = await prisma.tour.findUnique({ where: { id } });
     if (!existing) return errorResponse("Tour not found", 404);
 
-    const tooLong = validateMaxLength(body, { title: 300, description: 10000, subtitle: 500 });
-    if (tooLong) return errorResponse(`${tooLong} is too long`, 400);
+    const validation = validateBody(updateTourSchema, body);
+    if (!validation.success) return validation.response;
 
-    if (body.status !== undefined && !isValidStatus(body.status, TOUR_STATUSES)) {
-      return errorResponse(`Invalid status. Allowed: ${TOUR_STATUSES.join(", ")}`, 400);
-    }
+    const data = validation.data;
 
-    const startDate = body.startDate ? safeParseDate(body.startDate) : undefined;
-    const endDate = body.endDate ? safeParseDate(body.endDate) : undefined;
-    if (body.startDate && !startDate) return errorResponse("Invalid startDate format", 400);
-    if (body.endDate && !endDate) return errorResponse("Invalid endDate format", 400);
+    const startDate = data.startDate ? safeParseDate(data.startDate) : undefined;
+    const endDate = data.endDate ? safeParseDate(data.endDate) : undefined;
+    if (data.startDate && !startDate) return errorResponse("Invalid startDate format", 400);
+    if (data.endDate && !endDate) return errorResponse("Invalid endDate format", 400);
 
     const tour = await prisma.tour.update({
       where: { id },
       data: {
-        title: body.title ?? existing.title,
-        slug: body.slug ?? existing.slug,
-        status: body.status ?? existing.status,
-        subtitle: body.subtitle !== undefined ? body.subtitle : existing.subtitle,
-        videoUrl: body.videoUrl !== undefined ? body.videoUrl : existing.videoUrl,
-        verticalVideo: body.verticalVideo !== undefined ? body.verticalVideo : existing.verticalVideo,
-        description: body.description ?? existing.description,
-        price: body.price !== undefined ? parseFloat(body.price as string) : existing.price,
-        durationText: body.durationText ?? existing.durationText,
-        durationHours: body.durationHours !== undefined ? parseFloat(body.durationHours as string) : existing.durationHours,
-        currency: body.currency ?? existing.currency,
-        capacity: body.capacity !== undefined ? parseInt(body.capacity as string) : existing.capacity,
-        mainImage: body.mainImage ?? existing.mainImage,
-        sideImages: body.sideImages ?? existing.sideImages,
-        images: body.images ?? existing.images,
-        gallery: body.gallery ?? existing.gallery,
-        badge: body.badge ?? existing.badge,
-        highlights: body.highlights ?? existing.highlights,
-        itinerary: (body.itinerary ?? existing.itinerary ?? Prisma.DbNull) as Prisma.InputJsonValue,
-        includes: body.includes ?? existing.includes,
-        excludes: body.excludes ?? existing.excludes,
-        pricingType: body.pricingType ?? existing.pricingType,
-        customTag: body.customTag !== undefined ? body.customTag : existing.customTag,
-        adultPrice: body.adultPrice !== undefined ? parseFloat(body.adultPrice as string) : existing.adultPrice,
-        adultDiscount: body.adultDiscount !== undefined ? parseFloat(body.adultDiscount as string) : existing.adultDiscount,
-        childPrice: body.childPrice !== undefined ? parseFloat(body.childPrice as string) : existing.childPrice,
-        childDiscount: body.childDiscount !== undefined ? parseFloat(body.childDiscount as string) : existing.childDiscount,
-        infantPrice: body.infantPrice !== undefined ? parseFloat(body.infantPrice as string) : existing.infantPrice,
-        infantDiscount: body.infantDiscount !== undefined ? parseFloat(body.infantDiscount as string) : existing.infantDiscount,
-        basePriceDiscount: body.basePriceDiscount !== undefined ? parseFloat(body.basePriceDiscount as string) : existing.basePriceDiscount,
-        isGroupPackage: body.isGroupPackage !== undefined ? body.isGroupPackage === true : existing.isGroupPackage,
-        packageTourIds: body.packageTourIds !== undefined ? (Array.isArray(body.packageTourIds) ? body.packageTourIds : []) : existing.packageTourIds,
-        comboDiscount: body.comboDiscount !== undefined ? (body.comboDiscount ? parseFloat(body.comboDiscount as string) : null) : existing.comboDiscount,
-        otaPrice: body.otaPrice !== undefined
-          ? (body.otaPrice !== null && body.otaPrice !== "" ? parseFloat(body.otaPrice as string) : null)
-          : existing.otaPrice,
-        importantInfo: body.importantInfo !== undefined ? (Array.isArray(body.importantInfo) ? body.importantInfo : []) : existing.importantInfo,
-        bookingQuestions: (body.bookingQuestions ?? existing.bookingQuestions ?? Prisma.DbNull) as Prisma.InputJsonValue,
-        addons: (body.addons ?? existing.addons ?? Prisma.DbNull) as Prisma.InputJsonValue,
-        guideInfo: (body.guideInfo ?? existing.guideInfo ?? Prisma.DbNull) as Prisma.InputJsonValue,
-        meetingInfo: (body.meetingInfo ?? existing.meetingInfo ?? Prisma.DbNull) as Prisma.InputJsonValue,
-        tourContent: (body.tourContent ?? existing.tourContent ?? Prisma.DbNull) as Prisma.InputJsonValue,
-        durationParams: (body.durationParams ?? existing.durationParams ?? Prisma.DbNull) as Prisma.InputJsonValue,
+        title: data.title ?? existing.title,
+        slug: data.slug ?? existing.slug,
+        status: data.status ?? existing.status,
+        subtitle: data.subtitle !== undefined ? data.subtitle : existing.subtitle,
+        videoUrl: data.videoUrl !== undefined ? data.videoUrl : existing.videoUrl,
+        verticalVideo: data.verticalVideo !== undefined ? data.verticalVideo : existing.verticalVideo,
+        description: data.description ?? existing.description,
+        price: data.price !== undefined ? data.price : existing.price,
+        durationText: data.durationText ?? existing.durationText,
+        durationHours: data.durationHours !== undefined ? data.durationHours : existing.durationHours,
+        currency: data.currency ?? existing.currency,
+        capacity: data.capacity !== undefined ? data.capacity : existing.capacity,
+        mainImage: data.mainImage ?? existing.mainImage,
+        sideImages: data.sideImages ?? existing.sideImages,
+        images: data.images ?? existing.images,
+        gallery: data.gallery ?? existing.gallery,
+        badge: data.badge ?? existing.badge,
+        highlights: data.highlights ?? existing.highlights,
+        itinerary: (data.itinerary ?? existing.itinerary ?? Prisma.DbNull) as Prisma.InputJsonValue,
+        includes: data.includes ?? existing.includes,
+        excludes: data.excludes ?? existing.excludes,
+        pricingType: data.pricingType ?? existing.pricingType,
+        customTag: data.customTag !== undefined ? data.customTag : existing.customTag,
+        adultPrice: data.adultPrice !== undefined ? data.adultPrice : existing.adultPrice,
+        adultDiscount: data.adultDiscount !== undefined ? data.adultDiscount : existing.adultDiscount,
+        childPrice: data.childPrice !== undefined ? data.childPrice : existing.childPrice,
+        childDiscount: data.childDiscount !== undefined ? data.childDiscount : existing.childDiscount,
+        infantPrice: data.infantPrice !== undefined ? data.infantPrice : existing.infantPrice,
+        infantDiscount: data.infantDiscount !== undefined ? data.infantDiscount : existing.infantDiscount,
+        basePriceDiscount: data.basePriceDiscount !== undefined ? data.basePriceDiscount : existing.basePriceDiscount,
+        isGroupPackage: data.isGroupPackage !== undefined ? data.isGroupPackage : existing.isGroupPackage,
+        packageTourIds: data.packageTourIds !== undefined ? data.packageTourIds : existing.packageTourIds,
+        comboDiscount: data.comboDiscount !== undefined ? data.comboDiscount : existing.comboDiscount,
+        otaPrice: data.otaPrice !== undefined ? data.otaPrice : existing.otaPrice,
+        importantInfo: data.importantInfo !== undefined ? data.importantInfo : existing.importantInfo,
+        bookingQuestions: (data.bookingQuestions ?? existing.bookingQuestions ?? Prisma.DbNull) as Prisma.InputJsonValue,
+        addons: (data.addons ?? existing.addons ?? Prisma.DbNull) as Prisma.InputJsonValue,
+        guideInfo: (data.guideInfo ?? existing.guideInfo ?? Prisma.DbNull) as Prisma.InputJsonValue,
+        meetingInfo: (data.meetingInfo ?? existing.meetingInfo ?? Prisma.DbNull) as Prisma.InputJsonValue,
+        tourContent: (data.tourContent ?? existing.tourContent ?? Prisma.DbNull) as Prisma.InputJsonValue,
+        durationParams: (data.durationParams ?? existing.durationParams ?? Prisma.DbNull) as Prisma.InputJsonValue,
         startDate: startDate !== undefined ? startDate : existing.startDate,
         endDate: endDate !== undefined ? endDate : existing.endDate,
-        categoryId: body.categoryId ?? existing.categoryId,
-        locationId: body.locationId ?? existing.locationId,
+        categoryId: data.categoryId ?? existing.categoryId,
+        locationId: data.locationId ?? existing.locationId,
       },
       include: { category: true, location: true },
     });

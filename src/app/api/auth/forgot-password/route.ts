@@ -2,7 +2,8 @@ export const dynamic = "force-dynamic";
 import { NextRequest } from "next/server";
 import { randomBytes } from "crypto";
 import { prisma } from "@/lib/prisma";
-import { errorResponse, successResponse, safeJsonParse, isValidEmail, getClientIp } from "@/lib/api-utils";
+import { errorResponse, successResponse, safeJsonParse, getClientIp } from "@/lib/api-utils";
+import { forgotPasswordSchema, validateBody } from "@/lib/validations";
 import { sendPasswordResetEmail } from "@/lib/email";
 import { verifyCaptcha } from "@/lib/captcha";
 import { log } from "@/lib/logger";
@@ -12,14 +13,14 @@ export async function POST(req: NextRequest) {
     const body = await safeJsonParse(req);
     if (!body) return errorResponse("Invalid JSON body", 400);
 
-    const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
-    if (!email || !isValidEmail(email)) {
-      return errorResponse("Valid email is required", 400);
-    }
+    const validation = validateBody(forgotPasswordSchema, body);
+    if (!validation.success) return validation.response;
+
+    const email = validation.data.email.trim().toLowerCase();
 
     // D2 — CAPTCHA verification
-    if (body.captchaToken) {
-      const valid = await verifyCaptcha(body.captchaToken as string);
+    if ((body as Record<string, unknown>).captchaToken) {
+      const valid = await verifyCaptcha((body as Record<string, unknown>).captchaToken as string);
       if (!valid) return errorResponse("CAPTCHA verification failed", 400);
     } else if (process.env.HCAPTCHA_SECRET_KEY) {
       return errorResponse("CAPTCHA token is required", 400);

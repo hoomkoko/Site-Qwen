@@ -2,7 +2,8 @@ export const dynamic = "force-dynamic";
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin, requireAuth, AuthError } from "@/lib/auth";
-import { errorResponse, successResponse, safeJsonParse, validateMaxLength, logAudit, getClientIp } from "@/lib/api-utils";
+import { errorResponse, successResponse, safeJsonParse, logAudit, getClientIp } from "@/lib/api-utils";
+import { updateReviewSchema, validateBody } from "@/lib/validations";
 import { log } from "@/lib/logger";
 
 type Params = { params: Promise<{ id: string }> };
@@ -34,8 +35,9 @@ export async function PUT(req: NextRequest, { params }: Params) {
     const body = await safeJsonParse(req);
     if (!body) return errorResponse("Invalid JSON body", 400);
 
-    const tooLong = validateMaxLength(body, { comment: 5000, adminReply: 5000 });
-    if (tooLong) return errorResponse(`${tooLong} is too long`, 400);
+    const validation = validateBody(updateReviewSchema, body);
+    if (!validation.success) return validation.response;
+    const validatedData = validation.data;
 
     const review = await prisma.review.findUnique({ where: { id } });
     if (!review) return errorResponse("Review not found", 404);
@@ -47,24 +49,20 @@ export async function PUT(req: NextRequest, { params }: Params) {
     const data: Record<string, unknown> = {};
 
     if (isAdmin) {
-      if (body.isApproved !== undefined) data.isApproved = Boolean(body.isApproved);
-      if (body.isFeatured !== undefined) data.isFeatured = Boolean(body.isFeatured);
-      if (body.adminReply !== undefined) {
-        data.adminReply = body.adminReply;
+      if (validatedData.isApproved !== undefined) data.isApproved = validatedData.isApproved;
+      if (validatedData.isFeatured !== undefined) data.isFeatured = validatedData.isFeatured;
+      if (validatedData.adminReply !== undefined) {
+        data.adminReply = validatedData.adminReply;
         data.adminReplyDate = new Date();
         data.adminName = user.name || "Admin";
       }
     }
 
     if (isOwner) {
-      if (body.rating !== undefined) {
-        const rating = parseInt(body.rating as string);
-        if (isNaN(rating) || rating < 1 || rating > 5) {
-          return errorResponse("Rating must be between 1 and 5", 400);
-        }
-        data.rating = rating;
+      if (validatedData.rating !== undefined) {
+        data.rating = validatedData.rating;
       }
-      if (body.comment !== undefined) data.comment = body.comment;
+      if (validatedData.comment !== undefined) data.comment = validatedData.comment;
     }
 
     const updated = await prisma.review.update({

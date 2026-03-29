@@ -3,6 +3,7 @@ import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin, AuthError } from "@/lib/auth";
 import { errorResponse, successResponse, parsePagination } from "@/lib/api-utils";
+import { createDestinationSchema, validateBody } from "@/lib/validations";
 import { log } from "@/lib/logger";
 
 // GET /api/destinations — public
@@ -30,15 +31,18 @@ export async function POST(req: NextRequest) {
   try {
     await requireAdmin();
     const body = await req.json();
-    if (!body.name) return errorResponse("Name is required", 400);
+
+    const validation = validateBody(createDestinationSchema, body);
+    if (!validation.success) return validation.response;
+    const { name, image, tourCount, langKey, orderIndex } = validation.data;
 
     const destination = await prisma.destination.create({
       data: {
-        name: body.name,
-        image: body.image || null,
-        tourCount: body.tourCount || null,
-        langKey: body.langKey || null,
-        orderIndex: body.orderIndex ?? 0,
+        name,
+        image: image || null,
+        tourCount: tourCount || null,
+        langKey: langKey || null,
+        orderIndex,
       },
     });
 

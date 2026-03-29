@@ -3,6 +3,7 @@ import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth, requireAdmin, AuthError } from "@/lib/auth";
 import { errorResponse, successResponse, safeJsonParse } from "@/lib/api-utils";
+import { promoValidateSchema, validateBody } from "@/lib/validations";
 import { log } from "@/lib/logger";
 
 // POST /api/promo/validate — validate and apply a promo code
@@ -10,10 +11,13 @@ export async function POST(req: NextRequest) {
   try {
     await requireAuth();
     const body = await safeJsonParse(req);
-    if (!body || !body.code) return errorResponse("Promo code is required", 400);
+    if (!body) return errorResponse("Invalid JSON body", 400);
 
-    const code = String(body.code).trim().toUpperCase();
-    const subtotal = typeof body.subtotal === "number" ? body.subtotal : 0;
+    const validation = validateBody(promoValidateSchema, body);
+    if (!validation.success) return validation.response;
+
+    const code = validation.data.code.trim().toUpperCase();
+    const subtotal = validation.data.subtotal;
 
     const promo = await prisma.promoCode.findUnique({ where: { code } });
     if (!promo || !promo.isActive) return errorResponse("Invalid promo code", 404);

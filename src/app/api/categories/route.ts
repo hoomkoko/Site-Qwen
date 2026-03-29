@@ -2,7 +2,8 @@ export const dynamic = "force-dynamic";
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin, AuthError } from "@/lib/auth";
-import { errorResponse, successResponse, validateRequired, slugify, safeJsonParse, handlePrismaUniqueError } from "@/lib/api-utils";
+import { errorResponse, successResponse, slugify, safeJsonParse, handlePrismaUniqueError } from "@/lib/api-utils";
+import { createCategorySchema, validateBody } from "@/lib/validations";
 import { log } from "@/lib/logger";
 
 // GET /api/categories — public list
@@ -26,16 +27,17 @@ export async function POST(req: NextRequest) {
     const body = await safeJsonParse(req);
     if (!body) return errorResponse("Invalid JSON body", 400);
 
-    const missing = validateRequired(body, ["name"]);
-    if (missing) return errorResponse(`Missing required field: ${missing}`, 400);
+    const validation = validateBody(createCategorySchema, body);
+    if (!validation.success) return validation.response;
+    const { name, slug: bodySlug, description } = validation.data;
 
-    const slug = body.slug ? slugify(body.slug as string) : slugify(body.name as string);
+    const slug = bodySlug ? slugify(bodySlug) : slugify(name);
 
     const category = await prisma.tourCategory.create({
       data: {
-        name: body.name as string,
+        name,
         slug,
-        description: (body.description as string) || null,
+        description: description || null,
       },
     });
 

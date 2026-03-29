@@ -2,7 +2,8 @@ export const dynamic = "force-dynamic";
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth, AuthError } from "@/lib/auth";
-import { errorResponse, successResponse, validateRequired } from "@/lib/api-utils";
+import { errorResponse, successResponse } from "@/lib/api-utils";
+import { wishlistSchema, validateBody } from "@/lib/validations";
 
 // GET /api/wishlist — get current user's wishlist
 export async function GET() {
@@ -37,14 +38,15 @@ export async function POST(req: NextRequest) {
     const user = await requireAuth();
     const body = await req.json();
 
-    const missing = validateRequired(body, ["tourId"]);
-    if (missing) return errorResponse(`Missing required field: ${missing}`, 400);
+    const validation = validateBody(wishlistSchema, body);
+    if (!validation.success) return validation.response;
+    const { tourId } = validation.data;
 
-    const tour = await prisma.tour.findUnique({ where: { id: body.tourId } });
+    const tour = await prisma.tour.findUnique({ where: { id: tourId } });
     if (!tour) return errorResponse("Tour not found", 404);
 
     const existing = await prisma.wishlist.findUnique({
-      where: { userId_tourId: { userId: user.id, tourId: body.tourId } },
+      where: { userId_tourId: { userId: user.id, tourId } },
     });
 
     if (existing) {
@@ -53,7 +55,7 @@ export async function POST(req: NextRequest) {
     }
 
     await prisma.wishlist.create({
-      data: { userId: user.id, tourId: body.tourId },
+      data: { userId: user.id, tourId },
     });
     return successResponse({ added: true, message: "Added to wishlist" }, 201);
   } catch (err: unknown) {

@@ -3,6 +3,7 @@ import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin, AuthError } from "@/lib/auth";
 import { errorResponse, successResponse, parsePagination } from "@/lib/api-utils";
+import { createGallerySchema, validateBody } from "@/lib/validations";
 import { log } from "@/lib/logger";
 
 // GET /api/gallery — public list
@@ -39,15 +40,17 @@ export async function POST(req: NextRequest) {
     await requireAdmin();
     const body = await req.json();
 
-    if (!body.url) return errorResponse("URL is required", 400);
+    const validation = validateBody(createGallerySchema, body);
+    if (!validation.success) return validation.response;
+    const { url, alt, category, orderIndex, author } = validation.data;
 
     const image = await prisma.galleryImage.create({
       data: {
-        url: body.url,
-        alt: body.alt || null,
-        category: body.category || null,
-        orderIndex: body.orderIndex ?? 0,
-        author: body.author || null,
+        url,
+        alt: alt || null,
+        category: category || null,
+        orderIndex,
+        author: author || null,
       },
     });
 

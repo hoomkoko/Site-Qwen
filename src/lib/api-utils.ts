@@ -13,33 +13,6 @@ export function successResponse(data: unknown, status = 200) {
   return NextResponse.json(data, { status });
 }
 
-/** Validate required fields — returns missing field name or null */
-export function validateRequired(
-  body: Record<string, unknown>,
-  fields: string[]
-): string | null {
-  for (const field of fields) {
-    const value = body[field];
-    if (value === undefined || value === null || value === "") return field;
-  }
-  return null;
-}
-
-/** Simple email validation */
-export function isValidEmail(email: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-}
-
-/** Password validation: min 8 chars, uppercase, lowercase, number */
-export function isValidPassword(password: string): boolean {
-  return (
-    password.length >= 8 &&
-    /[A-Z]/.test(password) &&
-    /[a-z]/.test(password) &&
-    /[0-9]/.test(password)
-  );
-}
-
 /** Slugify text */
 export function slugify(text: string): string {
   return text
@@ -73,23 +46,6 @@ export function safeParseDate(value: unknown): Date | null {
   const date = new Date(value);
   if (isNaN(date.getTime())) return null;
   return date;
-}
-
-/** Validate max length of string fields — returns field name exceeding limit or null */
-export function validateMaxLength(
-  body: Record<string, unknown>,
-  limits: Record<string, number>
-): string | null {
-  for (const [field, maxLen] of Object.entries(limits)) {
-    const value = body[field];
-    if (typeof value === "string" && value.length > maxLen) return field;
-  }
-  return null;
-}
-
-/** Validate value against whitelist — returns true if valid */
-export function isValidStatus(value: unknown, allowed: string[]): boolean {
-  return typeof value === "string" && allowed.includes(value);
 }
 
 /** Generate unique slug with UUID suffix */
@@ -141,6 +97,7 @@ export async function logAudit(params: {
 /** Extract client IP from request headers */
 export function getClientIp(req: NextRequest): string {
   return (
+    req.headers.get("cf-connecting-ip") ||
     req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
     req.headers.get("x-real-ip") ||
     "unknown"

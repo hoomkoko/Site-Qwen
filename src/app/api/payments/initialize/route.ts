@@ -2,7 +2,8 @@ export const dynamic = "force-dynamic";
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth, AuthError } from "@/lib/auth";
-import { errorResponse, successResponse, safeJsonParse, validateRequired, getClientIp } from "@/lib/api-utils";
+import { errorResponse, successResponse, safeJsonParse, getClientIp } from "@/lib/api-utils";
+import { initializePaymentSchema, validateBody } from "@/lib/validations";
 import { getIyzipay } from "@/lib/iyzipay";
 import { log } from "@/lib/logger";
 import { calculateBookingPrice } from "@/lib/pricing";
@@ -13,16 +14,12 @@ export async function POST(req: NextRequest) {
     const body = await safeJsonParse(req);
     if (!body) return errorResponse("Invalid JSON body", 400);
 
-    const missing = validateRequired(body, ["cartItems", "firstName", "lastName", "email", "phone"]);
-    if (missing) return errorResponse(`Missing required field: ${missing}`, 400);
+    const validation = validateBody(initializePaymentSchema, body);
+    if (!validation.success) return validation.response;
 
-    const cartItems = body.cartItems as Array<{
-      tourId: string;
-      adultCount?: number;
-      childCount?: number;
-    }>;
+    const { cartItems, firstName, lastName, email, phone } = validation.data;
 
-    if (!Array.isArray(cartItems) || cartItems.length === 0) {
+    if (cartItems.length === 0) {
       return errorResponse("Cart is empty", 400);
     }
 
@@ -109,10 +106,10 @@ export async function POST(req: NextRequest) {
       enabledInstallments: [1, 2, 3, 6, 9],
       buyer: {
         id: user.id,
-        name: String(body.firstName),
-        surname: String(body.lastName),
-        gsmNumber: String(body.phone),
-        email: String(body.email),
+        name: firstName,
+        surname: lastName,
+        gsmNumber: phone,
+        email: email,
         identityNumber: "11111111111", // TC required by Iyzico, placeholder for non-TR citizens
         registrationAddress: user.address || "Sealand Trip",
         ip: ip === "unknown" ? "127.0.0.1" : ip,
@@ -120,13 +117,13 @@ export async function POST(req: NextRequest) {
         country: "Turkey",
       },
       shippingAddress: {
-        contactName: `${body.firstName} ${body.lastName}`,
+        contactName: `${firstName} ${lastName}`,
         city: "Antalya",
         country: "Turkey",
         address: "Sealand Trip",
       },
       billingAddress: {
-        contactName: `${body.firstName} ${body.lastName}`,
+        contactName: `${firstName} ${lastName}`,
         city: "Antalya",
         country: "Turkey",
         address: "Sealand Trip",

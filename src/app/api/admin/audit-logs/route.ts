@@ -21,15 +21,25 @@ export async function GET(req: NextRequest) {
     if (targetType) where.targetType = targetType;
     if (userId) where.userId = userId;
 
+    const cursor = searchParams.get("cursor");
+    let paginationArgs: Record<string, unknown>;
+    if (cursor) {
+      paginationArgs = { take: limit, skip: 1, cursor: { id: cursor } };
+    } else {
+      paginationArgs = { take: limit, skip };
+    }
+
     const [logs, total] = await Promise.all([
       prisma.auditLog.findMany({
         where,
         orderBy: { createdAt: "desc" },
-        skip,
-        take: limit,
+        ...paginationArgs,
       }),
       prisma.auditLog.count({ where }),
     ]);
+
+    const hasMore = logs.length === limit;
+    const nextCursor = hasMore && logs.length > 0 ? logs[logs.length - 1].id : null;
 
     return successResponse({
       data: logs,
@@ -38,6 +48,8 @@ export async function GET(req: NextRequest) {
         limit,
         total,
         totalPages: Math.ceil(total / limit),
+        nextCursor,
+        hasMore,
       },
     });
   } catch (err) {

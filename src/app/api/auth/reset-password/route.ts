@@ -2,7 +2,8 @@ export const dynamic = "force-dynamic";
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { hashPassword } from "@/lib/auth";
-import { errorResponse, successResponse, safeJsonParse, isValidPassword } from "@/lib/api-utils";
+import { errorResponse, successResponse, safeJsonParse } from "@/lib/api-utils";
+import { resetPasswordSchema, validateBody } from "@/lib/validations";
 import { log } from "@/lib/logger";
 
 export async function POST(req: NextRequest) {
@@ -10,16 +11,10 @@ export async function POST(req: NextRequest) {
     const body = await safeJsonParse(req);
     if (!body) return errorResponse("Invalid JSON body", 400);
 
-    const token = typeof body.token === "string" ? body.token : "";
-    const newPassword = typeof body.newPassword === "string" ? body.newPassword : "";
+    const validation = validateBody(resetPasswordSchema, body);
+    if (!validation.success) return validation.response;
 
-    if (!token) return errorResponse("Reset token is required", 400);
-    if (!newPassword || !isValidPassword(newPassword)) {
-      return errorResponse(
-        "Password must be at least 8 characters with uppercase, lowercase, and a number",
-        400
-      );
-    }
+    const { token, newPassword } = validation.data;
 
     // Find valid, unused, non-expired token
     const resetRecord = await prisma.passwordReset.findUnique({

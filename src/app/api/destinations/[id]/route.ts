@@ -3,6 +3,7 @@ import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin, AuthError } from "@/lib/auth";
 import { errorResponse, successResponse, logAudit, getClientIp } from "@/lib/api-utils";
+import { updateDestinationSchema, validateBody } from "@/lib/validations";
 import { log } from "@/lib/logger";
 
 type Params = { params: Promise<{ id: string }> };
@@ -17,12 +18,16 @@ export async function PUT(req: NextRequest, { params }: Params) {
     const existing = await prisma.destination.findUnique({ where: { id } });
     if (!existing) return errorResponse("Destination not found", 404);
 
+    const validation = validateBody(updateDestinationSchema, body);
+    if (!validation.success) return validation.response;
+    const validatedData = validation.data;
+
     const data: Record<string, unknown> = {};
-    if (body.name !== undefined) data.name = body.name;
-    if (body.image !== undefined) data.image = body.image || null;
-    if (body.tourCount !== undefined) data.tourCount = body.tourCount;
-    if (body.langKey !== undefined) data.langKey = body.langKey;
-    if (body.orderIndex !== undefined) data.orderIndex = body.orderIndex;
+    if (validatedData.name !== undefined) data.name = validatedData.name;
+    if (validatedData.image !== undefined) data.image = validatedData.image || null;
+    if (validatedData.tourCount !== undefined) data.tourCount = validatedData.tourCount;
+    if (validatedData.langKey !== undefined) data.langKey = validatedData.langKey;
+    if (validatedData.orderIndex !== undefined) data.orderIndex = validatedData.orderIndex;
 
     const updated = await prisma.destination.update({ where: { id }, data });
 

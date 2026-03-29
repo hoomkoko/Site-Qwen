@@ -2,13 +2,10 @@ export const dynamic = "force-dynamic";
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth, requireAdmin, AuthError } from "@/lib/auth";
-import { errorResponse, successResponse, safeJsonParse, isValidStatus, logAudit, getClientIp } from "@/lib/api-utils";
+import { errorResponse, successResponse, safeJsonParse, logAudit, getClientIp } from "@/lib/api-utils";
+import { updateBookingSchema, validateBody } from "@/lib/validations";
 import { sendBookingStatusEmail } from "@/lib/email";
-import { BookingStatus } from "@/generated/prisma";
 import { log } from "@/lib/logger";
-
-const BOOKING_STATUSES = ["PENDING", "PAID", "FAILED", "CANCELLED"];
-const PAYMENT_STATUSES = ["PENDING", "PAID", "REFUNDED", "FAILED"];
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -46,6 +43,11 @@ export async function PUT(req: NextRequest, { params }: Params) {
     const body = await safeJsonParse(req);
     if (!body) return errorResponse("Invalid JSON body", 400);
 
+    const validation = validateBody(updateBookingSchema, body);
+    if (!validation.success) return validation.response;
+
+    const { status, paymentStatus, rescheduleDate, iyzicoToken, iyzicoPaymentId } = validation.data;
+
     const booking = await prisma.booking.findUnique({ where: { id } });
     if (!booking) return errorResponse("Booking not found", 404);
 
@@ -54,11 +56,11 @@ export async function PUT(req: NextRequest, { params }: Params) {
       if (booking.userId !== user.id) return errorResponse("Access denied", 403);
 
       // Reschedule flow
-      if (body.rescheduleDate) {
+      if (rescheduleDate) {
         if (booking.status !== "PENDING" && booking.status !== "PAID") {
           return errorResponse("Only pending or paid bookings can be rescheduled", 400);
         }
-        const newDate = new Date(body.rescheduleDate as string);
+        const newDate = new Date(rescheduleDate);
         if (isNaN(newDate.getTime()) || newDate <= new Date()) {
           return errorResponse("Invalid reschedule date", 400);
         }
@@ -70,24 +72,17 @@ export async function PUT(req: NextRequest, { params }: Params) {
         return successResponse(rescheduled);
       }
 
-      if (body.status !== "CANCELLED") return errorResponse("You can only cancel your booking", 400);
+      if (status !== "CANCELLED") return errorResponse("You can only cancel your booking", 400);
       if (booking.status !== "PENDING") return errorResponse("Only pending bookings can be cancelled", 400);
-    }
-
-    if (body.status && !isValidStatus(body.status, BOOKING_STATUSES)) {
-      return errorResponse("Invalid booking status", 400);
-    }
-    if (body.paymentStatus && !isValidStatus(body.paymentStatus, PAYMENT_STATUSES)) {
-      return errorResponse("Invalid payment status", 400);
     }
 
     const updated = await prisma.booking.update({
       where: { id },
       data: {
-        status: (body.status as BookingStatus) ?? booking.status,
-        paymentStatus: (body.paymentStatus as string) ?? booking.paymentStatus,
-        iyzicoToken: (body.iyzicoToken as string) ?? booking.iyzicoToken,
-        iyzicoPaymentId: (body.iyzicoPaymentId as string) ?? booking.iyzicoPaymentId,
+        status: status ?? booking.status,
+        paymentStatus: paymentStatus ?? booking.paymentStatus,
+        iyzicoToken: iyzicoToken ?? booking.iyzicoToken,
+        iyzicoPaymentId: iyzicoPaymentId ?? booking.iyzicoPaymentId,
       },
       include: { tour: { select: { id: true, title: true, slug: true } } },
     });
@@ -99,27 +94,27 @@ export async function PUT(req: NextRequest, { params }: Params) {
         action: "UPDATE_BOOKING",
         targetType: "Booking",
         targetId: id,
-        metadata: { status: body.status, paymentStatus: body.paymentStatus },
+        metadata: { status, paymentStatus },
         ip: getClientIp(req),
       });
       log("info", "ADMIN_ACTION", { userId: user.id, ip: getClientIp(req), details: { action: "UPDATE_BOOKING", targetId: id } });
     }
 
     // Send status notification email for PAID or CANCELLED
-    if (body.status && ["PAID", "CANCELLED"].includes(body.status as string)) {
+    if (status && ["PAID", "CANCELLED"].includes(status)) {
       const bookingUser = await prisma.user.findUnique({ where: { id: booking.userId }, select: { name: true, email: true } });
       if (bookingUser?.email) {
         sendBookingStatusEmail(
           { name: bookingUser.name, email: bookingUser.email },
           { title: updated.tour?.title ?? "Tour" },
-          body.status as string,
+          status,
           id
         );
       }
     }
 
     // B17 — Award loyalty points when booking marked as PAID (10 pts per €1)
-    if (body.status === "PAID" && booking.status !== "PAID") {
+    if (status === "PAID" && booking.status !== "PAID") {
       try {
         const pointsEarned = Math.floor(booking.totalPrice * 10);
         if (pointsEarned > 0) {

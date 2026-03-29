@@ -3,6 +3,7 @@ import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin, AuthError } from "@/lib/auth";
 import { errorResponse, successResponse, logAudit, getClientIp } from "@/lib/api-utils";
+import { updateGallerySchema, validateBody } from "@/lib/validations";
 import { log } from "@/lib/logger";
 import { unlink } from "fs/promises";
 import { join } from "path";
@@ -19,14 +20,18 @@ export async function PUT(req: NextRequest, { params }: Params) {
     const existing = await prisma.galleryImage.findUnique({ where: { id } });
     if (!existing) return errorResponse("Image not found", 404);
 
+    const validation = validateBody(updateGallerySchema, body);
+    if (!validation.success) return validation.response;
+    const data = validation.data;
+
     const image = await prisma.galleryImage.update({
       where: { id },
       data: {
-        url: body.url ?? existing.url,
-        alt: body.alt !== undefined ? body.alt : existing.alt,
-        category: body.category !== undefined ? body.category : existing.category,
-        orderIndex: body.orderIndex ?? existing.orderIndex,
-        author: body.author !== undefined ? body.author : existing.author,
+        url: data.url ?? existing.url,
+        alt: data.alt !== undefined ? data.alt : existing.alt,
+        category: data.category !== undefined ? data.category : existing.category,
+        orderIndex: data.orderIndex ?? existing.orderIndex,
+        author: data.author !== undefined ? data.author : existing.author,
       },
     });
 

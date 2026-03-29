@@ -3,6 +3,7 @@ import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin, AuthError } from "@/lib/auth";
 import { errorResponse, successResponse, slugify, logAudit, getClientIp } from "@/lib/api-utils";
+import { updateLocationSchema, validateBody } from "@/lib/validations";
 import { log } from "@/lib/logger";
 
 type Params = { params: Promise<{ id: string }> };
@@ -17,13 +18,17 @@ export async function PUT(req: NextRequest, { params }: Params) {
     const existing = await prisma.tourLocation.findUnique({ where: { id } });
     if (!existing) return errorResponse("Location not found", 404);
 
+    const validation = validateBody(updateLocationSchema, body);
+    if (!validation.success) return validation.response;
+    const validatedData = validation.data;
+
     const data: Record<string, unknown> = {};
-    if (body.name !== undefined) {
-      data.name = body.name;
-      data.slug = body.slug || slugify(body.name);
+    if (validatedData.name !== undefined) {
+      data.name = validatedData.name;
+      data.slug = validatedData.slug || slugify(validatedData.name);
     }
-    if (body.image !== undefined) data.image = body.image || null;
-    if (body.country !== undefined) data.country = body.country || null;
+    if (validatedData.image !== undefined) data.image = validatedData.image || null;
+    if (validatedData.country !== undefined) data.country = validatedData.country || null;
 
     const updated = await prisma.tourLocation.update({ where: { id }, data });
 

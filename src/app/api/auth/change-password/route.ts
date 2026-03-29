@@ -6,9 +6,9 @@ import {
   errorResponse,
   successResponse,
   safeJsonParse,
-  isValidPassword,
   getClientIp,
 } from "@/lib/api-utils";
+import { changePasswordSchema, validateBody } from "@/lib/validations";
 import { NextRequest } from "next/server";
 import { log } from "@/lib/logger";
 
@@ -19,24 +19,10 @@ export async function POST(req: NextRequest) {
     const body = await safeJsonParse(req);
     if (!body) return errorResponse("Invalid JSON body", 400);
 
-    const { currentPassword, newPassword } = body as {
-      currentPassword?: string;
-      newPassword?: string;
-    };
+    const validation = validateBody(changePasswordSchema, body);
+    if (!validation.success) return validation.response;
 
-    if (!currentPassword || typeof currentPassword !== "string") {
-      return errorResponse("Current password is required", 400);
-    }
-    if (!newPassword || typeof newPassword !== "string") {
-      return errorResponse("New password is required", 400);
-    }
-
-    if (!isValidPassword(newPassword)) {
-      return errorResponse(
-        "New password must be at least 8 characters with uppercase, lowercase, and a number",
-        400
-      );
-    }
+    const { currentPassword, newPassword } = validation.data;
 
     // Fetch user with password hash
     const dbUser = await prisma.user.findUnique({

@@ -65,6 +65,7 @@ export async function middleware(req: NextRequest) {
   // ─── Rate limit check for sensitive endpoints ─────────
   if (RATE_LIMIT_PATHS.some((p) => pathname.startsWith(p))) {
     const ip =
+      req.headers.get("cf-connecting-ip") ||
       req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
       req.headers.get("x-real-ip") ||
       "unknown";

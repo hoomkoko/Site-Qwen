@@ -9,10 +9,8 @@ import {
 import {
   errorResponse,
   successResponse,
-  validateRequired,
-  isValidEmail,
-  isValidPassword,
 } from "@/lib/api-utils";
+import { registerSchema, validateBody } from "@/lib/validations";
 import { sendVerificationEmail } from "@/lib/email";
 import { verifyCaptcha } from "@/lib/captcha";
 import { log } from "@/lib/logger";
@@ -20,11 +18,13 @@ import { randomBytes } from "crypto";
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
-    const missing = validateRequired(body, ["name", "email", "password"]);
-    if (missing) return errorResponse(`${missing} is required`, 400);
+    let body: unknown;
+    try { body = await req.json(); } catch { return errorResponse("Invalid JSON body", 400); }
 
-    const { name, email, password, captchaToken } = body;
+    const validation = validateBody(registerSchema, body);
+    if (!validation.success) return validation.response;
+
+    const { name, email, password, captchaToken } = validation.data;
 
     // Verify CAPTCHA
     if (captchaToken) {
@@ -33,13 +33,6 @@ export async function POST(req: NextRequest) {
     } else if (process.env.HCAPTCHA_SECRET_KEY) {
       return errorResponse("CAPTCHA token is required", 400);
     }
-
-    if (!isValidEmail(email)) return errorResponse("Invalid email format", 400);
-    if (!isValidPassword(password))
-      return errorResponse(
-        "Password must be at least 8 characters with uppercase, lowercase, and a number",
-        400
-      );
 
     const existing = await prisma.user.findUnique({ where: { email } });
     if (existing) return errorResponse("Email already registered", 409);

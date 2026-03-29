@@ -3,10 +3,9 @@ import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@/generated/prisma";
 import { requireAdmin, AuthError } from "@/lib/auth";
-import { errorResponse, successResponse, validateRequired, slugify, parsePagination, safeJsonParse, validateMaxLength, isValidStatus, handlePrismaUniqueError } from "@/lib/api-utils";
+import { errorResponse, successResponse, slugify, parsePagination, safeJsonParse, handlePrismaUniqueError } from "@/lib/api-utils";
+import { createPostSchema, validateBody } from "@/lib/validations";
 import { log } from "@/lib/logger";
-
-const POST_STATUSES = ["draft", "published"];
 
 // GET /api/posts — public list
 export async function GET(req: NextRequest) {
@@ -23,6 +22,14 @@ export async function GET(req: NextRequest) {
       ];
     }
 
+    const cursor = req.nextUrl.searchParams.get("cursor");
+    let paginationArgs: Record<string, unknown>;
+    if (cursor) {
+      paginationArgs = { take: limit, skip: 1, cursor: { id: cursor } };
+    } else {
+      paginationArgs = { take: limit, skip };
+    }
+
     const [posts, total] = await Promise.all([
       prisma.post.findMany({
         where,
@@ -30,15 +37,17 @@ export async function GET(req: NextRequest) {
           author: { select: { id: true, name: true, image: true } },
         },
         orderBy: { date: "desc" },
-        skip,
-        take: limit,
+        ...paginationArgs,
       }),
       prisma.post.count({ where }),
     ]);
 
+    const hasMore = posts.length === limit;
+    const nextCursor = hasMore && posts.length > 0 ? posts[posts.length - 1].id : null;
+
     return successResponse({
       posts,
-      pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
+      pagination: { page, limit, total, totalPages: Math.ceil(total / limit), nextCursor, hasMore },
     });
   } catch (err: unknown) {
     log("error", "POSTS_ERROR", { details: { error: String(err) } });
@@ -53,36 +62,30 @@ export async function POST(req: NextRequest) {
     const body = await safeJsonParse(req);
     if (!body) return errorResponse("Invalid JSON body", 400);
 
-    const missing = validateRequired(body, ["title"]);
-    if (missing) return errorResponse(`Missing required field: ${missing}`, 400);
+    const validation = validateBody(createPostSchema, body);
+    if (!validation.success) return validation.response;
+    const data = validation.data;
 
-    const tooLong = validateMaxLength(body, { title: 300, content: 100000, metaDescription: 500 });
-    if (tooLong) return errorResponse(`${tooLong} is too long`, 400);
-
-    if (body.status && !isValidStatus(body.status, POST_STATUSES)) {
-      return errorResponse("Invalid status. Allowed: draft, published", 400);
-    }
-
-    const slug = body.slug ? slugify(body.slug as string) : slugify(body.title as string);
+    const slug = data.slug ? slugify(data.slug) : slugify(data.title);
 
     const existing = await prisma.post.findUnique({ where: { slug } });
     if (existing) return errorResponse("A post with this slug already exists", 409);
 
     const post = await prisma.post.create({
       data: {
-        title: body.title as string,
+        title: data.title,
         slug,
-        content: body.content ? (body.content as Prisma.InputJsonValue) : Prisma.DbNull,
-        status: (body.status as string) || "draft",
-        image: (body.image as string) || null,
+        content: data.content ? (data.content as Prisma.InputJsonValue) : Prisma.DbNull,
+        status: data.status,
+        image: data.image || null,
         authorId: user.id,
-        date: body.date ? new Date(body.date as string) : new Date(),
-        categories: (body.categories as string[]) || [],
-        isCornerstone: (body.isCornerstone as boolean) || false,
-        metaDescription: (body.metaDescription as string) || null,
-        focusKeyphrase: (body.focusKeyphrase as string) || null,
-        seoScore: (body.seoScore as string) || null,
-        readability: (body.readability as string) || null,
+        date: data.date ? new Date(data.date) : new Date(),
+        categories: data.categories || [],
+        isCornerstone: data.isCornerstone,
+        metaDescription: data.metaDescription || null,
+        focusKeyphrase: data.focusKeyphrase || null,
+        seoScore: data.seoScore || null,
+        readability: data.readability || null,
       },
       include: {
         author: { select: { id: true, name: true, image: true } },

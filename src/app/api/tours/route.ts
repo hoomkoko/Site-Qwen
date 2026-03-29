@@ -6,19 +6,16 @@ import { requireAdmin } from "@/lib/auth";
 import {
   errorResponse,
   successResponse,
-  validateRequired,
-  validateMaxLength,
   parsePagination,
   safeJsonParse,
   safeParseDate,
-  isValidStatus,
   generateSlug,
   handlePrismaUniqueError,
 } from "@/lib/api-utils";
+import { createTourSchema, validateBody } from "@/lib/validations";
 import { log } from "@/lib/logger";
 
-const TOUR_STATUSES = ["active", "inactive", "draft"];
-
+// Full select — used for fields=full (default)
 const publicTourSelect = {
   id: true,
   title: true,
@@ -71,18 +68,58 @@ const publicTourSelect = {
   location: true,
 } as const;
 
-// GET /api/tours — public list with filters
+// Light select — fields=light, excludes heavy fields for listing cards
+const lightTourSelect = {
+  id: true,
+  title: true,
+  slug: true,
+  price: true,
+  currency: true,
+  mainImage: true,
+  badge: true,
+  customTag: true,
+  rating: true,
+  reviewCount: true,
+  durationText: true,
+  durationHours: true,
+  capacity: true,
+  status: true,
+  subtitle: true,
+  pricingType: true,
+  adultPrice: true,
+  adultDiscount: true,
+  childPrice: true,
+  childDiscount: true,
+  infantPrice: true,
+  infantDiscount: true,
+  basePriceDiscount: true,
+  isGroupPackage: true,
+  otaPrice: true,
+  createdAt: true,
+  category: { select: { id: true, name: true, slug: true } },
+  location: { select: { id: true, name: true, slug: true } },
+} as const;
+
+// GET /api/tours — public list with filters, cursor & page pagination
 export async function GET(req: NextRequest) {
   try {
     const sp = req.nextUrl.searchParams;
     const { page, limit, skip } = parsePagination(sp);
 
+    // Filters
     const category = sp.get("category");
     const location = sp.get("location");
     const search = sp.get("search");
     const minPrice = sp.get("minPrice");
     const maxPrice = sp.get("maxPrice");
-    const sort = sp.get("sort"); // price_asc, price_desc, rating, newest
+    const minDuration = sp.get("minDuration");
+    const maxDuration = sp.get("maxDuration");
+    const minRating = sp.get("minRating");
+    const dateFrom = sp.get("dateFrom");
+    const dateTo = sp.get("dateTo");
+    const sort = sp.get("sort"); // price_asc, price_desc, rating, newest, most_booked
+    const fields = sp.get("fields"); // light | full
+    const cursor = sp.get("cursor"); // cursor-based pagination
 
     const where: Record<string, unknown> = { status: "active" };
     if (category) where.category = { slug: category };
@@ -94,27 +131,59 @@ export async function GET(req: NextRequest) {
         ...(maxPrice ? { lte: parseFloat(maxPrice) } : {}),
       };
     }
+    if (minDuration || maxDuration) {
+      where.durationHours = {
+        ...(minDuration ? { gte: parseFloat(minDuration) } : {}),
+        ...(maxDuration ? { lte: parseFloat(maxDuration) } : {}),
+      };
+    }
+    if (minRating) {
+      const mr = parseFloat(minRating);
+      if (!isNaN(mr) && mr >= 0 && mr <= 5) where.rating = { gte: mr };
+    }
+    if (dateFrom) where.endDate = { gte: new Date(dateFrom) };
+    if (dateTo) where.startDate = { lte: new Date(dateTo) };
 
     let orderBy: Record<string, string> = { createdAt: "desc" };
     if (sort === "price_asc") orderBy = { price: "asc" };
     else if (sort === "price_desc") orderBy = { price: "desc" };
     else if (sort === "rating") orderBy = { rating: "desc" };
     else if (sort === "newest") orderBy = { createdAt: "desc" };
+    else if (sort === "most_booked") orderBy = { reviewCount: "desc" };
+
+    const selectObj = fields === "light" ? lightTourSelect : publicTourSelect;
+
+    // Cursor-based pagination (if cursor provided), else page-based
+    let paginationArgs: Record<string, unknown>;
+    if (cursor) {
+      paginationArgs = { take: limit, skip: 1, cursor: { id: cursor } };
+    } else {
+      paginationArgs = { take: limit, skip };
+    }
 
     const [tours, total] = await Promise.all([
       prisma.tour.findMany({
         where,
         orderBy,
-        skip,
-        take: limit,
-        select: publicTourSelect,
+        ...paginationArgs,
+        select: selectObj,
       }),
       prisma.tour.count({ where }),
     ]);
 
+    const hasMore = tours.length === limit;
+    const nextCursor = hasMore && tours.length > 0 ? (tours[tours.length - 1] as { id: string }).id : null;
+
     return successResponse({
       tours,
-      pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+        nextCursor,
+        hasMore,
+      },
     });
   } catch (err: unknown) {
     log("error", "TOURS_ERROR", { details: { error: String(err) } });
@@ -130,70 +199,64 @@ export async function POST(req: NextRequest) {
     const body = await safeJsonParse(req);
     if (!body) return errorResponse("Invalid JSON body", 400);
 
-    const missing = validateRequired(body, ["title", "price"]);
-    if (missing) return errorResponse(`${missing} is required`, 400);
+    const validation = validateBody(createTourSchema, body);
+    if (!validation.success) return validation.response;
 
-    const tooLong = validateMaxLength(body, { title: 300, description: 10000, subtitle: 500 });
-    if (tooLong) return errorResponse(`${tooLong} is too long`, 400);
+    const data = validation.data;
+    const slug = data.slug || generateSlug(data.title);
 
-    if (body.status && !isValidStatus(body.status, TOUR_STATUSES)) {
-      return errorResponse(`Invalid status. Allowed: ${TOUR_STATUSES.join(", ")}`, 400);
-    }
-
-    const slug = body.slug as string || generateSlug(body.title as string);
-
-    const startDate = body.startDate ? safeParseDate(body.startDate) : null;
-    const endDate = body.endDate ? safeParseDate(body.endDate) : null;
-    if (body.startDate && !startDate) return errorResponse("Invalid startDate format", 400);
-    if (body.endDate && !endDate) return errorResponse("Invalid endDate format", 400);
+    const startDate = data.startDate ? safeParseDate(data.startDate) : null;
+    const endDate = data.endDate ? safeParseDate(data.endDate) : null;
+    if (data.startDate && !startDate) return errorResponse("Invalid startDate format", 400);
+    if (data.endDate && !endDate) return errorResponse("Invalid endDate format", 400);
 
     const tour = await prisma.tour.create({
       data: {
-        title: body.title as string,
+        title: data.title,
         slug,
-        status: (body.status as string) || 'active',
-        subtitle: (body.subtitle as string) || null,
-        videoUrl: (body.videoUrl as string) || null,
-        verticalVideo: (body.verticalVideo as string) || null,
-        description: (body.description as string) || null,
-        price: parseFloat(body.price as string),
-        durationText: (body.durationText as string) || null,
-        durationHours: body.durationHours ? parseFloat(body.durationHours as string) : null,
-        currency: (body.currency as string) || "TRY",
-        capacity: body.capacity ? parseInt(body.capacity as string) : 20,
-        mainImage: (body.mainImage as string) || null,
-        sideImages: (body.sideImages as string[]) || [],
-        images: (body.images as string[]) || [],
-        gallery: (body.gallery as string[]) || [],
-        badge: (body.badge as string) || null,
-        highlights: (body.highlights as string[]) || [],
-        itinerary: body.itinerary || Prisma.DbNull,
-        includes: (body.includes as string[]) || [],
-        excludes: (body.excludes as string[]) || [],
-        pricingType: (body.pricingType as string) || "PER_PERSON",
-        customTag: body.customTag !== undefined ? (body.customTag as string) : null,
-        adultPrice: body.adultPrice ? parseFloat(body.adultPrice as string) : null,
-        adultDiscount: body.adultDiscount ? parseFloat(body.adultDiscount as string) : null,
-        childPrice: body.childPrice ? parseFloat(body.childPrice as string) : null,
-        childDiscount: body.childDiscount ? parseFloat(body.childDiscount as string) : null,
-        infantPrice: body.infantPrice ? parseFloat(body.infantPrice as string) : null,
-        infantDiscount: body.infantDiscount ? parseFloat(body.infantDiscount as string) : null,
-        basePriceDiscount: body.basePriceDiscount ? parseFloat(body.basePriceDiscount as string) : null,
-        isGroupPackage: body.isGroupPackage === true,
-        packageTourIds: Array.isArray(body.packageTourIds) ? body.packageTourIds : [],
-        comboDiscount: body.comboDiscount ? parseFloat(body.comboDiscount as string) : null,
-        otaPrice: body.otaPrice !== undefined && body.otaPrice !== null && body.otaPrice !== "" ? parseFloat(body.otaPrice as string) : null,
-        importantInfo: Array.isArray(body.importantInfo) ? (body.importantInfo as string[]) : [],
-        bookingQuestions: body.bookingQuestions || Prisma.DbNull,
-        addons: body.addons || Prisma.DbNull,
-        guideInfo: body.guideInfo || Prisma.DbNull,
-        meetingInfo: body.meetingInfo || Prisma.DbNull,
-        tourContent: body.tourContent || Prisma.DbNull,
-        durationParams: body.durationParams || Prisma.DbNull,
+        status: data.status,
+        subtitle: data.subtitle || null,
+        videoUrl: data.videoUrl || null,
+        verticalVideo: data.verticalVideo || null,
+        description: data.description || null,
+        price: data.price,
+        durationText: data.durationText || null,
+        durationHours: data.durationHours ?? null,
+        currency: data.currency,
+        capacity: data.capacity,
+        mainImage: data.mainImage || null,
+        sideImages: data.sideImages || [],
+        images: data.images || [],
+        gallery: data.gallery || [],
+        badge: data.badge || null,
+        highlights: data.highlights || [],
+        itinerary: data.itinerary || Prisma.DbNull,
+        includes: data.includes || [],
+        excludes: data.excludes || [],
+        pricingType: data.pricingType,
+        customTag: data.customTag ?? null,
+        adultPrice: data.adultPrice ?? null,
+        adultDiscount: data.adultDiscount ?? null,
+        childPrice: data.childPrice ?? null,
+        childDiscount: data.childDiscount ?? null,
+        infantPrice: data.infantPrice ?? null,
+        infantDiscount: data.infantDiscount ?? null,
+        basePriceDiscount: data.basePriceDiscount ?? null,
+        isGroupPackage: data.isGroupPackage,
+        packageTourIds: data.packageTourIds || [],
+        comboDiscount: data.comboDiscount ?? null,
+        otaPrice: data.otaPrice ?? null,
+        importantInfo: data.importantInfo || [],
+        bookingQuestions: data.bookingQuestions || Prisma.DbNull,
+        addons: data.addons || Prisma.DbNull,
+        guideInfo: data.guideInfo || Prisma.DbNull,
+        meetingInfo: data.meetingInfo || Prisma.DbNull,
+        tourContent: data.tourContent || Prisma.DbNull,
+        durationParams: data.durationParams || Prisma.DbNull,
         startDate,
         endDate,
-        categoryId: (body.categoryId as string) || null,
-        locationId: (body.locationId as string) || null,
+        categoryId: data.categoryId || null,
+        locationId: data.locationId || null,
       },
       include: { category: true, location: true },
     });

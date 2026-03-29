@@ -2,7 +2,8 @@ export const dynamic = "force-dynamic";
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth, AuthError } from "@/lib/auth";
-import { errorResponse, successResponse, isValidEmail, safeJsonParse, validateMaxLength } from "@/lib/api-utils";
+import { errorResponse, successResponse, safeJsonParse } from "@/lib/api-utils";
+import { updateProfileSchema, validateBody } from "@/lib/validations";
 
 // GET /api/profile — get current user profile
 export async function GET() {
@@ -32,27 +33,24 @@ export async function PUT(req: NextRequest) {
     const body = await safeJsonParse(req);
     if (!body) return errorResponse("Invalid JSON body", 400);
 
-    const tooLong = validateMaxLength(body, { name: 200, email: 254, phone: 30, address: 500, image: 500 });
-    if (tooLong) return errorResponse(`${tooLong} is too long`, 400);
-
-    if (body.email && (typeof body.email !== "string" || !isValidEmail(body.email))) {
-      return errorResponse("Invalid email format", 400);
-    }
+    const validation = validateBody(updateProfileSchema, body);
+    if (!validation.success) return validation.response;
+    const data = validation.data;
 
     // Check email uniqueness if changing
-    if (body.email && body.email !== user.email) {
-      const existing = await prisma.user.findUnique({ where: { email: body.email as string } });
+    if (data.email && data.email !== user.email) {
+      const existing = await prisma.user.findUnique({ where: { email: data.email } });
       if (existing) return errorResponse("Email already in use", 409);
     }
 
     const updated = await prisma.user.update({
       where: { id: user.id },
       data: {
-        name: body.name ?? user.name,
-        email: body.email ?? user.email,
-        phone: body.phone !== undefined ? body.phone : user.phone,
-        address: body.address !== undefined ? body.address : user.address,
-        image: body.image !== undefined ? body.image : user.image,
+        name: data.name ?? user.name,
+        email: data.email ?? user.email,
+        phone: data.phone !== undefined ? data.phone : user.phone,
+        address: data.address !== undefined ? data.address : user.address,
+        image: data.image !== undefined ? data.image : user.image,
       },
       omit: { password: true },
     });

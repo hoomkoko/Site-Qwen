@@ -2,7 +2,8 @@ export const dynamic = "force-dynamic";
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin, AuthError } from "@/lib/auth";
-import { errorResponse, successResponse, isValidEmail, parsePagination, safeJsonParse } from "@/lib/api-utils";
+import { errorResponse, successResponse, parsePagination, safeJsonParse } from "@/lib/api-utils";
+import { newsletterSchema, validateBody } from "@/lib/validations";
 import { log } from "@/lib/logger";
 
 // GET /api/newsletter — admin: list subscribers
@@ -31,10 +32,11 @@ export async function POST(req: NextRequest) {
   try {
     const body = await safeJsonParse(req);
     if (!body) return errorResponse("Invalid JSON body", 400);
-    if (!body.email) return errorResponse("Email is required", 400);
-    if (typeof body.email !== "string" || !isValidEmail(body.email)) return errorResponse("Invalid email format", 400);
 
-    const email = body.email.toLowerCase();
+    const validation = validateBody(newsletterSchema, body);
+    if (!validation.success) return validation.response;
+
+    const email = validation.data.email.toLowerCase();
 
     // Upsert to avoid race condition between check-and-create
     await prisma.newsletter.upsert({

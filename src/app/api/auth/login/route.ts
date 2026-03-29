@@ -9,9 +9,9 @@ import {
 import {
   errorResponse,
   successResponse,
-  validateRequired,
   getClientIp,
 } from "@/lib/api-utils";
+import { loginSchema, validateBody } from "@/lib/validations";
 import { log } from "@/lib/logger";
 
 // D1 — Brute force protection: 5 failed attempts = 15 min lockout
@@ -53,11 +53,13 @@ function clearFailedLogin(key: string) {
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
-    const missing = validateRequired(body, ["email", "password"]);
-    if (missing) return errorResponse(`${missing} is required`, 400);
+    let body: unknown;
+    try { body = await req.json(); } catch { return errorResponse("Invalid JSON body", 400); }
 
-    const { email, password } = body;
+    const validation = validateBody(loginSchema, body);
+    if (!validation.success) return validation.response;
+
+    const { email, password } = validation.data;
     const ip = getClientIp(req);
     const bruteKey = `${ip}:${email}`;
 

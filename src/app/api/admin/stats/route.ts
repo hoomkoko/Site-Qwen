@@ -51,34 +51,37 @@ export async function GET() {
       }),
     ]);
 
-    // Monthly revenue for last 12 months
-    const monthlyRevenue: { month: string; revenue: number }[] = [];
-    for (let i = 11; i >= 0; i--) {
+    // Monthly revenue for last 12 months (parallel)
+    const monthlyRevenuePromises = Array.from({ length: 12 }, (_, idx) => {
+      const i = 11 - idx;
       const start = new Date(now.getFullYear(), now.getMonth() - i, 1);
       const end = new Date(now.getFullYear(), now.getMonth() - i + 1, 1);
-      const agg = await prisma.booking.aggregate({
+      return prisma.booking.aggregate({
         where: { status: "PAID", createdAt: { gte: start, lt: end } },
         _sum: { totalPrice: true },
-      });
-      monthlyRevenue.push({
+      }).then((agg) => ({
         month: start.toLocaleDateString("en-US", { year: "numeric", month: "short" }),
         revenue: agg._sum.totalPrice ?? 0,
-      });
-    }
+      }));
+    });
 
-    // Daily bookings for last 7 days (sparkline data)
-    const dailyBookings: { date: string; count: number }[] = [];
-    for (let i = 6; i >= 0; i--) {
+    // Daily bookings for last 7 days (parallel)
+    const dailyBookingsPromises = Array.from({ length: 7 }, (_, idx) => {
+      const i = 6 - idx;
       const dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
       const dayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i + 1);
-      const count = await prisma.booking.count({
+      return prisma.booking.count({
         where: { createdAt: { gte: dayStart, lt: dayEnd } },
-      });
-      dailyBookings.push({
+      }).then((count) => ({
         date: dayStart.toLocaleDateString("en-US", { weekday: "short" }),
         count,
-      });
-    }
+      }));
+    });
+
+    const [monthlyRevenue, dailyBookings] = await Promise.all([
+      Promise.all(monthlyRevenuePromises),
+      Promise.all(dailyBookingsPromises),
+    ]);
 
     // Resolve tour names for top lists
     const topBookedIds = topBookedTours.map((t) => t.tourId);

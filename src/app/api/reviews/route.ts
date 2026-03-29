@@ -2,7 +2,8 @@ export const dynamic = "force-dynamic";
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth, getCurrentUser, AuthError } from "@/lib/auth";
-import { errorResponse, successResponse, validateRequired, parsePagination, safeJsonParse, validateMaxLength } from "@/lib/api-utils";
+import { errorResponse, successResponse, parsePagination, safeJsonParse } from "@/lib/api-utils";
+import { createReviewSchema, validateBody } from "@/lib/validations";
 import { log } from "@/lib/logger";
 
 // GET /api/reviews — public, filterable by tourId
@@ -29,6 +30,14 @@ export async function GET(req: NextRequest) {
       if (!isNaN(mr) && mr >= 1 && mr <= 5) where.rating = { gte: mr };
     }
 
+    const cursor = req.nextUrl.searchParams.get("cursor");
+    let paginationArgs: Record<string, unknown>;
+    if (cursor) {
+      paginationArgs = { take: limit, skip: 1, cursor: { id: cursor } };
+    } else {
+      paginationArgs = { take: limit, skip };
+    }
+
     const [reviews, total] = await Promise.all([
       prisma.review.findMany({
         where,
@@ -37,15 +46,17 @@ export async function GET(req: NextRequest) {
           tour: { select: { id: true, title: true, slug: true } },
         },
         orderBy: { createdAt: "desc" },
-        skip,
-        take: limit,
+        ...paginationArgs,
       }),
       prisma.review.count({ where }),
     ]);
 
+    const hasMore = reviews.length === limit;
+    const nextCursor = hasMore && reviews.length > 0 ? reviews[reviews.length - 1].id : null;
+
     return successResponse({
       reviews,
-      pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
+      pagination: { page, limit, total, totalPages: Math.ceil(total / limit), nextCursor, hasMore },
     });
   } catch (err: unknown) {
     log("error", "REVIEWS_ERROR", { details: { error: String(err) } });
@@ -60,33 +71,26 @@ export async function POST(req: NextRequest) {
     const body = await safeJsonParse(req);
     if (!body) return errorResponse("Invalid JSON body", 400);
 
-    const missing = validateRequired(body, ["tourId", "rating"]);
-    if (missing) return errorResponse(`Missing required field: ${missing}`, 400);
+    const validation = validateBody(createReviewSchema, body);
+    if (!validation.success) return validation.response;
+    const { tourId, rating, comment, language } = validation.data;
 
-    const tooLong = validateMaxLength(body, { comment: 5000 });
-    if (tooLong) return errorResponse(`${tooLong} is too long`, 400);
-
-    const rating = parseInt(body.rating as string);
-    if (isNaN(rating) || rating < 1 || rating > 5) {
-      return errorResponse("Rating must be between 1 and 5", 400);
-    }
-
-    const tour = await prisma.tour.findUnique({ where: { id: body.tourId as string } });
+    const tour = await prisma.tour.findUnique({ where: { id: tourId } });
     if (!tour) return errorResponse("Tour not found", 404);
 
     // Check unique constraint
     const existing = await prisma.review.findUnique({
-      where: { tourId_userId: { tourId: body.tourId as string, userId: user.id } },
+      where: { tourId_userId: { tourId, userId: user.id } },
     });
     if (existing) return errorResponse("You have already reviewed this tour", 409);
 
     const review = await prisma.review.create({
       data: {
-        tourId: body.tourId as string,
+        tourId,
         userId: user.id,
         rating,
-        comment: (body.comment as string) || null,
-        language: (body.language as string) || null,
+        comment: comment || null,
+        language: language || null,
         isApproved: false,
       },
       include: {

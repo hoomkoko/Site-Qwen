@@ -2,7 +2,8 @@ export const dynamic = "force-dynamic";
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth, AuthError } from "@/lib/auth";
-import { errorResponse, successResponse, validateRequired, parsePagination, safeJsonParse, getClientIp } from "@/lib/api-utils";
+import { errorResponse, successResponse, parsePagination, safeJsonParse, getClientIp } from "@/lib/api-utils";
+import { createBookingSchema, validateBody } from "@/lib/validations";
 import { sendBookingConfirmation } from "@/lib/email";
 import { log } from "@/lib/logger";
 import { calculateBookingPrice } from "@/lib/pricing";
@@ -21,6 +22,14 @@ export async function GET(req: NextRequest) {
       Object.assign(where, { status: statusFilter.toUpperCase() });
     }
 
+    const cursor = req.nextUrl.searchParams.get("cursor");
+    let paginationArgs: Record<string, unknown>;
+    if (cursor) {
+      paginationArgs = { take: limit, skip: 1, cursor: { id: cursor } };
+    } else {
+      paginationArgs = { take: limit, skip };
+    }
+
     const [bookings, total] = await Promise.all([
       prisma.booking.findMany({
         where,
@@ -29,15 +38,17 @@ export async function GET(req: NextRequest) {
           user: isAdmin ? { select: { id: true, name: true, email: true } } : false,
         },
         orderBy: { createdAt: "desc" },
-        skip,
-        take: limit,
+        ...paginationArgs,
       }),
       prisma.booking.count({ where }),
     ]);
 
+    const hasMore = bookings.length === limit;
+    const nextCursor = hasMore && bookings.length > 0 ? bookings[bookings.length - 1].id : null;
+
     return successResponse({
       bookings,
-      pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
+      pagination: { page, limit, total, totalPages: Math.ceil(total / limit), nextCursor, hasMore },
     });
   } catch (err: unknown) {
     if (err instanceof AuthError) return errorResponse(err.message, err.status);
@@ -52,10 +63,12 @@ export async function POST(req: NextRequest) {
     const body = await safeJsonParse(req);
     if (!body) return errorResponse("Invalid JSON body", 400);
 
-    const missing = validateRequired(body, ["tourId"]);
-    if (missing) return errorResponse(`Missing required field: ${missing}`, 400);
+    const validation = validateBody(createBookingSchema, body);
+    if (!validation.success) return validation.response;
 
-    const tour = await prisma.tour.findUnique({ where: { id: body.tourId as string } });
+    const { tourId, adultCount, childCount } = validation.data;
+
+    const tour = await prisma.tour.findUnique({ where: { id: tourId } });
     if (!tour) return errorResponse("Tour not found", 404);
 
     // Reject booking for inactive/draft tours
@@ -63,8 +76,6 @@ export async function POST(req: NextRequest) {
       return errorResponse("This tour is not currently available for booking", 400);
     }
 
-    const adultCount = parseInt(body.adultCount as string) || 1;
-    const childCount = parseInt(body.childCount as string) || 0;
     const totalGuests = adultCount + childCount;
 
     if (adultCount < 1) return errorResponse("At least 1 adult is required", 400);
@@ -80,7 +91,7 @@ export async function POST(req: NextRequest) {
     const duplicateBooking = await prisma.booking.findFirst({
       where: {
         userId: user.id,
-        tourId: body.tourId as string,
+        tourId,
         createdAt: { gte: tenMinutesAgo },
         status: { in: ["PENDING", "PAID"] },
       },
@@ -99,7 +110,7 @@ export async function POST(req: NextRequest) {
     const booking = await prisma.booking.create({
       data: {
         userId: user.id,
-        tourId: body.tourId as string,
+        tourId,
         adultCount,
         childCount,
         totalPrice,
