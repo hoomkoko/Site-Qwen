@@ -73,7 +73,58 @@ export async function PUT(req: NextRequest, { params }: Params) {
       }
 
       if (status !== "CANCELLED") return errorResponse("You can only cancel your booking", 400);
-      if (booking.status !== "PENDING") return errorResponse("Only pending bookings can be cancelled", 400);
+      if (booking.status !== "PENDING" && booking.status !== "PAID") {
+        return errorResponse("Only pending or paid bookings can be cancelled", 400);
+      }
+
+      // If cancelling a PAID booking, calculate refund based on cancellation policy
+      if (status === "CANCELLED" && booking.status === "PAID") {
+        const policy = await prisma.cancellationPolicy.findUnique({
+          where: { tourId: booking.tourId },
+        });
+
+        let refundPercent = 0;
+        if (policy && booking.bookingDate) {
+          const hoursUntilTour = Math.floor(
+            (booking.bookingDate.getTime() - Date.now()) / (1000 * 3600)
+          );
+          if (hoursUntilTour >= policy.freeCancelHours) {
+            refundPercent = 100;
+          } else if (hoursUntilTour >= policy.partialHours) {
+            refundPercent = policy.partialRefund;
+          }
+        }
+
+        const refundAmount = (booking.totalPrice * refundPercent) / 100;
+        await prisma.booking.update({
+          where: { id },
+          data: { status: "CANCELLED", paymentStatus: "REFUNDED" },
+        });
+
+        const bookingUser = await prisma.user.findUnique({ where: { id: booking.userId }, select: { name: true, email: true } });
+        const tourInfo = await prisma.tour.findUnique({ where: { id: booking.tourId }, select: { title: true } });
+        if (bookingUser?.email) {
+          sendBookingStatusEmail(
+            { name: bookingUser.name, email: bookingUser.email },
+            { title: tourInfo?.title ?? "Tour" },
+            "CANCELLED",
+            id
+          );
+        }
+
+        return successResponse({
+          booking: { id, status: "CANCELLED" },
+          refund: {
+            eligiblePercent: refundPercent,
+            eligibleAmount: refundAmount,
+            note: refundPercent === 100
+              ? "Tam iade uygulanacak"
+              : refundPercent > 0
+              ? `%${refundPercent} iade uygulanacak (${refundAmount.toFixed(2)} TRY)`
+              : "İptal koşulları nedeniyle iade yapılamaz",
+          },
+        });
+      }
     }
 
     const updated = await prisma.booking.update({

@@ -103,3 +103,15 @@ export function getClientIp(req: NextRequest): string {
     "unknown"
   );
 }
+
+/** Iyzico only accepts IPv4 — strip IPv6 wrappers or fall back to 127.0.0.1 */
+export function sanitizeIpForIyzico(ip: string): string {
+  if (!ip || ip === "unknown") return "127.0.0.1";
+  if (ip === "::1") return "127.0.0.1";
+  // IPv4-mapped IPv6: ::ffff:192.168.1.1 → 192.168.1.1
+  const ipv4Mapped = ip.match(/^::ffff:(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$/);
+  if (ipv4Mapped) return ipv4Mapped[1];
+  // Valid IPv4
+  if (/^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(ip)) return ip;
+  return "127.0.0.1";
+}

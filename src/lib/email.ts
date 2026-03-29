@@ -310,3 +310,40 @@ export async function sendAbandonedCartEmail(email: string, items: { title: stri
     return false;
   }
 }
+
+// ─── GUEST BOOKING INVITE ──────────────────────────────────
+
+export async function sendGuestBookingInvite(
+  guest: { name: string | null; email: string },
+  bookingId: string,
+  tourTitle: string
+) {
+  const registerUrl = `${BASE_URL}/register?email=${encodeURIComponent(guest.email)}&ref=guest_booking&bookingId=${bookingId}`;
+  try {
+    await getResend().emails.send({
+      from: FROM_EMAIL,
+      to: guest.email,
+      subject: `Rezervasyonunuz onaylandı — Hesabınızı oluşturun | Sealand Trip`,
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px;">
+          <h2 style="color: #5945ae;">Rezervasyonunuz onaylandı! 🎉</h2>
+          <p>Merhaba ${guest.name ?? "Misafir"},</p>
+          <p><strong>${tourTitle}</strong> turunuza rezervasyonunuz başarıyla oluşturuldu.</p>
+          <p style="margin-top: 24px;">Rezervasyon geçmişinizi görüntülemek, iptal taleplerini yönetmek ve gelecekteki rezervasyonlarda sadakat puanı kazanmak için bir Sealand Trip hesabı oluşturun:</p>
+          <div style="text-align: center; margin: 32px 0;">
+            <a href="${registerUrl}" style="background: #5945ae; color: white; padding: 14px 36px; border-radius: 12px; text-decoration: none; font-weight: 600; font-size: 16px;">
+              Hesap Oluştur
+            </a>
+          </div>
+          <p style="color: #94a3b8; font-size: 13px; text-align: center;">
+            Soru ve talepleriniz için <a href="${BASE_URL}/contact" style="color: #5945ae;">bize ulaşın</a>.
+          </p>
+        </div>
+      `,
+    });
+    return true;
+  } catch (err) {
+    log("error", "EMAIL_SEND_FAILED", { details: { type: "guest_booking_invite", error: String(err) } });
+    return false;
+  }
+}
