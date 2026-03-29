@@ -1,0 +1,138 @@
+.home-proof {
+  padding: var(--section-py-lg) 0;
+  background: #fff;
+}
+
+.home-proof__stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.8rem;
+  margin-top: 1rem;
+}
+
+.home-proof__stats article {
+  border-radius: 14px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-light);
+  padding: 0.9rem;
+}
+
+.home-proof__stats strong {
+  display: block;
+  font-family: var(--font-heading);
+  font-size: 1.45rem;
+  color: var(--secondary);
+}
+
+.home-proof__stats span {
+  font-family: var(--font-ui);
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.home-tripadvisor {
+  margin-top: 1rem;
+  border-radius: 16px;
+  border: 1px solid var(--border-default);
+  background: linear-gradient(140deg, #fefce8 0%, #ffffff 66%);
+  padding: 0.95rem;
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 0.8rem;
+  align-items: center;
+}
+
+.home-tripadvisor__brand h3 {
+  margin: 0.2rem 0 0;
+  font-size: 1rem;
+}
+
+.home-tripadvisor__badge {
+  font-family: var(--font-ui);
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #15803d;
+}
+
+.home-tripadvisor__score {
+  display: inline-flex;
+  gap: 0.2rem;
+  color: #b45309;
+}
+
+.home-tripadvisor__link {
+  display: inline-flex;
+  gap: 0.3rem;
+  align-items: center;
+  text-decoration: none;
+  color: var(--color-primary-hover);
+  font-family: var(--font-ui);
+  font-size: 0.82rem;
+}
+
+.home-reviews-rail {
+  margin-top: 1rem;
+}
+
+.home-review-card {
+  border: 1px solid var(--border-default);
+  border-radius: 16px;
+  background: #fff;
+  padding: 0.9rem;
+}
+
+.home-review-card__header {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.home-review-card__header h4 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.home-review-card__header p {
+  margin: 0.05rem 0 0;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.home-review-card__avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-ui);
+  font-size: 0.8rem;
+  font-weight: 700;
+  background: #e0f2fe;
+  color: var(--secondary);
+}
+
+.home-review-card__stars {
+  margin-top: 0.55rem;
+  display: inline-flex;
+  gap: 0.2rem;
+  color: #b45309;
+}
+
+.home-review-card__text {
+  margin-top: 0.48rem;
+  font-size: 0.88rem;
+}
+
+.home-review-card__tour-link {
+  margin-top: 0.42rem;
+  display: inline-flex;
+  text-decoration: none;
+  font-family: var(--font-ui);
+  font-size: 0.8rem;
+  color: var(--color-primary-hover);
+}

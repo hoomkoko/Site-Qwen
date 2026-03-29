@@ -1,0 +1,83 @@
+@media (max-width: 1279px) {
+  .home-experience-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .home-why__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1023px) {
+  .home-section-head--with-actions {
+    align-items: start;
+    flex-direction: column;
+  }
+
+  .home-guide-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .home-faq-support__layout {
+    grid-template-columns: 1fr;
+  }
+
+  .home-tripadvisor {
+    grid-template-columns: 1fr;
+    justify-items: start;
+  }
+}
+
+@media (max-width: 767px) {
+  .home-hero {
+    min-height: 76vh;
+  }
+
+  .home-hero__content {
+    padding-top: 4.7rem;
+    padding-bottom: 5.2rem;
+  }
+
+  .home-hero__title {
+    font-size: clamp(1.85rem, 9vw, 2.5rem);
+    max-width: 16ch;
+  }
+
+  .home-hero__subtitle {
+    font-size: 0.96rem;
+  }
+
+  .home-search {
+    padding: 0.75rem;
+  }
+
+  .home-experience-grid,
+  .home-guide-grid,
+  .home-proof__stats {
+    grid-template-columns: 1fr;
+  }
+
+  .home-category-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .home-btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .home-hero__scroll-cue {
+    bottom: 0.8rem;
+  }
+}
+
+@media (max-width: 390px) {
+  .home-intent-chip {
+    font-size: 0.76rem;
+    padding: 0.45rem 0.8rem;
+  }
+
+  .home-search__input {
+    font-size: 0.9rem;
+  }
+}
