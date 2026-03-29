@@ -8,7 +8,8 @@ import { useCart } from '@/context/CartContext';
 import { useCurrency } from '@/context/CurrencyContext';
 import { useI18n } from '@/context/I18nContext';
 import { toast } from '@/components/Toast';
-import { X, ShoppingCart, Tag, Info, Ship, UtensilsCrossed, Camera, MapPin } from 'lucide-react';
+import { X, ShoppingCart, Tag, Info, Ship, UtensilsCrossed, Camera, MapPin, Percent, Star, Zap } from 'lucide-react';
+import styles from './packages.module.css';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -109,60 +110,75 @@ export default function PackageBuilderPage() {
 
   if (loading) {
     return (
-      <div className="pkg-builder-page">
-        <div className="pkg-builder-container" style={{ textAlign: 'center', padding: '4rem 2rem' }}>
-          <div style={{ width: 40, height: 40, border: '3px solid #e2e8f0', borderTopColor: 'var(--primary)', borderRadius: '50%', animation: 'spin 0.8s linear infinite', margin: '0 auto 1rem' }} />
-          <p style={{ color: '#64748b' }}>Loading tours...</p>
+      <div className={styles.page}>
+        <div className={styles.hero} />
+        <div className={styles.shell}>
+          <div className={styles.loadingWrap}>
+            <div className={styles.spinner} />
+            <p style={{ color: '#64748b' }}>Loading tours...</p>
+          </div>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="pkg-builder-page">
-      <div className="pkg-builder-container">
-        {/* Header */}
-        <div style={{ marginBottom: '2rem' }}>
-          <div style={{ fontSize: '0.78rem', color: '#94a3b8', marginBottom: '0.5rem' }}>
-            <Link href="/" style={{ color: '#94a3b8', textDecoration: 'none' }}>Home</Link> / <Link href="/tours" style={{ color: '#94a3b8', textDecoration: 'none' }}>Tours</Link> / Package Builder
-          </div>
-          <h1 className="pkg-builder-title">{t('build_package') || 'Build Your Istanbul Package'}</h1>
-          <p className="pkg-builder-subtitle">
-            Mix and match tours — get <strong>10% off 2 tours</strong> or <strong>15% off 3+</strong>
-          </p>
+    <div className={styles.page}>
+      {/* Hero */}
+      <section className={styles.hero}>
+        <span className={styles.heroEyebrow}><Percent size={12} /> Bundle &amp; Save</span>
+        <h1 className={styles.heroTitle}>{t('build_package') || 'Build Your Istanbul Package'}</h1>
+        <p className={styles.heroSubtitle}>
+          Mix and match tours — get <strong>10% off 2 tours</strong> or <strong>15% off 3+</strong>
+        </p>
+        <div className={styles.discountChips}>
+          {[
+            { count: 1, label: '1 tour',  pct: 0,  icon: '🎫' },
+            { count: 2, label: '2 tours', pct: 10, icon: '🎟️' },
+            { count: 3, label: '3+ tours',pct: 15, icon: '🏆' },
+          ].map(tier => (
+            <div key={tier.count} className={`${styles.chip}${selected.length >= tier.count ? ' ' + styles.chipActive : ''}`}>
+              {tier.icon} {tier.label} {tier.pct > 0 && `— ${tier.pct}% off`}
+            </div>
+          ))}
+        </div>
+      </section>
 
-          {/* Discount tier indicators */}
-          <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '1rem' }}>
-            {[
-              { count: 1, label: '1 tour',  pct: 0,  icon: '🎫' },
-              { count: 2, label: '2 tours', pct: 10, icon: '🎟️' },
-              { count: 3, label: '3+ tours',pct: 15, icon: '🏆' },
-            ].map(tier => (
-              <div key={tier.count} style={{
-                display: 'flex', alignItems: 'center', gap: 6,
-                padding: '0.4rem 0.9rem',
-                borderRadius: 20,
-                border: `2px solid ${selected.length >= tier.count ? 'var(--primary)' : '#e2e8f0'}`,
-                background: selected.length >= tier.count ? '#f0f9ff' : 'white',
-                fontSize: '0.78rem', fontWeight: 700,
-                color: selected.length >= tier.count ? 'var(--primary)' : '#94a3b8',
-                transition: 'all 0.18s',
-              }}>
-                {tier.icon} {tier.label} {tier.pct > 0 && `— ${tier.pct}% off`}
-              </div>
-            ))}
+      {/* Why Book a Package */}
+      <section className={styles.why}>
+        <div className={styles.whyInner}>
+          <span className={styles.sectionLabel}>Why bundle?</span>
+          <h2 className={styles.sectionTitle}>More tours, more savings</h2>
+          <div className={styles.benefitsRow}>
+            <div className={styles.benefit}>
+              <div className={styles.benefitIcon}><Percent size={18} /></div>
+              <p className={styles.benefitTitle}>Up to 15% off</p>
+              <p className={styles.benefitDesc}>Auto-applied discount when you pick 2 or more tours in a single package.</p>
+            </div>
+            <div className={styles.benefit}>
+              <div className={styles.benefitIcon}><Zap size={18} /></div>
+              <p className={styles.benefitTitle}>One checkout</p>
+              <p className={styles.benefitDesc}>Book your entire Istanbul itinerary together — confirm and pay once.</p>
+            </div>
+            <div className={styles.benefit}>
+              <div className={styles.benefitIcon}><Star size={18} /></div>
+              <p className={styles.benefitTitle}>Curated combos</p>
+              <p className={styles.benefitDesc}>Mix cruise, dining, culture, and photo tours across different days and times.</p>
+            </div>
           </div>
         </div>
+      </section>
 
-        <div className="pkg-builder-grid">
+      <div className={styles.shell}>
+        <div className={styles.builderGrid}>
           {/* Left: tour picker */}
           <div>
             {/* Guests selector */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: '1.5rem', background: 'white', padding: '0.85rem 1.25rem', borderRadius: 12, border: '1px solid #e5e7eb' }}>
-              <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--secondary)' }}>{t('guests') || 'Guests'}:</span>
-              <button onClick={() => setGuests(g => Math.max(1, g - 1))} style={{ width: 30, height: 30, border: '1.5px solid #e2e8f0', borderRadius: 8, background: 'white', cursor: 'pointer', fontWeight: 800, fontSize: '1rem', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>−</button>
-              <span style={{ fontWeight: 800, fontSize: '1rem', minWidth: 20, textAlign: 'center', color: 'var(--secondary)' }}>{guests}</span>
-              <button onClick={() => setGuests(g => g + 1)} style={{ width: 30, height: 30, border: '1.5px solid #e2e8f0', borderRadius: 8, background: 'white', cursor: 'pointer', fontWeight: 800, fontSize: '1rem', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>+</button>
+            <div className={styles.guestRow}>
+              <span className={styles.guestLabel}>{t('guests') || 'Guests'}:</span>
+              <button className={styles.guestBtn} onClick={() => setGuests(g => Math.max(1, g - 1))}>−</button>
+              <span className={styles.guestCount}>{guests}</span>
+              <button className={styles.guestBtn} onClick={() => setGuests(g => g + 1)}>+</button>
               <span style={{ fontSize: '0.78rem', color: '#94a3b8', marginLeft: 4 }}>adult{guests !== 1 ? 's' : ''}</span>
             </div>
 
@@ -172,27 +188,27 @@ export default function PackageBuilderPage() {
               if (tours.length === 0) return null;
               const Icon = cat.icon;
               return (
-                <div key={cat.key} className="pkg-category-section">
-                  <p className="pkg-category-label">
+                <div key={cat.key} className={styles.categorySection}>
+                  <p className={styles.categoryLabel}>
                     <Icon size={13} /> {cat.label}
                   </p>
-                  <div className="pkg-tours-grid">
+                  <div className={styles.toursGrid}>
                     {tours.map((tour: any) => {
                       const isSelected = Boolean(selected.find(t => t.id === tour.id));
                       const price = tour.price || tour.basePrice || 0;
                       return (
                         <div
                           key={tour.id}
-                          className={`pkg-tour-card${isSelected ? ' pkg-tour-card--selected' : ''}`}
+                          className={`${styles.tourCard}${isSelected ? ' ' + styles.tourCardSelected : ''}`}
                           onClick={() => toggle(tour)}
                         >
                           {tour.mainImage && (
-                            <img src={tour.mainImage} alt={tour.title} className="pkg-tour-img" />
+                            <img src={tour.mainImage} alt={tour.title} className={styles.tourImg} />
                           )}
-                          <div className="pkg-tour-body">
-                            <p className="pkg-tour-name">{tour.title}</p>
-                            <p className="pkg-tour-price">{formatPrice(price)} <span style={{ fontWeight: 500, color: '#94a3b8' }}>/pp</span></p>
-                            {tour.duration && <p className="pkg-tour-duration">⏱ {tour.duration}</p>}
+                          <div className={styles.tourBody}>
+                            <p className={styles.tourName}>{tour.title}</p>
+                            <p className={styles.tourPrice}>{formatPrice(price)} <span style={{ fontWeight: 500, color: '#94a3b8' }}>/pp</span></p>
+                            {tour.duration && <p className={styles.tourDuration}>⏱ {tour.duration}</p>}
                           </div>
                         </div>
                       );
@@ -203,33 +219,32 @@ export default function PackageBuilderPage() {
             })}
           </div>
 
-          {/* Right: summary */}
-          <div className="pkg-sidebar-card">
-            <h3 className="pkg-sidebar-title">
-              <Tag size={16} style={{ display: 'inline', verticalAlign: 'middle', marginRight: 6 }} />
-              {t('your_package') || 'Your Package'}
+          {/* Right: summary sidebar */}
+          <div className={styles.sidebar}>
+            <h3 className={styles.sidebarHeading}>
+              <Tag size={16} /> {t('your_package') || 'Your Package'}
             </h3>
 
             {selected.length === 0 ? (
-              <div className="pkg-empty-state">
-                <ShoppingCart size={32} strokeWidth={1.5} style={{ margin: '0 auto 0.5rem', display: 'block', opacity: 0.3 }} />
+              <div className={styles.emptyState}>
+                <ShoppingCart size={32} strokeWidth={1.5} style={{ margin: '0 auto 8px', display: 'block', opacity: 0.3 }} />
                 <p>{t('pick_tours') || 'Pick tours on the left to build your package'}</p>
               </div>
             ) : (
               <>
-                {pct > 0 && <span className="pkg-discount-badge">🎉 {discLabel}</span>}
+                {pct > 0 && <span className={styles.discountBadge}>🎉 {discLabel}</span>}
 
-                <div className="pkg-selected-list">
+                <div className={styles.selectedList}>
                   {selected.map(tour => {
                     const price = (tour.price || tour.basePrice || 0) * guests;
                     return (
-                      <div key={tour.id} className="pkg-selected-item">
+                      <div key={tour.id} className={styles.selectedItem}>
                         {tour.mainImage && (
-                          <img src={tour.mainImage} alt="" className="pkg-selected-item-img" />
+                          <img src={tour.mainImage} alt="" className={styles.selectedItemImg} />
                         )}
-                        <span className="pkg-selected-item-name">{tour.title}</span>
-                        <span className="pkg-selected-item-price">{formatPrice(price)}</span>
-                        <button className="pkg-remove-btn" onClick={e => { e.stopPropagation(); toggle(tour); }}>
+                        <span className={styles.selectedItemName}>{tour.title}</span>
+                        <span className={styles.selectedItemPrice}>{formatPrice(price)}</span>
+                        <button className={styles.removeTourBtn} onClick={e => { e.stopPropagation(); toggle(tour); }}>
                           <X size={13} />
                         </button>
                       </div>
@@ -237,42 +252,38 @@ export default function PackageBuilderPage() {
                   })}
                 </div>
 
-                <hr className="pkg-divider" />
+                <hr className={styles.divider} />
 
-                <div className="pkg-pricing-row">
+                <div className={styles.pricingRow}>
                   <span>Subtotal ({guests} guest{guests !== 1 ? 's' : ''})</span>
                   <span>{formatPrice(subtotal)}</span>
                 </div>
                 {pct > 0 && (
-                  <div className="pkg-pricing-row pkg-pricing-row--discount">
+                  <div className={`${styles.pricingRow} ${styles.pricingRowDiscount}`}>
                     <span>Package discount ({pct}%)</span>
                     <span>−{formatPrice(discount)}</span>
                   </div>
                 )}
-                <div className="pkg-pricing-row pkg-pricing-row--total">
+                <div className={`${styles.pricingRow} ${styles.pricingRowTotal}`}>
                   <span>{t('total') || 'Total'}</span>
                   <span>{formatPrice(total)}</span>
                 </div>
-                <p style={{ fontSize: '0.68rem', color: '#94a3b8', textAlign: 'center', marginTop: '0.3rem' }}>{t('taxes_included') || 'All taxes and fees included'}</p>
+                <p className={styles.taxNote}>{t('taxes_included') || 'All taxes and fees included'}</p>
               </>
             )}
 
-            <button className="pkg-cta-btn" onClick={handleAddToCart} disabled={selected.length < 2}>
-              <ShoppingCart size={16} style={{ display: 'inline', verticalAlign: 'middle', marginRight: 6 }} />
+            <button className={styles.addToCartBtn} onClick={handleAddToCart} disabled={selected.length < 2}>
+              <ShoppingCart size={16} />
               {t('add_package') || 'Add Package to Cart'}
             </button>
 
             {selected.length === 1 && (
-              <p style={{ fontSize: '0.72rem', color: '#94a3b8', textAlign: 'center', marginTop: '0.5rem' }}>
-                Add 1 more tour to unlock 10% off
-              </p>
+              <p className={styles.nudge}>Add 1 more tour to unlock 10% off</p>
             )}
 
-            <div style={{ marginTop: '1rem', paddingTop: '1rem', borderTop: '1px solid #f1f5f9' }}>
-              <div style={{ display: 'flex', alignItems: 'flex-start', gap: 7, fontSize: '0.72rem', color: '#64748b' }}>
-                <Info size={13} style={{ flexShrink: 0, marginTop: 1, color: '#94a3b8' }} />
-                Discount applies at checkout. Tours can be booked on different days.
-              </div>
+            <div className={styles.sidebarInfo}>
+              <Info size={13} style={{ flexShrink: 0, marginTop: 1, color: '#94a3b8' }} />
+              Discount applies at checkout. Tours can be booked on different days.
             </div>
           </div>
         </div>
