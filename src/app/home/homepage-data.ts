@@ -70,13 +70,13 @@ async function fetchHomepageData(): Promise<HomePageData> {
       },
     }),
     prisma.review.findMany({
-      where: { isApproved: true, isFeatured: true },
+      where: { status: 'approved', isFeatured: true },
       orderBy: { createdAt: 'desc' },
       take: 20,
       select: {
         id: true,
-        rating: true,
-        comment: true,
+        overallRating: true,
+        content: true,
         createdAt: true,
         language: true,
         tourId: true,
@@ -163,8 +163,8 @@ async function fetchHomepageData(): Promise<HomePageData> {
   const featuredReviews: HomeReview[] = reviewsRaw.map((review) => ({
     id: review.id,
     userName: review.user?.name || 'Verified Traveler',
-    rating: review.rating,
-    comment: review.comment,
+    rating: review.overallRating,
+    comment: review.content,
     createdAt: review.createdAt.toISOString(),
     language: review.language,
     tourId: review.tourId,
