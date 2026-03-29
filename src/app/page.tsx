@@ -7,9 +7,14 @@ import { useRouter } from 'next/navigation';
 import { useI18n } from '@/context/I18nContext';
 import { useCurrency } from '@/context/CurrencyContext';
 import { useCart } from '@/context/CartContext';
-import { locationsApi, toursApi, reviewsApi, imagesApi } from '@/lib/api-client';
-import { Search, ChevronLeft, ChevronRight, ChevronDown, ArrowRight, Heart, Clock, Star, Ticket, Map, CalendarCheck, Signpost } from 'lucide-react';
+import { locationsApi, toursApi, reviewsApi, imagesApi, postsApi, categoriesApi } from '@/lib/api-client';
+import {
+  Search, ChevronLeft, ChevronRight, ChevronDown, ArrowRight, Heart, Clock, Star,
+  Ticket, Map, CalendarCheck, Signpost, Ship, Sunset, Utensils, Compass, Mountain,
+  Landmark, MessageCircle, Mail, Phone, BookOpen, Calendar
+} from 'lucide-react';
 import { sanitizeHtml } from '@/lib/security';
+import '@/styles/home.css';
 
 const HERO_FALLBACK = [8, 9, 10, 28, 14, 3, 17, 26, 6, 13, 20, 35, 43, 2, 11].map(n => `/fotolar/${n}.jpg`);
 
@@ -57,13 +62,17 @@ export default function HomePage() {
   const [locations, setLocations] = useState<any[]>([]);
   const [allTours, setAllTours] = useState<any[]>([]);
   const [featuredReviews, setFeaturedReviews] = useState<any[]>([]);
+  const [categories, setCategories] = useState<any[]>([]);
+  const [blogPosts, setBlogPosts] = useState<any[]>([]);
 
   useEffect(() => {
     Promise.all([
       locationsApi.list().catch(() => []),
       toursApi.list({ limit: '1000' }).catch(() => ({ tours: [] })),
       reviewsApi.list({ featured: 'true', limit: '20' }).catch(() => ({ reviews: [] })),
-    ]).then(([locsRes, toursRes, reviewsRes]) => {
+      categoriesApi.list().catch(() => []),
+      postsApi.list({ limit: '3', status: 'published' }).catch(() => ({ posts: [] })),
+    ]).then(([locsRes, toursRes, reviewsRes, catsRes, postsRes]) => {
       setLocations(Array.isArray(locsRes) ? locsRes : locsRes.locations || []);
       const tours = (toursRes.tours || []).filter((t: any) => t.status === 'active' || !t.status);
       setAllTours(tours);
@@ -78,13 +87,29 @@ export default function HomePage() {
         return 0;
       });
       setFeaturedReviews(reviews);
+      setCategories(Array.isArray(catsRes) ? catsRes : catsRes.categories || []);
+      const posts = postsRes.posts || (Array.isArray(postsRes) ? postsRes : []);
+      setBlogPosts(posts.slice(0, 3));
     });
   }, [lang]);
 
   const topTours = useMemo(
-    () => [...allTours].sort((a, b) => b.rating !== a.rating ? b.rating - a.rating : (b.reviewCount || b.reviews || 0) - (a.reviewCount || a.reviews || 0)).slice(0, 4),
+    () => [...allTours].sort((a, b) => b.rating !== a.rating ? b.rating - a.rating : (b.reviewCount || b.reviews || 0) - (a.reviewCount || a.reviews || 0)).slice(0, 8),
     [allTours]
   );
+
+  /* ── Category-level tour counts ── */
+  const categoryTourCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    allTours.forEach((tour: any) => {
+      const catName = typeof tour.category === 'string' ? tour.category : (tour.category?.name || '');
+      if (catName) counts[catName] = (counts[catName] || 0) + 1;
+    });
+    return counts;
+  }, [allTours]);
+
+  /* ── FAQ open state ── */
+  const [openFaq, setOpenFaq] = useState<number | null>(null);
 
   /* ── Search with autocomplete ── */
   const [searchQuery, setSearchQuery] = useState('');
@@ -173,7 +198,11 @@ export default function HomePage() {
 
   return (
     <div id="home">
-      {/* Hero */}
+      {/* ═══════════════════════════════════════════════════════
+          1. HERO DISCOVERY SEARCH
+          Keep: slider, search autocomplete, CTA
+          Improve: hierarchy, scroll cue
+      ═══════════════════════════════════════════════════════ */}
       <section className="hero">
         <div className="hero-overlay" />
         <div className="hero-slider">
@@ -215,7 +244,6 @@ export default function HomePage() {
             </div>
             <button className="search-btn" onClick={() => handleSearch()}><Search size={20} /></button>
 
-            {/* Autocomplete dropdown */}
             {showSuggestions && suggestions.length > 0 && (
               <div className="search-dropdown">
                 <div className="search-dropdown-header">Suggestions</div>
@@ -245,17 +273,13 @@ export default function HomePage() {
                     <ArrowRight size={14} className="search-suggestion-arrow" />
                   </div>
                 ))}
-                <div
-                  className="search-dropdown-footer"
-                  onMouseDown={() => handleSearch()}
-                >
+                <div className="search-dropdown-footer" onMouseDown={() => handleSearch()}>
                   <Search size={14} /> View all results for &quot;{searchQuery}&quot;
                 </div>
               </div>
             )}
           </div>
 
-          {/* CTA for discovery-driven users */}
           <div className="hero-cta-row">
             <Link href="/tours" className="btn-hero-outline">
               {tr(t('explore_all'), 'explore_all', 'Explore All Experiences')} <ArrowRight size={15} />
@@ -263,25 +287,54 @@ export default function HomePage() {
           </div>
         </div>
 
-        {/* Scroll cue */}
         <div
           className="hero-scroll-cue"
           aria-hidden="true"
-          onClick={() => document.getElementById('tours')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+          onClick={() => document.getElementById('intent-chips')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
         >
           <span>Scroll</span>
           <ChevronDown size={20} />
         </div>
       </section>
 
-      {/* Why Book With Us — grid on desktop, carousel on mobile */}
+      {/* ═══════════════════════════════════════════════════════
+          2. QUICK INTENT CHIPS — discovery shortcuts
+      ═══════════════════════════════════════════════════════ */}
+      <section className="intent-chips" id="intent-chips">
+        <div className="container">
+          <div className="intent-chips__track">
+            {[
+              { icon: <Ship size={16} />, label: tr(t('chip_bosphorus'), 'chip_bosphorus', 'Bosphorus Cruises'), q: 'bosphorus' },
+              { icon: <Sunset size={16} />, label: tr(t('chip_sunset'), 'chip_sunset', 'Sunset Tours'), q: 'sunset' },
+              { icon: <Utensils size={16} />, label: tr(t('chip_dinner'), 'chip_dinner', 'Dinner Cruises'), q: 'dinner' },
+              { icon: <Compass size={16} />, label: tr(t('chip_day_trips'), 'chip_day_trips', 'Day Trips'), q: 'day trip' },
+              { icon: <Landmark size={16} />, label: tr(t('chip_cultural'), 'chip_cultural', 'Cultural Tours'), q: 'cultural' },
+              { icon: <Mountain size={16} />, label: tr(t('chip_adventure'), 'chip_adventure', 'Adventures'), q: 'adventure' },
+              { icon: <Star size={16} />, label: tr(t('chip_top_rated'), 'chip_top_rated', 'Top Rated'), q: '' },
+              { icon: <Ticket size={16} />, label: tr(t('chip_packages'), 'chip_packages', 'Packages'), href: '/packages' },
+            ].map((chip, i) => (
+              <Link
+                key={i}
+                href={chip.href || `/tours${chip.q ? `?q=${encodeURIComponent(chip.q)}` : ''}`}
+                className="intent-chip"
+              >
+                {chip.icon}
+                {chip.label}
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ═══════════════════════════════════════════════════════
+          3. WHY BOOK WITH SEALAND — trust strip
+      ═══════════════════════════════════════════════════════ */}
       <section className="why-book-us">
         <div className="container">
           <h2 className="why-book-us__title">
             {tr(t('why_choose_title'), 'why_choose_title', 'Why book with SeaLand Trip?')}
           </h2>
 
-          {/* Desktop: 4-column grid */}
           <div className="why-book-us__grid">
             {[
               { icon: <Ticket size={26} />, title: tr(t('pricing_title'), 'pricing_title', 'Best Prices'), desc: tr(t('pricing_desc'), 'pricing_desc', 'We guarantee the best prices for tours across Turkey — no hidden fees, no surprises.') },
@@ -297,7 +350,6 @@ export default function HomePage() {
             ))}
           </div>
 
-          {/* Mobile: single-item carousel with swipe */}
           <div
             className="why-book-us__carousel"
             onTouchStart={e => { (e.currentTarget as any)._touchX = e.touches[0].clientX; }}
@@ -316,11 +368,7 @@ export default function HomePage() {
               { icon: <CalendarCheck size={28} />, title: tr(t('booking_title'), 'booking_title', 'Easy Booking'), desc: tr(t('booking_desc'), 'booking_desc', 'Book in minutes with instant confirmation and free 24-hour cancellation.') },
               { icon: <Signpost size={28} />, title: tr(t('guided_title'), 'guided_title', 'Expert Guides'), desc: tr(t('guided_desc'), 'guided_desc', "Professional, multilingual guides who bring Istanbul's history to life.") },
             ].map((item, i) => (
-              <div
-                key={i}
-                className="why-book-us__slide"
-                style={{ display: i === whySlide ? 'flex' : 'none' }}
-              >
+              <div key={i} className="why-book-us__slide" style={{ display: i === whySlide ? 'flex' : 'none' }}>
                 <div className={`why-book-us__icon why-book-us__icon--${i + 1}`}>{item.icon}</div>
                 <h4>{item.title}</h4>
                 <p>{item.desc}</p>
@@ -328,19 +376,16 @@ export default function HomePage() {
             ))}
             <div className="why-book-us__dots">
               {Array.from({ length: WHY_ITEMS }).map((_, i) => (
-                <button
-                  key={i}
-                  className={`why-book-us__dot${i === whySlide ? ' active' : ''}`}
-                  onClick={() => setWhySlide(i)}
-                  aria-label={`Slide ${i + 1}`}
-                />
+                <button key={i} className={`why-book-us__dot${i === whySlide ? ' active' : ''}`} onClick={() => setWhySlide(i)} aria-label={`Slide ${i + 1}`} />
               ))}
             </div>
           </div>
         </div>
       </section>
 
-      {/* Destinations */}
+      {/* ═══════════════════════════════════════════════════════
+          4. TOP DESTINATIONS
+      ═══════════════════════════════════════════════════════ */}
       <section className="top-destinations container">
         <div className="section-header">
           <span className="badge">{tr(t('travel_guide'), 'travel_guide', 'Travel Guide')}</span>
@@ -350,7 +395,7 @@ export default function HomePage() {
         <div className="destinations-container-wrapper">
           <button className="dest-nav-btn prev" onClick={() => scrollDest(-1)}><ChevronLeft size={20} /></button>
           <div className="destinations-grid" ref={destRef}>
-            {locations.filter((loc: any) => loc.image && loc.name).map((loc: any, i: number) => {
+            {locations.filter((loc: any) => loc.image && loc.name).map((loc: any) => {
               const tourCount = allTours.filter((tour: any) => {
                 const locName = typeof tour.location === 'string' ? tour.location : tour.location?.name;
                 return locName && loc.name && locName.toLowerCase() === (typeof loc.name === 'string' ? loc.name.toLowerCase() : '');
@@ -372,8 +417,45 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Top Tours */}
-      <section className="tours container" id="tours">
+      {/* ═══════════════════════════════════════════════════════
+          5. BROWSE BY CATEGORY
+      ═══════════════════════════════════════════════════════ */}
+      {categories.length > 0 && (
+        <section className="browse-categories">
+          <div className="container">
+            <div className="section-header">
+              <span className="badge">{tr(t('explore'), 'explore', 'Explore')}</span>
+              <h2>{tr(t('browse_by_category'), 'browse_by_category', 'Browse by Category')}</h2>
+              <p>{tr(t('browse_category_sub'), 'browse_category_sub', 'Find the perfect experience for your style of travel.')}</p>
+            </div>
+            <div className="category-grid">
+              {categories.map((cat: any) => {
+                const catName = cat.name || '';
+                const c = getCategoryColor(catName);
+                const count = categoryTourCounts[catName] || 0;
+                return (
+                  <Link
+                    key={cat.id}
+                    href={`/tours?category=${encodeURIComponent(cat.slug || catName)}`}
+                    className="category-card"
+                  >
+                    <div className="category-card__icon" style={{ background: c.bg, color: c.text }}>
+                      {getCategoryIcon(catName)}
+                    </div>
+                    <span className="category-card__name">{catName}</span>
+                    {count > 0 && <span className="category-card__count">{count} {count === 1 ? 'experience' : 'experiences'}</span>}
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* ═══════════════════════════════════════════════════════
+          6. BEST-SELLING EXPERIENCES (expanded to 8)
+      ═══════════════════════════════════════════════════════ */}
+      <section className="tours bestsellers container" id="tours">
         <div className="section-header-row">
           <div className="section-title-box">
             <span className="badge">{tr(t('best_sellers'), 'best_sellers', 'Best Sellers')}</span>
@@ -390,29 +472,58 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Featured Customer Reviews */}
+      {/* ═══════════════════════════════════════════════════════
+          7. LOVED BY TRAVELERS — unified social proof
+      ═══════════════════════════════════════════════════════ */}
+      <section className="social-proof">
+        <div className="container">
+          <div className="section-header">
+            <span className="badge">{tr(t('social_proof_badge'), 'social_proof_badge', 'Loved by Travelers')}</span>
+            <h2>{tr(t('social_proof_title'), 'social_proof_title', 'Trusted by Thousands of Happy Travelers')}</h2>
+          </div>
+
+          {/* Stats row */}
+          <div className="proof-stats">
+            <div className="proof-stat">
+              <span className="proof-stat__value">4.8</span>
+              <div className="proof-stat__stars">
+                {[...Array(5)].map((_, i) => <Star key={i} size={14} fill="currentColor" />)}
+              </div>
+              <span className="proof-stat__label">Average Rating</span>
+            </div>
+            <div className="proof-divider" />
+            <div className="proof-stat">
+              <span className="proof-stat__value">{allTours.reduce((sum: number, t: any) => sum + (t.reviewCount || 0), 0).toLocaleString()}+</span>
+              <span className="proof-stat__label">Verified Reviews</span>
+            </div>
+            <div className="proof-divider" />
+            <div className="proof-stat">
+              <span className="proof-stat__value">4.5</span>
+              <span className="proof-stat__label">TripAdvisor Score</span>
+            </div>
+          </div>
+
+          {/* Trust badges row */}
+          <div className="proof-badges">
+            <span className="proof-badge">
+              <svg width="18" height="18" viewBox="0 0 60 60" fill="none"><circle cx="30" cy="30" r="30" fill="#34E0A1"/><circle cx="19" cy="30" r="7" fill="white"/><circle cx="41" cy="30" r="7" fill="white"/><circle cx="19" cy="30" r="4" fill="#000"/><circle cx="41" cy="30" r="4" fill="#000"/><path d="M10 26 Q30 10 50 26" stroke="black" strokeWidth="2.5" fill="none"/></svg>
+              TripAdvisor Excellent
+            </span>
+            <a href="https://www.tripadvisor.com/Attraction_Review-g293974-d28266909-Reviews-SeaLand_Trip-Istanbul.html" target="_blank" rel="noopener noreferrer" className="proof-badge" style={{ textDecoration: 'none' }}>
+              Read all TripAdvisor reviews <ArrowRight size={12} />
+            </a>
+          </div>
+        </div>
+      </section>
+
+      {/* Customer reviews carousel */}
       {featuredReviews.length > 0 && (
         <section className="featured-reviews-section container">
-          <div className="section-header">
-            <span className="badge">
-              {t('testimonials') || 'Testimonials'}
-            </span>
-            <h2>{t('customer_reviews') || 'Customer Reviews'}</h2>
-          </div>
-          
           <div style={{ position: 'relative', maxWidth: '1200px', margin: '0 auto' }}>
-            <button
-              className="reviews-nav-btn reviews-nav-btn--prev"
-              onClick={() => scrollReviews(-1)}
-              aria-label="Previous reviews"
-            >
+            <button className="reviews-nav-btn reviews-nav-btn--prev" onClick={() => scrollReviews(-1)} aria-label="Previous reviews">
               <ChevronLeft size={20} />
             </button>
-            
-            <div 
-              ref={reviewRef} 
-              className="featured-reviews-grid"
-            >
+            <div ref={reviewRef} className="featured-reviews-grid">
               {featuredReviews.map((r: any) => {
                 const tour = allTours.find((t: any) => t.id == r.tourId);
                 return (
@@ -442,12 +553,7 @@ export default function HomePage() {
                 );
               })}
             </div>
-            
-            <button
-              className="reviews-nav-btn reviews-nav-btn--next"
-              onClick={() => scrollReviews(1)}
-              aria-label="Next reviews"
-            >
+            <button className="reviews-nav-btn reviews-nav-btn--next" onClick={() => scrollReviews(1)} aria-label="Next reviews">
               <ChevronRight size={20} />
             </button>
           </div>
@@ -527,6 +633,127 @@ export default function HomePage() {
         </div>
       </section>
 
+      {/* ═══════════════════════════════════════════════════════
+          8. TRAVEL GUIDES
+      ═══════════════════════════════════════════════════════ */}
+      {blogPosts.length > 0 && (
+        <section className="travel-guides">
+          <div className="container">
+            <div className="section-header">
+              <span className="badge">{tr(t('travel_guides_badge'), 'travel_guides_badge', 'Travel Guides')}</span>
+              <h2>{tr(t('travel_guides_title'), 'travel_guides_title', 'Explore Our Travel Guides')}</h2>
+              <p>{tr(t('travel_guides_sub'), 'travel_guides_sub', 'Tips, itineraries, and insider knowledge from our local experts.')}</p>
+            </div>
+            <div className="guides-grid">
+              {blogPosts.map((post: any) => (
+                <Link key={post.id || post.slug} href={`/blog/${post.slug}`} className="guide-card">
+                  <div className="guide-card__img">
+                    {post.coverImage && (
+                      <Image
+                        src={post.coverImage}
+                        alt={post.title || 'Travel Guide'}
+                        fill
+                        sizes="(max-width: 768px) 100vw, 33vw"
+                        style={{ objectFit: 'cover' }}
+                        loading="lazy"
+                      />
+                    )}
+                    {post.category && <span className="guide-card__category">{post.category}</span>}
+                  </div>
+                  <div className="guide-card__body">
+                    <h3 className="guide-card__title">{post.title}</h3>
+                    {post.excerpt && <p className="guide-card__excerpt">{post.excerpt}</p>}
+                    <div className="guide-card__meta">
+                      <BookOpen size={12} />
+                      <span>{post.readingTime || '5 min read'}</span>
+                      {post.publishedAt && (
+                        <>
+                          <Calendar size={12} />
+                          <span>{new Date(post.publishedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                </Link>
+              ))}
+            </div>
+            <div style={{ textAlign: 'center', marginTop: '2rem' }}>
+              <Link href="/blog" className="btn btn-outline">
+                {tr(t('view_all_guides'), 'view_all_guides', 'View All Travel Guides')} <ArrowRight size={15} />
+              </Link>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* ═══════════════════════════════════════════════════════
+          9. FAQ & SUPPORT ENTRY
+      ═══════════════════════════════════════════════════════ */}
+      <section className="faq-support">
+        <div className="container">
+          <div className="faq-support__inner">
+            {/* FAQ mini-accordion */}
+            <div className="faq-support__faq">
+              <h3>{tr(t('faq_home_title'), 'faq_home_title', 'Frequently Asked Questions')}</h3>
+              <div className="faq-mini-list">
+                {[
+                  { q: tr(t('faq_cancel_q'), 'faq_cancel_q', 'Can I cancel my booking for free?'), a: tr(t('faq_cancel_a'), 'faq_cancel_a', 'Yes! Most experiences offer free cancellation up to 24 hours before the start time. Check the specific tour page for details.') },
+                  { q: tr(t('faq_payment_q'), 'faq_payment_q', 'What payment methods do you accept?'), a: tr(t('faq_payment_a'), 'faq_payment_a', 'We accept all major credit and debit cards through our secure payment provider. Payment is processed at the time of booking.') },
+                  { q: tr(t('faq_confirm_q'), 'faq_confirm_q', 'How do I receive my booking confirmation?'), a: tr(t('faq_confirm_a'), 'faq_confirm_a', 'You\'ll receive an instant confirmation email with your e-ticket and all the details you need. You can also access your bookings from your profile.') },
+                  { q: tr(t('faq_group_q'), 'faq_group_q', 'Do you offer private or group tours?'), a: tr(t('faq_group_a'), 'faq_group_a', 'Yes, we offer both private and group tour options. Private tours can be customized for your group — contact us for details and special pricing.') },
+                ].map((item, i) => (
+                  <div key={i} className="faq-mini-item" data-open={openFaq === i ? 'true' : 'false'}>
+                    <button className="faq-mini-q" onClick={() => setOpenFaq(openFaq === i ? null : i)}>
+                      {item.q}
+                      <ChevronDown size={16} />
+                    </button>
+                    <div className="faq-mini-a">{item.a}</div>
+                  </div>
+                ))}
+              </div>
+              <Link href="/faqs" className="faq-mini-more">
+                {tr(t('view_all_faqs'), 'view_all_faqs', 'View all FAQs')} <ArrowRight size={14} />
+              </Link>
+            </div>
+
+            {/* Support contact card */}
+            <div className="faq-support__contact">
+              <h3>{tr(t('need_help'), 'need_help', 'Need Help?')}</h3>
+              <p>{tr(t('support_desc'), 'support_desc', 'Our travel experts are here to help you plan the perfect experience. Reach out anytime.')}</p>
+              <div className="support-channels">
+                <a href="https://wa.me/905439366370" target="_blank" rel="noopener noreferrer" className="support-channel">
+                  <div className="support-channel__icon support-channel__icon--whatsapp">
+                    <MessageCircle size={20} />
+                  </div>
+                  <div className="support-channel__text">
+                    <span className="support-channel__label">WhatsApp</span>
+                    <span className="support-channel__value">+90 543 936 63 70</span>
+                  </div>
+                </a>
+                <a href="mailto:info@sealandtrip.com" className="support-channel">
+                  <div className="support-channel__icon support-channel__icon--email">
+                    <Mail size={20} />
+                  </div>
+                  <div className="support-channel__text">
+                    <span className="support-channel__label">Email</span>
+                    <span className="support-channel__value">info@sealandtrip.com</span>
+                  </div>
+                </a>
+                <Link href="/contact" className="support-channel">
+                  <div className="support-channel__icon support-channel__icon--phone">
+                    <Phone size={20} />
+                  </div>
+                  <div className="support-channel__text">
+                    <span className="support-channel__label">Visit</span>
+                    <span className="support-channel__value">Contact Page</span>
+                  </div>
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
     </div>
   );
 }
@@ -547,6 +774,21 @@ function getCategoryColor(category: any) {
   if (!category || typeof category !== 'string') return DEFAULT_CATEGORY_COLOR;
   const key = Object.keys(CATEGORY_COLORS).find(k => k.toLowerCase() === category.toLowerCase());
   return key ? CATEGORY_COLORS[key] : DEFAULT_CATEGORY_COLOR;
+}
+
+/** Map category names to Lucide icons for the Browse by Category grid */
+const CATEGORY_ICONS: Record<string, React.ReactNode> = {
+  'sunset cruises': <Sunset size={24} />,
+  'dinner shows': <Utensils size={24} />,
+  'private yachts': <Ship size={24} />,
+  'city tours': <Landmark size={24} />,
+  'activities': <Compass size={24} />,
+  'day trips': <Map size={24} />,
+  'cultural': <BookOpen size={24} />,
+  'adventure': <Mountain size={24} />,
+};
+function getCategoryIcon(category: string): React.ReactNode {
+  return CATEGORY_ICONS[category.toLowerCase()] || <Compass size={24} />;
 }
 
 function TourCard({ tour, formatPrice, t }: { tour: any; formatPrice: (p: number) => string; t: (k: string) => string }) {
