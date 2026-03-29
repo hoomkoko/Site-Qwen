@@ -59,7 +59,7 @@ COPY --from=deps /app/prisma ./prisma
 COPY --from=deps /app/prisma.config.ts ./prisma.config.ts
 
 # Install prisma CLI for running migrations in the container
-RUN npm install prisma@7.5.0 --no-save
+RUN npm install -g prisma@7.5.0
 
 COPY entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
