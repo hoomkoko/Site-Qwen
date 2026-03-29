@@ -12,7 +12,7 @@ import { useAuth } from '@/context/AuthContext';
 import { toursApi, reviewsApi } from '@/lib/api-client';
 import { sanitizeHtml } from '@/lib/security';
 import { toast } from '@/components/Toast';
-import '@/styles/details.css';
+import '@/styles/pdp.css';
 import {
   Heart, Star, Clock, MapPin, Users, Languages, ChevronLeft, ChevronRight,
   Check, X, Play, Minus, Plus, Ship, Anchor, CircleDot, Octagon, MessageSquare,
@@ -20,7 +20,7 @@ import {
   Link as LinkIcon, Copy, LayoutGrid, Trophy, Ticket, ChevronDown, Headphones, Info, Camera, PlayCircle
 } from 'lucide-react';
 
-/* ═══════════════ DatePicker (portal-based calendar) ═══════════════ */
+/*  DatePicker (portal-based calendar)  */
 function DatePicker({ value, min, onChange, availableDays, inline }: {
   value: string; min: string; onChange: (d: string) => void;
   availableDays?: number[]; inline?: boolean;
@@ -54,12 +54,12 @@ function DatePicker({ value, min, onChange, availableDays, inline }: {
     <div style={{ padding: inline ? 0 : '1rem', userSelect: 'none' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
         <button type="button" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}
-          style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '1.2rem', padding: '0.25rem 0.5rem' }}>‹</button>
+          style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '1.2rem', padding: '0.25rem 0.5rem' }}>{'<'}</button>
         <strong style={{ fontSize: '0.95rem' }}>
           {month.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}
         </strong>
         <button type="button" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}
-          style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '1.2rem', padding: '0.25rem 0.5rem' }}>›</button>
+          style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '1.2rem', padding: '0.25rem 0.5rem' }}>{'>'}</button>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 2, textAlign: 'center', fontSize: '0.78rem' }}>
         {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(d => (
@@ -82,7 +82,7 @@ function DatePicker({ value, min, onChange, availableDays, inline }: {
   );
 }
 
-/* ═══════════════ Touch Swipe Hook ═══════════════ */
+/*  Touch Swipe Hook  */
 function useTouchSwipe(onLeft: () => void, onRight: () => void) {
   const startX = useRef(0);
   return {
@@ -94,7 +94,7 @@ function useTouchSwipe(onLeft: () => void, onRight: () => void) {
   };
 }
 
-/* ═══════════════ Video helpers ═══════════════ */
+/*  Video helpers  */
 function extractYouTubeId(url: string): string {
   try {
     if (url.includes('youtu.be/')) return url.split('youtu.be/')[1].split('?')[0];
@@ -120,7 +120,19 @@ function humanizeLabel(value: string) {
     .replace(/^./, char => char.toUpperCase());
 }
 
-/* ═══════════════ Popup positioning helper ═══════════════ */
+function renderStars(rating: number, className: string, size = 14) {
+  const safe = Number.isFinite(rating) ? rating : 0;
+  const rounded = Math.max(0, Math.min(5, Math.round(safe)));
+  return (
+    <span className={className} aria-label={`${rounded} out of 5 stars`}>
+      {Array.from({ length: 5 }, (_, i) => (
+        <Star key={i} size={size} fill={i < rounded ? 'currentColor' : 'none'} strokeWidth={1.9} />
+      ))}
+    </span>
+  );
+}
+
+/*  Popup positioning helper  */
 function snapshotPopupPos(ref: React.RefObject<HTMLElement | null>): React.CSSProperties {
   if (!ref.current) return {};
   const r = ref.current.getBoundingClientRect();
@@ -153,7 +165,7 @@ export default function TourDetailClient() {
     }).finally(() => setLoading(false));
   }, [paramId]);
 
-  // === ALL UI HOOKS — must be before any conditional return (React Rules of Hooks) ===
+  // === ALL UI HOOKS  must be before any conditional return (React Rules of Hooks) ===
 
   /* Booking Form */
   const [counts, setCounts] = useState({ adult: 2, child: 0, infant: 0, hours: 1 });
@@ -222,16 +234,50 @@ export default function TourDetailClient() {
 
   /* Fetch similar tours */
   useEffect(() => {
-    toursApi.list({ limit: '20' }).then((res: any) => setAllTours(res.tours || [])).catch(() => { toast('Benzer turlar yüklenemedi', 'error'); });
+    toursApi.list({ limit: '20' }).then((res: any) => setAllTours(res.tours || [])).catch(() => { toast('Failed to load similar tours', 'error'); });
   }, []);
 
-  /* Body scroll lock when lightbox or popup is open */
+  /* Body scroll lock when any overlay/popup is open */
   useEffect(() => {
-    const anyOpen = lightboxOpen || guestsOpen || dateOpen || langOpen;
+    const anyOpen =
+      lightboxOpen ||
+      reviewLightboxOpen ||
+      videoModalOpen ||
+      shareModalOpen ||
+      guestsOpen ||
+      dateOpen ||
+      langOpen;
     if (anyOpen) document.body.style.overflow = 'hidden';
     else document.body.style.overflow = '';
     return () => { document.body.style.overflow = ''; };
-  }, [lightboxOpen, guestsOpen, dateOpen, langOpen]);
+  }, [lightboxOpen, reviewLightboxOpen, videoModalOpen, shareModalOpen, guestsOpen, dateOpen, langOpen]);
+
+  /* Keep popovers tidy on viewport changes and support Escape for transient UI */
+  useEffect(() => {
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setGuestsOpen(false);
+      setDateOpen(false);
+      setLangOpen(false);
+      setShareModalOpen(false);
+      setVideoModalOpen(false);
+      setReviewLightboxOpen(false);
+    };
+    const closePopovers = () => {
+      setGuestsOpen(false);
+      setDateOpen(false);
+      setLangOpen(false);
+    };
+
+    window.addEventListener('keydown', onEsc);
+    window.addEventListener('resize', closePopovers);
+    window.addEventListener('scroll', closePopovers, { passive: true });
+    return () => {
+      window.removeEventListener('keydown', onEsc);
+      window.removeEventListener('resize', closePopovers);
+      window.removeEventListener('scroll', closePopovers);
+    };
+  }, []);
 
   /* Keyboard shortcuts for lightbox */
   useEffect(() => {
@@ -251,10 +297,10 @@ export default function TourDetailClient() {
     if (!itineraryRef.current) return;
     const observer = new IntersectionObserver((entries) => {
       entries.forEach(entry => {
-        if (entry.isIntersecting) entry.target.classList.replace('itinerary-step--hidden', 'itinerary-step--visible');
+        if (entry.isIntersecting) entry.target.classList.replace('pdp-itinerary__step--hidden', 'pdp-itinerary__step--visible');
       });
     }, { threshold: 0.15 });
-    const steps = itineraryRef.current.querySelectorAll('.itinerary-step--hidden');
+    const steps = itineraryRef.current.querySelectorAll('.pdp-itinerary__step--hidden');
     steps.forEach(s => observer.observe(s));
     return () => observer.disconnect();
   }, [tour]);
@@ -263,7 +309,7 @@ export default function TourDetailClient() {
     let mapInstance: any = null;
     let meetingMapInstance: any = null;
     const itinerary: any[] = (tour as any).itinerary?.length > 0 ? (tour as any).itinerary : [
-      { title: 'Meeting point', desc: 'Kabataş İskelesi', icon: 'map-pin', type: 'pin-start', duration: '15 min before', coords: [41.0337, 28.9921] },
+      { title: 'Meeting point', desc: 'Kabatas Iskelesi', icon: 'map-pin', type: 'pin-start', duration: '15 min before', coords: [41.0337, 28.9921] },
       { title: 'Tour Experience', desc: 'Enjoy the beautiful sights of Istanbul', icon: 'ship', duration: '2 hours', coords: [41.0450, 29.0150] },
       { title: 'Return', desc: 'Back to original meeting point', icon: 'anchor', type: 'pin-start', duration: 'End of tour', coords: [41.0337, 28.9921] },
     ];
@@ -327,7 +373,7 @@ export default function TourDetailClient() {
   }, [tour]);
   // === END OF HOOKS ===
 
-  /* Lightbox items — must be before conditional returns (Rules of Hooks) */
+  /* Lightbox items  must be before conditional returns (Rules of Hooks) */
   const lightboxItemsMemo = useMemo(() => {
     if (!tour) return [];
     const mainImg = (tour as any).mainImage || (tour as any).image;
@@ -394,17 +440,18 @@ export default function TourDetailClient() {
   }, [reviews]);
 
   if (loading) return (
-    <div className="container" style={{ padding: '10rem 0', textAlign: 'center' }}>
-      <div style={{ width: 48, height: 48, border: '3px solid #fee2e2', borderTopColor: '#309cc7', borderRadius: '50%', animation: 'spin 0.8s linear infinite', margin: '0 auto' }} />
-      <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+    <div className="pdp-loading">
+      <div className="pdp-loading__spinner" />
+      <p style={{ color: 'var(--text-muted)', margin: 0 }}>{uiText('loading', 'Loading experience...')}</p>
     </div>
   );
 
   if (!tour) return (
-    <div className="container" style={{ padding: '10rem 0', textAlign: 'center' }}>
-      <h2 style={{ fontSize: '2rem', marginBottom: '1rem' }}>Tour Not Found</h2>
-      <p style={{ color: '#666', marginBottom: '2rem' }}>The tour you&apos;re looking for doesn&apos;t exist or has been removed.</p>
-      <Link href="/tours" className="btn btn-primary">Browse All Tours</Link>
+    <div className="pdp-not-found">
+      <div className="pdp-not-found__icon"><SearchX size={30} /></div>
+      <h2 className="pdp-not-found__title">Tour Not Found</h2>
+      <p className="pdp-not-found__text">The tour you&apos;re looking for doesn&apos;t exist or has been removed.</p>
+      <Link href="/tours" className="sl-btn sl-btn--primary">Browse All Tours</Link>
     </div>
   );
 
@@ -423,7 +470,7 @@ export default function TourDetailClient() {
     highlights: tour.highlights || ['Premium Experience', 'Expert Local Guide', 'Bosphorus Views'],
     tourContent: tour.tourContent || {},
     itinerary: tour.itinerary?.length > 0 ? tour.itinerary : [
-      { title: 'Meeting point', desc: 'Kabataş İskelesi', icon: 'map-pin', type: 'pin-start', duration: '15 min before', coords: [41.0337, 28.9921] },
+      { title: 'Meeting point', desc: 'Kabatas Iskelesi', icon: 'map-pin', type: 'pin-start', duration: '15 min before', coords: [41.0337, 28.9921] },
       { title: 'Tour Experience', desc: 'Enjoy the beautiful sights of Istanbul', icon: 'ship', duration: '2 hours', coords: [41.0450, 29.0150] },
       { title: 'Return', desc: 'Back to original meeting point', icon: 'anchor', type: 'pin-start', duration: 'End of tour', coords: [41.0337, 28.9921] },
     ],
@@ -537,6 +584,22 @@ export default function TourDetailClient() {
   }
 
   const handleBooking = () => {
+    if (timeSlots.length > 0 && !selectedTime) {
+      toast(uiText('select_time_first', 'Please select a time slot first.'), 'warning');
+      return false;
+    }
+    if (availableLanguages.length > 0 && !selectedLang) {
+      toast(uiText('select_language_first', 'Please select a language first.'), 'warning');
+      return false;
+    }
+    const missingRequired = bookingQuestionsList.filter(
+      (q) => q.required && !(bookingAnswers[q.question] || '').trim()
+    );
+    if (missingRequired.length > 0) {
+      toast(uiText('complete_required_info', 'Please complete the required booking information.'), 'warning');
+      return false;
+    }
+
     addToCart({
       tourId: data.id,
       title: data.title,
@@ -556,6 +619,7 @@ export default function TourDetailClient() {
       bookingAnswers,
     });
     toast(uiText('added_to_cart', 'Added to cart!'), 'success');
+    return true;
   };
 
   /* Lightbox & Video & Share */
@@ -685,402 +749,260 @@ export default function TourDetailClient() {
 
   const reviewLabel = data.reviews_count === 1 ? uiText('review', 'Review') : uiText('reviews_label', 'Reviews');
   const avgRating = reviews.length > 0 ? (reviews.reduce((s: number, r: any) => s + r.rating, 0) / reviews.length).toFixed(1) : data.rating;
+  const policyFaqs = [
+    {
+      q: uiText('faq_cancellation_title', 'What is the cancellation policy?'),
+      a: aboutActivity.cancellation || uiText('faq_cancellation_default', 'You can cancel up to 24 hours before the experience for a full refund.'),
+    },
+    {
+      q: uiText('faq_confirmation_title', 'How will I receive my confirmation?'),
+      a: aboutActivity.confirmation || uiText('faq_confirmation_default', 'Confirmation is sent instantly after booking.'),
+    },
+    {
+      q: uiText('faq_meeting_title', 'Where do we meet?'),
+      a: data.meetingInfo?.pickupDetails || uiText('faq_meeting_default', 'Meeting details are shared after booking.'),
+    },
+  ];
+
+
 
   return (
-    <>
-      {/* Breadcrumb */}
-      <div className="container" style={{ paddingTop: '7rem' }}>
-        <div style={{ display: 'flex', gap: '0.5rem', fontSize: '0.9rem', color: '#999', marginBottom: '1rem' }}>
-          <Link href="/" style={{ color: '#999', textDecoration: 'none' }}>{t('home') || 'Home'}</Link>
-          <span>/</span>
-          <Link href="/tours" style={{ color: '#999', textDecoration: 'none' }}>{t('all_tours') || 'Tours'}</Link>
-          <span>/</span>
-          <span style={{ color: 'var(--secondary)', fontWeight: 600 }}>{data.title}</span>
+    <div className="pdp">
+      {/*  Breadcrumbs  */}
+      <nav className="pdp-breadcrumbs">
+        <Link href="/">{uiText('home', 'Home')}</Link>
+        <span className="pdp-breadcrumbs__sep">&gt;</span>
+        <Link href="/tours">{uiText('tours', 'Tours')}</Link>
+        {data.category && (
+          <>
+            <span className="pdp-breadcrumbs__sep">&gt;</span>
+            <span>{data.category}</span>
+          </>
+        )}
+        <span className="pdp-breadcrumbs__sep">&gt;</span>
+        <span className="pdp-breadcrumbs__current">{data.title}</span>
+      </nav>
+
+      {/*  Experience Gallery  */}
+      <section className="pdp-gallery">
+        {/* Mobile swipeable strip */}
+        <div className="pdp-gallery__mobile" {...gallerySwipe}>
+          {gallery.map((img: string, i: number) => (
+            <div key={i} className="pdp-gallery__slide" onClick={() => { setLightboxIdx(i); setLightboxOpen(true); }}>
+              <Image src={resolveImage(img)} alt={`${data.title} - ${i + 1}`} fill sizes="85vw" style={{ objectFit: 'cover' }} />
+            </div>
+          ))}
         </div>
-      </div>
 
-      {/* Main Content */}
-      <div className="container gyg-main-content" style={{ display: 'grid', gridTemplateColumns: '1fr 380px', gap: '3rem', alignItems: 'start', paddingBottom: '6rem' }}>
-        {/* Left */}
-        <div>
-          {/* GYG Mosaic Gallery */}
-          <div style={{ marginBottom: '1rem', position: 'relative' }}>
-            {/* Mobile swipeable strip */}
-            <div className="gallery-mobile-strip" style={{ display: 'none' }}>
-              <div style={{ display: 'flex', scrollSnapType: 'x mandatory', overflowX: 'auto', gap: 0, borderRadius: 16, WebkitOverflowScrolling: 'touch' }}
-                onScroll={(e) => {
-                  const el = e.currentTarget;
-                  const idx = Math.round(el.scrollLeft / el.clientWidth);
-                  setActiveGalleryIdx(idx);
-                }}>
-                {gallery.map((img, i) => (
-                  <div key={i} style={{ scrollSnapAlign: 'start', flexShrink: 0, width: '100%', height: 280, position: 'relative' }}
-                    onClick={() => { setLightboxOpen(true); setLightboxIdx(i); }}>
-                    <Image src={img} alt={`${data.title} ${i + 1}`} fill sizes="100vw" style={{ objectFit: 'cover' }} />
-                  </div>
-                ))}
-              </div>
-              {gallery.length > 1 && (
-                <div style={{ display: 'flex', justifyContent: 'center', gap: 6, marginTop: 8 }}>
-                  {gallery.slice(0, 5).map((_, i) => (
-                    <div key={i} style={{ width: 8, height: 8, borderRadius: '50%', background: activeGalleryIdx === i ? 'var(--primary)' : '#cbd5e1', transition: 'all 0.2s' }} />
-                  ))}
-                </div>
+        {/* Desktop mosaic */}
+        <div className={`pdp-gallery__mosaic${data.verticalVideo ? ' pdp-gallery__mosaic--video' : gallery.length >= 5 ? ' pdp-gallery__mosaic--4' : ''}`}>
+          {/* Hero / main image or vertical video */}
+          {data.verticalVideo ? (
+            <div className="pdp-gallery__hero" onClick={() => { setVideoModalOpen(true); }}>
+              <video src={data.verticalVideo} muted loop autoPlay playsInline style={{ objectFit: 'cover' }} />
+              <div className="pdp-gallery__video-badge"><Play size={24} /></div>
+            </div>
+          ) : (
+            <div className="pdp-gallery__hero" onClick={() => { setLightboxIdx(0); setLightboxOpen(true); }}>
+              <Image src={resolveImage(data.mainImage)} alt={data.title} fill sizes="(min-width:768px) 55vw, 100vw" style={{ objectFit: 'cover' }} priority />
+            </div>
+          )}
+
+          {/* Side thumbnails */}
+          {(data.verticalVideo ? gallery : gallery.slice(1)).slice(0, gallery.length >= 5 ? 4 : 2).map((img: string, i: number) => (
+            <div key={i} className="pdp-gallery__thumb" onClick={() => { setLightboxIdx(data.verticalVideo ? i : i + 1); setLightboxOpen(true); }}>
+              <Image src={resolveImage(img)} alt={`${data.title} - ${i + 2}`} fill sizes="(min-width:768px) 25vw, 50vw" style={{ objectFit: 'cover' }} />
+              {/* Video badge on video url thumbnail */}
+              {i === 0 && data.videoUrl && !data.verticalVideo && (
+                <div className="pdp-gallery__video-badge"><Play size={20} /></div>
               )}
             </div>
+          ))}
 
-            {/* Desktop mosaic: 4-slot layout */}
-            <div className="gallery-desktop-mosaic" style={{ borderRadius: 24, overflow: 'hidden', height: 480 }}>
-              {data.verticalVideo ? (
-                // PREMIUM: Vertical Video + Photos
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem', height: '100%' }}>
-                  <div style={{ width: '100%', height: '100%', background: '#000' }}>
-                    <iframe src={getEmbedUrl(data.verticalVideo)} style={{ width: '100%', height: '100%', border: 'none' }}
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen />
-                  </div>
-                  {gallery.length > 0 && (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', height: '100%' }}>
-                      <div style={{ flex: 1, position: 'relative', cursor: 'pointer', overflow: 'hidden', minHeight: 0 }}
-                        onClick={() => { setLightboxOpen(true); setLightboxIdx(0); }}>
-                        <Image src={gallery[0]} alt={data.title} fill sizes="50vw" style={{ objectFit: 'cover' }} />
-                      </div>
-                      {gallery.length > 1 && (
-                        <div style={{ display: 'flex', gap: '0.5rem', flex: 1, minHeight: 0 }}>
-                          <div style={{ flex: 1, position: 'relative', cursor: 'pointer', overflow: 'hidden' }}
-                            onClick={() => { setLightboxOpen(true); setLightboxIdx(1); }}>
-                            <Image src={gallery[1]} alt="Gallery" fill sizes="25vw" style={{ objectFit: 'cover' }} />
-                          </div>
-                          {gallery[2] && (
-                            <div style={{ flex: 1, position: 'relative', cursor: 'pointer', overflow: 'hidden' }}
-                              onClick={() => { setLightboxOpen(true); setLightboxIdx(2); }}>
-                              <Image src={gallery[2]} alt="Gallery" fill sizes="25vw" style={{ objectFit: 'cover' }} />
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-              ) : gallery.length >= 4 ? (
-                // GYG 4-slot mosaic: left tall, center wide, right stacked
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gridTemplateRows: '1fr 1fr', gap: '0.5rem', height: '100%' }}>
-                  <div style={{ gridRow: '1 / 3', position: 'relative', cursor: 'pointer', overflow: 'hidden' }}
-                    onClick={() => { setLightboxOpen(true); setLightboxIdx(0); }}>
-                    <Image src={gallery[0]} alt={data.title} fill sizes="33vw" style={{ objectFit: 'cover' }} />
-                  </div>
-                  <div style={{ gridColumn: '2 / 4', position: 'relative', cursor: 'pointer', overflow: 'hidden' }}
-                    onClick={() => { setLightboxOpen(true); setLightboxIdx(1); }}>
-                    <Image src={gallery[1]} alt="Gallery" fill sizes="66vw" style={{ objectFit: 'cover' }} />
-                    {data.videoUrl && (
-                      <button onClick={(e) => { e.stopPropagation(); setVideoModalOpen(true); }}
-                        style={{ position: 'absolute', top: 12, left: 12, background: 'rgba(0,0,0,0.7)', border: 'none', color: 'white', borderRadius: 8, padding: '6px 12px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.8rem', fontWeight: 600 }}>
-                        <Play size={14} fill="white" /> Video
-                      </button>
-                    )}
-                  </div>
-                  <div style={{ position: 'relative', cursor: 'pointer', overflow: 'hidden' }}
-                    onClick={() => { setLightboxOpen(true); setLightboxIdx(2); }}>
-                    <Image src={gallery[2]} alt="Gallery" fill sizes="33vw" style={{ objectFit: 'cover' }} />
-                  </div>
-                  <div style={{ position: 'relative', cursor: 'pointer', overflow: 'hidden' }}
-                    onClick={() => { setLightboxOpen(true); setLightboxIdx(3); }}>
-                    <Image src={gallery[3]} alt="Gallery" fill sizes="33vw" style={{ objectFit: 'cover' }} />
-                    {gallery.length > 4 && (
-                      <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontSize: '1.1rem', fontWeight: 700 }}>
-                        +{gallery.length - 4} more
-                      </div>
-                    )}
-                  </div>
-                </div>
-              ) : (
-                // Standard: main + side
-                <div style={{ display: 'grid', gridTemplateColumns: gallery.length > 1 ? '2fr 1fr' : '1fr', gap: '0.5rem', height: '100%' }}>
-                  <div style={{ position: 'relative', cursor: 'pointer', overflow: 'hidden' }}
-                    onClick={() => { setLightboxOpen(true); setLightboxIdx(0); }}>
-                    <Image src={gallery[0]} alt={data.title} fill sizes="66vw" style={{ objectFit: 'cover' }} />
-                  </div>
-                  {gallery.length > 1 && (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', height: '100%' }}>
-                      {gallery[1] && (
-                        <div style={{ flex: 1, position: 'relative', cursor: 'pointer', overflow: 'hidden', minHeight: 0 }}
-                          onClick={() => { setLightboxOpen(true); setLightboxIdx(1); }}>
-                          <Image src={gallery[1]} alt="Gallery" fill sizes="33vw" style={{ objectFit: 'cover' }} />
-                        </div>
-                      )}
-                      {gallery[2] && (
-                        <div style={{ flex: 1, position: 'relative', cursor: 'pointer', overflow: 'hidden', minHeight: 0 }}
-                          onClick={() => { setLightboxOpen(true); setLightboxIdx(2); }}>
-                          <Image src={gallery[2]} alt="Gallery" fill sizes="33vw" style={{ objectFit: 'cover' }} />
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {/* View All Photos Button */}
-            <button 
-              onClick={() => { setLightboxOpen(true); setLightboxIdx(0); }}
-              style={{
-                position: 'absolute', right: 20, bottom: 20,
-                background: 'white', color: 'var(--secondary)',
-                border: 'none', padding: '0.6rem 1.2rem',
-                borderRadius: 8, fontWeight: 600, fontSize: '0.9rem',
-                display: 'flex', alignItems: 'center', gap: 6,
-                boxShadow: '0 4px 12px rgba(0,0,0,0.15)', cursor: 'pointer',
-                transition: 'transform 0.2s', zIndex: 10
-              }}
-              onMouseOver={e => e.currentTarget.style.transform = 'scale(1.05)'}
-              onMouseOut={e => e.currentTarget.style.transform = 'scale(1)'}
-            >
-              <LayoutGrid size={16} /> {uiText('view_all_photos', 'View all photos')} ({gallery.length})
+          {/* View all photos button */}
+          {gallery.length > 3 && (
+            <button className="pdp-gallery__count" onClick={() => { setLightboxIdx(0); setLightboxOpen(true); setLightboxGridView(true); }}>
+              <LayoutGrid size={14} /> {gallery.length} {uiText('photos', 'photos')}
             </button>
-          </div>
-
-          {/* Short Description */}
-          {shortDescription && (
-            <div className="gyg-short-description">
-              <p>{shortDescription}</p>
-            </div>
           )}
+        </div>
+      </section>
 
-          {/* GYG Header — Title, Meta, Actions, Trust Badges */}
-          <div className="gyg-pdp-header">
-            <div className="gyg-pdp-header-top">
-              <div>
-                <h1 className="gyg-pdp-title">{data.title}</h1>
-                {data.isGroupPackage && (
-                  <span className="gyg-pdp-combo-badge">🌟 Combo Deal</span>
-                )}
-                <div className="gyg-pdp-meta">
-                  <span className="gyg-pdp-meta-item"><Star size={16} style={{ fill: '#ffb800', color: '#ffb800' }} /> {data.rating} ({data.reviews_count} {reviewLabel})</span>
-                  <span className="gyg-pdp-meta-item"><Clock size={16} /> {data.duration}</span>
-                  <span className="gyg-pdp-meta-item"><MapPin size={16} /> {data.location}</span>
-                </div>
-              </div>
-              <div className="gyg-pdp-actions">
-                {data.videoUrl && (
-                  <button className="gyg-pdp-action-btn gyg-pdp-action-video" onClick={() => setVideoModalOpen(true)}>
-                    <Play size={18} fill="currentColor" /> {uiText('watch_video', 'Watch video')}
-                  </button>
-                )}
-                <button className={`gyg-pdp-action-btn${wishlisted ? ' active' : ''}`} onClick={() => toggleWishlist(data.id)}>
-                  <Heart size={18} style={wishlisted ? { fill: '#ff5a5f', color: '#ff5a5f' } : {}} /> {uiText('save', 'Save')}
-                </button>
-                <button className="gyg-pdp-action-btn" onClick={() => setShareModalOpen(true)}>
-                  <Share2 size={18} /> {uiText('share', 'Share')}
-                </button>
-              </div>
-            </div>
+      {/*  Two-column layout  */}
+      <div className="pdp-layout">
+        {/*  LEFT COLUMN: Main Content  */}
+        <div className="pdp-main">
 
-            {/* GYG Trust Badges */}
-            <div className="gyg-trust-badges">
-              <div className="gyg-trust-badge">
-                <Check size={16} className="gyg-trust-icon" />
-                <span>Free cancellation</span>
-              </div>
+          {/*  Headline Value Block  */}
+          <div className="pdp-headline">
+            {data.badge && (
+              <span className={`pdp-headline__badge${data.isGroupPackage ? ' pdp-headline__badge--combo' : ''}`}>
+                {data.isGroupPackage && 'Combo: '}{data.badge}
+              </span>
+            )}
+            <h1 className="pdp-headline__title">{data.title}</h1>
+            {shortDescription && (
+              <p className="pdp-headline__subtitle">{shortDescription}</p>
+            )}
+            <div className="pdp-headline__meta">
+              {data.rating > 0 && (
+                <span className="pdp-headline__meta-item pdp-headline__rating">
+                  <Star size={15} fill="var(--color-star)" stroke="none" />
+                  <span className="pdp-headline__rating-num">{avgRating}</span>
+                  {renderStars(Number(avgRating), 'pdp-headline__rating-stars', 13)}
+                  <span className="pdp-headline__rating-count">({data.reviews_count} {reviewLabel})</span>
+                </span>
+              )}
+              {data.location && (
+                <span className="pdp-headline__meta-item">
+                  <MapPin size={15} /> {data.location}
+                </span>
+              )}
               {data.duration && (
-                <div className="gyg-trust-badge">
-                  <Clock size={16} className="gyg-trust-icon" />
-                  <span>{data.duration}</span>
-                </div>
+                <span className="pdp-headline__meta-item">
+                  <Clock size={15} /> {data.duration}
+                </span>
               )}
-              {data.guideInfo?.hasGuides && (
-                <div className="gyg-trust-badge">
-                  <Users size={16} className="gyg-trust-icon" />
-                  <span>{uiText('live_guide', 'Live tour guide')}</span>
-                </div>
+            </div>
+            <div className="pdp-headline__actions">
+              <button
+                className={`pdp-headline__action-btn${wishlisted ? ' pdp-headline__action-btn--active' : ''}`}
+                onClick={() => toggleWishlist(data.id)}>
+                <Heart size={16} fill={wishlisted ? 'currentColor' : 'none'} /> {wishlisted ? uiText('saved', 'Saved') : uiText('save', 'Save')}
+              </button>
+              <button className="pdp-headline__action-btn" onClick={() => setShareModalOpen(true)}>
+                <Share2 size={16} /> {uiText('share', 'Share')}
+              </button>
+              {data.videoUrl && (
+                <button className="pdp-headline__action-btn" onClick={() => setVideoModalOpen(true)}>
+                  <Play size={16} /> {uiText('watch_video', 'Video')}
+                </button>
               )}
-              {data.audioGuide?.enabled && (
-                <div className="gyg-trust-badge">
-                  <Headphones size={16} className="gyg-trust-icon" />
-                  <span>{uiText('audio_guide', 'Audio guide')}</span>
-                </div>
-              )}
-              {availableLanguages.length > 0 && (
-                <div className="gyg-trust-badge">
-                  <Languages size={16} className="gyg-trust-icon" />
-                  <span>{availableLanguages.slice(0, 2).join(', ')}{availableLanguages.length > 2 ? ` +${availableLanguages.length - 2}` : ''}</span>
-                </div>
-              )}
-              <div className="gyg-trust-badge">
-                <Ticket size={16} className="gyg-trust-icon" />
-                <span>{data.pricingType === 'PER_HOUR' ? uiText('per_hour', 'Per hour') : data.pricingType === 'PER_GROUP' ? uiText('per_group', 'Per group') : uiText('per_person', 'Per person')}</span>
-              </div>
             </div>
           </div>
 
-          {/* About This Activity */}
-          {aboutActivityItems.length > 0 && (
-            <div className="gyg-section">
-              <h3 className="gyg-section-title">{uiText('about_this_activity', 'About this activity')}</h3>
-              <div className="gyg-activity-grid">
-                {aboutActivityItems.map(item => {
-                  const Icon = item.icon;
-                  return (
-                    <div key={`${item.label}-${item.value}`} className="gyg-activity-card">
-                      <div className="gyg-activity-icon"><Icon size={18} /></div>
-                      <div>
-                        <div className="gyg-activity-label">{item.label}</div>
-                        <div className="gyg-activity-value">{humanizeLabel(String(item.value))}</div>
-                      </div>
-                    </div>
-                  );
-                })}
+          {/*  Trust Meta Row  */}
+          <div className="pdp-trust">
+            {aboutActivityItems.slice(0, 5).map((item) => (
+              <div key={item.label} className="pdp-trust__item">
+                <div className={`pdp-trust__icon${item.label.includes('Cancel') ? '' : ' pdp-trust__icon--info'}`}>
+                  <item.icon size={16} />
+                </div>
+                <span>{item.value}</span>
               </div>
-            </div>
-          )}
-
-          {/* Itinerary */}
-          <div className="gyg-section">
-            <h3 className="gyg-section-title">{uiText('itinerary', 'Itinerary')}</h3>
-            <div className="gyg-itinerary-layout">
-              <div ref={itineraryRef} className="gyg-itinerary-list">
-                {itineraryItems.map((item: any, idx: number) => (
-                  <div key={idx} className="gyg-itinerary-step itinerary-step--hidden">
-                    <div className="gyg-itinerary-step-badge">{idx + 1}</div>
-                    <div className="gyg-itinerary-step-body">
-                      <div className="gyg-itinerary-step-top">
-                        <span className="gyg-itinerary-step-label">{item.label}</span>
-                        <span className="gyg-itinerary-step-duration">{item.duration}</span>
-                      </div>
-                      <h4>{item.title}</h4>
-                      {item.description && <p>{item.description}</p>}
-                    </div>
-                  </div>
-                ))}
-              </div>
-              <div ref={mapRef} className="gyg-itinerary-map" />
-            </div>
+            ))}
           </div>
 
-          {/* Highlights */}
-          <div className="gyg-section">
-            <h3 className="gyg-section-title">{uiText('highlights', 'Highlights')}</h3>
-            <ul className="gyg-highlights-list">
-              {data.highlights.map((h: string, i: number) => (
-                <li key={i} className="gyg-highlight-item">
-                  <Check size={18} className="gyg-highlight-icon" /> {h}
-                </li>
-              ))}
-            </ul>
+          {/*  Quick Facts Chips  */}
+          <div className="pdp-facts">
+            {aboutActivityItems.map((item) => (
+              <div key={item.label} className="pdp-facts__chip">
+                <item.icon size={14} />
+                <span><strong>{item.label}:</strong> {item.value}</span>
+              </div>
+            ))}
           </div>
 
-          {/* Full Description */}
-          {data.fullDesc && (
-            <div className="gyg-section">
-              <h3 className="gyg-section-title">{uiText('description', 'Full description')}</h3>
-              <div className="gyg-description-body" dangerouslySetInnerHTML={{ __html: sanitizeHtml(data.fullDesc) }} />
-            </div>
-          )}
-
-          {/* Includes / Not Included */}
+          {/*  What's Included  */}
           {(data.inclusions?.length > 0 || data.exclusions?.length > 0) && (
-            <div className="gyg-section">
-              <div className="gyg-includes-grid">
+            <section className="pdp-section">
+              <h3 className="pdp-section__title">
+                <Check size={22} /> {uiText('whats_included', "What's included")}
+              </h3>
+              <div className="pdp-includes__grid">
                 {data.inclusions?.length > 0 && (
-                  <div>
-                    <h4 className="gyg-includes-heading">{uiText('included', "What's included")}</h4>
-                    <ul className="gyg-includes-list">
-                      {data.inclusions.map((item: string, i: number) => (
-                        <li key={i} className="gyg-include-item gyg-include-item--yes">
-                          <Check size={16} /> {item}
-                        </li>
-                      ))}
-                    </ul>
+                  <div className="pdp-includes__col">
+                    <div className="pdp-includes__col-title pdp-includes__col-title--yes">{uiText('included', 'Included')}</div>
+                    {data.inclusions.map((item: string, i: number) => (
+                      <div key={i} className="pdp-includes__item">
+                        <Check size={16} className="pdp-includes__icon--yes" />
+                        <span>{humanizeLabel(item)}</span>
+                      </div>
+                    ))}
                   </div>
                 )}
                 {data.exclusions?.length > 0 && (
-                  <div>
-                    <h4 className="gyg-includes-heading">{uiText('not_included', 'Not included')}</h4>
-                    <ul className="gyg-includes-list">
-                      {data.exclusions.map((item: string, i: number) => (
-                        <li key={i} className="gyg-include-item gyg-include-item--no">
-                          <X size={16} /> {item}
-                        </li>
-                      ))}
-                    </ul>
+                  <div className="pdp-includes__col">
+                    <div className="pdp-includes__col-title pdp-includes__col-title--no">{uiText('not_included', 'Not included')}</div>
+                    {data.exclusions.map((item: string, i: number) => (
+                      <div key={i} className="pdp-includes__item">
+                        <X size={16} className="pdp-includes__icon--no" />
+                        <span>{humanizeLabel(item)}</span>
+                      </div>
+                    ))}
                   </div>
                 )}
               </div>
-            </div>
+            </section>
           )}
 
-          {/* Meeting & Pickup Options */}
-          {data.meetingInfo && data.meetingInfo.meetingType && data.meetingInfo.meetingType !== 'NONE' && (
-            <div className="gyg-section gyg-meeting-section">
-              <h3 className="gyg-section-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <MapPin size={24} style={{ color: 'var(--primary)' }} />
-                {uiText('meeting_points', 'Meeting points')}
+          {/*  Highlights  */}
+          {data.highlights?.length > 0 && (
+            <section className="pdp-section">
+              <h3 className="pdp-section__title">
+                <Star size={22} /> {uiText('highlights', 'Highlights')}
               </h3>
-
-              <div className="gyg-meeting-stack">
-                {(data.meetingInfo.meetingType === 'PICKUP_ONLY' || data.meetingInfo.meetingType === 'MEET_OR_PICKUP') && (
-                  <div className="gyg-meeting-card">
-                    <h4 className="gyg-meeting-heading">
-                      <Check size={18} style={{ color: '#0f766e' }} /> {uiText('pickup_from', 'Pickup from')}
-                    </h4>
-                    {data.meetingInfo.pickupGeneralAreas && data.meetingInfo.pickupSpecificLocs?.length > 0 && (
-                      <div className="gyg-meeting-pill-row">
-                        {data.meetingInfo.pickupSpecificLocs.map((loc: string) => (
-                          <span key={loc} className="gyg-meeting-pill">
-                            {humanizeLabel(loc)}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                    {data.meetingInfo.pickupStartValue > 0 && (
-                      <div className="gyg-meeting-copy">
-                        Pickup starts <strong>{data.meetingInfo.pickupStartValue} {humanizeLabel(data.meetingInfo.pickupStartUnit)}</strong> before departure.
-                      </div>
-                    )}
-                    {data.meetingInfo.pickupDetails && (
-                      <div className="gyg-meeting-note">
-                        {data.meetingInfo.pickupDetails}
-                      </div>
-                    )}
+              <div className="pdp-highlights__list">
+                {data.highlights.map((h: string, i: number) => (
+                  <div key={i} className="pdp-highlights__item">
+                    <div className="pdp-highlights__icon">{i + 1}</div>
+                    <span>{humanizeLabel(h)}</span>
                   </div>
-                )}
-
-                {(data.meetingInfo.meetingType === 'MEET_AT_POINT' || data.meetingInfo.meetingType === 'MEET_OR_PICKUP') && data.meetingInfo.meetingPoints?.length > 0 && (
-                  <div className="gyg-meeting-card">
-                    <h4 className="gyg-meeting-heading">
-                      <MapPin size={18} style={{ color: '#0f766e' }} /> {uiText('meet_at', 'Meet at')}
-                    </h4>
-                    <div className="gyg-meeting-point-list">
-                      {data.meetingInfo.meetingPoints.map((mp: any, i: number) => (
-                        <div key={i} className="gyg-meeting-point-card">
-                          <strong>{mp.address}</strong>
-                          {mp.instructions && <span>{mp.instructions}</span>}
-                        </div>
-                      ))}
-                      {data.meetingInfo.meetingPoints.some((mp: any) => mp.lat && mp.lng) && (
-                        <div className="gyg-meeting-map" ref={meetingMapRef} />
-                      )}
-                    </div>
-                  </div>
-                )}
+                ))}
               </div>
-            </div>
+            </section>
           )}
 
-          {/* Important Information */}
+          {/*  What You'll Do (Itinerary)  */}
+          {itineraryItems.length > 0 && (
+            <section className="pdp-section">
+              <h3 className="pdp-section__title">
+                <MapPin size={22} /> {uiText('itinerary', 'What you\'ll do')}
+              </h3>
+              <div className="pdp-itinerary__layout">
+                <div className="pdp-itinerary__timeline" ref={itineraryRef}>
+                  {itineraryItems.map((step: any, idx: number) => (
+                    <div key={idx} className="pdp-itinerary__step pdp-itinerary__step--hidden" ref={el => { if (el) el.dataset.itineraryIdx = String(idx); }}>
+                      <div className="pdp-itinerary__dot" />
+                      <div className="pdp-itinerary__step-title">{step.title}</div>
+                      {step.description && <div className="pdp-itinerary__step-desc">{step.description}</div>}
+                      <div className="pdp-itinerary__step-meta">
+                        {step.duration && <span><Clock size={12} /> {step.duration}</span>}
+                        {step.label && <span>{step.label}</span>}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div className="pdp-itinerary__map" ref={mapRef} />
+              </div>
+            </section>
+          )}
+
+          {/*  Full Description  */}
+          {data.fullDesc && (
+            <section className="pdp-section">
+              <h3 className="pdp-section__title">
+                <Info size={22} /> {uiText('full_description', 'Full description')}
+              </h3>
+              <div className="pdp-description" dangerouslySetInnerHTML={{ __html: sanitizeHtml(data.fullDesc) }} />
+            </section>
+          )}
+
+          {/*  Important Information  */}
           {(importantGroups.length > 0 || data.importantInfo?.length > 0) && (
-            <div className="gyg-section">
-              <h3 className="gyg-section-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Info size={22} style={{ color: 'var(--primary)' }} />
-                {uiText('important_info', 'Important information')}
+            <section className="pdp-section">
+              <h3 className="pdp-section__title">
+                <Info size={22} /> {uiText('important_info', 'Important information')}
               </h3>
               {importantGroups.length > 0 ? (
-                <div className="gyg-important-groups">
+                <div className="pdp-important__groups">
                   {importantGroups.map(group => (
-                    <div key={group.title} className="gyg-important-group-card">
-                      <h4>{group.title}</h4>
-                      <ul className="gyg-important-list gyg-important-list--grouped">
+                    <div key={group.title} className="pdp-important__group">
+                      <div className="pdp-important__group-title">{group.title}</div>
+                      <ul className="pdp-important__list">
                         {group.items.map((info: string, idx: number) => (
-                          <li key={`${group.title}-${idx}`} className="gyg-important-item">
-                            <div className="gyg-important-num">{idx + 1}</div>
+                          <li key={`${group.title}-${idx}`} className="pdp-important__item">
+                            <div className="pdp-important__num">{idx + 1}</div>
                             <span>{humanizeLabel(info)}</span>
                           </li>
                         ))}
@@ -1089,232 +1011,233 @@ export default function TourDetailClient() {
                   ))}
                 </div>
               ) : (
-                <ul className="gyg-important-list">
+                <ul className="pdp-important__list">
                   {data.importantInfo.map((info: string, idx: number) => (
-                    <li key={idx} className="gyg-important-item">
-                      <div className="gyg-important-num">{idx + 1}</div>
+                    <li key={idx} className="pdp-important__item">
+                      <div className="pdp-important__num">{idx + 1}</div>
                       <span>{humanizeLabel(info)}</span>
                     </li>
                   ))}
                 </ul>
               )}
-            </div>
+            </section>
           )}
 
-          {/* Secondary Details */}
-          {((tourOptions.length > 0 && availabilityChecked) || (data.isGroupPackage && packageToursList.length > 0) || (data.guideInfo?.hasGuides && data.guideInfo.supportedLangs?.length > 0) || data.audioGuide?.enabled) && (
-            <>
-              {/* GYG Options Panel — shown after availability check */}
-              {tourOptions.length > 0 && availabilityChecked && (
-                <div style={{ marginBottom: '2rem' }}>
-                  <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: '1.3rem', marginBottom: '1rem', color: 'var(--secondary)' }}>
-                    {uiText('choose_your_option', 'Choose your option')}
-                  </h3>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                    {tourOptions.map((opt: any, idx: number) => {
-                      const active = idx === selectedOptionId;
-                      return (
-                        <div key={idx}
-                          onClick={() => { setSelectedOptionId(idx); setSelectedTime(null); setSelectedLang(null); }}
-                          style={{
-                            border: active ? '2px solid var(--primary)' : '1.5px solid #e2e8f0',
-                            borderRadius: 16, padding: '1.25rem', cursor: 'pointer',
-                            background: active ? '#f0f9ff' : 'white',
-                            transition: 'all 0.2s',
-                          }}>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                            <div>
-                              <h4 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700, color: '#1e293b' }}>{opt.label || `Option ${idx + 1}`}</h4>
-                              {opt.description && <p style={{ margin: '0.3rem 0 0', color: '#64748b', fontSize: '0.85rem' }}>{opt.description}</p>}
-                            </div>
-                            <div style={{ textAlign: 'right' }}>
-                              <div style={{ fontWeight: 800, fontSize: '1.1rem', color: 'var(--accent-warm)' }}>{formatPrice(opt.price)}</div>
-                              <div style={{ fontSize: '0.7rem', color: '#94a3b8' }}>{opt.pricingType === 'PER_GROUP' ? uiText('per_group', 'Per group') : uiText('per_person', 'Per person')}</div>
-                            </div>
-                          </div>
-                          {active && opt.inclusions?.length > 0 && (
-                            <div style={{ marginTop: '0.75rem', paddingTop: '0.75rem', borderTop: '1px solid #e2e8f0' }}>
-                              {opt.inclusions.map((inc: string, i: number) => (
-                                <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.82rem', color: '#475569', marginBottom: 4 }}>
-                                  <Check size={14} style={{ color: '#22c55e' }} /> {inc}
-                                </div>
-                              ))}
-                            </div>
-                          )}
-                          {active && opt.cancellation && (
-                            <div style={{ marginTop: '0.5rem', fontSize: '0.78rem', color: '#16a34a', fontWeight: 600 }}>
-                              ✓ {opt.cancellation}
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
+          {/*  Meeting Point  */}
+          {data.meetingInfo && (
+            <section className="pdp-section">
+              <h3 className="pdp-section__title">
+                <MapPin size={22} /> {uiText('meeting_pickup', 'Meeting & pickup')}
+              </h3>
+              <div className="pdp-meeting__card">
+                {data.meetingInfo.meetingType && (
+                  <div className="pdp-meeting__type">
+                    <MapPin size={14} /> {humanizeLabel(data.meetingInfo.meetingType)}
                   </div>
-                </div>
-              )}
-
-              {/* Package Inclusions */}
-              {data.isGroupPackage && packageToursList.length > 0 && (
-                <div style={{ marginBottom: '3rem', padding: '2rem', background: '#f8fafc', borderRadius: 24, border: '1px solid #e2e8f0' }}>
-                  <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: '1.5rem', marginBottom: '1.5rem', color: 'var(--secondary)' }}>{uiText('tours_included_in_package', 'Tours included in this combo')}</h3>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                    {packageToursList.map(pt => (
-                      <Link href={`/tours/${pt.slug || pt.id}`} key={pt.id} style={{ display: 'flex', gap: '1rem', padding: '1rem', background: 'white', borderRadius: 16, textDecoration: 'none', color: 'inherit', boxShadow: '0 2px 10px rgba(0,0,0,0.02)' }}>
-                        <img src={pt.image || pt.mainImage} alt={pt.title} style={{ width: 80, height: 80, borderRadius: 12, objectFit: 'cover' }} />
-                        <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-                          <strong style={{ fontSize: '1.1rem', marginBottom: '4px' }}>{pt.title}</strong>
-                          <span style={{ color: '#64748b', fontSize: '0.9rem', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                            <Clock size={14} /> {pt.duration} • <span style={{ textDecoration: 'line-through' }}>{formatPrice(pt.price || pt.basePrice)}</span>
-                          </span>
-                        </div>
-                      </Link>
+                )}
+                {data.meetingInfo.pickupDetails && (
+                  <p className="pdp-meeting__instructions">{data.meetingInfo.pickupDetails}</p>
+                )}
+                {data.meetingInfo.meetingPoints?.length > 0 && (
+                  <div>
+                    {data.meetingInfo.meetingPoints.map((mp: any, i: number) => (
+                      <div key={i} className="pdp-meeting__point">
+                        <div className="pdp-meeting__address">{mp.address}</div>
+                        {mp.instructions && <div className="pdp-meeting__instructions">{mp.instructions}</div>}
+                      </div>
                     ))}
+                    {data.meetingInfo.meetingPoints.some((mp: any) => mp.lat && mp.lng) && (
+                      <div className="pdp-meeting__map" ref={meetingMapRef} />
+                    )}
                   </div>
-                </div>
-              )}
+                )}
+              </div>
+            </section>
+          )}
 
-              {/* Guide Options — reorganized with subsections */}
-              {data.guideInfo?.hasGuides && data.guideInfo.supportedLangs?.length > 0 && (
-                <div style={{ marginBottom: '3rem', padding: '1.5rem', background: '#f8fafc', borderRadius: 20, border: '1px solid #e2e8f0' }}>
-                  <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: '1.5rem', marginBottom: '1.2rem', color: '#1e293b' }}>
-                    <Check size={24} style={{ verticalAlign: 'middle', marginRight: 8, color: 'var(--primary)' }} />
-                    {uiText('guide_options', 'Guide options')}
-                  </h3>
-
-                  {data.guideInfo.inPersonType === 'OFFICIAL' && (
-                    <div style={{ marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: 8, color: '#0f766e', fontWeight: 600 }}>
-                      <Check size={18} /> {uiText('official_guide', 'Official guide available')}
-                    </div>
-                  )}
-
-                  {data.guideInfo.supportedLangs.some((l: any) => l.inPerson) && (
-                    <div style={{ marginBottom: '1rem' }}>
-                      <h4 style={{ fontSize: '0.85rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.6rem' }}>
-                        In-person guide
-                      </h4>
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
-                        {data.guideInfo.supportedLangs.filter((l: any) => l.inPerson).map((lang: any, i: number) => (
-                          <span key={i} style={{ padding: '0.4rem 0.8rem', background: 'white', border: '1px solid #e2e8f0', borderRadius: 8, fontSize: '0.85rem', color: '#334155', fontWeight: 600 }}>{lang.language}</span>
-                        ))}
+          {/*  Tour Options (after availability check)  */}
+          {tourOptions.length > 0 && availabilityChecked && (
+            <section className="pdp-section">
+              <h3 className="pdp-options__title">{uiText('choose_your_option', 'Choose your option')}</h3>
+              <div className="pdp-options__list">
+                {tourOptions.map((opt: any, idx: number) => {
+                  const active = idx === selectedOptionId;
+                  return (
+                    <div key={idx}
+                      className={`pdp-options__card${active ? ' pdp-options__card--active' : ''}`}
+                      onClick={() => { setSelectedOptionId(idx); setSelectedTime(null); setSelectedLang(null); }}>
+                      <div className="pdp-options__card-head">
+                        <div>
+                          <div className="pdp-options__card-name">{opt.label || `Option ${idx + 1}`}</div>
+                          {opt.description && <div className="pdp-options__card-desc">{opt.description}</div>}
+                        </div>
+                        <div style={{ textAlign: 'right' }}>
+                          <div className="pdp-options__card-price">{formatPrice(opt.price)}</div>
+                          <div className="pdp-options__card-per">{opt.pricingType === 'PER_GROUP' ? uiText('per_group', 'Per group') : uiText('per_person', 'Per person')}</div>
+                        </div>
                       </div>
+                      {active && opt.inclusions?.length > 0 && (
+                        <div className="pdp-options__card-details">
+                          {opt.inclusions.map((inc: string, i: number) => (
+                            <div key={i} className="pdp-options__inclusion"><Check size={14} /> {inc}</div>
+                          ))}
+                        </div>
+                      )}
+                      {active && opt.cancellation && (
+                        <div className="pdp-options__cancellation"> {opt.cancellation}</div>
+                      )}
                     </div>
-                  )}
+                  );
+                })}
+              </div>
+            </section>
+          )}
 
-                  {data.guideInfo.supportedLangs.some((l: any) => l.audio) && (
-                    <div style={{ marginBottom: '1rem' }}>
-                      <h4 style={{ fontSize: '0.85rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.6rem' }}>
-                        Audio guide
-                      </h4>
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
-                        {data.guideInfo.supportedLangs.filter((l: any) => l.audio).map((lang: any, i: number) => (
-                          <span key={i} style={{ padding: '0.4rem 0.8rem', background: 'white', border: '1px solid #e2e8f0', borderRadius: 8, fontSize: '0.85rem', color: '#334155', fontWeight: 600 }}>{lang.language}</span>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {data.guideInfo.supportedLangs.some((l: any) => l.written) && (
-                    <div>
-                      <h4 style={{ fontSize: '0.85rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.6rem' }}>
-                        Written guide
-                      </h4>
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
-                        {data.guideInfo.supportedLangs.filter((l: any) => l.written).map((lang: any, i: number) => (
-                          <span key={i} style={{ padding: '0.4rem 0.8rem', background: 'white', border: '1px solid #e2e8f0', borderRadius: 8, fontSize: '0.85rem', color: '#334155', fontWeight: 600 }}>{lang.language}</span>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* Audio Guide Section */}
-              {data.audioGuide?.enabled && (
-                <div style={{ marginBottom: '3rem', padding: '1.5rem', background: 'linear-gradient(135deg, #f0f9ff 0%, #f8fafc 100%)', borderRadius: 20, border: '1px solid #e2e8f0' }}>
-                  <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: '1.3rem', marginBottom: '1rem', color: '#1e293b', display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <Headphones size={22} style={{ color: 'var(--primary)' }} />
-                    {uiText('audio_guide', 'Audio guide')}
-                  </h3>
-                  {data.audioGuide.description && (
-                    <p style={{ color: '#475569', marginBottom: '1rem', lineHeight: 1.7 }}>{data.audioGuide.description}</p>
-                  )}
-                  {data.audioGuide.languages?.length > 0 && (
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
-                      {data.audioGuide.languages.map((lang: string, i: number) => (
-                        <span key={i} style={{ padding: '0.4rem 0.8rem', background: 'white', border: '1px solid #e2e8f0', borderRadius: 8, fontSize: '0.85rem', color: '#334155', fontWeight: 600 }}>
-                          {lang}
+          {/*  Package Inclusions  */}
+          {data.isGroupPackage && packageToursList.length > 0 && (
+            <section className="pdp-section">
+              <div className="pdp-packages">
+                <h3 className="pdp-packages__title">{uiText('tours_included_in_package', 'Tours included in this combo')}</h3>
+                <div className="pdp-packages__list">
+                  {packageToursList.map((pt: any) => (
+                    <Link href={`/tours/${pt.slug || pt.id}`} key={pt.id} className="pdp-packages__item">
+                      <img src={pt.image || pt.mainImage} alt={pt.title} className="pdp-packages__item-img" />
+                      <div className="pdp-packages__item-info">
+                        <div className="pdp-packages__item-name">{pt.title}</div>
+                        <span className="pdp-packages__item-meta">
+                          <Clock size={14} /> {pt.duration} &bull; <span style={{ textDecoration: 'line-through' }}>{formatPrice(pt.price || pt.basePrice)}</span>
                         </span>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            </section>
+          )}
+
+          {/*  Guide Options  */}
+          {data.guideInfo?.hasGuides && data.guideInfo.supportedLangs?.length > 0 && (
+            <section className="pdp-section">
+              <h3 className="pdp-section__title">
+                <Check size={22} /> {uiText('guide_options', 'Guide options')}
+              </h3>
+              <div className="pdp-guides__card">
+                {data.guideInfo.inPersonType === 'OFFICIAL' && (
+                  <div className="pdp-guides__official">
+                    <Check size={18} /> {uiText('official_guide', 'Official guide available')}
+                  </div>
+                )}
+                {data.guideInfo.supportedLangs.some((l: any) => l.inPerson) && (
+                  <div>
+                    <div className="pdp-guides__section-label">In-person guide</div>
+                    <div className="pdp-guides__langs">
+                      {data.guideInfo.supportedLangs.filter((l: any) => l.inPerson).map((lang: any, i: number) => (
+                        <span key={i} className="pdp-guides__lang">{lang.language}</span>
                       ))}
                     </div>
-                  )}
-                </div>
-              )}
-            </>
+                  </div>
+                )}
+                {data.guideInfo.supportedLangs.some((l: any) => l.audio) && (
+                  <div>
+                    <div className="pdp-guides__section-label">Audio guide</div>
+                    <div className="pdp-guides__langs">
+                      {data.guideInfo.supportedLangs.filter((l: any) => l.audio).map((lang: any, i: number) => (
+                        <span key={i} className="pdp-guides__lang">{lang.language}</span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {data.guideInfo.supportedLangs.some((l: any) => l.written) && (
+                  <div>
+                    <div className="pdp-guides__section-label">Written guide</div>
+                    <div className="pdp-guides__langs">
+                      {data.guideInfo.supportedLangs.filter((l: any) => l.written).map((lang: any, i: number) => (
+                        <span key={i} className="pdp-guides__lang">{lang.language}</span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </section>
           )}
 
-          {/* Guest Photos */}
+          {/*  Audio Guide  */}
+          {data.audioGuide?.enabled && (
+            <section className="pdp-section">
+              <div className="pdp-audio">
+                <div className="pdp-audio__title">
+                  <Headphones size={22} /> {uiText('audio_guide', 'Audio guide')}
+                </div>
+                {data.audioGuide.description && <p className="pdp-audio__desc">{data.audioGuide.description}</p>}
+                {data.audioGuide.languages?.length > 0 && (
+                  <div className="pdp-guides__langs">
+                    {data.audioGuide.languages.map((lang: string, i: number) => (
+                      <span key={i} className="pdp-guides__lang">{lang}</span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </section>
+          )}
+
+          {/*  Guest Photos  */}
           {guestPhotos.length > 0 && (
-            <div className="gyg-section">
-              <h3 className="gyg-section-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Camera size={22} style={{ color: 'var(--primary)' }} />
-                {uiText('guest_photos', 'Guest photos')}
+            <section className="pdp-section">
+              <h3 className="pdp-section__title">
+                <Camera size={22} /> {uiText('guest_photos', 'Guest photos')}
               </h3>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))', gap: '0.5rem' }}>
+              <div className="pdp-photos__grid">
                 {guestPhotos.map((photo: string, i: number) => (
-                  <div key={i} style={{ position: 'relative', paddingBottom: '100%', borderRadius: 12, overflow: 'hidden', cursor: 'pointer' }}
+                  <div key={i} className="pdp-photos__item"
                     onClick={() => { setReviewLightboxImages(guestPhotos); setReviewLightboxIdx(i); setReviewLightboxOpen(true); }}>
-                    <Image src={photo} alt={`Guest photo ${i + 1}`} fill sizes="150px" style={{ objectFit: 'cover', transition: 'transform 0.3s' }} />
+                    <Image src={photo} alt={`Guest photo ${i + 1}`} fill sizes="150px" style={{ objectFit: 'cover' }} />
                   </div>
                 ))}
               </div>
-            </div>
+            </section>
           )}
 
-          {/* Reviews */}
-          <div className="gyg-section">
-            <h3 className="gyg-section-title">
+          {/*  Traveler Reviews  */}
+          <section className="pdp-section">
+            <h3 className="pdp-section__title">
               {uiText('reviews_title', 'Guest reviews')} ({reviews.length})
             </h3>
 
-            <div className="gyg-reviews-summary">
-              <div className="gyg-reviews-score">
-                <div className="gyg-reviews-big-num">{avgRating}</div>
-                <div style={{ color: '#ffb800' }}>{'★'.repeat(Math.round(Number(avgRating)))}</div>
+            <div className="pdp-reviews__summary">
+              <div className="pdp-reviews__score">
+                <div className="pdp-reviews__big-num">{avgRating}</div>
+                {renderStars(Number(avgRating), 'pdp-reviews__stars', 14)}
               </div>
-              <p style={{ color: '#666', margin: 0 }}>{(t('based_on_reviews') && t('based_on_reviews') !== 'based_on_reviews' ? t('based_on_reviews').replace('{count}', String(reviews.length)) : `Based on ${reviews.length} reviews`)}</p>
+              <p className="pdp-reviews__count">
+                {t('based_on_reviews') && t('based_on_reviews') !== 'based_on_reviews'
+                  ? t('based_on_reviews').replace('{count}', String(reviews.length))
+                  : `Based on ${reviews.length} reviews`}
+              </p>
             </div>
 
             {reviews.map((rev: any, idx: number) => {
-              const colors = ['purple', 'blue', 'orange', 'green'];
-              const bgColors: Record<string, string> = { purple: '#9b59b6', blue: '#3498db', orange: '#e67e22', green: '#27ae60' };
-              const col = colors[idx % colors.length];
+              const colors = ['#9b59b6', '#3498db', '#e67e22', '#27ae60'];
+              const bgCol = colors[idx % colors.length];
               return (
-                <div key={rev.id || idx} style={{ padding: '1.5rem', marginBottom: '1rem', background: 'white', borderRadius: 16, border: '1px solid #f0f0f0' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '1rem' }}>
-                    <div style={{ width: 40, height: 40, borderRadius: '50%', background: bgColors[col], display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontWeight: 700 }}>
+                <div key={rev.id || idx} className="pdp-reviews__card">
+                  <div className="pdp-reviews__card-header">
+                    <div className="pdp-reviews__avatar" style={{ background: bgCol }}>
                       {(rev.user?.name || rev.userName)?.charAt(0) || 'U'}
                     </div>
                     <div>
-                      <strong style={{ color: 'var(--primary)' }}>{rev.user?.name || rev.userName || 'Guest'}</strong>
-                      <div style={{ fontSize: '0.8rem', color: '#999' }}>{rev.createdAt ? new Date(rev.createdAt).toLocaleDateString() : rev.date} - {uiText('verified_booking', 'Verified booking')}</div>
+                      <div className="pdp-reviews__card-name">{rev.user?.name || rev.userName || 'Guest'}</div>
+                      <div className="pdp-reviews__card-date">{rev.createdAt ? new Date(rev.createdAt).toLocaleDateString() : rev.date} &mdash; {uiText('verified_booking', 'Verified booking')}</div>
                     </div>
                   </div>
-                  <div style={{ color: '#ffb800', marginBottom: '0.5rem' }}>{'★'.repeat(rev.rating)}{'☆'.repeat(5 - rev.rating)}</div>
-                  <p style={{ color: '#4b5563', lineHeight: 1.8 }}>{rev.comment || rev.text}</p>
-                  
+                  {renderStars(Number(rev.rating || 0), 'pdp-reviews__card-rating', 14)}
+                  <p className="pdp-reviews__card-text">{rev.comment || rev.text}</p>
+
                   {rev.images && rev.images.length > 0 && (
-                    <div style={{ display: 'flex', gap: '10px', marginTop: '1rem', flexWrap: 'wrap' }}>
+                    <div className="pdp-reviews__card-images">
                       {rev.images.map((img: string, i: number) => (
-                        <div 
-                          key={i} 
-                          onClick={() => {
-                            setReviewLightboxImages(rev.images);
-                            setReviewLightboxIdx(i);
-                            setReviewLightboxOpen(true);
-                          }}
-                          style={{ width: 80, height: 80, borderRadius: 8, overflow: 'hidden', cursor: 'pointer', border: '1px solid #eee' }}
-                        >
-                          <img src={img} alt="Review attachment" style={{ width: '100%', height: '100%', objectFit: 'cover', transition: 'transform 0.3s' }} onMouseOver={e => e.currentTarget.style.transform = 'scale(1.05)'} onMouseOut={e => e.currentTarget.style.transform = 'scale(1)'} />
+                        <div key={i} className="pdp-reviews__card-img"
+                          onClick={() => { setReviewLightboxImages(rev.images); setReviewLightboxIdx(i); setReviewLightboxOpen(true); }}>
+                          <img src={img} alt="Review attachment" />
                         </div>
                       ))}
                     </div>
@@ -1322,48 +1245,38 @@ export default function TourDetailClient() {
 
                   {/* Admin Reply */}
                   {rev.adminReply && (
-                    <div style={{ marginTop: '1.5rem', background: '#f8fafc', padding: '1.5rem', borderRadius: 12, borderLeft: '4px solid var(--primary)' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', marginBottom: '0.5rem' }}>
-                        <div style={{ width: 32, height: 32, borderRadius: '50%', background: 'var(--primary)', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold', fontSize: '0.8rem' }}>
-                          S
-                        </div>
+                    <div className="pdp-reviews__reply">
+                      <div className="pdp-reviews__reply-header">
+                        <div className="pdp-reviews__reply-avatar">S</div>
                         <div>
-                          <strong style={{ color: '#1e293b', display: 'block', fontSize: '0.95rem' }}>{rev.adminName || 'SeaLand Trip'}</strong>
-                          <span style={{ fontSize: '0.8rem', color: '#64748b' }}>{rev.adminReplyDate} - Manager</span>
+                          <span className="pdp-reviews__reply-name">{rev.adminName || 'SeaLand Trip'}</span>
+                          <span className="pdp-reviews__reply-role"> &mdash; {rev.adminReplyDate} &bull; Manager</span>
                         </div>
                       </div>
-                      <p style={{ color: '#475569', fontSize: '0.95rem', lineHeight: 1.6, margin: 0, paddingLeft: '2.8rem' }}>
-                        {rev.adminReply}
-                      </p>
+                      <p className="pdp-reviews__reply-text">{rev.adminReply}</p>
                     </div>
                   )}
 
                   {/* Inline Admin Reply Form */}
                   {isAdmin && (
-                    <div style={{ marginTop: '1rem' }}>
+                    <div style={{ marginTop: 'var(--space-3)' }}>
                       {inlineReplyId === rev.id ? (
-                        <div style={{ background: '#f8fafc', padding: '1rem', borderRadius: 12, border: '1px solid #e2e8f0' }}>
+                        <div className="pdp-reviews__admin-reply-form">
                           <textarea
                             value={inlineReplyText}
                             onChange={(e) => setInlineReplyText(e.target.value)}
                             placeholder="Write your official response..."
                             rows={3}
-                            style={{ width: '100%', padding: '0.8rem', borderRadius: 8, border: '1px solid #cbd5e1', resize: 'vertical', fontFamily: 'inherit', marginBottom: '0.5rem', outline: 'none' }}
                           />
-                          <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>
-                            <button className="btn btn-ghost" style={{ padding: '0.5rem 1rem', fontSize: '0.85rem' }} onClick={() => setInlineReplyId(null)}>Cancel</button>
-                            <button className="btn btn-primary" style={{ padding: '0.5rem 1rem', fontSize: '0.85rem' }} onClick={() => submitInlineReply(rev.id)}>Post Reply</button>
+                          <div className="pdp-reviews__admin-reply-actions">
+                            <button className="sl-btn sl-btn--sm sl-btn--ghost" onClick={() => setInlineReplyId(null)}>Cancel</button>
+                            <button className="sl-btn sl-btn--sm sl-btn--primary" onClick={() => submitInlineReply(rev.id)}>Post Reply</button>
                           </div>
                         </div>
                       ) : (
                         <button
-                          className="btn btn-ghost"
-                          style={{ color: 'var(--primary)', fontSize: '0.85rem', padding: '0.4rem 0.8rem', display: 'flex', alignItems: 'center', gap: 6 }}
-                          onClick={() => {
-                            setInlineReplyId(rev.id);
-                            setInlineReplyText(rev.adminReply || '');
-                          }}
-                        >
+                          className="pdp-headline__action-btn"
+                          onClick={() => { setInlineReplyId(rev.id); setInlineReplyText(rev.adminReply || ''); }}>
                           <MessageSquare size={14} /> {rev.adminReply ? 'Edit Reply' : 'Reply to Review'}
                         </button>
                       )}
@@ -1375,113 +1288,108 @@ export default function TourDetailClient() {
 
             {/* Review Form */}
             {user && (
-              <form onSubmit={submitReview} style={{ marginTop: '2rem', padding: '2rem', background: '#fafafa', borderRadius: 20 }}>
-                <h4 style={{ marginBottom: '1rem' }}>{uiText('write_review', 'Write a review')}</h4>
-                <div style={{ display: 'flex', gap: '1rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
+              <form onSubmit={submitReview} className="pdp-reviews__form">
+                <h4 className="pdp-reviews__form-title">{uiText('write_review', 'Write a review')}</h4>
+                <div className="pdp-reviews__form-row">
                   <div>
-                    <label style={{ fontWeight: 600, fontSize: '0.9rem', display: 'block', marginBottom: 4 }}>{uiText('overall_rating', 'Overall')}</label>
-                    <select value={reviewForm.rating} onChange={e => setReviewForm(p => ({ ...p, rating: Number(e.target.value) }))} style={{ padding: '0.5rem', borderRadius: 8, border: '1px solid #ddd' }}>
-                      {[5, 4, 3, 2, 1].map(n => <option key={n} value={n}>{n} ★</option>)}
+                    <label>{uiText('overall_rating', 'Overall')}</label>
+                    <select value={reviewForm.rating} onChange={e => setReviewForm(p => ({ ...p, rating: Number(e.target.value) }))}>
+                      {[5, 4, 3, 2, 1].map(n => <option key={n} value={n}>{n} stars</option>)}
                     </select>
                   </div>
                 </div>
 
-                {/* Image Upload Area */}
-                <div style={{ marginBottom: '1rem' }}>
-                  <label style={{ fontWeight: 600, fontSize: '0.9rem', display: 'block', marginBottom: 8 }}>
-                    {uiText('add_photos', 'Add photos')} <span style={{ color: '#999', fontSize: '0.8rem', fontWeight: 400 }}>(Max 3)</span>
-                  </label>
-                  
+                {/* Image Upload */}
+                <div style={{ marginBottom: 'var(--space-4)' }}>
+                  <label>{uiText('add_photos', 'Add photos')} <span style={{ color: 'var(--text-light-muted)', fontSize: 'var(--text-ui-sm)', fontWeight: 400 }}>(Max 3)</span></label>
                   {reviewForm.images.length > 0 && (
-                    <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginBottom: '10px' }}>
+                    <div className="pdp-reviews__upload-grid">
                       {reviewForm.images.map((img, idx) => (
-                        <div key={idx} style={{ position: 'relative', width: 80, height: 80, borderRadius: 8, overflow: 'hidden', border: '1px solid #ddd' }}>
-                          <img src={img} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                          <button 
-                            type="button" 
-                            onClick={() => setReviewForm(p => ({ ...p, images: p.images.filter((_, i) => i !== idx) }))}
-                            style={{ position: 'absolute', top: 4, right: 4, background: 'rgba(0,0,0,0.5)', color: 'white', border: 'none', borderRadius: '50%', width: 20, height: 20, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', fontSize: 12 }}>
-                            <X size={12} />
+                        <div key={idx} className="pdp-reviews__upload-thumb">
+                          <img src={img} alt="" />
+                          <button type="button" className="pdp-reviews__upload-remove"
+                            onClick={() => setReviewForm(p => ({ ...p, images: p.images.filter((_, i) => i !== idx) }))}>
+                            <X size={10} />
                           </button>
                         </div>
                       ))}
                     </div>
                   )}
-
                   {reviewForm.images.length < 3 && (
                     <div>
-                      <input 
-                        type="file" 
-                        accept="image/*" 
-                        multiple 
-                        onChange={handleImageUpload} 
-                        id="review-image-upload" 
-                        style={{ display: 'none' }} 
-                      />
-                      <label 
-                        htmlFor="review-image-upload" 
-                        style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '0.5rem 1rem', background: 'white', border: '1px dashed #ccc', borderRadius: 8, cursor: 'pointer', fontSize: '0.9rem', color: '#666', transition: 'all 0.2s' }}>
+                      <input type="file" accept="image/*" multiple onChange={handleImageUpload} id="review-image-upload" style={{ display: 'none' }} />
+                      <label htmlFor="review-image-upload" className="pdp-reviews__upload-btn">
                         <Plus size={16} /> {uiText('upload_photo', 'Upload photo')}
                       </label>
                     </div>
                   )}
                 </div>
 
-                <textarea value={reviewForm.text} onChange={e => setReviewForm(p => ({ ...p, text: e.target.value }))} placeholder={uiText('review_placeholder', 'Share your experience...')}
-                  rows={4} required style={{ width: '100%', padding: '1rem', borderRadius: 12, border: '1px solid #ddd', outline: 'none', resize: 'vertical', marginBottom: '1rem' }} />
-                <button type="submit" className="btn btn-primary" style={{ padding: '1rem 2rem' }}>{uiText('submit_review', 'Submit review')}</button>
+                <textarea value={reviewForm.text} onChange={e => setReviewForm(p => ({ ...p, text: e.target.value }))}
+                  placeholder={uiText('review_placeholder', 'Share your experience...')} rows={4} required />
+                <button type="submit" className="sl-btn sl-btn--lg sl-btn--primary" style={{ marginTop: 'var(--space-4)' }}>
+                  {uiText('submit_review', 'Submit review')}
+                </button>
               </form>
             )}
-          </div>
+          </section>
+
+          {/* FAQs & Policies */}
+          <section className="pdp-section">
+            <h3 className="pdp-section__title">
+              <Info size={22} /> {uiText('faqs_policies', 'FAQs & policies')}
+            </h3>
+            <div className="pdp-important__groups">
+              {policyFaqs.map((item) => (
+                <div key={item.q} className="pdp-important__group">
+                  <div className="pdp-important__group-title">{item.q}</div>
+                  <p style={{ color: 'var(--text-body)', lineHeight: 1.6, margin: 0 }}>{item.a}</p>
+                </div>
+              ))}
+            </div>
+          </section>
         </div>
 
-        {/* ── Right column: GYG-style Booking Widget ── */}
-        <div className="tour-detail-sidebar" style={{ position: 'sticky', top: 90, alignSelf: 'start' }}>
-          <div className="booking-widget" style={{ background: 'white', borderRadius: 24, boxShadow: '0 10px 40px rgba(0,0,0,0.08)', overflow: 'hidden' }}>
-
-            {/* Header: price */}
-            <div style={{ padding: '1.5rem 1.5rem 1rem' }}>
-              {data.customTag && (
-                <span style={{ display: 'inline-block', background: 'var(--secondary)', color: 'white', padding: '3px 10px', borderRadius: 20, fontSize: '0.7rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.5rem' }}>
-                  {data.customTag}
-                </span>
-              )}
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.5rem', flexWrap: 'wrap' }}>
-                <span style={{ fontSize: '0.85rem', color: '#94a3b8' }}>From</span>
+        {/*  RIGHT COLUMN: Sticky Booking Card  */}
+        <aside className="pdp-sidebar">
+          <div className="pdp-booking">
+            {/* Price header */}
+            <div className="pdp-booking__header">
+              {data.customTag && <span className="pdp-booking__custom-tag">{data.customTag}</span>}
+              <div className="pdp-booking__price-row">
+                <span className="pdp-booking__from">From</span>
                 {(() => {
                   const base = activeOption ? activeOption.price : (data.adultPrice || data.price || data.basePrice || 0);
                   const disc = activeOption ? 0 : (data.adultDiscount || data.basePriceDiscount || 0);
-                  const final_price = disc > 0 ? base * (1 - disc / 100) : base;
+                  const finalPrice = disc > 0 ? base * (1 - disc / 100) : base;
                   const otaP = data.otaPrice || 0;
                   return (<>
-                    {otaP > 0 && otaP > final_price && (
-                      <span style={{ textDecoration: 'line-through', color: '#94a3b8', fontSize: '0.9rem' }}>
-                        {formatPrice(otaP)} <span style={{ fontSize: '0.6rem', opacity: 0.7 }}>on GYG</span>
+                    {otaP > 0 && otaP > finalPrice && (
+                      <span className="pdp-booking__ota-price">
+                        {formatPrice(otaP)} <span className="pdp-booking__ota-label">on GYG</span>
                       </span>
                     )}
-                    {disc > 0 && !otaP && <span style={{ textDecoration: 'line-through', color: '#94a3b8', fontSize: '1rem' }}>{formatPrice(base)}</span>}
-                    <span style={{ fontSize: '2rem', fontWeight: 800, color: data.isGroupPackage ? '#ff3b30' : 'var(--secondary)' }}>{formatPrice(final_price)}</span>
-                    <span style={{ fontSize: '0.85rem', color: '#94a3b8' }}>
+                    {disc > 0 && !otaP && <span className="pdp-booking__old-price">{formatPrice(base)}</span>}
+                    <span className={`pdp-booking__main-price${data.isGroupPackage ? ' pdp-booking__main-price--combo' : ''}`}>{formatPrice(finalPrice)}</span>
+                    <span className="pdp-booking__per">
                       {activeOption?.pricingType === 'PER_GROUP' ? '/ group' : data.pricingType === 'PER_HOUR' ? '/ hour' : '/ person'}
                     </span>
-                    {otaP > 0 && otaP > final_price && (
-                      <span style={{ background: '#dcfce7', color: '#166534', padding: '2px 10px', borderRadius: 20, fontSize: '0.72rem', fontWeight: 700 }}>
-                        🏷️ Save {Math.round((1 - final_price / otaP) * 100)}% direct
-                      </span>
+                    {otaP > 0 && otaP > finalPrice && (
+                      <span className="pdp-booking__save-tag">Save {Math.round((1 - finalPrice / otaP) * 100)}% direct</span>
                     )}
                     {disc > 0 && !otaP && (
-                      <span style={{ background: '#dcfce7', color: '#166534', padding: '2px 8px', borderRadius: 12, fontSize: '0.75rem', fontWeight: 700 }}>SAVE {disc}%</span>
+                      <span className="pdp-booking__save-tag">SAVE {disc}%</span>
                     )}
                   </>);
                 })()}
               </div>
-              {/* Loyalty points preview */}
+              {/* Loyalty points */}
               {(() => {
                 const base = activeOption ? activeOption.price : (data.adultPrice || data.price || 0);
                 const pts = Math.floor(base * counts.adult * 10);
                 if (pts <= 0) return null;
                 return (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: '0.5rem', padding: '0.4rem 0.6rem', background: '#fef9c3', borderRadius: 8, fontSize: '0.75rem', color: '#854d0e' }}>
+                  <div className="pdp-booking__loyalty">
                     <Trophy size={12} /> Earn <strong>{pts} SeaLand Club points</strong> with this booking
                   </div>
                 );
@@ -1489,18 +1397,18 @@ export default function TourDetailClient() {
             </div>
 
             {/* Step 1: Guests pill */}
-            <div style={{ padding: '0 1.5rem', marginBottom: '0.5rem' }}>
+            <div className="pdp-booking__pill-area">
               <button type="button" ref={guestsPillRef}
-                onClick={() => { const opening = !guestsOpen; setGuestsOpen(opening); setDateOpen(false); setLangOpen(false); if (opening) setGuestsPos(snapshotPopupPos(guestsPillRef)); }}
-                style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '0.75rem 1rem', background: guestsOpen ? '#f0f9ff' : '#f8fafc', border: guestsOpen ? '2px solid var(--primary)' : '1.5px solid #e2e8f0', borderRadius: 12, cursor: 'pointer', fontSize: '0.9rem', fontWeight: 600, color: '#1e293b', textAlign: 'left' }}>
-                <Users size={16} style={{ color: 'var(--primary)', flexShrink: 0 }} />
-                <span style={{ flex: 1 }}>
+                className={`pdp-booking__pill${guestsOpen ? ' pdp-booking__pill--open' : ''}`}
+                onClick={() => { const opening = !guestsOpen; setGuestsOpen(opening); setDateOpen(false); setLangOpen(false); if (opening) setGuestsPos(snapshotPopupPos(guestsPillRef)); }}>
+                <Users size={16} />
+                <span className="pdp-booking__pill-text">
                   {data.pricingType === 'PER_HOUR'
                     ? `${counts.hours} hour${counts.hours !== 1 ? 's' : ''}`
-                    : `Adult × ${counts.adult}${counts.child > 0 ? `, Child × ${counts.child}` : ''}${counts.infant > 0 ? `, Infant × ${counts.infant}` : ''}`
+                    : `Adult x ${counts.adult}${counts.child > 0 ? `, Child x ${counts.child}` : ''}${counts.infant > 0 ? `, Infant x ${counts.infant}` : ''}`
                   }
                 </span>
-                <ChevronDown size={16} style={{ color: '#94a3b8', transform: guestsOpen ? 'rotate(180deg)' : '', transition: '0.2s' }} />
+                <ChevronDown size={16} className="pdp-booking__pill-chevron" />
               </button>
 
               {/* Guests popup */}
@@ -1508,40 +1416,39 @@ export default function TourDetailClient() {
                 <>
                   <div style={{ position: 'fixed', inset: 0, zIndex: 100002 }} onClick={() => setGuestsOpen(false)} />
                   <div style={{ ...guestsPos, zIndex: 100003 }}>
-                    <div style={{ background: 'white', borderRadius: 16, boxShadow: '0 20px 40px rgba(0,0,0,0.15)', padding: '1.25rem', border: '1px solid #e2e8f0' }}>
+                    <div className="pdp-booking__popup">
                       {data.pricingType === 'PER_HOUR' ? (
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.5rem 0' }}>
-                          <div><span style={{ fontWeight: 700 }}>Hours</span><br /><span style={{ color: '#94a3b8', fontSize: '0.8rem' }}>Minimum 1 hour</span></div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
-                            <button type="button" disabled={counts.hours <= 1} onClick={() => updateCount('hours', false)}
-                              style={{ width: 32, height: 32, borderRadius: '50%', border: '1px solid #ddd', background: 'white', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Minus size={13} /></button>
-                            <span style={{ fontWeight: 700, minWidth: 20, textAlign: 'center' }}>{counts.hours}</span>
-                            <button type="button" onClick={() => updateCount('hours', true)}
-                              style={{ width: 32, height: 32, borderRadius: '50%', border: '1px solid #ddd', background: 'white', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Plus size={13} /></button>
+                        <div className="pdp-booking__counter-row">
+                          <div>
+                            <span className="pdp-booking__counter-label">Hours</span>
+                            <span className="pdp-booking__counter-sub">Minimum 1 hour</span>
+                          </div>
+                          <div className="pdp-booking__counter-controls">
+                            <button type="button" className="pdp-booking__counter-btn" disabled={counts.hours <= 1} onClick={() => updateCount('hours', false)}><Minus size={13} /></button>
+                            <span className="pdp-booking__counter-val">{counts.hours}</span>
+                            <button type="button" className="pdp-booking__counter-btn" onClick={() => updateCount('hours', true)}><Plus size={13} /></button>
                           </div>
                         </div>
                       ) : (
                         [
                           { type: 'adult', label: 'Adult', sub: 'Age 13+', min: 1 },
-                          { type: 'child', label: 'Child', sub: 'Age 2–12', min: 0 },
+                          { type: 'child', label: 'Child', sub: 'Age 2-12', min: 0 },
                           { type: 'infant', label: 'Infant', sub: 'Under 2', min: 0 },
                         ].map(({ type, label, sub, min }) => (
-                          <div key={type} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.5rem 0', borderBottom: type !== 'infant' ? '1px solid #f1f5f9' : 'none' }}>
-                            <div><span style={{ fontWeight: 700 }}>{label}</span><br /><span style={{ color: '#94a3b8', fontSize: '0.8rem' }}>({sub})</span></div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
-                              <button type="button" disabled={(counts as any)[type] <= min} onClick={() => updateCount(type, false)}
-                                style={{ width: 32, height: 32, borderRadius: '50%', border: '1px solid #ddd', background: 'white', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Minus size={13} /></button>
-                              <span style={{ fontWeight: 700, minWidth: 20, textAlign: 'center' }}>{(counts as any)[type]}</span>
-                              <button type="button" onClick={() => updateCount(type, true)}
-                                style={{ width: 32, height: 32, borderRadius: '50%', border: '1px solid #ddd', background: 'white', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Plus size={13} /></button>
+                          <div key={type} className="pdp-booking__counter-row">
+                            <div>
+                              <span className="pdp-booking__counter-label">{label}</span>
+                              <span className="pdp-booking__counter-sub">({sub})</span>
+                            </div>
+                            <div className="pdp-booking__counter-controls">
+                              <button type="button" className="pdp-booking__counter-btn" disabled={(counts as any)[type] <= min} onClick={() => updateCount(type, false)}><Minus size={13} /></button>
+                              <span className="pdp-booking__counter-val">{(counts as any)[type]}</span>
+                              <button type="button" className="pdp-booking__counter-btn" onClick={() => updateCount(type, true)}><Plus size={13} /></button>
                             </div>
                           </div>
                         ))
                       )}
-                      <button type="button" onClick={() => setGuestsOpen(false)}
-                        style={{ width: '100%', marginTop: '0.75rem', padding: '0.7rem', background: 'var(--primary)', color: 'white', border: 'none', borderRadius: 10, fontWeight: 700, cursor: 'pointer', fontSize: '0.9rem' }}>
-                        Continue
-                      </button>
+                      <button type="button" className="pdp-booking__popup-cta" onClick={() => setGuestsOpen(false)}>Continue</button>
                     </div>
                   </div>
                 </>,
@@ -1550,24 +1457,24 @@ export default function TourDetailClient() {
             </div>
 
             {/* Step 2: Date pill */}
-            <div style={{ padding: '0 1.5rem', marginBottom: '0.5rem' }}>
+            <div className="pdp-booking__pill-area">
               <button type="button" ref={datePillRef}
-                onClick={() => { const opening = !dateOpen; setDateOpen(opening); setGuestsOpen(false); setLangOpen(false); if (opening) setDatePos(snapshotPopupPos(datePillRef)); }}
-                style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '0.75rem 1rem', background: dateOpen ? '#f0f9ff' : '#f8fafc', border: dateOpen ? '2px solid var(--primary)' : '1.5px solid #e2e8f0', borderRadius: 12, cursor: 'pointer', fontSize: '0.9rem', fontWeight: 600, color: '#1e293b', textAlign: 'left' }}>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-                <span style={{ flex: 1 }}>
+                className={`pdp-booking__pill${dateOpen ? ' pdp-booking__pill--open' : ''}`}
+                onClick={() => { const opening = !dateOpen; setDateOpen(opening); setGuestsOpen(false); setLangOpen(false); if (opening) setDatePos(snapshotPopupPos(datePillRef)); }}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--color-primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                <span className="pdp-booking__pill-text">
                   {bookDate
                     ? new Date(bookDate + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
                     : 'Select date'}
                 </span>
-                <ChevronDown size={16} style={{ color: '#94a3b8', transform: dateOpen ? 'rotate(180deg)' : '', transition: '0.2s' }} />
+                <ChevronDown size={16} className="pdp-booking__pill-chevron" />
               </button>
 
               {dateOpen && typeof document !== 'undefined' && createPortal(
                 <>
                   <div style={{ position: 'fixed', inset: 0, zIndex: 100002 }} onClick={() => setDateOpen(false)} />
                   <div style={{ ...datePos, zIndex: 100003 }}>
-                    <div style={{ background: 'white', borderRadius: 16, boxShadow: '0 20px 40px rgba(0,0,0,0.15)', padding: '0.75rem', border: '1px solid #e2e8f0' }}>
+                    <div className="pdp-booking__popup">
                       <DatePicker
                         value={bookDate}
                         min={today}
@@ -1582,36 +1489,34 @@ export default function TourDetailClient() {
               )}
             </div>
 
-            {/* Language pill */}
-            <div style={{ padding: '0 1.5rem', marginBottom: '0.75rem' }}>
+            {/* Step 3: Language pill */}
+            <div className="pdp-booking__pill-area" style={{ marginBottom: 'var(--space-3)' }}>
               <button type="button" ref={langPillRef}
-                onClick={() => { const opening = !langOpen; setLangOpen(opening); setGuestsOpen(false); setDateOpen(false); if (opening) setLangPos(snapshotPopupPos(langPillRef)); }}
-                style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '0.75rem 1rem', background: langOpen ? '#f0f9ff' : '#f8fafc', border: langOpen ? '2px solid var(--primary)' : '1.5px solid #e2e8f0', borderRadius: 12, cursor: 'pointer', fontSize: '0.9rem', fontWeight: 600, color: '#1e293b', textAlign: 'left' }}>
-                <Languages size={16} style={{ color: 'var(--primary)', flexShrink: 0 }} />
-                <span style={{ flex: 1 }}>
+                className={`pdp-booking__pill${langOpen ? ' pdp-booking__pill--open' : ''}`}
+                onClick={() => { const opening = !langOpen; setLangOpen(opening); setGuestsOpen(false); setDateOpen(false); if (opening) setLangPos(snapshotPopupPos(langPillRef)); }}>
+                <Languages size={16} />
+                <span className="pdp-booking__pill-text">
                   {(() => {
-                    const flagMap: Record<string, string> = { English: '🇬🇧', Turkish: '🇹🇷', Russian: '🇷🇺', German: '🇩🇪', French: '🇫🇷', Spanish: '🇪🇸', Arabic: '🇸🇦', Italian: '🇮🇹' };
                     const lang = selectedLang || availableLanguages[0] || 'English';
-                    return `${flagMap[lang] || '🌐'} ${lang}`;
+                    return lang;
                   })()}
                 </span>
-                <ChevronDown size={16} style={{ color: '#94a3b8', transform: langOpen ? 'rotate(180deg)' : '', transition: '0.2s' }} />
+                <ChevronDown size={16} className="pdp-booking__pill-chevron" />
               </button>
 
               {langOpen && typeof document !== 'undefined' && createPortal(
                 <>
                   <div style={{ position: 'fixed', inset: 0, zIndex: 100002 }} onClick={() => setLangOpen(false)} />
                   <div style={{ ...langPos, zIndex: 100003 }}>
-                    <div style={{ background: 'white', borderRadius: 16, boxShadow: '0 20px 40px rgba(0,0,0,0.15)', padding: '0.5rem', border: '1px solid #e2e8f0' }}>
+                    <div className="pdp-booking__popup">
                       {availableLanguages.map((lang: string) => {
-                        const flagMap: Record<string, string> = { English: '🇬🇧', Turkish: '🇹🇷', Russian: '🇷🇺', German: '🇩🇪', French: '🇫🇷', Spanish: '🇪🇸', Arabic: '🇸🇦', Italian: '🇮🇹', Chinese: '🇨🇳', Japanese: '🇯🇵', Korean: '🇰🇷' };
                         const active = (selectedLang || availableLanguages[0]) === lang;
                         return (
                           <button key={lang} type="button"
                             onClick={() => { setSelectedLang(lang); setLangOpen(false); }}
-                            style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.6rem 0.8rem', background: active ? '#f0f9ff' : 'transparent', border: 'none', borderRadius: 8, cursor: 'pointer', fontSize: '0.88rem', fontWeight: active ? 700 : 500, color: '#1e293b', textAlign: 'left' }}>
-                            <span>{flagMap[lang] || '🌐'} {lang}</span>
-                            {active && <Check size={14} strokeWidth={3} style={{ color: 'var(--primary)' }} />}
+                            style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: 'var(--space-2) var(--space-3)', background: active ? 'var(--color-primary-wash)' : 'transparent', border: 'none', borderRadius: 'var(--border-radius-sm)', cursor: 'pointer', fontSize: 'var(--text-body-sm)', fontWeight: active ? 700 : 500, color: 'var(--text-dark)', textAlign: 'left' }}>
+                            <span>{lang}</span>
+                            {active && <Check size={14} strokeWidth={3} style={{ color: 'var(--color-primary)' }} />}
                           </button>
                         );
                       })}
@@ -1624,12 +1529,12 @@ export default function TourDetailClient() {
 
             {/* Check Availability CTA */}
             {!availabilityChecked && (
-              <div style={{ padding: '0 1.5rem 1.25rem' }}>
-                <button type="button" onClick={() => {
+              <div className="pdp-booking__check">
+                <button type="button" className="pdp-booking__check-btn" onClick={() => {
                   setAvailabilityChecked(true);
                   if (!selectedTime && timeSlots.length > 0) setSelectedTime(timeSlots[0]);
                   if (!selectedLang && availableLanguages.length > 0) setSelectedLang(availableLanguages[0]);
-                }} style={{ width: '100%', padding: '1rem', background: 'var(--primary)', color: 'white', border: 'none', borderRadius: 12, fontWeight: 700, fontSize: '1rem', cursor: 'pointer' }}>
+                }}>
                   Check Availability
                 </button>
               </div>
@@ -1637,18 +1542,18 @@ export default function TourDetailClient() {
 
             {/* Steps revealed after availability check */}
             {availabilityChecked && (
-              <div>
+              <div className="pdp-booking__revealed">
                 {/* Time slots */}
                 {timeSlots.length > 0 && (
-                  <div style={{ padding: '0 1.5rem', marginBottom: '0.75rem' }}>
-                    <p style={{ fontSize: '0.8rem', fontWeight: 700, color: '#64748b', marginBottom: '0.4rem' }}>
-                      <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 20, height: 20, borderRadius: '50%', background: 'var(--primary)', color: 'white', fontSize: '0.65rem', fontWeight: 800, marginRight: 6 }}>3</span>
-                      Select time
+                  <div style={{ marginBottom: 'var(--space-4)' }}>
+                    <p className="pdp-booking__step-label">
+                      <span className="pdp-booking__step-num">4</span> Select time
                     </p>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
+                    <div className="pdp-booking__time-grid">
                       {timeSlots.map((slot: string) => (
-                        <button key={slot} type="button" onClick={() => setSelectedTime(slot)}
-                          style={{ padding: '0.4rem 0.8rem', borderRadius: 8, border: selectedTime === slot ? '2px solid var(--primary)' : '1.5px solid #e2e8f0', background: selectedTime === slot ? '#f0f9ff' : 'white', cursor: 'pointer', fontSize: '0.82rem', fontWeight: 600, color: '#1e293b' }}>
+                        <button key={slot} type="button"
+                          className={`pdp-booking__time-slot${selectedTime === slot ? ' pdp-booking__time-slot--active' : ''}`}
+                          onClick={() => setSelectedTime(slot)}>
                           {slot}
                         </button>
                       ))}
@@ -1658,20 +1563,20 @@ export default function TourDetailClient() {
 
                 {/* Add-ons */}
                 {tourAddons.length > 0 && (
-                  <div style={{ padding: '0 1.5rem', marginBottom: '0.75rem' }}>
-                    <p style={{ fontSize: '0.8rem', fontWeight: 700, color: '#64748b', marginBottom: '0.4rem' }}>Optional extras</p>
+                  <div style={{ marginBottom: 'var(--space-4)' }}>
+                    <p className="pdp-booking__step-label">Optional extras</p>
                     {tourAddons.map((addon: any) => {
                       const checked = selectedAddons.includes(addon.id);
                       return (
-                        <label key={addon.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0.4rem 0', cursor: 'pointer', fontSize: '0.85rem' }}>
+                        <label key={addon.id} className="pdp-booking__addon">
                           <input type="checkbox" checked={checked}
                             onChange={() => setSelectedAddons(prev => checked ? prev.filter(id => id !== addon.id) : [...prev, addon.id])}
                             style={{ display: 'none' }} />
-                          <span style={{ width: 18, height: 18, borderRadius: 4, border: checked ? 'none' : '1.5px solid #cbd5e1', background: checked ? 'var(--primary)' : 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                          <span className={`pdp-booking__addon-check${checked ? ' pdp-booking__addon-check--active' : ''}`}>
                             {checked && <Check size={10} strokeWidth={3} color="white" />}
                           </span>
-                          <span style={{ flex: 1, color: '#334155' }}>{addon.label}</span>
-                          <span style={{ fontWeight: 700, color: '#64748b' }}>+{formatPrice(addon.price)}{addon.perPerson ? '/pp' : ''}</span>
+                          <span className="pdp-booking__addon-label">{addon.label}</span>
+                          <span className="pdp-booking__addon-price">+{formatPrice(addon.price)}{addon.perPerson ? '/pp' : ''}</span>
                         </label>
                       );
                     })}
@@ -1680,88 +1585,85 @@ export default function TourDetailClient() {
 
                 {/* Booking questions */}
                 {bookingQuestionsList.length > 0 && (
-                  <div style={{ padding: '0 1.5rem', marginBottom: '0.75rem' }}>
-                    <p style={{ fontSize: '0.8rem', fontWeight: 700, color: '#64748b', marginBottom: '0.4rem' }}>Required info</p>
+                  <div style={{ marginBottom: 'var(--space-4)' }}>
+                    <p className="pdp-booking__step-label">Required info</p>
                     {bookingQuestionsList.map((q: { question: string; required: boolean }) => (
-                      <div key={q.question} style={{ marginBottom: '0.5rem' }}>
-                        <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#475569', display: 'block', marginBottom: 3 }}>
-                          {q.question}{q.required ? ' *' : ''}
-                        </label>
-                        <input type="text" value={bookingAnswers[q.question] || ''} onChange={e => setBookingAnswers(prev => ({ ...prev, [q.question]: e.target.value }))}
-                          placeholder="Your answer..." style={{ width: '100%', padding: '0.5rem 0.75rem', border: '1.5px solid #e2e8f0', borderRadius: 8, fontSize: '0.85rem', outline: 'none', boxSizing: 'border-box' }} />
+                      <div key={q.question} className="pdp-booking__question">
+                        <label>{q.question}{q.required ? ' *' : ''}</label>
+                        <input type="text" value={bookingAnswers[q.question] || ''}
+                          onChange={e => setBookingAnswers(prev => ({ ...prev, [q.question]: e.target.value }))}
+                          placeholder="Your answer..." />
                       </div>
                     ))}
                   </div>
                 )}
 
                 {/* Price breakdown */}
-                <div style={{ padding: '0 1.5rem', marginBottom: '0.75rem' }}>
-                  <div style={{ background: '#f8fafc', borderRadius: 12, padding: '0.75rem' }}>
-                    {activeOption?.pricingType === 'PER_GROUP' ? (
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', color: '#475569' }}>
-                        <span>{activeOption.label}</span>
-                        <span>{formatPrice(activeOption.price)}</span>
-                      </div>
-                    ) : (
-                      <>
-                        {counts.adult > 0 && (
-                          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', color: '#475569', marginBottom: 4 }}>
-                            <span>{counts.adult} Adult{counts.adult !== 1 ? 's' : ''} × {formatPrice(activeOption?.price || data.adultPrice || data.price || 0)}</span>
-                            <span>{formatPrice(counts.adult * (activeOption?.price || data.adultPrice || data.price || 0))}</span>
-                          </div>
-                        )}
-                        {counts.child > 0 && (
-                          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', color: '#475569', marginBottom: 4 }}>
-                            <span>{counts.child} Child{counts.child !== 1 ? 'ren' : ''} × {formatPrice(activeOption?.childPrice || data.childPrice || 0)}</span>
-                            <span>{formatPrice(counts.child * (activeOption?.childPrice || data.childPrice || 0))}</span>
-                          </div>
-                        )}
-                        {counts.infant > 0 && (
-                          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', color: '#475569', marginBottom: 4 }}>
-                            <span>{counts.infant} Infant{counts.infant !== 1 ? 's' : ''}</span>
-                            <span style={{ color: '#16a34a' }}>Free</span>
-                          </div>
-                        )}
-                      </>
-                    )}
-                    {addonsTotal > 0 && (
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', color: '#475569', marginBottom: 4 }}>
-                        <span>Extras</span><span>+{formatPrice(addonsTotal)}</span>
-                      </div>
-                    )}
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 800, fontSize: '1rem', color: 'var(--secondary)', paddingTop: '0.5rem', borderTop: '1px solid #e2e8f0', marginTop: '0.3rem' }}>
-                      <span>Total</span>
-                      <span>{formatPrice(totalPrice || (data.adultPrice || data.price || data.basePrice || 0))}</span>
+                <div className="pdp-booking__breakdown">
+                  {activeOption?.pricingType === 'PER_GROUP' ? (
+                    <div className="pdp-booking__line">
+                      <span>{activeOption.label}</span>
+                      <span>{formatPrice(activeOption.price)}</span>
                     </div>
+                  ) : (
+                    <>
+                      {counts.adult > 0 && (
+                        <div className="pdp-booking__line">
+                            <span>{counts.adult} Adult{counts.adult !== 1 ? 's' : ''} x {formatPrice(activeOption?.price || data.adultPrice || data.price || 0)}</span>
+                          <span>{formatPrice(counts.adult * (activeOption?.price || data.adultPrice || data.price || 0))}</span>
+                        </div>
+                      )}
+                      {counts.child > 0 && (
+                        <div className="pdp-booking__line">
+                            <span>{counts.child} Child{counts.child !== 1 ? 'ren' : ''} x {formatPrice(activeOption?.childPrice || data.childPrice || 0)}</span>
+                          <span>{formatPrice(counts.child * (activeOption?.childPrice || data.childPrice || 0))}</span>
+                        </div>
+                      )}
+                      {counts.infant > 0 && (
+                        <div className="pdp-booking__line">
+                          <span>{counts.infant} Infant{counts.infant !== 1 ? 's' : ''}</span>
+                          <span style={{ color: 'var(--color-success)' }}>Free</span>
+                        </div>
+                      )}
+                    </>
+                  )}
+                  {addonsTotal > 0 && (
+                    <div className="pdp-booking__line">
+                      <span>Extras</span><span>+{formatPrice(addonsTotal)}</span>
+                    </div>
+                  )}
+                  <div className="pdp-booking__total">
+                    <span>Total</span>
+                    <span>{formatPrice(totalPrice || (data.adultPrice || data.price || data.basePrice || 0))}</span>
                   </div>
-                </div>
-
-                {/* CTAs */}
-                <div style={{ padding: '0 1.5rem 1.25rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                  <button type="button" onClick={handleBooking}
-                    style={{ width: '100%', padding: '1rem', background: 'var(--primary)', color: 'white', border: 'none', borderRadius: 12, fontWeight: 700, fontSize: '1rem', cursor: 'pointer' }}>
-                    Add to Cart
-                  </button>
-                  <button type="button" onClick={() => { handleBooking(); router.push('/checkout'); }}
-                    style={{ width: '100%', padding: '1rem', background: 'var(--secondary)', color: 'white', border: 'none', borderRadius: 12, fontWeight: 700, fontSize: '1rem', cursor: 'pointer' }}>
-                    Book Now
-                  </button>
                 </div>
               </div>
             )}
 
+            {/* CTAs */}
+            {availabilityChecked && (
+              <div className="pdp-booking__ctas">
+                <button type="button" className="pdp-booking__cta pdp-booking__cta--primary" onClick={handleBooking}>
+                  Add to Cart
+                </button>
+                <button type="button" className="pdp-booking__cta pdp-booking__cta--secondary" onClick={() => { if (handleBooking()) router.push('/checkout'); }}>
+                  Book Now
+                </button>
+              </div>
+            )}
+
             {/* Trust signals */}
-            <div style={{ padding: '0.75rem 1.5rem 1rem', borderTop: '1px solid #f1f5f9' }}>
+            <div className="pdp-booking__trust">
               {[
-                { title: 'Free cancellation', sub: 'Up to 24h before — full refund' },
+                { title: 'Free cancellation', sub: 'Up to 24h before - full refund' },
                 { title: 'Instant confirmation', sub: 'Your spot is secured immediately' },
                 { title: 'No hidden fees', sub: 'Price shown is final' },
               ].map((item) => (
-                <div key={item.title} style={{ display: 'flex', gap: 8, marginBottom: '0.5rem' }}>
-                  <span style={{ color: '#22c55e', fontWeight: 700, fontSize: '0.9rem' }}>✓</span>
+                <div key={item.title} className="pdp-booking__trust-item">
+                  <span className="pdp-booking__trust-check"><Check size={14} strokeWidth={2.5} /></span>
                   <div>
-                    <span style={{ fontWeight: 700, fontSize: '0.82rem', color: '#1e293b', display: 'block' }}>{item.title}</span>
-                    <span style={{ fontSize: '0.72rem', color: '#94a3b8' }}>{item.sub}</span>
+                    <span className="pdp-booking__trust-title">{item.title}</span>
+                    <span className="pdp-booking__trust-sub">{item.sub}</span>
                   </div>
                 </div>
               ))}
@@ -1769,61 +1671,52 @@ export default function TourDetailClient() {
           </div>
 
           {/* Plan your adventure links */}
-          <div style={{ padding: '1rem 1.25rem', background: 'white', borderRadius: 14, border: '1px solid #e5e7eb', marginTop: '0.75rem' }}>
-            <p style={{ fontSize: '0.78rem', fontWeight: 700, color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '0.75rem' }}>Plan your adventure:</p>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-              <Link href="/contact" style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', color: 'var(--primary)', fontWeight: 600, fontSize: '0.9rem', textDecoration: 'none' }}>
-                <MessageCircle size={17} /> Contact Operator
-              </Link>
-              <button onClick={() => { navigator.clipboard?.writeText(typeof window !== 'undefined' ? window.location.href : ''); toast('Link copied!', 'success'); }}
-                style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', color: 'var(--primary)', fontWeight: 600, fontSize: '0.9rem', background: 'none', border: 'none', cursor: 'pointer', padding: 0, textAlign: 'left' }}>
-                <LinkIcon size={17} /> Share tour
-              </button>
-            </div>
+          <div className="pdp-sidebar__links">
+            <p className="pdp-sidebar__links-title">Plan your adventure:</p>
+            <Link href="/contact" className="pdp-sidebar__link">
+              <MessageCircle size={17} /> Contact Operator
+            </Link>
+            <button className="pdp-sidebar__link" onClick={() => { navigator.clipboard?.writeText(typeof window !== 'undefined' ? window.location.href : ''); toast('Link copied!', 'success'); }}>
+              <LinkIcon size={17} /> Share tour
+            </button>
           </div>
-        </div>{/* end right column */}
-      </div>{/* end grid container */}
+        </aside>
+      </div>{/* end pdp-layout */}
 
-      {/* Similar Experiences */}
+      {/*  Similar Experiences  */}
       {(() => {
         const similar = allTours
           .filter((t2: any) => t2.id !== data.id && ((t2.category?.name || (typeof t2.category === 'string' ? t2.category : '')) === data.category || (t2.location?.name || (typeof t2.location === 'string' ? t2.location : '')) === data.location))
           .slice(0, 4);
         if (similar.length === 0) return null;
         return (
-          <div className="container" style={{ paddingBottom: '4rem' }}>
-            <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: '1.8rem', fontWeight: 700, color: 'var(--secondary)', marginBottom: '1.5rem' }}>
-              You Might Also Like
-            </h2>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: '1.5rem' }}>
+          <section className="pdp-similar">
+            <h2 className="pdp-similar__title">You Might Also Like</h2>
+            <div className="pdp-similar__grid">
               {similar.map((st: any) => {
                 const dp = st.adultDiscount > 0 ? (st.adultPrice || st.price) * (1 - st.adultDiscount / 100) : null;
                 return (
-                  <Link key={st.id} href={`/tours/${st.slug || st.id}`} style={{ textDecoration: 'none', display: 'flex', flexDirection: 'column', borderRadius: 16, overflow: 'hidden', border: '1px solid #e2e8f0', background: 'white', transition: 'transform 0.2s, box-shadow 0.2s' }}
-                    onMouseEnter={e => { (e.currentTarget as HTMLElement).style.transform = 'translateY(-4px)'; (e.currentTarget as HTMLElement).style.boxShadow = '0 12px 32px rgba(0,0,0,0.1)'; }}
-                    onMouseLeave={e => { (e.currentTarget as HTMLElement).style.transform = ''; (e.currentTarget as HTMLElement).style.boxShadow = ''; }}>
-                    <div style={{ position: 'relative', height: 180, overflow: 'hidden', flexShrink: 0 }}>
+                  <Link key={st.id} href={`/tours/${st.slug || st.id}`} className="pdp-similar__card">
+                    <div className="pdp-similar__card-img">
                       <Image src={resolveImage(st.mainImage || st.image)} alt={st.title} fill sizes="280px" style={{ objectFit: 'cover' }} />
-                      {st.badge && (
-                        <span style={{ position: 'absolute', top: 10, left: 10, background: 'var(--secondary)', color: 'white', fontSize: '0.65rem', fontWeight: 800, padding: '3px 10px', borderRadius: 20, textTransform: 'uppercase' }}>{st.badge}</span>
-                      )}
+                      {st.badge && <span className="pdp-similar__card-badge">{st.badge}</span>}
                     </div>
-                    <div style={{ padding: '1rem', flex: 1 }}>
-                      <p style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--primary)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.3rem' }}>{st.category?.name || (typeof st.category === 'string' ? st.category : '')}</p>
-                      <h3 style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--secondary)', lineHeight: 1.3, marginBottom: '0.5rem', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{st.title}</h3>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginBottom: '0.5rem' }}>
-                        <span style={{ color: '#f59e0b', fontSize: '0.85rem' }}>★</span>
-                        <span style={{ fontWeight: 700, fontSize: '0.82rem' }}>{st.rating}</span>
-                        <span style={{ color: '#94a3b8', fontSize: '0.78rem' }}>({st.reviewCount || st.reviews?.length || 0})</span>
+                    <div className="pdp-similar__card-body">
+                      <p className="pdp-similar__card-cat">{st.category?.name || (typeof st.category === 'string' ? st.category : '')}</p>
+                      <h3 className="pdp-similar__card-title">{st.title}</h3>
+                      <div className="pdp-similar__card-rating">
+                        {renderStars(Number(st.rating || 0), 'pdp-similar__card-stars', 12)}
+                        <span className="pdp-similar__card-rating-num">{st.rating}</span>
+                        <span className="pdp-similar__card-rating-count">({st.reviewCount || st.reviews?.length || 0})</span>
                       </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <div className="pdp-similar__card-price">
                         {dp ? (
                           <>
-                            <span style={{ textDecoration: 'line-through', color: '#94a3b8', fontSize: '0.82rem' }}>{formatPrice(st.adultPrice || st.price)}</span>
-                            <span style={{ fontWeight: 800, color: 'var(--accent-warm)', fontSize: '1rem' }}>{formatPrice(dp)}</span>
+                            <span className="pdp-similar__card-price-old">{formatPrice(st.adultPrice || st.price)}</span>
+                            <span className="pdp-similar__card-price-new">{formatPrice(dp)}</span>
                           </>
                         ) : (
-                          <span style={{ fontWeight: 800, color: 'var(--accent-warm)', fontSize: '1rem' }}>From {formatPrice(st.adultPrice || st.price || st.basePrice)}</span>
+                          <span className="pdp-similar__card-price-new">From {formatPrice(st.adultPrice || st.price || st.basePrice)}</span>
                         )}
                       </div>
                     </div>
@@ -1831,100 +1724,86 @@ export default function TourDetailClient() {
                 );
               })}
             </div>
-          </div>
+          </section>
         );
       })()}
 
-      {/* Mobile sticky bottom booking bar */}
-      <div className="tour-mobile-book-bar" style={{ position: 'fixed', bottom: 0, left: 0, right: 0, background: 'white', borderTop: '1px solid #e2e8f0', padding: '0.75rem 1.25rem', display: 'none', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', zIndex: 1000 }}>
+      {/*  Mobile Sticky Bottom Booking Bar  */}
+      <div className="pdp-mobile-bar">
         <div>
-          <div style={{ fontSize: '0.65rem', color: '#94a3b8', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' }}>From</div>
-          <div style={{ fontSize: '1.3rem', fontWeight: 800, color: 'var(--accent-warm)', lineHeight: 1 }}>{formatPrice(totalPrice || data.basePrice || data.price)}</div>
+          <div className="pdp-mobile-bar__from">From</div>
+          <div className="pdp-mobile-bar__price">{formatPrice(totalPrice || data.basePrice || data.price)}</div>
         </div>
-        <button className="btn btn-primary" style={{ flex: 1, maxWidth: 220, padding: '0.85rem 1.5rem' }}
-          onClick={() => document.querySelector('.booking-widget')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+        <button className="pdp-mobile-bar__cta"
+          onClick={() => document.querySelector('.pdp-booking')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
           Reserve Now
         </button>
       </div>
 
-      {/* ── GYG Enhanced Lightbox (portal) ── */}
+      {/*  Lightbox (portal)  */}
       {lightboxOpen && typeof document !== 'undefined' && createPortal(
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.95)', zIndex: 100000, display: 'flex', flexDirection: 'column' }}>
-          {/* Top bar */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.75rem 1.25rem', background: 'rgba(0,0,0,0.5)', flexShrink: 0 }}>
-            <span style={{ color: 'white', fontWeight: 600, fontSize: '0.9rem' }}>
+        <div className="pdp-lightbox">
+          <div className="pdp-lightbox__top">
+            <span className="pdp-lightbox__counter">
               {lightboxGridView ? `${lightboxItemsMemo.length} items` : `${lightboxIdx + 1} / ${lightboxItemsMemo.length}`}
             </span>
-            <div style={{ display: 'flex', gap: '0.5rem' }}>
-              <button onClick={() => setLightboxGridView(v => !v)}
-                style={{ background: 'rgba(255,255,255,0.15)', border: 'none', color: 'white', width: 40, height: 40, borderRadius: '50%', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-                title={lightboxGridView ? 'Single view' : 'Grid view'}>
+            <div className="pdp-lightbox__top-actions">
+              <button className="pdp-lightbox__btn" onClick={() => setLightboxGridView(v => !v)} title={lightboxGridView ? 'Single view' : 'Grid view'}>
                 <LayoutGrid size={18} />
               </button>
-              <button onClick={() => setLightboxOpen(false)}
-                style={{ background: 'rgba(255,255,255,0.15)', border: 'none', color: 'white', width: 40, height: 40, borderRadius: '50%', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <button className="pdp-lightbox__btn" onClick={() => setLightboxOpen(false)}>
                 <X size={20} />
               </button>
             </div>
           </div>
 
           {lightboxGridView ? (
-            /* Grid view */
-            <div style={{ flex: 1, overflow: 'auto', padding: '1rem' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '0.5rem' }}>
+            <div className="pdp-lightbox__grid">
+              <div className="pdp-lightbox__grid-inner">
                 {lightboxItemsMemo.map((item, i) => (
-                  <div key={i} onClick={() => { setLightboxIdx(i); setLightboxGridView(false); }}
-                    style={{ position: 'relative', aspectRatio: '4/3', borderRadius: 8, overflow: 'hidden', cursor: 'pointer', border: '2px solid transparent' }}>
+                  <div key={i} className="pdp-lightbox__grid-item" onClick={() => { setLightboxIdx(i); setLightboxGridView(false); }}>
                     {item.type === 'video' ? (
-                      <div style={{ width: '100%', height: '100%', background: '#111', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      <div className="pdp-lightbox__grid-placeholder">
                         <PlayCircle size={40} style={{ color: 'white', opacity: 0.8 }} />
                       </div>
                     ) : (
-                      <img src={item.src} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} loading="lazy" />
+                      <img src={item.src} alt="" loading="lazy" />
                     )}
                   </div>
                 ))}
               </div>
             </div>
           ) : (
-            /* Single view with nav */
-            <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}
-              onClick={() => setLightboxOpen(false)} {...gallerySwipe}>
-              <button onClick={(e) => { e.stopPropagation(); setLightboxIdx(i => (i - 1 + lightboxItemsMemo.length) % lightboxItemsMemo.length); }}
-                style={{ position: 'absolute', left: 20, background: 'rgba(255,255,255,0.2)', border: 'none', color: 'white', width: 48, height: 48, borderRadius: '50%', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2 }}>
+            <div className="pdp-lightbox__main" onClick={() => setLightboxOpen(false)} {...gallerySwipe}>
+              <button className="pdp-lightbox__nav pdp-lightbox__nav--prev"
+                onClick={(e) => { e.stopPropagation(); setLightboxIdx(i => (i - 1 + lightboxItemsMemo.length) % lightboxItemsMemo.length); }}>
                 <ChevronLeft size={24} />
               </button>
 
-              {(() => {
-                const item = lightboxItemsMemo[lightboxIdx];
-                if (!item) return null;
-                if (item.type === 'video') {
-                  const platform = getVideoPlatform(item.src);
-                  if (platform === 'mp4') {
-                    return <video src={item.src} controls autoPlay style={{ maxWidth: '85vw', maxHeight: '80vh', borderRadius: 12 }} onClick={e => e.stopPropagation()} />;
+              <div className="pdp-lightbox__media" onClick={e => e.stopPropagation()}>
+                {(() => {
+                  const item = lightboxItemsMemo[lightboxIdx];
+                  if (!item) return null;
+                  if (item.type === 'video') {
+                    const platform = getVideoPlatform(item.src);
+                    if (platform === 'mp4') return <video src={item.src} controls autoPlay />;
+                    return <iframe src={getEmbedUrl(item.src)} title="Video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen />;
                   }
-                  return (
-                    <div style={{ width: '85vw', maxWidth: 1000, aspectRatio: '16/9', borderRadius: 12, overflow: 'hidden' }} onClick={e => e.stopPropagation()}>
-                      <iframe src={getEmbedUrl(item.src)} title="Video" style={{ width: '100%', height: '100%', border: 'none' }} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen />
-                    </div>
-                  );
-                }
-                return <img src={item.src} alt="" style={{ maxWidth: '85vw', maxHeight: '80vh', objectFit: 'contain', borderRadius: 12 }} onClick={e => e.stopPropagation()} />;
-              })()}
+                  return <img src={item.src} alt="" />;
+                })()}
+              </div>
 
-              <button onClick={(e) => { e.stopPropagation(); setLightboxIdx(i => (i + 1) % lightboxItemsMemo.length); }}
-                style={{ position: 'absolute', right: 20, background: 'rgba(255,255,255,0.2)', border: 'none', color: 'white', width: 48, height: 48, borderRadius: '50%', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2 }}>
+              <button className="pdp-lightbox__nav pdp-lightbox__nav--next"
+                onClick={(e) => { e.stopPropagation(); setLightboxIdx(i => (i + 1) % lightboxItemsMemo.length); }}>
                 <ChevronRight size={24} />
               </button>
             </div>
           )}
 
-          {/* Keyboard hints */}
-          <div style={{ display: 'flex', justifyContent: 'center', gap: '1.5rem', padding: '0.5rem', flexShrink: 0 }}>
-            {[{ key: '←→', label: 'Navigate' }, { key: 'G', label: 'Grid' }, { key: 'Esc', label: 'Close' }].map(h => (
-              <span key={h.key} style={{ color: 'rgba(255,255,255,0.4)', fontSize: '0.7rem' }}>
-                <kbd style={{ background: 'rgba(255,255,255,0.1)', padding: '2px 6px', borderRadius: 4, marginRight: 4, fontFamily: 'monospace' }}>{h.key}</kbd>
-                {h.label}
+          <div className="pdp-lightbox__hints">
+            {[{ key: '<->', label: 'Navigate' }, { key: 'G', label: 'Grid' }, { key: 'Esc', label: 'Close' }].map(h => (
+              <span key={h.key} className="pdp-lightbox__hint">
+                <kbd>{h.key}</kbd>{h.label}
               </span>
             ))}
           </div>
@@ -1932,102 +1811,76 @@ export default function TourDetailClient() {
         document.body
       )}
 
-      {/* ── Review Image Lightbox (portal) ── */}
+      {/*  Review Image Lightbox (portal)  */}
       {reviewLightboxOpen && reviewLightboxImages.length > 0 && typeof document !== 'undefined' && createPortal(
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.95)', zIndex: 100000, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-          onClick={() => setReviewLightboxOpen(false)} {...reviewSwipe}>
+        <div className="pdp-review-lightbox" onClick={() => setReviewLightboxOpen(false)} {...reviewSwipe}>
           {reviewLightboxImages.length > 1 && (
-            <button onClick={(e) => { e.stopPropagation(); setReviewLightboxIdx(i => (i - 1 + reviewLightboxImages.length) % reviewLightboxImages.length); }}
-              style={{ position: 'absolute', left: 20, background: 'rgba(255,255,255,0.2)', border: 'none', color: 'white', width: 48, height: 48, borderRadius: '50%', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <button className="pdp-lightbox__nav pdp-lightbox__nav--prev"
+              onClick={(e) => { e.stopPropagation(); setReviewLightboxIdx(i => (i - 1 + reviewLightboxImages.length) % reviewLightboxImages.length); }}>
               <ChevronLeft size={24} />
             </button>
           )}
-          <img src={reviewLightboxImages[reviewLightboxIdx]} alt="" style={{ maxWidth: '85vw', maxHeight: '85vh', objectFit: 'contain', borderRadius: 12 }} onClick={e => e.stopPropagation()} />
+          <img src={reviewLightboxImages[reviewLightboxIdx]} alt="" onClick={e => e.stopPropagation()} />
           {reviewLightboxImages.length > 1 && (
-            <button onClick={(e) => { e.stopPropagation(); setReviewLightboxIdx(i => (i + 1) % reviewLightboxImages.length); }}
-              style={{ position: 'absolute', right: 20, background: 'rgba(255,255,255,0.2)', border: 'none', color: 'white', width: 48, height: 48, borderRadius: '50%', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <button className="pdp-lightbox__nav pdp-lightbox__nav--next"
+              onClick={(e) => { e.stopPropagation(); setReviewLightboxIdx(i => (i + 1) % reviewLightboxImages.length); }}>
               <ChevronRight size={24} />
             </button>
           )}
-          <button onClick={() => setReviewLightboxOpen(false)}
-            style={{ position: 'absolute', top: 20, right: 20, background: 'rgba(255,255,255,0.2)', border: 'none', color: 'white', width: 40, height: 40, borderRadius: '50%', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <button className="pdp-lightbox__btn pdp-review-lightbox__close" onClick={() => setReviewLightboxOpen(false)}>
             <X size={20} />
           </button>
           {reviewLightboxImages.length > 1 && (
-            <div style={{ position: 'absolute', bottom: 20, color: 'white', fontWeight: 600 }}>{reviewLightboxIdx + 1} / {reviewLightboxImages.length}</div>
+            <div className="pdp-review-lightbox__counter">{reviewLightboxIdx + 1} / {reviewLightboxImages.length}</div>
           )}
         </div>,
         document.body
       )}
 
-      {/* ── Share Modal (portal) ── */}
+      {/*  Share Modal (portal)  */}
       {shareModalOpen && typeof document !== 'undefined' && createPortal(
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 100000, display: 'flex', alignItems: 'center', justifyContent: 'center' }} onClick={() => setShareModalOpen(false)}>
-          <div style={{ width: '90%', maxWidth: '450px', background: 'white', borderRadius: 24, padding: '2rem', boxShadow: '0 20px 40px rgba(0,0,0,0.2)', position: 'relative' }} onClick={e => e.stopPropagation()}>
-            <button onClick={() => setShareModalOpen(false)}
-              style={{ position: 'absolute', top: 15, right: 15, background: '#f1f5f9', border: 'none', color: '#64748b', width: 32, height: 32, borderRadius: '50%', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <X size={18} />
-            </button>
-            <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: '1.5rem', marginBottom: '1.5rem', color: 'var(--secondary)', textAlign: 'center' }}>{uiText('share_tour', 'Share this tour')}</h3>
-
-            <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '2rem', background: '#f8fafc', padding: '0.4rem', borderRadius: 12, border: '1px solid #e2e8f0' }}>
-              <div style={{ flex: 1, padding: '0.6rem 1rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: '#64748b', fontSize: '0.9rem', display: 'flex', alignItems: 'center', gap: 8 }}>
-                <LinkIcon size={16} /> {currentUrl}
-              </div>
-              <button onClick={handleCopyLink} style={{ padding: '0.6rem 1.2rem', background: copied ? '#22c55e' : 'var(--secondary)', color: 'white', border: 'none', borderRadius: 8, cursor: 'pointer', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6, transition: '0.2s' }}>
+        <div className="pdp-share" onClick={() => setShareModalOpen(false)}>
+          <div className="pdp-share__card" onClick={e => e.stopPropagation()}>
+            <button className="pdp-share__close" onClick={() => setShareModalOpen(false)}><X size={18} /></button>
+            <h3 className="pdp-share__title">{uiText('share_tour', 'Share this tour')}</h3>
+            <div className="pdp-share__url-row">
+              <div className="pdp-share__url-text"><LinkIcon size={16} /> {currentUrl}</div>
+              <button className={`pdp-share__copy-btn${copied ? ' pdp-share__copy-btn--copied' : ''}`} onClick={handleCopyLink}>
                 {copied ? <><Check size={16} /> {uiText('copied', 'Copied!')}</> : <><Copy size={16} /> {uiText('copy_link', 'Copy')}</>}
               </button>
             </div>
-
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-              <a href={shareUrls.facebook} target="_blank" rel="noopener noreferrer" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', padding: '1rem', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 12, color: '#1877f2', textDecoration: 'none', fontWeight: 600, transition: '0.2s' }}>
-                <Facebook size={20} /> Facebook
-              </a>
-              <a href={shareUrls.twitter} target="_blank" rel="noopener noreferrer" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', padding: '1rem', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 12, color: '#000000', textDecoration: 'none', fontWeight: 600, transition: '0.2s' }}>
-                <Twitter size={20} /> X
-              </a>
-              <a href={shareUrls.whatsapp} target="_blank" rel="noopener noreferrer" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', padding: '1rem', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 12, color: '#25d366', textDecoration: 'none', fontWeight: 600, transition: '0.2s' }}>
-                <MessageCircle size={20} /> WhatsApp
-              </a>
-              <a href={shareUrls.email} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', padding: '1rem', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 12, color: '#ef4444', textDecoration: 'none', fontWeight: 600, transition: '0.2s' }}>
-                <Mail size={20} /> Email
-              </a>
+            <div className="pdp-share__socials">
+              <a href={shareUrls.facebook} target="_blank" rel="noopener noreferrer" className="pdp-share__social pdp-share__social--fb"><Facebook size={20} /> Facebook</a>
+              <a href={shareUrls.twitter} target="_blank" rel="noopener noreferrer" className="pdp-share__social pdp-share__social--tw"><Twitter size={20} /> X</a>
+              <a href={shareUrls.whatsapp} target="_blank" rel="noopener noreferrer" className="pdp-share__social pdp-share__social--wa"><MessageCircle size={20} /> WhatsApp</a>
+              <a href={shareUrls.email} className="pdp-share__social pdp-share__social--email"><Mail size={20} /> Email</a>
             </div>
           </div>
         </div>,
         document.body
       )}
 
-      {/* ── Video Modal (portal) ── */}
+      {/*  Video Modal (portal)  */}
       {videoModalOpen && data.videoUrl && typeof document !== 'undefined' && createPortal(
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.9)', zIndex: 100000, display: 'flex', alignItems: 'center', justifyContent: 'center' }} onClick={() => setVideoModalOpen(false)}>
-          <button onClick={() => setVideoModalOpen(false)}
-            style={{ position: 'absolute', top: 20, right: 20, background: 'rgba(255,255,255,0.2)', border: 'none', color: 'white', width: 40, height: 40, borderRadius: '50%', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100001 }}>
-            <X size={20} />
-          </button>
-          <div style={{ width: '90%', maxWidth: '1000px', aspectRatio: '16/9', background: '#000', borderRadius: 12, overflow: 'hidden' }} onClick={e => e.stopPropagation()}>
+        <div className="pdp-video-modal" onClick={() => setVideoModalOpen(false)}>
+          <button className="pdp-lightbox__btn pdp-video-modal__close" onClick={() => setVideoModalOpen(false)}><X size={20} /></button>
+          <div className="pdp-video-modal__frame" onClick={e => e.stopPropagation()}>
             {(() => {
               const platform = getVideoPlatform(data.videoUrl);
-              if (platform === 'mp4') {
-                return <video src={data.videoUrl} controls autoPlay style={{ width: '100%', height: '100%' }} />;
-              }
-              return (
-                <iframe src={getEmbedUrl(data.videoUrl)} title="Tour Video" style={{ width: '100%', height: '100%', border: 'none' }}
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen />
-              );
+              if (platform === 'mp4') return <video src={data.videoUrl} controls autoPlay />;
+              return <iframe src={getEmbedUrl(data.videoUrl)} title="Tour Video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen />;
             })()}
           </div>
         </div>,
         document.body
       )}
 
-      {/* ── WhatsApp Floating Button ── */}
-      <a href="https://wa.me/905551234567" target="_blank" rel="noopener noreferrer" className="float-whatsapp"
-        style={{ position: 'fixed', bottom: 90, right: 24, zIndex: 999, width: 56, height: 56, borderRadius: '50%', background: '#25D366', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 20px rgba(37,211,102,0.4)', transition: 'transform 0.2s' }}
-        onMouseEnter={e => (e.currentTarget.style.transform = 'scale(1.1)')}
-        onMouseLeave={e => (e.currentTarget.style.transform = 'scale(1)')}>
+      {/*  WhatsApp Floating Button  */}
+      <a href="https://wa.me/905551234567" target="_blank" rel="noopener noreferrer" className="pdp-whatsapp">
         <svg width="28" height="28" viewBox="0 0 24 24" fill="white"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
       </a>
-    </>
+    </div>
   );
 }
+
+
