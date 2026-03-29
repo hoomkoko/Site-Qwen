@@ -1,14 +1,14 @@
-/* ═══════════════════════════════════════════════════════════
-   HOME.CSS — SeaLand Homepage Premium Marketplace Styles
-   Section order: Hero → Intent Chips → Why Book → Destinations
-     → Browse by Category → Best-Selling → Loved by Travelers
-     → Travel Guides → FAQ & Support Entry
-   ═══════════════════════════════════════════════════════════ */
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+   HOME.CSS â€” SeaLand Homepage Premium Marketplace Styles
+   Section order: Hero â†’ Intent Chips â†’ Why Book â†’ Destinations
+     â†’ Browse by Category â†’ Best-Selling â†’ Loved by Travelers
+     â†’ Travel Guides â†’ FAQ & Support Entry
+   â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 
-/* ── Quick Intent Chips ─────────────────────────────────── */
+/* â”€â”€ Quick Intent Chips â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .intent-chips {
-  padding: 2rem 0;
-  background: #fff;
+  padding: var(--space-8) 0;
+  background: var(--bg-card);
 }
 .intent-chips__track {
   display: flex;
@@ -24,12 +24,12 @@
   align-items: center;
   gap: 0.45rem;
   padding: 0.55rem 1.1rem;
-  border-radius: 100px;
-  border: 1.5px solid #e2e8f0;
-  background: #fff;
+  border-radius: var(--border-radius-pill);
+  border: 1.5px solid var(--border-default);
+  background: var(--bg-card);
   color: var(--text-body);
-  font-family: var(--font-ui, 'DM Sans', sans-serif);
-  font-size: 0.85rem;
+  font-family: var(--font-ui);
+  font-size: var(--text-ui);
   font-weight: 600;
   letter-spacing: 0.01em;
   white-space: nowrap;
@@ -38,11 +38,11 @@
   transition: var(--transition);
 }
 .intent-chip:hover {
-  border-color: var(--primary);
-  color: var(--primary);
-  background: var(--primary-light);
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  background: var(--color-primary-wash);
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(48, 156, 199, 0.12);
+  box-shadow: 0 4px 12px rgba(48, 156, 199, 0.10);
 }
 .intent-chip svg {
   flex-shrink: 0;
@@ -52,13 +52,13 @@
   opacity: 1;
 }
 
-/* ── Browse by Category ─────────────────────────────────── */
+/* â”€â”€ Browse by Category â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .browse-categories {
-  padding: 4rem 0;
-  background: #fff;
+  padding: var(--section-py) 0;
+  background: var(--bg-card);
 }
 .browse-categories .section-header {
-  margin-bottom: 2.5rem;
+  margin-bottom: var(--section-gap);
 }
 .category-grid {
   display: grid;
@@ -71,7 +71,7 @@
   align-items: center;
   gap: 0.75rem;
   padding: 1.75rem 1rem;
-  border-radius: 16px;
+  border-radius: var(--border-radius-lg);
   background: var(--bg-light);
   border: 1.5px solid transparent;
   text-decoration: none;
@@ -80,15 +80,15 @@
   text-align: center;
 }
 .category-card:hover {
-  border-color: var(--primary);
-  background: var(--primary-light);
+  border-color: var(--color-primary);
+  background: var(--color-primary-wash);
   transform: translateY(-3px);
-  box-shadow: 0 8px 24px rgba(48, 156, 199, 0.1);
+  box-shadow: var(--shadow-md);
 }
 .category-card__icon {
   width: 52px;
   height: 52px;
-  border-radius: 14px;
+  border-radius: var(--border-radius-md);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -99,36 +99,36 @@
   transform: scale(1.08);
 }
 .category-card__name {
-  font-family: var(--font-ui, 'DM Sans', sans-serif);
+  font-family: var(--font-ui);
   font-size: 0.88rem;
   font-weight: 700;
   color: var(--secondary);
   letter-spacing: -0.1px;
 }
 .category-card__count {
-  font-family: var(--font-ui, 'DM Sans', sans-serif);
+  font-family: var(--font-ui);
   font-size: 0.72rem;
   font-weight: 500;
   color: var(--text-muted);
   margin-top: -0.25rem;
 }
 
-/* ── Best-Selling Experiences (expanded) ────────────────── */
+/* â”€â”€ Best-Selling Experiences (expanded) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .bestsellers {
-  padding: 4rem 0;
+  padding: var(--section-py) 0;
   background: var(--bg-light);
 }
 .bestsellers .tour-grid--home {
   grid-template-columns: repeat(4, 1fr);
 }
 
-/* ── Loved by Travelers (unified reviews) ───────────────── */
+/* â”€â”€ Loved by Travelers (unified reviews) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .social-proof {
-  padding: 4.5rem 0;
-  background: #fff;
+  padding: var(--section-py-lg) 0;
+  background: var(--bg-card);
 }
 .social-proof .section-header {
-  margin-bottom: 2.5rem;
+  margin-bottom: var(--section-gap);
 }
 .proof-stats {
   display: flex;
@@ -145,14 +145,14 @@
   gap: 0.3rem;
 }
 .proof-stat__value {
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-heading);
   font-size: 2rem;
   font-weight: 700;
   color: var(--secondary);
   line-height: 1;
 }
 .proof-stat__label {
-  font-family: var(--font-ui, 'DM Sans', sans-serif);
+  font-family: var(--font-ui);
   font-size: 0.78rem;
   font-weight: 600;
   color: var(--text-muted);
@@ -182,11 +182,11 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0.5rem 1rem;
-  border-radius: 100px;
+  border-radius: var(--border-radius-pill);
   background: var(--bg-light);
-  border: 1px solid #e2e8f0;
-  font-family: var(--font-ui, 'DM Sans', sans-serif);
-  font-size: 0.8rem;
+  border: 1px solid var(--border-default);
+  font-family: var(--font-ui);
+  font-size: var(--text-ui);
   font-weight: 600;
   color: var(--text-body);
 }
@@ -194,13 +194,13 @@
   flex-shrink: 0;
 }
 
-/* ── Travel Guides ──────────────────────────────────────── */
+/* â”€â”€ Travel Guides â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .travel-guides {
-  padding: 4rem 0;
+  padding: var(--section-py) 0;
   background: var(--bg-light);
 }
 .travel-guides .section-header {
-  margin-bottom: 2.5rem;
+  margin-bottom: var(--section-gap);
 }
 .guides-grid {
   display: grid;
@@ -210,16 +210,16 @@
 .guide-card {
   display: flex;
   flex-direction: column;
-  border-radius: 16px;
+  border-radius: var(--border-radius-lg);
   overflow: hidden;
-  background: #fff;
-  border: 1px solid #f1f5f9;
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
   text-decoration: none;
   transition: var(--transition);
 }
 .guide-card:hover {
   transform: translateY(-4px);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.08);
+  box-shadow: var(--shadow-card-hover);
 }
 .guide-card__img {
   position: relative;
@@ -237,15 +237,15 @@
   top: 0.75rem;
   left: 0.75rem;
   padding: 0.3rem 0.7rem;
-  border-radius: 100px;
-  background: rgba(255, 255, 255, 0.92);
+  border-radius: var(--border-radius-pill);
+  background: var(--glass-bg);
   backdrop-filter: blur(8px);
-  font-family: var(--font-ui, 'DM Sans', sans-serif);
-  font-size: 0.68rem;
+  font-family: var(--font-ui);
+  font-size: var(--text-caption);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: var(--primary-dark);
+  color: var(--color-primary-hover);
 }
 .guide-card__body {
   padding: 1.25rem;
@@ -255,7 +255,7 @@
   flex: 1;
 }
 .guide-card__title {
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-heading);
   font-size: 1.1rem;
   font-weight: 600;
   color: var(--secondary);
@@ -283,9 +283,9 @@
   gap: 0.75rem;
   margin-top: auto;
   padding-top: 0.75rem;
-  border-top: 1px solid #f1f5f9;
-  font-family: var(--font-ui, 'DM Sans', sans-serif);
-  font-size: 0.72rem;
+  border-top: 1px solid var(--border-light);
+  font-family: var(--font-ui);
+  font-size: var(--text-caption);
   font-weight: 500;
   color: var(--text-light-muted);
 }
@@ -293,10 +293,10 @@
   flex-shrink: 0;
 }
 
-/* ── FAQ & Support Entry ────────────────────────────────── */
+/* â”€â”€ FAQ & Support Entry â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .faq-support {
-  padding: 4.5rem 0;
-  background: #fff;
+  padding: var(--section-py-lg) 0;
+  background: var(--bg-card);
 }
 .faq-support__inner {
   display: grid;
@@ -314,10 +314,10 @@
   gap: 0;
 }
 .faq-mini-item {
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--border-light);
 }
 .faq-mini-item:first-child {
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid var(--border-light);
 }
 .faq-mini-q {
   display: flex;
@@ -326,7 +326,7 @@
   gap: 1rem;
   padding: 1rem 0;
   cursor: pointer;
-  font-family: var(--font-ui, 'DM Sans', sans-serif);
+  font-family: var(--font-ui);
   font-size: 0.92rem;
   font-weight: 600;
   color: var(--text-dark);
@@ -363,7 +363,7 @@
   align-items: center;
   gap: 0.4rem;
   margin-top: 1.25rem;
-  font-family: var(--font-ui, 'DM Sans', sans-serif);
+  font-family: var(--font-ui);
   font-size: 0.85rem;
   font-weight: 700;
   color: var(--primary);
@@ -376,12 +376,12 @@
 
 /* Support card */
 .faq-support__contact {
-  background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
-  border-radius: 20px;
-  padding: 2.5rem;
+  background: linear-gradient(135deg, var(--color-primary-wash) 0%, var(--color-primary-light) 100%);
+  border-radius: var(--border-radius-xl);
+  padding: var(--space-10);
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: var(--space-5);
 }
 .faq-support__contact h3 {
   font-size: clamp(1.3rem, 2.5vw, 1.6rem);
@@ -403,14 +403,14 @@
   align-items: center;
   gap: 0.85rem;
   padding: 0.85rem 1rem;
-  border-radius: 12px;
+  border-radius: var(--border-radius-md);
   background: rgba(255, 255, 255, 0.8);
   text-decoration: none;
   transition: var(--transition);
 }
 .support-channel:hover {
-  background: #fff;
-  box-shadow: 0 4px 16px rgba(48, 156, 199, 0.1);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-md);
   transform: translateX(4px);
 }
 .support-channel__icon {
@@ -439,7 +439,7 @@
   flex-direction: column;
 }
 .support-channel__label {
-  font-family: var(--font-ui, 'DM Sans', sans-serif);
+  font-family: var(--font-ui);
   font-size: 0.72rem;
   font-weight: 600;
   text-transform: uppercase;
@@ -447,18 +447,18 @@
   color: var(--text-light-muted);
 }
 .support-channel__value {
-  font-family: var(--font-ui, 'DM Sans', sans-serif);
+  font-family: var(--font-ui);
   font-size: 0.9rem;
   font-weight: 700;
   color: var(--secondary);
 }
 
-/* ── Section utility overrides ──────────────────────────── */
+/* â”€â”€ Section utility overrides â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .home-section-alt {
   background: var(--bg-light);
 }
 
-/* ── Responsive ─────────────────────────────────────────── */
+/* â”€â”€ Responsive â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 @media (max-width: 1100px) {
   .guides-grid {
     grid-template-columns: repeat(2, 1fr);

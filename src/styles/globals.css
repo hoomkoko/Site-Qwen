@@ -1,50 +1,7 @@
+/* All tokens are defined in tokens.css — only gradient kept here
+   because it references token vars. */
 :root {
-    --primary: #309cc7;
-    --secondary: #1e3a5f;
-    --accent: #F9FAFB;
-    --accent-warm: #E8A045;
-    --text-dark: #1F2937;
-    --text-body: #4b5563;       /* Outfit body — softer than pure black */
-    --text-muted: #64748b;      /* Supporting text */
-    --text-light-muted: #94a3b8;/* Metadata, captions */
-    --text-light: #F9FAFB;
-    --bg-light: #F9FAFB;
-    --primary-grad: linear-gradient(135deg, #4cb5df 0%, #309cc7 100%);
-    --glass: rgba(255, 255, 255, 0.2);
-    --glass-border: rgba(255, 255, 255, 0.3);
-    --shadow: 0 15px 45px rgba(48, 156, 199, 0.1);
-    --transition: transform 0.3s cubic-bezier(0.165, 0.84, 0.44, 1),
-                  opacity 0.3s cubic-bezier(0.165, 0.84, 0.44, 1),
-                  box-shadow 0.3s ease,
-                  background-color 0.2s ease,
-                  color 0.2s ease,
-                  border-color 0.2s ease;
-    /* ── Targeted transition shorthands — prefer these over --transition ── */
-    --transition-transform: transform 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
-    --transition-shadow:    box-shadow 0.25s ease;
-    --transition-bg:        background-color 0.2s ease;
-    --transition-opacity:   opacity 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
-    --font-ui: 'DM Sans', 'Inter', sans-serif;
-    --primary-light: #e0f2fe;
-    --primary-dark:  #1e7ca8;
-
-    /* ── Typography Scale ─────────────────────────────
-       H1  clamp(2.2rem, 5vw, 3.5rem)   Playfair 700  lh:1.1  ls:-0.6px
-       H2  clamp(1.8rem, 3.5vw, 2.8rem) Playfair 700  lh:1.15 ls:-0.5px
-       H3  clamp(1.3rem, 2.5vw, 1.8rem) Playfair 600  lh:1.25 ls:-0.3px
-       H4  1.2rem                        Outfit  700   lh:1.35 ls:-0.2px
-       H5  1rem                          Outfit  700   lh:1.4  ls:0
-       H6  0.875rem                      DM Sans 700   lh:1.4  ls:0.3px
-
-       Body-lg  1.1rem   Outfit 400  lh:1.65
-       Body     1rem     Outfit 400  lh:1.6
-       Body-sm  0.9rem   Outfit 400  lh:1.55
-
-       UI-lg    0.95rem  DM Sans 600  ls:0.01em
-       UI       0.85rem  DM Sans 600  ls:0.02em
-       UI-sm    0.75rem  DM Sans 700  ls:0.05em uppercase
-       Caption  0.72rem  DM Sans 500  ls:0.03em
-    ─────────────────────────────────────────────── */
+    --primary-grad: linear-gradient(135deg, var(--sl-teal) 0%, var(--sl-marine) 100%);
 }
 
 /* ── Font role assignments ──────────────────────────
@@ -82,14 +39,14 @@ small,
 .block-type-label,
 .quick-fact-label,
 .quick-fact-value {
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
 }
 
 /* ── Global heading defaults ── */
 h1, h2, h3 {
-    font-family: 'Playfair Display', serif;
+    font-family: var(--font-heading);
     font-weight: 600;
-    color: var(--secondary);
+    color: var(--text-heading);
     font-style: normal;
 }
 
@@ -111,54 +68,54 @@ h1, h2, h3 {
 }
 
 h1 {
-    font-size: clamp(2.2rem, 5vw, 3.5rem);
-    line-height: 1.1;
-    letter-spacing: -0.6px;
+    font-size: var(--text-display);
+    line-height: var(--lh-display);
+    letter-spacing: var(--ls-display);
 }
 
 h2 {
-    font-size: clamp(1.8rem, 3.5vw, 2.8rem);
-    line-height: 1.15;
-    letter-spacing: -0.5px;
-    font-weight: 900;
+    font-size: var(--text-h2);
+    line-height: var(--lh-h2);
+    letter-spacing: var(--ls-h2);
+    font-weight: var(--fw-h2);
 }
 
 h3 {
-    font-size: clamp(1.3rem, 2.5vw, 1.8rem);
-    line-height: 1.25;
-    letter-spacing: -0.3px;
-    font-weight: 600;
+    font-size: var(--text-h3);
+    line-height: var(--lh-h3);
+    letter-spacing: var(--ls-h3);
+    font-weight: var(--fw-h3);
 }
 
 h4 {
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
-    font-size: 1.2rem;
-    line-height: 1.35;
-    letter-spacing: -0.2px;
-    font-weight: 700;
-    color: var(--secondary);
+    font-family: var(--font-ui);
+    font-size: var(--text-h4);
+    line-height: var(--lh-h4);
+    letter-spacing: var(--ls-h4);
+    font-weight: var(--fw-h4);
+    color: var(--text-heading);
 }
 
 h5 {
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
     font-size: 1rem;
     line-height: 1.4;
     font-weight: 700;
-    color: var(--secondary);
+    color: var(--text-heading);
 }
 
 h6 {
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
     font-size: 0.875rem;
     line-height: 1.4;
     font-weight: 700;
     letter-spacing: 0.3px;
-    color: var(--secondary);
+    color: var(--text-heading);
 }
 
 /* ── Body text defaults ── */
 p {
-    font-family: 'Outfit', sans-serif;
+    font-family: var(--font-body);
     font-size: 1rem;
     line-height: 1.6;
     color: var(--text-body);
@@ -174,7 +131,7 @@ p {
 
 /* ── Button typography ── */
 .btn {
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
     font-weight: 700;
     letter-spacing: 0.02em;
 }
@@ -186,14 +143,14 @@ p {
 /* ── Price display ── */
 .tour-price h4,
 .price-amount {
-    font-family: 'Outfit', sans-serif;
+    font-family: var(--font-body);
     font-weight: 800;
     letter-spacing: -0.3px;
-    color: var(--accent-warm);
+    color: var(--text-heading);
 }
 
 .tour-price span {
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
     font-size: 0.62rem;
     font-weight: 700;
     text-transform: uppercase;
@@ -203,7 +160,7 @@ p {
 
 /* ── Rating & metadata ── */
 .tour-rating {
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
     font-weight: 700;
     letter-spacing: 0.01em;
 }
@@ -212,10 +169,10 @@ p {
 .badge,
 .tour-badge,
 .section-header .badge {
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
-    font-size: 0.72rem;
+    font-family: var(--font-ui);
+    font-size: var(--text-caption);
     font-weight: 700;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
 }
 
@@ -237,7 +194,7 @@ p {
 
 /* ── Form typography ── */
 label {
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
     font-size: 0.8rem;
     font-weight: 600;
     letter-spacing: 0.04em;
@@ -255,7 +212,7 @@ form label,
 }
 
 input, select, textarea {
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
     font-size: 0.95rem;
     font-weight: 400;
     color: var(--secondary);
@@ -270,7 +227,7 @@ textarea::placeholder {
 /* ── Category dot label ── */
 .gyg-card .tour-meta,
 .tour-category-tag {
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
     font-size: 0.68rem;
     font-weight: 700;
     letter-spacing: 0.07em;
@@ -280,7 +237,7 @@ textarea::placeholder {
 /* ── Quote / testimonials (Playfair italic) ── */
 .review-quote,
 blockquote {
-    font-family: 'Playfair Display', serif;
+    font-family: var(--font-heading);
     font-style: italic;
     font-weight: 400;
     line-height: 1.65;
@@ -290,16 +247,16 @@ blockquote {
 
 /* ── Section header text ── */
 .section-header h2 {
-    font-family: 'Playfair Display', serif;
+    font-family: var(--font-heading);
     font-size: clamp(1.75rem, 3.5vw, 2.8rem);
     font-weight: 700;
     line-height: 1.15;
     letter-spacing: -0.5px;
-    color: var(--secondary);
+    color: var(--text-heading);
 }
 
 .section-header p {
-    font-family: 'Outfit', sans-serif;
+    font-family: var(--font-body);
     font-size: clamp(0.95rem, 1.5vw, 1.1rem);
     line-height: 1.6;
     color: var(--text-muted);
@@ -308,7 +265,7 @@ blockquote {
 
 /* ── Tour title card ── */
 .tour-title {
-    font-family: 'Outfit', sans-serif;
+    font-family: var(--font-body);
     font-size: 1rem;
     font-weight: 700;
     line-height: 1.25;
@@ -339,18 +296,18 @@ html {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
-    font-family: 'Outfit', sans-serif;
+    font-family: var(--font-body);
 }
 
 ::selection {
-    background: rgba(48, 156, 199, 0.30);
-    color: var(--secondary);
+    background: rgba(48, 156, 199, 0.20);
+    color: var(--text-heading);
 }
 
 body {
-    background-color: var(--bg-light);
+    background-color: var(--bg-body);
     color: var(--text-body);
-    font-family: 'Outfit', sans-serif;
+    font-family: var(--font-body);
     font-size: 1rem;
     line-height: 1.6;
     overflow-x: hidden;
@@ -381,12 +338,12 @@ main {
 }
 
 ::-webkit-scrollbar-thumb {
-    background: rgba(30, 58, 95, 0.2);
+    background: rgba(15, 42, 74, 0.15);
     border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-    background: rgba(30, 58, 95, 0.35);
+    background: rgba(15, 42, 74, 0.3);
 }
 
 /* Focus Visible */
@@ -400,7 +357,7 @@ main {
 input,
 select,
 textarea {
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
     outline: none;
     transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
@@ -431,66 +388,59 @@ textarea:focus {
 }
 
 .btn-primary {
-    background: linear-gradient(135deg, #3db5e0 0%, #1f8ab3 100%);
+    background: var(--color-primary);
     color: white;
-    box-shadow: 0 2px 8px rgba(48, 156, 199, 0.3);
-    position: relative;
-    overflow: hidden;
+    box-shadow: 0 2px 6px rgba(48, 156, 199, 0.18);
 }
 
 .btn-primary:hover {
     transform: translateY(-2px);
-    background: linear-gradient(135deg, #4ac0e8 0%, #2596c0 100%);
-    box-shadow: 0 8px 24px rgba(48, 156, 199, 0.45);
+    background: var(--color-primary-dark);
+    box-shadow: 0 6px 20px rgba(48, 156, 199, 0.28);
 }
 
-.btn-primary::after {
-    content: '';
-    position: absolute;
-    top: -50%;
-    left: -50%;
-    width: 200%;
-    height: 200%;
-    background: radial-gradient(circle, rgba(255, 255, 255, 0.18) 0%, transparent 70%);
-    opacity: 0;
-    transition: opacity 0.4s ease;
+.btn-primary:active {
+    transform: translateY(0) scale(0.98);
+}
+
+.btn-primary:disabled {
+    opacity: 0.5;
     pointer-events: none;
 }
 
-.btn-primary:hover::after {
-    opacity: 1;
-}
-
 .btn-secondary {
-    background: #e9ecef;
-    color: var(--secondary);
+    background: var(--gray-100);
+    color: var(--text-heading);
+    border: 1px solid var(--border-default);
 }
 
 .btn-secondary:hover {
-    background: #dee2e6;
+    background: var(--gray-200);
 }
 
 .btn-outline {
     background: transparent;
-    border: 1.5px solid var(--primary);
-    color: var(--primary);
+    border: 1.5px solid var(--border-default);
+    color: var(--text-heading);
     border-radius: 50px;
 }
 
 .btn-outline:hover {
-    background: var(--primary);
-    color: white;
-    transform: translateY(-2px);
-    box-shadow: 0 6px 20px rgba(48, 156, 199, 0.25);
+    background: var(--color-primary-wash);
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+    transform: translateY(-1px);
 }
 
 
 .container {
-    max-width: 1440px;
+    max-width: var(--container-max);
     margin: 0 auto;
-    padding: 0 5rem;
-    /* Increased from 4rem */
+    padding: 0 var(--space-8);
 }
+
+@media (min-width: 768px)  { .container { padding: 0 var(--space-12); } }
+@media (min-width: 1280px) { .container { padding: 0 var(--space-16); } }
 
 /* --- NAVBAR (PREMIUM & BALANCED) --- */
 /* ── Skip to content (a11y) ── */
@@ -532,10 +482,10 @@ textarea:focus {
 
 .navbar.scrolled {
     background: rgba(255, 255, 255, 0.92) !important;
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
     padding: 0.65rem 0;
-    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.06), 0 4px 24px rgba(0, 0, 0, 0.04);
+    box-shadow: var(--shadow-nav);
     border-bottom: none;
 }
 
@@ -693,17 +643,17 @@ textarea:focus {
     left: -150px;
     width: 1050px;
     background: rgba(255, 255, 255, 0.98);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
     border: 1px solid rgba(255, 255, 255, 0.5);
-    border-radius: 35px;
-    box-shadow: 0 50px 100px rgba(0, 0, 0, 0.1);
+    border-radius: var(--border-radius-2xl);
+    box-shadow: var(--shadow-2xl);
     padding: 0;
     visibility: hidden;
     opacity: 0;
     transform: translateY(20px);
     transition: all 0.4s cubic-bezier(0.165, 0.84, 0.44, 1);
-    z-index: 2100;
+    z-index: var(--z-dropdown);
     overflow: hidden;
 }
 
@@ -996,7 +946,7 @@ textarea:focus {
     color: var(--primary) !important;
     margin-bottom: 1.5rem !important;
     font-size: 1.6rem !important;
-    font-family: 'Playfair Display', serif;
+    font-family: var(--font-heading);
 }
 
 .mega-blog-intro p {
@@ -1296,7 +1246,7 @@ textarea:focus {
     gap: 5px;
     height: 34px;
     transition: background 0.2s ease, border-color 0.2s ease;
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
 }
 .selector-trigger:hover,
 .selector-trigger.open {
@@ -1355,7 +1305,7 @@ textarea:focus {
     align-items: center;
     gap: 9px;
     transition: background 0.14s ease, color 0.14s ease;
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
 }
 .selector-item:hover { background: rgba(0, 0, 0, 0.04); }
 .selector-item.active {
@@ -1397,7 +1347,7 @@ textarea:focus {
     font-weight: 700;
     cursor: pointer;
     transition: background 0.2s ease, border-color 0.2s ease;
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
 }
 .auth-sign-in:hover {
     background: rgba(255, 255, 255, 0.12);
@@ -1415,7 +1365,7 @@ textarea:focus {
     font-weight: 700;
     cursor: pointer;
     transition: background 0.2s ease, transform 0.2s ease;
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
     box-shadow: 0 4px 14px rgba(48, 156, 199, 0.35);
 }
 .auth-sign-up:hover {
@@ -1448,7 +1398,7 @@ textarea:focus {
     padding: 0.3rem 0.5rem;
     border-radius: 10px;
     transition: background 0.18s ease;
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
 }
 .profile-toggle:hover { background: rgba(255, 255, 255, 0.1); }
 
@@ -1563,7 +1513,7 @@ textarea:focus {
     font-weight: 700;
     font-size: 0.88rem;
     transition: background 0.15s ease;
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
 }
 .profile-logout:hover { background: #fef2f2; }
 
@@ -1623,7 +1573,7 @@ textarea:focus {
     transition: filter 0.2s, transform 0.2s;
     white-space: nowrap;
     box-shadow: 0 2px 12px rgba(37,211,102,0.3);
-    font-family: var(--font-ui, sans-serif);
+    font-family: var(--font-ui);
 }
 
 .nav-whatsapp-btn:hover {
@@ -1851,7 +1801,7 @@ textarea:focus {
 }
 
 .hero-content h1 {
-    font-family: 'Playfair Display', serif;
+    font-family: var(--font-heading);
     font-size: clamp(2rem, 3.8vw, 3.6rem);
     margin-bottom: 1rem;
     line-height: 1.1;
@@ -1932,7 +1882,7 @@ textarea:focus {
     color: white;
     font-size: 0.875rem;
     font-weight: 600;
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
     text-decoration: none;
     letter-spacing: 0.04em;
     text-transform: none;
@@ -1972,7 +1922,7 @@ textarea:focus {
 }
 
 .hero-stat-number {
-    font-family: 'Playfair Display', serif;
+    font-family: var(--font-heading);
     font-size: 1.2rem;
     font-weight: 700;
     color: white;
@@ -1981,7 +1931,7 @@ textarea:focus {
 }
 
 .hero-stat-label {
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
     font-size: 0.7rem;
     font-weight: 600;
     color: rgba(255, 255, 255, 0.75);
@@ -2030,7 +1980,7 @@ textarea:focus {
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.16em;
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
 }
 
 @keyframes scrollBounce {
@@ -2327,7 +2277,7 @@ textarea:focus {
     font-size: 1rem;
     font-weight: 700;
     margin: 0;
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
     color: var(--secondary);
     white-space: nowrap;
     overflow: hidden;
@@ -2339,7 +2289,7 @@ textarea:focus {
     font-size: 0.82rem;
     font-weight: 500;
     color: #64748b;
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
     white-space: nowrap;
 }
 
@@ -2432,7 +2382,7 @@ textarea:focus {
 }
 
 .why-book-us__title {
-    font-family: 'Playfair Display', serif;
+    font-family: var(--font-heading);
     font-size: clamp(1.4rem, 2.5vw, 1.75rem);
     font-weight: 700;
     color: var(--secondary);
@@ -2483,7 +2433,7 @@ textarea:focus {
 
 .why-book-us__item h4,
 .why-book-us__slide h4 {
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
     font-size: 1rem;
     font-weight: 700;
     color: var(--secondary);
@@ -2617,7 +2567,7 @@ textarea:focus {
 }
 
 .auth-form h2 {
-    font-family: 'Playfair Display', serif;
+    font-family: var(--font-heading);
     font-size: 2.2rem;
     color: var(--secondary);
     margin-bottom: 1rem;
@@ -2856,9 +2806,9 @@ textarea:focus {
 
 /* --- FOOTER (LUXURY) --- */
 .footer {
-    background: var(--secondary);
+    background: var(--bg-navy);
     color: white;
-    padding: 6rem 0 4rem;
+    padding: var(--space-24) 0 var(--space-16);
 }
 
 /* Footer — all text white, override global color rules */
@@ -3117,7 +3067,7 @@ textarea:focus {
     border-radius: 12px;
     color: white;
     font-size: 0.9rem;
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
     outline: none;
     transition: border-color 0.2s ease, background 0.2s ease;
     min-width: 0;
@@ -3274,10 +3224,10 @@ textarea:focus {
 .review-card {
     flex: 0 0 320px;
     scroll-snap-align: start;
-    background: white;
-    border: 1px solid #e8ecf0;
-    border-radius: 20px;
-    padding: 1.5rem;
+    background: var(--bg-card);
+    border: 1px solid var(--border-default);
+    border-radius: var(--border-radius-xl);
+    padding: var(--space-6);
     display: flex;
     flex-direction: column;
     gap: 0.85rem;
@@ -3285,7 +3235,7 @@ textarea:focus {
 }
 
 .review-card:hover {
-    box-shadow: 0 8px 28px rgba(0,0,0,0.08);
+    box-shadow: var(--shadow-card-hover);
     transform: translateY(-3px);
 }
 
@@ -3307,11 +3257,11 @@ textarea:focus {
     font-size: 1.15rem;
     font-weight: 700;
     flex-shrink: 0;
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
 }
 
 .review-card-name {
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
     font-size: 0.95rem;
     font-weight: 700;
     color: var(--secondary);
@@ -3334,7 +3284,7 @@ textarea:focus {
     font-size: 0.72rem;
     color: #94a3b8;
     font-weight: 500;
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
 }
 
 .review-card-body {
@@ -3354,7 +3304,7 @@ textarea:focus {
     background: #f8fafc;
     border-radius: 12px;
     font-size: 0.82rem;
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
 }
 
 .review-card-tour span {
@@ -3480,8 +3430,8 @@ textarea:focus {
 
 .section-main-title {
     font-size: clamp(1.65rem, 3.5vw, 2.8rem) !important;
-    font-family: 'Playfair Display', serif;
-    color: var(--secondary);
+    font-family: var(--font-heading);
+    color: var(--text-heading);
     font-weight: 700;
     margin-top: 0.5rem;
     line-height: 1.15;
@@ -3502,8 +3452,8 @@ textarea:focus {
 
 
 .tours {
-    padding: 4rem 0;
-    border-bottom: 1px solid #f1f5f9;
+    padding: var(--section-py) 0;
+    border-bottom: 1px solid var(--border-subtle);
 }
 
 .tour-grid {
@@ -3511,30 +3461,30 @@ textarea:focus {
 }
 
 .tour-card {
-    background: white;
-    border-radius: 12px;
+    background: var(--bg-card);
+    border-radius: var(--border-radius-lg);
     overflow: hidden;
     position: relative;
     transition: box-shadow 0.2s ease, transform 0.18s ease;
-    border: 1px solid #e8edf2;
-    box-shadow: none;
+    border: 1px solid var(--border-default);
+    box-shadow: var(--shadow-xs);
     display: flex;
     flex-direction: column;
     cursor: pointer;
 }
 
 .tour-card:hover {
-    box-shadow: 0 4px 16px rgba(0,0,0,0.10);
+    box-shadow: var(--shadow-card-hover);
     transform: translateY(-2px);
-    border-color: #d0d8e0;
+    border-color: var(--border-strong);
 }
 
 /* GYG card — bordered, white background, subtle lift on hover */
 .gyg-card {
-    background: white;
-    border-radius: 12px;
-    border: 1px solid #e8edf2;
-    box-shadow: none;
+    background: var(--bg-card);
+    border-radius: var(--border-radius-lg);
+    border: 1px solid var(--border-default);
+    box-shadow: var(--shadow-xs);
     overflow: hidden;
     height: auto !important;
     align-self: start;
@@ -3545,10 +3495,9 @@ textarea:focus {
 }
 
 .gyg-card:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 4px 16px rgba(0,0,0,0.10) !important;
     transform: translateY(-2px);
-    border-color: #d0d8e0 !important;
+    box-shadow: var(--shadow-card-hover) !important;
+    border-color: var(--border-strong) !important;
 }
 
 /* Image sits flush at top — card border-radius handles corners */
@@ -3562,15 +3511,15 @@ textarea:focus {
 .skeleton-card {
     pointer-events: none;
     user-select: none;
-    border-radius: 16px;
+    border-radius: var(--border-radius-lg);
     overflow: hidden;
-    background: white;
+    background: var(--bg-card);
 }
 
 .skeleton-img {
     aspect-ratio: 4 / 3;
-    background: #f1f5f9;
-    border-radius: 16px;
+    background: var(--gray-100);
+    border-radius: var(--border-radius-lg);
     position: relative;
     overflow: hidden;
 }
@@ -3581,9 +3530,9 @@ textarea:focus {
 
 .skeleton-line {
     height: 12px;
-    background: #f1f5f9;
+    background: var(--gray-100);
     margin-bottom: 0;
-    border-radius: 6px;
+    border-radius: var(--border-radius-sm);
     position: relative;
     overflow: hidden;
 }
@@ -3623,8 +3572,8 @@ textarea:focus {
     aspect-ratio: 4 / 3;
     position: relative;
     overflow: hidden;
-    background-color: var(--accent);
-    border-radius: 16px;
+    background-color: var(--gray-100);
+    border-radius: var(--border-radius-lg);
     /* Bottom highlight bar — hidden by default */
 }
 
@@ -3665,16 +3614,18 @@ textarea:focus {
 
 .tour-badge {
     position: absolute;
-    top: 20px;
-    left: 20px;
-    background: rgba(29, 53, 87, 0.9);
+    top: var(--space-4);
+    left: var(--space-4);
+    background: rgba(15, 42, 74, 0.88);
     color: white;
-    padding: 0.5rem 1.2rem;
-    border-radius: 50px;
-    font-size: 0.75rem;
+    padding: 0.4rem 1rem;
+    border-radius: var(--border-radius-pill);
+    font-size: var(--text-ui-sm);
     font-weight: 700;
-    backdrop-filter: blur(5px);
+    backdrop-filter: blur(6px);
     z-index: 5;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
 }
 
 /* ── W3: Trust badges — Free Cancellation & Instant Confirmation ── */
@@ -3686,7 +3637,7 @@ textarea:focus {
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
     font-size: 0.65rem;
     font-weight: 700;
     letter-spacing: 0.02em;
@@ -3791,7 +3742,7 @@ textarea:focus {
     letter-spacing: 0.08em;
     margin-bottom: 3px;
     line-height: 1;
-    font-family: var(--font-ui, sans-serif);
+    font-family: var(--font-ui);
 }
 
 .tour-price h4 {
@@ -4074,7 +4025,7 @@ textarea:focus {
         min-height: 44px;
         border-bottom: 1px solid rgba(0,0,0,0.1);
         transition: filter 0.2s;
-        font-family: var(--font-ui, sans-serif);
+        font-family: var(--font-ui);
     }
     .mob-phone-strip:hover { filter: brightness(1.08); }
 
@@ -4227,7 +4178,7 @@ textarea:focus {
         color: white;
         height: 42px; border-radius: 50px;
         font-size: 0.9rem; font-weight: 700; cursor: pointer;
-        font-family: var(--font-ui, sans-serif);
+        font-family: var(--font-ui);
         transition: background 0.18s;
     }
     .mob-fs-login:hover { background: rgba(255, 255, 255, 0.1); }
@@ -4238,7 +4189,7 @@ textarea:focus {
         color: white;
         height: 42px; border-radius: 50px;
         font-size: 0.9rem; font-weight: 700; cursor: pointer;
-        font-family: var(--font-ui, sans-serif);
+        font-family: var(--font-ui);
         box-shadow: 0 4px 14px rgba(48, 156, 199, 0.4);
         transition: background 0.18s, transform 0.18s;
     }
@@ -4271,7 +4222,7 @@ textarea:focus {
         border-radius: 50px;
         font-size: 0.78rem; font-weight: 700; cursor: pointer;
         display: flex; align-items: center; gap: 5px;
-        font-family: var(--font-ui, sans-serif);
+        font-family: var(--font-ui);
         flex-shrink: 0;
         transition: background 0.18s;
     }
@@ -4302,7 +4253,7 @@ textarea:focus {
         width: 100%;
         text-align: left;
         cursor: pointer;
-        font-family: var(--font-ui, sans-serif);
+        font-family: var(--font-ui);
     }
     .mob-fs-link:hover, .mob-fs-link:active {
         background: rgba(255, 255, 255, 0.08);
@@ -4390,7 +4341,7 @@ textarea:focus {
         align-items: center;
         gap: 5px;
         transition: all 0.16s ease;
-        font-family: var(--font-ui, sans-serif);
+        font-family: var(--font-ui);
     }
     .mob-fs-pill:hover { background: rgba(255, 255, 255, 0.16); color: white; }
     .mob-fs-pill.active { background: var(--primary); border-color: var(--primary); color: white; }
@@ -5023,7 +4974,7 @@ textarea:focus {
     font-weight: 800;
     line-height: 1.1;
     margin-bottom: 1.5rem;
-    font-family: 'Playfair Display', serif;
+    font-family: var(--font-heading);
 }
 
 .post-container {
@@ -5046,7 +4997,7 @@ textarea:focus {
     font-weight: 800;
     color: var(--secondary);
     margin: 3rem 0 1.5rem;
-    font-family: 'Playfair Display', serif;
+    font-family: var(--font-heading);
 }
 
 .post-body blockquote {
@@ -5267,7 +5218,7 @@ textarea:focus {
     font-weight: 700;
     cursor: pointer;
     transition: var(--transition-bg), var(--transition-shadow);
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
     font-size: 0.85rem;
     line-height: 1;
 }
@@ -5319,11 +5270,11 @@ textarea:focus {
     letter-spacing: 0.14em;
     text-transform: uppercase;
     color: var(--primary);
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
 }
 
 .bl-title {
-    font-family: 'Playfair Display', serif;
+    font-family: var(--font-heading);
     font-size: clamp(2rem, 4vw, 3rem);
     font-weight: 700;
     color: var(--secondary);
@@ -5351,7 +5302,7 @@ textarea:focus {
     font-size: 0.82rem;
     cursor: pointer;
     transition: background 0.18s, border-color 0.18s, color 0.18s;
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
     white-space: nowrap;
 }
 .bl-cat:hover {
@@ -5416,7 +5367,7 @@ textarea:focus {
     text-transform: uppercase;
     padding: 5px 12px;
     border-radius: 50px;
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
 }
 
 .bl-featured-body {
@@ -5428,7 +5379,7 @@ textarea:focus {
 }
 
 .bl-featured-title {
-    font-family: 'Playfair Display', serif;
+    font-family: var(--font-heading);
     font-size: clamp(1.5rem, 2.5vw, 2rem);
     font-weight: 700;
     color: var(--secondary);
@@ -5455,7 +5406,7 @@ textarea:focus {
     font-size: 0.88rem;
     font-weight: 700;
     color: var(--primary);
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
     transition: gap 0.2s;
 }
 .bl-featured:hover .bl-read-more,
@@ -5476,7 +5427,7 @@ textarea:focus {
     font-size: 0.75rem;
     font-weight: 600;
     color: #94a3b8;
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
 }
 
 .bl-meta-sep {
@@ -5538,7 +5489,7 @@ textarea:focus {
     text-transform: uppercase;
     padding: 4px 10px;
     border-radius: 50px;
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
 }
 
 .bl-card-body {
@@ -5550,7 +5501,7 @@ textarea:focus {
 }
 
 .bl-card-title {
-    font-family: 'Playfair Display', serif;
+    font-family: var(--font-heading);
     font-size: 1.15rem;
     font-weight: 700;
     color: var(--secondary);
@@ -5583,7 +5534,7 @@ textarea:focus {
     font-weight: 700;
     color: var(--primary);
     margin-top: auto;
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
     transition: gap 0.2s;
 }
 
@@ -5693,7 +5644,7 @@ textarea:focus {
     color: #94a3b8;
     font-weight: 600;
     font-size: 0.9rem;
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
 }
 
 .co-step--active { color: var(--secondary); }
@@ -5762,7 +5713,7 @@ textarea:focus {
     font-weight: 700;
     color: var(--secondary);
     margin-bottom: 1.5rem;
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
 }
 
 .co-card-title-row {
@@ -5782,7 +5733,7 @@ textarea:focus {
     padding: 4px 10px;
     border-radius: 8px;
     transition: background 0.15s;
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
 }
 .co-edit-btn:hover { background: var(--primary-light); }
 
@@ -5806,7 +5757,7 @@ textarea:focus {
     font-size: 0.83rem;
     font-weight: 600;
     color: #475569;
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
 }
 
 .co-required { color: #ef4444; margin-left: 2px; }
@@ -5819,7 +5770,7 @@ textarea:focus {
     outline: none;
     transition: border-color 0.2s ease, box-shadow 0.2s ease;
     background: #fafbfc;
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
     color: var(--secondary);
     width: 100%;
 }
@@ -5838,7 +5789,7 @@ textarea:focus {
     outline: none;
     transition: border-color 0.2s ease, box-shadow 0.2s ease;
     background: #fafbfc;
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
     color: var(--secondary);
     resize: vertical;
     width: 100%;
@@ -5871,7 +5822,7 @@ textarea:focus {
     color: #94a3b8;
     text-transform: uppercase;
     letter-spacing: 0.06em;
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
 }
 .co-recap-value {
     font-size: 0.92rem;
@@ -5900,7 +5851,7 @@ textarea:focus {
     font-size: 0.82rem;
     color: #64748b;
     transition: border-color 0.18s, background 0.18s, color 0.18s;
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
 }
 .co-payment-opt input { display: none; }
 .co-payment-opt.active {
@@ -5942,7 +5893,7 @@ textarea:focus {
     font-weight: 700;
     cursor: pointer;
     transition: background 0.2s ease, transform 0.15s ease;
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
     margin-top: 0.5rem;
 }
 .co-btn-primary:hover { background: var(--primary-dark); transform: translateY(-1px); }
@@ -5988,7 +5939,7 @@ textarea:focus {
     font-size: 0.85rem;
     color: #475569;
     line-height: 1.55;
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
 }
 
 .co-terms-link {
@@ -6027,7 +5978,7 @@ textarea:focus {
     font-weight: 700;
     color: var(--secondary);
     margin-bottom: 1.25rem;
-    font-family: 'Playfair Display', serif;
+    font-family: var(--font-heading);
 }
 
 .co-summary-empty {
@@ -6160,7 +6111,7 @@ textarea:focus {
 }
 
 .ta-logo-text {
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
     font-size: 0.8rem;
     font-weight: 800;
     color: var(--secondary);
@@ -6168,7 +6119,7 @@ textarea:focus {
 }
 
 .ta-score {
-    font-family: 'Playfair Display', serif;
+    font-family: var(--font-heading);
     font-size: 2.4rem;
     font-weight: 700;
     color: var(--secondary);
@@ -6185,7 +6136,7 @@ textarea:focus {
     font-size: 0.72rem;
     font-weight: 600;
     color: #64748b;
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
     text-align: center;
     white-space: nowrap;
 }
@@ -6196,7 +6147,7 @@ textarea:focus {
 }
 
 .ta-section-title {
-    font-family: 'Playfair Display', serif;
+    font-family: var(--font-heading);
     font-size: clamp(1.3rem, 2.5vw, 1.75rem);
     font-weight: 700;
     color: var(--secondary);
@@ -6207,7 +6158,7 @@ textarea:focus {
 .ta-section-sub {
     font-size: 0.875rem;
     color: #64748b;
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
 }
 
 /* Right: CTA link */
@@ -6215,7 +6166,7 @@ textarea:focus {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
     font-size: 0.85rem;
     font-weight: 700;
     color: var(--primary);
@@ -6306,7 +6257,7 @@ textarea:focus {
 }
 
 .ta-card-title {
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
     font-size: 0.95rem;
     font-weight: 700;
     color: var(--secondary);
@@ -6314,7 +6265,7 @@ textarea:focus {
 }
 
 .ta-card-body {
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
     font-size: 0.875rem;
     color: #475569;
     line-height: 1.65;
@@ -6341,7 +6292,7 @@ textarea:focus {
     display: flex;
     align-items: center;
     justify-content: center;
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
     font-weight: 800;
     font-size: 0.9rem;
     color: white;
@@ -6356,7 +6307,7 @@ textarea:focus {
 }
 
 .ta-card-name {
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
     font-size: 0.82rem;
     font-weight: 700;
     color: var(--secondary);
@@ -6366,7 +6317,7 @@ textarea:focus {
 }
 
 .ta-card-date {
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
     font-size: 0.72rem;
     color: #94a3b8;
     font-weight: 500;
@@ -6392,7 +6343,7 @@ textarea:focus {
 .dp-wrapper {
     position: relative;
     width: 100%;
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
 }
 
 /* Trigger button */
@@ -6409,7 +6360,7 @@ textarea:focus {
     font-size: 0.92rem;
     font-weight: 600;
     color: var(--secondary);
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
     transition: border-color 0.2s, box-shadow 0.2s;
     text-align: left;
 }
@@ -6540,7 +6491,7 @@ textarea:focus {
     font-size: 0.85rem;
     font-weight: 600;
     color: var(--secondary);
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
     transition: background 0.15s, color 0.15s;
     display: flex;
     flex-direction: column;
@@ -6615,12 +6566,12 @@ textarea:focus {
     letter-spacing: 0.12em;
     text-transform: uppercase;
     color: var(--primary);
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
     margin-bottom: 1rem;
 }
 
 .ab-headline {
-    font-family: 'Playfair Display', serif;
+    font-family: var(--font-heading);
     font-size: clamp(2.4rem, 4.5vw, 3.8rem);
     font-weight: 700;
     color: var(--secondary);
@@ -6673,7 +6624,7 @@ textarea:focus {
 }
 
 .ab-stat-value {
-    font-family: 'Playfair Display', serif;
+    font-family: var(--font-heading);
     font-size: 2rem;
     font-weight: 700;
     color: white;
@@ -6686,7 +6637,7 @@ textarea:focus {
     color: rgba(255, 255, 255, 0.5);
     text-transform: uppercase;
     letter-spacing: 0.08em;
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
 }
 
 /* ── Story ── */
@@ -6728,7 +6679,7 @@ textarea:focus {
     font-weight: 800;
     padding: 7px 16px;
     border-radius: 50px;
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
     letter-spacing: 0.04em;
 }
 
@@ -6740,11 +6691,11 @@ textarea:focus {
     text-transform: uppercase;
     color: var(--primary);
     margin-bottom: 0.75rem;
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
 }
 
 .ab-section-title {
-    font-family: 'Playfair Display', serif;
+    font-family: var(--font-heading);
     font-size: clamp(1.75rem, 3vw, 2.5rem);
     font-weight: 700;
     color: var(--secondary);
@@ -6774,7 +6725,7 @@ textarea:focus {
     border-bottom: 2px solid var(--primary-light);
     padding-bottom: 2px;
     transition: border-color 0.2s ease;
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
 }
 .ab-cta-link:hover { border-color: var(--primary); }
 
@@ -6803,7 +6754,7 @@ textarea:focus {
 }
 
 .ab-value-num {
-    font-family: 'Playfair Display', serif;
+    font-family: var(--font-heading);
     font-size: 2.5rem;
     font-weight: 700;
     color: var(--primary-light);
@@ -6816,7 +6767,7 @@ textarea:focus {
     font-weight: 700;
     color: var(--secondary);
     margin-bottom: 0.6rem;
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
 }
 
 .ab-value-card p {
@@ -6864,7 +6815,7 @@ textarea:focus {
     padding-bottom: 2px;
     align-self: flex-start;
     transition: border-color 0.2s ease;
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
 }
 .ab-careers-email:hover { border-color: white; }
 
@@ -6922,7 +6873,7 @@ textarea:focus {
     font-size: 1rem;
     font-weight: 700;
     color: var(--secondary);
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
     transition: color 0.2s;
 }
 .ab-partner-card:hover .ab-partner-name { color: var(--primary); }
@@ -7047,7 +6998,7 @@ textarea:focus {
     font-weight: 700;
     color: var(--secondary);
     margin-bottom: 0.35rem;
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
 }
 
 .ct-info-line {
@@ -7077,7 +7028,7 @@ textarea:focus {
     border-radius: 14px;
     font-size: 0.9rem;
     font-weight: 700;
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
     transition: filter 0.2s ease, transform 0.2s ease;
     margin-top: 0.5rem;
     box-shadow: 0 4px 16px rgba(37, 211, 102, 0.3);
@@ -7097,7 +7048,7 @@ textarea:focus {
 }
 
 .ct-form-title {
-    font-family: 'Playfair Display', serif;
+    font-family: var(--font-heading);
     font-size: 1.75rem;
     font-weight: 700;
     color: var(--secondary);
@@ -7133,7 +7084,7 @@ textarea:focus {
     font-size: 0.82rem;
     font-weight: 600;
     color: #475569;
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
 }
 
 .ct-required { color: #ef4444; margin-left: 2px; }
@@ -7146,7 +7097,7 @@ textarea:focus {
     outline: none;
     transition: border-color 0.2s ease, box-shadow 0.2s ease;
     background: #fafbfc;
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
     color: var(--secondary);
     width: 100%;
 }
@@ -7165,7 +7116,7 @@ textarea:focus {
     outline: none;
     transition: border-color 0.2s ease, box-shadow 0.2s ease;
     background: #fafbfc;
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
     color: var(--secondary);
     resize: vertical;
     width: 100%;
@@ -7192,7 +7143,7 @@ textarea:focus {
     font-weight: 700;
     cursor: pointer;
     transition: background 0.2s ease, transform 0.18s ease;
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
     align-self: flex-start;
     margin-top: 0.25rem;
 }
@@ -7277,7 +7228,7 @@ textarea:focus {
 }
 
 .tc-modal-title {
-    font-family: 'Playfair Display', serif;
+    font-family: var(--font-heading);
     font-size: 1.35rem;
     font-weight: 700;
     color: var(--secondary);
@@ -7311,7 +7262,7 @@ textarea:focus {
     font-size: 0.78rem;
     font-weight: 700;
     color: var(--primary);
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
     letter-spacing: 0.02em;
 }
 
@@ -7339,7 +7290,7 @@ textarea:focus {
 .tc-section:last-of-type { border-bottom: none; margin-bottom: 0; }
 
 .tc-section h3 {
-    font-family: 'Playfair Display', serif;
+    font-family: var(--font-heading);
     font-size: 1.15rem;
     font-weight: 700;
     color: var(--secondary);
@@ -7353,7 +7304,7 @@ textarea:focus {
     font-weight: 700;
     color: var(--secondary);
     margin: 1.25rem 0 0.4rem;
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
 }
 
 .tc-section p {
@@ -7410,7 +7361,7 @@ textarea:focus {
     color: #94a3b8;
     text-align: center;
     margin-bottom: 0.85rem;
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
 }
 
 .tc-footer-btns {
@@ -7429,7 +7380,7 @@ textarea:focus {
     color: #64748b;
     cursor: pointer;
     transition: background 0.15s, border-color 0.15s;
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
 }
 .tc-btn-decline:hover { background: #f1f5f9; border-color: #cbd5e1; }
 
@@ -7446,7 +7397,7 @@ textarea:focus {
     color: white;
     cursor: not-allowed;
     transition: background 0.2s ease, transform 0.18s ease;
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
 }
 .tc-btn-agree.enabled {
     background: var(--primary);
@@ -7521,7 +7472,7 @@ button.co-terms-link {
     padding: 0.55rem 0.75rem;
     font-size: 0.85rem;
     background: transparent;
-    font-family: var(--font-ui, sans-serif);
+    font-family: var(--font-ui);
 }
 .co-promo-btn {
     padding: 0.55rem 1rem;
@@ -7674,7 +7625,7 @@ button.co-terms-link {
     font-weight: 800;
     margin-bottom: 0.5rem;
     color: var(--secondary);
-    font-family: 'Playfair Display', serif;
+    font-family: var(--font-heading);
 }
 .co-confirm-ref {
     display: inline-block;
@@ -8005,7 +7956,7 @@ button.co-terms-link {
 .co-confirmed-title {
   font-size: 1.8rem; font-weight: 800; color: var(--secondary);
   margin-bottom: 0.4rem;
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-heading);
 }
 .co-confirmed-ref {
   display: inline-block;
@@ -8383,7 +8334,7 @@ button.co-terms-link {
   font-weight: 800;
   color: var(--secondary);
   margin-bottom: 1.25rem;
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-heading);
 }
 
 /* Feature #30 — review request banners */
@@ -8840,7 +8791,7 @@ button.co-terms-link {
   font-size: 2rem;
   font-weight: 900;
   color: var(--secondary);
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-heading);
   margin-bottom: 0.4rem;
 }
 .pkg-builder-subtitle {
@@ -8996,7 +8947,7 @@ button.co-terms-link {
   cursor: pointer;
   text-align: left;
   transition: border-color 0.15s, background 0.15s, border-radius 0.15s;
-  font-family: var(--font-ui, 'DM Sans', sans-serif);
+  font-family: var(--font-ui);
 }
 .bw-dropdown-pill:hover {
   border-color: var(--primary);
@@ -9180,7 +9131,7 @@ button.co-terms-link {
     overflow: hidden;
     text-overflow: ellipsis;
     margin-bottom: 2px;
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
 }
 .sticky-book-meta {
     display: flex;
@@ -9188,7 +9139,7 @@ button.co-terms-link {
     gap: 0.75rem;
     font-size: 0.78rem;
     color: #64748b;
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
 }
 .sticky-book-meta span {
     display: flex;
@@ -9205,7 +9156,7 @@ button.co-terms-link {
     display: flex;
     align-items: baseline;
     gap: 4px;
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
 }
 .sticky-book-from {
     font-size: 0.65rem;
@@ -9235,7 +9186,7 @@ button.co-terms-link {
     font-size: 0.92rem;
     font-weight: 700;
     cursor: pointer;
-    font-family: var(--font-ui, 'DM Sans', sans-serif);
+    font-family: var(--font-ui);
     box-shadow: 0 4px 14px rgba(48,156,199,0.3);
     transition: background 0.18s, transform 0.15s, box-shadow 0.18s;
     white-space: nowrap;
@@ -9749,7 +9700,7 @@ textarea:focus,
 
 /* ── Page-section eyebrow (uppercase label above heading) ── */
 .t-eyebrow {
-  font-family: var(--font-ui, 'DM Sans', sans-serif);
+  font-family: var(--font-ui);
   font-size: 0.72rem;
   font-weight: 800;
   letter-spacing: 0.14em;
@@ -9760,7 +9711,7 @@ textarea:focus,
 
 /* ── Section title (Playfair, used on public pages) ── */
 .t-section-title {
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-heading);
   font-size: clamp(1.6rem, 3vw, 2.4rem);
   font-weight: 700;
   color: var(--secondary);
@@ -9770,7 +9721,7 @@ textarea:focus,
 
 /* ── Panel heading (DM Sans bold — checkout, account, admin) ── */
 .t-panel-title {
-  font-family: var(--font-ui, 'DM Sans', sans-serif);
+  font-family: var(--font-ui);
   font-size: 1.1rem;
   font-weight: 700;
   color: var(--secondary);
@@ -9779,7 +9730,7 @@ textarea:focus,
 
 /* ── Price display — Outfit 800, warm ── */
 .t-price {
-  font-family: 'Outfit', sans-serif;
+  font-family: var(--font-body);
   font-weight: 800;
   color: var(--accent-warm);
   letter-spacing: -0.3px;
@@ -9788,7 +9739,7 @@ textarea:focus,
 
 /* ── Caption / metadata ── */
 .t-caption {
-  font-family: var(--font-ui, 'DM Sans', sans-serif);
+  font-family: var(--font-ui);
   font-size: 0.72rem;
   font-weight: 600;
   color: var(--text-light-muted, #94a3b8);
@@ -9801,7 +9752,7 @@ textarea:focus,
 .prof-section-title,
 .pkg-builder-title,
 .ct-form-title {
-  font-family: var(--font-ui, 'DM Sans', sans-serif);
+  font-family: var(--font-ui);
   font-weight: 800;
   color: var(--secondary);
   letter-spacing: -0.3px;
@@ -9810,7 +9761,7 @@ textarea:focus,
 /* co-card-title stays DM Sans (UI context); co-summary-title can be Playfair */
 .co-summary-title,
 .prof-section-title {
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-heading);
   font-size: 1.3rem;
   font-weight: 700;
 }
@@ -9825,7 +9776,7 @@ textarea:focus,
 .admin-form h4,
 .admin-panel h2,
 .admin-panel h3 {
-  font-family: var(--font-ui, 'DM Sans', sans-serif);
+  font-family: var(--font-ui);
   font-weight: 700;
   color: var(--secondary);
 }
@@ -9838,7 +9789,7 @@ textarea:focus,
   font-size: 0.82rem;
   font-weight: 600;
   color: #475569;
-  font-family: var(--font-ui, 'DM Sans', sans-serif);
+  font-family: var(--font-ui);
   letter-spacing: 0.01em;
 }
 
@@ -9846,7 +9797,7 @@ textarea:focus,
 .ab-stat-value,
 .hero-stat-number,
 .loyalty-points-num {
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-heading);
   font-weight: 700;
   letter-spacing: -0.5px;
 }
@@ -9889,7 +9840,7 @@ textarea:focus,
 .bl-featured-title,
 .bl-card-title,
 .post-main-title {
-  font-family: 'Playfair Display', serif !important;
+  font-family: var(--font-heading) !important;
 }
 
 /* ── 8e: Admin pages ── */
@@ -9900,7 +9851,7 @@ textarea:focus,
   border-color: var(--border-default) !important;
   border-radius: var(--radius-md) !important;
   background: var(--bg-subtle) !important;
-  font-family: var(--font-ui, 'DM Sans', sans-serif) !important;
+  font-family: var(--font-ui) !important;
 }
 .admin-form input:focus,
 .admin-form select:focus,
@@ -10470,7 +10421,7 @@ textarea:focus,
 }
 .contact-card:hover { transform: translateY(-5px); }
 .icon-container { width: 50px; height: 50px; background: rgba(48, 156, 199, 0.1); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--primary); flex-shrink: 0; }
-.contact-card h3 { font-family: 'Playfair Display', serif; font-size: 1.3rem; color: var(--secondary); margin-bottom: 0.5rem; }
+.contact-card h3 { font-family: var(--font-heading); font-size: 1.3rem; color: var(--secondary); margin-bottom: 0.5rem; }
 .contact-card p, .contact-card a { font-size: 1rem; color: #475569; line-height: 1.5; text-decoration: none; }
 .contact-card a:hover { color: var(--primary); }
 .map-section { width: 100%; height: 400px; margin-bottom: 5rem; border-radius: 20px; overflow: hidden; box-shadow: 0 10px 40px rgba(0,0,0,0.1); }
@@ -10488,10 +10439,10 @@ textarea:focus,
 
 /* ── About / Info Pages ───────────────────────────────────────── */
 .info-hero { height: 50vh; display: flex; align-items: center; justify-content: center; text-align: center; background: linear-gradient(rgba(0,0,0,0.3), rgba(0,0,0,0.5)), url('/images/1.jpg') center/cover; color: white; position: relative; }
-.info-hero h1 { font-size: 4rem; font-family: 'Playfair Display', serif; letter-spacing: -1px; }
+.info-hero h1 { font-size: 4rem; font-family: var(--font-heading); letter-spacing: -1px; }
 .info-content { padding: 8rem 0; max-width: 1000px; margin: 0 auto; }
 .info-section { margin-bottom: 10rem; }
-.info-section h2 { font-family: 'Playfair Display', serif; font-size: 3.5rem; color: var(--secondary); margin-bottom: 2.5rem; text-align: left; position: relative; }
+.info-section h2 { font-family: var(--font-heading); font-size: 3.5rem; color: var(--secondary); margin-bottom: 2.5rem; text-align: left; position: relative; }
 .info-section h2::after { content: ''; position: absolute; left: 0; bottom: -10px; width: 60px; height: 4px; background: var(--primary-grad); border-radius: 2px; }
 .info-section p { font-size: 1.2rem; line-height: 2; color: #4b5563; margin-bottom: 2rem; }
 .partner-card { display: flex; flex-direction: column; align-items: center; gap: 1rem; text-decoration: none; color: var(--secondary); transition: transform 0.3s ease, filter 0.3s ease, opacity 0.3s ease; filter: grayscale(100%); opacity: 0.6; }

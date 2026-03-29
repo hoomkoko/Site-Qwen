@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import { Outfit, Playfair_Display, Inter } from 'next/font/google';
+import '@/styles/tokens.css';
 import '@/styles/globals.css';
+import '@/styles/primitives.css';
 import Providers from '@/components/Providers';
 
 const outfit = Outfit({
