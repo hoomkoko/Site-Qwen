@@ -57,14 +57,12 @@ COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 COPY --from=builder --chown=nextjs:nodejs /app/src/generated ./src/generated
 COPY --from=deps --chown=nextjs:nodejs /app/prisma ./prisma
 
-# Remove prisma.config.ts that leaked in via the standalone copy.
-# It imports "prisma/config" which is unavailable in production.
-# prisma migrate deploy uses --schema flag instead.
-RUN rm -f prisma.config.ts
-
-# Install prisma CLI globally so it doesn't touch the standalone node_modules
-# (which is owned by nextjs:nodejs and has all traced runtime deps).
-RUN npm install -g prisma@7.5.0
+# Install prisma CLI globally and symlink it into local node_modules so that
+# prisma.config.ts (which does `import { defineConfig } from "prisma/config"`)
+# can resolve the "prisma" package at runtime.
+RUN npm install -g prisma@7.5.0 && \
+    mkdir -p /app/node_modules && \
+    ln -s "$(npm root -g)/prisma" /app/node_modules/prisma
 
 COPY entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
