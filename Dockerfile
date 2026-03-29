@@ -56,7 +56,6 @@ COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 COPY --from=builder --chown=nextjs:nodejs /app/src/generated ./src/generated
 COPY --from=deps --chown=nextjs:nodejs /app/prisma ./prisma
-COPY --from=deps --chown=nextjs:nodejs /app/prisma.config.ts ./prisma.config.ts
 
 # Install prisma CLI globally so it doesn't touch the standalone node_modules
 # (which is owned by nextjs:nodejs and has all traced runtime deps).
