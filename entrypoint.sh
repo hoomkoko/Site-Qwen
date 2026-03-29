@@ -7,4 +7,4 @@ set -e
 chown -R nextjs:nodejs /app/public/uploads /app/public/fotolar /app/public/logolar 2>/dev/null || true
 
 # Run migrations then hand off to the app (as nextjs user via su-exec)
-exec su-exec nextjs sh -c "prisma migrate deploy && node server.js"
+exec su-exec nextjs sh -c "npx prisma migrate deploy && node server.js"
