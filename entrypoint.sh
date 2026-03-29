@@ -13,7 +13,6 @@ if [ -z "$DATABASE_URL" ]; then
 fi
 
 # Run DB migrations as nextjs user, then start the server.
-# --skip-generate: client was already generated at build time; skip here.
 # --schema: explicit path so prisma CLI doesn't need prisma.config.ts (which
 #   imports "prisma/config" — unavailable in the standalone production image).
-exec su-exec nextjs sh -c "prisma migrate deploy --schema=prisma/schema.prisma --skip-generate && node server.js"
+exec su-exec nextjs sh -c "prisma migrate deploy --schema=prisma/schema.prisma && node server.js"
