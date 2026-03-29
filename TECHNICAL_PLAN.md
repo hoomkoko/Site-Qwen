@@ -1052,23 +1052,23 @@ These require minimal effort but deliver visible impact:
 
 > Goal: Production-ready state. Both work in parallel — A on backend/infra, B on frontend bugs and quick wins.
 
-| # | Task | Effort | Owner | Files Touched | Blocked By |
-|---|------|:---:|:---:|---|---|
-| 0.1 | Complete Iyzico sandbox → production | XL | **A** | `src/lib/iyzipay.ts`, `src/app/api/payments/*`, `next.config.ts` (CSP) | — |
-| 0.2 | Domain + SSL setup (sealandtrip.com) | L | **A** | Coolify config, DNS (no code) | Domain purchase |
-| 0.3 | Fix profile menu navigation bug | M | **B** | `src/components/layout/Navbar.tsx`, `src/app/profile/page.tsx` | — |
-| 0.4 | Fix tour detail page client crash | M | **B** | `src/app/tours/[slug]/page.tsx`, related client component | — |
-| 0.5 | Configure Coolify volumes (upload persistence) | M | **A** | `docker-compose.yml`, Coolify UI | — |
-| 0.6 | Database backup automation (daily pg_dump) | S | **A** | Cron job on VPS (no app code) | 0.2 |
-| 0.7 | Set up Sentry error monitoring | M | **B** | `src/app/layout.tsx` (Sentry SDK init), `sentry.*.config.ts` | 0.2 |
-| 0.8 | Set up GA4 + GTM with ecommerce events | M | **B** | `src/app/layout.tsx` (GTM script), new `src/lib/analytics.ts` | 0.2 |
-| 0.9 | Force HTTPS + security headers | M | **A** | `next.config.ts`, Coolify/Traefik config | 0.2 |
-| 0.10 | Remove fake TripAdvisor badge | S | **B** | `src/app/page.tsx` | — |
-| 0.11 | Add loading spinners to all action buttons | M | **B** | Various page files | — |
-| 0.12 | Add error handling to api-client + toast layer | M | **A** | `src/lib/api-client.ts`, `src/components/Toast.tsx` | — |
-| 0.13 | Fix hero slider (render only 3 slides) | M | **B** | `src/app/page.tsx` | — |
-| 0.14 | Add `rel="noopener noreferrer"` to ext. links | S | **B** | `src/components/layout/Footer.tsx`, `Navbar.tsx` | — |
-| 0.15 | Add `aria-label` to icon-only buttons | S | **B** | Various component files | — |
+| # | Task | Effort | Owner | Files Touched | Blocked By | Done |
+|---|------|:---:|:---:|---|---|:---:|
+| 0.1 | Complete Iyzico sandbox → production | XL | **A** | `src/lib/iyzipay.ts`, `src/app/api/payments/*`, `next.config.ts` (CSP) | — | [] |
+| 0.2 | Domain + SSL setup (sealandtrip.com) | L | **A** | Coolify config, DNS (no code) | Domain purchase | [x] |
+| 0.3 | Fix profile menu navigation bug | M | **B** | `src/components/layout/Navbar.tsx`, `src/app/profile/page.tsx` | — | [ ] |
+| 0.4 | Fix tour detail page client crash | M | **B** | `src/app/tours/[slug]/page.tsx`, related client component | — | [ ] |
+| 0.5 | Configure Coolify volumes (upload persistence) | M | **A** | `docker-compose.yml`, Coolify UI | — | [x] |
+| 0.6 | Database backup automation (daily pg_dump) | S | **A** | `scripts/backup-db.sh`, `scripts/BACKUP_SETUP.md` | — | [x] |
+| 0.7 | Set up Sentry error monitoring | M | **B** | `src/app/layout.tsx` (Sentry SDK init), `sentry.*.config.ts` | 0.2 | [ ] |
+| 0.8 | Set up GA4 + GTM with ecommerce events | M | **B** | `src/app/layout.tsx` (GTM script), new `src/lib/analytics.ts` | 0.2 | [ ] |
+| 0.9 | Force HTTPS + security headers | M | **A** | `next.config.ts`, Coolify/Traefik config | — | [x] |
+| 0.10 | Remove fake TripAdvisor badge | S | **B** | `src/app/page.tsx` | — | [ ] |
+| 0.11 | Add loading spinners to all action buttons | M | **B** | Various page files | — | [ ] |
+| 0.12 | Add error handling to api-client + toast layer | M | **A** | `src/lib/api-client.ts`, `src/components/Toast.tsx` | — | [x] |
+| 0.13 | Fix hero slider (render only 3 slides) | M | **B** | `src/app/page.tsx` | — | [ ] |
+| 0.14 | Add `rel="noopener noreferrer"` to ext. links | S | **B** | `src/components/layout/Footer.tsx`, `Navbar.tsx` | — | [ ] |
+| 0.15 | Add `aria-label` to icon-only buttons | S | **B** | Various component files | — | [ ] |
 
 > **Effort — A: 15 pts (6 tasks) · B: 15 pts (9 tasks)** — Balanced. A has fewer but heavier tasks.
 
