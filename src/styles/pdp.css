@@ -8,6 +8,7 @@
 .pdp {
   background: var(--bg-body);
   min-height: 100vh;
+  padding-top: calc(var(--header-offset, 84px) + env(safe-area-inset-top));
 }
 
 .pdp-layout {
@@ -36,7 +37,7 @@
 .pdp-breadcrumbs {
   max-width: var(--container-max);
   margin: 0 auto;
-  padding: var(--space-4) var(--space-8);
+  padding: 0 var(--space-8) var(--space-2);
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -68,7 +69,27 @@
 
 @media (max-width: 768px) {
   .pdp-breadcrumbs {
-    padding: var(--space-3) var(--space-5);
+    padding: 0 var(--space-5) var(--space-2);
+  }
+}
+
+.pdp-headline-wrap {
+  max-width: var(--container-max);
+  margin: 0 auto;
+  padding: 0 var(--space-8) var(--space-5);
+}
+
+.pdp-headline-wrap .pdp-headline {
+  margin-bottom: 0;
+}
+
+@media (max-width: 768px) {
+  .pdp {
+    padding-top: calc(var(--header-offset-mobile, 72px) + env(safe-area-inset-top));
+  }
+
+  .pdp-headline-wrap {
+    padding: 0 var(--space-5) var(--space-4);
   }
 }
 
@@ -77,7 +98,7 @@
   max-width: var(--container-max);
   margin: 0 auto;
   padding: 0 var(--space-8);
-  margin-bottom: var(--space-6);
+  margin-bottom: var(--space-8);
   position: relative;
 }
 

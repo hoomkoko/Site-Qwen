@@ -279,6 +279,72 @@ export default function TourDetailClient() {
     };
   }, []);
 
+  /* Sync PDP top offset with actual fixed/sticky header height */
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const root = document.documentElement;
+
+    const measureHeaderOffset = () => {
+      const candidates = Array.from(
+        document.querySelectorAll<HTMLElement>('header, nav, [data-sticky-header], [class*="header" i], [class*="navbar" i]')
+      );
+
+      let maxBottom = 0;
+      for (const el of candidates) {
+        const cs = window.getComputedStyle(el);
+        const isTopAnchored = (cs.position === 'fixed' || cs.position === 'sticky') && parseFloat(cs.top || '0') <= 2;
+        if (!isTopAnchored) continue;
+        const r = el.getBoundingClientRect();
+        if (r.height <= 0) continue;
+        maxBottom = Math.max(maxBottom, r.bottom);
+      }
+
+      // Fallback: inspect the topmost element stack if no obvious header candidate is found.
+      if (!maxBottom) {
+        const probe = document.elementFromPoint(Math.floor(window.innerWidth / 2), 1) as HTMLElement | null;
+        let cur: HTMLElement | null = probe;
+        while (cur && cur !== document.body) {
+          const cs = window.getComputedStyle(cur);
+          const isTopAnchored = (cs.position === 'fixed' || cs.position === 'sticky') && parseFloat(cs.top || '0') <= 2;
+          if (isTopAnchored) {
+            const r = cur.getBoundingClientRect();
+            if (r.height > 0) {
+              maxBottom = Math.max(maxBottom, r.bottom);
+              break;
+            }
+          }
+          cur = cur.parentElement;
+        }
+      }
+
+      const desktopOffset = Math.max(72, Math.min(180, Math.ceil(maxBottom) + 8));
+      const mobileOffset = Math.max(64, Math.min(140, Math.ceil(maxBottom) + 6));
+      root.style.setProperty('--header-offset', `${desktopOffset}px`);
+      root.style.setProperty('--header-offset-mobile', `${mobileOffset}px`);
+    };
+
+    let rafId: number | null = null;
+    const scheduleMeasure = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = null;
+        measureHeaderOffset();
+      });
+    };
+
+    measureHeaderOffset();
+    const timeoutId = window.setTimeout(scheduleMeasure, 450);
+    window.addEventListener('resize', scheduleMeasure);
+    window.addEventListener('scroll', scheduleMeasure, { passive: true });
+
+    return () => {
+      window.clearTimeout(timeoutId);
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', scheduleMeasure);
+      window.removeEventListener('scroll', scheduleMeasure);
+    };
+  }, []);
+
   /* Keyboard shortcuts for lightbox */
   useEffect(() => {
     if (!lightboxOpen) return;
@@ -783,6 +849,56 @@ export default function TourDetailClient() {
         <span className="pdp-breadcrumbs__current">{data.title}</span>
       </nav>
 
+      {/*  Headline Value Block (Above Gallery)  */}
+      <div className="pdp-headline-wrap">
+        <div className="pdp-headline">
+          {data.badge && (
+            <span className={`pdp-headline__badge${data.isGroupPackage ? ' pdp-headline__badge--combo' : ''}`}>
+              {data.isGroupPackage && 'Combo: '}{data.badge}
+            </span>
+          )}
+          <h1 className="pdp-headline__title">{data.title}</h1>
+          {shortDescription && (
+            <p className="pdp-headline__subtitle">{shortDescription}</p>
+          )}
+          <div className="pdp-headline__meta">
+            {data.rating > 0 && (
+              <span className="pdp-headline__meta-item pdp-headline__rating">
+                <Star size={15} fill="var(--color-star)" stroke="none" />
+                <span className="pdp-headline__rating-num">{avgRating}</span>
+                {renderStars(Number(avgRating), 'pdp-headline__rating-stars', 13)}
+                <span className="pdp-headline__rating-count">({data.reviews_count} {reviewLabel})</span>
+              </span>
+            )}
+            {data.location && (
+              <span className="pdp-headline__meta-item">
+                <MapPin size={15} /> {data.location}
+              </span>
+            )}
+            {data.duration && (
+              <span className="pdp-headline__meta-item">
+                <Clock size={15} /> {data.duration}
+              </span>
+            )}
+          </div>
+          <div className="pdp-headline__actions">
+            <button
+              className={`pdp-headline__action-btn${wishlisted ? ' pdp-headline__action-btn--active' : ''}`}
+              onClick={() => toggleWishlist(data.id)}>
+              <Heart size={16} fill={wishlisted ? 'currentColor' : 'none'} /> {wishlisted ? uiText('saved', 'Saved') : uiText('save', 'Save')}
+            </button>
+            <button className="pdp-headline__action-btn" onClick={() => setShareModalOpen(true)}>
+              <Share2 size={16} /> {uiText('share', 'Share')}
+            </button>
+            {data.videoUrl && (
+              <button className="pdp-headline__action-btn" onClick={() => setVideoModalOpen(true)}>
+                <Play size={16} /> {uiText('watch_video', 'Video')}
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
       {/*  Experience Gallery  */}
       <section className="pdp-gallery">
         {/* Mobile swipeable strip */}
@@ -832,55 +948,6 @@ export default function TourDetailClient() {
       <div className="pdp-layout">
         {/*  LEFT COLUMN: Main Content  */}
         <div className="pdp-main">
-
-          {/*  Headline Value Block  */}
-          <div className="pdp-headline">
-            {data.badge && (
-              <span className={`pdp-headline__badge${data.isGroupPackage ? ' pdp-headline__badge--combo' : ''}`}>
-                {data.isGroupPackage && 'Combo: '}{data.badge}
-              </span>
-            )}
-            <h1 className="pdp-headline__title">{data.title}</h1>
-            {shortDescription && (
-              <p className="pdp-headline__subtitle">{shortDescription}</p>
-            )}
-            <div className="pdp-headline__meta">
-              {data.rating > 0 && (
-                <span className="pdp-headline__meta-item pdp-headline__rating">
-                  <Star size={15} fill="var(--color-star)" stroke="none" />
-                  <span className="pdp-headline__rating-num">{avgRating}</span>
-                  {renderStars(Number(avgRating), 'pdp-headline__rating-stars', 13)}
-                  <span className="pdp-headline__rating-count">({data.reviews_count} {reviewLabel})</span>
-                </span>
-              )}
-              {data.location && (
-                <span className="pdp-headline__meta-item">
-                  <MapPin size={15} /> {data.location}
-                </span>
-              )}
-              {data.duration && (
-                <span className="pdp-headline__meta-item">
-                  <Clock size={15} /> {data.duration}
-                </span>
-              )}
-            </div>
-            <div className="pdp-headline__actions">
-              <button
-                className={`pdp-headline__action-btn${wishlisted ? ' pdp-headline__action-btn--active' : ''}`}
-                onClick={() => toggleWishlist(data.id)}>
-                <Heart size={16} fill={wishlisted ? 'currentColor' : 'none'} /> {wishlisted ? uiText('saved', 'Saved') : uiText('save', 'Save')}
-              </button>
-              <button className="pdp-headline__action-btn" onClick={() => setShareModalOpen(true)}>
-                <Share2 size={16} /> {uiText('share', 'Share')}
-              </button>
-              {data.videoUrl && (
-                <button className="pdp-headline__action-btn" onClick={() => setVideoModalOpen(true)}>
-                  <Play size={16} /> {uiText('watch_video', 'Video')}
-                </button>
-              )}
-            </div>
-          </div>
-
           {/*  Trust Meta Row  */}
           <div className="pdp-trust">
             {aboutActivityItems.slice(0, 5).map((item) => (
