@@ -31,6 +31,9 @@ model User {
   posts             Post[]
   passwordResets    PasswordReset[]
   cartItems         CartItem[]
+  notifications     Notification[]
+  userLoyalty       UserLoyalty?
+  loyaltyHistory    LoyaltyHistory[]
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
 }
@@ -146,6 +149,7 @@ model Tour {
   media         Media[]
   bookings      Booking[]
   reviews       Review[]
+  externalReviews ExternalReview[]
   wishlist      Wishlist[]
   cartItems     CartItem[]
 
@@ -228,26 +232,73 @@ enum BookingStatus {
 
 // --- REVIEWS ---
 
+enum RatingCategory {
+  QUALITY
+  VALUE
+  GUIDE
+  MEETING_POINT
+  ITINERARY
+  DIFFICULTY
+}
+
 model Review {
-  id             String   @id @default(cuid())
-  rating         Int
-  comment        String?
+  id             String        @id @default(cuid())
   tourId         String
-  tour           Tour     @relation(fields: [tourId], references: [id], onDelete: Cascade)
+  tour           Tour          @relation(fields: [tourId], references: [id], onDelete: Cascade)
   userId         String
-  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  isApproved     Boolean  @default(false)
-  isFeatured     Boolean  @default(false)
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  // Multi-dimension ratings
+  ratings        ReviewRating[]  // 6 dimension ratings
+  overallRating  Float         @default(0)  // Average of 6 ratings
+  
+  // Content
+  title          String
+  content        String
+  photos         ReviewPhoto[]   // Review fotoğrafları
+  
+  // Trust signals
+  verified       Boolean       @default(false)  // Booking var mı?
+  helpfulCount   Int           @default(0)      // Helpful votes
+  unhelpfulCount Int           @default(0)
+  
+  status         String        @default("pending")  // pending, approved, rejected
+  
+  // Legacy fields (for compatibility)
   language       String?
   adminReply     String?
   adminReplyDate DateTime?
   adminName      String?
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  isFeatured     Boolean       @default(false)
+  
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
 
   @@unique([tourId, userId])
-  @@index([tourId, isApproved])
-  @@index([isFeatured])
+  @@index([tourId, status])
+  @@index([userId])
+  @@index([createdAt])
+}
+
+model ReviewRating {
+  id        String   @id @default(cuid())
+  reviewId  String
+  review    Review   @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  category  String   // "QUALITY", "VALUE", "GUIDE", "MEETING_POINT", "ITINERARY", "DIFFICULTY"
+  score     Int      // 1-5
+  
+  @@unique([reviewId, category])
+  @@index([reviewId])
+}
+
+model ReviewPhoto {
+  id         String    @id @default(cuid())
+  reviewId   String
+  review     Review    @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  url        String
+  uploadedAt DateTime  @default(now())
+  
+  @@index([reviewId])
 }
 
 // --- WISHLIST ---
@@ -430,4 +481,132 @@ model CancellationPolicy {
   noRefundHours    Int     @default(12)
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
+}
+
+// --- NOTIFICATIONS ---
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  type      String    // "BOOKING_REMINDER", "REVIEW_REQUEST", "PROMO", "SYSTEM", "BOOKING_CONFIRMED"
+  title     String
+  message   String
+  icon      String?   // "bell", "star", "gift", etc.
+  
+  // Link to resource
+  bookingId String?
+  tourId    String?
+  
+  // Action
+  actionUrl String?   // /bookings/123, /tours/456, etc.
+  
+  read      Boolean   @default(false)
+  readAt    DateTime?
+  
+  createdAt DateTime  @default(now())
+  
+  @@index([userId, createdAt])
+  @@index([read])
+  @@index([userId, read])
+}
+
+// --- LOYALTY PROGRAM ---
+
+enum LoyaltyTier {
+  BRONZE
+  SILVER
+  GOLD
+  PLATINUM
+}
+
+model UserLoyalty {
+  id              String       @id @default(cuid())
+  userId          String       @unique
+  user            User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  totalPoints     Int          @default(0)
+  currentTier     LoyaltyTier  @default(BRONZE)
+  totalSpent      Float        @default(0)  // TRY cinsinden
+  bookingCount    Int          @default(0)
+  
+  // Tier progression
+  tierSinceTrigger DateTime    @default(now())
+  
+  // Benefits
+  nextRewardPoints Int         @default(0)  // Next tier kadar points
+  discountPercent  Int         @default(0)  // Current tier discount
+  
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  
+  loyaltyHistory  LoyaltyHistory[]
+}
+
+model LoyaltyHistory {
+  id              String      @id @default(cuid())
+  userId          String
+  user            User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userLoyalty     UserLoyalty? @relation(fields: [userLoyaltyId], references: [id], onDelete: Cascade)
+  userLoyaltyId   String?
+  
+  action          String      // "BOOKING", "REFERRAL", "REVIEW", "MANUAL_ADMIN"
+  pointsAdded     Int
+  pointsBefore    Int
+  pointsAfter     Int
+  
+  tierBefore      LoyaltyTier @default(BRONZE)
+  tierAfter       LoyaltyTier @default(BRONZE)
+  reason          String?     // "Completed booking for $100"
+  
+  createdAt       DateTime    @default(now())
+  
+  @@index([userId, createdAt])
+  @@index([createdAt])
+}
+
+// --- EXTERNAL REVIEWS (Google, TripAdvisor) ---
+
+model ExternalReview {
+  id              String    @id @default(cuid())
+  tourId          String
+  tour            Tour      @relation(fields: [tourId], references: [id], onDelete: Cascade)
+  
+  source          String    // "GOOGLE", "TRIPADVISOR", "BOOKING_COM"
+  externalId      String    // Google: "ChIJ...", TripAdvisor: "123456"
+  
+  authorName      String
+  authorPhoto     String?
+  rating          Int       // 1-5
+  text            String
+  
+  reviewDate      DateTime
+  syncedAt        DateTime  @default(now())
+  createdAt       DateTime  @default(now())
+  
+  @@unique([source, externalId])
+  @@index([tourId, source])
+  @@index([createdAt])
+}
+
+// --- EMAIL QUEUE ---
+
+model EmailQueue {
+  id              String    @id @default(cuid())
+  bookingId       String
+  template        String    // "reminder-24h", "thank-you", "cross-sell", etc.
+  
+  scheduledFor    DateTime
+  sentAt          DateTime?
+  
+  status          String    @default("pending")  // "pending", "sent", "failed"
+  failureReason   String?
+  retryCount      Int       @default(0)
+  
+  createdAt       DateTime  @default(now())
+  
+  @@index([scheduledFor, status])
+  @@index([bookingId])
+  @@index([status])
 }

@@ -49,7 +49,7 @@ export async function PUT(req: NextRequest, { params }: Params) {
     const data: Record<string, unknown> = {};
 
     if (isAdmin) {
-      if (validatedData.isApproved !== undefined) data.isApproved = validatedData.isApproved;
+      if (validatedData.isApproved !== undefined) data.status = validatedData.isApproved ? "approved" : "pending";
       if (validatedData.isFeatured !== undefined) data.isFeatured = validatedData.isFeatured;
       if (validatedData.adminReply !== undefined) {
         data.adminReply = validatedData.adminReply;
@@ -60,9 +60,9 @@ export async function PUT(req: NextRequest, { params }: Params) {
 
     if (isOwner) {
       if (validatedData.rating !== undefined) {
-        data.rating = validatedData.rating;
+        data.overallRating = validatedData.rating;
       }
-      if (validatedData.comment !== undefined) data.comment = validatedData.comment;
+      if (validatedData.comment !== undefined) data.content = validatedData.comment;
     }
 
     const updated = await prisma.review.update({
@@ -75,13 +75,13 @@ export async function PUT(req: NextRequest, { params }: Params) {
 
     // Recalculate tour rating
     const agg = await prisma.review.aggregate({
-      where: { tourId: review.tourId, isApproved: true },
-      _avg: { rating: true },
-      _count: true,
+      where: { tourId: review.tourId, status: "approved" },
+      _avg: { overallRating: true },
+      _count: { _all: true },
     });
     await prisma.tour.update({
       where: { id: review.tourId },
-      data: { rating: agg._avg.rating ?? 0, reviewCount: agg._count },
+      data: { rating: agg._avg.overallRating ?? 0, reviewCount: agg._count._all },
     });
 
     return successResponse(updated);
@@ -111,20 +111,20 @@ export async function DELETE(req: NextRequest, { params }: Params) {
       action: "DELETE_REVIEW",
       targetType: "Review",
       targetId: id,
-      metadata: { tourId: review.tourId, rating: review.rating },
+      metadata: { tourId: review.tourId, rating: review.overallRating },
       ip: getClientIp(req),
     });
     log("info", "ADMIN_ACTION", { userId: user.id, ip: getClientIp(req), details: { action: "DELETE_REVIEW", targetId: id } });
 
     // Recalculate tour rating
     const agg = await prisma.review.aggregate({
-      where: { tourId: review.tourId, isApproved: true },
-      _avg: { rating: true },
-      _count: true,
+      where: { tourId: review.tourId, status: "approved" },
+      _avg: { overallRating: true },
+      _count: { _all: true },
     });
     await prisma.tour.update({
       where: { id: review.tourId },
-      data: { rating: agg._avg.rating ?? 0, reviewCount: agg._count },
+      data: { rating: agg._avg.overallRating ?? 0, reviewCount: agg._count._all },
     });
 
     return successResponse({ message: "Review deleted" });
