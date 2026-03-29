@@ -39,6 +39,7 @@ export function HeroSearchCard({
           id="home-search-input"
           className="home-search__input"
           type="text"
+          role="combobox"
           value={query}
           placeholder="Destination, cruise, dinner, private yacht..."
           autoComplete="off"
@@ -52,7 +53,9 @@ export function HeroSearchCard({
           }}
           onKeyDown={onKeyDown}
           aria-expanded={open}
+          aria-haspopup="listbox"
           aria-controls="home-search-dropdown"
+          aria-activedescendant={open && activeIndex >= 0 ? `search-option-${activeIndex}` : undefined}
         />
         <button type="button" className="home-search__submit" aria-label="Search experiences" onClick={onSubmit}>
           <Search size={18} />

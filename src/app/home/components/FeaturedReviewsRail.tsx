@@ -17,7 +17,7 @@ export function FeaturedReviewsRail({ reviews }: FeaturedReviewsRailProps) {
   if (!reviews.length) return null;
 
   return (
-    <section className="home-reviews-rail" aria-label="Featured traveler reviews">
+    <div className="home-reviews-rail" aria-label="Featured traveler reviews">
       <div className="home-rail-head">
         <h3>Featured traveler stories</h3>
         <div className="home-rail-controls" aria-label="Review rail controls">
@@ -51,6 +51,6 @@ export function FeaturedReviewsRail({ reviews }: FeaturedReviewsRailProps) {
           </article>
         ))}
       </div>
-    </section>
+    </div>
   );
 }

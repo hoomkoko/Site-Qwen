@@ -50,8 +50,8 @@ export function ExperienceCard({ tour, formatPrice }: ExperienceCardProps) {
         <div className="home-experience-card__footer">
           <span className="home-experience-card__rating">
             <Star size={14} fill="currentColor" />
-            {tour.rating.toFixed(1)}
-            <em>({tour.reviewCount})</em>
+            {(tour.rating ?? 0).toFixed(1)}
+            <em>({tour.reviewCount ?? 0})</em>
           </span>
           <span className="home-experience-card__price">{formatPrice(tour.price)}</span>
         </div>

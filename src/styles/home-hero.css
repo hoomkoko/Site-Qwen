@@ -18,6 +18,7 @@
   position: absolute;
   inset: 0;
   z-index: -3;
+  background: linear-gradient(135deg, #0c2d48 0%, #1a3a5c 50%, #0f3460 100%);
 }
 
 .home-hero__slide {
@@ -66,6 +67,13 @@
   color: #fff;
   font-size: clamp(2.1rem, 6vw, 4rem);
   line-height: 1.06;
+}
+
+.home-hero__title .accent-text {
+  background: linear-gradient(135deg, #f59e0b, #e87d4a);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
 }
 
 .home-hero__subtitle {
@@ -266,6 +274,13 @@
   align-items: center;
   gap: 0.38rem;
   text-decoration: none;
+  cursor: pointer;
+  transition: transform 180ms ease, box-shadow 180ms ease, background 180ms ease;
+}
+
+.home-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
 }
 
 .home-btn--primary {
@@ -277,4 +292,9 @@
   background: #fff;
   border-color: var(--border-default);
   color: var(--secondary);
+}
+
+.home-btn--ghost:hover {
+  border-color: var(--color-primary);
+  background: var(--color-primary-wash);
 }

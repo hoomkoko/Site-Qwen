@@ -19,13 +19,29 @@ export function FaqMiniList({ items }: FaqMiniListProps) {
     <div className="home-faq-list">
       {items.map((item, index) => {
         const open = openIndex === index;
+        const panelId = `faq-panel-${index}`;
+        const buttonId = `faq-btn-${index}`;
         return (
           <article key={item.question} className="home-faq-item" data-open={open ? 'true' : 'false'}>
-            <button type="button" className="home-faq-item__button" onClick={() => setOpenIndex(open ? null : index)}>
+            <button
+              id={buttonId}
+              type="button"
+              className="home-faq-item__button"
+              onClick={() => setOpenIndex(open ? null : index)}
+              aria-expanded={open}
+              aria-controls={panelId}
+            >
               <span>{item.question}</span>
               <ChevronDown size={16} />
             </button>
-            <p className="home-faq-item__answer">{item.answer}</p>
+            <p
+              id={panelId}
+              role="region"
+              aria-labelledby={buttonId}
+              className="home-faq-item__answer"
+            >
+              {item.answer}
+            </p>
           </article>
         );
       })}

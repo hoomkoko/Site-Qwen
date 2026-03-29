@@ -21,7 +21,9 @@ function mapWidth(width: number): ResponsiveFlags {
 }
 
 export function useResponsiveHomepageLayout(): ResponsiveFlags {
-  const [flags, setFlags] = useState<ResponsiveFlags>(() => mapWidth(1440));
+  const [flags, setFlags] = useState<ResponsiveFlags>(() =>
+    typeof window !== 'undefined' ? mapWidth(window.innerWidth) : mapWidth(1440)
+  );
 
   useEffect(() => {
     const update = () => setFlags(mapWidth(window.innerWidth));

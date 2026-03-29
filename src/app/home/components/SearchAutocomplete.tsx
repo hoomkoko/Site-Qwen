@@ -49,6 +49,7 @@ export function SearchAutocomplete({
       {suggestions.map((suggestion, index) => (
         <button
           key={suggestion.id}
+          id={`search-option-${index}`}
           type="button"
           className="home-search__suggestion"
           data-active={activeIndex === index ? 'true' : 'false'}
@@ -67,9 +68,9 @@ export function SearchAutocomplete({
           <ArrowRight size={14} className="home-search__suggestion-arrow" />
         </button>
       ))}
-      <button type="button" className="home-search__dropdown-footer" onMouseDown={onSearchAll}>
+      <button type="button" className="home-search__dropdown-footer" onMouseDown={onSearchAll} onClick={onSearchAll}>
         <ArrowRight size={14} />
-        View all results for "{query}"
+        View all results for &ldquo;{query}&rdquo;
       </button>
     </div>
   );

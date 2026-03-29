@@ -51,7 +51,7 @@ export function HeroDiscoverySection({
 
       <div className="home-hero__content container">
         <span className="home-hero__eyebrow">SeaLand Marketplace</span>
-        <h1 className="home-hero__title">{heading}</h1>
+        <h1 className="home-hero__title" dangerouslySetInnerHTML={{ __html: heading }} />
         <p className="home-hero__subtitle">{subtitle}</p>
 
         <div ref={searchRef}>

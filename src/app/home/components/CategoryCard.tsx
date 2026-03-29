@@ -22,7 +22,7 @@ export function CategoryCard({ category }: CategoryCardProps) {
     <Link href={`/tours?category=${encodeURIComponent(category.name)}`} className="home-category-card">
       <span className="home-category-card__icon">{icon}</span>
       <h3>{category.name}</h3>
-      <p>{category.experienceCount} experiences</p>
+      <p>{category.experienceCount} {category.experienceCount === 1 ? 'experience' : 'experiences'}</p>
     </Link>
   );
 }

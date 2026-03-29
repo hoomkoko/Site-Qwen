@@ -83,4 +83,12 @@
   .home-search__input {
     font-size: 0.9rem;
   }
+
+  .home-page.is-small-mobile .home-experience-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .home-page.is-small-mobile .home-category-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }

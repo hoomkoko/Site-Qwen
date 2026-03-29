@@ -20,7 +20,7 @@ export function DestinationCard({ destination }: DestinationCardProps) {
       </div>
       <div className="home-destination-card__overlay">
         <h3>{destination.name}</h3>
-        <p>{destination.experienceCount} experiences</p>
+        <p>{destination.experienceCount} {destination.experienceCount === 1 ? 'experience' : 'experiences'}</p>
       </div>
     </Link>
   );
