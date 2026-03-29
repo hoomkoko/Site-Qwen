@@ -1,26 +1,45 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useCart } from '@/context/CartContext';
 import { useCurrency } from '@/context/CurrencyContext';
 import { useI18n } from '@/context/I18nContext';
+import { toursApi } from '@/lib/api-client';
 import {
   Trash2, Clock, ShieldCheck, CircleCheck,
-  MessageCircle, Pencil, ShoppingCart,
+  MessageCircle, Pencil, ShoppingCart, Tag,
+  ChevronRight, Sparkles, AlertCircle,
 } from 'lucide-react';
 import CartTimer from '@/components/common/CartTimer';
+import styles from './cart.module.css';
+
+const PROMO_CODES = [
+  { code: 'SEALAND10', type: 'percent' as const, value: 10 },
+  { code: 'WELCOME15', type: 'percent' as const, value: 15 },
+  { code: 'SAVE20', type: 'fixed' as const, value: 20 },
+];
 
 export default function CartPage() {
   const router = useRouter();
   const { cart, removeFromCart } = useCart();
   const { formatPrice } = useCurrency();
   const { t } = useI18n();
+  const [promoInput, setPromoInput] = useState('');
+  const [promoError, setPromoError] = useState('');
+  const [appliedPromo, setAppliedPromo] = useState<{ code: string; type: 'percent' | 'fixed'; value: number } | null>(null);
+  const [recommended, setRecommended] = useState<any[]>([]);
 
   const cartItems = cart || [];
   const subtotal = cartItems.reduce((s: number, item: any) => s + (item.total || item.price || 0), 0);
+  const discount = useMemo(() => {
+    if (!appliedPromo) return 0;
+    if (appliedPromo.type === 'percent') return (subtotal * appliedPromo.value) / 100;
+    return Math.min(subtotal, appliedPromo.value);
+  }, [appliedPromo, subtotal]);
+  const totalAfterDiscount = Math.max(0, subtotal - discount);
 
   /* Group items by date */
   const grouped = useMemo(() => {
@@ -42,186 +61,262 @@ export default function CartPage() {
     } catch { return dateStr; }
   };
 
-  /* Cart hold: 30 min from first item added */
+  useEffect(() => {
+    toursApi
+      .list({ limit: '12' })
+      .then((res: any) => {
+        const tours = res?.tours || [];
+        const inCart = new Set(cartItems.map((i: any) => i.tourId || i.id));
+        const list = tours
+          .filter((tour: any) => !inCart.has(tour.id))
+          .slice(0, 4);
+        setRecommended(list);
+      })
+      .catch(() => setRecommended([]));
+  }, [cartItems]);
+
+  const applyPromo = () => {
+    const normalized = promoInput.trim().toUpperCase();
+    if (!normalized) {
+      setPromoError(t('enter_promo_code') || 'Enter a promo code.');
+      return;
+    }
+
+    const found = PROMO_CODES.find((p) => p.code === normalized);
+    if (!found) {
+      setPromoError(t('invalid_promo') || 'Invalid promo code.');
+      return;
+    }
+
+    setPromoError('');
+    setAppliedPromo(found);
+  };
+
+  const clearPromo = () => {
+    setAppliedPromo(null);
+    setPromoInput('');
+    setPromoError('');
+  };
+
+  const cartCountLabel = `${cartItems.length} item${cartItems.length !== 1 ? 's' : ''}`;
 
   return (
-    <div className="cart-page">
-      <div className="cart-page-inner">
+    <div className={styles.page}>
+      <div className={styles.shell}>
+        {/* Cart Header */}
+        <section className={styles.header}>
+          <p className={styles.eyebrow}>{t('cart_title_eyebrow') || 'Ready to book?'}</p>
+          <h1 className={styles.title}>{t('shopping_cart') || 'Shopping cart'}</h1>
+          <p className={styles.subtitle}>
+            {t('cart_subtitle') || 'Review your selected experiences, confirm details, and secure your spots.'}
+          </p>
+        </section>
 
-        {/* Left column */}
-        <div className="cart-main">
-          <h1 className="cart-heading">{t('shopping_cart') || 'Shopping cart'}</h1>
-
-          {/* Hold timer banner */}
-          <CartTimer itemCount={cartItems.length} />
-
-          {cartItems.length === 0 ? (
-            <div className="cart-empty">
-              <ShoppingCart size={48} strokeWidth={1.5} />
-              <h2>{t('cart_empty') || 'Your cart is empty'}</h2>
-              <p>Looks like you haven&apos;t added any tours yet.</p>
-              <Link href="/tours" className="cart-empty-btn">{t('browse_tours') || 'Browse Tours'}</Link>
-            </div>
-          ) : (
-            Object.entries(grouped).map(([date, items]) => (
-              <div key={date} className="cart-date-group">
-                <p className="cart-date-label">{formatDateLabel(date)}</p>
-
-                {items.map((item: any) => {
-                  const guestSummary = [
-                    item.adultCount > 0 && `${item.adultCount} adult${item.adultCount !== 1 ? 's' : ''}`,
-                    item.childCount > 0 && `${item.childCount} child${item.childCount !== 1 ? 'ren' : ''}`,
-                  ].filter(Boolean).join(' · ');
-
-                  return (
-                    <div key={item.cartId || item.id} className="cart-item-card">
-                      {/* Image */}
-                      <div className="cart-item-img">
-                        {item.image && (
-                          <Image src={item.image} alt={item.title || ''} fill style={{ objectFit: 'cover' }} />
-                        )}
-                      </div>
-
-                      {/* Details */}
-                      <div className="cart-item-body">
-                        <h3 className="cart-item-title">{item.title}</h3>
-
-                        {/* Option badge */}
-                        {item.option?.label && (
-                          <div className="cart-item-badge">{item.option.label}</div>
-                        )}
-
-                        {/* Meta rows */}
-                        <div className="cart-item-meta">
-                          <div className="cart-meta-row">
-                            <Clock size={14} />
-                            <span>{formatDateLabel(item.date)}</span>
-                          </div>
-                          {guestSummary && (
-                            <div className="cart-meta-row">
-                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-                              <span>{guestSummary}</span>
-                            </div>
-                          )}
-                          <div className="cart-meta-row cart-meta-row--green">
-                            <CircleCheck size={14} />
-                            <span>{t('free_cancellation') || 'Free cancellation'}</span>
-                          </div>
-                        </div>
-
-                        {/* Footer: actions + price */}
-                        <div className="cart-item-footer">
-                          <div className="cart-item-actions">
-                            <Link
-                              href={`/tours/${item.slug || item.tourId}`}
-                              className="cart-action-btn"
-                            >
-                              <Pencil size={13} /> {t('edit') || 'Edit'}
-                            </Link>
-                            <button
-                              className="cart-action-btn cart-action-btn--delete"
-                              onClick={() => removeFromCart(item.cartId || item.id)}
-                              aria-label={`Remove ${item.title}`}
-                            >
-                              <Trash2 size={14} />
-                            </button>
-                          </div>
-                          <span className="cart-item-price">{formatPrice(item.total || item.price || 0)}</span>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
+        <div className={styles.layout}>
+          <main className={styles.main}>
+            {/* Selected Experiences */}
+            <section className={styles.sectionCard}>
+              <div className={styles.sectionHeader}>
+                <h2>{t('selected_experiences') || 'Selected experiences'}</h2>
+                <span className={styles.sectionMeta}>{cartCountLabel}</span>
               </div>
-            ))
-          )}
 
-          {/* Total row */}
+              {cartItems.length === 0 ? (
+                <div className={styles.emptyState}>
+                  <div className={styles.emptyIcon}><ShoppingCart size={34} /></div>
+                  <h3>{t('cart_empty') || 'Your cart is empty'}</h3>
+                  <p>{t('cart_empty_copy') || 'Looks like you have not added any tours yet.'}</p>
+                  <Link href="/tours" className={styles.primaryBtn}>{t('browse_tours') || 'Browse tours'}</Link>
+                </div>
+              ) : (
+                Object.entries(grouped).map(([date, items]) => (
+                  <div key={date} className={styles.group}>
+                    <p className={styles.groupDate}>{formatDateLabel(date)}</p>
+                    {items.map((item: any) => {
+                      const adults = item.adultCount ?? item.adults ?? 0;
+                      const children = item.childCount ?? item.children ?? 0;
+                      const infants = item.infantCount ?? item.infants ?? 0;
+                      const guests = [
+                        adults > 0 && `${adults} adult${adults !== 1 ? 's' : ''}`,
+                        children > 0 && `${children} child${children !== 1 ? 'ren' : ''}`,
+                        infants > 0 && `${infants} infant${infants !== 1 ? 's' : ''}`,
+                      ].filter(Boolean).join(' · ');
+
+                      return (
+                        <article key={item.cartId || item.id} className={styles.itemCard}>
+                          <div className={styles.itemImage}>
+                            {item.image && <Image src={item.image} alt={item.title || ''} fill style={{ objectFit: 'cover' }} />}
+                          </div>
+
+                          <div className={styles.itemBody}>
+                            <h3 className={styles.itemTitle}>{item.title}</h3>
+                            {item.option?.label && <div className={styles.itemBadge}>{item.option.label}</div>}
+
+                            <div className={styles.metaList}>
+                              <div className={styles.metaRow}><Clock size={14} /><span>{formatDateLabel(item.date)}</span></div>
+                              {guests && <div className={styles.metaRow}><Sparkles size={14} /><span>{guests}</span></div>}
+                              <div className={`${styles.metaRow} ${styles.metaGreen}`}><CircleCheck size={14} /><span>{t('free_cancellation') || 'Free cancellation'}</span></div>
+                            </div>
+
+                            <div className={styles.itemFooter}>
+                              <div className={styles.actions}>
+                                <Link href={`/tours/${item.slug || item.tourId}`} className={styles.actionBtn}>
+                                  <Pencil size={13} /> {t('edit') || 'Edit'}
+                                </Link>
+                                <button
+                                  className={`${styles.actionBtn} ${styles.deleteBtn}`}
+                                  onClick={() => removeFromCart(item.cartId || item.id)}
+                                  aria-label={`Remove ${item.title}`}
+                                >
+                                  <Trash2 size={14} />
+                                </button>
+                              </div>
+                              <span className={styles.itemPrice}>{formatPrice(item.total || item.price || 0)}</span>
+                            </div>
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+                ))
+              )}
+            </section>
+
+            {/* Booking Details */}
+            {cartItems.length > 0 && (
+              <section className={styles.sectionCard}>
+                <div className={styles.sectionHeader}>
+                  <h2>{t('booking_details') || 'Booking details'}</h2>
+                </div>
+                <div className={styles.detailGrid}>
+                  {cartItems.map((item: any) => {
+                    const adults = item.adultCount ?? item.adults ?? 0;
+                    const children = item.childCount ?? item.children ?? 0;
+                    const infants = item.infantCount ?? item.infants ?? 0;
+                    return (
+                      <div key={`details-${item.cartId || item.id}`} className={styles.detailCard}>
+                        <p className={styles.detailTitle}>{item.title}</p>
+                        <p><strong>{t('date') || 'Date'}:</strong> {formatDateLabel(item.date)}</p>
+                        {item.time && <p><strong>{t('time') || 'Time'}:</strong> {item.time}</p>}
+                        {item.language && <p><strong>{t('language') || 'Language'}:</strong> {item.language}</p>}
+                        {(adults + children + infants) > 0 && (
+                          <p>
+                            <strong>{t('guests') || 'Guests'}:</strong> {adults || 0} / {children || 0} / {infants || 0}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+
+            {/* Hold Notice */}
+            {cartItems.length > 0 && (
+              <section className={styles.sectionCard}>
+                <div className={styles.sectionHeader}>
+                  <h2>{t('hold_notice') || 'Hold notice'}</h2>
+                </div>
+                <CartTimer itemCount={cartItems.length} />
+              </section>
+            )}
+
+            {/* Promo Code */}
+            {cartItems.length > 0 && (
+              <section className={styles.sectionCard}>
+                <div className={styles.sectionHeader}>
+                  <h2>{t('promo_code') || 'Promo code'}</h2>
+                </div>
+                {appliedPromo ? (
+                  <div className={styles.promoApplied}>
+                    <div>
+                      <p><strong>{appliedPromo.code}</strong> {t('promo_applied') || 'applied'}</p>
+                      <p className={styles.promoSub}>
+                        {appliedPromo.type === 'percent'
+                          ? `${appliedPromo.value}% ${t('discount') || 'discount'}`
+                          : `${formatPrice(appliedPromo.value)} ${t('discount') || 'discount'}`}
+                      </p>
+                    </div>
+                    <button className={styles.secondaryBtn} onClick={clearPromo}>{t('remove') || 'Remove'}</button>
+                  </div>
+                ) : (
+                  <>
+                    <div className={styles.promoRow}>
+                      <div className={styles.promoInputWrap}>
+                        <Tag size={14} />
+                        <input
+                          value={promoInput}
+                          onChange={(e) => { setPromoInput(e.target.value); setPromoError(''); }}
+                          placeholder={t('enter_promo_code') || 'Enter promo code'}
+                          className={styles.promoInput}
+                        />
+                      </div>
+                      <button className={styles.primaryBtn} onClick={applyPromo}>{t('apply') || 'Apply'}</button>
+                    </div>
+                    {promoError && (
+                      <p className={styles.errorRow}><AlertCircle size={14} /> {promoError}</p>
+                    )}
+                  </>
+                )}
+              </section>
+            )}
+          </main>
+
+          {/* Order Summary + Continue to Checkout */}
           {cartItems.length > 0 && (
-            <div className="cart-total-row">
-              <span>{t('total') || 'Total'} {formatPrice(subtotal)}</span>
-              <span className="cart-total-note">{t('taxes_included') || 'All taxes and fees included'}</span>
-            </div>
+            <aside className={styles.sidebar}>
+              <section className={styles.summaryCard}>
+                <h2>{t('order_summary') || 'Order summary'}</h2>
+                <div className={styles.summaryRows}>
+                  <div className={styles.summaryRow}>
+                    <span>{t('subtotal') || 'Subtotal'}</span>
+                    <strong>{formatPrice(subtotal)}</strong>
+                  </div>
+                  <div className={styles.summaryRow}>
+                    <span>{t('discount') || 'Discount'}</span>
+                    <strong>{discount > 0 ? `-${formatPrice(discount)}` : formatPrice(0)}</strong>
+                  </div>
+                  <div className={`${styles.summaryRow} ${styles.summaryTotal}`}>
+                    <span>{t('total') || 'Total'}</span>
+                    <strong>{formatPrice(totalAfterDiscount)}</strong>
+                  </div>
+                </div>
+                <p className={styles.summaryNote}>{t('taxes_included') || 'All taxes and fees included'}</p>
+                <button className={styles.checkoutBtn} onClick={() => router.push('/checkout')}>
+                  {t('go_to_checkout') || 'Continue to checkout'} <ChevronRight size={16} />
+                </button>
+                <div className={styles.trustList}>
+                  <div className={styles.trustItem}><ShieldCheck size={15} /> {t('secure_payment') || 'Secure payment'}</div>
+                  <div className={styles.trustItem}><CircleCheck size={15} /> {t('free_cancellation') || 'Free cancellation options'}</div>
+                  <div className={styles.trustItem}><MessageCircle size={15} /> {t('support_24_7') || '24/7 support'}</div>
+                </div>
+              </section>
+            </aside>
           )}
         </div>
 
-        {/* Right sidebar */}
-        {cartItems.length > 0 && (
-          <aside className="cart-sidebar">
-            {/* Subtotal card */}
-            <div className="cart-sidebar-card">
-              <div className="cart-sidebar-subtotal">
-                <span>Subtotal ({cartItems.length} item{cartItems.length !== 1 ? 's' : ''})</span>
-                <div>
-                  <strong className="cart-sidebar-amount">{formatPrice(subtotal)}</strong>
-                  <p className="cart-sidebar-tax">{t('taxes_included') || 'All taxes and fees included'}</p>
-                </div>
-              </div>
-
-              <button
-                className="cart-checkout-btn"
-                onClick={() => router.push('/checkout')}
-              >
-                {t('go_to_checkout') || 'Go to checkout'}
-              </button>
-
-              {/* Payment icons */}
-              <div className="cart-payment-icons">
-                <svg width="38" height="24" viewBox="0 0 38 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <rect width="38" height="24" rx="4" fill="#f0f0f0"/>
-                  <circle cx="15" cy="12" r="7" fill="#EB001B"/>
-                  <circle cx="23" cy="12" r="7" fill="#F79E1B"/>
-                  <path d="M19 6.8a7 7 0 0 1 0 10.4A7 7 0 0 1 19 6.8z" fill="#FF5F00"/>
-                </svg>
-                <svg width="38" height="24" viewBox="0 0 38 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <rect width="38" height="24" rx="4" fill="#1A1F71"/>
-                  <text x="7" y="16" fontFamily="Arial" fontWeight="bold" fontSize="11" fill="white" letterSpacing="1">VISA</text>
-                </svg>
-                <svg width="50" height="24" viewBox="0 0 50 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <rect width="50" height="24" rx="4" fill="#f0f0f0"/>
-                  <text x="6" y="16" fontFamily="Arial" fontWeight="600" fontSize="9" fill="#3c4043">Google</text>
-                  <text x="30" y="16" fontFamily="Arial" fontWeight="600" fontSize="9" fill="#3c4043">Pay</text>
-                </svg>
-              </div>
-
-              {/* Trust signals */}
-              <div className="cart-sidebar-trust">
-                <div className="cart-trust-item">
-                  <CircleCheck size={16} style={{ color: '#16a34a', flexShrink: 0 }} />
-                  <div>
-                    <p className="cart-trust-title">{t('pay_nothing_today') || 'Pay nothing today'}</p>
-                    <p className="cart-trust-sub">{t('book_pay_later') || 'Book now and pay later'}</p>
-                  </div>
-                </div>
-                <div className="cart-trust-item">
-                  <CircleCheck size={16} style={{ color: '#16a34a', flexShrink: 0 }} />
-                  <div>
-                    <p className="cart-trust-title">{t('free_cancellation') || 'Free cancellation'}</p>
-                    <p className="cart-trust-sub">{t('cancel_24h') || 'Up to 24 hours before'}</p>
-                  </div>
-                </div>
-              </div>
+        {/* Recommended Add-ons / Similar */}
+        {cartItems.length > 0 && recommended.length > 0 && (
+          <section className={styles.recommended}>
+            <div className={styles.sectionHeader}>
+              <h2>{t('recommended_addons') || 'Recommended add-ons'}</h2>
+              <span className={styles.sectionMeta}>{t('complete_your_day') || 'Complete your day'}</span>
             </div>
-
-            {/* Why book with us */}
-            <div className="cart-sidebar-card cart-why-card">
-              <h3 className="cart-why-title">{t('why_book_with_us') || 'Why book with us?'}</h3>
-              <div className="cart-why-list">
-                <div className="cart-why-item">
-                  <ShieldCheck size={16} />
-                  <span>{t('secure_payment') || 'Secure payment'}</span>
-                </div>
-                <div className="cart-why-item">
-                  <CircleCheck size={16} />
-                  <span>{t('no_hidden_costs') || 'No hidden costs'}</span>
-                </div>
-                <div className="cart-why-item">
-                  <MessageCircle size={16} />
-                  <span>{t('whatsapp_support') || 'WhatsApp support'}</span>
-                </div>
-              </div>
+            <div className={styles.recoGrid}>
+              {recommended.map((tour: any) => (
+                <Link key={tour.id} href={`/tours/${tour.slug || tour.id}`} className={styles.recoCard}>
+                  <div className={styles.recoImage}>
+                    <Image src={tour.mainImage || tour.image || '/images/placeholder.jpg'} alt={tour.title || ''} fill style={{ objectFit: 'cover' }} />
+                  </div>
+                  <div className={styles.recoBody}>
+                    <p className={styles.recoTitle}>{tour.title}</p>
+                    <p className={styles.recoMeta}>{tour.durationText || tour.duration || t('flexible_time') || 'Flexible'}</p>
+                    <p className={styles.recoPrice}>{formatPrice(tour.adultPrice || tour.price || 0)}</p>
+                  </div>
+                </Link>
+              ))}
             </div>
-          </aside>
+          </section>
         )}
       </div>
     </div>
