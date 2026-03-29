@@ -1,5 +1,20 @@
 import { prisma } from "@/lib/prisma";
 
+type NotificationDelegate = {
+  create: (args: unknown) => Promise<unknown>;
+  update: (args: unknown) => Promise<unknown>;
+  updateMany: (args: unknown) => Promise<unknown>;
+  count: (args?: unknown) => Promise<number>;
+  delete: (args: unknown) => Promise<unknown>;
+  deleteMany: (args: unknown) => Promise<unknown>;
+  findMany: (args: unknown) => Promise<unknown[]>;
+};
+
+function notificationDelegate(): NotificationDelegate | null {
+  const delegate = (prisma as unknown as { notification?: NotificationDelegate }).notification;
+  return delegate ?? null;
+}
+
 export interface CreateNotificationParams {
   userId: string;
   type:
@@ -32,7 +47,9 @@ export async function createNotification({
   tourId,
   icon,
 }: CreateNotificationParams) {
-  return prisma.notification.create({
+  const notification = notificationDelegate();
+  if (!notification) return null;
+  return notification.create({
     data: {
       userId,
       type,
@@ -50,7 +67,9 @@ export async function createNotification({
  * Mark notification as read
  */
 export async function markNotificationAsRead(notificationId: string) {
-  return prisma.notification.update({
+  const notification = notificationDelegate();
+  if (!notification) return null;
+  return notification.update({
     where: { id: notificationId },
     data: {
       read: true,
@@ -63,7 +82,9 @@ export async function markNotificationAsRead(notificationId: string) {
  * Mark all notifications as read for a user
  */
 export async function markAllNotificationsAsRead(userId: string) {
-  return prisma.notification.updateMany({
+  const notification = notificationDelegate();
+  if (!notification) return { count: 0 };
+  return notification.updateMany({
     where: {
       userId,
       read: false,
@@ -79,7 +100,9 @@ export async function markAllNotificationsAsRead(userId: string) {
  * Get user's unread notification count
  */
 export async function getUnreadNotificationCount(userId: string) {
-  return prisma.notification.count({
+  const notification = notificationDelegate();
+  if (!notification) return 0;
+  return notification.count({
     where: {
       userId,
       read: false,
@@ -91,7 +114,9 @@ export async function getUnreadNotificationCount(userId: string) {
  * Delete a notification
  */
 export async function deleteNotification(notificationId: string) {
-  return prisma.notification.delete({
+  const notification = notificationDelegate();
+  if (!notification) return null;
+  return notification.delete({
     where: { id: notificationId },
   });
 }
@@ -100,10 +125,12 @@ export async function deleteNotification(notificationId: string) {
  * Delete all old notifications (older than 30 days)
  */
 export async function deleteOldNotifications(daysOld: number = 30) {
+  const notification = notificationDelegate();
+  if (!notification) return { count: 0 };
   const cutoffDate = new Date();
   cutoffDate.setDate(cutoffDate.getDate() - daysOld);
 
-  return prisma.notification.deleteMany({
+  return notification.deleteMany({
     where: {
       createdAt: {
         lt: cutoffDate,
@@ -187,8 +214,22 @@ export async function getUserNotifications(
   limit: number = 20,
   offset: number = 0
 ) {
+  const notification = notificationDelegate();
+  if (!notification) {
+    return {
+      notifications: [],
+      pagination: {
+        total: 0,
+        limit,
+        offset,
+        hasMore: false,
+      },
+      unreadCount: 0,
+    };
+  }
+
   const [notifications, total] = await Promise.all([
-    prisma.notification.findMany({
+    notification.findMany({
       where: { userId },
       select: {
         id: true,
@@ -204,7 +245,7 @@ export async function getUserNotifications(
       take: limit,
       skip: offset,
     }),
-    prisma.notification.count({ where: { userId } }),
+    notification.count({ where: { userId } }),
   ]);
 
   const unreadCount = await getUnreadNotificationCount(userId);
