@@ -1071,8 +1071,6 @@ These require minimal effort but deliver visible impact:
 | 0.13 | Add `rel="noopener noreferrer"` to ext. links | S | **B** | `src/components/layout/Footer.tsx`, `Navbar.tsx` | — | [ ] |
 | 0.14 | Add `aria-label` to icon-only buttons | S | **B** | Various component files | — | [ ] |
 
-**Sync Point:** After 0.1 + 0.2 are done, both pull and verify the live site works at `https://https://sitesealandtrip.duckdns.org/`.
-
 ---
 
 ### Phase 1 — Performance & SEO (Weeks 3–5)

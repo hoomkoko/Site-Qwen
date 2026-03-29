@@ -268,6 +268,40 @@ export const createDestinationSchema = z.object({
 
 export const updateDestinationSchema = createDestinationSchema.partial();
 
+// ─── Availability Şeması ────────────────────────────────────
+
+export const availabilityQuerySchema = z.object({
+  from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format: YYYY-MM-DD"),
+  to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format: YYYY-MM-DD"),
+});
+
+// ─── CancellationPolicy Şeması ──────────────────────────────
+
+export const cancellationPolicySchema = z.object({
+  freeCancelHours: z.number().int().min(0).max(720).default(48),
+  partialHours: z.number().int().min(0).max(720).default(24),
+  partialRefund: z.number().min(0).max(100).default(50),
+  noRefundHours: z.number().int().min(0).max(720).default(12),
+});
+
+// ─── Guest Checkout Şeması ──────────────────────────────────
+
+export const guestCheckoutSchema = z.object({
+  guestEmail: z.string().email("Geçerli bir e-posta giriniz"),
+  guestName: z.string().min(2, "İsim en az 2 karakter").max(100),
+  guestPhone: z.string().regex(/^\+?[\d\s\-()\\.]{7,20}$/, "Geçerli bir telefon numarası giriniz"),
+  cartItems: z.array(z.object({
+    tourId: z.string().min(1),
+    adultCount: z.coerce.number().int().positive().optional(),
+    childCount: z.coerce.number().int().nonnegative().optional(),
+  })).min(1, "Sepet boş olamaz"),
+  firstName: z.string().min(1, "İsim gerekli").max(100),
+  lastName: z.string().min(1, "Soyisim gerekli").max(100),
+  email: z.string().email("Geçerli bir e-posta giriniz"),
+  phone: z.string().min(5, "Telefon en az 5 karakter").max(30),
+  promoCode: z.string().max(50).optional(),
+});
+
 // ─── Payment Şeması ─────────────────────────────────────────
 
 export const initializePaymentSchema = z.object({
@@ -280,6 +314,7 @@ export const initializePaymentSchema = z.object({
   lastName: z.string().min(1, "Soyisim gerekli").max(100),
   email: z.string().email("Geçerli bir e-posta giriniz"),
   phone: z.string().min(5, "Telefon en az 5 karakter").max(30),
+  promoCode: z.string().max(50).optional(),
 });
 
 // ─── Admin User Update ──────────────────────────────────────

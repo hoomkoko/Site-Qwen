@@ -79,6 +79,34 @@ export async function hashPassword(password: string): Promise<string> {
   return hashArray.map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+// ─── Callback HMAC Signing ────────────────────────────────────
+import { createHmac, timingSafeEqual } from 'crypto';
+
+/**
+ * Signs a sorted, comma-joined bookingIds list with HMAC-SHA256.
+ * Prevents callback URL tampering.
+ */
+export function signCallbackPayload(bookingIds: string[]): string {
+  const secret = process.env.CALLBACK_SECRET;
+  if (!secret) throw new Error('CALLBACK_SECRET env var is missing');
+  const payload = [...bookingIds].sort().join(',');
+  return createHmac('sha256', secret).update(payload).digest('hex');
+}
+
+/**
+ * Verifies a callback signature using timing-safe comparison.
+ */
+export function verifyCallbackSignature(bookingIds: string[], sig: string): boolean {
+  const secret = process.env.CALLBACK_SECRET;
+  if (!secret || !sig) return false;
+  try {
+    const expected = signCallbackPayload(bookingIds);
+    return timingSafeEqual(Buffer.from(expected, 'hex'), Buffer.from(sig, 'hex'));
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Validate email format
  */

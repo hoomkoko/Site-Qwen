@@ -124,7 +124,10 @@ export async function GET(req: NextRequest) {
     const where: Record<string, unknown> = { status: "active" };
     if (category) where.category = { slug: category };
     if (location) where.location = { slug: location };
-    if (search) where.title = { contains: search, mode: "insensitive" };
+    // Full-text search is handled separately via rawQuery below
+    if (!search) {
+      // non-search filters applied to standard Prisma query
+    }
     if (minPrice || maxPrice) {
       where.price = {
         ...(minPrice ? { gte: parseFloat(minPrice) } : {}),
@@ -152,6 +155,87 @@ export async function GET(req: NextRequest) {
     else if (sort === "most_booked") orderBy = { reviewCount: "desc" };
 
     const selectObj = fields === "light" ? lightTourSelect : publicTourSelect;
+
+    // When a search query is present, use PostgreSQL full-text search (tsvector + GIN index)
+    if (search && search.trim().length > 0) {
+      const searchTerm = search.trim();
+
+      // Build additional filter conditions for the raw SQL
+      const conditions: string[] = [`status = 'active'`];
+      const sqlParams: unknown[] = [searchTerm];
+      let paramIdx = 2;
+
+      if (category) {
+        conditions.push(
+          `"categoryId" IN (SELECT id FROM "TourCategory" WHERE slug = $${paramIdx})`
+        );
+        sqlParams.push(category);
+        paramIdx++;
+      }
+      if (location) {
+        conditions.push(
+          `"locationId" IN (SELECT id FROM "TourLocation" WHERE slug = $${paramIdx})`
+        );
+        sqlParams.push(location);
+        paramIdx++;
+      }
+      if (minPrice) {
+        conditions.push(`price >= $${paramIdx}`);
+        sqlParams.push(parseFloat(minPrice));
+        paramIdx++;
+      }
+      if (maxPrice) {
+        conditions.push(`price <= $${paramIdx}`);
+        sqlParams.push(parseFloat(maxPrice));
+        paramIdx++;
+      }
+
+      const whereClause = conditions.length > 0 ? `AND ${conditions.join(" AND ")}` : "";
+
+      // Count matching tours for pagination
+      const countRows = await prisma.$queryRawUnsafe<{ count: bigint }[]>(
+        `SELECT COUNT(*) as count FROM "Tour"
+         WHERE search_vector @@ plainto_tsquery('simple', $1) ${whereClause}`,
+        ...sqlParams
+      );
+      const total = Number(countRows[0]?.count ?? 0);
+
+      // Fetch IDs ordered by relevance score
+      const rawResults = await prisma.$queryRawUnsafe<{ id: string }[]>(
+        `SELECT id FROM "Tour"
+         WHERE search_vector @@ plainto_tsquery('simple', $1) ${whereClause}
+         ORDER BY ts_rank(search_vector, plainto_tsquery('simple', $1)) DESC
+         LIMIT $${paramIdx} OFFSET $${paramIdx + 1}`,
+        ...sqlParams,
+        limit,
+        skip
+      );
+
+      const tourIds = rawResults.map((r) => r.id);
+
+      const tours = tourIds.length > 0
+        ? await prisma.tour.findMany({
+            where: { id: { in: tourIds } },
+            select: selectObj,
+          })
+        : [];
+
+      // Restore rank order
+      const tourMap = new Map(tours.map((t) => [(t as { id: string }).id, t]));
+      const orderedTours = tourIds.map((id) => tourMap.get(id)).filter(Boolean);
+
+      return successResponse({
+        tours: orderedTours,
+        pagination: {
+          page,
+          limit,
+          total,
+          totalPages: Math.ceil(total / limit),
+          nextCursor: null,
+          hasMore: skip + orderedTours.length < total,
+        },
+      });
+    }
 
     // Cursor-based pagination (if cursor provided), else page-based
     let paginationArgs: Record<string, unknown>;

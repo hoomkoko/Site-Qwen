@@ -24,6 +24,7 @@ model User {
   address           String?
   loyaltyPoints     Int       @default(0)
   role              Role      @default(CUSTOMER)
+  isGuest           Boolean   @default(false)
   bookings          Booking[]
   reviews           Review[]
   wishlist          Wishlist[]
@@ -137,6 +138,11 @@ model Tour {
   locationId    String?
   location      TourLocation? @relation(fields: [locationId], references: [id])
 
+  availabilities     TourAvailability[]
+  cartReservations   CartReservation[]
+  cancellationPolicy CancellationPolicy?
+  searchVector       Unsupported("tsvector")? @map("search_vector")
+
   media         Media[]
   bookings      Booking[]
   reviews       Review[]
@@ -174,15 +180,16 @@ enum MediaType {
 // --- CART ---
 
 model CartItem {
-  id         String   @id @default(cuid())
-  userId     String
-  tourId     String
-  adultCount Int      @default(1)
-  childCount Int      @default(0)
-  date       String?
-  createdAt  DateTime @default(now())
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  tour       Tour     @relation(fields: [tourId], references: [id], onDelete: Cascade)
+  id              String           @id @default(cuid())
+  userId          String
+  tourId          String
+  adultCount      Int              @default(1)
+  childCount      Int              @default(0)
+  date            String?
+  createdAt       DateTime         @default(now())
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tour            Tour             @relation(fields: [tourId], references: [id], onDelete: Cascade)
+  cartReservation CartReservation?
 
   @@index([userId])
   @@index([tourId])
@@ -373,4 +380,54 @@ model PasswordReset {
   usedAt    DateTime?
   createdAt DateTime  @default(now())
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// --- TOUR AVAILABILITY ---
+
+model TourAvailability {
+  id          String   @id @default(cuid())
+  tourId      String
+  tour        Tour     @relation(fields: [tourId], references: [id], onDelete: Cascade)
+  date        DateTime @db.Date
+  totalSlots  Int
+  bookedSlots Int      @default(0)
+  isBlocked   Boolean  @default(false)
+  note        String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([tourId, date])
+  @@index([tourId, date])
+  @@index([date])
+}
+
+// --- CART RESERVATION (TTL-based slot hold) ---
+
+model CartReservation {
+  id         String    @id @default(cuid())
+  cartItemId String    @unique
+  tourId     String
+  tour       Tour      @relation(fields: [tourId], references: [id], onDelete: Cascade)
+  date       DateTime  @db.Date
+  slots      Int       @default(1)
+  expiresAt  DateTime
+  createdAt  DateTime  @default(now())
+  cartItem   CartItem  @relation(fields: [cartItemId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
+  @@index([tourId, date])
+}
+
+// --- CANCELLATION POLICY ---
+
+model CancellationPolicy {
+  id               String  @id @default(cuid())
+  tourId           String  @unique
+  tour             Tour    @relation(fields: [tourId], references: [id], onDelete: Cascade)
+  freeCancelHours  Int     @default(48)
+  partialHours     Int     @default(24)
+  partialRefund    Float   @default(50)
+  noRefundHours    Int     @default(12)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
 }
