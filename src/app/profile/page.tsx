@@ -49,9 +49,9 @@ interface UserReview {
   id: string;
   tourId: string;
   tour: { id: string; title: string; slug: string; mainImage?: string };
-  rating: number;
-  comment: string | null;
-  isApproved: boolean;
+  overallRating: number;
+  content: string;
+  status: string;
   createdAt: string;
 }
 
@@ -535,25 +535,25 @@ function ProfilePageContent() {
                           <Link href={`/tours/${review.tour?.slug}`} className="review-tour-title">
                             {review.tour?.title || 'Tour'}
                           </Link>
-                          <div className="review-stars">{renderStars(review.rating)}</div>
+                          <div className="review-stars">{renderStars(review.overallRating)}</div>
                         </div>
                         <div className="review-meta">
                           <span
                             className="status-badge"
                             style={{
-                              background: review.isApproved ? '#dcfce7' : '#fef3c7',
-                              color: review.isApproved ? '#166534' : '#92400e',
+                              background: review.status === 'approved' ? '#dcfce7' : '#fef3c7',
+                              color: review.status === 'approved' ? '#166534' : '#92400e',
                             }}
                           >
-                            {review.isApproved ? (t('approved') || 'Approved') : (t('pending') || 'Pending')}
+                            {review.status === 'approved' ? (t('approved') || 'Approved') : (t('pending') || 'Pending')}
                           </span>
                           <span className="review-date">
                             {new Date(review.createdAt).toLocaleDateString()}
                           </span>
                         </div>
                       </div>
-                      {review.comment && (
-                        <p className="review-comment">{review.comment}</p>
+                      {review.content && (
+                        <p className="review-comment">{review.content}</p>
                       )}
                     </div>
                   ))}

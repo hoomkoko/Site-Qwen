@@ -260,7 +260,7 @@ export default function TourDetailClientShell() {
   const galleryImages: string[] = [data.mainImage, ...(d.gallery || [])].filter(Boolean);
   const wishlisted               = isInWishlist(data.id);
   const avgRating                = reviews.length > 0
-    ? (reviews.reduce((s: number, r: any) => s + r.rating, 0) / reviews.length).toFixed(1)
+    ? (reviews.reduce((s: number, r: any) => s + r.overallRating, 0) / reviews.length).toFixed(1)
     : data.rating;
   const reviewLabel              = data.reviews_count === 1
     ? uiText('review', 'Review')

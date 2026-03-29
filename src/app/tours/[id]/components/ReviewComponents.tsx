@@ -73,8 +73,8 @@ export function ReviewCard({ review: rev, index, isAdmin, onOpenImages, onReplyP
         </div>
       </div>
 
-      <RenderStars rating={Number(rev.rating || 0)} className="pdp-reviews__card-rating" size={14} />
-      <p className="pdp-reviews__card-text">{rev.comment || rev.text}</p>
+      <RenderStars rating={Number(rev.overallRating || 0)} className="pdp-reviews__card-rating" size={14} />
+      <p className="pdp-reviews__card-text">{rev.content || rev.text}</p>
 
       {rev.images?.length > 0 && (
         <div className="pdp-reviews__card-images">

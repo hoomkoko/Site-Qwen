@@ -814,7 +814,7 @@ export default function TourDetailClient() {
   };
 
   const reviewLabel = data.reviews_count === 1 ? uiText('review', 'Review') : uiText('reviews_label', 'Reviews');
-  const avgRating = reviews.length > 0 ? (reviews.reduce((s: number, r: any) => s + r.rating, 0) / reviews.length).toFixed(1) : data.rating;
+  const avgRating = reviews.length > 0 ? (reviews.reduce((s: number, r: any) => s + r.overallRating, 0) / reviews.length).toFixed(1) : data.rating;
   const policyFaqs = [
     {
       q: uiText('faq_cancellation_title', 'What is the cancellation policy?'),
@@ -1296,8 +1296,8 @@ export default function TourDetailClient() {
                       <div className="pdp-reviews__card-date">{rev.createdAt ? new Date(rev.createdAt).toLocaleDateString() : rev.date} &mdash; {uiText('verified_booking', 'Verified booking')}</div>
                     </div>
                   </div>
-                  {renderStars(Number(rev.rating || 0), 'pdp-reviews__card-rating', 14)}
-                  <p className="pdp-reviews__card-text">{rev.comment || rev.text}</p>
+                  {renderStars(Number(rev.overallRating || 0), 'pdp-reviews__card-rating', 14)}
+                  <p className="pdp-reviews__card-text">{rev.content || rev.text}</p>
 
                   {rev.images && rev.images.length > 0 && (
                     <div className="pdp-reviews__card-images">

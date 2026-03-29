@@ -22,12 +22,12 @@ export async function GET(req: NextRequest) {
     } catch { /* not logged in, fine */ }
 
     const where: Record<string, unknown> = {};
-    if (!showAll) where.isApproved = true;
+    if (!showAll) where.status = 'approved';
     if (tourId) where.tourId = tourId;
     if (featured === "true") where.isFeatured = true;
     if (minRating) {
       const mr = parseInt(minRating);
-      if (!isNaN(mr) && mr >= 1 && mr <= 5) where.rating = { gte: mr };
+      if (!isNaN(mr) && mr >= 1 && mr <= 5) where.overallRating = { gte: mr };
     }
 
     const cursor = req.nextUrl.searchParams.get("cursor");
@@ -88,8 +88,9 @@ export async function POST(req: NextRequest) {
       data: {
         tourId,
         userId: user.id,
-        rating,
-        comment: comment || "",
+        overallRating: rating,
+        title: '',
+        content: comment || "",
         language: language || null,
       },
       include: {

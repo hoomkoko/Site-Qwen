@@ -542,13 +542,13 @@ export default function AdminPage() {
                   <div className="card-header"><h2>Latest Feedback</h2></div>
                   <div className="feedback-list">
                     {[...reviews].sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).slice(0, 3).map((r: any) => {
-                      const txt = r.comment || '';
+                      const txt = r.content || '';
                       return (
                         <div key={r.id} className="feedback-card">
                           <div className="fb-header">
                             <strong>{r.user?.name || 'Anonymous'}</strong>
                             <div className="stars">{Array.from({ length: 5 }).map((_, i) => (
-                              <Star key={i} size={12} fill={i < r.rating ? '#ffb800' : 'none'} color={i < r.rating ? '#ffb800' : '#cbd5e1'} />
+                              <Star key={i} size={12} fill={i < r.overallRating ? '#ffb800' : 'none'} color={i < r.overallRating ? '#ffb800' : '#cbd5e1'} />
                             ))}</div>
                           </div>
                           <p>&ldquo;{txt.length > 80 ? txt.substring(0, 80) + '...' : txt}&rdquo;</p>
@@ -776,7 +776,7 @@ export default function AdminPage() {
                   <table>
                     <thead><tr><th>Tour</th><th>Customer</th><th>Rating</th><th>Review</th><th>Date</th><th>Actions</th></tr></thead>
                     <tbody>
-                      {reviews.filter((r: any) => matchesSearch((r.user?.name || '') + (r.comment || ''))).map((r: any) => {
+                      {reviews.filter((r: any) => matchesSearch((r.user?.name || '') + (r.content || ''))).map((r: any) => {
                         const tour = tours.find((t: any) => t.id === r.tourId);
                         return (
                           <tr key={r.id}>
@@ -798,12 +798,12 @@ export default function AdminPage() {
                             </td>
                             <td>
                               <div style={{ display: 'inline-flex', alignItems: 'center', background: '#fffbeb', color: '#d97706', padding: '2px 8px', borderRadius: 12, fontSize: '0.85rem', fontWeight: 700, border: '1px solid #fde68a' }}>
-                                {r.rating} <Star size={12} fill="currentColor" style={{ marginLeft: 4 }} />
+                                {r.overallRating} <Star size={12} fill="currentColor" style={{ marginLeft: 4 }} />
                               </div>
                             </td>
                             <td>
                               <div style={{ maxWidth: 350, fontSize: '0.9rem', color: '#475569', lineHeight: 1.5 }}>
-                                {r.comment}
+                                {r.content}
                               </div>
                               {/* Customer Uploaded Images Thumbnail */}
                               {r.images && r.images.length > 0 && (

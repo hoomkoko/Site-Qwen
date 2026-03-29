@@ -32,7 +32,7 @@ export async function GET() {
       prisma.booking.count({ where: { status: "PENDING" } }),
       prisma.booking.aggregate({ where: { status: "PAID" }, _sum: { totalPrice: true } }),
       prisma.review.count(),
-      prisma.review.count({ where: { isApproved: false } }),
+      prisma.review.count({ where: { status: { not: 'approved' } } }),
       prisma.post.count(),
       prisma.newsletter.count(),
       prisma.contactMessage.count({ where: { isRead: false } }),
