@@ -65,11 +65,10 @@ export function HomePageShell({ data }: HomePageShellProps) {
         onInputKeyDown={search.onInputKeyDown}
         heading={heroHeading}
         subtitle={heroSubtitle}
+        searchRef={search.searchRef}
       />
 
-      <div ref={search.searchRef}>
-        <QuickIntentChips />
-      </div>
+      <QuickIntentChips />
       <WhyBookSeaLand />
       <DestinationsRail destinations={destinations} />
       <CategoryShelf categories={categories} />

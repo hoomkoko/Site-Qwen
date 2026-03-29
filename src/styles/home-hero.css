@@ -100,10 +100,17 @@
   font-size: 0.76rem;
   font-weight: 700;
   cursor: pointer;
+  transition: background 200ms ease, border-color 200ms ease;
+}
+
+.home-hero__scroll-cue:hover {
+  background: rgba(255, 255, 255, 0.32);
+  border-color: rgba(255, 255, 255, 0.7);
 }
 
 .home-search {
   margin-top: 1.35rem;
+  margin-bottom: 0.4rem;
   max-width: 760px;
   padding: 0.95rem;
   border-radius: 18px;

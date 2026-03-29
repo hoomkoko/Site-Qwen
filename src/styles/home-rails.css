@@ -81,7 +81,7 @@
 .home-rail {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: minmax(250px, 1fr);
+  grid-auto-columns: minmax(250px, 320px);
   gap: 1rem;
   overflow-x: auto;
   scrollbar-width: none;
@@ -127,6 +127,12 @@
   overflow: hidden;
   color: #fff;
   text-decoration: none;
+  transition: transform 200ms ease, box-shadow 200ms ease;
+}
+
+.home-destination-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
 }
 
 .home-destination-card__image {
@@ -165,7 +171,7 @@
 .home-category-grid {
   display: grid;
   gap: 1rem;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(170px, 240px));
 }
 
 .home-category-card {

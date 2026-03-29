@@ -1,5 +1,6 @@
 'use client';
 
+import { RefObject } from 'react';
 import Link from 'next/link';
 import { ArrowDown, ArrowRight } from 'lucide-react';
 import { HeroMediaSlider } from './HeroMediaSlider';
@@ -22,6 +23,7 @@ interface HeroDiscoverySectionProps {
   onInputKeyDown: (event: React.KeyboardEvent<HTMLInputElement>) => void;
   heading: string;
   subtitle: string;
+  searchRef: RefObject<HTMLDivElement | null>;
 }
 
 export function HeroDiscoverySection({
@@ -40,6 +42,7 @@ export function HeroDiscoverySection({
   onInputKeyDown,
   heading,
   subtitle,
+  searchRef,
 }: HeroDiscoverySectionProps) {
   return (
     <section className="home-hero" aria-label="Hero discovery search">
@@ -51,18 +54,20 @@ export function HeroDiscoverySection({
         <h1 className="home-hero__title">{heading}</h1>
         <p className="home-hero__subtitle">{subtitle}</p>
 
-        <HeroSearchCard
-          query={query}
-          open={open}
-          activeIndex={activeIndex}
-          suggestions={suggestions}
-          setQuery={setQuery}
-          setOpen={setOpen}
-          setActiveIndex={setActiveIndex}
-          onSubmit={onSubmitSearch}
-          onPick={onPickSuggestion}
-          onKeyDown={onInputKeyDown}
-        />
+        <div ref={searchRef}>
+          <HeroSearchCard
+            query={query}
+            open={open}
+            activeIndex={activeIndex}
+            suggestions={suggestions}
+            setQuery={setQuery}
+            setOpen={setOpen}
+            setActiveIndex={setActiveIndex}
+            onSubmit={onSubmitSearch}
+            onPick={onPickSuggestion}
+            onKeyDown={onInputKeyDown}
+          />
+        </div>
 
         <div className="home-hero__cta-row">
           <Link href="/tours" className="home-btn home-btn--primary">

@@ -126,6 +126,10 @@
 .home-review-card__text {
   margin-top: 0.48rem;
   font-size: 0.88rem;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .home-review-card__tour-link {
