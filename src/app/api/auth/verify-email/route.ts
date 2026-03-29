@@ -9,7 +9,7 @@ export async function GET(req: NextRequest) {
   const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000";
 
   if (!token) {
-    return NextResponse.redirect(`${baseUrl}/login?error=invalid-token`);
+    return NextResponse.redirect(`${baseUrl}/?error=invalid-token`);
   }
 
   try {
@@ -18,11 +18,11 @@ export async function GET(req: NextRequest) {
     });
 
     if (!user) {
-      return NextResponse.redirect(`${baseUrl}/login?error=invalid-token`);
+      return NextResponse.redirect(`${baseUrl}/?error=invalid-token`);
     }
 
     if (user.emailVerified) {
-      return NextResponse.redirect(`${baseUrl}/login?verified=already`);
+      return NextResponse.redirect(`${baseUrl}/?verified=already`);
     }
 
     await prisma.user.update({
@@ -37,8 +37,8 @@ export async function GET(req: NextRequest) {
       sendWelcomeEmail({ name: user.name ?? "", email: user.email });
     }
 
-    return NextResponse.redirect(`${baseUrl}/login?verified=true`);
+    return NextResponse.redirect(`${baseUrl}/?verified=true`);
   } catch {
-    return NextResponse.redirect(`${baseUrl}/login?error=verification-failed`);
+    return NextResponse.redirect(`${baseUrl}/?error=verification-failed`);
   }
 }
