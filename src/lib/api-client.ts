@@ -21,7 +21,7 @@ async function request<T = any>(
   if (!res.ok) {
     // Global 401 handler: redirect to login (browser only)
     if (res.status === 401 && typeof window !== "undefined") {
-      window.location.href = "/login";
+      window.location.href = "/";
     }
     throw new ApiError(data.error || "Request failed", res.status, data);
   }
