@@ -2,16 +2,29 @@
 
 const BASE = "";
 
+/** Read the csrf_token cookie value (set by middleware on every response) */
+export function getCsrfToken(): string | undefined {
+  if (typeof document === "undefined") return undefined;
+  const match = document.cookie.match(/(?:^|;\s*)csrf_token=([^;]*)/);
+  return match?.[1] || undefined;
+}
+
 async function request<T = any>(
   url: string,
   options?: RequestInit
 ): Promise<T> {
   let res: Response;
   try {
+    const csrfToken = getCsrfToken();
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+      ...(csrfToken ? { "x-csrf-token": csrfToken } : {}),
+      ...(options?.headers as Record<string, string>),
+    };
     res = await fetch(`${BASE}${url}`, {
-      headers: { "Content-Type": "application/json", ...options?.headers },
-      credentials: "include",
       ...options,
+      headers,
+      credentials: "include",
     });
   } catch {
     throw new ApiError("Network error — please check your connection", 0);
@@ -336,10 +349,12 @@ export const uploadApi = {
   upload: async (file: File): Promise<{ url: string; filename: string }> => {
     const formData = new FormData();
     formData.append("file", file);
+    const csrfToken = getCsrfToken();
     const res = await fetch("/api/upload", {
       method: "POST",
       credentials: "include",
       body: formData,
+      headers: csrfToken ? { "x-csrf-token": csrfToken } : {},
     });
     const data = await res.json();
     if (!res.ok) throw new ApiError(data.error || "Upload failed", res.status, data);

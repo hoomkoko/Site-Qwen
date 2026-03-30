@@ -4,7 +4,7 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
-import { toursApi, bookingsApi, reviewsApi, postsApi, destinationsApi, locationsApi, galleryApi, newsletterApi, adminApi } from '@/lib/api-client';
+import { toursApi, bookingsApi, reviewsApi, postsApi, destinationsApi, locationsApi, galleryApi, newsletterApi, adminApi, getCsrfToken } from '@/lib/api-client';
 import { useAuth } from '@/context/AuthContext';
 import { useCurrency } from '@/context/CurrencyContext';
 import { toast } from '@/components/Toast';
@@ -111,7 +111,11 @@ export default function AdminPage() {
   const syncRates = async () => {
     setSyncingRates(true);
     try {
-      const res = await fetch('/api/admin/sync-rates', { method: 'POST' });
+      const csrfToken = getCsrfToken();
+      const res = await fetch('/api/admin/sync-rates', {
+        method: 'POST',
+        headers: csrfToken ? { 'x-csrf-token': csrfToken } : {},
+      });
       const data = await res.json();
       if (res.ok) {
         toast('Exchange rates synced successfully!', 'success');

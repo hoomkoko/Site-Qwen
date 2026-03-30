@@ -2,7 +2,7 @@
 
 import { useEffect, useState, Suspense, useRef } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { bookingsApi, wishlistApi } from '@/lib/api-client';
+import { bookingsApi, wishlistApi, getCsrfToken } from '@/lib/api-client';
 import { useAuth } from '@/context/AuthContext';
 import { useCurrency } from '@/context/CurrencyContext';
 import { useI18n } from '@/context/I18nContext';
@@ -185,7 +185,12 @@ function ProfilePageContent() {
     try {
       const formData = new FormData();
       formData.append('file', file);
-      const res = await fetch('/api/profile/avatar', { method: 'POST', body: formData });
+      const csrfToken = getCsrfToken();
+      const res = await fetch('/api/profile/avatar', {
+        method: 'POST',
+        body: formData,
+        headers: csrfToken ? { 'x-csrf-token': csrfToken } : {},
+      });
       const data = await res.json();
       if (res.ok) {
         updateUser({ image: data.url });

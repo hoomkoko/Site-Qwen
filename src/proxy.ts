@@ -110,9 +110,8 @@ export async function proxy(req: NextRequest) {
   const isProtected = PROTECTED_PATHS.some((p) => pathname.startsWith(p));
   const isAdmin = ADMIN_PATHS.some((p) => pathname.startsWith(p));
 
-  if (!isProtected && !isAdmin) {
-    // Ensure CSRF cookie is set for new visitors (GET requests)
-    const res = NextResponse.next();
+  // Helper: ensure CSRF cookie exists on every response
+  function withCsrfCookie(res: NextResponse) {
     if (!req.cookies.get(CSRF_COOKIE)) {
       res.cookies.set(CSRF_COOKIE, generateCsrfToken(), {
         httpOnly: false,
@@ -124,37 +123,36 @@ export async function proxy(req: NextRequest) {
     return res;
   }
 
+  if (!isProtected && !isAdmin) {
+    return withCsrfCookie(NextResponse.next());
+  }
+
   const token = req.cookies.get(COOKIE_NAME)?.value;
   if (!token) {
-    return NextResponse.redirect(new URL("/login", req.url));
+    return withCsrfCookie(NextResponse.redirect(new URL("/login", req.url)));
   }
 
   try {
     const { payload } = await jwtVerify(token, getProxyJwtSecret());
 
     if (isAdmin && payload.role !== "ADMIN") {
-      return NextResponse.redirect(new URL("/login", req.url));
+      return withCsrfCookie(NextResponse.redirect(new URL("/login", req.url)));
     }
 
-    return NextResponse.next();
+    return withCsrfCookie(NextResponse.next());
   } catch {
     const response = NextResponse.redirect(new URL("/login", req.url));
     response.cookies.set(COOKIE_NAME, "", { maxAge: 0, path: "/" });
-    return response;
+    return withCsrfCookie(response);
   }
 }
 
 export const config = {
   matcher: [
+    // Auth-guarded pages
     "/admin/:path*",
     "/profile/:path*",
-    "/api/auth/login",
-    "/api/auth/register",
-    "/api/auth/change-password",
-    "/api/auth/forgot-password",
-    "/api/auth/reset-password",
-    "/api/contact",
-    "/api/cart/abandoned",
-    "/api/promo",
+    // All API routes (CSRF validation + rate limiting)
+    "/api/:path*",
   ],
 };

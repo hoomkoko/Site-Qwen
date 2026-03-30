@@ -4,7 +4,7 @@ import { useEffect, useState, useRef, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import styles from './checkout.module.css';
 import { useRouter } from 'next/navigation';
-import { bookingsApi, toursApi } from '@/lib/api-client';
+import { bookingsApi, toursApi, getCsrfToken } from '@/lib/api-client';
 import { isValidEmail } from '@/lib/security';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
@@ -234,9 +234,13 @@ export default function CheckoutPage() {
     setPromoLoading(true);
     try {
       const sub = cartItems.reduce((s, i) => s + (i.total || 0), 0);
+      const csrfToken = getCsrfToken();
       const res = await fetch('/api/promo', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(csrfToken ? { 'x-csrf-token': csrfToken } : {}),
+        },
         body: JSON.stringify({ code, subtotal: sub }),
       });
       const data = await res.json();
@@ -324,9 +328,13 @@ export default function CheckoutPage() {
     try {
       if (paymentMethod === 'iyzico' || paymentMethod === 'card' || paymentMethod === 'apple_pay' || paymentMethod === 'google_pay') {
         // Iyzico payment flow
+        const csrfTokenPay = getCsrfToken();
         const res = await fetch('/api/payments/initialize', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            ...(csrfTokenPay ? { 'x-csrf-token': csrfTokenPay } : {}),
+          },
           credentials: 'include',
           body: JSON.stringify({
             cartItems: cartItems.map(item => ({

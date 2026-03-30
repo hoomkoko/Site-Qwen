@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
-import { galleryApi, uploadApi } from '@/lib/api-client';
+import { galleryApi, uploadApi, getCsrfToken } from '@/lib/api-client';
 import { useAuth } from '@/context/AuthContext';
 import { toast } from '@/components/Toast';
 import { Upload, Trash2, Edit2, ChevronLeft, Map, Compass, Building, Car, FileText, Image as ImageIcon } from 'lucide-react';
@@ -71,7 +71,11 @@ export default function AdminGallery() {
       if (uploadedUrl) {
         const filename = uploadedUrl.split('/').pop();
         if (filename) {
-          await fetch(`/api/upload/${encodeURIComponent(filename)}`, { method: 'DELETE' })
+          const csrfToken = getCsrfToken();
+          await fetch(`/api/upload/${encodeURIComponent(filename)}`, {
+            method: 'DELETE',
+            headers: csrfToken ? { 'x-csrf-token': csrfToken } : {},
+          })
             .catch(() => { /* best-effort cleanup */ });
         }
       }

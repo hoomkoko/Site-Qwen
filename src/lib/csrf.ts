@@ -15,11 +15,13 @@ export const CSRF_HEADER = "x-csrf-token";
 
 /** Routes excluded from CSRF validation (webhooks + auth bootstrapping) */
 export const CSRF_EXCLUDE_PATHS = [
-  "/api/iyzipay",      // payment webhook — has its own signature validation
-  "/api/auth/login",   // unauthenticated — CSRF not applicable
+  "/api/iyzipay",          // payment webhook — has its own signature validation
+  "/api/auth/login",       // unauthenticated — CSRF not applicable
   "/api/auth/register",
   "/api/auth/verify-email",
-  "/api/auth/csrf",    // token endpoint itself
+  "/api/auth/csrf",        // token endpoint itself
+  "/api/auth/forgot-password",  // unauthenticated — user may not have CSRF cookie
+  "/api/auth/reset-password",   // unauthenticated — token-based verification
 ];
 
 /** HTTP methods that require CSRF validation */

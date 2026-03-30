@@ -1,7 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
-import { authApi, profileApi, ApiError } from '@/lib/api-client';
+import { authApi, profileApi, ApiError, getCsrfToken } from '@/lib/api-client';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -79,9 +79,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const changePassword = useCallback(async (oldPassword: string, newPassword: string) => {
     try {
+      const csrfToken = getCsrfToken();
       const res = await fetch('/api/auth/change-password', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(csrfToken ? { 'x-csrf-token': csrfToken } : {}),
+        },
         credentials: 'include',
         body: JSON.stringify({ currentPassword: oldPassword, newPassword }),
       });
