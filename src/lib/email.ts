@@ -347,3 +347,19 @@ export async function sendGuestBookingInvite(
     return false;
   }
 }
+
+// ─── GENERIC SEND (FOR EMAIL SCHEDULER) ─────────────────────
+
+export async function sendEmail({
+  to,
+  subject,
+  html,
+  text,
+}: {
+  to: string;
+  subject: string;
+  html: string;
+  text: string;
+}): Promise<void> {
+  await getResend().emails.send({ from: FROM_EMAIL, to, subject, html, text });
+}

@@ -17,6 +17,23 @@ services:
     networks:
       - sealand-net
 
+  # ── Redis ─────────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: >
+      redis-server
+      --requirepass ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
+      --maxmemory 256mb
+      --maxmemory-policy allkeys-lru
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - sealand-net
+
   # ── Next.js App ─────────────────────────────────────────
   app:
     build:
@@ -34,12 +51,16 @@ services:
       IYZIPAY_API_KEY: ${IYZIPAY_API_KEY:-}
       IYZIPAY_SECRET_KEY: ${IYZIPAY_SECRET_KEY:-}
       NEXT_PUBLIC_BASE_URL: ${NEXT_PUBLIC_BASE_URL:-http://localhost:3000}
+      REDIS_URL: redis://redis:6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
       NODE_ENV: production
     # NOT: /app/public/uploads, /app/public/fotolar, /app/public/logolar
     # bind mount'ları Coolify UI → Storage üzerinden yönetilir.
     # Coolify UI'da her klasörün container path'inin doğru ayarlı olduğundan emin olun.
     depends_on:
       db:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     networks:
       - sealand-net

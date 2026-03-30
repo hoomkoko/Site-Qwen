@@ -1,5 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { jwtVerify } from "jose";
+import {
+  CSRF_COOKIE,
+  CSRF_HEADER,
+  CSRF_EXCLUDE_PATHS,
+  CSRF_PROTECTED_METHODS,
+  generateCsrfToken,
+  validateCsrfToken,
+} from "@/lib/csrf";
 
 let _proxyJwtSecret: Uint8Array | null = null;
 function getProxyJwtSecret(): Uint8Array {
@@ -60,6 +68,7 @@ function isRateLimited(ip: string): boolean {
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
+  // ── 1. Rate limiting ──────────────────────────────────────
   if (RATE_LIMIT_PATHS.some((p) => pathname.startsWith(p))) {
     const ip =
       req.headers.get("cf-connecting-ip") ||
@@ -83,10 +92,37 @@ export async function proxy(req: NextRequest) {
     }
   }
 
+  // ── 2. CSRF validation for API mutation routes ────────────
+  if (
+    pathname.startsWith("/api/") &&
+    CSRF_PROTECTED_METHODS.has(req.method) &&
+    !CSRF_EXCLUDE_PATHS.some((p) => pathname.startsWith(p))
+  ) {
+    const csrfCookie = req.cookies.get(CSRF_COOKIE)?.value;
+    const csrfHeader = req.headers.get(CSRF_HEADER) ?? undefined;
+
+    if (!validateCsrfToken(csrfCookie, csrfHeader)) {
+      return NextResponse.json({ error: "Invalid CSRF token" }, { status: 403 });
+    }
+  }
+
+  // ── 3. Page auth guards ───────────────────────────────────
   const isProtected = PROTECTED_PATHS.some((p) => pathname.startsWith(p));
   const isAdmin = ADMIN_PATHS.some((p) => pathname.startsWith(p));
 
-  if (!isProtected && !isAdmin) return NextResponse.next();
+  if (!isProtected && !isAdmin) {
+    // Ensure CSRF cookie is set for new visitors (GET requests)
+    const res = NextResponse.next();
+    if (!req.cookies.get(CSRF_COOKIE)) {
+      res.cookies.set(CSRF_COOKIE, generateCsrfToken(), {
+        httpOnly: false,
+        sameSite: "strict",
+        path: "/",
+        secure: process.env.NODE_ENV === "production",
+      });
+    }
+    return res;
+  }
 
   const token = req.cookies.get(COOKIE_NAME)?.value;
   if (!token) {
