@@ -194,7 +194,7 @@
 }
 
 .section-heading {
-    font-family: 'Playfair Display', serif;
+    font-family: var(--font-body);
     font-size: 1.75rem;
     color: var(--secondary);
     margin-bottom: 1.5rem;

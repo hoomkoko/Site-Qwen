@@ -653,7 +653,7 @@ function AddPostPageContent() {
       </div>
 
       <style jsx>{`
-        .post-editor { min-height: 100vh; background: #f4f6fa; font-family: var(--font-admin, var(--font-body)); }
+              .post-editor { min-height: 100vh; background: #f4f6fa; font-family: var(--font-body); }
         .pe-header { display: flex; justify-content: space-between; align-items: center; padding: 1rem 2rem; background: white; border-bottom: 1px solid #eef2f6; position: sticky; top: 0; z-index: 100; }
         .pe-header-left { display: flex; align-items: center; gap: 1rem; }
         .pe-header-left h1 { font-size: 1.3rem; font-weight: 800; color: var(--secondary); }

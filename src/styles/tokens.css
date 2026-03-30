@@ -128,8 +128,8 @@
 
   /* ── Typography Scale ────────────────────────────────── */
   --font-body:    var(--font-outfit), sans-serif;
-  --font-heading: var(--font-playfair), serif;
-  --font-ui:      var(--font-admin), sans-serif;
+  --font-heading: var(--font-outfit), sans-serif;
+  --font-ui:      var(--font-outfit), sans-serif;
 
   /* Display — hero headlines */
   --text-display:       clamp(2.5rem, 5.5vw, 4rem);

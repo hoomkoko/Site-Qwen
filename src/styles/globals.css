@@ -5,9 +5,9 @@
 }
 
 /* ── Font role assignments ──────────────────────────
-   Playfair Display  → H1–H3, hero, section titles
-   Outfit            → body, tour details, reviews, cards
-   Inter             → UI labels, badges, pills, inputs, nav
+   Outfit            → headings, body, tour details, reviews, cards
+   Outfit            → UI labels, badges, pills, inputs, nav
+   Outfit            → unified brand typography across the site
 ─────────────────────────────────────────────────── */
 
 /* Global UI-functional elements → DM Sans */
