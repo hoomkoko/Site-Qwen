@@ -47,7 +47,7 @@ h1, h2, h3 {
     font-family: var(--font-heading);
     font-weight: 600;
     color: var(--text-heading);
-    font-style: normal;
+    font-style: italic;
 }
 
 /* Dark-background contexts — headings must be white */
@@ -118,6 +118,7 @@ p {
     font-family: var(--font-body);
     font-size: 1rem;
     line-height: 1.6;
+    font-style: italic;
     color: var(--text-body);
 }
 

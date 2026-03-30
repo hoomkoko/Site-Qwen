@@ -7,14 +7,14 @@ import Providers from '@/components/Providers';
 
 const outfit = localFont({
   src: '../../public/fonts/outfit-latin-var.woff2',
-  variable: '--font-body',
+  variable: '--font-outfit',
   display: 'swap',
   weight: '100 900',
 });
 
 const playfair = localFont({
   src: '../../public/fonts/playfair-latin-var.woff2',
-  variable: '--font-heading',
+  variable: '--font-playfair',
   display: 'swap',
   weight: '400 900',
 });
