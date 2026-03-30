@@ -172,7 +172,7 @@ export async function processScheduledEmails(): Promise<{
         case "cross-sell": {
           const suggestedTour = await prisma.tour.findFirst({
             where: { id: { not: booking.tourId }, status: "active" },
-            select: { title: true, slug: true, description: true, price: true },
+            select: { id: true, title: true, slug: true, description: true, price: true },
           });
 
           if (!suggestedTour) {
