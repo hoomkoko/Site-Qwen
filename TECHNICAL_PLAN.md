@@ -1156,7 +1156,7 @@ These require minimal effort but deliver visible impact:
 | 3.15 | Component refactor (home, tours, blog) | L | **B** | Extract from page.tsx → `src/components/{home,tours,blog}/` | — | [ ] |
 | 3.16 | Component refactor (admin, checkout) | L | **A** | Extract from page.tsx → `src/components/{admin,checkout}/` | — | [x] |
 | 3.17 | Google Reviews / TripAdvisor API integration | M | **A** | New API route + admin config | — | [`to be done later`] |
-| 3.18 | CSRF token implementation | L | **A** | `src/proxy.ts`, all mutation API routes | — | [ ] |
+| 3.18 | CSRF token implementation | L | **A** | `src/proxy.ts`, all mutation API routes | — | [x] |
 
 **Sync Points:**
 - After 3.1, 3.2, 3.3 pushed → B starts 3.7, 3.8
@@ -1216,40 +1216,3 @@ These require minimal effort but deliver visible impact:
 | 5.12 | Installment plans (Iyzico taksit) | M | **A** | Payment initialization route | 5.11 | [ ] |
 
 ---
-
-### Task Load Summary Per Phase
-
-> **Effort scale:** S = 1 pt, M = 2 pts, L = 3 pts, XL = 5 pts
-
-| Phase | A Tasks | A Effort | B Tasks | B Effort | Balance | Parallel Work? |
-|-------|:-:|:-:|:-:|:-:|:-:|---|
-| **Phase 0** | 6 | 15 pts | 9 | 15 pts | ✅ 50/50 | ✅ High — almost no overlap |
-| **Phase 1** | 6 | 15 pts | 9 | 23 pts | ⚠️ B-heavy (SEO) | ✅ High after A finishes 1.5 |
-| **Phase 2** | 6 | 18 pts | 10 | 18 pts | ✅ 50/50 | ⚠️ B waits on A for availability API (2.1–2.2), then high parallelism |
-| **Phase 3** | 10 | 23 pts | 9 | 22 pts | ✅ 51/49 | ⚠️ B waits on A for review/notification APIs, but has 4 independent tasks |
-| **Phase 4** | 10 | 26 pts | 10 | 27 pts | ✅ 49/51 | ✅ High — mostly separate systems |
-| **Phase 5** | 6 | — | 4 | — | — | ✅ Separate repos/features |
-
-### Conflict Prevention Checklist
-
-Before starting any work session:
-
-```
-□ git pull origin main
-□ Check the task table — is the file you're about to edit owned by you?
-□ If it's a SHARED file — message your teammate first
-□ If you need a model change — tell Person A, don't edit schema.prisma yourself
-□ Commit early, commit often, push before you stop
-□ Use commit prefix: [A] or [B]
-```
-
-### Communication Protocol
-
-| Situation | Action |
-|-----------|--------|
-| Starting a new task | Message: "Starting 2.7 (Availability Calendar)" |
-| Pushing a breaking API change | Message: "Pushed 2.2 — new availability API ready. Pull before continuing." |
-| Need to edit a shared file | Message: "Need to edit middleware.ts for i18n. OK?" → Wait for confirmation |
-| Blocked by missing API | Message: "Blocked on 2.7 — need 2.2 done first. ETA?" |
-| Found a bug in other's code | Create a GitHub Issue, don't fix it silently (avoid surprise conflicts) |
-| Done for the day | Push all work + message: "Pushed. Last commit: [hash]. Touched: [files]" |

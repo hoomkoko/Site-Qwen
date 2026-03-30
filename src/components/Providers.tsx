@@ -56,6 +56,10 @@ export default function Providers({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     setReady(true);
+    // Ensure CSRF cookie exists for mutation protection
+    if (typeof document !== 'undefined' && !document.cookie.includes('csrf_token=')) {
+      fetch('/api/auth/csrf', { credentials: 'include' }).catch(() => {});
+    }
   }, []);
 
   if (!ready) {
