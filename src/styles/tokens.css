@@ -127,7 +127,7 @@
   --section-gap:      var(--space-10);
 
   /* ── Typography Scale ────────────────────────────────── */
-  --font-body:    var(--font-admin), sans-serif;
+  --font-body:    var(--font-outfit), sans-serif;
   --font-heading: var(--font-playfair), serif;
   --font-ui:      var(--font-admin), sans-serif;
 
@@ -135,19 +135,19 @@
   --text-display:       clamp(2.5rem, 5.5vw, 4rem);
   --text-display-lh:    1.08;
   --text-display-ls:    -0.02em;
-  --text-display-weight: 700;
+  --text-display-weight: 600;
 
   /* Section heading — H2 */
   --text-h2:            clamp(1.75rem, 3.5vw, 2.5rem);
   --text-h2-lh:         1.15;
   --text-h2-ls:         -0.015em;
-  --text-h2-weight:     700;
+  --text-h2-weight:     600;
 
   /* Card title / H3 */
   --text-h3:            clamp(1.2rem, 2vw, 1.5rem);
   --text-h3-lh:         1.25;
   --text-h3-ls:         -0.01em;
-  --text-h3-weight:     600;
+  --text-h3-weight:     550;
 
   /* Supporting / H4 */
   --text-h4:            1.125rem;
