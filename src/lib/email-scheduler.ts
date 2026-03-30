@@ -121,6 +121,15 @@ export async function processScheduledEmails(): Promise<{
         continue;
       }
 
+      if (!booking.user.email) {
+        await prisma.emailQueue.update({
+          where: { id: item.id },
+          data: { status: "failed", failureReason: "User has no email", sentAt: now },
+        });
+        skipped++;
+        continue;
+      }
+
       const guestName = booking.user.name || "Misafir";
       const tourDate = booking.bookingDate || new Date();
       const tourTime = booking.bookingTime || "";
