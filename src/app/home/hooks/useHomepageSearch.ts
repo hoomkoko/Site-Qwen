@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useDiscoveryPreferences } from '@/context/DiscoveryPreferencesContext';
 import type { HomeDestination, HomeSearchSuggestion, HomeTour } from '../types';
 
 interface UseHomepageSearchInput {
@@ -9,10 +10,15 @@ interface UseHomepageSearchInput {
 
 export function useHomepageSearch({ tours, destinations }: UseHomepageSearchInput) {
   const router = useRouter();
+  const { lastSearch, setLastSearch } = useDiscoveryPreferences();
   const searchRef = useRef<HTMLDivElement | null>(null);
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(lastSearch);
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
+
+  useEffect(() => {
+    setQuery(lastSearch);
+  }, [lastSearch]);
 
   const suggestions = useMemo<HomeSearchSuggestion[]>(() => {
     const normalized = query.trim().toLowerCase();
@@ -54,6 +60,7 @@ export function useHomepageSearch({ tours, destinations }: UseHomepageSearchInpu
       const finalQuery = (value ?? query).trim();
       setOpen(false);
       setActiveIndex(-1);
+      setLastSearch(finalQuery);
       if (finalQuery) {
         router.push(`/tours?q=${encodeURIComponent(finalQuery)}`);
       } else {
@@ -68,9 +75,10 @@ export function useHomepageSearch({ tours, destinations }: UseHomepageSearchInpu
       setQuery(suggestion.label);
       setOpen(false);
       setActiveIndex(-1);
+      setLastSearch(suggestion.label);
       router.push(suggestion.href);
     },
-    [router]
+    [router, setLastSearch]
   );
 
   const onInputKeyDown = useCallback(

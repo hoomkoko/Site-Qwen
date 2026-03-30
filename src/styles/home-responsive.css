@@ -3,6 +3,11 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
+  .home-curated__grid,
+  .home-trust-band__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .home-why__grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -20,6 +25,10 @@
 
   .home-faq-support__layout {
     grid-template-columns: 1fr;
+  }
+
+  .home-curated__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .home-tripadvisor {
@@ -56,7 +65,9 @@
   }
 
   .home-guide-grid,
-  .home-proof__stats {
+  .home-proof__stats,
+  .home-trust-band__grid,
+  .home-curated__grid {
     grid-template-columns: 1fr;
   }
 
@@ -71,6 +82,10 @@
 
   .home-hero__scroll-cue {
     bottom: 0.8rem;
+  }
+
+  .home-curated__collection {
+    padding: 1rem;
   }
 }
 

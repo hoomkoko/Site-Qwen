@@ -86,6 +86,16 @@ export default function Footer() {
             </ul>
           </div>
 
+          <div className="footer-col">
+            <h4 className="footer-heading">Start planning</h4>
+            <ul className="footer-links">
+              <li><Link href="/tours?sort=rating">Top-rated experiences</Link></li>
+              <li><Link href="/tours?category=Private%20Yachts">Private yachts</Link></li>
+              <li><Link href="/tours?q=sunset">Sunset cruises</Link></li>
+              <li><Link href="/tours">Search all experiences</Link></li>
+            </ul>
+          </div>
+
           {/* ── Newsletter ── */}
           <div className="footer-col footer-newsletter-col">
             <h4 className="footer-heading">{t('newsletter') || 'Newsletter'}</h4>

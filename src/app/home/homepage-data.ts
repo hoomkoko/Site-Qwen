@@ -1,6 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { estimateReadingTime, HOME_HERO_FALLBACK } from './homeUtils';
-import type { HomeCategory, HomeDestination, HomePageData, HomePost, HomeReview, HomeTour } from './types';
+import type { HomeCategory, HomeCuratedCollection, HomeDestination, HomePageData, HomePost, HomeReview, HomeTour } from './types';
 
 function parseDestinationCount(value: string | null | undefined): number {
   if (!value) return 0;
@@ -14,10 +14,65 @@ const EMPTY_HOMEPAGE_DATA: HomePageData = {
   destinations: [],
   categories: [],
   tours: [],
+  curatedCollections: [],
   featuredReviews: [],
   verifiedReviewCount: 0,
   posts: [],
 };
+
+function buildCuratedCollections(tours: HomeTour[]): HomeCuratedCollection[] {
+  const collections: Array<Omit<HomeCuratedCollection, 'tours'> & { match: (tour: HomeTour) => boolean }> = [
+    {
+      id: 'luxury-private',
+      badge: 'Luxury Edit',
+      title: 'Private yachts and premium escapes',
+      description: 'For travelers who want privacy, polish, and Bosphorus moments worth planning around.',
+      href: '/tours?category=Private%20Yachts',
+      match: (tour) =>
+        tour.category?.name.toLowerCase().includes('private') ||
+        tour.title.toLowerCase().includes('private') ||
+        tour.title.toLowerCase().includes('yacht'),
+    },
+    {
+      id: 'sunset-tonight',
+      badge: 'Most Loved',
+      title: 'Sunset and dinner experiences travelers save first',
+      description: 'High-intent evening picks with strong ratings and dependable booking confidence.',
+      href: '/tours?q=sunset',
+      match: (tour) => {
+        const categoryName = tour.category?.name.toLowerCase() || '';
+        return (
+          tour.title.toLowerCase().includes('sunset') ||
+          tour.title.toLowerCase().includes('dinner') ||
+          categoryName.includes('sunset') ||
+          categoryName.includes('dinner')
+        );
+      },
+    },
+    {
+      id: 'top-rated-city',
+      badge: 'Trip Planner',
+      title: 'Easy first choices for Istanbul first-timers',
+      description: 'Balanced, top-rated experiences that make itinerary building much easier.',
+      href: '/tours?sort=rating',
+      match: (tour) => {
+        const categoryName = tour.category?.name.toLowerCase() || '';
+        return (tour.rating >= 4.5 && tour.reviewCount >= 10) || categoryName.includes('city');
+      },
+    },
+  ];
+
+  return collections
+    .map((collection) => ({
+      id: collection.id,
+      badge: collection.badge,
+      title: collection.title,
+      description: collection.description,
+      href: collection.href,
+      tours: tours.filter(collection.match).slice(0, 4),
+    }))
+    .filter((collection) => collection.tours.length > 0);
+}
 
 export async function getHomepageData(): Promise<HomePageData> {
   try {
@@ -200,6 +255,7 @@ async function fetchHomepageData(): Promise<HomePageData> {
     destinations,
     categories,
     tours,
+    curatedCollections: buildCuratedCollections(tours),
     featuredReviews,
     verifiedReviewCount,
     posts,

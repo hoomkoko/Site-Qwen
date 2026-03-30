@@ -13,13 +13,15 @@ import { useFeaturedReviews } from '../hooks/useFeaturedReviews';
 import { useResponsiveHomepageLayout } from '../hooks/useResponsiveHomepageLayout';
 import { HeroDiscoverySection } from './HeroDiscoverySection';
 import { QuickIntentChips } from './QuickIntentChips';
-import { WhyBookSeaLand } from './WhyBookSeaLand';
 import { DestinationsRail } from './DestinationsRail';
 import { CategoryShelf } from './CategoryShelf';
 import { BestSellersSection } from './BestSellersSection';
 import { SocialProofSection } from './SocialProofSection';
 import { TravelGuidesSection } from './TravelGuidesSection';
 import { FaqSupportSection } from './FaqSupportSection';
+import { TrustGuaranteeBand } from './TrustGuaranteeBand';
+import { CuratedCollectionsSection } from './CuratedCollectionsSection';
+import { WhyBookSeaLand } from './WhyBookSeaLand';
 
 interface HomePageShellProps {
   data: HomePageData;
@@ -29,7 +31,7 @@ export function HomePageShell({ data }: HomePageShellProps) {
   const { t, lang } = useI18n();
   const { formatPrice } = useCurrency();
 
-  const { heroImages, destinations, categories, posts, bestSellerTours, socialStats } = useHomepageData(data);
+  const { heroImages, destinations, categories, posts, bestSellerTours, curatedCollections, socialStats } = useHomepageData(data);
   const featuredReviews = useFeaturedReviews(data.featuredReviews, lang);
 
   const slider = useHeroSlider(heroImages, 7000);
@@ -69,16 +71,22 @@ export function HomePageShell({ data }: HomePageShellProps) {
       />
 
       <QuickIntentChips />
-      <WhyBookSeaLand />
+      <TrustGuaranteeBand
+        verifiedReviewCount={data.verifiedReviewCount}
+        experiencesTotal={socialStats.experiencesTotal}
+        destinationsTotal={destinations.length}
+      />
       <DestinationsRail destinations={destinations} />
-      <CategoryShelf categories={categories} />
       <BestSellersSection tours={bestSellerTours} formatPrice={formatPrice} />
+      <CuratedCollectionsSection collections={curatedCollections} formatPrice={formatPrice} />
+      <CategoryShelf categories={categories} />
       <SocialProofSection
         avgRating={socialStats.avgRating}
         reviewsTotal={socialStats.reviewsTotal}
         experiencesTotal={socialStats.experiencesTotal}
         reviews={featuredReviews}
       />
+      <WhyBookSeaLand />
       <TravelGuidesSection posts={posts} />
       <FaqSupportSection />
     </main>
