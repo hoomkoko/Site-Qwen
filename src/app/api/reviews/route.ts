@@ -5,8 +5,7 @@ import { requireAuth, getCurrentUser, AuthError } from "@/lib/auth";
 import { errorResponse, successResponse, parsePagination, safeJsonParse, logApiTrace, startRequestTrace, withTraceHeaders } from "@/lib/api-utils";
 import { createReviewSchema, validateBody } from "@/lib/validations";
 import { log } from "@/lib/logger";
-import { persistReviewPhotos } from "@/lib/review-media";
-import { averageCategoryRatings, normalizeCategoryRatings, serializeReview } from "@/lib/reviews";
+import { averageCategoryRatings, serializeReview } from "@/lib/reviews";
 
 // GET /api/reviews — public, filterable by tourId
 export async function GET(req: NextRequest) {
@@ -86,7 +85,7 @@ export async function POST(req: NextRequest) {
 
     const validation = validateBody(createReviewSchema, body);
     if (!validation.success) return validation.response;
-    const { tourId, rating, title, comment, language, photos, categoryRatings } = validation.data;
+    const { tourId, bookingId, title, content, ratings, language } = validation.data;
 
     const tour = await prisma.tour.findUnique({ where: { id: tourId } });
     if (!tour) {
@@ -103,36 +102,38 @@ export async function POST(req: NextRequest) {
       return errorResponse("You have already reviewed this tour", 409);
     }
 
+    // Verify the booking belongs to this user and this tour (verified purchase badge)
     const paidBooking = await prisma.booking.findFirst({
       where: {
+        id: bookingId,
         userId: user.id,
         tourId,
-        OR: [{ status: "PAID" }, { paymentStatus: "PAID" }],
       },
-      orderBy: { createdAt: "desc" },
     });
     if (!paidBooking) {
-      logApiTrace(trace, { event: "API_REVIEW_CREATE", statusCode: 403, level: "warn", userId: user.id, details: { tourId } });
-      return errorResponse("Only travelers with a paid booking can review this tour", 403);
+      logApiTrace(trace, { event: "API_REVIEW_CREATE", statusCode: 403, level: "warn", userId: user.id, details: { tourId, bookingId } });
+      return errorResponse("Bu tur için geçerli bir rezervasyonunuz bulunamadı", 403);
+    }
+    if (paidBooking.status === "CANCELLED") {
+      return errorResponse("İptal edilen rezervasyonlar için yorum yapılamaz", 403);
     }
 
-    const normalizedRatings = normalizeCategoryRatings(rating, categoryRatings);
-    const uploadedPhotos = await persistReviewPhotos(photos ?? []);
+    const normalizedRatings = Object.entries(ratings).map(([category, score]) => ({
+      category,
+      score: score as number,
+    }));
 
     const review = await prisma.review.create({
       data: {
         tourId,
         userId: user.id,
         overallRating: averageCategoryRatings(normalizedRatings),
-        title: title?.trim() || `Verified review for ${tour.title}`.slice(0, 120),
-        content: comment?.trim() || "",
+        title: title.trim(),
+        content: content.trim(),
         language: language || null,
-        verified: true,
+        verified: paidBooking.status === "PAID",
         ratings: {
           create: normalizedRatings,
-        },
-        photos: {
-          create: uploadedPhotos.map((url) => ({ url })),
         },
       },
       include: {
@@ -148,7 +149,7 @@ export async function POST(req: NextRequest) {
       event: "API_REVIEW_CREATE",
       statusCode: 201,
       userId: user.id,
-      details: { tourId, verified: true, photoCount: uploadedPhotos.length },
+      details: { tourId, verified: review.verified },
     });
     return withTraceHeaders(response, trace);
   } catch (err: unknown) {

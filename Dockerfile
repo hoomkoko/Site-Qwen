@@ -67,8 +67,8 @@ RUN npm install -g prisma@7.5.0 && \
 COPY entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 
-RUN mkdir -p /app/public/uploads /app/public/fotolar /app/public/logolar && \
-    chown -R nextjs:nodejs /app/public/uploads /app/public/fotolar /app/public/logolar
+RUN mkdir -p /app/public/uploads /app/public/fotolar /app/public/logolar /app/logs && \
+    chown -R nextjs:nodejs /app/public/uploads /app/public/fotolar /app/public/logolar /app/logs
 
 # Mark upload directories as volumes for runtime persistence
 VOLUME ["/app/public/uploads", "/app/public/fotolar", "/app/public/logolar"]

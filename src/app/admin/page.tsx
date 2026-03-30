@@ -8,6 +8,10 @@ import { toursApi, bookingsApi, reviewsApi, postsApi, destinationsApi, locations
 import { useAuth } from '@/context/AuthContext';
 import { useCurrency } from '@/context/CurrencyContext';
 import { toast } from '@/components/Toast';
+import AdminSidebar from '@/components/admin/AdminSidebar';
+import DashboardStats from '@/components/admin/DashboardStats';
+import RecentBookingsTable from '@/components/admin/RecentBookingsTable';
+import ConfirmModal from '@/components/admin/ConfirmModal';
 import {
   LayoutDashboard, Map, CalendarCheck, Users, MessageSquare,
   Mail, Globe, ImageIcon, FileText, Home, Search, Plus,
@@ -387,39 +391,12 @@ export default function AdminPage() {
   return (
     <div className="admin-wrapper">
       {/* Sidebar */}
-      <aside className="admin-sidebar">
-        <div className="sidebar-header">
-          <Image src="/logolar/SealandLogo.png" alt="SeaLand" width={120} height={40} style={{ objectFit: 'contain' }} />
-          <span className="admin-badge">ADMIN</span>
-        </div>
-        <nav className="sidebar-nav">
-          {screens.map((s) => (
-            <div key={s.id}>
-              <button
-                className={`nav-item ${activeScreen === s.id ? 'active' : ''}`}
-                onClick={() => {
-                  if (s.id === 'gallery') {
-                    router.push('/admin/add-gallery');
-                  } else {
-                    switchScreen(s.id);
-                  }
-                }}
-              >
-                <s.icon size={18} />
-                <span>{s.label}</span>
-                {s.id === 'bookings' && pendingBookingCount > 0 && (
-                  <span className="nav-badge">{pendingBookingCount}</span>
-                )}
-              </button>
-            </div>
-          ))}
-          <div className="nav-divider" />
-          <Link href="/" className="nav-item logout">
-            <Home size={18} />
-            <span>Back to Site</span>
-          </Link>
-        </nav>
-      </aside>
+      <AdminSidebar
+        screens={screens}
+        activeScreen={activeScreen}
+        pendingBookingCount={pendingBookingCount}
+        onSwitchScreen={switchScreen}
+      />
 
       {/* Main */}
       <main className="admin-main">
@@ -456,14 +433,14 @@ export default function AdminPage() {
                   <DollarSign size={16} /> {syncingRates ? 'Syncing...' : 'Sync Rates'}
                 </button>
               </div>
-              <div className="stats-grid">
-                <StatCard icon={<DollarSign />} label="Total Revenue" value={formatPrice(totalRevenue)} color="purple" />
-                <StatCard icon={<TrendingUp />} label="Total Bookings" value={String(allBookings.length)} color="blue" />
-                <StatCard icon={<MessageSquare />} label="Reviews" value={String(reviews.length)} color="orange" />
-                <StatCard icon={<UserPlus />} label="Users" value={String(users.length)} color="green" />
-                <StatCard icon={<FileCheck />} label="Published" value={String(posts.filter((p: any) => p.status === 'published').length)} color="purple" />
-                <StatCard icon={<Mail />} label="Subscribers" value={String(subscribers.length)} color="blue" />
-              </div>
+              <DashboardStats
+                totalRevenue={formatPrice(totalRevenue)}
+                bookingsCount={allBookings.length}
+                reviewsCount={reviews.length}
+                usersCount={users.length}
+                publishedCount={posts.filter((p: any) => p.status === 'published').length}
+                subscribersCount={subscribers.length}
+              />
 
               {/* Sparkline Chart - Last 7 Days */}
               {dailyBookings.length > 0 && (
@@ -488,40 +465,12 @@ export default function AdminPage() {
                 </div>
               )}
 
-              <div className="data-card" style={{ marginTop: '2rem' }}>
-                <div className="card-header">
-                  <h2>Recent Bookings</h2>
-                  <button className="btn-text" onClick={() => switchScreen('bookings')}>View All</button>
-                </div>
-                <div className="table-wrapper">
-                  <table>
-                    <thead>
-                      <tr><th>Order / Customer</th><th>Tour</th><th>Date</th><th>Total</th><th>Status</th></tr>
-                    </thead>
-                    <tbody>
-                      {allBookings.slice(0, 5).map((b: any) => {
-                        return (
-                          <tr key={b.id}>
-                            <td><strong>{b.orderId || `#${String(b.id).slice(-6)}`}</strong><br /><small>{b.user?.name || 'Guest'}</small></td>
-                            <td>{b.tour?.title || 'Unknown'}</td>
-                            <td>{b.date ? new Date(b.date).toLocaleDateString() : 'N/A'}</td>
-                            <td>{formatPrice(b.totalPrice || 0)}</td>
-                            <td>
-                              <select className={`status-select-inline ${b.status?.toLowerCase()}`} value={b.status} onChange={e => changeBookingStatus(b.id, e.target.value)}>
-                                <option value="Pending">Pending</option>
-                                <option value="Confirmed">Confirmed</option>
-                                <option value="Cancelled">Cancelled</option>
-                                <option value="Rejected">Rejected</option>
-                              </select>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                      {allBookings.length === 0 && <tr><td colSpan={5} style={{ textAlign: 'center' }}>No bookings found</td></tr>}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
+              <RecentBookingsTable
+                bookings={allBookings}
+                formatPrice={formatPrice}
+                onStatusChange={changeBookingStatus}
+                onViewAll={() => switchScreen('bookings')}
+              />
 
               <div className="overview-grid" style={{ marginTop: '2rem' }}>
                 <div className="data-card">
@@ -1384,21 +1333,13 @@ export default function AdminPage() {
       )}
 
       {/* CONFIRM DELETE MODAL */}
-      {confirmModal.open && (
-        <div className="modal-overlay" onClick={() => setConfirmModal(m => ({ ...m, open: false }))}>
-          <div className="modal-box confirm-modal" onClick={e => e.stopPropagation()}>
-            <div className="confirm-icon">
-              <Trash2 size={32} />
-            </div>
-            <h2>{confirmModal.title}</h2>
-            <p>{confirmModal.message}</p>
-            <div className="confirm-actions">
-              <button className="btn btn-ghost" onClick={() => setConfirmModal(m => ({ ...m, open: false }))}>Cancel</button>
-              <button className="btn btn-danger" onClick={() => { confirmModal.onConfirm(); setConfirmModal(m => ({ ...m, open: false })); }}>Delete</button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmModal
+        open={confirmModal.open}
+        title={confirmModal.title}
+        message={confirmModal.message}
+        onConfirm={confirmModal.onConfirm}
+        onClose={() => setConfirmModal(m => ({ ...m, open: false }))}
+      />
 
       <style jsx>{`
         .admin-wrapper { display: flex; min-height: 100vh; background: #f4f6fa; }
@@ -1571,32 +1512,6 @@ export default function AdminPage() {
       loadData();
     } catch { toast('Failed to save destination', 'error'); }
   }
-}
-
-function StatCard({ icon, label, value, color }: { icon: React.ReactNode; label: string; value: string; color: string }) {
-  const colors: Record<string, string> = {
-    purple: 'rgba(89, 69, 174, 0.1)',
-    blue: 'rgba(59, 130, 246, 0.1)',
-    orange: 'rgba(249, 115, 22, 0.1)',
-    green: 'rgba(34, 197, 94, 0.1)',
-  };
-  return (
-    <div style={{
-      background: 'white', borderRadius: 20, padding: '1.5rem',
-      border: '1px solid #eef2f6', display: 'flex', alignItems: 'center', gap: '1rem',
-    }}>
-      <div style={{
-        width: 48, height: 48, borderRadius: 14,
-        background: colors[color] || colors.purple,
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        color: color === 'blue' ? '#ef4444' : color === 'orange' ? '#f97316' : color === 'green' ? '#22c55e' : 'var(--primary)',
-      }}>{icon}</div>
-      <div>
-        <span style={{ fontSize: '0.8rem', color: '#94a3b8', fontWeight: 600 }}>{label}</span>
-        <h3 style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--secondary)', margin: 0 }}>{value}</h3>
-      </div>
-    </div>
-  );
 }
 
 // Utility functions

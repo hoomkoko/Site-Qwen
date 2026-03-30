@@ -145,21 +145,21 @@ export const updateBookingSchema = z.object({
 
 // ─── Review Şemaları ─────────────────────────────────────────
 
+const RATING_CATEGORIES = ["QUALITY", "VALUE", "GUIDE", "MEETING_POINT", "ITINERARY", "DIFFICULTY"] as const;
+
 export const createReviewSchema = z.object({
-  tourId: z.string().min(1, "Tour ID gerekli"),
-  rating: z.coerce.number().int().min(1, "En az 1 puan").max(5, "En fazla 5 puan"),
-  title: z.string().max(120).optional().nullable(),
-  comment: z.string().max(5000).optional().nullable(),
+  tourId: z.string().cuid("Geçerli bir tur ID gerekli"),
+  bookingId: z.string().cuid("Geçerli bir rezervasyon ID gerekli"),
+  title: z.string().min(3, "Başlık en az 3 karakter").max(100, "Başlık en fazla 100 karakter"),
+  content: z.string().min(10, "Yorum en az 10 karakter").max(1000, "Yorum en fazla 1000 karakter"),
+  ratings: z.record(
+    z.enum(RATING_CATEGORIES),
+    z.number().int().min(1, "Puan 1-5 arasında olmalı").max(5, "Puan 1-5 arasında olmalı")
+  ).refine(
+    (r) => RATING_CATEGORIES.every((cat) => cat in r),
+    "6 kategori için de puan girilmeli (QUALITY, VALUE, GUIDE, MEETING_POINT, ITINERARY, DIFFICULTY)"
+  ),
   language: z.string().max(5).optional().nullable(),
-  photos: z.array(z.string().max(700000)).max(3).optional().default([]),
-  categoryRatings: z.object({
-    QUALITY: z.coerce.number().int().min(1).max(5).optional(),
-    VALUE: z.coerce.number().int().min(1).max(5).optional(),
-    GUIDE: z.coerce.number().int().min(1).max(5).optional(),
-    MEETING_POINT: z.coerce.number().int().min(1).max(5).optional(),
-    ITINERARY: z.coerce.number().int().min(1).max(5).optional(),
-    DIFFICULTY: z.coerce.number().int().min(1).max(5).optional(),
-  }).optional(),
 });
 
 export const updateReviewSchema = z.object({
