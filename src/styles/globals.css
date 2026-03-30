@@ -5,12 +5,12 @@
 }
 
 /* ── Font role assignments ──────────────────────────
-   Outfit            → headings, body, tour details, reviews, cards
-   Outfit            → UI labels, badges, pills, inputs, nav
-   Outfit            → unified brand typography across the site
+   Inter             → headings, body, tour details, reviews, cards
+   Inter             → UI labels, badges, pills, inputs, nav
+   Inter             → unified brand typography across the site
 ─────────────────────────────────────────────────── */
 
-/* Global UI-functional elements → DM Sans */
+/* Global UI-functional elements → Inter */
 .btn,
 .badge,
 input, select, textarea,
