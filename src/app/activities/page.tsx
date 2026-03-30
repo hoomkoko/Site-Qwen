@@ -15,7 +15,7 @@ export default function ActivitiesPage() {
         background: 'linear-gradient(135deg, var(--secondary) 0%, var(--primary) 100%)', color: 'white',
       }}>
         <div>
-          <h1 style={{ fontSize: '3.5rem', fontFamily: "'Playfair Display', serif", marginBottom: '1rem' }}>{t('mega_activities')}</h1>
+          <h1 style={{ fontSize: '3.5rem', fontFamily: 'var(--font-heading)', marginBottom: '1rem' }}>{t('mega_activities')}</h1>
           <p style={{ opacity: 0.8 }}>Discover the best activities for your trip.</p>
         </div>
       </section>

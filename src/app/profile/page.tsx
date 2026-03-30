@@ -242,7 +242,7 @@ function ProfilePageContent() {
         marginBottom: '3rem'
       }}>
         <div>
-          <h1 style={{ fontSize: '3.5rem', fontFamily: "'Playfair Display', serif", marginBottom: '1rem' }}>{t('My Profile')}</h1>
+          <h1 style={{ fontSize: '3.5rem', fontFamily: 'var(--font-heading)', marginBottom: '1rem' }}>{t('My Profile')}</h1>
           <p style={{ opacity: 0.8 }}>{t('Manage your bookings and account settings')}</p>
         </div>
       </section>

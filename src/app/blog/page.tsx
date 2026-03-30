@@ -27,7 +27,7 @@ export default function BlogPage() {
       <section style={{ padding: '12rem 0 6rem', background: '#f8fafc', textAlign: 'center' }}>
         <div className="container">
           <span style={{ color: 'var(--primary)', fontWeight: 700, fontSize: '0.9rem', letterSpacing: 2, textTransform: 'uppercase' }}>{t('explore_journal') || 'Explore Our Journal'}</span>
-          <h1 style={{ fontFamily: "'Playfair Display', serif", fontSize: '4rem', color: 'var(--secondary)', marginBottom: '2rem' }}>{t('blog_main_title') || 'Insights & Stories'}</h1>
+          <h1 style={{ fontFamily: 'var(--font-heading)', fontSize: '4rem', color: 'var(--secondary)', marginBottom: '2rem' }}>{t('blog_main_title') || 'Insights & Stories'}</h1>
           <div style={{ display: 'flex', justifyContent: 'center', gap: '1.5rem', marginBottom: '5rem', flexWrap: 'wrap' }}>
             <button className={`filter-tag${activeCat === 'all' ? ' active' : ''}`} onClick={() => setActiveCat('all')}
               style={{ padding: '0.8rem 2rem', background: activeCat === 'all' ? 'var(--primary)' : 'white', color: activeCat === 'all' ? 'white' : '#64748b', border: '1px solid', borderColor: activeCat === 'all' ? 'var(--primary)' : '#e2e8f0', borderRadius: 50, fontWeight: 700, cursor: 'pointer', transition: 'all 0.3s' }}>
@@ -58,7 +58,7 @@ export default function BlogPage() {
                 </div>
                 <div style={{ padding: '2.5rem', flex: 1, display: 'flex', flexDirection: 'column' }}>
                   <span style={{ fontSize: '0.85rem', color: '#94a3b8', marginBottom: '1rem', fontWeight: 500 }}>{post.date}</span>
-                  <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: '1.6rem', color: 'var(--secondary)', marginBottom: '1.2rem', lineHeight: 1.3 }}>{post.title}</h3>
+                  <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: '1.6rem', color: 'var(--secondary)', marginBottom: '1.2rem', lineHeight: 1.3 }}>{post.title}</h3>
                   <p style={{ color: '#64748b', lineHeight: 1.7, marginBottom: '2rem', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
                     {post.meta_description || ''}
                   </p>

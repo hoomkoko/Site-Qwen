@@ -22,7 +22,7 @@ export default function TermsPage() {
           margin-bottom: 3rem;
         }
         .terms-section h2 {
-          font-family: 'Playfair Display', serif;
+          font-family: var(--font-heading);
           font-size: 2rem;
           color: var(--secondary);
           margin-bottom: 1.5rem;
@@ -56,7 +56,7 @@ export default function TermsPage() {
         marginBottom: '3rem'
       }}>
         <div>
-          <h1 style={{ fontSize: '3.5rem', fontFamily: "'Playfair Display', serif", marginBottom: '1rem' }}>
+          <h1 style={{ fontSize: '3.5rem', fontFamily: 'var(--font-heading)', marginBottom: '1rem' }}>
             {t('Terms and Conditions') || 'Terms and Conditions'}
           </h1>
           <p style={{ opacity: 0.8, fontSize: '1.2rem' }}>

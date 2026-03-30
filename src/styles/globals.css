@@ -10427,11 +10427,11 @@ textarea:focus,
 .contact-card a:hover { color: var(--primary); }
 .map-section { width: 100%; height: 400px; margin-bottom: 5rem; border-radius: 20px; overflow: hidden; box-shadow: 0 10px 40px rgba(0,0,0,0.1); }
 .form-section { flex: 2; background: white; padding: 3.5rem; border-radius: 20px; box-shadow: 0 10px 40px rgba(0,0,0,0.05); width: 100%; }
-.form-section h2 { font-family: 'Inter', sans-serif; font-size: 2rem; font-weight: 700; color: #1e293b; margin-bottom: 2rem; }
+.form-section h2 { font-family: var(--font-heading); font-size: 2rem; font-weight: 700; color: #1e293b; margin-bottom: 2rem; }
 .contact-form { display: flex; flex-direction: column; gap: 1.5rem; }
 .form-row { display: flex; gap: 1.5rem; }
 .form-row > * { flex: 1; }
-.contact-form input, .contact-form textarea { width: 100%; padding: 1rem 1.2rem; border: 1px solid #e2e8f0; border-radius: 12px; font-size: 1rem; color: #334155; outline: none; font-family: 'Inter', sans-serif; transition: border-color 0.3s; }
+.contact-form input, .contact-form textarea { width: 100%; padding: 1rem 1.2rem; border: 1px solid #e2e8f0; border-radius: 12px; font-size: 1rem; color: #334155; outline: none; font-family: var(--font-ui); transition: border-color 0.3s; }
 .contact-form input::placeholder, .contact-form textarea::placeholder { color: #64748b; }
 .contact-form input:focus, .contact-form textarea:focus { border-color: var(--primary); }
 .submit-btn { display: inline-flex; align-items: center; gap: 0.5rem; background: #3b82f6; color: white; border: none; padding: 0.8rem 2rem; border-radius: 40px; font-size: 1.1rem; font-weight: 500; cursor: pointer; transition: background 0.3s; align-self: flex-start; margin-top: 1rem; }

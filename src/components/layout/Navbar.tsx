@@ -767,7 +767,7 @@ function AuthModal({ type, onClose, onSwitch }: { type: 'login' | 'signup' | nul
         <button className="close-modal" onClick={onClose} aria-label="Close"><X size={24} /></button>
         <div className="auth-form" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
           <div style={{ textAlign: 'center' }}>
-            <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: '2rem', marginBottom: '0.5rem' }}>
+            <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '2rem', marginBottom: '0.5rem' }}>
               {isLogin ? t('welcome_back') : t('create_account')}
             </h2>
             <p style={{ color: '#666' }}>{isLogin ? t('signin_to_manage') : t('join_exclusive')}</p>
@@ -826,7 +826,7 @@ function CartSidebar({ open, onClose }: { open: boolean; onClose: () => void }) 
       <div style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', background: 'rgba(0,0,0,0.3)', zIndex: 10000 }} onClick={onClose} />
       <div style={{ position: 'fixed', top: 0, right: 0, width: '420px', maxWidth: '100vw', height: '100vh', background: 'white', boxShadow: '-20px 0 60px rgba(0,0,0,0.15)', zIndex: 10001, display: 'flex', flexDirection: 'column' }}>
         <div style={{ padding: '2rem', borderBottom: '1px solid #eee', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <h2 style={{ fontFamily: "'Playfair Display', serif" }}>{t('my_cart')}</h2>
+          <h2 style={{ fontFamily: 'var(--font-heading)' }}>{t('my_cart')}</h2>
           <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><X size={24} /></button>
         </div>
         <div style={{ flex: 1, overflowY: 'auto', padding: '2rem', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>

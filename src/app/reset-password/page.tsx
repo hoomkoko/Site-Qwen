@@ -74,7 +74,7 @@ function ResetPasswordContent() {
           marginBottom: '3rem'
         }}>
           <div>
-            <h1 style={{ fontSize: '3.5rem', fontFamily: "'Playfair Display', serif", marginBottom: '1rem' }}>
+            <h1 style={{ fontSize: '3.5rem', fontFamily: 'var(--font-heading)', marginBottom: '1rem' }}>
               {t('reset_password') || 'Reset Password'}
             </h1>
           </div>
@@ -110,7 +110,7 @@ function ResetPasswordContent() {
         marginBottom: '3rem'
       }}>
         <div>
-          <h1 style={{ fontSize: '3.5rem', fontFamily: "'Playfair Display', serif", marginBottom: '1rem' }}>
+          <h1 style={{ fontSize: '3.5rem', fontFamily: 'var(--font-heading)', marginBottom: '1rem' }}>
             {t('reset_password') || 'Reset Password'}
           </h1>
           <p style={{ opacity: 0.8 }}>{t('enter_new_password') || 'Enter your new password below'}</p>

@@ -35,7 +35,7 @@ function FailureContent() {
       }}>
         <div>
           <XCircle size={64} style={{ marginBottom: '1rem' }} />
-          <h1 style={{ fontSize: '3rem', fontFamily: "'Playfair Display', serif", marginBottom: '1rem' }}>
+          <h1 style={{ fontSize: '3rem', fontFamily: 'var(--font-heading)', marginBottom: '1rem' }}>
             {t('payment_failed') || 'Payment Failed'}
           </h1>
           <p style={{ opacity: 0.9, fontSize: '1.1rem' }}>

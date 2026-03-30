@@ -96,7 +96,7 @@ export default function ContactPage() {
           flex-shrink: 0;
         }
         .contact-card h3 {
-          font-family: 'Playfair Display', serif;
+          font-family: var(--font-heading);
           font-size: 1.3rem;
           color: var(--secondary);
           margin-bottom: 0.5rem;
@@ -127,7 +127,7 @@ export default function ContactPage() {
           width: 100%;
         }
         .form-section h2 {
-          font-family: 'Inter', sans-serif;
+          font-family: var(--font-heading);
           font-size: 2rem;
           font-weight: 700;
           color: #1e293b;
@@ -154,7 +154,7 @@ export default function ContactPage() {
           font-size: 1rem;
           color: #334155;
           outline: none;
-          font-family: 'Inter', sans-serif;
+          font-family: var(--font-ui);
           transition: border-color 0.3s;
         }
         .contact-form input::placeholder,
@@ -197,7 +197,7 @@ export default function ContactPage() {
         marginBottom: '3rem'
       }}>
         <div>
-          <h1 style={{ fontSize: '3.5rem', fontFamily: "'Playfair Display', serif", marginBottom: '1rem' }}>
+          <h1 style={{ fontSize: '3.5rem', fontFamily: 'var(--font-heading)', marginBottom: '1rem' }}>
             {t('contact_us') || 'Contact Us'}
           </h1>
           <p style={{ opacity: 0.8, fontSize: '1.2rem' }}>

@@ -512,7 +512,7 @@ export default function ToursPageClient({
             </div>
             <h3
               style={{
-                fontFamily: "'Playfair Display', serif",
+                fontFamily: "var(--font-heading)",
                 fontSize: "1.5rem",
                 color: "var(--secondary)",
                 marginBottom: "0.5rem",
