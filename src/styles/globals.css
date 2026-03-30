@@ -4,13 +4,19 @@
     --primary-grad: linear-gradient(135deg, var(--sl-teal) 0%, var(--sl-marine) 100%);
 }
 
+body {
+    --font-body: var(--font-admin), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --font-heading: var(--font-admin), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --font-ui: var(--font-admin), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
 /* ── Font role assignments ──────────────────────────
-   Playfair Display  → H1–H3, hero, section titles
-   Outfit            → body, tour details, reviews, cards
-   DM Sans           → UI labels, badges, pills, inputs, nav
+   Inter             → headings, body, tour details, reviews, cards
+   Inter             → UI labels, badges, pills, inputs, nav
+   Inter             → unified brand typography across the site
 ─────────────────────────────────────────────────── */
 
-/* Global UI-functional elements → DM Sans */
+/* Global UI-functional elements → Inter */
 .btn,
 .badge,
 input, select, textarea,
@@ -45,9 +51,10 @@ small,
 /* ── Global heading defaults ── */
 h1, h2, h3 {
     font-family: var(--font-heading);
-    font-weight: 600;
+    font-weight: 500;
     color: var(--text-heading);
     font-style: normal;
+    text-wrap: balance;
 }
 
 /* Dark-background contexts — headings must be white */
@@ -117,7 +124,7 @@ h6 {
 p {
     font-family: var(--font-body);
     font-size: 1rem;
-    line-height: 1.6;
+    line-height: 1.72;
     font-style: normal;
     color: var(--text-body);
 }
@@ -126,7 +133,7 @@ p {
 .tour-description p,
 .review-body,
 .full-desc {
-    line-height: 1.65;
+    line-height: 1.78;
     font-size: 1.05rem;
 }
 
@@ -259,7 +266,7 @@ blockquote {
 .section-header p {
     font-family: var(--font-body);
     font-size: clamp(0.95rem, 1.5vw, 1.1rem);
-    line-height: 1.6;
+    line-height: 1.72;
     color: var(--text-muted);
     font-weight: 400;
 }

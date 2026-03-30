@@ -16,7 +16,7 @@
 .admin-body {
     background: var(--admin-bg);
     color: var(--text-main);
-    font-family: 'Inter', sans-serif;
+    font-family: var(--font-body);
     margin: 0;
     overflow-x: hidden;
 }
@@ -225,7 +225,7 @@
 }
 
 .screen-header h1 {
-    font-family: 'Playfair Display', serif;
+    font-family: var(--font-body);
     font-size: 2rem;
     margin-bottom: 0.5rem;
 }

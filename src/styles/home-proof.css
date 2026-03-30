@@ -3,6 +3,48 @@
   background: #fff;
 }
 
+.home-trust-band {
+  padding: var(--space-8) 0;
+  background: linear-gradient(180deg, #ffffff 0%, #f8fcff 100%);
+}
+
+.home-trust-band__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.9rem;
+}
+
+.home-trust-band__item {
+  border-radius: 16px;
+  border: 1px solid var(--border-default);
+  background: #fff;
+  padding: 1rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.home-trust-band__label {
+  display: inline-flex;
+  font-family: var(--font-ui);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.home-trust-band__item strong {
+  display: block;
+  margin-top: 0.45rem;
+  font-family: var(--font-heading);
+  font-size: 1.4rem;
+  color: var(--secondary);
+}
+
+.home-trust-band__item p {
+  margin-top: 0.38rem;
+  font-size: 0.84rem;
+}
+
 .home-proof__stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

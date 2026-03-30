@@ -63,6 +63,15 @@ export interface HomePost {
   readingTimeMinutes: number;
 }
 
+export interface HomeCuratedCollection {
+  id: string;
+  badge: string;
+  title: string;
+  description: string;
+  href: string;
+  tours: HomeTour[];
+}
+
 export type HomeSearchSuggestionType = 'destination' | 'tour';
 
 export interface HomeSearchSuggestion {
@@ -78,6 +87,7 @@ export interface HomePageData {
   destinations: HomeDestination[];
   categories: HomeCategory[];
   tours: HomeTour[];
+  curatedCollections: HomeCuratedCollection[];
   featuredReviews: HomeReview[];
   verifiedReviewCount: number;
   posts: HomePost[];

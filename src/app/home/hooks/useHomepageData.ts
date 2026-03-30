@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import type { HomeCategory, HomeDestination, HomePageData, HomePost, HomeTour } from '../types';
+import type { HomeCategory, HomeCuratedCollection, HomeDestination, HomePageData, HomePost, HomeTour } from '../types';
 import { averageRating, totalReviewCount } from '../homeUtils';
 
 interface HomepageDerivedData {
@@ -8,6 +8,7 @@ interface HomepageDerivedData {
   categories: HomeCategory[];
   posts: HomePost[];
   tours: HomeTour[];
+  curatedCollections: HomeCuratedCollection[];
   topTours: HomeTour[];
   bestSellerTours: HomeTour[];
   socialStats: {
@@ -33,6 +34,7 @@ export function useHomepageData(data: HomePageData): HomepageDerivedData {
       categories: data.categories,
       posts: data.posts,
       tours,
+      curatedCollections: data.curatedCollections || [],
       topTours,
       bestSellerTours: topTours.slice(0, 8),
       socialStats: {

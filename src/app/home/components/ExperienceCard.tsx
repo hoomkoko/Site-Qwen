@@ -4,6 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Clock, Heart, Star } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
+import { useRecentlyViewed } from '@/context/RecentlyViewedContext';
 import { normalizeDuration } from '../homeUtils';
 import type { HomeTour } from '../types';
 
@@ -14,10 +15,25 @@ interface ExperienceCardProps {
 
 export function ExperienceCard({ tour, formatPrice }: ExperienceCardProps) {
   const { toggleWishlist, isInWishlist } = useCart();
+  const { trackViewed } = useRecentlyViewed();
   const inWishlist = isInWishlist(tour.id);
 
   return (
-    <Link href={`/tours/${tour.slug || tour.id}`} className="home-experience-card">
+    <Link
+      href={`/tours/${tour.slug || tour.id}`}
+      className="home-experience-card"
+      onClick={() =>
+        trackViewed({
+          id: tour.id,
+          title: tour.title,
+          href: `/tours/${tour.slug || tour.id}`,
+          image: tour.mainImage,
+          price: tour.price,
+          categoryName: tour.category?.name ?? null,
+          locationName: tour.location?.name ?? null,
+        })
+      }
+    >
       <div className="home-experience-card__image">
         <Image
           src={tour.mainImage || '/images/1.jpg'}
