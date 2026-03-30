@@ -1,14 +1,17 @@
 export const dynamic = "force-dynamic";
 import { NextRequest } from "next/server";
+import { Prisma } from "@/generated/prisma";
 import { prisma } from "@/lib/prisma";
 import { requireAuth, AuthError } from "@/lib/auth";
-import { errorResponse, successResponse, parsePagination, safeJsonParse, getClientIp } from "@/lib/api-utils";
-import { createBookingSchema, validateBody } from "@/lib/validations";
+import { errorResponse, successResponse, parsePagination, safeJsonParse, getClientIp, logApiTrace, startRequestTrace, withTraceHeaders } from "@/lib/api-utils";
+import { validateBody } from "@/lib/validations";
+import { createCheckoutOrderSchema } from "@/lib/checkout-schemas";
 import { sendBookingConfirmation } from "@/lib/email";
 import { log } from "@/lib/logger";
-import { calculateBookingPrice } from "@/lib/pricing";
+import { resolveCheckoutUser } from "@/lib/checkout-server";
+import { allocateQuoteAcrossItems, calculateBookingPrice, calculateCheckoutQuote, PromoCalculationInput } from "@/lib/pricing";
 
-// GET /api/bookings — user gets own bookings, admin gets all
+// GET /api/bookings - user gets own bookings, admin gets all
 export async function GET(req: NextRequest) {
   try {
     const user = await requireAuth();
@@ -56,89 +59,168 @@ export async function GET(req: NextRequest) {
   }
 }
 
-// POST /api/bookings — authenticated user creates booking
+// POST /api/bookings - checkout creates one or more bookings
 export async function POST(req: NextRequest) {
+  const trace = startRequestTrace(req, "/api/bookings");
   try {
-    const user = await requireAuth();
     const body = await safeJsonParse(req);
     if (!body) return errorResponse("Invalid JSON body", 400);
 
-    const validation = validateBody(createBookingSchema, body);
+    const validation = validateBody(createCheckoutOrderSchema, body);
     if (!validation.success) return validation.response;
 
-    const { tourId, adultCount, childCount } = validation.data;
+    const { cartItems, firstName, lastName, email, phone, promoCode } = validation.data;
+    const user = await resolveCheckoutUser({ firstName, lastName, email });
 
-    const tour = await prisma.tour.findUnique({ where: { id: tourId } });
-    if (!tour) return errorResponse("Tour not found", 404);
-
-    // Reject booking for inactive/draft tours
-    if (tour.status !== "active") {
-      return errorResponse("This tour is not currently available for booking", 400);
-    }
-
-    const totalGuests = adultCount + childCount;
-
-    if (adultCount < 1) return errorResponse("At least 1 adult is required", 400);
-    if (childCount < 0) return errorResponse("Child count cannot be negative", 400);
-
-    // Capacity check
-    if (totalGuests > tour.capacity) {
-      return errorResponse(`Booking exceeds tour capacity (max ${tour.capacity} guests)`, 400);
-    }
-
-    // Duplicate booking check: prevent same user booking same tour within 10 minutes
-    const tenMinutesAgo = new Date(Date.now() - 10 * 60 * 1000);
-    const duplicateBooking = await prisma.booking.findFirst({
-      where: {
-        userId: user.id,
-        tourId,
-        createdAt: { gte: tenMinutesAgo },
-        status: { in: ["PENDING", "PAID"] },
-      },
+    const tours = await prisma.tour.findMany({
+      where: { id: { in: cartItems.map((item) => item.tourId) } },
     });
-    if (duplicateBooking) {
-      return errorResponse("You already have a recent booking for this tour. Please wait before booking again.", 409);
-    }
+    const toursById = new Map(tours.map((tour) => [tour.id, tour]));
 
-    // Calculate total price using centralized pricing
-    const totalPrice = calculateBookingPrice(tour, adultCount, childCount);
+    const lineItems = cartItems.map((item) => {
+      const tour = toursById.get(item.tourId);
+      if (!tour) {
+        throw new Error(`Tour not found: ${item.tourId}`);
+      }
+      if (tour.status !== "active") {
+        throw new Error(`Tour not available: ${tour.title}`);
+      }
 
-    if (totalPrice <= 0) {
-      return errorResponse("Invalid price calculation", 400);
-    }
+      const adultCount = Math.max(1, item.adultCount ?? 1);
+      const childCount = Math.max(0, item.childCount ?? 0);
+      const infantCount = Math.max(0, item.infantCount ?? 0);
+      const totalGuests = adultCount + childCount + infantCount;
+      if (totalGuests > tour.capacity) {
+        throw new Error(`Booking exceeds tour capacity for ${tour.title}`);
+      }
 
-    const booking = await prisma.booking.create({
-      data: {
-        userId: user.id,
-        tourId,
+      return {
+        tour,
+        item,
         adultCount,
         childCount,
-        totalPrice,
-        status: "PENDING",
-      },
-      include: {
-        tour: { select: { id: true, title: true, slug: true, mainImage: true } },
-      },
+        infantCount,
+        subtotal: calculateBookingPrice(tour, adultCount, childCount),
+      };
+    });
+
+    const subtotal = lineItems.reduce((sum, item) => sum + item.subtotal, 0);
+    let promo: PromoCalculationInput | null = null;
+
+    if (promoCode) {
+      const promoRecord = await prisma.promoCode.findUnique({ where: { code: promoCode } });
+      const now = new Date();
+      if (
+        promoRecord &&
+        promoRecord.isActive &&
+        (!promoRecord.validFrom || promoRecord.validFrom <= now) &&
+        (!promoRecord.validUntil || promoRecord.validUntil >= now) &&
+        (promoRecord.maxUses === null || promoRecord.usedCount < promoRecord.maxUses)
+      ) {
+        promo = {
+          discountType: promoRecord.discountType,
+          discountValue: promoRecord.discountValue,
+        };
+      } else if (promoRecord) {
+        return errorResponse("Promo code is not valid or has expired", 400);
+      } else {
+        return errorResponse("Promo code not found", 404);
+      }
+    }
+
+    const quote = calculateCheckoutQuote(subtotal, promo);
+    const allocations = allocateQuoteAcrossItems(
+      lineItems.map((item) => item.subtotal),
+      quote
+    );
+
+    const bookings = await prisma.$transaction(async (tx) => {
+      const created = [];
+      for (let index = 0; index < lineItems.length; index += 1) {
+        const current = lineItems[index];
+        const allocation = allocations[index];
+        const booking = await tx.booking.create({
+          data: {
+            userId: user.id,
+            tourId: current.tour.id,
+            adultCount: current.adultCount,
+            childCount: current.childCount,
+            infantCount: current.infantCount,
+            subtotalPrice: allocation.subtotal,
+            promoCode: promoCode || null,
+            promoDiscount: allocation.promoDiscount,
+            taxAmount: allocation.tax,
+            totalPrice: allocation.total,
+            bookingDate: current.item.date ? new Date(current.item.date) : null,
+            bookingTime: current.item.time || null,
+            bookingLanguage: current.item.language || null,
+            bookingOption: current.item.option ?? Prisma.JsonNull,
+            bookingAddons: current.item.addons ?? [],
+            bookingAnswers: current.item.bookingAnswers ?? {},
+            sourceCartItemId: current.item.cartId || null,
+            status: "PENDING",
+            paymentStatus: "PENDING",
+          },
+          include: {
+            tour: { select: { id: true, title: true, slug: true, mainImage: true } },
+          },
+        });
+        created.push(booking);
+      }
+      return created;
     });
 
     log("info", "BOOKING_CREATED", {
       userId: user.id,
       ip: getClientIp(req),
-      details: { bookingId: booking.id, tourId: tour.id, totalPrice, adultCount, childCount },
+      details: {
+        bookingIds: bookings.map((booking) => booking.id),
+        totalPrice: quote.total,
+        itemCount: bookings.length,
+      },
     });
 
-    // Send booking confirmation email (non-blocking)
-    if (user.email) {
+    if (user.email && bookings.length > 0) {
+      const primary = bookings[0];
       sendBookingConfirmation(
-        { id: booking.id, adultCount, childCount, totalPrice, createdAt: booking.createdAt },
-        { title: tour.title, slug: tour.slug ?? "" },
+        {
+          id: primary.id,
+          adultCount: primary.adultCount,
+          childCount: primary.childCount,
+          totalPrice: primary.totalPrice,
+          createdAt: primary.createdAt,
+        },
+        { title: primary.tour.title, slug: primary.tour.slug ?? "" },
         { name: user.name ?? "", email: user.email }
       );
     }
 
-    return successResponse(booking, 201);
+    const response = successResponse(
+      {
+        bookings,
+        quote,
+      },
+      201
+    );
+    logApiTrace(trace, {
+      event: "BOOKING_CREATE_API",
+      statusCode: 201,
+      userId: user.id,
+      details: { bookingCount: bookings.length, total: quote.total, promoCode: promoCode || null },
+    });
+    return withTraceHeaders(response, trace);
   } catch (err: unknown) {
     if (err instanceof AuthError) return errorResponse(err.message, err.status);
+    const message = err instanceof Error ? err.message : "Internal server error";
+    if (message.startsWith("Tour not found")) {
+      logApiTrace(trace, { event: "BOOKING_CREATE_API", statusCode: 404, level: "warn", details: { error: message } });
+      return errorResponse(message, 404);
+    }
+    if (message.startsWith("Tour not available") || message.startsWith("Booking exceeds")) {
+      logApiTrace(trace, { event: "BOOKING_CREATE_API", statusCode: 400, level: "warn", details: { error: message } });
+      return errorResponse(message, 400);
+    }
+    logApiTrace(trace, { event: "BOOKING_CREATE_API", statusCode: 500, level: "error", details: { error: String(err) } });
     return errorResponse("Internal server error", 500);
   }
 }

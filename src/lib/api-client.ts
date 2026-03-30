@@ -91,7 +91,26 @@ export const bookingsApi = {
   get: (id: string) =>
     request(`/api/bookings/${id}`),
 
-  create: (data: { tourId: string; adultCount?: number; childCount?: number }) =>
+  create: (data: {
+    cartItems: Array<{
+      cartId?: string;
+      tourId: string;
+      date?: string | null;
+      time?: string | null;
+      language?: string | null;
+      option?: { id?: string; label: string } | null;
+      addons?: string[];
+      bookingAnswers?: Record<string, string>;
+      adultCount?: number;
+      childCount?: number;
+      infantCount?: number;
+    }>;
+    firstName: string;
+    lastName?: string;
+    email: string;
+    phone: string;
+    promoCode?: string;
+  }) =>
     request("/api/bookings", { method: "POST", body: JSON.stringify(data) }),
 
   updateStatus: (id: string, status: string) =>
@@ -118,7 +137,15 @@ export const reviewsApi = {
   get: (id: string) =>
     request(`/api/reviews/${id}`),
 
-  create: (data: { tourId: string; rating: number; comment?: string }) =>
+  create: (data: {
+    tourId: string;
+    rating: number;
+    title?: string;
+    comment?: string;
+    language?: string;
+    photos?: string[];
+    categoryRatings?: Partial<Record<"QUALITY" | "VALUE" | "GUIDE" | "MEETING_POINT" | "ITINERARY" | "DIFFICULTY", number>>;
+  }) =>
     request("/api/reviews", { method: "POST", body: JSON.stringify(data) }),
 
   update: (id: string, data: any) =>
@@ -163,7 +190,18 @@ export const wishlistApi = {
 export const cartApi = {
   list: () => request("/api/cart"),
 
-  add: (data: { tourId: string; adultCount?: number; childCount?: number; date?: string }) =>
+  add: (data: {
+    tourId: string;
+    adultCount?: number;
+    childCount?: number;
+    infantCount?: number;
+    date?: string;
+    time?: string;
+    language?: string;
+    option?: { id?: string; label: string } | null;
+    addons?: string[];
+    bookingAnswers?: Record<string, string>;
+  }) =>
     request("/api/cart", { method: "POST", body: JSON.stringify(data) }),
 
   remove: (id: string) =>

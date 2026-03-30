@@ -5,6 +5,8 @@ import { requireAdmin, requireAuth, AuthError } from "@/lib/auth";
 import { errorResponse, successResponse, safeJsonParse, logAudit, getClientIp } from "@/lib/api-utils";
 import { updateReviewSchema, validateBody } from "@/lib/validations";
 import { log } from "@/lib/logger";
+import { persistReviewPhotos } from "@/lib/review-media";
+import { normalizeCategoryRatings, averageCategoryRatings, serializeReview } from "@/lib/reviews";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -17,10 +19,12 @@ export async function GET(_req: NextRequest, { params }: Params) {
       include: {
         user: { select: { id: true, name: true, image: true } },
         tour: { select: { id: true, title: true, slug: true } },
+        ratings: true,
+        photos: { orderBy: { uploadedAt: "asc" } },
       },
     });
     if (!review) return errorResponse("Review not found", 404);
-    return successResponse(review);
+    return successResponse(serializeReview(review));
   } catch (err: unknown) {
     log("error", "REVIEW_DETAIL_ERROR", { details: { error: String(err) } });
     return errorResponse("Internal server error", 500);
@@ -60,9 +64,24 @@ export async function PUT(req: NextRequest, { params }: Params) {
 
     if (isOwner) {
       if (validatedData.rating !== undefined) {
-        data.overallRating = validatedData.rating;
+        const normalizedRatings = normalizeCategoryRatings(validatedData.rating);
+        data.overallRating = averageCategoryRatings(normalizedRatings);
+        await prisma.reviewRating.deleteMany({ where: { reviewId: id } });
+        await prisma.reviewRating.createMany({
+          data: normalizedRatings.map((rating) => ({ reviewId: id, ...rating })),
+        });
       }
+      if (validatedData.title !== undefined) data.title = validatedData.title?.trim() || review.title;
       if (validatedData.comment !== undefined) data.content = validatedData.comment;
+      if (validatedData.photos !== undefined) {
+        const uploadedPhotos = await persistReviewPhotos(validatedData.photos);
+        await prisma.reviewPhoto.deleteMany({ where: { reviewId: id } });
+        if (uploadedPhotos.length) {
+          await prisma.reviewPhoto.createMany({
+            data: uploadedPhotos.map((url) => ({ reviewId: id, url })),
+          });
+        }
+      }
     }
 
     const updated = await prisma.review.update({
@@ -70,6 +89,9 @@ export async function PUT(req: NextRequest, { params }: Params) {
       data,
       include: {
         user: { select: { id: true, name: true, image: true } },
+        tour: { select: { id: true, title: true, slug: true } },
+        ratings: true,
+        photos: { orderBy: { uploadedAt: "asc" } },
       },
     });
 
@@ -84,7 +106,7 @@ export async function PUT(req: NextRequest, { params }: Params) {
       data: { rating: agg._avg.overallRating ?? 0, reviewCount: agg._count._all },
     });
 
-    return successResponse(updated);
+    return successResponse(serializeReview(updated));
   } catch (err: unknown) {
     if (err instanceof AuthError) return errorResponse(err.message, err.status);
     return errorResponse("Internal server error", 500);

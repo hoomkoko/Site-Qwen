@@ -43,6 +43,7 @@ interface ReviewCardProps {
 export function ReviewCard({ review: rev, index, isAdmin, onOpenImages, onReplyPosted, t }: ReviewCardProps) {
   const [inlineReplyOpen,   setInlineReplyOpen]   = useState(false);
   const [inlineReplyText,   setInlineReplyText]   = useState('');
+  const reviewImages = rev.images || rev.photos?.map((photo: { url: string }) => photo.url) || [];
 
   const colors = ['#9b59b6', '#3498db', '#e67e22', '#27ae60'];
   const bgCol  = colors[index % colors.length];
@@ -68,7 +69,11 @@ export function ReviewCard({ review: rev, index, isAdmin, onOpenImages, onReplyP
           <div className="pdp-reviews__card-name">{rev.user?.name || rev.userName || 'Guest'}</div>
           <div className="pdp-reviews__card-date">
             {rev.createdAt ? new Date(rev.createdAt).toLocaleDateString() : rev.date}
-            {' '}&mdash; {t('verified_booking') !== 'verified_booking' ? t('verified_booking') : 'Verified booking'}
+            {rev.verified ? (
+              <>
+                {' '}&mdash; {t('verified_booking') !== 'verified_booking' ? t('verified_booking') : 'Verified booking'}
+              </>
+            ) : null}
           </div>
         </div>
       </div>
@@ -76,12 +81,12 @@ export function ReviewCard({ review: rev, index, isAdmin, onOpenImages, onReplyP
       <RenderStars rating={Number(rev.overallRating || 0)} className="pdp-reviews__card-rating" size={14} />
       <p className="pdp-reviews__card-text">{rev.content || rev.text}</p>
 
-      {rev.images?.length > 0 && (
+      {reviewImages.length > 0 && (
         <div className="pdp-reviews__card-images">
-          {rev.images.map((img: string, i: number) => (
+          {reviewImages.map((img: string, i: number) => (
             <div key={i} className="pdp-reviews__card-img" role="button" tabIndex={0}
-              onClick={() => onOpenImages(rev.images, i)}
-              onKeyDown={(e) => e.key === 'Enter' && onOpenImages(rev.images, i)}>
+              onClick={() => onOpenImages(reviewImages, i)}
+              onKeyDown={(e) => e.key === 'Enter' && onOpenImages(reviewImages, i)}>
               <img src={img} alt="Review attachment" loading="lazy" />
             </div>
           ))}
@@ -175,7 +180,12 @@ export function ReviewComposer({ tourId, onSubmitted, t }: ReviewComposerProps) 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await reviewsApi.create({ tourId: String(tourId), rating: form.rating, comment: form.text });
+      await reviewsApi.create({
+        tourId: String(tourId),
+        rating: form.rating,
+        comment: form.text,
+        photos: form.images,
+      });
       await onSubmitted();
       setForm({ rating: 5, text: '', images: [] });
       toast(uiText('review_submitted', 'Review submitted!'), 'success');

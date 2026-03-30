@@ -42,12 +42,14 @@ export interface HomeReview {
   id: string;
   userName: string;
   rating: number;
+  verified: boolean;
   comment: string | null;
   createdAt: string;
   language: string | null;
   tourId: string;
   tourTitle: string;
   tourSlug: string | null;
+  image: string | null;
 }
 
 export interface HomePost {
@@ -77,5 +79,6 @@ export interface HomePageData {
   categories: HomeCategory[];
   tours: HomeTour[];
   featuredReviews: HomeReview[];
+  verifiedReviewCount: number;
   posts: HomePost[];
 }

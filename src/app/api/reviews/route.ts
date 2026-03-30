@@ -2,12 +2,15 @@ export const dynamic = "force-dynamic";
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth, getCurrentUser, AuthError } from "@/lib/auth";
-import { errorResponse, successResponse, parsePagination, safeJsonParse } from "@/lib/api-utils";
+import { errorResponse, successResponse, parsePagination, safeJsonParse, logApiTrace, startRequestTrace, withTraceHeaders } from "@/lib/api-utils";
 import { createReviewSchema, validateBody } from "@/lib/validations";
 import { log } from "@/lib/logger";
+import { persistReviewPhotos } from "@/lib/review-media";
+import { averageCategoryRatings, normalizeCategoryRatings, serializeReview } from "@/lib/reviews";
 
 // GET /api/reviews — public, filterable by tourId
 export async function GET(req: NextRequest) {
+  const trace = startRequestTrace(req, "/api/reviews");
   try {
     const { page, limit, skip } = parsePagination(req.nextUrl.searchParams);
     const tourId = req.nextUrl.searchParams.get("tourId");
@@ -44,8 +47,10 @@ export async function GET(req: NextRequest) {
         include: {
           user: { select: { id: true, name: true, image: true } },
           tour: { select: { id: true, title: true, slug: true } },
+          ratings: true,
+          photos: { orderBy: { uploadedAt: "asc" } },
         },
-        orderBy: { createdAt: "desc" },
+        orderBy: [{ verified: "desc" }, { createdAt: "desc" }],
         ...paginationArgs,
       }),
       prisma.review.count({ where }),
@@ -54,18 +59,26 @@ export async function GET(req: NextRequest) {
     const hasMore = reviews.length === limit;
     const nextCursor = hasMore && reviews.length > 0 ? reviews[reviews.length - 1].id : null;
 
-    return successResponse({
-      reviews,
+    const response = successResponse({
+      reviews: reviews.map(serializeReview),
       pagination: { page, limit, total, totalPages: Math.ceil(total / limit), nextCursor, hasMore },
     });
+    logApiTrace(trace, {
+      event: "API_REVIEWS_LIST",
+      statusCode: 200,
+      details: { tourId, featured, minRating, total, returned: reviews.length },
+    });
+    return withTraceHeaders(response, trace);
   } catch (err: unknown) {
     log("error", "REVIEWS_ERROR", { details: { error: String(err) } });
+    logApiTrace(trace, { event: "API_REVIEWS_LIST", statusCode: 500, level: "error", details: { error: String(err) } });
     return errorResponse("Internal server error", 500);
   }
 }
 
 // POST /api/reviews — authenticated user creates review
 export async function POST(req: NextRequest) {
+  const trace = startRequestTrace(req, "/api/reviews");
   try {
     const user = await requireAuth();
     const body = await safeJsonParse(req);
@@ -73,34 +86,74 @@ export async function POST(req: NextRequest) {
 
     const validation = validateBody(createReviewSchema, body);
     if (!validation.success) return validation.response;
-    const { tourId, rating, comment, language } = validation.data;
+    const { tourId, rating, title, comment, language, photos, categoryRatings } = validation.data;
 
     const tour = await prisma.tour.findUnique({ where: { id: tourId } });
-    if (!tour) return errorResponse("Tour not found", 404);
+    if (!tour) {
+      logApiTrace(trace, { event: "API_REVIEW_CREATE", statusCode: 404, level: "warn", details: { tourId } });
+      return errorResponse("Tour not found", 404);
+    }
 
     // Check unique constraint
     const existing = await prisma.review.findUnique({
       where: { tourId_userId: { tourId, userId: user.id } },
     });
-    if (existing) return errorResponse("You have already reviewed this tour", 409);
+    if (existing) {
+      logApiTrace(trace, { event: "API_REVIEW_CREATE", statusCode: 409, level: "warn", userId: user.id, details: { tourId } });
+      return errorResponse("You have already reviewed this tour", 409);
+    }
+
+    const paidBooking = await prisma.booking.findFirst({
+      where: {
+        userId: user.id,
+        tourId,
+        OR: [{ status: "PAID" }, { paymentStatus: "PAID" }],
+      },
+      orderBy: { createdAt: "desc" },
+    });
+    if (!paidBooking) {
+      logApiTrace(trace, { event: "API_REVIEW_CREATE", statusCode: 403, level: "warn", userId: user.id, details: { tourId } });
+      return errorResponse("Only travelers with a paid booking can review this tour", 403);
+    }
+
+    const normalizedRatings = normalizeCategoryRatings(rating, categoryRatings);
+    const uploadedPhotos = await persistReviewPhotos(photos ?? []);
 
     const review = await prisma.review.create({
       data: {
         tourId,
         userId: user.id,
-        overallRating: rating,
-        title: '',
-        content: comment || "",
+        overallRating: averageCategoryRatings(normalizedRatings),
+        title: title?.trim() || `Verified review for ${tour.title}`.slice(0, 120),
+        content: comment?.trim() || "",
         language: language || null,
+        verified: true,
+        ratings: {
+          create: normalizedRatings,
+        },
+        photos: {
+          create: uploadedPhotos.map((url) => ({ url })),
+        },
       },
       include: {
         user: { select: { id: true, name: true, image: true } },
+        tour: { select: { id: true, title: true, slug: true } },
+        ratings: true,
+        photos: { orderBy: { uploadedAt: "asc" } },
       },
     });
 
-    return successResponse(review, 201);
+    const response = successResponse(serializeReview(review), 201);
+    logApiTrace(trace, {
+      event: "API_REVIEW_CREATE",
+      statusCode: 201,
+      userId: user.id,
+      details: { tourId, verified: true, photoCount: uploadedPhotos.length },
+    });
+    return withTraceHeaders(response, trace);
   } catch (err: unknown) {
     if (err instanceof AuthError) return errorResponse(err.message, err.status);
+    logApiTrace(trace, { event: "API_REVIEW_CREATE", statusCode: 500, level: "error", details: { error: String(err) } });
     return errorResponse("Internal server error", 500);
   }
 }

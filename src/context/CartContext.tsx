@@ -3,15 +3,15 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef, ReactNode } from 'react';
 import { wishlistApi, cartApi } from '@/lib/api-client';
 import { useAuth } from './AuthContext';
-
-/* eslint-disable @typescript-eslint/no-explicit-any */
+import { CheckoutCartItem, CheckoutCartItemInput, normalizeCheckoutCartItem } from '@/lib/checkout';
+import { calculateBookingPrice } from '@/lib/pricing';
 
 const CART_KEY = 'sealand_cart';
 
 interface CartContextType {
-  cart: any[];
+  cart: CheckoutCartItem[];
   wishlist: string[];
-  addToCart: (item: any) => void;
+  addToCart: (item: CheckoutCartItemInput) => void;
   removeFromCart: (cartId: string | number) => void;
   clearCart: () => void;
   toggleWishlist: (tourId: string) => Promise<boolean>;
@@ -21,137 +21,192 @@ interface CartContextType {
 
 const CartContext = createContext<CartContextType | null>(null);
 
-function loadLocalCart(): any[] {
+function loadLocalCart(): CheckoutCartItem[] {
   if (typeof window === 'undefined') return [];
   try {
-    return JSON.parse(localStorage.getItem(CART_KEY) || '[]');
-  } catch { return []; }
+    const parsed = JSON.parse(localStorage.getItem(CART_KEY) || '[]') as CheckoutCartItemInput[];
+    return parsed.map((item, index) => normalizeCheckoutCartItem(item, `local-${index}`));
+  } catch {
+    return [];
+  }
 }
 
-function saveLocalCart(cart: any[]) {
+function saveLocalCart(cart: CheckoutCartItem[]) {
   localStorage.setItem(CART_KEY, JSON.stringify(cart));
+}
+
+function mapDbCartItem(item: Record<string, unknown>): CheckoutCartItem {
+  const tour = (item.tour as Record<string, unknown> | undefined) ?? {};
+  return normalizeCheckoutCartItem(
+    {
+      id: item.id as string,
+      cartId: item.id as string,
+      tourId: (item.tourId as string) ?? (tour.id as string),
+      title: (tour.title as string) ?? '',
+      image: (tour.mainImage as string) ?? '',
+      slug: tour.slug as string | undefined,
+      price: Number((tour.price as number | undefined) ?? 0),
+      total: calculateBookingPrice(
+        {
+          price: Number((tour.price as number | undefined) ?? 0),
+          pricingType: (tour.pricingType as string | null | undefined) ?? 'PER_PERSON',
+          adultPrice: (tour.adultPrice as number | null | undefined) ?? null,
+          childPrice: (tour.childPrice as number | null | undefined) ?? null,
+        },
+        Number(item.adultCount ?? 1),
+        Number(item.childCount ?? 0)
+      ),
+      date: (item.date as string | null | undefined) ?? '',
+      time: (item.time as string | null | undefined) ?? undefined,
+      language: (item.language as string | null | undefined) ?? undefined,
+      option: (item.option as { id?: string; label?: string } | null | undefined) ?? undefined,
+      addons: (item.addons as string[] | null | undefined) ?? [],
+      bookingAnswers: (item.bookingAnswers as Record<string, string> | null | undefined) ?? {},
+      adultCount: Number(item.adultCount ?? 1),
+      childCount: Number(item.childCount ?? 0),
+      infantCount: Number(item.infantCount ?? 0),
+    },
+    String(item.id)
+  );
 }
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
-  const [cart, setCart] = useState<any[]>([]);
+  const [cart, setCart] = useState<CheckoutCartItem[]>([]);
   const [wishlist, setWishlist] = useState<string[]>([]);
-  const prevUserRef = useRef<any>(null);
+  const prevUserRef = useRef<unknown>(null);
 
-  // Load cart: from DB if logged in, localStorage if not
   useEffect(() => {
     if (user) {
       const localItems = loadLocalCart();
-      cartApi.list()
-        .then(async (res: any) => {
-          let dbItems: any[] = res.items || [];
-          // Merge localStorage items into DB on login
+      cartApi
+        .list()
+        .then(async (res: { items?: Record<string, unknown>[] }) => {
+          let dbItems: Record<string, unknown>[] = res.items || [];
           if (localItems.length > 0) {
-            const existingByTourId = new Map(dbItems.map((i: any) => [i.tourId, i]));
+            const existingByTourId = new Map(dbItems.map((item) => [String(item.tourId), item]));
             for (const local of localItems) {
               const existing = existingByTourId.get(local.tourId);
               if (existing) {
-                // Update existing item with merged quantities
                 try {
-                  const updated = await cartApi.update(existing.id, {
-                    adultCount: (existing.adultCount || 0) + (local.adultCount || 1),
-                    childCount: (existing.childCount || 0) + (local.childCount || 0),
+                  const updated = await cartApi.update(String(existing.id), {
+                    adultCount: local.adultCount,
+                    childCount: local.childCount,
                   });
-                  const idx = dbItems.findIndex((i: any) => i.id === existing.id);
-                  if (idx >= 0) dbItems[idx] = updated.item || updated;
-                } catch { /* ignore errors */ }
+                  const nextItem = (updated as { item?: Record<string, unknown> }).item;
+                  const idx = dbItems.findIndex((item) => item.id === existing.id);
+                  if (idx >= 0 && nextItem) dbItems[idx] = nextItem;
+                } catch {
+                  // Ignore merge failures and keep the server cart as source of truth.
+                }
               } else {
                 try {
                   const created = await cartApi.add({
                     tourId: local.tourId,
-                    adultCount: local.adultCount || 1,
-                    childCount: local.childCount || 0,
+                    adultCount: local.adultCount,
+                    childCount: local.childCount,
+                    infantCount: local.infantCount,
                     date: local.date,
+                    time: local.time,
+                    language: local.language,
+                    option: local.option ?? null,
+                    addons: local.addons,
+                    bookingAnswers: local.bookingAnswers,
                   });
-                  dbItems.push(created.item);
-                } catch { /* ignore duplicates */ }
+                  const nextItem = (created as { item?: Record<string, unknown> }).item;
+                  if (nextItem) dbItems.push(nextItem);
+                } catch {
+                  // Ignore duplicates and continue the merge.
+                }
               }
             }
             saveLocalCart([]);
           }
-          setCart(dbItems.map((i: any) => ({
-            ...i,
-            cartId: i.id,
-            title: i.tour?.title,
-            image: i.tour?.mainImage,
-            price: i.tour?.price,
-            slug: i.tour?.slug,
-          })));
+
+          setCart(dbItems.map(mapDbCartItem));
         })
         .catch(() => setCart(loadLocalCart()));
     } else {
-      // User logged out — clear DB cart reference, use localStorage
-      if (prevUserRef.current) {
-        setCart(loadLocalCart());
-      } else {
-        setCart(loadLocalCart());
-      }
+      setCart(loadLocalCart());
     }
+
     prevUserRef.current = user;
   }, [user]);
 
-  // Load wishlist from API when user logs in
   useEffect(() => {
     if (!user) {
       setWishlist([]);
       return;
     }
-    wishlistApi.list()
-      .then((items: any[]) => setWishlist(items.map((w: any) => w.tourId || w.tour?.id)))
+    wishlistApi
+      .list()
+      .then((items: { tourId?: string; tour?: { id?: string } }[]) =>
+        setWishlist(items.map((item) => item.tourId || item.tour?.id || '').filter(Boolean))
+      )
       .catch(() => setWishlist([]));
   }, [user]);
 
-  const addToCart = useCallback((item: any) => {
-    if (user) {
-      cartApi.add({
-        tourId: item.tourId,
-        adultCount: item.adultCount || 1,
-        childCount: item.childCount || 0,
-        date: item.date,
-      }).then((res: any) => {
-        const created = res.item;
-        setCart(prev => [...prev, {
-          ...created,
-          cartId: created.id,
-          title: created.tour?.title,
-          image: created.tour?.mainImage,
-          price: created.tour?.price,
-          slug: created.tour?.slug,
-        }]);
-      }).catch(() => {});
-    } else {
-      setCart(prev => {
-        const newCart = [...prev, { ...item, cartId: String(Date.now()) }];
-        saveLocalCart(newCart);
-        return newCart;
-      });
-    }
-  }, [user]);
+  const addToCart = useCallback(
+    (item: CheckoutCartItemInput) => {
+      const normalized = normalizeCheckoutCartItem(item);
+      if (user) {
+        cartApi
+          .add({
+            tourId: normalized.tourId,
+            adultCount: normalized.adultCount,
+            childCount: normalized.childCount,
+            infantCount: normalized.infantCount,
+            date: normalized.date,
+            time: normalized.time,
+            language: normalized.language,
+            option: normalized.option ?? null,
+            addons: normalized.addons,
+            bookingAnswers: normalized.bookingAnswers,
+          })
+          .then((res: { item?: Record<string, unknown> }) => {
+            if (!res.item) return;
+            setCart((prev) => [...prev, mapDbCartItem(res.item as Record<string, unknown>)]);
+          })
+          .catch(() => {});
+      } else {
+        setCart((prev) => {
+          const newCart = [...prev, normalized];
+          saveLocalCart(newCart);
+          return newCart;
+        });
+      }
+    },
+    [user]
+  );
 
-  const removeFromCart = useCallback((cartId: string | number) => {
-    if (user) {
-      cartApi.remove(String(cartId)).then(() => {
-        setCart(prev => prev.filter(i => i.cartId !== cartId && i.id !== cartId));
-      }).catch(() => {});
-    } else {
-      setCart(prev => {
-        const newCart = prev.filter(i => i.cartId !== cartId);
-        saveLocalCart(newCart);
-        return newCart;
-      });
-    }
-  }, [user]);
+  const removeFromCart = useCallback(
+    (cartId: string | number) => {
+      if (user) {
+        cartApi
+          .remove(String(cartId))
+          .then(() => {
+            setCart((prev) => prev.filter((item) => item.cartId !== String(cartId)));
+          })
+          .catch(() => {});
+      } else {
+        setCart((prev) => {
+          const newCart = prev.filter((item) => item.cartId !== String(cartId));
+          saveLocalCart(newCart);
+          return newCart;
+        });
+      }
+    },
+    [user]
+  );
 
   const clearCart = useCallback(() => {
     if (user) {
-      cartApi.clear().then(() => {
-        setCart([]);
-      }).catch(() => {});
+      cartApi
+        .clear()
+        .then(() => {
+          setCart([]);
+        })
+        .catch(() => {});
     } else {
       setCart([]);
       saveLocalCart([]);
@@ -162,18 +217,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
     if (!user) return false;
     try {
       const result = await wishlistApi.toggle(tourId);
-      setWishlist(prev =>
-        result.added ? [...prev, tourId] : prev.filter(id => id !== tourId)
-      );
+      setWishlist((prev) => (result.added ? [...prev, tourId] : prev.filter((id) => id !== tourId)));
       return result.added;
     } catch {
       return false;
     }
   }, [user]);
 
-  const isInWishlist = useCallback((tourId: string) => {
-    return wishlist.includes(tourId);
-  }, [wishlist]);
+  const isInWishlist = useCallback((tourId: string) => wishlist.includes(tourId), [wishlist]);
 
   return (
     <CartContext.Provider value={{ cart, wishlist, addToCart, removeFromCart, clearCart, toggleWishlist, isInWishlist, cartCount: cart.length }}>

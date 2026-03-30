@@ -11,28 +11,15 @@ import { useCart } from '@/context/CartContext';
 import { useCurrency } from '@/context/CurrencyContext';
 import { useI18n } from '@/context/I18nContext';
 import { toast } from '@/components/Toast';
+import { CheckoutCartItem, normalizeCheckoutCartItem } from '@/lib/checkout';
+import { calculateCheckoutQuote } from '@/lib/pricing';
 import {
   CreditCard, Banknote, ShieldCheck, Trash2,
   Check, ChevronRight, X, Clock, Tag, Gift, Download,
   Calendar, MapPin, MessageCircle,
 } from 'lucide-react';
 
-interface CartItem {
-  id: string | number;
-  cartId?: string | number;
-  title: string;
-  image: string;
-  date: string;
-  time?: string;
-  language?: string;
-  option?: { id: string; label: string };
-  addons?: string[];
-  bookingAnswers?: Record<string, string>;
-  adults: number;
-  children: number;
-  infants: number;
-  total: number;
-}
+type CartItem = CheckoutCartItem;
 
 /* ── QR E-Ticket ── */
 function QRCodeDisplay({ value, size = 160 }: { value: string; size?: number }) {
@@ -181,7 +168,7 @@ export default function CheckoutPage() {
   // Confirmed booking for step 4
   const [confirmedBooking, setConfirmedBooking] = useState<any>(null);
 
-  const cartItems: CartItem[] = cart || [];
+  const cartItems: CartItem[] = (cart || []).map((item, index) => normalizeCheckoutCartItem(item, `checkout-${index}`));
 
   useEffect(() => {
     if (user) {
@@ -256,8 +243,8 @@ export default function CheckoutPage() {
       if (res.ok) {
         setPromoApplied({
           code: data.code,
-          discount: data.discountType === 'PERCENTAGE' ? data.discountValue : data.discount,
-          type: data.discountType === 'PERCENTAGE' ? 'pct' : 'fixed',
+          discount: data.discountType === 'PERCENT' || data.discountType === 'PERCENTAGE' ? data.discountValue : data.discount,
+          type: data.discountType === 'PERCENT' || data.discountType === 'PERCENTAGE' ? 'pct' : 'fixed',
         });
         setPromoError('');
         toast(`Promo "${data.code}" applied!`, 'success');
@@ -274,11 +261,18 @@ export default function CheckoutPage() {
 
   // Pricing
   const subtotal = cartItems.reduce((s, i) => s + (i.total || 0), 0);
-  const promoDisc = promoApplied
-    ? promoApplied.type === 'pct' ? subtotal * promoApplied.discount / 100 : promoApplied.discount
-    : 0;
-  const tax = (subtotal - promoDisc) * 0.08;
-  const total = subtotal - promoDisc + tax;
+  const quote = calculateCheckoutQuote(
+    subtotal,
+    promoApplied
+      ? {
+          discountType: promoApplied.type === 'pct' ? 'PERCENT' : 'FIXED',
+          discountValue: promoApplied.discount,
+        }
+      : null
+  );
+  const promoDisc = quote.promoDiscount;
+  const tax = quote.tax;
+  const total = quote.total;
 
   // Booking questions: fetch tour details for items
   const [allTours, setAllTours] = useState<any[]>([]);
@@ -288,13 +282,13 @@ export default function CheckoutPage() {
 
   const itemsWithQ = useMemo(() =>
     cartItems.filter(item => {
-      const tour = allTours.find((t2: any) => t2.id === item.id || t2.id === (item as any).tourId);
+      const tour = allTours.find((t2: any) => t2.id === item.tourId);
       return (tour?.bookingQuestions?.length || 0) > 0;
     }),
   [cartItems, allTours]);
 
   const getItemTour = (item: CartItem) =>
-    allTours.find((t2: any) => t2.id === item.id || t2.id === (item as any).tourId);
+    allTours.find((t2: any) => t2.id === item.tourId);
 
   const hasQ = itemsWithQ.length > 0;
 
@@ -336,9 +330,20 @@ export default function CheckoutPage() {
           credentials: 'include',
           body: JSON.stringify({
             cartItems: cartItems.map(item => ({
-              tourId: String(item.id),
-              adultCount: item.adults || 1,
-              childCount: item.children || 0,
+              cartId: item.cartId,
+              tourId: item.tourId,
+              adultCount: item.adultCount || 1,
+              childCount: item.childCount || 0,
+              infantCount: item.infantCount || 0,
+              date: item.date || null,
+              time: item.time || null,
+              language: item.language || null,
+              option: item.option || null,
+              addons: item.addons || [],
+              bookingAnswers: {
+                ...(item.bookingAnswers || {}),
+                ...(questionAnswers[item.cartId] || {}),
+              },
             })),
             firstName, lastName, email, phone,
             promoCode: promoApplied?.code || null,
@@ -355,15 +360,31 @@ export default function CheckoutPage() {
         setIyzicoFormHtml(data.checkoutFormContent);
       } else {
         // Cash payment
-        const bookingResults = [];
-        for (const item of cartItems) {
-          const result = await bookingsApi.create({
-            tourId: String(item.id),
-            adultCount: item.adults || 1,
-            childCount: item.children || 0,
-          });
-          bookingResults.push(result);
-        }
+        const result = await bookingsApi.create({
+          cartItems: cartItems.map((item) => ({
+            cartId: item.cartId,
+            tourId: item.tourId,
+            date: item.date || null,
+            time: item.time || null,
+            language: item.language || null,
+            option: item.option || null,
+            addons: item.addons || [],
+            bookingAnswers: {
+              ...(item.bookingAnswers || {}),
+              ...(questionAnswers[item.cartId] || {}),
+            },
+            adultCount: item.adultCount || 1,
+            childCount: item.childCount || 0,
+            infantCount: item.infantCount || 0,
+          })),
+          firstName,
+          lastName,
+          email,
+          phone,
+          promoCode: promoApplied?.code || undefined,
+        });
+        const bookingResults = result.bookings || [];
+        const confirmedQuote = result.quote || quote;
 
         const firstTour = getItemTour(cartItems[0]);
         const meetingPoint = firstTour?.itinerary?.[0]?.desc || 'Meeting point';
@@ -374,13 +395,17 @@ export default function CheckoutPage() {
           customer: { name: `${firstName} ${lastName}`, email },
           email, phone,
           items: cartItems,
-          subtotal, promoCode: promoApplied?.code || null, promoDiscount: promoDisc, tax, total,
+          subtotal: confirmedQuote.subtotal ?? subtotal,
+          promoCode: promoApplied?.code || null,
+          promoDiscount: confirmedQuote.promoDiscount ?? promoDisc,
+          tax: confirmedQuote.tax ?? tax,
+          total: confirmedQuote.total ?? total,
           paymentMethod: 'cash',
           status: 'Confirmed',
           meetingPoint,
         });
 
-        cartItems.forEach(item => removeFromCart(item.cartId || item.id));
+        cartItems.forEach(item => removeFromCart(item.cartId));
         // B16 — Clear abandoned cart tracking on success
         if (typeof localStorage !== 'undefined') {
           localStorage.removeItem('sealand_cart_started');

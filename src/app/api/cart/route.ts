@@ -1,8 +1,10 @@
 export const dynamic = "force-dynamic";
 import { NextRequest, NextResponse } from 'next/server';
+import { Prisma } from '@/generated/prisma';
 import { prisma } from '@/lib/prisma';
 import { requireAuth, AuthError } from '@/lib/auth';
-import { addToCartSchema, updateCartSchema, validateBody } from '@/lib/validations';
+import { updateCartSchema, validateBody } from '@/lib/validations';
+import { addToCartCheckoutSchema } from '@/lib/checkout-schemas';
 
 export async function GET() {
   try {
@@ -24,9 +26,9 @@ export async function POST(req: NextRequest) {
     const user = await requireAuth();
     const body = await req.json();
 
-    const validation = validateBody(addToCartSchema, body);
+    const validation = validateBody(addToCartCheckoutSchema, body);
     if (!validation.success) return validation.response;
-    const { tourId, adultCount, childCount, date } = validation.data;
+    const { tourId, adultCount, childCount, infantCount, date, time, language, option, addons, bookingAnswers } = validation.data;
 
     const tour = await prisma.tour.findUnique({
       where: { id: tourId },
@@ -52,7 +54,7 @@ export async function POST(req: NextRequest) {
         _sum: { slots: true },
       });
       const heldSlots = held._sum.slots ?? 0;
-      const requestedSlots = (adultCount ?? 1) + (childCount ?? 0);
+      const requestedSlots = (adultCount ?? 1) + (childCount ?? 0) + (infantCount ?? 0);
       const availableSlots = totalSlots - bookedSlots - heldSlots;
 
       if (availableSlots < requestedSlots) {
@@ -69,7 +71,13 @@ export async function POST(req: NextRequest) {
         tourId,
         adultCount: Math.max(0, adultCount),
         childCount: Math.max(0, childCount),
+        infantCount: Math.max(0, infantCount ?? 0),
         date: date || null,
+        time: time || null,
+        language: language || null,
+        option: option ?? Prisma.JsonNull,
+        addons: addons ?? [],
+        bookingAnswers: bookingAnswers ?? {},
       },
       include: { tour: { select: { id: true, title: true, slug: true, price: true, mainImage: true, adultPrice: true, adultDiscount: true, childPrice: true, childDiscount: true, infantPrice: true, infantDiscount: true, pricingType: true, durationText: true, currency: true } } },
     });
@@ -83,11 +91,11 @@ export async function POST(req: NextRequest) {
           cartItemId: item.id,
           tourId,
           date: tourDate,
-          slots: (adultCount ?? 1) + (childCount ?? 0),
+          slots: (adultCount ?? 1) + (childCount ?? 0) + (infantCount ?? 0),
           expiresAt: new Date(Date.now() + 30 * 60 * 1000),
         },
         update: {
-          slots: (adultCount ?? 1) + (childCount ?? 0),
+          slots: (adultCount ?? 1) + (childCount ?? 0) + (infantCount ?? 0),
           expiresAt: new Date(Date.now() + 30 * 60 * 1000),
         },
       });
@@ -124,6 +132,17 @@ export async function PUT(req: NextRequest) {
       data,
       include: { tour: { select: { id: true, title: true, slug: true, price: true, mainImage: true, adultPrice: true, adultDiscount: true, childPrice: true, childDiscount: true, infantPrice: true, infantDiscount: true, pricingType: true, durationText: true, currency: true } } },
     });
+
+    if (updated.date) {
+      const slots = (updated.adultCount ?? 0) + (updated.childCount ?? 0) + (updated.infantCount ?? 0);
+      await prisma.cartReservation.updateMany({
+        where: { cartItemId: updated.id },
+        data: {
+          slots,
+          expiresAt: new Date(Date.now() + 30 * 60 * 1000),
+        },
+      });
+    }
 
     return NextResponse.json({ item: updated });
   } catch (err) {

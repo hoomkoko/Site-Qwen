@@ -1,0 +1,39 @@
+
+> sealand-next@0.1.0 start
+> next start
+
+▲ Next.js 16.1.6
+- Local:         http://localhost:3000
+- Network:       http://192.168.1.103:3000
+
+✓ Starting...
+⚠ "next start" does not work with "output: standalone" configuration. Use "node .next/standalone/server.js" instead.
+✓ Ready in 571ms
+[homepage-data] Failed to load homepage data: Error: DATABASE_URL environment variable is not set
+    at <unknown> (C:\Users\DESKTOP-8878\Downloads\New folder\Site\sealand-next\.next\server\chunks\ssr\_ce12252f._.js:73:5096229)
+    at Object.get (C:\Users\DESKTOP-8878\Downloads\New folder\Site\sealand-next\.next\server\chunks\ssr\_ce12252f._.js:73:5096357)
+    at h (C:\Users\DESKTOP-8878\Downloads\New folder\Site\sealand-next\.next\server\chunks\ssr\[root-of-the-server]__6e60dd00._.js:1:2806)
+    at g (C:\Users\DESKTOP-8878\Downloads\New folder\Site\sealand-next\.next\server\chunks\ssr\[root-of-the-server]__6e60dd00._.js:1:2652)
+    at h (C:\Users\DESKTOP-8878\Downloads\New folder\Site\sealand-next\.next\server\chunks\ssr\[root-of-the-server]__6e60dd00._.js:1:5603)
+    at stringify (<anonymous>)
+[homepage-data] Failed to load homepage data: Error: DATABASE_URL environment variable is not set
+    at <unknown> (C:\Users\DESKTOP-8878\Downloads\New folder\Site\sealand-next\.next\server\chunks\ssr\_ce12252f._.js:73:5096229)
+    at Object.get (C:\Users\DESKTOP-8878\Downloads\New folder\Site\sealand-next\.next\server\chunks\ssr\_ce12252f._.js:73:5096357)
+    at h (C:\Users\DESKTOP-8878\Downloads\New folder\Site\sealand-next\.next\server\chunks\ssr\[root-of-the-server]__6e60dd00._.js:1:2806)
+    at g (C:\Users\DESKTOP-8878\Downloads\New folder\Site\sealand-next\.next\server\chunks\ssr\[root-of-the-server]__6e60dd00._.js:1:2652)
+    at h (C:\Users\DESKTOP-8878\Downloads\New folder\Site\sealand-next\.next\server\chunks\ssr\[root-of-the-server]__6e60dd00._.js:1:5603)
+    at stringify (<anonymous>)
+[homepage-data] Failed to load homepage data: Error: DATABASE_URL environment variable is not set
+    at <unknown> (C:\Users\DESKTOP-8878\Downloads\New folder\Site\sealand-next\.next\server\chunks\ssr\_ce12252f._.js:73:5096229)
+    at Object.get (C:\Users\DESKTOP-8878\Downloads\New folder\Site\sealand-next\.next\server\chunks\ssr\_ce12252f._.js:73:5096357)
+    at h (C:\Users\DESKTOP-8878\Downloads\New folder\Site\sealand-next\.next\server\chunks\ssr\[root-of-the-server]__6e60dd00._.js:1:2806)
+    at g (C:\Users\DESKTOP-8878\Downloads\New folder\Site\sealand-next\.next\server\chunks\ssr\[root-of-the-server]__6e60dd00._.js:1:2652)
+    at h (C:\Users\DESKTOP-8878\Downloads\New folder\Site\sealand-next\.next\server\chunks\ssr\[root-of-the-server]__6e60dd00._.js:1:5603)
+    at stringify (<anonymous>)
+[homepage-data] Failed to load homepage data: Error: DATABASE_URL environment variable is not set
+    at <unknown> (C:\Users\DESKTOP-8878\Downloads\New folder\Site\sealand-next\.next\server\chunks\ssr\_ce12252f._.js:73:5096229)
+    at Object.get (C:\Users\DESKTOP-8878\Downloads\New folder\Site\sealand-next\.next\server\chunks\ssr\_ce12252f._.js:73:5096357)
+    at h (C:\Users\DESKTOP-8878\Downloads\New folder\Site\sealand-next\.next\server\chunks\ssr\[root-of-the-server]__6e60dd00._.js:1:2806)
+    at g (C:\Users\DESKTOP-8878\Downloads\New folder\Site\sealand-next\.next\server\chunks\ssr\[root-of-the-server]__6e60dd00._.js:1:2652)
+    at h (C:\Users\DESKTOP-8878\Downloads\New folder\Site\sealand-next\.next\server\chunks\ssr\[root-of-the-server]__6e60dd00._.js:1:5603)
+    at stringify (<anonymous>)

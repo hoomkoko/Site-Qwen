@@ -2,7 +2,7 @@
 
 import React, { useState, useRef } from 'react';
 import { Star, X, Gift } from 'lucide-react';
-import { reviewsApi } from '@/lib/api-client';
+import { ApiError, reviewsApi } from '@/lib/api-client';
 import { toast } from '@/components/Toast';
 
 /* eslint-disable @typescript-eslint/no-explicit-any, @next/next/no-img-element */
@@ -38,11 +38,11 @@ export default function ReviewModal({ booking, onClose, onSuccess }: ReviewModal
     if (!text.trim()) { toast('Please write a short review.', 'warning'); return; }
     setLoading(true);
     try {
-      await reviewsApi.create({ tourId, rating, comment: text.trim() });
+      await reviewsApi.create({ tourId, rating, comment: text.trim(), photos });
       toast('Review submitted! Thank you.', 'success');
       onSuccess();
-    } catch {
-      toast('Failed to submit review.', 'error');
+    } catch (error) {
+      toast(error instanceof ApiError ? error.message : 'Failed to submit review.', 'error');
     }
     setLoading(false);
   };

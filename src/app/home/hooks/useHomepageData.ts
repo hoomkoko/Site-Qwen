@@ -37,7 +37,7 @@ export function useHomepageData(data: HomePageData): HomepageDerivedData {
       bestSellerTours: topTours.slice(0, 8),
       socialStats: {
         avgRating: averageRating(tours),
-        reviewsTotal: totalReviewCount(tours),
+        reviewsTotal: data.verifiedReviewCount || totalReviewCount(tours),
         experiencesTotal: tours.length,
       },
     };

@@ -15,6 +15,7 @@ const EMPTY_HOMEPAGE_DATA: HomePageData = {
   categories: [],
   tours: [],
   featuredReviews: [],
+  verifiedReviewCount: 0,
   posts: [],
 };
 
@@ -28,7 +29,7 @@ export async function getHomepageData(): Promise<HomePageData> {
 }
 
 async function fetchHomepageData(): Promise<HomePageData> {
-  const [galleryImages, destinationsRaw, locationsRaw, categoriesRaw, toursRaw, reviewsRaw, postsRaw] = await Promise.all([
+  const [galleryImages, destinationsRaw, locationsRaw, categoriesRaw, toursRaw, reviewsRaw, verifiedReviewCount, postsRaw] = await Promise.all([
     prisma.galleryImage.findMany({
       where: { category: 'fotolar' },
       orderBy: [{ orderIndex: 'asc' }, { createdAt: 'desc' }],
@@ -76,13 +77,22 @@ async function fetchHomepageData(): Promise<HomePageData> {
       select: {
         id: true,
         overallRating: true,
+        verified: true,
         content: true,
         createdAt: true,
         language: true,
         tourId: true,
+        photos: {
+          orderBy: { uploadedAt: 'asc' },
+          take: 1,
+          select: { url: true },
+        },
         user: { select: { name: true } },
         tour: { select: { title: true, slug: true } },
       },
+    }),
+    prisma.review.count({
+      where: { status: 'approved', verified: true },
     }),
     prisma.post.findMany({
       where: { status: 'published' },
@@ -164,12 +174,14 @@ async function fetchHomepageData(): Promise<HomePageData> {
     id: review.id,
     userName: review.user?.name || 'Verified Traveler',
     rating: review.overallRating,
+    verified: review.verified,
     comment: review.content,
     createdAt: review.createdAt.toISOString(),
     language: review.language,
     tourId: review.tourId,
     tourTitle: review.tour.title,
     tourSlug: review.tour.slug,
+    image: review.photos[0]?.url || null,
   }));
 
   const posts: HomePost[] = postsRaw.map((post) => ({
@@ -189,6 +201,7 @@ async function fetchHomepageData(): Promise<HomePageData> {
     categories,
     tours,
     featuredReviews,
+    verifiedReviewCount,
     posts,
   };
 }

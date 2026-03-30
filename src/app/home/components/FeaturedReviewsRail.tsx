@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { ChevronLeft, ChevronRight, Star } from 'lucide-react';
+import Image from 'next/image';
+import { BadgeCheck, ChevronLeft, ChevronRight, Star } from 'lucide-react';
 import { useRef } from 'react';
 import { useScrollableRail } from '../hooks/useScrollableRail';
 import type { HomeReview } from '../types';
@@ -33,10 +34,27 @@ export function FeaturedReviewsRail({ reviews }: FeaturedReviewsRailProps) {
         {reviews.map((review) => (
           <article key={review.id} className="home-review-card">
             <div className="home-review-card__header">
-              <span className="home-review-card__avatar">{review.userName.charAt(0).toUpperCase()}</span>
+              {review.image ? (
+                <Image
+                  src={review.image}
+                  alt={review.userName}
+                  width={44}
+                  height={44}
+                  style={{ width: 44, height: 44, borderRadius: '50%', objectFit: 'cover' }}
+                />
+              ) : (
+                <span className="home-review-card__avatar">{review.userName.charAt(0).toUpperCase()}</span>
+              )}
               <div>
                 <h4>{review.userName}</h4>
-                <p>{new Date(review.createdAt).toLocaleDateString()}</p>
+                <p>
+                  {new Date(review.createdAt).toLocaleDateString()}
+                  {review.verified ? (
+                    <>
+                      {' '}· <BadgeCheck size={12} style={{ verticalAlign: 'text-bottom' }} /> Verified booking
+                    </>
+                  ) : null}
+                </p>
               </div>
             </div>
             <div className="home-review-card__stars" aria-label={`${review.rating} star review`}>

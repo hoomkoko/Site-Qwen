@@ -1,15 +1,15 @@
 export const dynamic = "force-dynamic";
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { requireAuth, requireAdmin, AuthError } from "@/lib/auth";
+import { requireAdmin, AuthError } from "@/lib/auth";
 import { errorResponse, successResponse, safeJsonParse } from "@/lib/api-utils";
 import { promoValidateSchema, validateBody } from "@/lib/validations";
 import { log } from "@/lib/logger";
+import { calculateCheckoutQuote, calculatePromoDiscount } from "@/lib/pricing";
 
 // POST /api/promo/validate — validate and apply a promo code
 export async function POST(req: NextRequest) {
   try {
-    await requireAuth();
     const body = await safeJsonParse(req);
     if (!body) return errorResponse("Invalid JSON body", 400);
 
@@ -27,19 +27,22 @@ export async function POST(req: NextRequest) {
     if (promo.validUntil && now > promo.validUntil) return errorResponse("Promo code has expired", 400);
     if (promo.maxUses && promo.usedCount >= promo.maxUses) return errorResponse("Promo code usage limit reached", 400);
 
-    let discount = 0;
-    if (promo.discountType === "PERCENTAGE") {
-      discount = Math.round((subtotal * promo.discountValue / 100) * 100) / 100;
-    } else {
-      discount = Math.min(promo.discountValue, subtotal);
-    }
+    const discount = calculatePromoDiscount(subtotal, {
+      discountType: promo.discountType,
+      discountValue: promo.discountValue,
+    });
+    const quote = calculateCheckoutQuote(subtotal, {
+      discountType: promo.discountType,
+      discountValue: promo.discountValue,
+    });
 
     return successResponse({
       code: promo.code,
       discountType: promo.discountType,
       discountValue: promo.discountValue,
       discount,
-      newTotal: Math.max(0, subtotal - discount),
+      quote,
+      newTotal: quote.total,
     });
   } catch (err: unknown) {
     if (err instanceof AuthError) return errorResponse(err.message, err.status);

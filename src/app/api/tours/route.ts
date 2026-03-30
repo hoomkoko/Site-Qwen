@@ -11,6 +11,9 @@ import {
   safeParseDate,
   generateSlug,
   handlePrismaUniqueError,
+  logApiTrace,
+  startRequestTrace,
+  withTraceHeaders,
 } from "@/lib/api-utils";
 import { createTourSchema, validateBody } from "@/lib/validations";
 import { log } from "@/lib/logger";
@@ -102,6 +105,7 @@ const lightTourSelect = {
 
 // GET /api/tours — public list with filters, cursor & page pagination
 export async function GET(req: NextRequest) {
+  const trace = startRequestTrace(req, "/api/tours");
   try {
     const sp = req.nextUrl.searchParams;
     const { page, limit, skip } = parsePagination(sp);
@@ -224,7 +228,7 @@ export async function GET(req: NextRequest) {
       const tourMap = new Map(tours.map((t) => [(t as { id: string }).id, t]));
       const orderedTours = tourIds.map((id) => tourMap.get(id)).filter(Boolean);
 
-      return successResponse({
+      const response = successResponse({
         tours: orderedTours,
         pagination: {
           page,
@@ -235,6 +239,12 @@ export async function GET(req: NextRequest) {
           hasMore: skip + orderedTours.length < total,
         },
       });
+      logApiTrace(trace, {
+        event: "API_TOURS_LIST",
+        statusCode: 200,
+        details: { mode: "search", limit, page, total, returned: orderedTours.length, search: searchTerm },
+      });
+      return withTraceHeaders(response, trace);
     }
 
     // Cursor-based pagination (if cursor provided), else page-based
@@ -258,7 +268,7 @@ export async function GET(req: NextRequest) {
     const hasMore = tours.length === limit;
     const nextCursor = hasMore && tours.length > 0 ? (tours[tours.length - 1] as { id: string }).id : null;
 
-    return successResponse({
+    const response = successResponse({
       tours,
       pagination: {
         page,
@@ -269,8 +279,15 @@ export async function GET(req: NextRequest) {
         hasMore,
       },
     });
+    logApiTrace(trace, {
+      event: "API_TOURS_LIST",
+      statusCode: 200,
+      details: { mode: cursor ? "cursor" : "page", limit, page, total, returned: tours.length, filters: { category, location, sort, fields } },
+    });
+    return withTraceHeaders(response, trace);
   } catch (err: unknown) {
     log("error", "TOURS_ERROR", { details: { error: String(err) } });
+    logApiTrace(trace, { event: "API_TOURS_LIST", statusCode: 500, level: "error", details: { error: String(err) } });
     return errorResponse("Internal server error", 500);
   }
 }

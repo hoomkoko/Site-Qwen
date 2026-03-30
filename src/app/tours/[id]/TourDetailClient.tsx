@@ -800,6 +800,7 @@ export default function TourDetailClient() {
         tourId: data.id,
         rating: reviewForm.rating,
         comment: reviewForm.text,
+        photos: reviewForm.images,
       });
       // Reload reviews
       const res = await toursApi.get(paramId);
@@ -1293,17 +1294,25 @@ export default function TourDetailClient() {
                     </div>
                     <div>
                       <div className="pdp-reviews__card-name">{rev.user?.name || rev.userName || 'Guest'}</div>
-                      <div className="pdp-reviews__card-date">{rev.createdAt ? new Date(rev.createdAt).toLocaleDateString() : rev.date} &mdash; {uiText('verified_booking', 'Verified booking')}</div>
+                      <div className="pdp-reviews__card-date">
+                        {rev.createdAt ? new Date(rev.createdAt).toLocaleDateString() : rev.date}
+                        {rev.verified ? ` — ${uiText('verified_booking', 'Verified booking')}` : ''}
+                      </div>
                     </div>
                   </div>
                   {renderStars(Number(rev.overallRating || 0), 'pdp-reviews__card-rating', 14)}
                   <p className="pdp-reviews__card-text">{rev.content || rev.text}</p>
 
-                  {rev.images && rev.images.length > 0 && (
+                  {(rev.images || rev.photos?.map((photo: { url: string }) => photo.url) || []).length > 0 && (
                     <div className="pdp-reviews__card-images">
-                      {rev.images.map((img: string, i: number) => (
+                      {(rev.images || rev.photos?.map((photo: { url: string }) => photo.url) || []).map((img: string, i: number) => (
                         <div key={i} className="pdp-reviews__card-img"
-                          onClick={() => { setReviewLightboxImages(rev.images); setReviewLightboxIdx(i); setReviewLightboxOpen(true); }}>
+                          onClick={() => {
+                            const reviewImages = rev.images || rev.photos?.map((photo: { url: string }) => photo.url) || [];
+                            setReviewLightboxImages(reviewImages);
+                            setReviewLightboxIdx(i);
+                            setReviewLightboxOpen(true);
+                          }}>
                           <img src={img} alt="Review attachment" />
                         </div>
                       ))}

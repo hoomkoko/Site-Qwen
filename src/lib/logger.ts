@@ -9,6 +9,11 @@ interface LogEntry {
   event: string;
   userId?: string;
   ip?: string;
+  requestId?: string;
+  method?: string;
+  route?: string;
+  statusCode?: number;
+  durationMs?: number;
   details?: unknown;
 }
 
@@ -16,9 +21,23 @@ export interface LogFilter {
   level?: LogLevel;
   event?: string;
   userId?: string;
+  requestId?: string;
+  method?: string;
+  route?: string;
+  statusCode?: number;
   from?: string; // ISO date
   to?: string;   // ISO date
   search?: string;
+}
+
+export interface LogSummary {
+  total: number;
+  byLevel: Record<LogLevel, number>;
+  errorRate: number;
+  slowRequests: number;
+  topEvents: Array<{ event: string; count: number }>;
+  topRoutes: Array<{ route: string; count: number; avgDurationMs: number; p95DurationMs: number }>;
+  recentErrors: LogEntry[];
 }
 
 const LOG_DIR = path.join(process.cwd(), "logs");
@@ -60,7 +79,16 @@ function rotateIfNeeded() {
 export function log(
   level: LogLevel,
   event: string,
-  extra?: { userId?: string; ip?: string; details?: unknown }
+  extra?: {
+    userId?: string;
+    ip?: string;
+    requestId?: string;
+    method?: string;
+    route?: string;
+    statusCode?: number;
+    durationMs?: number;
+    details?: unknown;
+  }
 ) {
   const entry: LogEntry = {
     timestamp: new Date().toISOString(),
@@ -118,6 +146,18 @@ export function readLogs(
     if (filter.userId) {
       entries = entries.filter((e) => e.userId === filter.userId);
     }
+    if (filter.requestId) {
+      entries = entries.filter((e) => e.requestId === filter.requestId);
+    }
+    if (filter.method) {
+      entries = entries.filter((e) => e.method === filter.method);
+    }
+    if (filter.route) {
+      entries = entries.filter((e) => e.route === filter.route);
+    }
+    if (filter.statusCode !== undefined) {
+      entries = entries.filter((e) => e.statusCode === filter.statusCode);
+    }
     if (filter.from) {
       const fromDate = new Date(filter.from).getTime();
       if (!isNaN(fromDate)) {
@@ -172,4 +212,55 @@ export function getLogEvents(): string[] {
   } catch {
     return [];
   }
+}
+
+export function getLogSummary(filter: LogFilter = {}): LogSummary {
+  const { logs } = readLogs(filter, 1, 5000);
+  const chronological = [...logs].reverse();
+  const byLevel: Record<LogLevel, number> = { info: 0, warn: 0, error: 0 };
+  const topEventsMap = new Map<string, number>();
+  const routeStats = new Map<string, { count: number; durations: number[] }>();
+
+  for (const entry of chronological) {
+    byLevel[entry.level] += 1;
+    topEventsMap.set(entry.event, (topEventsMap.get(entry.event) || 0) + 1);
+
+    if (entry.route) {
+      const current = routeStats.get(entry.route) || { count: 0, durations: [] };
+      current.count += 1;
+      if (typeof entry.durationMs === "number") {
+        current.durations.push(entry.durationMs);
+      }
+      routeStats.set(entry.route, current);
+    }
+  }
+
+  const total = chronological.length;
+  const recentErrors = logs.filter((entry) => entry.level === "error").slice(0, 10);
+  const slowRequests = chronological.filter((entry) => (entry.durationMs || 0) >= 1000).length;
+
+  return {
+    total,
+    byLevel,
+    errorRate: total ? Number((byLevel.error / total).toFixed(4)) : 0,
+    slowRequests,
+    topEvents: Array.from(topEventsMap.entries())
+      .map(([event, count]) => ({ event, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 10),
+    topRoutes: Array.from(routeStats.entries())
+      .map(([route, stats]) => {
+        const sorted = [...stats.durations].sort((a, b) => a - b);
+        const avgDurationMs = sorted.length
+          ? Math.round(sorted.reduce((sum, value) => sum + value, 0) / sorted.length)
+          : 0;
+        const p95DurationMs = sorted.length
+          ? sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))]
+          : 0;
+        return { route, count: stats.count, avgDurationMs, p95DurationMs };
+      })
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 10),
+    recentErrors,
+  };
 }

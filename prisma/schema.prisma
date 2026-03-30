@@ -189,7 +189,13 @@ model CartItem {
   tourId          String
   adultCount      Int              @default(1)
   childCount      Int              @default(0)
+  infantCount     Int              @default(0)
   date            String?
+  time            String?
+  language        String?
+  option          Json?
+  addons          Json?
+  bookingAnswers  Json?
   createdAt       DateTime         @default(now())
   user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   tour            Tour             @relation(fields: [tourId], references: [id], onDelete: Cascade)
@@ -209,8 +215,19 @@ model Booking {
   tour          Tour     @relation(fields: [tourId], references: [id])
   adultCount    Int      @default(1)
   childCount    Int      @default(0)
+  infantCount   Int      @default(0)
+  subtotalPrice Float?
   totalPrice    Float
   bookingDate   DateTime?
+  bookingTime   String?
+  bookingLanguage String?
+  bookingOption Json?
+  bookingAddons Json?
+  bookingAnswers Json?
+  sourceCartItemId String?
+  promoCode     String?
+  promoDiscount Float    @default(0)
+  taxAmount     Float    @default(0)
   status        BookingStatus @default(PENDING)
   paymentStatus String?
   iyzicoToken   String?

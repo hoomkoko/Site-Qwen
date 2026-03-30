@@ -3,6 +3,14 @@ import { randomUUID } from "crypto";
 import { prisma } from "./prisma";
 import { log } from "./logger";
 
+export interface RequestTrace {
+  requestId: string;
+  route: string;
+  method: string;
+  ip: string;
+  startedAt: number;
+}
+
 /** Standard JSON error response */
 export function errorResponse(message: string, status: number) {
   return NextResponse.json({ error: message }, { status });
@@ -11,6 +19,63 @@ export function errorResponse(message: string, status: number) {
 /** Standard JSON success response */
 export function successResponse(data: unknown, status = 200) {
   return NextResponse.json(data, { status });
+}
+
+export function startRequestTrace(req: NextRequest, route?: string): RequestTrace {
+  return {
+    requestId: req.headers.get("x-request-id") || randomUUID(),
+    route: route || req.nextUrl.pathname,
+    method: req.method,
+    ip: getClientIp(req),
+    startedAt: Date.now(),
+  };
+}
+
+export function withTraceHeaders(response: NextResponse, trace: RequestTrace) {
+  const durationMs = Date.now() - trace.startedAt;
+  response.headers.set("x-request-id", trace.requestId);
+  response.headers.set("Server-Timing", `app;dur=${durationMs}`);
+  return response;
+}
+
+export function logApiTrace(
+  trace: RequestTrace,
+  params: {
+    event: string;
+    statusCode: number;
+    level?: "info" | "warn" | "error";
+    userId?: string;
+    details?: unknown;
+  }
+) {
+  const durationMs = Date.now() - trace.startedAt;
+  const level =
+    params.level ||
+    (params.statusCode >= 500 ? "error" : params.statusCode >= 400 ? "warn" : "info");
+
+  log(level, params.event, {
+    userId: params.userId,
+    ip: trace.ip,
+    requestId: trace.requestId,
+    method: trace.method,
+    route: trace.route,
+    statusCode: params.statusCode,
+    durationMs,
+    details: params.details,
+  });
+
+  if (durationMs >= 1000) {
+    log(durationMs >= 3000 ? "error" : "warn", "API_SLOW_REQUEST", {
+      userId: params.userId,
+      ip: trace.ip,
+      requestId: trace.requestId,
+      method: trace.method,
+      route: trace.route,
+      statusCode: params.statusCode,
+      durationMs,
+      details: params.details,
+    });
+  }
 }
 
 /** Slugify text */

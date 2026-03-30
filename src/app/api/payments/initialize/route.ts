@@ -1,58 +1,104 @@
 export const dynamic = "force-dynamic";
 import { NextRequest } from "next/server";
+import { Prisma } from "@/generated/prisma";
 import { prisma } from "@/lib/prisma";
-import { requireAuth, AuthError } from "@/lib/auth";
-import { errorResponse, successResponse, safeJsonParse, getClientIp, sanitizeIpForIyzico } from "@/lib/api-utils";
-import { initializePaymentSchema, validateBody } from "@/lib/validations";
+import { errorResponse, successResponse, safeJsonParse, getClientIp, sanitizeIpForIyzico, logApiTrace, startRequestTrace, withTraceHeaders } from "@/lib/api-utils";
+import { validateBody } from "@/lib/validations";
+import { initializeCheckoutPaymentSchema } from "@/lib/checkout-schemas";
 import { getIyzipay } from "@/lib/iyzipay";
 import { log } from "@/lib/logger";
-import { calculateBookingPrice } from "@/lib/pricing";
+import { allocateQuoteAcrossItems, calculateBookingPrice, calculateCheckoutQuote, PromoCalculationInput } from "@/lib/pricing";
 import { signCallbackPayload } from "@/lib/security";
+import { resolveCheckoutUser } from "@/lib/checkout-server";
+import { AuthError } from "@/lib/auth";
 
 export async function POST(req: NextRequest) {
+  const trace = startRequestTrace(req, "/api/payments/initialize");
   try {
     const body = await safeJsonParse(req);
     if (!body) return errorResponse("Invalid JSON body", 400);
 
-    const validation = validateBody(initializePaymentSchema, body);
+    const validation = validateBody(initializeCheckoutPaymentSchema, body);
     if (!validation.success) return validation.response;
 
     const { cartItems, firstName, lastName, email, phone, promoCode } = validation.data;
-
-    // ─── AUTH: Try session auth; fall back to guest user flow ──────────────
-    let user: { id: string; address: string | null };
-    try {
-      user = await requireAuth();
-    } catch (authErr) {
-      if (!(authErr instanceof AuthError)) throw authErr;
-
-      // Guest checkout: check for conflicting registered account
-      const existing = await prisma.user.findUnique({ where: { email } });
-      if (existing && !existing.isGuest) {
-        return errorResponse("This email is registered. Please log in to continue.", 400);
-      }
-
-      if (existing?.isGuest) {
-        user = existing;
-      } else {
-        // Create a transient guest user
-        user = await prisma.user.create({
-          data: {
-            email,
-            name: `${firstName} ${lastName}`.trim(),
-            isGuest: true,
-          },
-          select: { id: true, address: true },
-        });
-        log("info", "GUEST_USER_CREATED", { userId: user.id, details: { email } });
-      }
-    }
+    const user = await resolveCheckoutUser({ firstName, lastName, email });
 
     if (cartItems.length === 0) {
+      logApiTrace(trace, { event: "PAYMENT_INITIALIZE_API", statusCode: 400, level: "warn", details: { reason: "empty_cart" } });
       return errorResponse("Cart is empty", 400);
     }
 
-    // Validate tours and calculate prices
+    const tours = await prisma.tour.findMany({
+      where: { id: { in: cartItems.map((item) => item.tourId) } },
+    });
+    const toursById = new Map(tours.map((tour) => [tour.id, tour]));
+
+    const lineItems = cartItems.map((item) => {
+      const tour = toursById.get(item.tourId);
+      if (!tour) {
+        throw new Error(`Tour not found: ${item.tourId}`);
+      }
+      if (tour.status !== "active") {
+        throw new Error(`Tour not available: ${tour.title}`);
+      }
+
+      const adultCount = Math.max(1, item.adultCount ?? 1);
+      const childCount = Math.max(0, item.childCount ?? 0);
+      const infantCount = Math.max(0, item.infantCount ?? 0);
+      const subtotal = calculateBookingPrice(tour, adultCount, childCount);
+
+      return {
+        tour,
+        item,
+        adultCount,
+        childCount,
+        infantCount,
+        subtotal,
+      };
+    });
+
+    const subtotal = lineItems.reduce((sum, item) => sum + item.subtotal, 0);
+    let promo: PromoCalculationInput | null = null;
+    let appliedPromoId: string | undefined;
+
+    if (promoCode) {
+      const promoRecord = await prisma.promoCode.findUnique({ where: { code: promoCode } });
+      const now = new Date();
+
+      if (
+        promoRecord &&
+        promoRecord.isActive &&
+        (!promoRecord.validFrom || promoRecord.validFrom <= now) &&
+        (!promoRecord.validUntil || promoRecord.validUntil >= now) &&
+        (promoRecord.maxUses === null || promoRecord.usedCount < promoRecord.maxUses)
+      ) {
+        promo = {
+          discountType: promoRecord.discountType,
+          discountValue: promoRecord.discountValue,
+        };
+        appliedPromoId = promoRecord.id;
+      } else if (promoRecord) {
+        logApiTrace(trace, { event: "PAYMENT_INITIALIZE_API", statusCode: 400, level: "warn", userId: user.id, details: { reason: "promo_invalid", promoCode } });
+        return errorResponse("Promo code is not valid or has expired", 400);
+      } else {
+        logApiTrace(trace, { event: "PAYMENT_INITIALIZE_API", statusCode: 404, level: "warn", userId: user.id, details: { reason: "promo_missing", promoCode } });
+        return errorResponse("Promo code not found", 404);
+      }
+    }
+
+    const quote = calculateCheckoutQuote(subtotal, promo);
+    if (quote.total <= 0) {
+      logApiTrace(trace, { event: "PAYMENT_INITIALIZE_API", statusCode: 400, level: "warn", userId: user.id, details: { reason: "invalid_total", subtotal } });
+      return errorResponse("Invalid total price", 400);
+    }
+
+    const allocations = allocateQuoteAcrossItems(
+      lineItems.map((item) => item.subtotal),
+      quote
+    );
+
+    const bookingIds: string[] = [];
     const basketItems: Array<{
       id: string;
       name: string;
@@ -61,119 +107,66 @@ export async function POST(req: NextRequest) {
       price: string;
     }> = [];
 
-    let totalPrice = 0;
-    const bookingDataList: Array<{
-      tourId: string;
-      adultCount: number;
-      childCount: number;
-      totalPrice: number;
-    }> = [];
+    try {
+      const created = await prisma.$transaction(async (tx) => {
+        const ids: string[] = [];
+        for (let index = 0; index < lineItems.length; index += 1) {
+          const current = lineItems[index];
+          const allocation = allocations[index];
+          const booking = await tx.booking.create({
+            data: {
+              userId: user.id,
+              tourId: current.tour.id,
+              adultCount: current.adultCount,
+              childCount: current.childCount,
+              infantCount: current.infantCount,
+              subtotalPrice: allocation.subtotal,
+              promoCode: promoCode || null,
+              promoDiscount: allocation.promoDiscount,
+              taxAmount: allocation.tax,
+              totalPrice: allocation.total,
+              bookingDate: current.item.date ? new Date(current.item.date) : null,
+              bookingTime: current.item.time || null,
+              bookingLanguage: current.item.language || null,
+              bookingOption: current.item.option ?? Prisma.JsonNull,
+              bookingAddons: current.item.addons ?? [],
+              bookingAnswers: current.item.bookingAnswers ?? {},
+              sourceCartItemId: current.item.cartId || null,
+              status: "PENDING",
+              paymentStatus: "PENDING",
+            },
+          });
+          ids.push(booking.id);
 
-    for (const item of cartItems) {
-      if (!item.tourId) continue;
-
-      const tour = await prisma.tour.findUnique({ where: { id: item.tourId } });
-      if (!tour) return errorResponse(`Tour not found: ${item.tourId}`, 404);
-      if (tour.status !== "active") return errorResponse(`Tour not available: ${tour.title}`, 400);
-
-      const adultCount = Math.max(1, parseInt(String(item.adultCount)) || 1);
-      const childCount = Math.max(0, parseInt(String(item.childCount)) || 0);
-
-      const itemPrice = calculateBookingPrice(tour, adultCount, childCount);
-
-      totalPrice += itemPrice;
-
-      basketItems.push({
-        id: tour.id,
-        name: tour.title.substring(0, 50),
-        category1: "Tour",
-        itemType: "VIRTUAL",
-        price: itemPrice.toFixed(2),
-      });
-
-      bookingDataList.push({
-        tourId: tour.id,
-        adultCount,
-        childCount,
-        totalPrice: itemPrice,
-      });
-    }
-
-    if (totalPrice <= 0) return errorResponse("Invalid total price", 400);
-
-    // ─── PROMO CODE (server-side validation) ──────────────────────────────
-    let discountAmount = 0;
-    let appliedPromoId: string | undefined;
-
-    if (promoCode) {
-      const promo = await prisma.promoCode.findUnique({ where: { code: promoCode } });
-      const now = new Date();
-
-      if (
-        promo &&
-        promo.isActive &&
-        (!promo.validFrom || promo.validFrom <= now) &&
-        (!promo.validUntil || promo.validUntil >= now) &&
-        (promo.maxUses === null || promo.usedCount < promo.maxUses)
-      ) {
-        if (promo.discountType === "PERCENT") {
-          discountAmount = Math.min(totalPrice, (totalPrice * promo.discountValue) / 100);
-        } else {
-          discountAmount = Math.min(totalPrice, promo.discountValue);
+          basketItems.push({
+            id: current.tour.id,
+            name: current.tour.title.substring(0, 50),
+            category1: "Tour",
+            itemType: "VIRTUAL",
+            price: allocation.total.toFixed(2),
+          });
         }
-        appliedPromoId = promo.id;
-      } else if (promo) {
-        return errorResponse("Promo code is not valid or has expired", 400);
-      } else {
-        return errorResponse("Promo code not found", 404);
-      }
-    }
-
-    const finalPrice = parseFloat((totalPrice - discountAmount).toFixed(2));
-    if (finalPrice <= 0) return errorResponse("Discounted price cannot be zero", 400);
-
-    // Create bookings with PENDING status
-    const bookingIds: string[] = [];
-    for (const data of bookingDataList) {
-      // Prorate discount across items if promo applied
-      const prorated = appliedPromoId
-        ? parseFloat(((data.totalPrice / totalPrice) * finalPrice).toFixed(2))
-        : data.totalPrice;
-      const booking = await prisma.booking.create({
-        data: {
-          userId: user.id,
-          tourId: data.tourId,
-          adultCount: data.adultCount,
-          childCount: data.childCount,
-          totalPrice: prorated,
-          status: "PENDING",
-        },
+        return ids;
       });
-      bookingIds.push(booking.id);
-    }
 
-    // Increment promo code usedCount atomically
-    if (appliedPromoId) {
-      await prisma.promoCode.update({
-        where: { id: appliedPromoId },
-        data: { usedCount: { increment: 1 } },
-      });
+      bookingIds.push(...created);
+    } catch (txErr) {
+      log("error", "PAYMENT_BOOKING_CREATE_FAILED", { details: { error: String(txErr) } });
+      logApiTrace(trace, { event: "PAYMENT_INITIALIZE_API", statusCode: 500, level: "error", userId: user.id, details: { error: String(txErr) } });
+      return errorResponse("Failed to prepare booking records", 500);
     }
 
     const conversationId = `sealand_${Date.now()}`;
     const ip = sanitizeIpForIyzico(getClientIp(req));
     const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000";
-
-    // HMAC-sign the bookingIds to prevent tampering in callback
     const sig = signCallbackPayload(bookingIds);
-
     const iyzipay = getIyzipay();
 
     const request = {
       locale: "tr" as const,
       conversationId,
-      price: finalPrice.toFixed(2),
-      paidPrice: finalPrice.toFixed(2),
+      price: quote.total.toFixed(2),
+      paidPrice: quote.total.toFixed(2),
       currency: "TRY" as const,
       basketId: `basket_${Date.now()}`,
       paymentGroup: "PRODUCT" as const,
@@ -184,21 +177,21 @@ export async function POST(req: NextRequest) {
         name: firstName,
         surname: lastName,
         gsmNumber: phone,
-        email: email,
-        identityNumber: "11111111111", // TC required by Iyzico, placeholder for non-TR citizens
+        email,
+        identityNumber: "11111111111",
         registrationAddress: user.address || "Sealand Trip",
         ip,
         city: "Antalya",
         country: "Turkey",
       },
       shippingAddress: {
-        contactName: `${firstName} ${lastName}`,
+        contactName: `${firstName} ${lastName}`.trim(),
         city: "Antalya",
         country: "Turkey",
         address: "Sealand Trip",
       },
       billingAddress: {
-        contactName: `${firstName} ${lastName}`,
+        contactName: `${firstName} ${lastName}`.trim(),
         city: "Antalya",
         country: "Turkey",
         address: "Sealand Trip",
@@ -208,32 +201,55 @@ export async function POST(req: NextRequest) {
 
     return new Promise<Response>((resolve) => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      iyzipay.checkoutFormInitialize.create(request as any, ((err: any, result: any) => {
+      iyzipay.checkoutFormInitialize.create(request as any, (async (err: unknown, result: Record<string, unknown>) => {
         if (err) {
+          await prisma.booking.deleteMany({ where: { id: { in: bookingIds }, paymentStatus: "PENDING" } });
           log("error", "IYZICO_INIT_ERROR", { details: { error: String(err) } });
-          resolve(errorResponse("Payment initialization failed", 500));
+          const response = errorResponse("Payment initialization failed", 500);
+          logApiTrace(trace, { event: "PAYMENT_INITIALIZE_API", statusCode: 500, level: "error", userId: user.id, details: { error: String(err), bookingCount: bookingIds.length } });
+          resolve(withTraceHeaders(response, trace));
           return;
         }
 
         if (result.status !== "success") {
+          await prisma.booking.deleteMany({ where: { id: { in: bookingIds }, paymentStatus: "PENDING" } });
           log("error", "IYZICO_INIT_FAILED", { details: { errorMessage: result.errorMessage } });
-          resolve(errorResponse(
-            (result.errorMessage as string) || "Payment initialization failed",
-            400
-          ));
+          const response = errorResponse((result.errorMessage as string) || "Payment initialization failed", 400);
+          logApiTrace(trace, { event: "PAYMENT_INITIALIZE_API", statusCode: 400, level: "warn", userId: user.id, details: { errorMessage: result.errorMessage, bookingCount: bookingIds.length } });
+          resolve(withTraceHeaders(response, trace));
           return;
         }
 
-        resolve(successResponse({
+        if (appliedPromoId) {
+          await prisma.promoCode.update({
+            where: { id: appliedPromoId },
+            data: { usedCount: { increment: 1 } },
+          });
+        }
+
+        const response = successResponse({
           checkoutFormContent: result.checkoutFormContent,
           token: result.token,
           bookingIds,
-        }));
+          quote,
+        });
+        logApiTrace(trace, { event: "PAYMENT_INITIALIZE_API", statusCode: 200, userId: user.id, details: { bookingCount: bookingIds.length, total: quote.total, promoCode: promoCode || null } });
+        resolve(withTraceHeaders(response, trace));
       }) as any);
     });
   } catch (err: unknown) {
     if (err instanceof AuthError) return errorResponse(err.message, err.status);
+    const message = err instanceof Error ? err.message : "Internal server error";
+    if (message.startsWith("Tour not found")) {
+      logApiTrace(trace, { event: "PAYMENT_INITIALIZE_API", statusCode: 404, level: "warn", details: { error: message } });
+      return errorResponse(message, 404);
+    }
+    if (message.startsWith("Tour not available")) {
+      logApiTrace(trace, { event: "PAYMENT_INITIALIZE_API", statusCode: 400, level: "warn", details: { error: message } });
+      return errorResponse(message, 400);
+    }
     log("error", "PAYMENT_INIT_ERROR", { details: { error: String(err) } });
+    logApiTrace(trace, { event: "PAYMENT_INITIALIZE_API", statusCode: 500, level: "error", details: { error: String(err) } });
     return errorResponse("Internal server error", 500);
   }
 }
