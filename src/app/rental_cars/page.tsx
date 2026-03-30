@@ -15,7 +15,7 @@ export default function RentalCarsPage() {
         background: 'linear-gradient(135deg, var(--secondary) 0%, var(--primary) 100%)', color: 'white',
       }}>
         <div>
-          <h1 style={{ fontSize: '3.5rem', fontFamily: "'Playfair Display', serif", marginBottom: '1rem' }}>{t('mega_rental_cars')}</h1>
+          <h1 style={{ fontSize: '3.5rem', fontFamily: 'var(--font-heading)', marginBottom: '1rem' }}>{t('mega_rental_cars')}</h1>
           <p style={{ opacity: 0.8 }}>Premium fleets for your journey.</p>
         </div>
       </section>

@@ -12,12 +12,12 @@ export default function PoliciesPage() {
         height: '50vh', display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center',
         background: 'linear-gradient(135deg, var(--secondary) 0%, var(--primary) 100%)', color: 'white',
       }}>
-        <h1 style={{ fontSize: '3rem', fontFamily: "'Playfair Display', serif" }}>Privacy &amp; Refund Policies</h1>
+        <h1 style={{ fontSize: '3rem', fontFamily: 'var(--font-heading)' }}>Privacy &amp; Refund Policies</h1>
       </section>
 
       <article className="policy-container" style={{ maxWidth: 900, margin: '0 auto', padding: '6rem 2rem' }}>
         <section id="refund-policy" className="policy-section" style={{ marginBottom: '6rem' }}>
-          <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: '2.5rem', color: 'var(--secondary)', marginBottom: '2rem' }}>{t('refund')}</h2>
+          <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '2.5rem', color: 'var(--secondary)', marginBottom: '2rem' }}>{t('refund')}</h2>
           <p style={{ color: '#4b5563', lineHeight: 2, marginBottom: '1.5rem' }}>
             At SeaLand Trip, we strive to provide the best possible experience. However, we understand that plans can change.
           </p>
@@ -30,7 +30,7 @@ export default function PoliciesPage() {
         </section>
 
         <section id="privacy-policy" className="policy-section">
-          <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: '2.5rem', color: 'var(--secondary)', marginBottom: '2rem' }}>{t('privacy')}</h2>
+          <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '2.5rem', color: 'var(--secondary)', marginBottom: '2rem' }}>{t('privacy')}</h2>
           <p style={{ color: '#4b5563', lineHeight: 2, marginBottom: '1.5rem' }}>
             Your privacy is important to us. We only collect the information necessary to provide you with our services.
           </p>

@@ -127,9 +127,9 @@
   --section-gap:      var(--space-10);
 
   /* ── Typography Scale ────────────────────────────────── */
-  --font-body:    'Outfit', sans-serif;
-  --font-heading: 'Outfit', sans-serif;
-  --font-ui:      'DM Sans', 'Inter', sans-serif;
+  --font-body:    var(--font-admin), sans-serif;
+  --font-heading: var(--font-playfair), serif;
+  --font-ui:      var(--font-admin), sans-serif;
 
   /* Display — hero headlines */
   --text-display:       clamp(2.5rem, 5.5vw, 4rem);

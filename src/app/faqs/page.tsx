@@ -37,7 +37,7 @@ export default function FAQsPage() {
         height: '50vh', display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center',
         background: 'linear-gradient(135deg, var(--secondary) 0%, var(--primary) 100%)', color: 'white',
       }}>
-        <h1 style={{ fontSize: '3.5rem', fontFamily: "'Playfair Display', serif" }}>{t('faqs')}</h1>
+          <h1 style={{ fontSize: '3.5rem', fontFamily: 'var(--font-heading)' }}>{t('faqs')}</h1>
       </section>
 
       <section className="faq-container" style={{ maxWidth: 800, margin: '0 auto', padding: '6rem 2rem' }}>
