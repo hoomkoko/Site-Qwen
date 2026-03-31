@@ -1595,6 +1595,12 @@ textarea:focus {
     .nav-whatsapp-btn { display: none; }
 }
 
+/* Lang/Currency trigger — hidden mobile, flex on lg */
+.nav-lang-currency-btn { display: none !important; }
+@media (min-width: 1024px) {
+    .nav-lang-currency-btn { display: inline-flex !important; }
+}
+
 /* Custom Dropdowns */
 .custom-dropdown {
     position: relative;
