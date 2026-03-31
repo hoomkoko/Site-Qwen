@@ -21,7 +21,7 @@ const securityHeaders = [
     key: "Content-Security-Policy",
     value: [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://hcaptcha.com https://*.hcaptcha.com https://sandbox-static.iyzipay.com https://static.iyzipay.com",
+      "script-src 'self' 'unsafe-inline' https://hcaptcha.com https://*.hcaptcha.com https://sandbox-static.iyzipay.com https://static.iyzipay.com",
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com https://hcaptcha.com https://*.hcaptcha.com",
       "font-src 'self' https://fonts.gstatic.com",
       "img-src 'self' data: blob: https://*.tile.openstreetmap.org https://flagcdn.com",

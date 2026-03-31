@@ -146,14 +146,14 @@ export default function Navbar() {
     postsApi.list({ limit: '3', status: 'published' }).then(res => {
       const posts = res.posts || res || [];
       setRecentPosts(posts.filter((p: any) => p.status === 'published').slice(0, 3));
-    }).catch(() => {});
+    }).catch(() => { /* non-critical prefetch */ });
   }, []);
 
   useEffect(() => {
     toursApi.list({ limit: '3', status: 'active' }).then(res => {
       const tours = res.tours || res || [];
       setFeaturedTours(Array.isArray(tours) ? tours.slice(0, 3) : []);
-    }).catch(() => {});
+    }).catch(() => { /* non-critical prefetch */ });
   }, []);
 
   const closeMob = useCallback(() => setMobOpen(false), []);

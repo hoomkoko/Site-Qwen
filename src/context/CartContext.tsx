@@ -5,6 +5,7 @@ import { wishlistApi, cartApi } from '@/lib/api-client';
 import { useAuth } from './AuthContext';
 import { CheckoutCartItem, CheckoutCartItemInput, normalizeCheckoutCartItem } from '@/lib/checkout';
 import { calculateBookingPrice } from '@/lib/pricing';
+import { toast } from '@/components/Toast';
 
 const CART_KEY = 'sealand_cart';
 
@@ -167,7 +168,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
             if (!res.item) return;
             setCart((prev) => [...prev, mapDbCartItem(res.item as Record<string, unknown>)]);
           })
-          .catch(() => {});
+          .catch(() => {
+            toast('Sepete eklenemedi', 'error');
+          });
       } else {
         setCart((prev) => {
           const newCart = [...prev, normalized];
@@ -187,7 +190,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
           .then(() => {
             setCart((prev) => prev.filter((item) => item.cartId !== String(cartId)));
           })
-          .catch(() => {});
+          .catch(() => {
+            toast('Sepetten silinemedi', 'error');
+          });
       } else {
         setCart((prev) => {
           const newCart = prev.filter((item) => item.cartId !== String(cartId));
@@ -206,7 +211,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
         .then(() => {
           setCart([]);
         })
-        .catch(() => {});
+        .catch(() => {
+          toast('Sepet temizlenemedi', 'error');
+        });
     } else {
       setCart([]);
       saveLocalCart([]);
