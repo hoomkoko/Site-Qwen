@@ -77,6 +77,11 @@
   text-transform: uppercase;
 }
 
+.home-badge--secondary {
+  background: var(--sl-sunset-light);
+  color: var(--sl-sunset);
+}
+
 .home-rail-head {
   display: flex;
   justify-content: space-between;
