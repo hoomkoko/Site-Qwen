@@ -43,11 +43,6 @@ export function HomePageShell({ data }: HomePageShellProps) {
     'hero_title',
     'Find unforgettable experiences across Istanbul and Turkey'
   );
-  const heroSubtitle = safeTranslate(
-    t('hero_subtitle'),
-    'hero_subtitle',
-    'Search, compare, and book curated tours, cruises, and cultural activities in minutes.'
-  );
 
   return (
     <main className={`home-page${responsive.isSmallMobile ? ' is-small-mobile' : ''}`}>
@@ -56,17 +51,10 @@ export function HomePageShell({ data }: HomePageShellProps) {
         currentSlide={slider.current}
         visibleIndexes={slider.visibleIndexes}
         query={search.query}
-        open={search.open}
-        activeIndex={search.activeIndex}
-        suggestions={search.suggestions}
         setQuery={search.setQuery}
-        setOpen={search.setOpen}
-        setActiveIndex={search.setActiveIndex}
         onSubmitSearch={() => search.submitSearch()}
-        onPickSuggestion={search.pickSuggestion}
         onInputKeyDown={search.onInputKeyDown}
         heading={heroHeading}
-        subtitle={heroSubtitle}
         searchRef={search.searchRef}
       />
 
