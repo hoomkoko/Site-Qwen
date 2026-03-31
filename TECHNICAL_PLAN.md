@@ -193,7 +193,7 @@ const createTourSchema = z.object({
 **Current:** Basic per-person pricing with adult/child/infant. Promo codes with fixed/percentage discounts.
 
 **Actions:**
-- [ ] **Dynamic pricing:** Surge pricing for peak dates, early bird discounts, last-minute deals
+- [x] **Dynamic pricing:** Surge pricing for peak dates, early bird discounts, last-minute deals
   - Add `PricingRule` model: `tourId, type (SURGE/EARLY_BIRD/LAST_MINUTE), multiplier, startDate, endDate`
 - [ ] **Tiered group discounts:** 5-9 pax → 5% off, 10-19 pax → 10% off, 20+ → 15% off
 - [ ] **Bundle/package pricing:** "Book 3 tours, save 15%" 
@@ -257,8 +257,8 @@ const createTourSchema = z.object({
 ### 3.8 Recommendation Engine
 
 **Actions:**
-- [ ] **"Similar Tours":** Based on category, location, price range, duration
-- [ ] **"Customers Also Booked":** Collaborative filtering from booking history
+- [x] **"Similar Tours":** Based on category, location, price range, duration
+- [x] **"Customers Also Booked":** Collaborative filtering from booking history
 - [ ] **"Popular in [City]":** Location-based trending tours
 - [ ] **"Recommended for You":** Based on user's booking history, wishlist, browsing
 - [ ] **"Complete Your Istanbul Experience":** Cross-sell complementary tours
@@ -464,13 +464,13 @@ This is the most important page for conversions. OTAs obsess over this page.
 
 ### 5.4 Revenue Features
 
-- [ ] **Gift cards / vouchers:** "Give an Istanbul Experience"
+- [x] **Gift cards / vouchers:** "Give an Istanbul Experience"
 - [ ] **Refund to wallet:** Instead of bank refund, offer credit + bonus (e.g., refund €50 → €55 wallet credit)
 - [ ] **Loyalty program tiers:** Bronze (0pts), Silver (500pts), Gold (2000pts), Platinum (5000pts)
   - Silver: 5% discount on all tours
   - Gold: 10% discount + priority booking
   - Platinum: 15% discount + free upgrade + dedicated agent
-- [ ] **Referral program:** "Invite a friend, both get €10 off"
+- [x] **Referral program:** "Invite a friend, both get €10 off"
 - [ ] **Corporate/group inquiry form** — for events, team buildings, weddings
 
 ---
@@ -595,7 +595,7 @@ const securityHeaders = [
   - Auto-fill from profile on return visit
   - Express checkout for returning customers
 - [ ] **Exit-intent popup:** "Before you go — 10% off with code WELCOME10"
-- [ ] **A/B testing framework:** Implement feature flags for testing different CTAs, layouts, pricing display
+- [x] **A/B testing framework:** Implement feature flags for testing different CTAs, layouts, pricing display
 
 ### 8.2 Post-Booking Experience
 
@@ -830,7 +830,7 @@ const securityHeaders = [
   - Abandoned cart (1h, 24h, 72h)
   - Post-booking upsell
   - Win-back (inactive 60+ days)
-- [ ] **Referral program page:** Shareable referral links with tracking
+- [x] **Referral program page:** Shareable referral links with tracking
 - [ ] **Seasonal landing pages:** "Summer 2026 Istanbul Tours", "New Year's Eve Bosphorus Cruise"
 - [ ] **Travel agent / B2B portal:** Wholesale pricing, commission tracking
 
@@ -1176,9 +1176,9 @@ These require minimal effort but deliver visible impact:
 | 4.1 | Stripe integration (international payments) | L | **A** | New `src/lib/stripe.ts`, new API routes | — | [ ] |
 | 4.2 | Apple Pay / Google Pay backend | M | **A** | Payment API routes | 4.1 | [ ] |
 | 4.3 | Migrate uploads to S3-compatible storage | L | **A** | `src/app/api/upload/route.ts`, new `src/lib/storage.ts` | — | [ ] |
-| 4.4 | Recommendation engine API ("Similar", "Also Booked") | L | **A** | New `src/app/api/tours/[id]/recommendations/route.ts` | — | [ ] |
-| 4.5 | Referral program backend | L | **A** | `prisma/schema.prisma`, new API routes | — | [ ] |
-| 4.6 | Gift card / voucher system backend | L | **A** | `prisma/schema.prisma`, new API routes | — | [ ] |
+| 4.4 | Recommendation engine API ("Similar", "Also Booked") | L | **A** | New `src/app/api/tours/[id]/recommendations/route.ts` | — | [x] |
+| 4.5 | Referral program backend | L | **A** | `prisma/schema.prisma`, new API routes | — | [x] |
+| 4.6 | Gift card / voucher system backend | L | **A** | `prisma/schema.prisma`, new API routes | — | [x] |
 | 4.7 | Staging environment + GitHub Actions CI/CD | L | **A** | `.github/workflows/`, Coolify config | — | [ ] |
 | 4.8 | PWA: service worker + manifest + install prompt | L | **B** | `public/manifest.json`, new `src/lib/service-worker.ts`, layout | — | [ ] |
 | 4.9 | URL-based i18n routing (`/en/`, `/tr/`, `/de/`) | XL | **B** | `src/middleware.ts`*, all page routes, i18n config | — | [ ] |
@@ -1188,7 +1188,7 @@ These require minimal effort but deliver visible impact:
 | 4.13 | Referral program UI | M | **B** | New page + profile section | 4.7 | [ ] |
 | 4.14 | Gift card purchase + redeem UI | M | **B** | New pages | 4.8 | [ ] |
 | 4.15 | Blog enhancement (rich editor, categories) | L | **B** | `src/app/admin/add-post/page.tsx`, blog pages | — | [ ] |
-| 4.16 | Abandoned cart email automation (1h/24h/72h) | M | **A** | `src/lib/email.ts`, cron/scheduled job | — | [ ] |
+| 4.16 | Abandoned cart email automation (1h/24h/72h) | M | **A** | `src/lib/email.ts`, cron/scheduled job | — | [x] |
 | 4.17 | Admin analytics dashboard v2 | L | **B** | `src/app/admin/page.tsx` | — | [ ] |
 | 4.18 | Apple Pay / Google Pay UI buttons | S | **B** | `src/app/checkout/page.tsx` | 4.2 | [ ] |
 | 4.19 | Purchase the `sealandtrip.com` domain name + Coolify SSL | S | **A** | Coolify dashboard, DNS (no app code) | — | [ ] |
@@ -1204,13 +1204,13 @@ These require minimal effort but deliver visible impact:
 |---|------|:---:|:---:|---|
 | 5.1 | Native mobile app (React Native) | XL | **B** | Separate repo | [ ] |
 | 5.2 | AI chatbot for tour recommendations | L | **A** | New API + OpenAI integration | [ ] |
-| 5.3 | Dynamic pricing engine | L | **A** | Pricing rules model + algorithm | [ ] |
+| 5.3 | Dynamic pricing engine | L | **A** | Pricing rules model + algorithm | [x] |
 | 5.4 | B2B travel agent portal | XL | **A** (API) + **B** (UI) | New section, low conflict risk | [ ] |
 | 5.5 | Multi-vendor marketplace | XL | **A** (API) + **B** (UI) | Major architecture change | [ ] |
-| 5.6 | A/B testing framework | M | **A** | Feature flags infra | [ ] |
+| 5.6 | A/B testing framework | M | **A** | Feature flags infra | [x] |
 | 5.7 | WhatsApp Business API | L | **A** | Twilio integration | [ ] |
 | 5.8 | Video tour previews (360°) | L | **B** | New player component | [ ] |
-| 5.9 | Fraud detection system | L | **A** | Payment analysis logic | [ ] |
+| 5.9 | Fraud detection system | L | **A** | Payment analysis logic | [x] |
 | 5.10 | Multi-language support ticketing | L | **A** (API) + **B** (UI) | New feature, separate files | [ ] |
 | 5.11 | Iyzico production entegrasyonu (sandbox → production) | XL | **A** | Coolify env vars, domain/SSL, merchant account, `src/app/api/payments/*`, `src/lib/iyzipay.ts` | — | [ ] |
 | 5.12 | Installment plans (Iyzico taksit) | M | **A** | Payment initialization route | 5.11 | [ ] |
