@@ -1155,8 +1155,7 @@ These require minimal effort but deliver visible impact:
 | 3.14 | Error boundaries per page section | M | **A** | New `src/app/*/error.tsx` files (no conflict with existing pages) | — | [x] |
 | 3.15 | Component refactor (home, tours, blog) | L | **B** | Extract from page.tsx → `src/components/{home,tours,blog}/` | — | [ ] |
 | 3.16 | Component refactor (admin, checkout) | L | **A** | Extract from page.tsx → `src/components/{admin,checkout}/` | — | [x] |
-| 3.17 | Google Reviews / TripAdvisor API integration | M | **A** | New API route + admin config | — | [`to be done later`] |
-| 3.18 | CSRF token implementation | L | **A** | `src/proxy.ts`, all mutation API routes | — | [x] |
+| 3.17 | CSRF token implementation | L | **A** | `src/proxy.ts`, all mutation API routes | — | [x] |
 
 **Sync Points:**
 - After 3.1, 3.2, 3.3 pushed → B starts 3.7, 3.8
@@ -1192,7 +1191,8 @@ These require minimal effort but deliver visible impact:
 | 4.17 | Admin analytics dashboard v2 | L | **B** | `src/app/admin/page.tsx` | — | [ ] |
 | 4.18 | Apple Pay / Google Pay UI buttons | S | **B** | `src/app/checkout/page.tsx` | 4.2 | [ ] |
 | 4.19 | Purchase the `sealandtrip.com` domain name + Coolify SSL | S | **A** | Coolify dashboard, DNS (no app code) | — | [ ] |
-| 4.20 | Setting up the Cloudflare CDN dashboard (görev 1.4) | S | **A** | Cloudflare dashboard, DNS config | 4.21 | [ ] |
+| 4.20 | Setting up the Cloudflare CDN dashboard | S | **A** | Cloudflare dashboard, DNS config | 4.21 | [ ] |
+| 4.21 | Google Reviews / TripAdvisor API integration | M | **A** | New API route + admin config | — | [ ] |
 
 **⚠️ Note on 4.11:** i18n routing touches `middleware.ts` (owned by A). Coordinate before starting — A should review the plan and approve the middleware changes.
 
