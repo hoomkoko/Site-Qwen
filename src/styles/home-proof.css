@@ -5,7 +5,8 @@
 
 .home-trust-band {
   padding: var(--space-8) 0;
-  background: linear-gradient(180deg, #ffffff 0%, #f8fcff 100%);
+  background: #fff;
+  border-bottom: 1px solid #f1f5f9;
 }
 
 .home-trust-band__grid {
@@ -15,34 +16,30 @@
 }
 
 .home-trust-band__item {
-  border-radius: 16px;
-  border: 1px solid var(--border-default);
-  background: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
   padding: 1rem;
-  box-shadow: var(--shadow-sm);
+}
+
+.home-trust-band__icon-circle {
+  width: 4rem;
+  height: 4rem;
+  border-radius: 9999px;
+  background: #ecfeff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-primary, #309cc7);
+  margin-bottom: 0.75rem;
 }
 
 .home-trust-band__label {
-  display: inline-flex;
   font-family: var(--font-ui);
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-}
-
-.home-trust-band__item strong {
-  display: block;
-  margin-top: 0.45rem;
-  font-family: var(--font-heading);
-  font-size: 1.4rem;
-  color: var(--secondary);
-}
-
-.home-trust-band__item p {
-  margin-top: 0.38rem;
-  font-size: 0.84rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--secondary, #0f2a4a);
 }
 
 .home-proof__stats {

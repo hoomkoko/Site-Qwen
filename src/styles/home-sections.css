@@ -145,10 +145,11 @@
 
 .home-experience-card__category {
   font-family: var(--font-ui);
-  color: var(--text-muted);
-  font-size: 0.72rem;
+  color: #94a3b8;
+  font-size: 0.625rem;
+  font-weight: 900;
   text-transform: uppercase;
-  letter-spacing: 0.07em;
+  letter-spacing: 0.15em;
 }
 
 .home-experience-card__body h3 {
@@ -284,13 +285,19 @@
 
 .home-faq-support {
   padding: var(--section-py) 0;
-  background: var(--bg-light);
+  background: #fff;
 }
 
 .home-faq-support__layout {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-  gap: 1rem;
+  grid-template-columns: 1fr;
+  gap: 4rem;
+}
+
+@media (min-width: 1024px) {
+  .home-faq-support__layout {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  }
 }
 
 .home-faq-support__more {
@@ -357,10 +364,11 @@
 }
 
 .home-support-card {
-  border: 1px solid var(--border-default);
-  border-radius: 16px;
+  border: 1px solid #f1f5f9;
+  border-radius: 2.5rem;
   background: #fff;
-  padding: 1rem;
+  padding: 2rem;
+  box-shadow: 0 20px 60px -12px rgba(0, 0, 0, 0.1);
 }
 
 .home-support-card h3 {

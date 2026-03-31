@@ -21,9 +21,8 @@ export function DestinationsRail({ destinations }: DestinationsRailProps) {
       <div className="container">
         <div className="home-section-head home-section-head--with-actions">
           <div>
-            <span className="home-badge">Top Destinations</span>
-            <h2>Start with the places everyone saves first</h2>
-            <p>High-demand destinations with rich inventory and top-rated experiences.</p>
+            <span className="home-badge">Explore</span>
+            <h2>Top Destinations</h2>
           </div>
           <div className="home-rail-controls" aria-label="Destination rail controls">
             <button type="button" aria-label="Previous destinations" onClick={() => scrollPrev('.home-destination-card')}>
@@ -35,7 +34,7 @@ export function DestinationsRail({ destinations }: DestinationsRailProps) {
           </div>
         </div>
 
-        <div className="home-rail" ref={railRef}>
+        <div className="home-rail home-rail--snap" ref={railRef}>
           {destinations.map((destination) => (
             <DestinationCard key={destination.id} destination={destination} />
           ))}

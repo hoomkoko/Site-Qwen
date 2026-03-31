@@ -19,6 +19,9 @@ export function DestinationCard({ destination }: DestinationCardProps) {
         />
       </div>
       <div className="home-destination-card__overlay">
+        {destination.country && (
+          <p className="home-destination-card__country">{destination.country}</p>
+        )}
         <h3>{destination.name}</h3>
         <p>{destination.experienceCount} {destination.experienceCount === 1 ? 'experience' : 'experiences'}</p>
       </div>

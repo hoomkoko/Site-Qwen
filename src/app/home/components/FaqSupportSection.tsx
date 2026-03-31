@@ -30,8 +30,7 @@ export function FaqSupportSection() {
           <div>
             <div className="home-section-head">
               <span className="home-badge">FAQ & Support</span>
-              <h2>Answers and human support in one place</h2>
-              <p>Resolve key booking questions quickly, then talk to our team if you need help.</p>
+              <h2>Frequently Asked Questions</h2>
             </div>
             <FaqMiniList items={faqItems} />
             <Link href="/faqs" className="home-faq-support__more">

@@ -16,9 +16,8 @@ export function BestSellersSection({ tours, formatPrice }: BestSellersSectionPro
       <div className="container">
         <div className="home-section-head home-section-head--with-actions">
           <div>
-            <span className="home-badge">Best-Selling Experiences</span>
-            <h2>High-converting favorites travelers book first</h2>
-            <p>Curated from quality, ratings, and booking momentum.</p>
+            <span className="home-badge">Curated Just For You</span>
+            <h2>Top-Rated Experiences</h2>
           </div>
           <Link href="/tours" className="home-btn home-btn--ghost">
             Browse all tours
