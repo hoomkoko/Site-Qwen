@@ -71,8 +71,9 @@ export default function TourDetailClientShell() {
   const mapRef        = useRef<HTMLDivElement>(null);
   const meetingMapRef = useRef<HTMLDivElement>(null);
   const itineraryRef  = useRef<HTMLDivElement>(null);
+  const [mapLoaded, setMapLoaded] = useState(false);
 
-  useItineraryMap(tour, mapRef);
+  useItineraryMap(tour, mapRef, setMapLoaded);
   useMeetingMap(tour, meetingMapRef);
 
   // ─── Reviews ─────────────────────────────────────────────────────────────────
@@ -373,14 +374,16 @@ export default function TourDetailClientShell() {
             steps={itinerarySteps}
             mapRef={mapRef}
             itineraryRef={itineraryRef}
+            mapLoaded={mapLoaded}
             t={t}
           />
 
           <FullDescriptionSection fullDesc={data.fullDesc} t={t} />
 
           <ImportantInformationSection
-            groups={importantGroups}
-            flatItems={data.importantInfo || []}
+            whatToBring={data.tourContent?.important?.whatToBring || []}
+            notSuitableFor={data.tourContent?.important?.notSuitableFor || []}
+            knowBeforeYouGo={data.tourContent?.important?.knowBeforeYouGo || []}
             t={t}
           />
 
@@ -400,7 +403,7 @@ export default function TourDetailClientShell() {
             <h3 className="pdp-section__title">
               {uiText('reviews_title', 'Guest reviews')} ({reviews.length})
             </h3>
-            <ReviewsSummary avgRating={avgRating} count={reviews.length} t={t} />
+            <ReviewsSummary avgRating={avgRating} count={reviews.length} reviews={reviews} t={t} />
             {reviews.map((rev: any, idx: number) => (
               <ReviewCard
                 key={rev.id || idx}

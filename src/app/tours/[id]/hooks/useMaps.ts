@@ -2,10 +2,15 @@ import { useEffect, useRef } from 'react';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-export function useItineraryMap(tour: any | null, mapRef: React.RefObject<HTMLDivElement | null>) {
+export function useItineraryMap(
+  tour: any | null,
+  mapRef: React.RefObject<HTMLDivElement | null>,
+  setMapLoaded?: (loaded: boolean) => void
+) {
   useEffect(() => {
     if (!mapRef.current || typeof window === 'undefined' || !tour) return;
     let mapInstance: any = null;
+    if (setMapLoaded) setMapLoaded(false);
 
     const itinerary: any[] = tour.itinerary?.length > 0 ? tour.itinerary : [
       { title: 'Meeting point', desc: 'Kabatas Iskelesi', type: 'pin-start', duration: '15 min before', coords: [41.0337, 28.9921] },
@@ -36,11 +41,11 @@ export function useItineraryMap(tour: any | null, mapRef: React.RefObject<HTMLDi
         const color = isStart ? '#ff5a5f' : '#c56161';
         const icon = L.divIcon({
           className: 'custom-map-marker',
-          html: `<div style="background:${color};width:32px;height:32px;border-radius:50%;border:3px solid white;box-shadow:0 10px 20px rgba(0,0,0,.15);display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:13px">${idx + 1}</div>`,
+          html: `<div style=\"background:${color};width:32px;height:32px;border-radius:50%;border:3px solid white;box-shadow:0 10px 20px rgba(0,0,0,.15);display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:13px\">${idx + 1}</div>`,
           iconSize: [32, 32], iconAnchor: [16, 16],
         });
         L.marker([lat, lng], { icon }).addTo(mapInstance).bindPopup(
-          `<strong>${idx + 1}. ${item.title || 'Stop'}</strong><br><span style="color:#666">${item.desc || item.description || ''}</span>`
+          `<strong>${idx + 1}. ${item.title || 'Stop'}</strong><br><span style=\"color:#666\">${item.desc || item.description || ''}</span>`
         );
       });
 
@@ -48,11 +53,12 @@ export function useItineraryMap(tour: any | null, mapRef: React.RefObject<HTMLDi
       L.polyline(points, { color: '#c56161', weight: 10, opacity: 0.1, lineCap: 'round' }).addTo(mapInstance);
       L.polyline(points, { color: '#c56161', weight: 4,  opacity: 0.8, lineCap: 'round', lineJoin: 'round' }).addTo(mapInstance);
       mapInstance.fitBounds(bounds, { padding: [50, 50] });
+      if (setMapLoaded) setMapLoaded(true);
     };
 
     loadMap();
-    return () => { if (mapInstance) { mapInstance.remove(); mapInstance = null; } };
-  }, [tour, mapRef]);
+    return () => { if (mapInstance) { mapInstance.remove(); mapInstance = null; } if (setMapLoaded) setMapLoaded(false); };
+  }, [tour, mapRef, setMapLoaded]);
 }
 
 export function useMeetingMap(tour: any | null, meetingMapRef: React.RefObject<HTMLDivElement | null>) {

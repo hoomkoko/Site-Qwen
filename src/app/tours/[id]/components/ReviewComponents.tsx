@@ -136,7 +136,7 @@ export function ReviewCard({ review: rev, index, isAdmin, onOpenImages, onReplyP
             )}
           </div>
         </div>
-        <RenderStars rating={Number(rev.overallRating || 0)} size={14} />
+        <RenderStars rating={Number(rev.overallRating || 0)} className="pdp-reviews__stars" size={14} />
       </div>
 
       {/* Review text — italic with outer quotes */}
