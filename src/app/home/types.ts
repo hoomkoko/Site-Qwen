@@ -10,6 +10,7 @@ export interface HomeDestination {
   name: string;
   image: string | null;
   country: string | null;
+  region?: string | null;
   experienceCount: number;
 }
 

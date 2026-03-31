@@ -8,22 +8,20 @@ interface DestinationCardProps {
 
 export function DestinationCard({ destination }: DestinationCardProps) {
   return (
-    <Link href={`/tours?location=${encodeURIComponent(destination.name)}`} className="home-destination-card">
+    <Link href={`/tours?location=${encodeURIComponent(destination.name)}`} className="home-destination-card group">
       <div className="home-destination-card__image">
         <Image
           src={destination.image || '/images/1.jpg'}
           alt={destination.name}
           fill
           sizes="(max-width: 768px) 70vw, (max-width: 1280px) 33vw, 22vw"
-          style={{ objectFit: 'cover' }}
+          style={{ objectFit: 'cover', transition: 'transform 700ms ease' }}
+          className="group-hover:scale-110"
         />
       </div>
       <div className="home-destination-card__overlay">
-        {destination.country && (
-          <p className="home-destination-card__country">{destination.country}</p>
-        )}
+        <p className="home-destination-card__region">{destination.region || 'Turkey'}</p>
         <h3>{destination.name}</h3>
-        <p>{destination.experienceCount} {destination.experienceCount === 1 ? 'experience' : 'experiences'}</p>
       </div>
     </Link>
   );

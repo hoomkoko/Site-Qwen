@@ -142,22 +142,17 @@
   overflow: hidden;
   color: #fff;
   text-decoration: none;
-  transition: transform 200ms ease, box-shadow 200ms ease;
+  transition: none;
 }
 
 .home-destination-card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  transform: none;
+  box-shadow: none;
 }
 
 .home-destination-card__image {
   position: absolute;
   inset: 0;
-  transition: transform 400ms ease;
-}
-
-.home-destination-card:hover .home-destination-card__image {
-  transform: scale(1.1);
 }
 
 .home-destination-card__overlay {
@@ -173,6 +168,16 @@
 
 .home-destination-card__country {
   margin: 0 0 0.25rem;
+  font-size: 0.625rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  opacity: 0.8;
+  color: #fff;
+}
+
+.home-destination-card__region {
+  margin: 0 0 0.2rem;
   font-size: 0.625rem;
   font-weight: 700;
   text-transform: uppercase;
