@@ -11,6 +11,7 @@ import { allocateQuoteAcrossItems, calculateBookingPrice, calculateCheckoutQuote
 import { signCallbackPayload } from "@/lib/security";
 import { resolveCheckoutUser } from "@/lib/checkout-server";
 import { AuthError } from "@/lib/auth";
+import { analyzeFraudRisk } from "@/lib/fraud-detection";
 
 export async function POST(req: NextRequest) {
   const trace = startRequestTrace(req, "/api/payments/initialize");
@@ -23,6 +24,46 @@ export async function POST(req: NextRequest) {
 
     const { cartItems, firstName, lastName, email, phone, promoCode } = validation.data;
     const user = await resolveCheckoutUser({ firstName, lastName, email });
+
+    // Fraud risk check — runs before any DB writes
+    const clientIp = getClientIp(req);
+    const cartSubtotal = cartItems.reduce(
+      (sum: number, item: { adultCount?: number; childCount?: number }) =>
+        sum + (item.adultCount ?? 1) + (item.childCount ?? 0),
+      0
+    );
+    const fraudResult = await analyzeFraudRisk({
+      ip: clientIp,
+      userId: user.id || undefined,
+      amount: cartSubtotal,
+      promoCode: promoCode ?? undefined,
+    });
+
+    if (fraudResult.blocked) {
+      logApiTrace(trace, {
+        event: "PAYMENT_INITIALIZE_API",
+        statusCode: 403,
+        level: "warn",
+        userId: user.id || undefined,
+        details: { reason: "fraud_blocked", riskScore: fraudResult.riskScore, reasons: fraudResult.reasons },
+      });
+      return errorResponse("Payment request could not be processed", 403);
+    }
+
+    if (fraudResult.flagged && user.id) {
+      // Non-blocking: create a system notification for the user
+      prisma.notification
+        .create({
+          data: {
+            userId: user.id,
+            type: "SYSTEM",
+            title: "Payment requires review",
+            message: "Your payment is being reviewed for security purposes. If you have questions, please contact support.",
+            icon: "shield",
+          },
+        })
+        .catch(() => {}); // fire-and-forget
+    }
 
     if (cartItems.length === 0) {
       logApiTrace(trace, { event: "PAYMENT_INITIALIZE_API", statusCode: 400, level: "warn", details: { reason: "empty_cart" } });

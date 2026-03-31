@@ -128,6 +128,30 @@ export async function POST(req: NextRequest) {
           });
           log("info", "LOYALTY_POINTS_AWARDED", { userId, details: { pointsEarned, totalSpent } });
         }
+
+        // Referral completion: check if this is the user's first paid booking
+        if (userId) {
+          const paidBookingCount = await prisma.booking.count({
+            where: { userId, status: "PAID", id: { notIn: newlyPaidBookings.map((b) => b.id) } },
+          });
+          if (paidBookingCount === 0) {
+            const pendingReferral = await prisma.referral.findUnique({
+              where: { referredId: userId, status: "PENDING" } as Parameters<typeof prisma.referral.findUnique>[0]["where"],
+            });
+            if (pendingReferral) {
+              const REWARD = pendingReferral.rewardAmount;
+              await prisma.$transaction([
+                prisma.referral.update({
+                  where: { id: pendingReferral.id },
+                  data: { status: "COMPLETED", completedAt: new Date(), referrerPaid: true, referredPaid: true },
+                }),
+                prisma.user.update({ where: { id: pendingReferral.referrerId }, data: { loyaltyPoints: { increment: Math.round(REWARD * 10) } } }),
+                prisma.user.update({ where: { id: userId }, data: { loyaltyPoints: { increment: Math.round(REWARD * 10) } } }),
+              ]);
+              log("info", "REFERRAL_COMPLETED", { userId, details: { referralId: pendingReferral.id, reward: REWARD } });
+            }
+          }
+        }
       } catch (postPaymentErr) {
         log("error", "POST_PAYMENT_CLEANUP_ERROR", { details: { error: String(postPaymentErr) } });
       }
