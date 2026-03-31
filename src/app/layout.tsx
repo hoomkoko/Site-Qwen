@@ -5,20 +5,6 @@ import '@/styles/globals.css';
 import '@/styles/primitives.css';
 import Providers from '@/components/Providers';
 
-const outfit = localFont({
-  src: '../../public/fonts/outfit-latin-var.woff2',
-  variable: '--font-outfit',
-  display: 'swap',
-  weight: '100 900',
-});
-
-const playfair = localFont({
-  src: '../../public/fonts/playfair-latin-var.woff2',
-  variable: '--font-playfair',
-  display: 'swap',
-  weight: '400 900',
-});
-
 const inter = localFont({
   src: '../../public/fonts/inter-latin-var.woff2',
   variable: '--font-admin',
@@ -99,7 +85,7 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
       </head>
-      <body className={`${outfit.variable} ${playfair.variable} ${inter.variable}`}>
+      <body className={inter.variable}>
         <Providers>{children}</Providers>
       </body>
     </html>
