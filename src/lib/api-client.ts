@@ -32,6 +32,14 @@ async function request<T = any>(
 
   const data = await res.json();
   if (!res.ok) {
+    // 401 on non-session-check endpoints → redirect to login
+    if (
+      res.status === 401 &&
+      typeof window !== "undefined" &&
+      !url.includes("/api/auth/me")
+    ) {
+      window.location.href = "/login?expired=1";
+    }
     throw new ApiError(data.error || "Request failed", res.status, data);
   }
   return data as T;

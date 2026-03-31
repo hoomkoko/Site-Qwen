@@ -207,7 +207,7 @@ export default function AdminPage() {
             setPendingBookingCount(data.data.bookings?.pending || 0);
           }
         })
-        .catch(() => { });
+        .catch(() => { toast('İstatistikler yüklenemedi', 'error'); });
     }
   }, [user, isAdmin, loadData]);
 
