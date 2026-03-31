@@ -213,25 +213,19 @@ export default function Navbar() {
   useEffect(() => {
     postsApi.list({ limit: '4', status: 'published' }).then((res) => {
       const posts = res.posts || res || [];
-<<<<<<< HEAD
       setRecentPosts(posts.filter((post: any) => post.status === 'published').slice(0, 4));
-    }).catch(() => {});
-=======
-      setRecentPosts(posts.filter((p: any) => p.status === 'published').slice(0, 3));
-    }).catch(() => { /* non-critical prefetch */ });
->>>>>>> d9feae202edcdae0ec187b35ebd1f751868f5795
+    }).catch(() => {
+      /* non-critical prefetch */
+    });
   }, []);
 
   useEffect(() => {
     toursApi.list({ limit: '8', status: 'active', fields: 'light' }).then((res) => {
       const tours = res.tours || res || [];
-<<<<<<< HEAD
       setFeaturedTours(Array.isArray(tours) ? tours.slice(0, 8) : []);
-    }).catch(() => {});
-=======
-      setFeaturedTours(Array.isArray(tours) ? tours.slice(0, 3) : []);
-    }).catch(() => { /* non-critical prefetch */ });
->>>>>>> d9feae202edcdae0ec187b35ebd1f751868f5795
+    }).catch(() => {
+      /* non-critical prefetch */
+    });
   }, []);
 
   useEffect(() => {

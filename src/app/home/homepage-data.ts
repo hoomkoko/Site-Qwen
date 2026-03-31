@@ -99,7 +99,7 @@ async function fetchHomepageData(): Promise<HomePageData> {
     prisma.tourLocation.findMany({
       orderBy: { name: 'asc' },
       take: 16,
-      select: { id: true, name: true, image: true, country: true },
+      select: { id: true, name: true, slug: true, image: true, country: true },
     }),
     prisma.tourCategory.findMany({
       orderBy: { name: 'asc' },
