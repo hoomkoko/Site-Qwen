@@ -38,6 +38,7 @@ export const registerSchema = z.object({
   password: passwordSchema,
   phone: z.string().optional(),
   captchaToken: z.string().optional(),
+  referralCode: z.string().max(20).optional(),
 });
 
 export const changePasswordSchema = z.object({

@@ -34,6 +34,11 @@ model User {
   notifications     Notification[]
   userLoyalty       UserLoyalty?
   loyaltyHistory    LoyaltyHistory[]
+  referralCode      String?   @unique
+  referrals         Referral[] @relation("Referrer")
+  referredBy        Referral?  @relation("Referred")
+  purchasedGiftCards GiftCard[] @relation("PurchasedGiftCards")
+  redeemedGiftCards  GiftCard[] @relation("RedeemedGiftCards")
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
 }
@@ -152,6 +157,7 @@ model Tour {
   externalReviews ExternalReview[]
   wishlist      Wishlist[]
   cartItems     CartItem[]
+  pricingRules  PricingRule[]
 
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
@@ -196,6 +202,8 @@ model CartItem {
   option          Json?
   addons          Json?
   bookingAnswers  Json?
+  reminderCount   Int              @default(0)
+  lastReminderAt  DateTime?
   createdAt       DateTime         @default(now())
   user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   tour            Tour             @relation(fields: [tourId], references: [id], onDelete: Cascade)
@@ -626,4 +634,159 @@ model EmailQueue {
   @@index([scheduledFor, status])
   @@index([bookingId])
   @@index([status])
+}
+
+// --- DYNAMIC PRICING ---
+
+model PricingRule {
+  id            String          @id @default(cuid())
+  tourId        String?
+  tour          Tour?           @relation(fields: [tourId], references: [id], onDelete: Cascade)
+  type          PricingRuleType
+  name          String
+  multiplier    Float
+  priority      Int             @default(0)
+  startDate     DateTime?
+  endDate       DateTime?
+  minDaysBefore Int?
+  maxDaysBefore Int?
+  minOccupancy  Float?
+  minGroupSize  Int?
+  maxGroupSize  Int?
+  isActive      Boolean         @default(true)
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  @@index([tourId, isActive])
+  @@index([type, isActive])
+}
+
+enum PricingRuleType {
+  SURGE
+  EARLY_BIRD
+  LAST_MINUTE
+  SEASONAL
+  GROUP
+}
+
+// --- REFERRAL PROGRAM ---
+
+model Referral {
+  id            String         @id @default(cuid())
+  referrerId    String
+  referrer      User           @relation("Referrer", fields: [referrerId], references: [id])
+  referredId    String         @unique
+  referred      User           @relation("Referred", fields: [referredId], references: [id])
+  code          String
+  rewardAmount  Float          @default(10)
+  referrerPaid  Boolean        @default(false)
+  referredPaid  Boolean        @default(false)
+  status        ReferralStatus @default(PENDING)
+  createdAt     DateTime       @default(now())
+  completedAt   DateTime?
+
+  @@index([referrerId])
+  @@index([code])
+}
+
+enum ReferralStatus {
+  PENDING
+  COMPLETED
+  EXPIRED
+}
+
+// --- GIFT CARDS ---
+
+model GiftCard {
+  id               String         @id @default(cuid())
+  code             String         @unique
+  initialAmount    Float
+  balance          Float
+  currency         String         @default("EUR")
+  purchasedById    String?
+  purchasedBy      User?          @relation("PurchasedGiftCards", fields: [purchasedById], references: [id])
+  purchasedByEmail String
+  recipientEmail   String
+  recipientName    String?
+  personalMessage  String?
+  redeemedById     String?
+  redeemedBy       User?          @relation("RedeemedGiftCards", fields: [redeemedById], references: [id])
+  status           GiftCardStatus @default(ACTIVE)
+  expiresAt        DateTime
+  createdAt        DateTime       @default(now())
+  redeemedAt       DateTime?
+
+  @@index([code])
+  @@index([purchasedById])
+  @@index([redeemedById])
+  @@index([status])
+}
+
+enum GiftCardStatus {
+  ACTIVE
+  FULLY_USED
+  EXPIRED
+  CANCELLED
+}
+
+// --- A/B TESTING ---
+
+model FeatureFlag {
+  id             String             @id @default(cuid())
+  key            String             @unique
+  name           String
+  description    String?
+  variants       Json
+  allocation     Json
+  isActive       Boolean            @default(false)
+  startDate      DateTime?
+  endDate        DateTime?
+  targetAudience Json?
+  results        ExperimentResult[]
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+}
+
+model ExperimentResult {
+  id          String      @id @default(cuid())
+  flagId      String
+  flag        FeatureFlag @relation(fields: [flagId], references: [id], onDelete: Cascade)
+  visitorId   String
+  variant     String
+  converted   Boolean     @default(false)
+  convertedAt DateTime?
+  metadata    Json?
+  createdAt   DateTime    @default(now())
+
+  @@unique([flagId, visitorId])
+  @@index([flagId, variant])
+  @@index([createdAt])
+}
+
+// --- FRAUD DETECTION ---
+
+model FraudEvent {
+  id          String      @id @default(cuid())
+  userId      String?
+  sessionId   String?
+  ip          String
+  action      FraudAction
+  riskScore   Int
+  reasons     String[]
+  blocked     Boolean     @default(false)
+  paymentId   String?
+  metadata    Json?
+  createdAt   DateTime    @default(now())
+
+  @@index([ip])
+  @@index([userId])
+  @@index([createdAt])
+}
+
+enum FraudAction {
+  PAYMENT_ATTEMPT
+  CARD_CHECK
+  PROMO_ABUSE
+  VELOCITY_EXCEEDED
+  SUSPICIOUS_BOOKING
 }

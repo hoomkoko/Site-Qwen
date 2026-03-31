@@ -16,6 +16,10 @@ import { verifyCaptcha } from "@/lib/captcha";
 import { log } from "@/lib/logger";
 import { randomBytes } from "crypto";
 
+function generateReferralCode(): string {
+  return "REF-" + randomBytes(3).toString("hex").toUpperCase();
+}
+
 export async function POST(req: NextRequest) {
   try {
     let body: unknown;
@@ -24,7 +28,7 @@ export async function POST(req: NextRequest) {
     const validation = validateBody(registerSchema, body);
     if (!validation.success) return validation.response;
 
-    const { name, email, password, captchaToken } = validation.data;
+    const { name, email, password, captchaToken, referralCode: appliedReferralCode } = validation.data;
 
     // Verify CAPTCHA
     if (captchaToken) {
@@ -39,9 +43,29 @@ export async function POST(req: NextRequest) {
 
     const hashedPassword = await hashPassword(password);
     const verificationToken = randomBytes(32).toString("hex");
+    // Generate a unique referral code for the new user
+    let referralCode: string | null = null;
+    for (let i = 0; i < 5; i++) {
+      const candidate = generateReferralCode();
+      const conflict = await prisma.user.findUnique({ where: { referralCode: candidate }, select: { id: true } });
+      if (!conflict) { referralCode = candidate; break; }
+    }
     const user = await prisma.user.create({
-      data: { name, email, password: hashedPassword, verificationToken },
+      data: { name, email, password: hashedPassword, verificationToken, referralCode },
     });
+
+    // Apply referral code if provided
+    if (appliedReferralCode) {
+      const referrer = await prisma.user.findUnique({
+        where: { referralCode: appliedReferralCode.trim().toUpperCase() },
+        select: { id: true },
+      });
+      if (referrer && referrer.id !== user.id) {
+        await prisma.referral.create({
+          data: { referrerId: referrer.id, referredId: user.id, code: appliedReferralCode.trim().toUpperCase() },
+        }).catch(() => { /* ignore duplicate */ });
+      }
+    }
 
     const token = await createToken(user);
     await setSessionCookie(token);

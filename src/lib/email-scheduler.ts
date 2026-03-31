@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { sendEmail } from "@/lib/email";
+import { sendEmail, sendAbandonedCartEmail } from "@/lib/email";
 import { log } from "@/lib/logger";
 import {
   bookingConfirmationTemplate,
@@ -247,6 +247,123 @@ export async function processScheduledEmails(): Promise<{
 
   log("info", "EMAIL_PROCESS_COMPLETE", { details: { sent, failed, skipped } });
   return { sent, failed, skipped };
+}
+
+/**
+ * Process abandoned cart reminder emails.
+ * Sends up to 3 reminders per cart item at 1h, 24h, 72h thresholds.
+ * Skips items where the user has already booked that tour.
+ * Groups items per user to avoid spamming.
+ */
+export async function processAbandonedCartEmails(): Promise<{
+  sent: number;
+  skipped: number;
+}> {
+  const now = new Date();
+  const oneHourAgo = new Date(now.getTime() - 60 * 60 * 1000);
+  const oneDayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+  const threeDaysAgo = new Date(now.getTime() - 72 * 60 * 60 * 1000);
+
+  // Fetch cart items eligible for each reminder tier
+  const eligibleItems = await prisma.cartItem.findMany({
+    where: {
+      OR: [
+        { createdAt: { lte: oneHourAgo }, reminderCount: 0 },
+        { createdAt: { lte: oneDayAgo }, reminderCount: 1 },
+        { createdAt: { lte: threeDaysAgo }, reminderCount: 2 },
+      ],
+    },
+    include: {
+      user: { select: { id: true, email: true } },
+      tour: { select: { id: true, title: true, price: true, currency: true } },
+    },
+    take: 100,
+  });
+
+  if (eligibleItems.length === 0) {
+    return { sent: 0, skipped: 0 };
+  }
+
+  // Check which users have already booked these tours
+  const userTourPairs = eligibleItems.map((item) => ({
+    userId: item.userId,
+    tourId: item.tourId,
+  }));
+
+  const existingBookings = await prisma.booking.findMany({
+    where: {
+      OR: userTourPairs.map((p) => ({
+        userId: p.userId,
+        tourId: p.tourId,
+        status: "PAID",
+      })),
+    },
+    select: { userId: true, tourId: true },
+  });
+
+  const bookedSet = new Set(
+    existingBookings.map((b) => `${b.userId}:${b.tourId}`)
+  );
+
+  // Group by user (send one email per user)
+  const userItemsMap = new Map<
+    string,
+    { email: string; items: typeof eligibleItems }
+  >();
+
+  let skipped = 0;
+
+  for (const item of eligibleItems) {
+    if (!item.user.email) {
+      skipped++;
+      continue;
+    }
+    if (bookedSet.has(`${item.userId}:${item.tourId}`)) {
+      // User already booked this tour — skip and clear reminder state
+      await prisma.cartItem.update({
+        where: { id: item.id },
+        data: { reminderCount: 3 },
+      });
+      skipped++;
+      continue;
+    }
+
+    const existing = userItemsMap.get(item.userId);
+    if (existing) {
+      existing.items.push(item);
+    } else {
+      userItemsMap.set(item.userId, {
+        email: item.user.email,
+        items: [item],
+      });
+    }
+  }
+
+  let sent = 0;
+
+  for (const [, userData] of userItemsMap) {
+    const emailItems = userData.items.map((item) => ({
+      title: item.tour.title,
+      price: `${item.tour.price} ${item.tour.currency}`,
+    }));
+
+    const success = await sendAbandonedCartEmail(userData.email, emailItems);
+
+    if (success) {
+      // Update all cart items for this user batch
+      await prisma.cartItem.updateMany({
+        where: { id: { in: userData.items.map((i) => i.id) } },
+        data: { reminderCount: { increment: 1 }, lastReminderAt: now },
+      });
+      sent++;
+    }
+  }
+
+  log("info", "ABANDONED_CART_PROCESS_COMPLETE", {
+    details: { sent, skipped, eligible: eligibleItems.length },
+  });
+
+  return { sent, skipped };
 }
 
 // Kept for backwards-compat (was in original stub)
