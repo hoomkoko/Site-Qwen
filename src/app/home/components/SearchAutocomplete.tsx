@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { ArrowRight, MapPin, Ticket } from 'lucide-react';
 import type { HomeSearchSuggestion } from '../types';
 
@@ -58,9 +59,15 @@ export function SearchAutocomplete({
           role="option"
           aria-selected={activeIndex === index}
         >
-          <span className={`home-search__suggestion-icon home-search__suggestion-icon--${suggestion.type}`}>
-            {suggestion.type === 'destination' ? <MapPin size={15} /> : <Ticket size={15} />}
-          </span>
+          {suggestion.image ? (
+            <span className="home-search__suggestion-thumb">
+              <Image src={suggestion.image} alt="" width={36} height={36} style={{ objectFit: 'cover' }} />
+            </span>
+          ) : (
+            <span className={`home-search__suggestion-icon home-search__suggestion-icon--${suggestion.type}`}>
+              {suggestion.type === 'destination' ? <MapPin size={15} /> : <Ticket size={15} />}
+            </span>
+          )}
           <span className="home-search__suggestion-copy">
             <span className="home-search__suggestion-label">{highlightText(suggestion.label, query)}</span>
             <span className="home-search__suggestion-sub">{suggestion.sublabel}</span>

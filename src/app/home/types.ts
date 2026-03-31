@@ -81,6 +81,7 @@ export interface HomeSearchSuggestion {
   label: string;
   sublabel: string;
   href: string;
+  image?: string | null;
 }
 
 export interface HomePageData {

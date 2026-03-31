@@ -51,6 +51,12 @@ export function HomePageShell({ data }: HomePageShellProps) {
         onInputKeyDown={search.onInputKeyDown}
         heading={heroHeading}
         searchRef={search.searchRef}
+        open={search.open}
+        setOpen={search.setOpen}
+        suggestions={search.suggestions}
+        activeIndex={search.activeIndex}
+        setActiveIndex={search.setActiveIndex}
+        onPick={search.pickSuggestion}
       />
 
       <WhyBookSeaLand />
