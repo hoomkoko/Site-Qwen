@@ -45,6 +45,8 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["iyzipay", "@prisma/client-runtime-utils"],
   images: {
     formats: ["image/avif", "image/webp"],
+    quality: 85,
+    deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2560, 3840],
     remotePatterns: [
       { protocol: "https", hostname: "**" },
     ],

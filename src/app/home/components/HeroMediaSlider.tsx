@@ -21,6 +21,7 @@ export function HeroMediaSlider({ images, currentSlide, visibleIndexes }: HeroMe
               fill
               priority={index === 0}
               sizes="100vw"
+              quality={90}
               style={{ objectFit: 'cover', objectPosition: 'center' }}
             />
           </div>
