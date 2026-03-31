@@ -1,6 +1,5 @@
 'use client';
-import { Heart, Share2, Play, Star, MapPin, Clock } from 'lucide-react';
-import { RenderStars } from './pdpUtils';
+import { Heart, Share2, Star, MapPin } from 'lucide-react';
 
 interface Props {
   title: string;
@@ -23,7 +22,7 @@ interface Props {
 
 export function ExperienceHeadline({
   title, subtitle, badge, isGroupPackage, rating, reviewsCount, avgRating, reviewLabel,
-  location, duration, wishlisted, hasVideo, onWishlist, onShare, onVideo, t,
+  location, wishlisted, onWishlist, onShare, t,
 }: Props) {
   const uiText = (key: string, fallback: string) => { const r = t(key); return (!r || r === key) ? fallback : r; };
 
@@ -35,47 +34,41 @@ export function ExperienceHeadline({
             {isGroupPackage && 'Combo: '}{badge}
           </span>
         )}
+
         <h1 className="pdp-headline__title">{title}</h1>
         {subtitle && <p className="pdp-headline__subtitle">{subtitle}</p>}
 
         <div className="pdp-headline__meta">
-          {rating > 0 && (
-            <span className="pdp-headline__meta-item pdp-headline__rating">
-              <Star size={15} fill="var(--color-star)" stroke="none" />
-              <span className="pdp-headline__rating-num">{avgRating}</span>
-              <RenderStars rating={Number(avgRating)} className="pdp-headline__rating-stars" size={13} />
-              <span className="pdp-headline__rating-count">({reviewsCount} {reviewLabel})</span>
-            </span>
-          )}
-          {location && (
-            <span className="pdp-headline__meta-item">
-              <MapPin size={15} /> {location}
-            </span>
-          )}
-          {duration && (
-            <span className="pdp-headline__meta-item">
-              <Clock size={15} /> {duration}
-            </span>
-          )}
-        </div>
+          <div className="pdp-headline__meta-left">
+            {rating > 0 && (
+              <span className="pdp-headline__rating">
+                <Star size={15} fill="currentColor" className="pdp-headline__star" />
+                <span className="pdp-headline__rating-num">{avgRating}</span>
+                <span className="pdp-headline__rating-count">({reviewsCount} {reviewLabel})</span>
+              </span>
+            )}
+            {location && (
+              <span className="pdp-headline__location">
+                <MapPin size={14} />
+                {location}
+              </span>
+            )}
+          </div>
 
-        <div className="pdp-headline__actions">
-          <button
-            className={`pdp-headline__action-btn${wishlisted ? ' pdp-headline__action-btn--active' : ''}`}
-            onClick={onWishlist}
-            aria-pressed={wishlisted}
-          >
-            <Heart size={16} fill={wishlisted ? 'currentColor' : 'none'} />
-            {wishlisted ? uiText('saved', 'Saved') : uiText('save', 'Save')}
-          </button>
-          <button className="pdp-headline__action-btn" onClick={onShare}>
-            <Share2 size={16} /> {uiText('share', 'Share')}
-          </button>
-          {hasVideo && onVideo && (
-            <button className="pdp-headline__action-btn" onClick={onVideo}>
-              <Play size={16} /> {uiText('watch_video', 'Video')}
+          <div className="pdp-headline__meta-actions">
+            <button
+              className={`pdp-headline__text-btn${wishlisted ? ' pdp-headline__text-btn--saved' : ''}`}
+              onClick={onWishlist}
+              aria-pressed={wishlisted}
+            >
+              <Heart size={15} fill={wishlisted ? 'currentColor' : 'none'} />
+              {wishlisted ? uiText('saved', 'Saved') : uiText('save', 'Save')}
             </button>
-          )}
+            <button className="pdp-headline__text-btn" onClick={onShare}>
+              <Share2 size={15} />
+              {uiText('share', 'Share')}
+            </button>
+          </div>
         </div>
       </div>
     </div>

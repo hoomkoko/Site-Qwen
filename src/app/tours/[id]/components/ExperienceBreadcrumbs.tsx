@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { ChevronRight } from 'lucide-react';
 
 interface Props {
   title: string;
@@ -11,16 +12,16 @@ export function ExperienceBreadcrumbs({ title, category, t }: Props) {
   const uiText = (key: string, fallback: string) => { const r = t(key); return (!r || r === key) ? fallback : r; };
   return (
     <nav className="pdp-breadcrumbs" aria-label="Breadcrumb">
-      <Link href="/">{uiText('home', 'Home')}</Link>
-      <span className="pdp-breadcrumbs__sep" aria-hidden>&rsaquo;</span>
-      <Link href="/tours">{uiText('tours', 'Tours')}</Link>
+      <Link href="/" className="pdp-breadcrumbs__link">{uiText('home', 'Home')}</Link>
+      <ChevronRight size={10} className="pdp-breadcrumbs__sep" aria-hidden={true} />
+      <Link href="/tours" className="pdp-breadcrumbs__link">{uiText('tours', 'Tours')}</Link>
       {category && (
         <>
-          <span className="pdp-breadcrumbs__sep" aria-hidden>&rsaquo;</span>
-          <span>{category}</span>
+          <ChevronRight size={10} className="pdp-breadcrumbs__sep" aria-hidden={true} />
+          <span className="pdp-breadcrumbs__link">{category}</span>
         </>
       )}
-      <span className="pdp-breadcrumbs__sep" aria-hidden>&rsaquo;</span>
+      <ChevronRight size={10} className="pdp-breadcrumbs__sep" aria-hidden={true} />
       <span className="pdp-breadcrumbs__current">{title}</span>
     </nav>
   );
