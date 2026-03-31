@@ -10,6 +10,7 @@
 
   .home-why__grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem;
   }
 }
 
@@ -73,6 +74,23 @@
 
   .home-category-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .home-why__grid {
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 1.25rem;
+    padding-bottom: 1rem;
+  }
+
+  .home-why__grid::-webkit-scrollbar {
+    display: none;
+  }
+
+  .home-why__item {
+    min-width: 200px;
+    flex-shrink: 0;
   }
 
   .home-btn {

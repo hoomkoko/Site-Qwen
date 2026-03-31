@@ -1,26 +1,29 @@
-'use client';
-import { Anchor, Compass, ShieldCheck, Headphones } from 'lucide-react';
+import { Phone, Compass, Star, CalendarCheck } from 'lucide-react';
 
 const whyBookItems = [
   {
-    icon: <Anchor size={20} />,
-    title: 'Verified Fleets',
-    description: 'Every vessel in our collection undergoes a rigorous 50-point inspection before listing.',
+    icon: <Phone size={24} />,
+    title: '24/7 Customer Support',
+    description: 'No matter the time zone, our team is always here to help.',
+    colorClass: 'home-why__icon--pink',
   },
   {
-    icon: <Compass size={20} />,
+    icon: <Compass size={24} />,
     title: 'Local Experts',
     description: 'Access hidden bays and exclusive experiences known only to native captains.',
+    colorClass: 'home-why__icon--teal',
   },
   {
-    icon: <ShieldCheck size={20} />,
-    title: 'Curated Comfort',
-    description: 'Premium amenities and editorial-level service standards on every single trip.',
+    icon: <Star size={24} />,
+    title: 'Verified Reviews',
+    description: 'Plan and book with confidence using authentic reviews from real travelers.',
+    colorClass: 'home-why__icon--amber',
   },
   {
-    icon: <Headphones size={20} />,
-    title: '24/7 Concierge',
-    description: 'Dedicated marine concierge at your service from booking until docking.',
+    icon: <CalendarCheck size={24} />,
+    title: 'Flexible Booking',
+    description: 'Free cancellation and reserve-now-pay-later options on most experiences.',
+    colorClass: 'home-why__icon--blue',
   },
 ];
 
@@ -28,14 +31,11 @@ export function WhyBookSeaLand() {
   return (
     <section className="home-why" aria-label="Why book with SeaLand">
       <div className="container">
-        <div className="home-section-head">
-          <span className="home-badge home-badge--secondary">Our Standard</span>
-          <h2>The Nautical Curator Advantage</h2>
-        </div>
+        <h2 className="home-why__heading">Why Book with SeaLand?</h2>
         <div className="home-why__grid">
           {whyBookItems.map((item) => (
-            <article key={item.title} className="home-why__item group">
-              <span className="home-why__icon">{item.icon}</span>
+            <article key={item.title} className="home-why__item">
+              <span className={`home-why__icon ${item.colorClass}`}>{item.icon}</span>
               <h3>{item.title}</h3>
               <p>{item.description}</p>
             </article>
