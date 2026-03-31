@@ -82,7 +82,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
             <RecentlyViewedProvider>
               <CartProvider>
                 {!isAdmin && <Navbar />}
-                <main>{children}</main>
+                <main id="main-content">{children}</main>
                 {!isAdmin && <Footer />}
                 <ToastContainer />
                 {!isAdmin && <BackToTop />}

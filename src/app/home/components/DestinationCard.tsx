@@ -7,8 +7,12 @@ interface DestinationCardProps {
 }
 
 export function DestinationCard({ destination }: DestinationCardProps) {
+  const href = destination.slug
+    ? `/tours?location=${encodeURIComponent(destination.slug)}`
+    : `/tours?q=${encodeURIComponent(destination.name)}`;
+
   return (
-    <Link href={`/tours?location=${encodeURIComponent(destination.name)}`} className="home-destination-card">
+    <Link href={href} className="home-destination-card">
       <div className="home-destination-card__image">
         <Image
           src={destination.image || '/images/1.jpg'}

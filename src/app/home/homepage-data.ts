@@ -180,6 +180,15 @@ async function fetchHomepageData(): Promise<HomePageData> {
     return acc;
   }, {});
 
+  const locationMeta = locationsRaw.reduce<Record<string, { slug: string; country: string | null; image: string | null }>>((acc, location) => {
+    acc[location.name] = {
+      slug: location.slug,
+      country: location.country,
+      image: location.image,
+    };
+    return acc;
+  }, {});
+
   const categoryCounts = tours.reduce<Record<string, number>>((acc, tour) => {
     const name = tour.category?.name;
     if (!name) return acc;
@@ -192,8 +201,9 @@ async function fetchHomepageData(): Promise<HomePageData> {
   let destinations: HomeDestination[] = destinationsRaw.map((destination) => ({
     id: destination.id,
     name: destination.name,
-    image: destination.image,
-    country: null,
+    slug: locationMeta[destination.name]?.slug ?? null,
+    image: destination.image || locationMeta[destination.name]?.image || null,
+    country: locationMeta[destination.name]?.country ?? null,
     experienceCount: parseDestinationCount(destination.tourCount),
   }));
 
@@ -201,6 +211,7 @@ async function fetchHomepageData(): Promise<HomePageData> {
     destinations = locationsRaw.map((location) => ({
       id: location.id,
       name: location.name,
+      slug: location.slug,
       image: location.image,
       country: location.country,
       experienceCount: locationCounts[location.name] || 0,
@@ -210,6 +221,7 @@ async function fetchHomepageData(): Promise<HomePageData> {
   destinations = destinations
     .map((destination) => ({
       ...destination,
+      slug: destination.slug ?? locationMeta[destination.name]?.slug ?? null,
       experienceCount: destination.experienceCount || locationCounts[destination.name] || 0,
     }))
     .sort((a, b) => b.experienceCount - a.experienceCount)

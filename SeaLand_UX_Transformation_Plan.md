@@ -113,7 +113,7 @@ The homepage currently uses `HomePageShell` with multiple section components: `H
 **① Hero — Inspire & Search (Retain + Elevate)**
 The `HeroDiscoverySection` + `HeroMediaSlider` are strong. Key improvements:
 - The heading (`heading` prop) should be A/B tested (see Section 4). Current template uses `dangerouslySetInnerHTML` — maintain this for rich text support.
-- Below the search card, replace the single "Explore all experiences" CTA row with **3 intent chips**: "🌅 Sunset Cruises", "⛵ Private Yachts", "🏙️ City Tours" — these should link to pre-filtered results pages. The `QuickIntentChips` component already exists; move it into the hero section rather than below it.
+- Below the search card, replace the single "Explore all experiences" CTA row with **3 intent chips**: "Sunset Cruises", "Private Yachts", "City Tours" — these should link to pre-filtered results pages. The `QuickIntentChips` component already exists; move it into the hero section rather than below it.
 - Add a social proof micro-element within the hero: "★ 4.8 · Trusted by 12,000+ travelers" — positioned below the search card. This is a trust anchor at the moment of highest intent.
 
 **② Category Shelf — Browse by Type**

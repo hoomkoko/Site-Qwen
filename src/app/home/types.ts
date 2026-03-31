@@ -8,6 +8,7 @@ export interface HomeCategory {
 export interface HomeDestination {
   id: string;
   name: string;
+  slug?: string | null;
   image: string | null;
   country: string | null;
   experienceCount: number;
