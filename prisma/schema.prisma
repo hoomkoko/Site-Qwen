@@ -158,6 +158,7 @@ model Tour {
   wishlist      Wishlist[]
   cartItems     CartItem[]
   pricingRules  PricingRule[]
+  tourOptions   TourOption[]
 
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
@@ -168,6 +169,30 @@ model Tour {
   @@index([price])
   @@index([rating])
   @@index([createdAt])
+}
+
+model TourOption {
+  id              String   @id @default(cuid())
+  tourId          String
+  tour            Tour     @relation(fields: [tourId], references: [id], onDelete: Cascade)
+  title           String
+  description     String?
+  price           Float
+  originalPrice   Float?
+  discountPct     Int?
+  pricingType     String   @default("PER_PERSON")
+  isPopular       Boolean  @default(false)
+  greetingLang    String?
+  meetingPoint    String?
+  cancellationHrs Int?
+  reserveNowPay   Boolean  @default(true)
+  sortOrder       Int      @default(0)
+  status          String   @default("active")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([tourId, status])
+  @@index([tourId, sortOrder])
 }
 
 model Media {

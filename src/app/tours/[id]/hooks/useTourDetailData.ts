@@ -1,7 +1,39 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useReducer, useEffect, useMemo, useState } from 'react';
 import { toursApi } from '@/lib/api-client';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
+
+type FetchState = { raw: any; loading: boolean };
+type FetchAction =
+  | { type: 'start' }
+  | { type: 'done'; payload: any }
+  | { type: 'error' };
+
+function fetchReducer(_state: FetchState, action: FetchAction): FetchState {
+  switch (action.type) {
+    case 'start': return { raw: null,          loading: true  };
+    case 'done':  return { raw: action.payload, loading: false };
+    case 'error': return { raw: null,          loading: false };
+  }
+}
+
+export interface TourOption {
+  id: string;
+  tourId: string;
+  title: string;
+  description?: string | null;
+  price: number;
+  originalPrice?: number | null;
+  discountPct?: number | null;
+  pricingType: string;
+  isPopular: boolean;
+  greetingLang?: string | null;
+  meetingPoint?: string | null;
+  cancellationHrs?: number | null;
+  reserveNowPay: boolean;
+  sortOrder: number;
+  status: string;
+}
 
 export interface TourData {
   id: string | number;
@@ -87,16 +119,14 @@ export interface UseTourDetailDataResult {
 }
 
 export function useTourDetailData(paramId: string): UseTourDetailDataResult {
-  const [raw, setRaw]     = useState<any>(null);
-  const [loading, setLoading] = useState(true);
+  const [{ raw, loading }, dispatch] = useReducer(fetchReducer, { raw: null, loading: true });
   const [allTours, setAllTours] = useState<any[]>([]);
 
   useEffect(() => {
-    setLoading(true);
+    dispatch({ type: 'start' });
     toursApi.get(paramId)
-      .then(res => setRaw(res.tour || res))
-      .catch(() => setRaw(null))
-      .finally(() => setLoading(false));
+      .then(res => dispatch({ type: 'done', payload: res.tour || res }))
+      .catch(() => dispatch({ type: 'error' }));
   }, [paramId]);
 
   useEffect(() => {
@@ -124,6 +154,7 @@ export function useTourDetailData(paramId: string): UseTourDetailDataResult {
       highlights:  raw.highlights || ['Premium Experience', 'Expert Local Guide', 'Bosphorus Views'],
       itinerary:   raw.itinerary?.length > 0 ? raw.itinerary : defaultItinerary,
       tourContent: raw.tourContent || {},
+      options:     raw.tourOptions?.length > 0 ? raw.tourOptions : (raw.options || []),
     };
   }, [raw]);
 

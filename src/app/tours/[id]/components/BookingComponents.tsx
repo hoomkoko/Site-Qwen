@@ -77,10 +77,16 @@ export function BookingSidebarCard({
   const loyaltyPts = Math.floor(adultBase * counts.adult * 10);
 
   return (
+    <>
     <div className="pdp-booking">
       {/* Price header */}
       <div className="pdp-booking__header">
-        {tour?.customTag && <span className="pdp-booking__custom-tag">{tour.customTag}</span>}
+        {tour?.customTag === 'SELL_OUT' && (
+          <span className="pdp-booking__sell-out">Likely to sell out</span>
+        )}
+        {tour?.customTag && tour.customTag !== 'SELL_OUT' && (
+          <span className="pdp-booking__custom-tag">{tour.customTag}</span>
+        )}
         <div className="pdp-booking__price-row">
           <span className="pdp-booking__from">From</span>
           {otaP > 0 && otaP > finalDisplayPrice && (
@@ -114,7 +120,7 @@ export function BookingSidebarCard({
       {/* Step 1: Guests pill */}
       <div className="pdp-booking__pill-area">
         <button type="button" ref={guestsPillRef}
-          className={`pdp-booking__pill${guestsOpen ? ' pdp-booking__pill--open' : ''}`}
+          className={`pdp-booking__guests-pill${guestsOpen ? ' pdp-booking__guests-pill--open' : ''}`}
           aria-expanded={guestsOpen}
           onClick={() => {
             const opening = !guestsOpen;
@@ -123,9 +129,14 @@ export function BookingSidebarCard({
             setLangOpen(false);
             if (opening) setGuestsPos(snapshotPopupPos(guestsPillRef));
           }}>
-          <Users size={16} />
-          <span className="pdp-booking__pill-text">{guestLabel}</span>
-          <ChevronDown size={16} className="pdp-booking__pill-chevron" />
+          <span className="pdp-booking__pill-left">
+            <Users size={16} color="var(--color-primary)" style={{ flexShrink: 0 }} />
+            <span>
+              <span className="pdp-booking__pill-sublabel">Participants</span>
+              <span className="pdp-booking__pill-value">{guestLabel}</span>
+            </span>
+          </span>
+          <ChevronDown size={16} color="#94a3b8" />
         </button>
 
         {guestsOpen && typeof document !== 'undefined' && createPortal(
@@ -153,7 +164,7 @@ export function BookingSidebarCard({
       {/* Step 2: Date pill */}
       <div className="pdp-booking__pill-area">
         <button type="button" ref={datePillRef}
-          className={`pdp-booking__pill${dateOpen ? ' pdp-booking__pill--open' : ''}`}
+          className={`pdp-booking__date-pill${dateOpen ? ' pdp-booking__date-pill--open' : ''}`}
           aria-expanded={dateOpen}
           aria-label="Select booking date"
           onClick={() => {
@@ -163,9 +174,14 @@ export function BookingSidebarCard({
             setLangOpen(false);
             if (opening) setDatePos(snapshotPopupPos(datePillRef));
           }}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--color-primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-          <span className="pdp-booking__pill-text">{dateLabelText}</span>
-          <ChevronDown size={16} className="pdp-booking__pill-chevron" />
+          <span className="pdp-booking__pill-left">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--color-primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            <span>
+              <span className="pdp-booking__pill-sublabel">Date</span>
+              <span className="pdp-booking__pill-value">{dateLabelText}</span>
+            </span>
+          </span>
+          <ChevronDown size={16} color="#94a3b8" />
         </button>
 
         {dateOpen && typeof document !== 'undefined' && createPortal(
@@ -233,15 +249,17 @@ export function BookingSidebarCard({
         )}
       </div>
 
-      {/* Check Availability */}
+      {/* Check Availability CTA */}
       {!availabilityChecked && (
         <div className="pdp-booking__check">
-          <button type="button" className="pdp-booking__check-btn" onClick={() => {
-            setAvailabilityChecked(true);
-            if (!selectedTime && timeSlots.length > 0) setSelectedTime(timeSlots[0]);
-            if (!selectedLang && availableLanguages.length > 0) setSelectedLang(availableLanguages[0]);
-          }}>
-            Check Availability
+          <button type="button" className="pdp-booking__check-cta"
+            onClick={() => {
+              setAvailabilityChecked(true);
+              if (!selectedTime && timeSlots.length > 0) setSelectedTime(timeSlots[0]);
+              if (!selectedLang && availableLanguages.length > 0) setSelectedLang(availableLanguages[0]);
+              document.getElementById('options')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }}>
+            Check availability
           </button>
         </div>
       )}
@@ -380,36 +398,50 @@ export function BookingSidebarCard({
         </div>
       )}
 
-      {/* Trust signals */}
-      <div className="pdp-booking__trust">
-        {[
-          { title: 'Free cancellation', sub: 'Up to 24h before – full refund' },
-          { title: 'Instant confirmation', sub: 'Your spot is secured immediately' },
-          { title: 'No hidden fees', sub: 'Price shown is final' },
-        ].map(item => (
-          <div key={item.title} className="pdp-booking__trust-item">
-            <span className="pdp-booking__trust-check"><Check size={14} strokeWidth={2.5} /></span>
-            <div>
-              <span className="pdp-booking__trust-title">{item.title}</span>
-              <span className="pdp-booking__trust-sub">{item.sub}</span>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* Plan links */}
-      <div className="pdp-sidebar__links">
-        <p className="pdp-sidebar__links-title">Plan your adventure:</p>
-        <Link href="/contact" className="pdp-sidebar__link">
-          <MessageCircle size={17} /> Contact Operator
-        </Link>
-        <button className="pdp-sidebar__link" onClick={() => {
-          navigator.clipboard?.writeText(typeof window !== 'undefined' ? window.location.href : '');
-        }}>
-          <LinkIcon size={17} /> Share tour
-        </button>
+      {/* Trust rows */}
+      <div style={{ padding: '0.75rem 1.5rem 1rem', borderTop: '1px solid #f1f5f9' }}>
+        <div className="pdp-booking__trust-row">
+          <span className="material-symbols-outlined">check_circle</span>
+          Free cancellation up to 24h
+        </div>
+        <div className="pdp-booking__trust-row">
+          <span className="material-symbols-outlined">check_circle</span>
+          Reserve now &amp; pay later
+        </div>
       </div>
     </div>
+
+    {/* Second card: support */}
+    <div className="pdp-booking__support-card">
+      <div className="pdp-booking__support-row">
+        <span className="material-symbols-outlined">lock</span>
+        <div>
+          <span style={{ fontWeight: 700, display: 'block', fontSize: '0.8125rem', color: '#0f172a' }}>Secure checkout</span>
+          <span style={{ fontSize: '0.75rem', color: '#64748b' }}>SSL encrypted payment</span>
+        </div>
+      </div>
+      <div className="pdp-booking__support-row">
+        <span className="material-symbols-outlined">support_agent</span>
+        <div>
+          <span style={{ fontWeight: 700, display: 'block', fontSize: '0.8125rem', color: '#0f172a' }}>24/7 Curator Support</span>
+          <span style={{ fontSize: '0.75rem', color: '#64748b' }}>We&apos;re here whenever you need us</span>
+        </div>
+      </div>
+    </div>
+
+    {/* Plan links */}
+    <div className="pdp-sidebar__links">
+      <p className="pdp-sidebar__links-title">Plan your adventure:</p>
+      <Link href="/contact" className="pdp-sidebar__link">
+        <MessageCircle size={17} /> Contact Operator
+      </Link>
+      <button className="pdp-sidebar__link" onClick={() => {
+        navigator.clipboard?.writeText(typeof window !== 'undefined' ? window.location.href : '');
+      }}>
+        <LinkIcon size={17} /> Share tour
+      </button>
+    </div>
+    </>
   );
 }
 

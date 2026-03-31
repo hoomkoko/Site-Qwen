@@ -13,11 +13,15 @@ import { toursApi, reviewsApi } from '@/lib/api-client';
 import { sanitizeHtml } from '@/lib/security';
 import { toast } from '@/components/Toast';
 import '@/styles/pdp.css';
+import { TourOptionsSection } from './components/TourOptionsSection';
+import { SimilarToursSection } from './components/SimilarToursSection';
+import { ActivityOverviewSection, ExperienceSection, ItinerarySection } from './components/ContentSections';
+import { CustomerPhotosSection, ReviewsSummary, ReviewCard } from './components/ReviewComponents';
 import {
   Heart, Star, Clock, MapPin, Users, Languages, ChevronLeft, ChevronRight,
-  Check, X, Play, Minus, Plus, Ship, Anchor, CircleDot, Octagon, MessageSquare,
+  Check, X, Play, Minus, Plus, Ship, Anchor, CircleDot, Octagon,
   Search, SearchX, ArrowRight, Share2, Facebook, Twitter, Mail, MessageCircle,
-  Link as LinkIcon, Copy, LayoutGrid, Trophy, Ticket, ChevronDown, Headphones, Info, Camera, PlayCircle
+  Link as LinkIcon, Copy, LayoutGrid, Trophy, Ticket, ChevronDown, Headphones, Info, PlayCircle
 } from 'lucide-react';
 
 /*  DatePicker (portal-based calendar)  */
@@ -218,6 +222,7 @@ export default function TourDetailClient() {
   /* Maps */
   const mapRef = useRef<HTMLDivElement>(null);
   const meetingMapRef = useRef<HTMLDivElement>(null);
+  const [mapLoaded, setMapLoaded] = useState(false);
 
   /* Itinerary animation refs */
   const itineraryRef = useRef<HTMLDivElement>(null);
@@ -407,6 +412,7 @@ export default function TourDetailClient() {
       L.polyline(points, { color: '#c56161', weight: 10, opacity: 0.1, lineCap: 'round' }).addTo(mapInstance);
       L.polyline(points, { color: '#c56161', weight: 4, opacity: 0.8, lineCap: 'round', lineJoin: 'round' }).addTo(mapInstance);
       mapInstance.fitBounds(bounds, { padding: [50, 50] });
+      setMapLoaded(true);
     };
     const loadMeetingMap = async () => {
       const L = (await import('leaflet')).default;
@@ -949,6 +955,25 @@ export default function TourDetailClient() {
       <div className="pdp-layout">
         {/*  LEFT COLUMN: Main Content  */}
         <div className="pdp-main">
+          {/*  Tour Options  */}
+          {tourOptions.length > 0 && (
+            <TourOptionsSection
+              options={tourOptions}
+              selectedDate={bookDate}
+              selectedTime={selectedTime || ''}
+              formatPrice={formatPrice}
+              onSelectOption={(id) => {
+                const idx = tourOptions.findIndex((o: any) => o.id === id);
+                if (idx !== -1) { setSelectedOptionId(idx); setSelectedTime(null); setSelectedLang(null); }
+              }}
+              onContinue={(id) => {
+                const idx = tourOptions.findIndex((o: any) => o.id === id);
+                if (idx !== -1) { setSelectedOptionId(idx); setSelectedTime(null); setSelectedLang(null); }
+                document.querySelector('.pdp-booking')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }}
+            />
+          )}
+
           {/*  Trust Meta Row  */}
           <div className="pdp-trust">
             {aboutActivityItems.slice(0, 5).map((item) => (
@@ -971,90 +996,31 @@ export default function TourDetailClient() {
             ))}
           </div>
 
-          {/*  What's Included  */}
-          {(data.inclusions?.length > 0 || data.exclusions?.length > 0) && (
-            <section className="pdp-section">
-              <h3 className="pdp-section__title">
-                <Check size={22} /> {uiText('whats_included', "What's included")}
-              </h3>
-              <div className="pdp-includes__grid">
-                {data.inclusions?.length > 0 && (
-                  <div className="pdp-includes__col">
-                    <div className="pdp-includes__col-title pdp-includes__col-title--yes">{uiText('included', 'Included')}</div>
-                    {data.inclusions.map((item: string, i: number) => (
-                      <div key={i} className="pdp-includes__item">
-                        <Check size={16} className="pdp-includes__icon--yes" />
-                        <span>{humanizeLabel(item)}</span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-                {data.exclusions?.length > 0 && (
-                  <div className="pdp-includes__col">
-                    <div className="pdp-includes__col-title pdp-includes__col-title--no">{uiText('not_included', 'Not included')}</div>
-                    {data.exclusions.map((item: string, i: number) => (
-                      <div key={i} className="pdp-includes__item">
-                        <X size={16} className="pdp-includes__icon--no" />
-                        <span>{humanizeLabel(item)}</span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </section>
-          )}
+          {/*  Activity Overview Grid  */}
+          <ActivityOverviewSection
+            duration={data.durationText || data.duration}
+            languages={availableLanguages}
+            isPrivate={data.pricingType === 'PER_GROUP'}
+            instantConfirmation={aboutActivity.confirmation?.toLowerCase().includes('instant')}
+          />
 
-          {/*  Highlights  */}
-          {data.highlights?.length > 0 && (
-            <section className="pdp-section">
-              <h3 className="pdp-section__title">
-                <Star size={22} /> {uiText('highlights', 'Highlights')}
-              </h3>
-              <div className="pdp-highlights__list">
-                {data.highlights.map((h: string, i: number) => (
-                  <div key={i} className="pdp-highlights__item">
-                    <div className="pdp-highlights__icon">{i + 1}</div>
-                    <span>{humanizeLabel(h)}</span>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
+          {/*  Experience Section (Highlights + Description + Inclusions)  */}
+          <ExperienceSection
+            highlights={data.highlights || []}
+            fullDesc={data.fullDesc}
+            inclusions={data.inclusions || []}
+            exclusions={data.exclusions || []}
+            t={t}
+          />
 
-          {/*  What You'll Do (Itinerary)  */}
-          {itineraryItems.length > 0 && (
-            <section className="pdp-section">
-              <h3 className="pdp-section__title">
-                <MapPin size={22} /> {uiText('itinerary', 'What you\'ll do')}
-              </h3>
-              <div className="pdp-itinerary__layout">
-                <div className="pdp-itinerary__timeline" ref={itineraryRef}>
-                  {itineraryItems.map((step: any, idx: number) => (
-                    <div key={idx} className="pdp-itinerary__step pdp-itinerary__step--hidden" ref={el => { if (el) el.dataset.itineraryIdx = String(idx); }}>
-                      <div className="pdp-itinerary__dot" />
-                      <div className="pdp-itinerary__step-title">{step.title}</div>
-                      {step.description && <div className="pdp-itinerary__step-desc">{step.description}</div>}
-                      <div className="pdp-itinerary__step-meta">
-                        {step.duration && <span><Clock size={12} /> {step.duration}</span>}
-                        {step.label && <span>{step.label}</span>}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                <div className="pdp-itinerary__map" ref={mapRef} />
-              </div>
-            </section>
-          )}
-
-          {/*  Full Description  */}
-          {data.fullDesc && (
-            <section className="pdp-section">
-              <h3 className="pdp-section__title">
-                <Info size={22} /> {uiText('full_description', 'Full description')}
-              </h3>
-              <div className="pdp-description" dangerouslySetInnerHTML={{ __html: sanitizeHtml(data.fullDesc) }} />
-            </section>
-          )}
+          {/*  Itinerary  */}
+          <ItinerarySection
+            steps={itineraryItems}
+            mapRef={mapRef}
+            itineraryRef={itineraryRef}
+            mapLoaded={mapLoaded}
+            t={t}
+          />
 
           {/*  Important Information  */}
           {(importantGroups.length > 0 || data.importantInfo?.length > 0) && (
@@ -1248,167 +1214,7 @@ export default function TourDetailClient() {
             </section>
           )}
 
-          {/*  Guest Photos  */}
-          {guestPhotos.length > 0 && (
-            <section className="pdp-section">
-              <h3 className="pdp-section__title">
-                <Camera size={22} /> {uiText('guest_photos', 'Guest photos')}
-              </h3>
-              <div className="pdp-photos__grid">
-                {guestPhotos.map((photo: string, i: number) => (
-                  <div key={i} className="pdp-photos__item"
-                    onClick={() => { setReviewLightboxImages(guestPhotos); setReviewLightboxIdx(i); setReviewLightboxOpen(true); }}>
-                    <Image src={photo} alt={`Guest photo ${i + 1}`} fill sizes="150px" style={{ objectFit: 'cover' }} />
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
-
-          {/*  Traveler Reviews  */}
-          <section className="pdp-section">
-            <h3 className="pdp-section__title">
-              {uiText('reviews_title', 'Guest reviews')} ({reviews.length})
-            </h3>
-
-            <div className="pdp-reviews__summary">
-              <div className="pdp-reviews__score">
-                <div className="pdp-reviews__big-num">{avgRating}</div>
-                {renderStars(Number(avgRating), 'pdp-reviews__stars', 14)}
-              </div>
-              <p className="pdp-reviews__count">
-                {t('based_on_reviews') && t('based_on_reviews') !== 'based_on_reviews'
-                  ? t('based_on_reviews').replace('{count}', String(reviews.length))
-                  : `Based on ${reviews.length} reviews`}
-              </p>
-            </div>
-
-            {reviews.map((rev: any, idx: number) => {
-              const colors = ['#9b59b6', '#3498db', '#e67e22', '#27ae60'];
-              const bgCol = colors[idx % colors.length];
-              return (
-                <div key={rev.id || idx} className="pdp-reviews__card">
-                  <div className="pdp-reviews__card-header">
-                    <div className="pdp-reviews__avatar" style={{ background: bgCol }}>
-                      {(rev.user?.name || rev.userName)?.charAt(0) || 'U'}
-                    </div>
-                    <div>
-                      <div className="pdp-reviews__card-name">{rev.user?.name || rev.userName || 'Guest'}</div>
-                      <div className="pdp-reviews__card-date">
-                        {rev.createdAt ? new Date(rev.createdAt).toLocaleDateString() : rev.date}
-                        {rev.verified ? ` — ${uiText('verified_booking', 'Verified booking')}` : ''}
-                      </div>
-                    </div>
-                  </div>
-                  {renderStars(Number(rev.overallRating || 0), 'pdp-reviews__card-rating', 14)}
-                  <p className="pdp-reviews__card-text">{rev.content || rev.text}</p>
-
-                  {(rev.images || rev.photos?.map((photo: { url: string }) => photo.url) || []).length > 0 && (
-                    <div className="pdp-reviews__card-images">
-                      {(rev.images || rev.photos?.map((photo: { url: string }) => photo.url) || []).map((img: string, i: number) => (
-                        <div key={i} className="pdp-reviews__card-img"
-                          onClick={() => {
-                            const reviewImages = rev.images || rev.photos?.map((photo: { url: string }) => photo.url) || [];
-                            setReviewLightboxImages(reviewImages);
-                            setReviewLightboxIdx(i);
-                            setReviewLightboxOpen(true);
-                          }}>
-                          <img src={img} alt="Review attachment" />
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                  {/* Admin Reply */}
-                  {rev.adminReply && (
-                    <div className="pdp-reviews__reply">
-                      <div className="pdp-reviews__reply-header">
-                        <div className="pdp-reviews__reply-avatar">S</div>
-                        <div>
-                          <span className="pdp-reviews__reply-name">{rev.adminName || 'SeaLand Trip'}</span>
-                          <span className="pdp-reviews__reply-role"> &mdash; {rev.adminReplyDate} &bull; Manager</span>
-                        </div>
-                      </div>
-                      <p className="pdp-reviews__reply-text">{rev.adminReply}</p>
-                    </div>
-                  )}
-
-                  {/* Inline Admin Reply Form */}
-                  {isAdmin && (
-                    <div style={{ marginTop: 'var(--space-3)' }}>
-                      {inlineReplyId === rev.id ? (
-                        <div className="pdp-reviews__admin-reply-form">
-                          <textarea
-                            value={inlineReplyText}
-                            onChange={(e) => setInlineReplyText(e.target.value)}
-                            placeholder="Write your official response..."
-                            rows={3}
-                          />
-                          <div className="pdp-reviews__admin-reply-actions">
-                            <button className="sl-btn sl-btn--sm sl-btn--ghost" onClick={() => setInlineReplyId(null)}>Cancel</button>
-                            <button className="sl-btn sl-btn--sm sl-btn--primary" onClick={() => submitInlineReply(rev.id)}>Post Reply</button>
-                          </div>
-                        </div>
-                      ) : (
-                        <button
-                          className="pdp-headline__action-btn"
-                          onClick={() => { setInlineReplyId(rev.id); setInlineReplyText(rev.adminReply || ''); }}>
-                          <MessageSquare size={14} /> {rev.adminReply ? 'Edit Reply' : 'Reply to Review'}
-                        </button>
-                      )}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-
-            {/* Review Form */}
-            {user && (
-              <form onSubmit={submitReview} className="pdp-reviews__form">
-                <h4 className="pdp-reviews__form-title">{uiText('write_review', 'Write a review')}</h4>
-                <div className="pdp-reviews__form-row">
-                  <div>
-                    <label>{uiText('overall_rating', 'Overall')}</label>
-                    <select value={reviewForm.rating} onChange={e => setReviewForm(p => ({ ...p, rating: Number(e.target.value) }))}>
-                      {[5, 4, 3, 2, 1].map(n => <option key={n} value={n}>{n} stars</option>)}
-                    </select>
-                  </div>
-                </div>
-
-                {/* Image Upload */}
-                <div style={{ marginBottom: 'var(--space-4)' }}>
-                  <label>{uiText('add_photos', 'Add photos')} <span style={{ color: 'var(--text-light-muted)', fontSize: 'var(--text-ui-sm)', fontWeight: 400 }}>(Max 3)</span></label>
-                  {reviewForm.images.length > 0 && (
-                    <div className="pdp-reviews__upload-grid">
-                      {reviewForm.images.map((img, idx) => (
-                        <div key={idx} className="pdp-reviews__upload-thumb">
-                          <img src={img} alt="" />
-                          <button type="button" className="pdp-reviews__upload-remove"
-                            onClick={() => setReviewForm(p => ({ ...p, images: p.images.filter((_, i) => i !== idx) }))}>
-                            <X size={10} />
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                  {reviewForm.images.length < 3 && (
-                    <div>
-                      <input type="file" accept="image/*" multiple onChange={handleImageUpload} id="review-image-upload" style={{ display: 'none' }} />
-                      <label htmlFor="review-image-upload" className="pdp-reviews__upload-btn">
-                        <Plus size={16} /> {uiText('upload_photo', 'Upload photo')}
-                      </label>
-                    </div>
-                  )}
-                </div>
-
-                <textarea value={reviewForm.text} onChange={e => setReviewForm(p => ({ ...p, text: e.target.value }))}
-                  placeholder={uiText('review_placeholder', 'Share your experience...')} rows={4} required />
-                <button type="submit" className="sl-btn sl-btn--lg sl-btn--primary" style={{ marginTop: 'var(--space-4)' }}>
-                  {uiText('submit_review', 'Submit review')}
-                </button>
-              </form>
-            )}
-          </section>
+          {/* (Reviews moved below two-column layout) */}
 
           {/* FAQs & Policies */}
           <section className="pdp-section">
@@ -1759,50 +1565,72 @@ export default function TourDetailClient() {
         </aside>
       </div>{/* end pdp-layout */}
 
+      {/*  Reviews Section (full-width)  */}
+      {reviews.length > 0 && (
+        <section style={{ borderTop: '1px solid #f1f5f9', padding: '5rem 2rem', maxWidth: 1280, margin: '0 auto' }}>
+          <h2 style={{ fontSize: '1.5rem', fontWeight: 900, marginBottom: '2.5rem', color: '#0f172a' }}>
+            {uiText('reviews_title', 'Customer reviews')} ({reviews.length})
+          </h2>
+          <CustomerPhotosSection
+            reviews={reviews}
+            onOpen={(imgs, idx) => { setReviewLightboxImages(imgs); setReviewLightboxIdx(idx); setReviewLightboxOpen(true); }}
+          />
+          <ReviewsSummary
+            avgRating={avgRating}
+            count={reviews.length}
+            reviews={reviews}
+            t={t}
+          />
+          <div>
+            {reviews.map((rev: any, idx: number) => (
+              <ReviewCard
+                key={rev.id || idx}
+                review={rev}
+                index={idx}
+                isAdmin={isAdmin}
+                onOpenImages={(imgs, i) => { setReviewLightboxImages(imgs); setReviewLightboxIdx(i); setReviewLightboxOpen(true); }}
+                onReplyPosted={() => { /* refreshed via parent */ }}
+                t={t}
+              />
+            ))}
+          </div>
+          {/* Show all + Write review */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginTop: '2rem', flexWrap: 'wrap' }}>
+            {data.reviews_count > reviews.length && (
+              <button style={{ padding: '0.75rem 2rem', border: '1.5px solid #e2e8f0', borderRadius: 9999, fontWeight: 700, background: '#fff', cursor: 'pointer', fontSize: '0.9375rem' }}>
+                Show all {data.reviews_count} reviews
+              </button>
+            )}
+          </div>
+          {user && (
+            <form onSubmit={submitReview} className="pdp-reviews__form" style={{ marginTop: '3rem' }}>
+              <h4 className="pdp-reviews__form-title">{uiText('write_review', 'Write a review')}</h4>
+              <div className="pdp-reviews__form-row">
+                <div>
+                  <label>{uiText('overall_rating', 'Overall')}</label>
+                  <select value={reviewForm.rating} onChange={e => setReviewForm(p => ({ ...p, rating: Number(e.target.value) }))}>
+                    {[5, 4, 3, 2, 1].map(n => <option key={n} value={n}>{n} stars</option>)}
+                  </select>
+                </div>
+              </div>
+              <textarea value={reviewForm.text} onChange={e => setReviewForm(p => ({ ...p, text: e.target.value }))}
+                placeholder={uiText('review_placeholder', 'Share your experience...')} rows={4} required />
+              <button type="submit" className="sl-btn sl-btn--lg sl-btn--primary" style={{ marginTop: 'var(--space-4)' }}>
+                {uiText('submit_review', 'Submit review')}
+              </button>
+            </form>
+          )}
+        </section>
+      )}
+
       {/*  Similar Experiences  */}
-      {(() => {
-        const similar = allTours
-          .filter((t2: any) => t2.id !== data.id && ((t2.category?.name || (typeof t2.category === 'string' ? t2.category : '')) === data.category || (t2.location?.name || (typeof t2.location === 'string' ? t2.location : '')) === data.location))
-          .slice(0, 4);
-        if (similar.length === 0) return null;
-        return (
-          <section className="pdp-similar">
-            <h2 className="pdp-similar__title">You Might Also Like</h2>
-            <div className="pdp-similar__grid">
-              {similar.map((st: any) => {
-                const dp = st.adultDiscount > 0 ? (st.adultPrice || st.price) * (1 - st.adultDiscount / 100) : null;
-                return (
-                  <Link key={st.id} href={`/tours/${st.slug || st.id}`} className="pdp-similar__card">
-                    <div className="pdp-similar__card-img">
-                      <Image src={resolveImage(st.mainImage || st.image)} alt={st.title} fill sizes="280px" style={{ objectFit: 'cover' }} />
-                      {st.badge && <span className="pdp-similar__card-badge">{st.badge}</span>}
-                    </div>
-                    <div className="pdp-similar__card-body">
-                      <p className="pdp-similar__card-cat">{st.category?.name || (typeof st.category === 'string' ? st.category : '')}</p>
-                      <h3 className="pdp-similar__card-title">{st.title}</h3>
-                      <div className="pdp-similar__card-rating">
-                        {renderStars(Number(st.rating || 0), 'pdp-similar__card-stars', 12)}
-                        <span className="pdp-similar__card-rating-num">{st.rating}</span>
-                        <span className="pdp-similar__card-rating-count">({st.reviewCount || st.reviews?.length || 0})</span>
-                      </div>
-                      <div className="pdp-similar__card-price">
-                        {dp ? (
-                          <>
-                            <span className="pdp-similar__card-price-old">{formatPrice(st.adultPrice || st.price)}</span>
-                            <span className="pdp-similar__card-price-new">{formatPrice(dp)}</span>
-                          </>
-                        ) : (
-                          <span className="pdp-similar__card-price-new">From {formatPrice(st.adultPrice || st.price || st.basePrice)}</span>
-                        )}
-                      </div>
-                    </div>
-                  </Link>
-                );
-              })}
-            </div>
-          </section>
-        );
-      })()}
+      <SimilarToursSection
+        allTours={allTours}
+        currentId={data.id}
+        currentCategory={data.category}
+        currentLocation={data.location}
+        t={t}
+      />
 
       {/*  Mobile Sticky Bottom Booking Bar  */}
       <div className="pdp-mobile-bar">

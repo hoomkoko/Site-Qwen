@@ -2,6 +2,7 @@
 import { Check, X, Star, MapPin, Clock, Info, Camera, Headphones } from 'lucide-react';
 import { humanizeLabel } from './pdpUtils';
 import { sanitizeHtml } from '@/lib/security';
+import Image from 'next/image';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -88,44 +89,76 @@ export function FullDescriptionSection({ fullDesc, t }: DescriptionProps) {
 }
 
 /* ==== IMPORTANT INFORMATION ==== */
-interface ImportantGroup { title: string; items: string[] }
 interface ImportantProps {
-  groups: ImportantGroup[];
-  flatItems?: string[];
+  whatToBring: string[];
+  notSuitableFor: string[];
+  knowBeforeYouGo: string[];
   t: (key: string) => string;
 }
 
-export function ImportantInformationSection({ groups, flatItems = [], t }: ImportantProps) {
+export function ImportantInformationSection({ whatToBring, notSuitableFor, knowBeforeYouGo, t }: ImportantProps) {
   const uiText = (key: string, fallback: string) => { const r = t(key); return (!r || r === key) ? fallback : r; };
-  if (!groups.length && !flatItems.length) return null;
+  if (!whatToBring.length && !notSuitableFor.length && !knowBeforeYouGo.length) return null;
+
   return (
-    <section className="pdp-section">
-      <h3 className="pdp-section__title"><Info size={22} /> {uiText('important_info', 'Important information')}</h3>
-      {groups.length > 0 ? (
-        <div className="pdp-important__groups">
-          {groups.map(group => (
-            <div key={group.title} className="pdp-important__group">
-              <div className="pdp-important__group-title">{group.title}</div>
-              <ul className="pdp-important__list">
-                {group.items.map((info, idx) => (
-                  <li key={idx} className="pdp-important__item">
-                    <div className="pdp-important__num">{idx + 1}</div>
-                    <span>{humanizeLabel(info)}</span>
+    <section style={{ background: '#f8fafc', borderRadius: '1.5rem', padding: '2rem', marginBottom: '3rem' }}>
+      <h2 style={{ fontSize: '1.5rem', fontWeight: 900, marginBottom: '2rem', color: '#0f172a' }}>
+        {uiText('important_info', 'Important information')}
+      </h2>
+
+      {/* Top grid: What to bring + Not suitable for */}
+      {(whatToBring.length > 0 || notSuitableFor.length > 0) && (
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '3rem', marginBottom: knowBeforeYouGo.length > 0 ? '2.5rem' : 0 }}>
+          {whatToBring.length > 0 && (
+            <div>
+              <h3 style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 700, fontSize: '1rem', color: '#0f172a', marginBottom: '1rem' }}>
+                <span className="material-symbols-outlined" style={{ color: '#0891b2', fontSize: '1.25rem' }}>backpack</span>
+                {uiText('what_to_bring', 'What to bring')}
+              </h3>
+              <ul style={{ display: 'flex', flexDirection: 'column', gap: '0.625rem', listStyle: 'none', margin: 0, padding: 0 }}>
+                {whatToBring.map((item, i) => (
+                  <li key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: '0.625rem', fontSize: '0.875rem', color: '#334155' }}>
+                    <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#0891b2', flexShrink: 0, marginTop: '0.35rem' }} />
+                    {humanizeLabel(item)}
                   </li>
                 ))}
               </ul>
             </div>
-          ))}
+          )}
+          {notSuitableFor.length > 0 && (
+            <div>
+              <h3 style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 700, fontSize: '1rem', color: '#0f172a', marginBottom: '1rem' }}>
+                <span className="material-symbols-outlined" style={{ color: '#dc2626', fontSize: '1.25rem' }}>error</span>
+                {uiText('not_suitable_for', 'Not suitable for')}
+              </h3>
+              <ul style={{ display: 'flex', flexDirection: 'column', gap: '0.625rem', listStyle: 'none', margin: 0, padding: 0 }}>
+                {notSuitableFor.map((item, i) => (
+                  <li key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: '0.625rem', fontSize: '0.875rem', color: '#334155' }}>
+                    <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#dc2626', flexShrink: 0, marginTop: '0.35rem' }} />
+                    {humanizeLabel(item)}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
-      ) : (
-        <ul className="pdp-important__list">
-          {flatItems.map((info, idx) => (
-            <li key={idx} className="pdp-important__item">
-              <div className="pdp-important__num">{idx + 1}</div>
-              <span>{humanizeLabel(info)}</span>
-            </li>
-          ))}
-        </ul>
+      )}
+
+      {/* Know before you go */}
+      {knowBeforeYouGo.length > 0 && (
+        <div style={{ borderTop: whatToBring.length > 0 || notSuitableFor.length > 0 ? '1px solid #e2e8f0' : 'none', paddingTop: whatToBring.length > 0 || notSuitableFor.length > 0 ? '2rem' : 0 }}>
+          <h3 style={{ fontWeight: 700, fontSize: '1rem', color: '#0f172a', marginBottom: '1rem' }}>
+            {uiText('know_before_you_go', 'Know before you go')}
+          </h3>
+          <ul style={{ display: 'flex', flexDirection: 'column', gap: '0.625rem', listStyle: 'none', margin: 0, padding: 0 }}>
+            {knowBeforeYouGo.map((item, i) => (
+              <li key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: '0.625rem', fontSize: '0.875rem', color: '#334155' }}>
+                <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#64748b', flexShrink: 0, marginTop: '0.35rem' }} />
+                {humanizeLabel(item)}
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </section>
   );
@@ -143,48 +176,60 @@ interface ItineraryProps {
   steps: ItineraryStep[];
   mapRef: React.RefObject<HTMLDivElement | null>;
   itineraryRef: React.RefObject<HTMLDivElement | null>;
+  mapLoaded: boolean;
   t: (key: string) => string;
 }
 
-import { useEffect, useRef } from 'react';
 import React from 'react';
 
-export function ItinerarySection({ steps, mapRef, itineraryRef, t }: ItineraryProps) {
+export function ItinerarySection({ steps, mapRef, itineraryRef, mapLoaded, t }: ItineraryProps) {
   const uiText = (key: string, fallback: string) => { const r = t(key); return (!r || r === key) ? fallback : r; };
-
-  useEffect(() => {
-    if (!itineraryRef.current) return;
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          entry.target.classList.replace('pdp-itinerary__step--hidden', 'pdp-itinerary__step--visible');
-        }
-      });
-    }, { threshold: 0.15 });
-    const stepEls = itineraryRef.current.querySelectorAll('.pdp-itinerary__step--hidden');
-    stepEls.forEach(s => observer.observe(s));
-    return () => observer.disconnect();
-  }, [itineraryRef, steps]);
-
   if (!steps.length) return null;
+
   return (
-    <section className="pdp-section">
-      <h3 className="pdp-section__title"><MapPin size={22} /> {uiText('itinerary', "What you'll do")}</h3>
-      <div className="pdp-itinerary__layout">
-        <div className="pdp-itinerary__timeline" ref={itineraryRef}>
-          {steps.map((step, idx) => (
-            <div key={idx} className="pdp-itinerary__step pdp-itinerary__step--hidden">
-              <div className="pdp-itinerary__dot" />
-              <div className="pdp-itinerary__step-title">{step.title}</div>
-              {step.description && <div className="pdp-itinerary__step-desc">{step.description}</div>}
-              <div className="pdp-itinerary__step-meta">
-                {step.duration && <span><Clock size={12} /> {step.duration}</span>}
-                {step.label     && <span>{step.label}</span>}
-              </div>
+    <section style={{ marginBottom: '3rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '3rem' }}>
+      <h2 style={{ fontSize: '1.5rem', fontWeight: 900, marginBottom: '2rem' }}>
+        {uiText('itinerary', 'Itinerary')}
+      </h2>
+      <div style={{ display: 'flex', gap: '3rem', alignItems: 'flex-start' }}>
+        {/* Left: vertical timeline */}
+        <div ref={itineraryRef} style={{ flex: '0 0 auto', width: '45%', position: 'relative', paddingLeft: '2rem' }}>
+          {/* Vertical connector line */}
+          <div style={{ position: 'absolute', left: '11px', top: '8px', bottom: '8px', width: '2px', background: '#f1f5f9' }} />
+          {steps.map((step, i) => (
+            <div key={i} style={{ position: 'relative', marginBottom: i < steps.length - 1 ? '3rem' : 0 }}>
+              {/* Dot */}
+              <span style={{ position: 'absolute', left: '-30px', top: '4px', width: 24, height: 24, borderRadius: '50%', background: '#fff', border: '2px solid var(--color-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--color-primary)', flexShrink: 0 }} />
+              </span>
+              <h4 style={{ fontWeight: 700, color: '#0f172a', fontSize: '1.125rem', margin: 0 }}>{step.title}</h4>
+              {step.description && (
+                <p style={{ color: '#64748b', fontSize: '0.875rem', marginTop: '0.5rem', marginBottom: 0 }}>{step.description}</p>
+              )}
+              {(step.duration || step.label) && (
+                <p style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '0.375rem', marginBottom: 0, display: 'flex', alignItems: 'center', gap: '0.375rem' }}>
+                  {step.duration && <><Clock size={11} /> {step.duration}</>}
+                  {step.duration && step.label && ' · '}
+                  {step.label}
+                </p>
+              )}
             </div>
           ))}
         </div>
-        <div className="pdp-itinerary__map" ref={mapRef} />
+
+        {/* Right: map */}
+        <div style={{ flex: 1, height: 400, background: '#f1f5f9', borderRadius: '1.5rem', overflow: 'hidden', position: 'relative', border: '1px solid #e2e8f0' }}>
+          <div ref={mapRef} style={{ width: '100%', height: '100%' }} />
+          {!mapLoaded && (
+            <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <div style={{ textAlign: 'center', padding: '1.5rem', background: 'rgba(255,255,255,0.9)', backdropFilter: 'blur(8px)', borderRadius: '1rem', boxShadow: '0 20px 40px rgba(0,0,0,0.12)', maxWidth: 280 }}>
+                <span className="material-symbols-outlined" style={{ fontSize: '2.5rem', color: 'var(--color-primary)', display: 'block', marginBottom: '0.5rem' }}>map</span>
+                <p style={{ fontWeight: 700, fontSize: '0.875rem', margin: 0 }}>Interactive Map</p>
+                <p style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.25rem', marginBottom: 0 }}>Book to see full live location tracking of our yacht route.</p>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </section>
   );
@@ -244,7 +289,7 @@ export function GuestPhotosSection({ photos, onOpen, t }: GuestPhotosProps) {
           <div key={i} className="pdp-photos__item" role="button" tabIndex={0} aria-label={`Guest photo ${i + 1}`}
             onClick={() => onOpen(photos, i)}
             onKeyDown={(e) => e.key === 'Enter' && onOpen(photos, i)}>
-            <img src={photo} alt={`Guest photo ${i + 1}`} loading="lazy" />
+            <Image src={photo} alt={`Guest photo ${i + 1}`} fill style={{ objectFit: 'cover' }} sizes="(max-width: 768px) 50vw, 25vw" />
           </div>
         ))}
       </div>
@@ -274,6 +319,153 @@ export function AudioGuideSection({ audioGuide, t }: AudioGuideProps) {
           </div>
         )}
       </div>
+    </section>
+  );
+}
+
+/* ==== EXPERIENCE SECTION (Highlights + Description + Inclusions) ==== */
+interface ExperienceProps {
+  highlights: string[];
+  fullDesc?: string;
+  inclusions: string[];
+  exclusions: string[];
+  t: (key: string) => string;
+}
+
+export function ExperienceSection({ highlights, fullDesc, inclusions, exclusions, t }: ExperienceProps) {
+  const uiText = (key: string, fallback: string) => { const r = t(key); return (!r || r === key) ? fallback : r; };
+  if (!highlights.length && !fullDesc && !inclusions.length && !exclusions.length) return null;
+
+  const labelStyle: React.CSSProperties = {
+    fontWeight: 700,
+    color: '#0f172a',
+    textTransform: 'uppercase',
+    fontSize: '0.75rem',
+    letterSpacing: '0.1em',
+    paddingTop: '0.25rem',
+    flexShrink: 0,
+  };
+  const rowStyle: React.CSSProperties = {
+    display: 'grid',
+    gridTemplateColumns: '160px 1fr',
+    gap: '1rem',
+    marginBottom: '2rem',
+  };
+
+  return (
+    <section style={{ marginBottom: '3rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '3rem' }}>
+      <h2 style={{ fontSize: '1.5rem', fontWeight: 900, marginBottom: '2rem' }}>
+        {uiText('experience', 'Experience')}
+      </h2>
+
+      {/* Highlights row */}
+      {highlights.length > 0 && (
+        <div style={rowStyle}>
+          <span style={labelStyle}>{uiText('highlights', 'Highlights')}</span>
+          <ul style={{ display: 'flex', flexDirection: 'column', gap: '1rem', listStyle: 'none', margin: 0, padding: 0 }}>
+            {highlights.map((h, i) => (
+              <li key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: '0.75rem' }}>
+                <span className="material-symbols-outlined" style={{ color: '#0891b2', fontWeight: 700, flexShrink: 0 }}>check</span>
+                <span style={{ color: '#334155' }}>{humanizeLabel(h)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {/* Full description row */}
+      {fullDesc && (
+        <div style={rowStyle}>
+          <span style={labelStyle}>{uiText('full_description', 'Full description')}</span>
+          <div style={{ color: '#475569', lineHeight: 1.75 }} dangerouslySetInnerHTML={{ __html: sanitizeHtml(fullDesc) }} />
+        </div>
+      )}
+
+      {/* Includes row */}
+      {inclusions.length > 0 && (
+        <div style={{ ...rowStyle, marginBottom: exclusions.length > 0 ? '2rem' : 0 }}>
+          <span style={labelStyle}>{uiText('included', 'Includes')}</span>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2rem' }}>
+            <div>
+              <h4 style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 700, marginBottom: '1rem', fontSize: '0.9375rem', color: '#0f172a' }}>
+                <span className="material-symbols-outlined" style={{ fontSize: '1.25rem' }}>local_activity</span>
+                {uiText('tickets_activity', 'Tickets & activity')}
+              </h4>
+              <ul style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', fontSize: '0.875rem', color: '#475569', listStyle: 'none', margin: 0, padding: 0 }}>
+                {inclusions.map((item, i) => (
+                  <li key={i} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                    <span className="material-symbols-outlined" style={{ color: '#0891b2', fontSize: '1rem' }}>check</span>
+                    {humanizeLabel(item)}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Not included row */}
+      {exclusions.length > 0 && (
+        <div style={{ ...rowStyle, marginBottom: 0 }}>
+          <span style={labelStyle}>{uiText('not_included', 'Not included')}</span>
+          <ul style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', fontSize: '0.875rem', color: '#475569', listStyle: 'none', margin: 0, padding: 0 }}>
+            {exclusions.map((item, i) => (
+              <li key={i} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <span className="material-symbols-outlined" style={{ color: '#94a3b8', fontSize: '1rem' }}>close</span>
+                {humanizeLabel(item)}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/* ==== ACTIVITY OVERVIEW GRID ==== */
+interface ActivityOverviewProps {
+  duration?: string;
+  languages?: string[];
+  isPrivate?: boolean;
+  instantConfirmation?: boolean;
+}
+
+export function ActivityOverviewSection({ duration, languages, isPrivate, instantConfirmation }: ActivityOverviewProps) {
+  const items = [
+    {
+      icon: 'schedule',
+      label: `Duration: ${duration || 'See options'}`,
+      sub: 'Check availability to see starting times.',
+    },
+    {
+      icon: 'person_celebrating',
+      label: 'Live tour guide',
+      sub: languages?.length ? languages.join(', ') : 'English',
+    },
+    {
+      icon: 'flash_on',
+      label: instantConfirmation ? 'Instant confirmation' : 'Confirmation within 24h',
+      sub: "Don't wait—get your tickets right away.",
+    },
+    {
+      icon: 'directions_boat',
+      label: isPrivate ? 'Private group' : 'Small group',
+      sub: isPrivate ? 'Only you and your party.' : 'Max group size applies.',
+    },
+  ];
+  return (
+    <section style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', rowGap: '2rem', columnGap: '3rem', padding: '2rem 0', borderTop: '1px solid #f1f5f9', borderBottom: '1px solid #f1f5f9', marginBottom: '3rem' }}>
+      {items.map(item => (
+        <div key={item.label} style={{ display: 'flex', alignItems: 'flex-start', gap: '1rem' }}>
+          <div style={{ width: 40, height: 40, borderRadius: '50%', background: '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+            <span className="material-symbols-outlined" style={{ color: '#0f172a', fontSize: '1.25rem' }}>{item.icon}</span>
+          </div>
+          <div>
+            <p style={{ fontWeight: 700, color: '#0f172a', margin: 0 }}>{item.label}</p>
+            <p style={{ fontSize: '0.875rem', color: '#64748b', margin: '0.25rem 0 0' }}>{item.sub}</p>
+          </div>
+        </div>
+      ))}
     </section>
   );
 }

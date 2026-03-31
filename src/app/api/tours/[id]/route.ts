@@ -70,6 +70,10 @@ const publicTourDetailSelect = {
   category: true,
   location: true,
   cancellationPolicy: true,
+  tourOptions: {
+    where: { status: 'active' },
+    orderBy: [{ isPopular: 'desc' }, { sortOrder: 'asc' }],
+  },
   reviews: {
     where: { status: 'approved' },
     include: {

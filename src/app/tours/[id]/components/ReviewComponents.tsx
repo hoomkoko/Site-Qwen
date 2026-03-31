@@ -1,31 +1,77 @@
 'use client';
 import React, { useState } from 'react';
-import { MessageSquare, Check, Plus, X } from 'lucide-react';
+import { MessageSquare, Plus, X } from 'lucide-react';
 import { RenderStars } from './pdpUtils';
 import { reviewsApi } from '@/lib/api-client';
 import { toast } from '@/components/Toast';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+/* ==== CUSTOMER PHOTOS ==== */
+export function CustomerPhotosSection({ reviews, onOpen }: { reviews: any[]; onOpen: (imgs: string[], idx: number) => void }) {
+  const photos = reviews.flatMap(r => r.photos?.map((p: any) => p.url) || []).slice(0, 10);
+  if (!photos.length) return null;
+  return (
+    <div style={{ marginBottom: '4rem' }}>
+      <h3 style={{ fontSize: '1.125rem', fontWeight: 700, marginBottom: '1.5rem' }}>Customer photos</h3>
+      <div style={{ display: 'flex', gap: '1rem', overflowX: 'auto', paddingBottom: '1rem' }}>
+        {photos.slice(0, 9).map((url, i) => (
+          <img key={i} src={url} onClick={() => onOpen(photos, i)}
+            style={{ width: 160, height: 160, objectFit: 'cover', borderRadius: '1rem', flexShrink: 0, cursor: 'pointer' }}
+            alt={`Customer photo ${i + 1}`} loading="lazy" />
+        ))}
+        {photos.length > 9 && (
+          <div onClick={() => onOpen(photos, 9)}
+            style={{ width: 160, height: 160, background: '#f1f5f9', borderRadius: '1rem', flexShrink: 0,
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              fontWeight: 700, color: '#64748b', cursor: 'pointer', fontSize: '1rem' }}>
+            +{photos.length - 9} photos
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 /* ==== REVIEWS SUMMARY ==== */
 interface ReviewsSummaryProps {
   avgRating: string | number;
   count: number;
+  reviews: any[];
   t: (key: string) => string;
 }
 
-export function ReviewsSummary({ avgRating, count, t }: ReviewsSummaryProps) {
+export function ReviewsSummary({ avgRating, count, reviews, t }: ReviewsSummaryProps) {
   return (
-    <div className="pdp-reviews__summary">
-      <div className="pdp-reviews__score">
-        <div className="pdp-reviews__big-num">{avgRating}</div>
-        <RenderStars rating={Number(avgRating)} className="pdp-reviews__stars" size={14} />
+    <div style={{ display: 'flex', gap: '4rem', alignItems: 'flex-start', marginBottom: '3rem', flexWrap: 'wrap' }}>
+      {/* Left: big number + stars + count */}
+      <div style={{ minWidth: 160 }}>
+        <div style={{ fontSize: '4rem', fontWeight: 900, color: '#0f172a', lineHeight: 1 }}>{avgRating}</div>
+        <RenderStars rating={Number(avgRating)} className="pdp-reviews__stars" size={16} />
+        <p style={{ fontSize: '0.875rem', color: '#64748b', marginTop: '0.5rem' }}>
+          {t('based_on_reviews') && t('based_on_reviews') !== 'based_on_reviews'
+            ? t('based_on_reviews').replace('{count}', String(count))
+            : `Based on ${count} reviews`}
+        </p>
       </div>
-      <p className="pdp-reviews__count">
-        {t('based_on_reviews') && t('based_on_reviews') !== 'based_on_reviews'
-          ? t('based_on_reviews').replace('{count}', String(count))
-          : `Based on ${count} reviews`}
-      </p>
+
+      {/* Right: star bars */}
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '0.5rem', minWidth: 200 }}>
+        {[5, 4, 3, 2, 1].map(star => {
+          const pct = count > 0
+            ? Math.round((reviews.filter(r => Math.round(r.overallRating) === star).length / count) * 100)
+            : 0;
+          return (
+            <div key={star} style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+              <span style={{ width: 12, fontWeight: 700, fontSize: '0.875rem', color: '#475569', textAlign: 'right' }}>{star}</span>
+              <div style={{ flex: 1, height: 8, background: '#f1f5f9', borderRadius: 9999, overflow: 'hidden' }}>
+                <div style={{ width: `${pct}%`, height: '100%', background: 'var(--color-secondary)', borderRadius: 9999, transition: 'width 0.5s ease' }} />
+              </div>
+              <span style={{ width: 32, fontSize: '0.75rem', color: '#94a3b8' }}>{pct}%</span>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -40,13 +86,26 @@ interface ReviewCardProps {
   t: (key: string) => string;
 }
 
-export function ReviewCard({ review: rev, index, isAdmin, onOpenImages, onReplyPosted, t }: ReviewCardProps) {
-  const [inlineReplyOpen,   setInlineReplyOpen]   = useState(false);
-  const [inlineReplyText,   setInlineReplyText]   = useState('');
-  const reviewImages = rev.images || rev.photos?.map((photo: { url: string }) => photo.url) || [];
+function formatReviewSubLabel(rev: any): string {
+  const country = rev.user?.country || rev.country || '';
+  const date = rev.createdAt
+    ? new Date(rev.createdAt).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+    : rev.date || '';
+  return [country, date].filter(Boolean).join(' • ');
+}
 
-  const colors = ['#9b59b6', '#3498db', '#e67e22', '#27ae60'];
-  const bgCol  = colors[index % colors.length];
+export function ReviewCard({ review: rev, index, isAdmin, onOpenImages, onReplyPosted, t }: ReviewCardProps) {
+  const [inlineReplyOpen, setInlineReplyOpen] = useState(false);
+  const [inlineReplyText, setInlineReplyText] = useState('');
+  const reviewImages = rev.images || rev.photos?.map((photo: { url: string }) => photo.url) || [];
+  const initials = (rev.user?.name || rev.userName || 'Guest').slice(0, 2).toUpperCase();
+  const subLabel = formatReviewSubLabel(rev);
+
+  // Cycle through pastel bg hues for avatar background
+  const bgPalette = ['#e0f2fe', '#dcfce7', '#fef9c3', '#ede9fe'];
+  const textPalette = ['#0369a1', '#15803d', '#a16207', '#6d28d9'];
+  const avatarBg = bgPalette[index % bgPalette.length];
+  const avatarColor = textPalette[index % textPalette.length];
 
   const submitReply = async () => {
     if (!inlineReplyText.trim()) return;
@@ -60,29 +119,34 @@ export function ReviewCard({ review: rev, index, isAdmin, onOpenImages, onReplyP
   };
 
   return (
-    <div className="pdp-reviews__card">
-      <div className="pdp-reviews__card-header">
-        <div className="pdp-reviews__avatar" style={{ background: bgCol }}>
-          {(rev.user?.name || rev.userName)?.charAt(0) || 'U'}
-        </div>
-        <div>
-          <div className="pdp-reviews__card-name">{rev.user?.name || rev.userName || 'Guest'}</div>
-          <div className="pdp-reviews__card-date">
-            {rev.createdAt ? new Date(rev.createdAt).toLocaleDateString() : rev.date}
-            {rev.verified ? (
-              <>
-                {' '}&mdash; {t('verified_booking') !== 'verified_booking' ? t('verified_booking') : 'Verified booking'}
-              </>
-            ) : null}
+    <div style={{ paddingTop: '2rem', paddingBottom: '2rem', borderBottom: '1px solid #f1f5f9' }}>
+      {/* Header: avatar + name/date + stars */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1rem' }}>
+        <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
+          <div style={{ width: 40, height: 40, borderRadius: '50%', background: avatarBg, color: avatarColor,
+            display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, fontSize: '0.875rem', flexShrink: 0 }}>
+            {initials}
+          </div>
+          <div>
+            <div style={{ fontWeight: 700, color: '#0f172a', fontSize: '0.9375rem' }}>{rev.user?.name || rev.userName || 'Guest'}</div>
+            {subLabel && (
+              <div style={{ fontSize: '0.6875rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: '#94a3b8', marginTop: '0.125rem' }}>
+                {subLabel}
+              </div>
+            )}
           </div>
         </div>
+        <RenderStars rating={Number(rev.overallRating || 0)} size={14} />
       </div>
 
-      <RenderStars rating={Number(rev.overallRating || 0)} className="pdp-reviews__card-rating" size={14} />
-      <p className="pdp-reviews__card-text">{rev.content || rev.text}</p>
+      {/* Review text — italic with outer quotes */}
+      <p style={{ color: '#475569', lineHeight: 1.75, fontStyle: 'italic', margin: '0 0 1rem', fontSize: '0.9375rem' }}>
+        &ldquo;{rev.content || rev.text}&rdquo;
+      </p>
 
+      {/* Review images */}
       {reviewImages.length > 0 && (
-        <div className="pdp-reviews__card-images">
+        <div className="pdp-reviews__card-images" style={{ marginBottom: '0.75rem' }}>
           {reviewImages.map((img: string, i: number) => (
             <div key={i} className="pdp-reviews__card-img" role="button" tabIndex={0}
               onClick={() => onOpenImages(reviewImages, i)}
@@ -93,8 +157,19 @@ export function ReviewCard({ review: rev, index, isAdmin, onOpenImages, onReplyP
         </div>
       )}
 
+      {/* Helpful button */}
+      <button type="button"
+        style={{ display: 'inline-flex', alignItems: 'center', gap: '0.375rem', fontSize: '0.8125rem', color: '#94a3b8',
+          background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontWeight: 600, transition: 'color 150ms' }}
+        onMouseEnter={e => (e.currentTarget.style.color = 'var(--color-primary)')}
+        onMouseLeave={e => (e.currentTarget.style.color = '#94a3b8')}>
+        <span className="material-symbols-outlined" style={{ fontSize: '1rem' }}>thumb_up</span>
+        Helpful
+      </button>
+
+      {/* Admin reply */}
       {rev.adminReply && (
-        <div className="pdp-reviews__reply">
+        <div className="pdp-reviews__reply" style={{ marginTop: '1rem' }}>
           <div className="pdp-reviews__reply-header">
             <div className="pdp-reviews__reply-avatar">S</div>
             <div>
@@ -106,16 +181,13 @@ export function ReviewCard({ review: rev, index, isAdmin, onOpenImages, onReplyP
         </div>
       )}
 
+      {/* Inline Admin Reply Form */}
       {isAdmin && (
         <div style={{ marginTop: 'var(--space-3)' }}>
           {inlineReplyOpen ? (
             <div className="pdp-reviews__admin-reply-form">
-              <textarea
-                value={inlineReplyText}
-                onChange={e => setInlineReplyText(e.target.value)}
-                placeholder="Write your official response..."
-                rows={3}
-              />
+              <textarea value={inlineReplyText} onChange={e => setInlineReplyText(e.target.value)}
+                placeholder="Write your official response..." rows={3} />
               <div className="pdp-reviews__admin-reply-actions">
                 <button className="sl-btn sl-btn--sm sl-btn--ghost" onClick={() => setInlineReplyOpen(false)}>Cancel</button>
                 <button className="sl-btn sl-btn--sm sl-btn--primary" onClick={submitReply}>Post Reply</button>
@@ -180,12 +252,7 @@ export function ReviewComposer({ tourId, onSubmitted, t }: ReviewComposerProps) 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await reviewsApi.create({
-        tourId: String(tourId),
-        rating: form.rating,
-        comment: form.text,
-        photos: form.images,
-      });
+      await reviewsApi.create({ tourId: String(tourId), rating: form.rating, comment: form.text, photos: form.images });
       await onSubmitted();
       setForm({ rating: 5, text: '', images: [] });
       toast(uiText('review_submitted', 'Review submitted!'), 'success');

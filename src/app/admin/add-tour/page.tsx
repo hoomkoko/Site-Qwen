@@ -177,14 +177,14 @@ const categories = [
 const sectionGroups = [
   { title: 'Core Content', items: ['basic', 'description', 'media'] },
   { title: 'Listing Details', items: ['locations', 'highlights', 'content', 'rules'] },
-  { title: 'Engine & Variants', items: ['variants', 'itinerary'] },
+  { title: 'Engine & Variants', items: ['variants', 'itinerary', 'options'] },
   { title: 'Advanced', items: ['logistics', 'meeting', 'extras'] },
 ];
 
 const sectionLabels: Record<string, string> = {
   basic: 'Basic Info', description: 'Description', media: 'Media & Gallery',
   locations: 'Locations', highlights: 'Highlights & Lists', content: 'Tour Content', rules: 'Rules & Policies',
-  variants: 'Variants / Options', itinerary: 'Route & Itinerary',
+  variants: 'Variants / Options', itinerary: 'Route & Itinerary', options: 'Tour Options',
   logistics: 'Logistics', meeting: 'Meeting & Pickup', extras: 'Extras & Addons',
 };
 
@@ -560,6 +560,15 @@ function AddTourPageContent() {
               <span className="nav-group-title">{group.title}</span>
               {group.items.map(id => {
                 if (id === 'itinerary' && product.isGroupCombo) return null;
+                if (id === 'options') {
+                  if (!product.id) return null;
+                  return (
+                    <Link key={id} href={`/admin/tours/${product.id}/options`} className="nav-btn" style={{ textDecoration: 'none' }}>
+                      {sectionLabels[id]}
+                      <ChevronRight size={14} />
+                    </Link>
+                  );
+                }
                 return (
                   <button key={id} className={`nav-btn ${activeSection === id ? 'active' : ''}`} onClick={() => setActiveSection(id)}>
                     {sectionLabels[id]}
