@@ -276,7 +276,7 @@ export function BookingSidebarCard({
                   <button key={idx} type="button"
                     className={`pdp-booking__option-mini${idx === selectedOptionId ? ' pdp-booking__option-mini--active' : ''}`}
                     onClick={() => { setSelectedOptionId(idx); setSelectedTime(null); setSelectedLang(null); }}>
-                    <span>{opt.label || `Option ${idx + 1}`}</span>
+                    <span>{opt.title || opt.label || `Option ${idx + 1}`}</span>
                     <span className="pdp-booking__option-mini-price">{formatPrice(opt.price)}</span>
                   </button>
                 ))}
@@ -347,7 +347,7 @@ export function BookingSidebarCard({
           <div className="pdp-booking__breakdown">
             {activeOption?.pricingType === 'PER_GROUP' ? (
               <div className="pdp-booking__line">
-                <span>{activeOption.label}</span>
+                <span>{activeOption.title || activeOption.label || 'Selected option'}</span>
                 <span>{formatPrice(activeOption.price)}</span>
               </div>
             ) : (

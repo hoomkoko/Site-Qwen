@@ -103,7 +103,6 @@ export const createTourSchema = z.object({
   importantInfo: z.array(z.string()).optional(),
   itinerary: z.any().optional(),
   bookingQuestions: z.any().optional(),
-  addons: z.any().optional(),
   guideInfo: z.any().optional(),
   meetingInfo: z.any().optional(),
   tourContent: z.any().optional(),

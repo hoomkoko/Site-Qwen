@@ -154,7 +154,7 @@ export function useTourDetailData(paramId: string): UseTourDetailDataResult {
       highlights:  raw.highlights || ['Premium Experience', 'Expert Local Guide', 'Bosphorus Views'],
       itinerary:   raw.itinerary?.length > 0 ? raw.itinerary : defaultItinerary,
       tourContent: raw.tourContent || {},
-      options:     raw.tourOptions?.length > 0 ? raw.tourOptions : (raw.options || []),
+      options:     raw.tourOptions || [],
     };
   }, [raw]);
 

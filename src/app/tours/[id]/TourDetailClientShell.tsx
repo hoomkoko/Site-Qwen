@@ -132,16 +132,7 @@ export default function TourDetailClientShell() {
   }, [gallery.lightboxOpen, gallery.items.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ─── Computed from tour ───────────────────────────────────────────────────────
-  const tourAddons = useMemo<{ id: string; label: string; price: number; perPerson: boolean }[]>(() => {
-    const raw = (tour as any)?.addons;
-    if (!Array.isArray(raw)) return [];
-    return raw.map((a: any, i: number) => ({
-      id:        String(a?.id || a?.label || i),
-      label:     String(a?.label || `Addon ${i + 1}`),
-      price:     Number(a?.price) || 0,
-      perPerson: Boolean(a?.perPerson),
-    }));
-  }, [tour]);
+  const tourAddons = useMemo<{ id: string; label: string; price: number; perPerson: boolean }[]>(() => [], []);
 
   const bookingQuestions = useMemo<{ question: string; required: boolean }[]>(() => {
     const raw = (tour as any)?.bookingQuestions;
@@ -210,7 +201,10 @@ export default function TourDetailClientShell() {
       total:    booking.totalPrice,
       time:     booking.selectedTime    || undefined,
       language: booking.selectedLang    || undefined,
-      option:   activeOption?.label     || undefined,
+      option:   activeOption ? {
+        id: String(activeOption.id),
+        label: activeOption.title || activeOption.label || `Option ${booking.selectedOptionId + 1}`,
+      } : undefined,
       addons:   booking.selectedAddons,
       bookingAnswers: booking.bookingAnswers,
     });
@@ -285,13 +279,6 @@ export default function TourDetailClientShell() {
     label:       String(item?.type    || 'Stop'),
     coords:      item?.coords || (item?.lat !== undefined ? [item.lat, item.lng] : null),
   }));
-
-  const importantGroups = [
-    { title: uiText('what_to_bring',      'What to bring'),      items: (data.tourContent?.important?.whatToBring     || []) as string[] },
-    { title: uiText('not_allowed',        'Not allowed'),        items: (data.tourContent?.important?.notAllowed      || []) as string[] },
-    { title: uiText('not_suitable_for',   'Not suitable for'),   items: (data.tourContent?.important?.notSuitableFor  || []) as string[] },
-    { title: uiText('know_before_you_go', 'Know before you go'), items: (data.tourContent?.important?.knowBeforeYouGo || []) as string[] },
-  ].filter(g => g.items.some((i: string) => i?.trim()));
 
   const policyFaqs = [
     { q: uiText('faq_cancellation_title', 'What is the cancellation policy?'),
@@ -382,8 +369,10 @@ export default function TourDetailClientShell() {
 
           <ImportantInformationSection
             whatToBring={data.tourContent?.important?.whatToBring || []}
+            notAllowed={data.tourContent?.important?.notAllowed || []}
             notSuitableFor={data.tourContent?.important?.notSuitableFor || []}
             knowBeforeYouGo={data.tourContent?.important?.knowBeforeYouGo || []}
+            flatItems={data.importantInfo || []}
             t={t}
           />
 

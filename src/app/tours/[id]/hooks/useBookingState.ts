@@ -86,16 +86,7 @@ export function useBookingState(tour: any | null): UseBookingStateResult {
     });
   };
 
-  const tourAddons: any[] = useMemo(() => {
-    const raw = tour?.addons;
-    if (!Array.isArray(raw)) return [];
-    return raw.map((addon: any, idx: number) => ({
-      id:        String(addon?.id || addon?.label || idx),
-      label:     String(addon?.label || `Addon ${idx + 1}`),
-      price:     Number(addon?.price) || 0,
-      perPerson: Boolean(addon?.perPerson),
-    }));
-  }, [tour]);
+  const tourAddons: any[] = useMemo(() => [], []);
 
   const { totalPrice, addonsTotal } = useMemo(() => {
     let addonsTotal = 0;

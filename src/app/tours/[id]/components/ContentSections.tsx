@@ -91,14 +91,25 @@ export function FullDescriptionSection({ fullDesc, t }: DescriptionProps) {
 /* ==== IMPORTANT INFORMATION ==== */
 interface ImportantProps {
   whatToBring: string[];
+  notAllowed?: string[];
   notSuitableFor: string[];
   knowBeforeYouGo: string[];
+  flatItems?: string[];
   t: (key: string) => string;
 }
 
-export function ImportantInformationSection({ whatToBring, notSuitableFor, knowBeforeYouGo, t }: ImportantProps) {
+export function ImportantInformationSection({
+  whatToBring,
+  notAllowed = [],
+  notSuitableFor,
+  knowBeforeYouGo,
+  flatItems = [],
+  t,
+}: ImportantProps) {
   const uiText = (key: string, fallback: string) => { const r = t(key); return (!r || r === key) ? fallback : r; };
-  if (!whatToBring.length && !notSuitableFor.length && !knowBeforeYouGo.length) return null;
+  if (!whatToBring.length && !notAllowed.length && !notSuitableFor.length && !knowBeforeYouGo.length && !flatItems.length) return null;
+
+  const hasTopGrid = whatToBring.length > 0 || notAllowed.length > 0 || notSuitableFor.length > 0;
 
   return (
     <section style={{ background: '#f8fafc', borderRadius: '1.5rem', padding: '2rem', marginBottom: '3rem' }}>
@@ -106,9 +117,9 @@ export function ImportantInformationSection({ whatToBring, notSuitableFor, knowB
         {uiText('important_info', 'Important information')}
       </h2>
 
-      {/* Top grid: What to bring + Not suitable for */}
-      {(whatToBring.length > 0 || notSuitableFor.length > 0) && (
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '3rem', marginBottom: knowBeforeYouGo.length > 0 ? '2.5rem' : 0 }}>
+      {/* Top grid: What to bring + Not allowed + Not suitable for */}
+      {hasTopGrid && (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '3rem', marginBottom: knowBeforeYouGo.length > 0 || flatItems.length > 0 ? '2.5rem' : 0 }}>
           {whatToBring.length > 0 && (
             <div>
               <h3 style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 700, fontSize: '1rem', color: '#0f172a', marginBottom: '1rem' }}>
@@ -119,6 +130,22 @@ export function ImportantInformationSection({ whatToBring, notSuitableFor, knowB
                 {whatToBring.map((item, i) => (
                   <li key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: '0.625rem', fontSize: '0.875rem', color: '#334155' }}>
                     <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#0891b2', flexShrink: 0, marginTop: '0.35rem' }} />
+                    {humanizeLabel(item)}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {notAllowed.length > 0 && (
+            <div>
+              <h3 style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 700, fontSize: '1rem', color: '#0f172a', marginBottom: '1rem' }}>
+                <span className="material-symbols-outlined" style={{ color: '#f97316', fontSize: '1.25rem' }}>do_not_disturb_on</span>
+                {uiText('not_allowed', 'Not allowed')}
+              </h3>
+              <ul style={{ display: 'flex', flexDirection: 'column', gap: '0.625rem', listStyle: 'none', margin: 0, padding: 0 }}>
+                {notAllowed.map((item, i) => (
+                  <li key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: '0.625rem', fontSize: '0.875rem', color: '#334155' }}>
+                    <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#f97316', flexShrink: 0, marginTop: '0.35rem' }} />
                     {humanizeLabel(item)}
                   </li>
                 ))}
@@ -146,12 +173,29 @@ export function ImportantInformationSection({ whatToBring, notSuitableFor, knowB
 
       {/* Know before you go */}
       {knowBeforeYouGo.length > 0 && (
-        <div style={{ borderTop: whatToBring.length > 0 || notSuitableFor.length > 0 ? '1px solid #e2e8f0' : 'none', paddingTop: whatToBring.length > 0 || notSuitableFor.length > 0 ? '2rem' : 0 }}>
+        <div style={{ borderTop: hasTopGrid ? '1px solid #e2e8f0' : 'none', paddingTop: hasTopGrid ? '2rem' : 0, marginBottom: flatItems.length > 0 ? '2rem' : 0 }}>
           <h3 style={{ fontWeight: 700, fontSize: '1rem', color: '#0f172a', marginBottom: '1rem' }}>
             {uiText('know_before_you_go', 'Know before you go')}
           </h3>
           <ul style={{ display: 'flex', flexDirection: 'column', gap: '0.625rem', listStyle: 'none', margin: 0, padding: 0 }}>
             {knowBeforeYouGo.map((item, i) => (
+              <li key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: '0.625rem', fontSize: '0.875rem', color: '#334155' }}>
+                <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#64748b', flexShrink: 0, marginTop: '0.35rem' }} />
+                {humanizeLabel(item)}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {/* Legacy important info fallback */}
+      {flatItems.length > 0 && (
+        <div style={{ borderTop: hasTopGrid || knowBeforeYouGo.length > 0 ? '1px solid #e2e8f0' : 'none', paddingTop: hasTopGrid || knowBeforeYouGo.length > 0 ? '2rem' : 0 }}>
+          <h3 style={{ fontWeight: 700, fontSize: '1rem', color: '#0f172a', marginBottom: '1rem' }}>
+            {uiText('additional_information', 'Additional details')}
+          </h3>
+          <ul style={{ display: 'flex', flexDirection: 'column', gap: '0.625rem', listStyle: 'none', margin: 0, padding: 0 }}>
+            {flatItems.map((item, i) => (
               <li key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: '0.625rem', fontSize: '0.875rem', color: '#334155' }}>
                 <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#64748b', flexShrink: 0, marginTop: '0.35rem' }} />
                 {humanizeLabel(item)}

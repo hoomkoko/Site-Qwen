@@ -349,7 +349,6 @@ export async function POST(req: NextRequest) {
         otaPrice: data.otaPrice ?? null,
         importantInfo: data.importantInfo || [],
         bookingQuestions: data.bookingQuestions || Prisma.DbNull,
-        addons: data.addons || Prisma.DbNull,
         guideInfo: data.guideInfo || Prisma.DbNull,
         meetingInfo: data.meetingInfo || Prisma.DbNull,
         tourContent: data.tourContent || Prisma.DbNull,

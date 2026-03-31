@@ -184,8 +184,8 @@ const sectionGroups = [
 const sectionLabels: Record<string, string> = {
   basic: 'Basic Info', description: 'Description', media: 'Media & Gallery',
   locations: 'Locations', highlights: 'Highlights & Lists', content: 'Tour Content', rules: 'Rules & Policies',
-  variants: 'Variants / Options', itinerary: 'Route & Itinerary', options: 'Tour Options',
-  logistics: 'Logistics', meeting: 'Meeting & Pickup', extras: 'Extras & Addons',
+  variants: 'Legacy Variants', itinerary: 'Route & Itinerary', options: 'Tour Options',
+  logistics: 'Logistics', meeting: 'Meeting & Pickup', extras: 'Extras & Booking Info',
 };
 
 export default function AddTourPage() {
@@ -458,7 +458,6 @@ function AddTourPageContent() {
       otaPrice: p.otaPrice || null,
       importantInfo: (p.importantInfo || []).filter(i => i.trim()),
       bookingQuestions: p.bookingQuestions || [],
-      addons: p.addons || [],
       tourContent: p.tourContent,
     };
 
@@ -498,13 +497,6 @@ function AddTourPageContent() {
     else toast('Save the tour first to preview.', 'warning');
   };
 
-  const openVariant = (idx: number) => {
-    setVariantDraft(JSON.parse(JSON.stringify(product.variants[idx])));
-    setVariantModal(idx);
-    setVariantTab('setup');
-    setPricingStep(0);
-  };
-
   const saveVariant = () => {
     if (variantModal === null) return;
     setProduct(prev => {
@@ -513,15 +505,6 @@ function AddTourPageContent() {
       return { ...prev, variants };
     });
     setVariantModal(null);
-  };
-
-  const addVariant = () => {
-    setProduct(prev => ({ ...prev, variants: [...prev.variants, defaultVariant()] }));
-  };
-
-  const removeVariant = (idx: number) => {
-    if (!confirm('Delete this variant?')) return;
-    setProduct(prev => ({ ...prev, variants: prev.variants.filter((_, i) => i !== idx) }));
   };
 
   if (!user || !isAdmin) return null;
@@ -561,7 +544,14 @@ function AddTourPageContent() {
               {group.items.map(id => {
                 if (id === 'itinerary' && product.isGroupCombo) return null;
                 if (id === 'options') {
-                  if (!product.id) return null;
+                  if (!product.id) {
+                    return (
+                      <button key={id} type="button" className="nav-btn" disabled title="Save the tour first to manage options">
+                        {sectionLabels[id]}
+                        <ChevronRight size={14} />
+                      </button>
+                    );
+                  }
                   return (
                     <Link key={id} href={`/admin/tours/${product.id}/options`} className="nav-btn" style={{ textDecoration: 'none' }}>
                       {sectionLabels[id]}
@@ -873,7 +863,26 @@ function AddTourPageContent() {
 
           {/* Variants */}
           {activeSection === 'variants' && (
-            <Section title="Variants / Options" desc="Different booking options (e.g., shared vs private).">
+            <Section title="Legacy Variants" desc="Selectable booking choices should now be managed only in the dedicated Tour Options tab. This section remains visible as reference while older data is phased out.">
+              <div style={{ display: 'grid', gap: '1rem', marginBottom: '1rem' }}>
+                <div style={{ padding: '1rem 1.25rem', borderRadius: '18px', border: '1px solid #cbd5e1', background: '#f8fafc' }}>
+                  <strong style={{ display: 'block', marginBottom: '0.4rem', color: '#0f172a' }}>Use Tour Options as the single source of truth</strong>
+                  <p style={{ margin: 0, color: '#64748b', lineHeight: 1.6 }}>
+                    Configure titles, descriptions, pricing, discounts, popularity, greeting language, meeting point, cancellation window, reserve-now-pay, and ordering from the Tour Options screen only.
+                  </p>
+                </div>
+                {product.id ? (
+                  <div style={{ display: 'flex', justifyContent: 'flex-start' }}>
+                    <Link href={`/admin/tours/${product.id}/options`} className="btn btn-primary" style={{ textDecoration: 'none' }}>
+                      Open Tour Options
+                    </Link>
+                  </div>
+                ) : (
+                  <p style={{ margin: 0, color: '#64748b' }}>
+                    Save this tour first to access the Tour Options tab.
+                  </p>
+                )}
+              </div>
               <div className="variant-list">
                 {product.variants.map((v, i) => (
                   <div key={i} className="variant-card">
@@ -885,12 +894,10 @@ function AddTourPageContent() {
                       </div>
                     </div>
                     <div className="vc-actions">
-                      <button className="btn btn-sm" onClick={() => openVariant(i)}>Configure</button>
-                      <button className="btn btn-sm delete" onClick={() => removeVariant(i)}><Trash2 size={14} /></button>
+                      <span style={{ color: '#64748b', fontSize: '0.85rem', fontWeight: 600 }}>Legacy reference</span>
                     </div>
                   </div>
                 ))}
-                <button className="btn btn-outline" onClick={addVariant}><Plus size={16} /> Add Variant</button>
               </div>
             </Section>
           )}
@@ -1284,34 +1291,35 @@ function AddTourPageContent() {
 
               {/* Addons */}
               <div className="field-group" style={{ marginTop: '1.5rem' }}>
-                <label className="field-label">Add-on Services</label>
-                {(product.addons || []).map((addon, i) => (
-                  <div key={i} style={{ display: 'flex', gap: 8, marginBottom: 8, alignItems: 'center' }}>
-                    <input className="field-input" value={addon.label} onChange={e => {
-                      const arr = [...(product.addons || [])];
-                      arr[i] = { ...arr[i], label: e.target.value };
-                      setProduct(p => ({ ...p, addons: arr }));
-                    }} placeholder="e.g. Photography" style={{ flex: 1 }} />
-                    <input type="number" className="field-input" value={addon.price} onChange={e => {
-                      const arr = [...(product.addons || [])];
-                      arr[i] = { ...arr[i], price: parseFloat(e.target.value) || 0 };
-                      setProduct(p => ({ ...p, addons: arr }));
-                    }} placeholder="Price" style={{ width: 100 }} />
-                    <label style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: '0.8rem', whiteSpace: 'nowrap' }}>
-                      <input type="checkbox" checked={addon.perPerson} onChange={e => {
-                        const arr = [...(product.addons || [])];
-                        arr[i] = { ...arr[i], perPerson: e.target.checked };
-                        setProduct(p => ({ ...p, addons: arr }));
-                      }} /> Per person
-                    </label>
-                    <button type="button" className="btn btn-ghost btn-sm" onClick={() => setProduct(p => ({ ...p, addons: (p.addons || []).filter((_, j) => j !== i) }))}>
-                      <Trash2 size={14} />
-                    </button>
+                <label className="field-label">Legacy Add-on Services</label>
+                <div style={{ padding: '1rem 1.25rem', borderRadius: '18px', border: '1px solid #cbd5e1', background: '#f8fafc' }}>
+                  <p style={{ margin: 0, color: '#64748b', lineHeight: 1.6 }}>
+                    This editor no longer writes selectable services to the tour record. Manage all customer-facing booking choices from the dedicated Tour Options tab so the storefront has a single source of truth.
+                  </p>
+                </div>
+                {product.addons && product.addons.length > 0 && (
+                  <div style={{ marginTop: '0.75rem', display: 'grid', gap: '0.5rem' }}>
+                    {product.addons.map((addon, i) => (
+                      <div key={i} style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', padding: '0.85rem 1rem', borderRadius: '14px', border: '1px solid #e2e8f0', background: 'white' }}>
+                        <span style={{ color: '#0f172a', fontWeight: 600 }}>{addon.label || `Legacy add-on ${i + 1}`}</span>
+                        <span style={{ color: '#64748b' }}>
+                          €{addon.price || 0}{addon.perPerson ? ' / person' : ''}
+                        </span>
+                      </div>
+                    ))}
                   </div>
-                ))}
-                <button type="button" className="btn btn-ghost btn-sm" onClick={() => setProduct(p => ({ ...p, addons: [...(p.addons || []), { label: '', price: 0, perPerson: false }] }))}>
-                  <Plus size={14} /> Add Service
-                </button>
+                )}
+                {product.id ? (
+                  <div style={{ marginTop: '0.75rem' }}>
+                    <Link href={`/admin/tours/${product.id}/options`} className="btn btn-outline" style={{ textDecoration: 'none' }}>
+                      Open Tour Options
+                    </Link>
+                  </div>
+                ) : (
+                  <p style={{ margin: '0.75rem 0 0', color: '#64748b' }}>
+                    Save this tour first to access the Tour Options tab.
+                  </p>
+                )}
               </div>
             </div>
           )}

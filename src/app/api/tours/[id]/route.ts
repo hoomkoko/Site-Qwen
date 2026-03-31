@@ -180,7 +180,6 @@ export async function PUT(req: NextRequest, { params }: Params) {
         otaPrice: data.otaPrice !== undefined ? data.otaPrice : existing.otaPrice,
         importantInfo: data.importantInfo !== undefined ? data.importantInfo : existing.importantInfo,
         bookingQuestions: (data.bookingQuestions ?? existing.bookingQuestions ?? Prisma.DbNull) as Prisma.InputJsonValue,
-        addons: (data.addons ?? existing.addons ?? Prisma.DbNull) as Prisma.InputJsonValue,
         guideInfo: (data.guideInfo ?? existing.guideInfo ?? Prisma.DbNull) as Prisma.InputJsonValue,
         meetingInfo: (data.meetingInfo ?? existing.meetingInfo ?? Prisma.DbNull) as Prisma.InputJsonValue,
         tourContent: (data.tourContent ?? existing.tourContent ?? Prisma.DbNull) as Prisma.InputJsonValue,

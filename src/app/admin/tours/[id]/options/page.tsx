@@ -88,13 +88,13 @@ export default function TourOptionsPage() {
     }
   }, [loading, user, isAdmin, fetchOptions, tourId]);
 
-  const handleCreate = async () => {
-    if (!draft.title.trim()) { toast('Title is required', 'warning'); return; }
+  const handleCreate = async (pendingDraft: Omit<TourOption, 'id' | 'tourId'>) => {
+    if (!pendingDraft.title.trim()) { toast('Title is required', 'warning'); return; }
     setSaving(true);
     try {
       await apiFetch(`/api/admin/tours/${tourId}/options`, {
         method: 'POST',
-        body: JSON.stringify({ ...draft, sortOrder: draft.sortOrder || options.length }),
+        body: JSON.stringify(pendingDraft),
       });
       toast('Option created', 'success');
       setShowNew(false);
@@ -246,7 +246,7 @@ export default function TourOptionsPage() {
                 <OptionForm
                   data={draft}
                   saving={saving}
-                  onSave={(data) => { Object.assign(draft, data); handleCreate(); }}
+                  onSave={handleCreate}
                   onCancel={() => setShowNew(false)}
                 />
               </div>
