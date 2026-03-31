@@ -9,84 +9,21 @@ import { useI18n } from '@/context/I18nContext';
 import { useCurrency } from '@/context/CurrencyContext';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
-import { useRecentlyViewed } from '@/context/RecentlyViewedContext';
-import { destinationsApi, postsApi, toursApi } from '@/lib/api-client';
+import { postsApi, toursApi } from '@/lib/api-client';
 import {
-  ArrowLeft,
-  ArrowRight,
-  BookOpen,
-  Calendar,
-  ChevronDown,
-  ChevronRight,
-  Compass,
-  Heart,
-  Layers3,
-  LogOut,
-  MapPin,
-  Search,
-  ShieldCheck,
-  ShoppingCart,
-  Sparkles,
-  User,
-  X,
+  ChevronDown, Heart, ShoppingCart, X, User, Calendar,
+  ShieldCheck, LogOut, ArrowRight, Home, Map,
+  Compass, Gift, Zap, Building2, Car, BookOpen, ChevronRight, Search,
 } from 'lucide-react';
 
-type DesktopPanel = 'experiences' | 'destinations' | 'plan' | null;
-type MobileLayer = 'root' | 'experiences' | 'plan' | 'resources' | 'account';
-
-const EXPERIENCE_LINKS = [
-  {
-    label: 'Sunset Cruises',
-    description: 'Evening departures and dinner-led experiences.',
-    href: '/tours?q=sunset',
-  },
-  {
-    label: 'Private Yachts',
-    description: 'High-intent private charters and premium escapes.',
-    href: '/tours?q=private%20yacht',
-  },
-  {
-    label: 'City Tours',
-    description: 'Classic Istanbul first-timer routes and landmarks.',
-    href: '/tours?q=city%20tour',
-  },
-  {
-    label: 'Dinner Shows',
-    description: 'Night experiences built around food and atmosphere.',
-    href: '/tours?q=dinner',
-  },
-];
-
-const QUICK_FILTER_LINKS = [
-  { label: 'Under 3 hours', description: 'Fast booking decisions for tight itineraries.', href: '/tours?duration=short' },
-  { label: 'Best for families', description: 'Low-friction picks with broad appeal.', href: '/tours?q=family' },
-  { label: 'Tonight only', description: 'High-intent inventory for same-day browsing.', href: '/tours?q=tonight' },
-  { label: 'Top rated', description: 'Review-led sorting for cautious buyers.', href: '/tours?sort=rating' },
-];
-
-const PLAN_LINKS = [
-  {
-    label: 'Day Trips',
-    description: 'Short-format plans for travelers still shaping the day.',
-    href: '/tours?duration=short',
-  },
-  {
-    label: 'Multi-Day Packages',
-    description: 'Bundle-led planning for users ready to commit to a route.',
-    href: '/packages',
-  },
-  {
-    label: 'Private Bookings',
-    description: 'High-value private experiences and custom requests.',
-    href: '/tours?q=private',
-  },
-];
-
-const RESOURCE_LINKS = [
-  { label: 'Travel Guides', href: '/blog' },
-  { label: 'FAQ', href: '/faqs' },
-  { label: 'Contact', href: '/contact' },
-];
+const TAB_ICONS: Record<string, React.ReactNode> = {
+  tours:       <Compass   size={15} />,
+  packages:    <Gift      size={15} />,
+  activities:  <Zap       size={15} />,
+  hotels:      <Building2 size={15} />,
+  rental_cars: <Car       size={15} />,
+  blog:        <BookOpen  size={15} />,
+};
 
 const RATES: Record<string, string> = {
   USD: 'Base currency',
@@ -100,43 +37,40 @@ export default function Navbar() {
   const { currency, setCurrency, currencies } = useCurrency();
   const { user, isAdmin, logout } = useAuth();
   const { cartCount } = useCart();
-  const { items: recentlyViewedItems } = useRecentlyViewed();
 
-  const [desktopPanel, setDesktopPanel] = useState<DesktopPanel>(null);
+  const [megaOpen, setMegaOpen] = useState(false);
+  const [megaTab, setMegaTab] = useState('tours');
   const [langOpen, setLangOpen] = useState(false);
   const [currOpen, setCurrOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [authModal, setAuthModal] = useState<'login' | 'signup' | null>(null);
   const [mobOpen, setMobOpen] = useState(false);
-  const [mobileLayer, setMobileLayer] = useState<MobileLayer>('root');
+  const [mobExpanded, setMobExpanded] = useState<string | null>(null);
   const [scrolled, setScrolled] = useState(false);
   const [cartPulse, setCartPulse] = useState(false);
-  const [navSearch, setNavSearch] = useState('');
-  const [recentPosts, setRecentPosts] = useState<any[]>([]);
-  const [featuredTours, setFeaturedTours] = useState<any[]>([]);
-  const [featuredDestinations, setFeaturedDestinations] = useState<any[]>([]);
-
   const prevCartCount = useRef(cartCount);
-  const drawerTouchStartX = useRef<number | null>(null);
-  const drawerTouchEndX = useRef<number | null>(null);
 
   const pathname = usePathname();
   const router = useRouter();
   const isHomePage = pathname === '/';
 
-  const activePrimaryNav =
-    pathname.startsWith('/tours') || pathname.startsWith('/activities') ? 'experiences' :
-    pathname.startsWith('/destinations') ? 'destinations' :
-    pathname.startsWith('/collections') ? 'collections' :
-    pathname.startsWith('/packages') ? 'plan' :
+  const activeSection =
+    pathname.startsWith('/tours')       ? 'tours'       :
+    pathname.startsWith('/blog')        ? 'blog'        :
+    pathname.startsWith('/activities')  ? 'activities'  :
+    pathname.startsWith('/hotels')      ? 'hotels'      :
+    pathname.startsWith('/rental_cars') ? 'rental_cars' :
     null;
 
-  const navRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (activeSection) setMegaTab(activeSection); }, [activeSection]);
+
+  const megaRef = useRef<HTMLDivElement>(null);
   const langRef = useRef<HTMLDivElement>(null);
   const currRef = useRef<HTMLDivElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
 
+  /* scroll listener — always fixed, glass on scroll */
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 40);
     onScroll();
@@ -144,6 +78,7 @@ export default function Navbar() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
+  /* cart pulse on count increase */
   useEffect(() => {
     if (cartCount > prevCartCount.current) {
       setCartPulse(true);
@@ -154,30 +89,23 @@ export default function Navbar() {
     prevCartCount.current = cartCount;
   }, [cartCount]);
 
+  /* close everything on route change */
   useEffect(() => {
-    setDesktopPanel(null);
-    setLangOpen(false);
-    setCurrOpen(false);
-    setProfileOpen(false);
-    setMobOpen(false);
-    setMobileLayer('root');
+    setMegaOpen(false); setLangOpen(false);
+    setCurrOpen(false); setProfileOpen(false); setMobOpen(false);
   }, [pathname]);
 
   useEffect(() => {
     const click = (e: MouseEvent) => {
-      if (navRef.current && !navRef.current.contains(e.target as Node)) setDesktopPanel(null);
+      if (megaRef.current && !megaRef.current.contains(e.target as Node)) setMegaOpen(false);
       if (langRef.current && !langRef.current.contains(e.target as Node)) setLangOpen(false);
       if (currRef.current && !currRef.current.contains(e.target as Node)) setCurrOpen(false);
       if (profileRef.current && !profileRef.current.contains(e.target as Node)) setProfileOpen(false);
     };
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setDesktopPanel(null);
-        setLangOpen(false);
-        setCurrOpen(false);
-        setProfileOpen(false);
-        setMobOpen(false);
-        setMobileLayer('root');
+        setMegaOpen(false); setLangOpen(false);
+        setCurrOpen(false); setProfileOpen(false); setMobOpen(false);
       }
     };
     document.addEventListener('click', click);
@@ -188,6 +116,7 @@ export default function Navbar() {
     };
   }, []);
 
+  // Expose cart/auth openers via custom events
   useEffect(() => {
     const handleOpenCart = () => setCartOpen(true);
     const handleOpenAuth = (e: Event) => setAuthModal((e as CustomEvent).detail || 'login');
@@ -210,93 +139,39 @@ export default function Navbar() {
   const currSymbols: Record<string, string> = { USD: '$', TRY: '₺', EUR: '€', GBP: '£' };
   const currFlags: Record<string, string> = { USD: '🇺🇸', TRY: '🇹🇷', EUR: '🇪🇺', GBP: '🇬🇧' };
 
+  const [recentPosts, setRecentPosts] = useState<any[]>([]);
+  const [featuredTours, setFeaturedTours] = useState<any[]>([]);
+
   useEffect(() => {
-    postsApi.list({ limit: '4', status: 'published' }).then((res) => {
+    postsApi.list({ limit: '3', status: 'published' }).then(res => {
       const posts = res.posts || res || [];
-      setRecentPosts(posts.filter((post: any) => post.status === 'published').slice(0, 4));
-    }).catch(() => {
-      /* non-critical prefetch */
-    });
+      setRecentPosts(posts.filter((p: any) => p.status === 'published').slice(0, 3));
+    }).catch(() => { /* non-critical prefetch */ });
   }, []);
 
   useEffect(() => {
-    toursApi.list({ limit: '8', status: 'active', fields: 'light' }).then((res) => {
+    toursApi.list({ limit: '3', status: 'active' }).then(res => {
       const tours = res.tours || res || [];
-      setFeaturedTours(Array.isArray(tours) ? tours.slice(0, 8) : []);
-    }).catch(() => {
-      /* non-critical prefetch */
-    });
+      setFeaturedTours(Array.isArray(tours) ? tours.slice(0, 3) : []);
+    }).catch(() => { /* non-critical prefetch */ });
   }, []);
 
-  useEffect(() => {
-    destinationsApi.list({ limit: '6' }).then((res) => {
-      const destinations = res.destinations || res || [];
-      setFeaturedDestinations(Array.isArray(destinations) ? destinations.slice(0, 6) : []);
-    }).catch(() => {});
-  }, []);
-
-  const closeMob = useCallback(() => {
-    setMobOpen(false);
-    setMobileLayer('root');
-  }, []);
-
+  const closeMob = useCallback(() => setMobOpen(false), []);
   const navClass = `navbar${scrolled || !isHomePage ? ' scrolled' : ''}`;
-  const searchVisible = !isHomePage || scrolled;
 
-  const handleSearchSubmit = useCallback((event?: React.FormEvent<HTMLFormElement>) => {
-    event?.preventDefault();
-    const query = navSearch.trim();
-    router.push(query ? `/tours?q=${encodeURIComponent(query)}` : '/tours');
-    setDesktopPanel(null);
-    closeMob();
-  }, [closeMob, navSearch, router]);
-
-  const handleDrawerTouchStart = useCallback((event: React.TouchEvent<HTMLDivElement>) => {
-    drawerTouchStartX.current = event.touches[0]?.clientX ?? null;
-    drawerTouchEndX.current = null;
-  }, []);
-
-  const handleDrawerTouchMove = useCallback((event: React.TouchEvent<HTMLDivElement>) => {
-    drawerTouchEndX.current = event.touches[0]?.clientX ?? null;
-  }, []);
-
-  const handleDrawerTouchEnd = useCallback(() => {
-    if (drawerTouchStartX.current === null || drawerTouchEndX.current === null) return;
-    const delta = drawerTouchEndX.current - drawerTouchStartX.current;
-    if (Math.abs(delta) > 70) closeMob();
-  }, [closeMob]);
-
-  const desktopDestinationCards = useMemo(() => {
-    return featuredDestinations.map((destination: any, index) => ({
-      id: destination.id || `${destination.name}-${index}`,
-      name: destination.name,
-      href: `/tours?q=${encodeURIComponent(destination.name)}`,
-      image: destination.image || featuredTours[index]?.mainImage || featuredTours[index]?.image || '/images/1.jpg',
-      count: Number(destination.tourCount || 0),
-    }));
-  }, [featuredDestinations, featuredTours]);
-
-  const recentlyViewedPreview = recentlyViewedItems.slice(0, 4);
-
-  const desktopPanelLabel =
-    desktopPanel === 'experiences' ? 'Experiences navigation' :
-    desktopPanel === 'destinations' ? 'Destinations navigation' :
-    desktopPanel === 'plan' ? 'Planning navigation' :
-    undefined;
-
-  const mobilePanelOrder: MobileLayer[] = ['root', 'experiences', 'plan', 'resources', 'account'];
-
+  /* ─── Mobile full-screen drawer ─── */
   const mobileDrawer = useMemo(() => (
     <>
-      <div className={`mob-overlay${mobOpen ? ' mob-overlay--open' : ''}`} onClick={closeMob} aria-hidden="true" />
+      <div
+        className={`mob-overlay${mobOpen ? ' mob-overlay--open' : ''}`}
+        onClick={closeMob}
+        aria-hidden="true"
+      />
       <div
         className={`mob-fullscreen${mobOpen ? ' mob-fullscreen--open' : ''}`}
         role="dialog"
         aria-modal="true"
         aria-label="Navigation menu"
-        onTouchStart={handleDrawerTouchStart}
-        onTouchMove={handleDrawerTouchMove}
-        onTouchEnd={handleDrawerTouchEnd}
       >
         <div className="mob-fs-header">
           <Image src="/logolar/SealandLogo.png" alt="SeaLand Trip" width={120} height={32} style={{ objectFit: 'contain' }} />
@@ -323,166 +198,68 @@ export default function Navbar() {
           </div>
         )}
 
-        <div className="mob-fs-panels" style={{ transform: `translateX(-${mobilePanelOrder.indexOf(mobileLayer) * 100}%)` }}>
-          <div className="mob-fs-panel">
-            <nav className="mob-fs-nav" aria-label="Mobile navigation">
-              <Link href="/tours" className="mob-fs-link" onClick={closeMob}>
-                <span className="mob-fs-icon"><Search size={18} /></span>
-                Search experiences
-              </Link>
-              <button className="mob-fs-link mob-fs-link--accordion" onClick={() => setMobileLayer('experiences')}>
-                <span className="mob-fs-icon"><Compass size={18} /></span>
-                Experiences
-                <ChevronRight size={15} className="mob-fs-chevron open" />
-              </button>
-              <Link href="/destinations" className="mob-fs-link" onClick={closeMob}>
-                <span className="mob-fs-icon"><MapPin size={18} /></span>
-                Destinations
-              </Link>
-              <Link href="/collections" className="mob-fs-link" onClick={closeMob}>
-                <span className="mob-fs-icon"><Layers3 size={18} /></span>
-                Collections
-              </Link>
-              <button className="mob-fs-link mob-fs-link--accordion" onClick={() => setMobileLayer('plan')}>
-                <span className="mob-fs-icon"><Sparkles size={18} /></span>
-                Plan
-                <ChevronRight size={15} className="mob-fs-chevron open" />
-              </button>
-              <button className="mob-fs-link mob-fs-link--accordion" onClick={() => setMobileLayer('resources')}>
-                <span className="mob-fs-icon"><BookOpen size={18} /></span>
-                Resources
-                <ChevronRight size={15} className="mob-fs-chevron open" />
-              </button>
-              <button className="mob-fs-link mob-fs-link--accordion" onClick={() => setMobileLayer('account')}>
-                <span className="mob-fs-icon"><User size={18} /></span>
-                Account
-                <ChevronRight size={15} className="mob-fs-chevron open" />
-              </button>
-              {isAdmin && (
-                <Link href="/admin" className="mob-fs-link mob-fs-link--admin" onClick={closeMob}>
-                  <span className="mob-fs-icon"><ShieldCheck size={18} /></span>
-                  Admin panel
-                </Link>
-              )}
-            </nav>
-
-            {recentlyViewedPreview.length > 0 && (
-              <div className="mob-fs-recent">
-                <div className="mob-fs-sel-label">Recently viewed</div>
-                <div className="mob-fs-recent-list">
-                  {recentlyViewedPreview.map((item) => (
-                    <Link key={item.id} href={item.href} className="mob-fs-recent-link" onClick={closeMob}>
-                      {item.title}
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            )}
+        <nav className="mob-fs-nav" aria-label="Mobile navigation">
+          {/* Tours accordion */}
+          <button
+            className="mob-fs-link mob-fs-link--accordion"
+            onClick={() => setMobExpanded(e => e === 'tours' ? null : 'tours')}
+            aria-expanded={mobExpanded === 'tours'}
+          >
+            <span className="mob-fs-icon"><Compass size={18} /></span>
+            {t('mega_tours')}
+            <ChevronRight size={15} className={`mob-fs-chevron${mobExpanded === 'tours' ? ' open' : ''}`} />
+          </button>
+          <div className={`mob-fs-sub${mobExpanded === 'tours' ? ' open' : ''}`}>
+            <Link href="/tours?category=Sunset%20Cruises" className="mob-fs-sublink" onClick={closeMob}>{t('sunset_cruises')}</Link>
+            <Link href="/tours?category=Dinner%20Shows" className="mob-fs-sublink" onClick={closeMob}>{t('dinner_shows')}</Link>
+            <Link href="/tours?category=City%20Tours" className="mob-fs-sublink" onClick={closeMob}>{t('city_tours')}</Link>
+            <Link href="/tours?category=Private%20Yachts" className="mob-fs-sublink" onClick={closeMob}>{t('private_yachts')}</Link>
+            <Link href="/tours" className="mob-fs-sublink mob-fs-sublink--all" onClick={closeMob}>View all tours <ArrowRight size={11} /></Link>
           </div>
 
-          <div className="mob-fs-panel">
-            <div className="mob-fs-panel-head">
-              <button className="mob-fs-back" onClick={() => setMobileLayer('root')}>
-                <ArrowLeft size={16} />
-                Back
-              </button>
-              <span>Experiences</span>
-            </div>
-            <div className="mob-fs-panel-body">
-              {EXPERIENCE_LINKS.map((item) => (
-                <Link key={item.label} href={item.href} className="mob-fs-subcard" onClick={closeMob}>
-                  <strong>{item.label}</strong>
-                  <span>{item.description}</span>
-                </Link>
-              ))}
-              <div className="mob-fs-sel-label">Quick filters</div>
-              {QUICK_FILTER_LINKS.map((item) => (
-                <Link key={item.label} href={item.href} className="mob-fs-sublink" onClick={closeMob}>
-                  {item.label}
-                </Link>
-              ))}
-            </div>
+          {/* Blog accordion */}
+          <button
+            className="mob-fs-link mob-fs-link--accordion"
+            onClick={() => setMobExpanded(e => e === 'blog' ? null : 'blog')}
+            aria-expanded={mobExpanded === 'blog'}
+          >
+            <span className="mob-fs-icon"><BookOpen size={18} /></span>
+            {t('mega_blog')}
+            <ChevronRight size={15} className={`mob-fs-chevron${mobExpanded === 'blog' ? ' open' : ''}`} />
+          </button>
+          <div className={`mob-fs-sub${mobExpanded === 'blog' ? ' open' : ''}`}>
+            {recentPosts.slice(0, 3).map((p: any) => (
+              <Link key={p.id} href={`/blog/${p.slug}`} className="mob-fs-sublink" onClick={closeMob}>{p.title}</Link>
+            ))}
+            <Link href="/blog" className="mob-fs-sublink mob-fs-sublink--all" onClick={closeMob}>View all posts <ArrowRight size={11} /></Link>
           </div>
 
-          <div className="mob-fs-panel">
-            <div className="mob-fs-panel-head">
-              <button className="mob-fs-back" onClick={() => setMobileLayer('root')}>
-                <ArrowLeft size={16} />
-                Back
-              </button>
-              <span>Plan</span>
-            </div>
-            <div className="mob-fs-panel-body">
-              {PLAN_LINKS.map((item) => (
-                <Link key={item.label} href={item.href} className="mob-fs-subcard" onClick={closeMob}>
-                  <strong>{item.label}</strong>
-                  <span>{item.description}</span>
-                </Link>
-              ))}
-            </div>
-          </div>
-
-          <div className="mob-fs-panel">
-            <div className="mob-fs-panel-head">
-              <button className="mob-fs-back" onClick={() => setMobileLayer('root')}>
-                <ArrowLeft size={16} />
-                Back
-              </button>
-              <span>Resources</span>
-            </div>
-            <div className="mob-fs-panel-body">
-              {RESOURCE_LINKS.map((item) => (
-                <Link key={item.label} href={item.href} className="mob-fs-sublink" onClick={closeMob}>
-                  {item.label}
-                </Link>
-              ))}
-              {recentPosts.map((post: any) => (
-                <Link key={post.id} href={`/blog/${post.slug}`} className="mob-fs-subcard" onClick={closeMob}>
-                  <strong>{post.title}</strong>
-                  <span>Latest from the travel guide</span>
-                </Link>
-              ))}
-            </div>
-          </div>
-
-          <div className="mob-fs-panel">
-            <div className="mob-fs-panel-head">
-              <button className="mob-fs-back" onClick={() => setMobileLayer('root')}>
-                <ArrowLeft size={16} />
-                Back
-              </button>
-              <span>Account</span>
-            </div>
-            <div className="mob-fs-panel-body">
-              {user ? (
-                <>
-                  <Link href="/profile?tab=bookings" className="mob-fs-sublink" onClick={closeMob}>My bookings</Link>
-                  <Link href="/wishlist" className="mob-fs-sublink" onClick={closeMob}>Wishlist</Link>
-                  <Link href="/profile?tab=info" className="mob-fs-sublink" onClick={closeMob}>Profile</Link>
-                  {isAdmin && <Link href="/admin" className="mob-fs-sublink" onClick={closeMob}>Admin panel</Link>}
-                  <button className="mob-fs-link mob-fs-link--logout" onClick={() => { logout(); closeMob(); }}>
-                    <span className="mob-fs-icon"><LogOut size={18} /></span>
-                    Logout
-                  </button>
-                </>
-              ) : (
-                <div className="mob-fs-auth-stack">
-                  <button className="mob-fs-login" onClick={() => { setAuthModal('login'); closeMob(); }}>{t('login')}</button>
-                  <button className="mob-fs-signup" onClick={() => { setAuthModal('signup'); closeMob(); }}>{t('signup')}</button>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
+          <Link href="/activities" className="mob-fs-link" onClick={closeMob}>
+            <span className="mob-fs-icon"><Zap size={18} /></span>{t('mega_activities')}
+          </Link>
+          <Link href="/tours" className="mob-fs-link" onClick={closeMob}>
+            <span className="mob-fs-icon"><Search size={18} /></span>Search all experiences
+          </Link>
+          <Link href="/hotels" className="mob-fs-link" onClick={closeMob}>
+            <span className="mob-fs-icon"><Building2 size={18} /></span>{t('mega_hotels')}
+          </Link>
+          <Link href="/about" className="mob-fs-link" onClick={closeMob}>
+            <span className="mob-fs-icon"><User size={18} /></span>About
+          </Link>
+          {isAdmin && (
+            <Link href="/admin" className="mob-fs-link mob-fs-link--admin" onClick={closeMob}>
+              <span className="mob-fs-icon"><ShieldCheck size={18} /></span>Admin Panel
+            </Link>
+          )}
+        </nav>
 
         <div className="mob-fs-selectors">
           <div className="mob-fs-sel-group">
             <div className="mob-fs-sel-label">Language</div>
             <div className="mob-fs-pills">
-              {supportedLangs.map((entry) => (
-                <button key={entry} className={`mob-fs-pill${lang === entry ? ' active' : ''}`} onClick={() => setLang(entry)}>
-                  <img src={langFlags[entry]} alt={langNames[entry]} className="sel-flag-img" style={{ marginRight: 6 }} />
-                  {langNames[entry]}
+              {supportedLangs.map(l => (
+                <button key={l} className={`mob-fs-pill${lang === l ? ' active' : ''}`} onClick={() => setLang(l)}>
+                  <img src={langFlags[l]} alt={langNames[l]} className="sel-flag-img" style={{ marginRight: 6 }} />{langNames[l]}
                 </button>
               ))}
             </div>
@@ -490,9 +267,9 @@ export default function Navbar() {
           <div className="mob-fs-sel-group">
             <div className="mob-fs-sel-label">Currency</div>
             <div className="mob-fs-pills">
-              {currencies.map((entry) => (
-                <button key={entry} className={`mob-fs-pill${currency === entry ? ' active' : ''}`} onClick={() => setCurrency(entry)}>
-                  {currSymbols[entry]} {entry}
+              {currencies.map(c => (
+                <button key={c} className={`mob-fs-pill${currency === c ? ' active' : ''}`} onClick={() => setCurrency(c)}>
+                  {currSymbols[c]} {c}
                 </button>
               ))}
             </div>
@@ -500,31 +277,15 @@ export default function Navbar() {
         </div>
       </div>
     </>
-  ), [
-    closeMob,
-    currency,
-    currencies,
-    handleDrawerTouchEnd,
-    handleDrawerTouchMove,
-    handleDrawerTouchStart,
-    isAdmin,
-    lang,
-    logout,
-    mobileLayer,
-    mobOpen,
-    recentPosts,
-    recentlyViewedPreview,
-    setCurrency,
-    setLang,
-    supportedLangs,
-    t,
-    user,
-  ]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  ), [mobOpen, mobExpanded, user, lang, currency, isAdmin, recentPosts, t]);
 
   return (
     <>
+      {/* Skip to content */}
       <a href="#main-content" className="skip-to-content">Skip to main content</a>
 
+      {/* ── MOBILE NAVBAR ── */}
       <nav className="navbar-mobile" aria-label="Mobile navigation header">
         <a href="https://wa.me/905439366370" target="_blank" rel="noopener noreferrer" className="mob-phone-strip">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style={{ flexShrink: 0 }}>
@@ -538,16 +299,19 @@ export default function Navbar() {
             <img src="/logolar/SealandLogo.png" alt="SeaLand Trip" />
           </Link>
           <div className="mob-topbar-right">
-            <Link href="/tours" className="mob-icon-btn" aria-label="Search experiences" onClick={closeMob}>
-              <Search size={20} color="white" />
-            </Link>
-            <button className="mob-icon-btn" onClick={() => setCartOpen(true)} aria-label={`Shopping cart, ${cartCount} items`}>
+            <button
+              className="mob-icon-btn"
+              onClick={() => setCartOpen(true)}
+              aria-label={`Shopping cart, ${cartCount} items`}
+            >
               <ShoppingCart size={20} color="white" />
-              {cartCount > 0 && <span className={`mob-badge${cartPulse ? ' pulse' : ''}`} aria-live="polite">{cartCount}</span>}
+              {cartCount > 0 && (
+                <span className={`mob-badge${cartPulse ? ' pulse' : ''}`} aria-live="polite">{cartCount}</span>
+              )}
             </button>
             <button
               className={`mob-burger${mobOpen ? ' open' : ''}`}
-              onClick={() => setMobOpen((open) => !open)}
+              onClick={() => setMobOpen(o => !o)}
               aria-label={mobOpen ? 'Close navigation menu' : 'Open navigation menu'}
               aria-expanded={mobOpen}
             >
@@ -558,79 +322,248 @@ export default function Navbar() {
         {mobileDrawer}
       </nav>
 
+      {/* ── DESKTOP NAVBAR ── */}
       <header className={navClass} role="banner">
-        <div className="container nav-shell" ref={navRef}>
+        <div className="container">
           <div className="nav-left">
             <div className="logo">
-              <Link href="/" onClick={() => setDesktopPanel(null)} aria-label="SeaLand Trip — go to homepage">
+              <Link href="/" onClick={() => setMegaOpen(false)} aria-label="SeaLand Trip — go to homepage">
                 <Image src="/logolar/SealandLogo.png" alt="SeaLand Trip Logo" width={160} height={40} priority className="logo-img" />
               </Link>
             </div>
-
-            <nav className="nav-primary" aria-label="Primary navigation">
+            <div className="discover-dropdown-wrapper" ref={megaRef}>
               <button
-                className={`nav-primary__item${desktopPanel === 'experiences' || activePrimaryNav === 'experiences' ? ' is-active' : ''}`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setDesktopPanel((current) => current === 'experiences' ? null : 'experiences');
-                }}
-                aria-expanded={desktopPanel === 'experiences'}
+                className={`discover-toggle-btn${activeSection ? ' discover-active' : ''}`}
+                onClick={(e) => { e.stopPropagation(); setMegaOpen(o => !o); }}
+                aria-expanded={megaOpen}
                 aria-haspopup="true"
-                aria-label="Open experiences navigation"
+                aria-label="Open site navigation"
               >
-                Experiences
-                <ChevronDown size={15} className={`discover-chevron${desktopPanel === 'experiences' ? ' open' : ''}`} />
+                {t('discover')}
+                <ChevronDown size={15} className={`discover-chevron${megaOpen ? ' open' : ''}`} />
+                {activeSection && <span className="discover-active-dot" aria-hidden="true" />}
               </button>
 
-              <button
-                className={`nav-primary__item${desktopPanel === 'destinations' || activePrimaryNav === 'destinations' ? ' is-active' : ''}`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setDesktopPanel((current) => current === 'destinations' ? null : 'destinations');
-                }}
-                aria-expanded={desktopPanel === 'destinations'}
-                aria-haspopup="true"
-                aria-label="Open destinations navigation"
-              >
-                Destinations
-                <ChevronDown size={15} className={`discover-chevron${desktopPanel === 'destinations' ? ' open' : ''}`} />
-              </button>
+              <div className={`mega-menu${megaOpen ? ' active' : ''}`} role="navigation" aria-label="Site navigation">
+                <div className="mega-menu-content">
+                  <div className="mega-tabs" role="tablist">
+                    {[
+                      { key: 'tours',       label: t('mega_tours') },
+                      { key: 'packages',    label: t('mega_packages') },
+                      { key: 'activities',  label: t('mega_activities') },
+                      { key: 'hotels',      label: t('mega_hotels') },
+                      { key: 'rental_cars', label: t('mega_rental_cars') },
+                      { key: 'blog',        label: t('mega_blog') },
+                    ].map(tab => (
+                      <button
+                        key={tab.key}
+                        role="tab"
+                        aria-selected={megaTab === tab.key}
+                        className={`mega-tab-btn${megaTab === tab.key ? ' active' : ''}`}
+                        onClick={() => setMegaTab(tab.key)}
+                      >
+                        <span className="mega-tab-icon" aria-hidden="true">{TAB_ICONS[tab.key]}</span>
+                        {tab.label}
+                        {activeSection === tab.key && <span className="mega-tab-active-dot" aria-hidden="true" />}
+                      </button>
+                    ))}
+                  </div>
 
-              <Link href="/collections" className={`nav-primary__link${activePrimaryNav === 'collections' ? ' is-active' : ''}`}>
-                Collections
-              </Link>
+                  <div className="mega-grid-container" role="tabpanel">
 
-              <button
-                className={`nav-primary__item${desktopPanel === 'plan' || activePrimaryNav === 'plan' ? ' is-active' : ''}`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setDesktopPanel((current) => current === 'plan' ? null : 'plan');
-                }}
-                aria-expanded={desktopPanel === 'plan'}
-                aria-haspopup="true"
-                aria-label="Open planning navigation"
-              >
-                Plan
-                <ChevronDown size={15} className={`discover-chevron${desktopPanel === 'plan' ? ' open' : ''}`} />
-              </button>
-            </nav>
+                    {/* TOURS */}
+                    {megaTab === 'tours' && (
+                      <div className="mega-grid active">
+                        <div className="mega-col mega-col--anim" style={{ '--delay': '0ms' } as React.CSSProperties}>
+                          <h4>{t('mega_cat')}</h4>
+                          <ul>
+                            <li><Link href="/tours?category=Sunset%20Cruises" onClick={() => setMegaOpen(false)}>{t('sunset_cruises')}</Link></li>
+                            <li><Link href="/tours?category=Dinner%20Shows" onClick={() => setMegaOpen(false)}>{t('dinner_shows')}</Link></li>
+                            <li><Link href="/tours?category=Private%20Yachts" onClick={() => setMegaOpen(false)}>{t('private_yachts')}</Link></li>
+                            <li><Link href="/tours?category=City%20Tours" onClick={() => setMegaOpen(false)}>{t('city_tours')}</Link></li>
+                          </ul>
+                        </div>
+                        <div className="mega-col mega-col--anim" style={{ '--delay': '60ms' } as React.CSSProperties}>
+                          <h4>{t('mega_pop')}</h4>
+                          <ul>
+                            <li><Link href="/tours?q=Sunset" onClick={() => setMegaOpen(false)}>{t('sunset_luxury')}</Link></li>
+                            <li><Link href="/tours?q=Dinner" onClick={() => setMegaOpen(false)}>{t('turkish_night')}</Link></li>
+                            <li><Link href="/tours?q=Island" onClick={() => setMegaOpen(false)}>{t('islands_trip')}</Link></li>
+                            <li><Link href="/tours?q=Palace" onClick={() => setMegaOpen(false)}>{t('palace_tour')}</Link></li>
+                          </ul>
+                        </div>
+                        <div className="mega-col mega-col--featured mega-col--anim" style={{ '--delay': '120ms' } as React.CSSProperties}>
+                          <h4>{t('mega_exclusive') || 'Featured'}</h4>
+                          <div className="mega-mini-cards">
+                            {featuredTours.map((tour: any) => (
+                              <Link key={tour.id} href={`/tours/${tour.slug || tour.id}`} className="mega-mini-card" onClick={() => setMegaOpen(false)}>
+                                <img src={tour.image} alt={tour.title} className="mega-mini-card-img" loading="lazy" />
+                                <div className="mega-mini-card-body">
+                                  <span className="mega-mini-card-title">{tour.title}</span>
+                                  <span className="mega-mini-card-price">From ${tour.price}</span>
+                                </div>
+                              </Link>
+                            ))}
+                          </div>
+                          <Link href="/tours" className="mega-view-all" onClick={() => setMegaOpen(false)}>
+                            View all <ArrowRight size={13} />
+                          </Link>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* PACKAGES */}
+                    {megaTab === 'packages' && (
+                      <div className="mega-grid mega-grid--2col active">
+                        <div className="mega-col mega-col--anim" style={{ '--delay': '0ms' } as React.CSSProperties}>
+                          <h4>{t('mega_packages')}</h4>
+                          <ul>
+                            <li><Link href="/tours?type=package&q=Istanbul" onClick={() => setMegaOpen(false)}>Istanbul Combo</Link></li>
+                            <li><Link href="/tours?type=package&q=Bosphorus" onClick={() => setMegaOpen(false)}>Bosphorus + Old City</Link></li>
+                            <li><Link href="/tours?type=package&q=Cappadocia" onClick={() => setMegaOpen(false)}>Cappadocia Escape</Link></li>
+                            <li><Link href="/tours?type=package&q=Bursa" onClick={() => setMegaOpen(false)}>Bursa Day Trip</Link></li>
+                          </ul>
+                        </div>
+                        <div className="mega-col mega-cta-col mega-col--anim" style={{ '--delay': '60ms' } as React.CSSProperties}>
+                          <div className="mega-cta-card">
+                            <span className="mega-cta-badge">Best Value</span>
+                            <h5 className="mega-cta-title">{t('discover_packages_tips') || 'Bundled tours at the best prices'}</h5>
+                            <Link href="/tours" className="mega-cta-btn" onClick={() => setMegaOpen(false)}>
+                              {t('view_all')} <ArrowRight size={13} />
+                            </Link>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* ACTIVITIES */}
+                    {megaTab === 'activities' && (
+                      <div className="mega-grid mega-grid--2col active">
+                        <div className="mega-col mega-col--anim" style={{ '--delay': '0ms' } as React.CSSProperties}>
+                          <h4>{t('mega_activities')}</h4>
+                          <ul>
+                            <li><Link href="/activities?cat=watersports" onClick={() => setMegaOpen(false)}>Watersports</Link></li>
+                            <li><Link href="/activities?cat=hiking" onClick={() => setMegaOpen(false)}>Hiking &amp; Trekking</Link></li>
+                            <li><Link href="/activities?cat=cultural" onClick={() => setMegaOpen(false)}>Cultural Experiences</Link></li>
+                            <li><Link href="/activities?cat=nightlife" onClick={() => setMegaOpen(false)}>Night Life</Link></li>
+                          </ul>
+                        </div>
+                        <div className="mega-col mega-cta-col mega-col--anim" style={{ '--delay': '60ms' } as React.CSSProperties}>
+                          <div className="mega-cta-card">
+                            <span className="mega-cta-badge">New</span>
+                            <h5 className="mega-cta-title">{t('discover_tips') || 'Discover unique local activities'}</h5>
+                            <Link href="/activities" className="mega-cta-btn" onClick={() => setMegaOpen(false)}>
+                              {t('view_all')} <ArrowRight size={13} />
+                            </Link>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* HOTELS */}
+                    {megaTab === 'hotels' && (
+                      <div className="mega-grid mega-grid--2col active">
+                        <div className="mega-col mega-col--anim" style={{ '--delay': '0ms' } as React.CSSProperties}>
+                          <h4>{t('mega_hotels')}</h4>
+                          <ul>
+                            <li><Link href="/hotels?type=boutique" onClick={() => setMegaOpen(false)}>Boutique Hotels</Link></li>
+                            <li><Link href="/hotels?type=luxury" onClick={() => setMegaOpen(false)}>Luxury &amp; 5-Star</Link></li>
+                            <li><Link href="/hotels?type=budget" onClick={() => setMegaOpen(false)}>Budget Friendly</Link></li>
+                            <li><Link href="/hotels?type=apart" onClick={() => setMegaOpen(false)}>Apartments &amp; Villas</Link></li>
+                          </ul>
+                        </div>
+                        <div className="mega-col mega-cta-col mega-col--anim" style={{ '--delay': '60ms' } as React.CSSProperties}>
+                          <div className="mega-cta-card">
+                            <span className="mega-cta-badge">Curated</span>
+                            <h5 className="mega-cta-title">Find the best places to stay in Istanbul</h5>
+                            <Link href="/hotels" className="mega-cta-btn" onClick={() => setMegaOpen(false)}>
+                              {t('view_all')} <ArrowRight size={13} />
+                            </Link>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* RENTAL CARS */}
+                    {megaTab === 'rental_cars' && (
+                      <div className="mega-grid mega-grid--2col active">
+                        <div className="mega-col mega-col--anim" style={{ '--delay': '0ms' } as React.CSSProperties}>
+                          <h4>{t('mega_rental_cars')}</h4>
+                          <ul>
+                            <li><Link href="/rental_cars?type=economy" onClick={() => setMegaOpen(false)}>Economy Cars</Link></li>
+                            <li><Link href="/rental_cars?type=suv" onClick={() => setMegaOpen(false)}>SUV &amp; 4×4</Link></li>
+                            <li><Link href="/rental_cars?type=premium" onClick={() => setMegaOpen(false)}>Premium Vehicles</Link></li>
+                            <li><Link href="/rental_cars?type=van" onClick={() => setMegaOpen(false)}>Vans &amp; Minibuses</Link></li>
+                          </ul>
+                        </div>
+                        <div className="mega-col mega-cta-col mega-col--anim" style={{ '--delay': '60ms' } as React.CSSProperties}>
+                          <div className="mega-cta-card">
+                            <span className="mega-cta-badge">Premium fleet</span>
+                            <h5 className="mega-cta-title">Premium vehicles for every journey</h5>
+                            <Link href="/rental_cars" className="mega-cta-btn" onClick={() => setMegaOpen(false)}>
+                              {t('view_all')} <ArrowRight size={13} />
+                            </Link>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* BLOG */}
+                    {megaTab === 'blog' && (
+                      <div className="mega-grid active blog-layout">
+                        <div className="mega-featured-posts">
+                          <div className="mega-header-flex">
+                            <h4>{t('latest_insights')}</h4>
+                            <Link href="/blog" className="view-all-btn-tiny" onClick={() => setMegaOpen(false)}>
+                              {t('view_all_posts') || 'View All Posts'} <ArrowRight size={14} />
+                            </Link>
+                          </div>
+                          <div className="mega-blog-cards">
+                            {recentPosts.map((post: any) => (
+                              <Link key={post.id} href={`/blog/${post.slug}`} className="mega-post-card-premium" onClick={() => setMegaOpen(false)}>
+                                <div className="mp-img-wrapper">
+                                  <Image src={post.image || '/images/placeholder-blog.jpg'} alt={post.title} fill sizes="200px" style={{ objectFit: 'cover' }} />
+                                  <div className="mp-overlay" />
+                                </div>
+                                <div className="mp-content">
+                                  <span className="mp-date">{typeof post.date === 'string' ? post.date : ''}</span>
+                                  <h5>{post.title || 'Untitled'}</h5>
+                                </div>
+                              </Link>
+                            ))}
+                          </div>
+                        </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+            </div>
           </div>
-
-          {searchVisible && (
-            <form className="nav-search-pill" role="search" onSubmit={handleSearchSubmit}>
-              <Search size={16} aria-hidden="true" />
-              <input
-                type="search"
-                value={navSearch}
-                onChange={(event) => setNavSearch(event.target.value)}
-                placeholder="Search cruises, private yachts, city tours..."
-                aria-label="Search experiences"
-              />
-              <button type="submit">Search</button>
-            </form>
-          )}
-
+          {/* ── Right action strip ── */}
           <div className="nav-actions">
+            <Link
+              href="/tours"
+              aria-label="Search all experiences"
+              onClick={() => setMegaOpen(false)}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.45rem',
+                padding: '0.7rem 1rem',
+                borderRadius: 999,
+                textDecoration: 'none',
+                background: scrolled || !isHomePage ? 'rgba(48,156,199,0.08)' : 'rgba(255,255,255,0.14)',
+                color: scrolled || !isHomePage ? 'var(--secondary)' : 'white',
+                border: scrolled || !isHomePage ? '1px solid rgba(48,156,199,0.18)' : '1px solid rgba(255,255,255,0.18)',
+                fontSize: '0.84rem',
+                fontWeight: 700,
+                backdropFilter: 'blur(10px)',
+              }}
+            >
+              <Search size={15} />
+              Search
+            </Link>
             <a href="https://wa.me/905439366370" target="_blank" rel="noopener noreferrer" className="nav-whatsapp-btn" aria-label="Chat on WhatsApp">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
@@ -639,10 +572,11 @@ export default function Navbar() {
             </a>
 
             <div className="header-selectors">
+              {/* Language */}
               <div className="selector-wrapper" ref={langRef}>
                 <button
                   className={`selector-trigger${langOpen ? ' open' : ''}`}
-                  onClick={(e) => { e.stopPropagation(); setLangOpen((open) => !open); setCurrOpen(false); setProfileOpen(false); }}
+                  onClick={(e) => { e.stopPropagation(); setLangOpen(o => !o); setCurrOpen(false); setProfileOpen(false); }}
                   aria-expanded={langOpen}
                   aria-haspopup="listbox"
                   aria-label={`Language: ${langNames[lang]}`}
@@ -653,27 +587,28 @@ export default function Navbar() {
                 </button>
                 {langOpen && (
                   <div className="selector-dropdown" role="listbox" aria-label="Select language">
-                    {supportedLangs.map((entry) => (
+                    {supportedLangs.map(l => (
                       <button
-                        key={entry}
+                        key={l}
                         role="option"
-                        aria-selected={entry === lang}
-                        className={`selector-item${entry === lang ? ' active' : ''}`}
-                        onClick={() => { setLang(entry); setLangOpen(false); }}
+                        aria-selected={l === lang}
+                        className={`selector-item${l === lang ? ' active' : ''}`}
+                        onClick={() => { setLang(l); setLangOpen(false); }}
                       >
-                        <img src={langFlags[entry]} alt={langNames[entry]} className="sel-flag-img" />
-                        <span className="sel-item-name">{langNames[entry]}</span>
-                        {entry === lang && <span className="sel-item-check" aria-hidden="true">✓</span>}
+                        <img src={langFlags[l]} alt={langNames[l]} className="sel-flag-img" />
+                        <span className="sel-item-name">{langNames[l]}</span>
+                        {l === lang && <span className="sel-item-check" aria-hidden="true">✓</span>}
                       </button>
                     ))}
                   </div>
                 )}
               </div>
 
+              {/* Currency */}
               <div className="selector-wrapper" ref={currRef}>
                 <button
                   className={`selector-trigger${currOpen ? ' open' : ''}`}
-                  onClick={(e) => { e.stopPropagation(); setCurrOpen((open) => !open); setLangOpen(false); setProfileOpen(false); }}
+                  onClick={(e) => { e.stopPropagation(); setCurrOpen(o => !o); setLangOpen(false); setProfileOpen(false); }}
                   aria-expanded={currOpen}
                   aria-haspopup="listbox"
                   aria-label={`Currency: ${currency}`}
@@ -684,17 +619,17 @@ export default function Navbar() {
                 </button>
                 {currOpen && (
                   <div className="selector-dropdown selector-dropdown--wide" role="listbox" aria-label="Select currency">
-                    {currencies.map((entry) => (
+                    {currencies.map(c => (
                       <button
-                        key={entry}
+                        key={c}
                         role="option"
-                        aria-selected={entry === currency}
-                        className={`selector-item${entry === currency ? ' active' : ''}`}
-                        onClick={() => { setCurrency(entry); setCurrOpen(false); }}
+                        aria-selected={c === currency}
+                        className={`selector-item${c === currency ? ' active' : ''}`}
+                        onClick={() => { setCurrency(c); setCurrOpen(false); }}
                       >
-                        <span className="sel-item-flag">{currFlags[entry]}</span>
-                        <span className="sel-item-name">{entry} <span className="sel-item-sym">{currSymbols[entry]}</span></span>
-                        <span className="sel-item-rate">{RATES[entry] || ''}</span>
+                        <span className="sel-item-flag">{currFlags[c]}</span>
+                        <span className="sel-item-name">{c} <span className="sel-item-sym">{currSymbols[c]}</span></span>
+                        <span className="sel-item-rate">{RATES[c] || ''}</span>
                       </button>
                     ))}
                   </div>
@@ -702,22 +637,33 @@ export default function Navbar() {
               </div>
             </div>
 
-            <Link href="/wishlist" className="nav-icon-btn" aria-label="View wishlist" onClick={() => setDesktopPanel(null)}>
+            {/* Wishlist */}
+            <Link href="/wishlist" className="nav-icon-btn" aria-label="View wishlist" onClick={() => setMegaOpen(false)}>
               <Heart size={20} />
             </Link>
 
+            {/* Cart */}
             <div className="cart-wrapper">
-              <button className="nav-icon-btn" onClick={() => setCartOpen(true)} aria-label={`Shopping cart, ${cartCount} item${cartCount !== 1 ? 's' : ''}`}>
+              <button
+                className="nav-icon-btn"
+                onClick={() => setCartOpen(true)}
+                aria-label={`Shopping cart, ${cartCount} item${cartCount !== 1 ? 's' : ''}`}
+              >
                 <ShoppingCart size={20} />
-                {cartCount > 0 && <span className={`cart-badge${cartPulse ? ' pulse' : ''}`} aria-live="polite" aria-atomic="true">{cartCount}</span>}
+                {cartCount > 0 && (
+                  <span className={`cart-badge${cartPulse ? ' pulse' : ''}`} aria-live="polite" aria-atomic="true">
+                    {cartCount}
+                  </span>
+                )}
               </button>
             </div>
 
+            {/* Auth */}
             {user ? (
               <div className="user-profile-dropdown" ref={profileRef}>
                 <button
                   className="profile-toggle"
-                  onClick={(e) => { e.stopPropagation(); setProfileOpen((open) => !open); setLangOpen(false); setCurrOpen(false); }}
+                  onClick={(e) => { e.stopPropagation(); setProfileOpen(o => !o); setLangOpen(false); setCurrOpen(false); }}
                   aria-expanded={profileOpen}
                   aria-haspopup="true"
                   aria-label={`User menu for ${user.name}`}
@@ -735,11 +681,11 @@ export default function Navbar() {
                       <p className="profile-email">{user.email}</p>
                     </div>
                     <div className="profile-menu-items">
-                      <Link href="/profile?tab=info" className="profile-menu-item" role="menuitem" onClick={() => { setProfileOpen(false); setDesktopPanel(null); }}><User size={15} /> {t('profile')}</Link>
-                      <Link href="/profile?tab=bookings" className="profile-menu-item" role="menuitem" onClick={() => { setProfileOpen(false); setDesktopPanel(null); }}><Calendar size={15} /> {t('bookings')}</Link>
-                      <Link href="/wishlist" className="profile-menu-item" role="menuitem" onClick={() => { setProfileOpen(false); setDesktopPanel(null); }}><Heart size={15} /> Wishlist</Link>
+                      <Link href="/profile?tab=info" className="profile-menu-item" role="menuitem" onClick={() => { setProfileOpen(false); setMegaOpen(false); }}><User size={15} /> {t('profile')}</Link>
+                      <Link href="/profile?tab=bookings" className="profile-menu-item" role="menuitem" onClick={() => { setProfileOpen(false); setMegaOpen(false); }}><Calendar size={15} /> {t('bookings')}</Link>
+                      <Link href="/wishlist" className="profile-menu-item" role="menuitem" onClick={() => { setProfileOpen(false); setMegaOpen(false); }}><Heart size={15} /> Wishlist</Link>
                       {isAdmin && (
-                        <Link href="/admin" className="profile-menu-item profile-menu-item--admin" role="menuitem" onClick={() => { setProfileOpen(false); setDesktopPanel(null); }}>
+                        <Link href="/admin" className="profile-menu-item profile-menu-item--admin" role="menuitem" onClick={() => { setProfileOpen(false); setMegaOpen(false); }}>
                           <ShieldCheck size={15} /> Admin Panel
                         </Link>
                       )}
@@ -758,158 +704,44 @@ export default function Navbar() {
               </div>
             )}
           </div>
-
-          {desktopPanel && (
-            <div className="nav-panel" role="dialog" aria-label={desktopPanelLabel}>
-              {desktopPanel === 'experiences' && (
-                <div className="nav-panel__content nav-panel__content--experiences">
-                  <div className="nav-panel__column">
-                    <div className="nav-panel__eyebrow">Featured categories</div>
-                    <div className="nav-panel__feature-grid">
-                      {EXPERIENCE_LINKS.map((item, index) => (
-                        <Link key={item.label} href={item.href} className="nav-panel__feature-card" onClick={() => setDesktopPanel(null)}>
-                          <img src={featuredTours[index]?.mainImage || featuredTours[index]?.image || '/images/1.jpg'} alt={item.label} loading="lazy" />
-                          <div>
-                            <strong>{item.label}</strong>
-                            <span>{item.description}</span>
-                          </div>
-                        </Link>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="nav-panel__column">
-                    <div className="nav-panel__eyebrow">Popular destinations</div>
-                    <div className="nav-panel__list">
-                      {desktopDestinationCards.map((destination) => (
-                        <Link key={destination.id} href={destination.href} className="nav-panel__list-link" onClick={() => setDesktopPanel(null)}>
-                          <span>{destination.name}</span>
-                          <em>{destination.count > 0 ? `${destination.count} experiences` : 'Browse destination'}</em>
-                        </Link>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="nav-panel__column">
-                    <div className="nav-panel__eyebrow">Quick-start filters</div>
-                    <div className="nav-panel__stack">
-                      {QUICK_FILTER_LINKS.map((item) => (
-                        <Link key={item.label} href={item.href} className="nav-panel__tile" onClick={() => setDesktopPanel(null)}>
-                          <strong>{item.label}</strong>
-                          <span>{item.description}</span>
-                        </Link>
-                      ))}
-                    </div>
-                  </div>
-
-                  {recentlyViewedPreview.length > 0 && (
-                    <div className="nav-panel__recent-row">
-                      <div className="nav-panel__eyebrow">Recently viewed</div>
-                      <div className="nav-panel__recent-list">
-                        {recentlyViewedPreview.map((item) => (
-                          <Link key={item.id} href={item.href} className="nav-panel__recent-card" onClick={() => setDesktopPanel(null)}>
-                            {item.image ? <img src={item.image} alt={item.title} loading="lazy" /> : <div className="nav-panel__recent-fallback" />}
-                            <span>{item.title}</span>
-                          </Link>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {desktopPanel === 'destinations' && (
-                <div className="nav-panel__content nav-panel__content--destinations">
-                  <div className="nav-panel__header">
-                    <div>
-                      <div className="nav-panel__eyebrow">Destination browse</div>
-                      <h4>Visual browse by place</h4>
-                    </div>
-                    <Link href="/destinations" className="nav-panel__header-link" onClick={() => setDesktopPanel(null)}>
-                      Open all destinations
-                      <ArrowRight size={14} />
-                    </Link>
-                  </div>
-
-                  <div className="nav-panel__destination-grid">
-                    {desktopDestinationCards.map((destination) => (
-                      <Link key={destination.id} href={destination.href} className="nav-panel__destination-card" onClick={() => setDesktopPanel(null)}>
-                        <img src={destination.image} alt={destination.name} loading="lazy" />
-                        <div>
-                          <strong>{destination.name}</strong>
-                          <span>{destination.count > 0 ? `${destination.count} experiences` : 'Browse this destination'}</span>
-                        </div>
-                      </Link>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {desktopPanel === 'plan' && (
-                <div className="nav-panel__content nav-panel__content--plan">
-                  <div className="nav-panel__header">
-                    <div>
-                      <div className="nav-panel__eyebrow">Planning flows</div>
-                      <h4>Entry points built around trip shape</h4>
-                    </div>
-                  </div>
-
-                  <div className="nav-panel__plan-grid">
-                    {PLAN_LINKS.map((item) => (
-                      <Link key={item.label} href={item.href} className="nav-panel__plan-card" onClick={() => setDesktopPanel(null)}>
-                        <strong>{item.label}</strong>
-                        <span>{item.description}</span>
-                      </Link>
-                    ))}
-                  </div>
-
-                  <div className="nav-panel__resources-strip">
-                    {RESOURCE_LINKS.map((item) => (
-                      <Link key={item.label} href={item.href} className="nav-panel__resource-link" onClick={() => setDesktopPanel(null)}>
-                        {item.label}
-                      </Link>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
         </div>
       </header>
 
       <AuthModal type={authModal} onClose={() => setAuthModal(null)} onSwitch={(type) => setAuthModal(type)} />
+
+      {/* Cart Sidebar */}
       <CartSidebar open={cartOpen} onClose={() => setCartOpen(false)} />
 
+      {/* Mobile tab bar */}
       <nav className="mob-tab-bar" aria-label="Mobile bottom navigation">
-        <Link href="/tours" className={`mob-tab-item${pathname.startsWith('/tours') ? ' mob-tab-active' : ''}`} aria-current={pathname.startsWith('/tours') ? 'page' : undefined}>
-          <Search size={22} aria-hidden="true" />
-          <span>Search</span>
-        </Link>
-        <Link href="/wishlist" className={`mob-tab-item${pathname.startsWith('/wishlist') ? ' mob-tab-active' : ''}`} aria-current={pathname.startsWith('/wishlist') ? 'page' : undefined}>
-          <Heart size={22} aria-hidden="true" />
-          <span>Wishlist</span>
-        </Link>
-        <button type="button" className="mob-tab-item mob-tab-item--button" onClick={() => setCartOpen(true)} aria-label={`Open cart with ${cartCount} items`}>
-          <ShoppingCart size={22} aria-hidden="true" />
-          {cartCount > 0 && <span className="mob-tab-item__badge">{cartCount}</span>}
-          <span>Cart</span>
-        </button>
-        {user ? (
-          <Link href="/profile?tab=bookings" className={`mob-tab-item${pathname.startsWith('/profile') ? ' mob-tab-active' : ''}`} aria-current={pathname.startsWith('/profile') ? 'page' : undefined}>
-            <Calendar size={22} aria-hidden="true" />
-            <span>Bookings</span>
-          </Link>
-        ) : (
-          <button type="button" className="mob-tab-item mob-tab-item--button" onClick={() => setAuthModal('login')}>
-            <User size={22} aria-hidden="true" />
-            <span>Login</span>
-          </button>
-        )}
+        {[
+          { href: '/', icon: Home, label: 'Home' },
+          { href: '/tours', icon: Map, label: 'Tours' },
+          { href: '/wishlist', icon: Heart, label: 'Saved' },
+          { href: user ? '/profile' : '#', icon: User, label: user ? 'Profile' : 'Login',
+            onClick: !user ? () => setAuthModal('login') : undefined },
+        ].map(tab => {
+          const Icon = tab.icon;
+          const isActive = tab.href !== '#' && (tab.href === '/' ? pathname === '/' : pathname.startsWith(tab.href));
+          return (
+            <Link
+              key={tab.href}
+              href={tab.href}
+              className={`mob-tab-item${isActive ? ' mob-tab-active' : ''}`}
+              onClick={tab.onClick}
+              aria-current={isActive ? 'page' : undefined}
+            >
+              <Icon size={22} aria-hidden="true" />
+              <span>{tab.label}</span>
+            </Link>
+          );
+        })}
       </nav>
     </>
   );
 }
 
+/* ─── Auth Modal (with hCaptcha) ─── */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const HCaptcha = dynamic(() => import('@hcaptcha/react-hcaptcha'), { ssr: false }) as any;
 const HCAPTCHA_SITE_KEY = process.env.NEXT_PUBLIC_HCAPTCHA_SITE_KEY;
@@ -938,11 +770,8 @@ function AuthModal({ type, onClose, onSwitch }: { type: 'login' | 'signup' | nul
 
     if (isLogin) {
       const result = await login(email, password);
-      if (result.success) {
-        onClose();
-      } else {
-        setError(t('login_failed'));
-      }
+      if (result.success) { onClose(); }
+      else { setError(t('login_failed')); }
     } else {
       const name = form.get('name') as string;
       const result = await register(email, password, name, captchaToken || undefined);
@@ -996,10 +825,8 @@ function AuthModal({ type, onClose, onSwitch }: { type: 'login' | 'signup' | nul
           </form>
           <p style={{ textAlign: 'center', color: '#666' }}>
             {isLogin ? t('no_account') : t('already_account')}{' '}
-            <button
-              onClick={() => { setError(''); setSuccess(''); onSwitch(isLogin ? 'signup' : 'login'); }}
-              style={{ color: 'var(--primary)', fontWeight: 700, background: 'none', border: 'none', cursor: 'pointer' }}
-            >
+            <button onClick={() => { setError(''); setSuccess(''); onSwitch(isLogin ? 'signup' : 'login'); }}
+              style={{ color: 'var(--primary)', fontWeight: 700, background: 'none', border: 'none', cursor: 'pointer' }}>
               {isLogin ? t('signup') : t('login')}
             </button>
           </p>
@@ -1009,6 +836,7 @@ function AuthModal({ type, onClose, onSwitch }: { type: 'login' | 'signup' | nul
   );
 }
 
+/* ─── Cart Sidebar ─── */
 function CartSidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t } = useI18n();
   const { cart, removeFromCart } = useCart();

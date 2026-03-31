@@ -8,19 +8,13 @@ import { toast } from '@/components/Toast';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 /* ==== REVIEWS SUMMARY ==== */
-interface RatingDimension {
-  label: string;
-  value: number;
-}
-
 interface ReviewsSummaryProps {
   avgRating: string | number;
   count: number;
-  dimensions?: RatingDimension[];
   t: (key: string) => string;
 }
 
-export function ReviewsSummary({ avgRating, count, dimensions, t }: ReviewsSummaryProps) {
+export function ReviewsSummary({ avgRating, count, t }: ReviewsSummaryProps) {
   return (
     <div className="pdp-reviews__summary">
       <div className="pdp-reviews__score">
@@ -32,19 +26,6 @@ export function ReviewsSummary({ avgRating, count, dimensions, t }: ReviewsSumma
           ? t('based_on_reviews').replace('{count}', String(count))
           : `Based on ${count} reviews`}
       </p>
-      {dimensions && dimensions.length > 0 && (
-        <div className="pdp-reviews__dimensions">
-          {dimensions.map((dim) => (
-            <div key={dim.label} className="pdp-reviews__dimension">
-              <span className="pdp-reviews__dimension-label">{dim.label}</span>
-              <div className="pdp-reviews__dimension-bar">
-                <div className="pdp-reviews__dimension-fill" style={{ width: `${(dim.value / 5) * 100}%` }} />
-              </div>
-              <span className="pdp-reviews__dimension-value">{dim.value.toFixed(1)}</span>
-            </div>
-          ))}
-        </div>
-      )}
     </div>
   );
 }

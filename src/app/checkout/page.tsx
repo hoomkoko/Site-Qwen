@@ -507,27 +507,6 @@ export default function CheckoutPage() {
             </div>
           )}
 
-          {/* Cross-sell */}
-          {allTours.length > 0 && (
-            <div className={styles.crossSell}>
-              <h3 className={styles.crossSellTitle}>Travelers who booked this also loved</h3>
-              <div className={styles.crossSellGrid}>
-                {allTours
-                  .filter((t2: any) => !cartItems.some(ci => ci.tourId === t2.id))
-                  .slice(0, 3)
-                  .map((t2: any) => (
-                    <a key={t2.id} href={`/tours/${t2.slug || t2.id}`} className={styles.crossSellCard}>
-                      {t2.mainImage && <img src={t2.mainImage} alt={t2.title} className={styles.crossSellImg} />}
-                      <div className={styles.crossSellBody}>
-                        <p className={styles.crossSellName}>{t2.title}</p>
-                        <p className={styles.crossSellPrice}>From {formatPrice(t2.price || 0)}</p>
-                      </div>
-                    </a>
-                  ))}
-              </div>
-            </div>
-          )}
-
           <button className={styles.confirmExplore} onClick={() => router.push('/tours')}>Explore More Tours</button>
         </div>
       </div>
@@ -657,12 +636,7 @@ export default function CheckoutPage() {
               <div className="co-form-row">
                 <div className="co-form-group">
                   <label className="co-label">Email <span className="co-required">*</span></label>
-                  <div style={{ position: 'relative' }}>
-                    <input className="co-input" type="email" value={email} onChange={e => { setEmail(e.target.value); if (typeof localStorage !== 'undefined') localStorage.setItem('sealand_cart_email', e.target.value); }} placeholder="john@example.com" />
-                    {email && isValidEmail(email) && (
-                      <span style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', color: '#16a34a', display: 'flex' }}><Check size={16} /></span>
-                    )}
-                  </div>
+                  <input className="co-input" type="email" value={email} onChange={e => { setEmail(e.target.value); if (typeof localStorage !== 'undefined') localStorage.setItem('sealand_cart_email', e.target.value); }} placeholder="john@example.com" />
                 </div>
                 <div className="co-form-group">
                   <label className="co-label">Phone <span className="co-required">*</span></label>
@@ -801,7 +775,6 @@ export default function CheckoutPage() {
               {processing ? 'Processing...' : `Complete Booking · ${formatPrice(total)}`}
             </button>
             <p className="co-secure-note"><ShieldCheck size={13} /> Secured · No hidden fees</p>
-            <p style={{ textAlign: 'center', fontSize: '0.82rem', color: '#64748b', marginTop: 4 }}>No charges until you confirm</p>
           </div>
         )}
 

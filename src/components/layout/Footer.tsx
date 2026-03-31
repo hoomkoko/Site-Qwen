@@ -31,34 +31,6 @@ export default function Footer() {
     if (e.key === 'Enter') handleNewsletter();
   };
 
-  const discoverLinks = [
-    { label: 'Experiences', href: '/tours' },
-    { label: 'Destinations', href: '/destinations' },
-    { label: 'Collections', href: '/collections' },
-    { label: 'Plan your trip', href: '/packages' },
-  ];
-
-  const supportLinks = [
-    { label: 'FAQ', href: '/faqs' },
-    { label: 'Contact', href: '/contact' },
-    { label: 'Cancellation Policy', href: '/policies' },
-    { label: 'My bookings', href: '/profile?tab=bookings' },
-  ];
-
-  const companyLinks = [
-    { label: 'About', href: '/about' },
-    { label: 'Travel Guides', href: '/blog' },
-    { label: 'Affiliate Program', href: '/contact' },
-    { label: 'Partner Websites', href: 'partners' },
-  ];
-
-  const legalLinks = [
-    { label: 'Terms and Conditions', href: '/terms' },
-    { label: 'Privacy Policy', href: '/policies' },
-    { label: 'Cookie Policy', href: '/policies' },
-    { label: 'Returns and Refunds', href: '/policies' },
-  ];
-
   return (
     <footer className="footer">
       <div className="container">
@@ -82,41 +54,47 @@ export default function Footer() {
             </div>
           </div>
 
-          <nav className="footer-col" aria-label="Discover footer navigation">
-            <h4 className="footer-heading">Discover</h4>
+          {/* ── Partner websites ── */}
+          <div className="footer-col">
+            <h4 className="footer-heading">{t('partner websites')}</h4>
             <ul className="footer-links">
-              {discoverLinks.map((item) => (
-                <li key={item.label}><Link href={item.href}>{item.label}</Link></li>
-              ))}
+              <li><Link href="https://www.tripadvisor.com/Attraction_Review-g293974-d23335315-Reviews-SeaLand_Trip-Istanbul.html">{t('TripAdvisor')}</Link></li>
+              <li><Link href="https://www.getyourguide.com/sea-land-travel-agency-s259500/">{t('GetYourGuide')}</Link></li>
+              <li><Link href="https://getexperience.com/experiences/3741?date=2026/03/16">{t('GetExperience.com')}</Link></li>
+              <li><Link href="https://alle.travel/en/istanbul/activities/43154-sightseeing-cruise-with-audio-guide-tea?event_date=2026-03-15&option_id=43154&event_id=35500041&ticket_id_2433=1">{t('Alle.Travel')}</Link></li>
             </ul>
-          </nav>
+          </div>
 
-          <nav className="footer-col" aria-label="Support footer navigation">
-            <h4 className="footer-heading">Support</h4>
+          {/* ── More info ── */}
+          <div className="footer-col">
+            <h4 className="footer-heading">{t('more info')}</h4>
             <ul className="footer-links">
-              {supportLinks.map((item) => (
-                <li key={item.label}><Link href={item.href}>{item.label}</Link></li>
-              ))}
+              <li><Link href="/about">{t('about_us')}</Link></li>
+              <li><Link href="/contact">{t('contact_us')}</Link></li>
+              <li><Link href="/blog">{t('blog')}</Link></li>
+              <li><Link href="/faqs">{t('faqs')}</Link></li>
             </ul>
-          </nav>
+          </div>
 
-          <nav className="footer-col" aria-label="Company footer navigation">
-            <h4 className="footer-heading">Company</h4>
+          {/* ── Quick links ── */}
+          <div className="footer-col">
+            <h4 className="footer-heading">{t('quick links')}</h4>
             <ul className="footer-links">
-              {companyLinks.filter((item) => item.href !== 'partners').map((item) => (
-                <li key={item.label}><Link href={item.href}>{item.label}</Link></li>
-              ))}
+              <li><Link href="/policies">{t('Privacy Policy')}</Link></li>
+              <li><Link href="/terms">{t('Terms and Conditions')}</Link></li>
+              <li><Link href="/policies">{t('Returns and Refunds')}</Link></li>
             </ul>
-          </nav>
+          </div>
 
-          <nav className="footer-col" aria-label="Legal footer navigation">
-            <h4 className="footer-heading">Legal</h4>
+          <div className="footer-col">
+            <h4 className="footer-heading">Start planning</h4>
             <ul className="footer-links">
-              {legalLinks.map((item) => (
-                <li key={item.label}><Link href={item.href}>{item.label}</Link></li>
-              ))}
+              <li><Link href="/tours?sort=rating">Top-rated experiences</Link></li>
+              <li><Link href="/tours?category=Private%20Yachts">Private yachts</Link></li>
+              <li><Link href="/tours?q=sunset">Sunset cruises</Link></li>
+              <li><Link href="/tours">Search all experiences</Link></li>
             </ul>
-          </nav>
+          </div>
 
           {/* ── Newsletter ── */}
           <div className="footer-col footer-newsletter-col">
@@ -147,16 +125,6 @@ export default function Footer() {
                 {subMsg}
               </p>
             )}
-
-            <div className="footer-partners">
-              <span className="footer-heading">Partner Websites</span>
-              <div className="footer-partners__links">
-                <a href="https://www.tripadvisor.com/Attraction_Review-g293974-d23335315-Reviews-SeaLand_Trip-Istanbul.html" target="_blank" rel="noopener noreferrer">TripAdvisor</a>
-                <a href="https://www.getyourguide.com/sea-land-travel-agency-s259500/" target="_blank" rel="noopener noreferrer">GetYourGuide</a>
-                <a href="https://getexperience.com/experiences/3741?date=2026/03/16" target="_blank" rel="noopener noreferrer">GetExperience.com</a>
-                <a href="https://alle.travel/en/istanbul/activities/43154-sightseeing-cruise-with-audio-guide-tea?event_date=2026-03-15&option_id=43154&event_id=35500041&ticket_id_2433=1" target="_blank" rel="noopener noreferrer">Alle.Travel</a>
-              </div>
-            </div>
           </div>
 
         </div>

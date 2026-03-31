@@ -16,11 +16,12 @@ import { QuickIntentChips } from './QuickIntentChips';
 import { DestinationsRail } from './DestinationsRail';
 import { CategoryShelf } from './CategoryShelf';
 import { BestSellersSection } from './BestSellersSection';
+import { SocialProofSection } from './SocialProofSection';
 import { TravelGuidesSection } from './TravelGuidesSection';
 import { FaqSupportSection } from './FaqSupportSection';
 import { TrustGuaranteeBand } from './TrustGuaranteeBand';
 import { CuratedCollectionsSection } from './CuratedCollectionsSection';
-import { TrustSocialProofSection } from './TrustSocialProofSection';
+import { WhyBookSeaLand } from './WhyBookSeaLand';
 
 interface HomePageShellProps {
   data: HomePageData;
@@ -50,7 +51,6 @@ export function HomePageShell({ data }: HomePageShellProps) {
 
   return (
     <main className={`home-page${responsive.isSmallMobile ? ' is-small-mobile' : ''}`}>
-      {/* ① Hero — Inspire & Search */}
       <HeroDiscoverySection
         images={heroImages}
         currentSlide={slider.current}
@@ -70,31 +70,24 @@ export function HomePageShell({ data }: HomePageShellProps) {
         searchRef={search.searchRef}
       />
 
-      {/* ② Category Shelf — Browse by Type */}
       <QuickIntentChips />
-      <CategoryShelf categories={categories} />
-
-      {/* ③ Destinations Rail — Browse by Place */}
+      <TrustGuaranteeBand
+        verifiedReviewCount={data.verifiedReviewCount}
+        experiencesTotal={socialStats.experiencesTotal}
+        destinationsTotal={destinations.length}
+      />
       <DestinationsRail destinations={destinations} />
-
-      {/* ④ Featured Experiences — Editorial Picks */}
       <BestSellersSection tours={bestSellerTours} formatPrice={formatPrice} />
-
-      {/* ⑤ Curated Collections */}
       <CuratedCollectionsSection collections={curatedCollections} formatPrice={formatPrice} />
-
-      {/* ⑥ Trust + Social Proof Stripe — Merged */}
-      <TrustSocialProofSection
+      <CategoryShelf categories={categories} />
+      <SocialProofSection
         avgRating={socialStats.avgRating}
         reviewsTotal={socialStats.reviewsTotal}
         experiencesTotal={socialStats.experiencesTotal}
         reviews={featuredReviews}
       />
-
-      {/* ⑦ Travel Guides Teaser */}
+      <WhyBookSeaLand />
       <TravelGuidesSection posts={posts} />
-
-      {/* ⑧ FAQ + Support */}
       <FaqSupportSection />
     </main>
   );
