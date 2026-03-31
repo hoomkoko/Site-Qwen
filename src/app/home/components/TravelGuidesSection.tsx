@@ -10,23 +10,25 @@ interface TravelGuidesSectionProps {
 export function TravelGuidesSection({ posts }: TravelGuidesSectionProps) {
   if (!posts.length) return null;
 
+  const displayPosts = posts.slice(0, 2);
+
   return (
     <section className="home-guides" aria-label="Travel guides">
       <div className="container">
         <div className="home-section-head home-section-head--with-actions">
           <div>
             <span className="home-badge">Travel Guides</span>
-            <h2>Editorial guidance that shortens planning time</h2>
-            <p>Inspiration, logistics, and local tips connected directly to your booking journey.</p>
+            <h2>Plan smarter with local insights</h2>
+            <p>Inspiration, logistics, and tips to complement your booking.</p>
           </div>
           <Link href="/blog" className="home-btn home-btn--ghost">
-            View all guides
+            Read all guides
             <ArrowRight size={15} />
           </Link>
         </div>
 
-        <div className="home-guide-grid">
-          {posts.map((post) => (
+        <div className="home-guide-grid home-guide-grid--compact">
+          {displayPosts.map((post) => (
             <GuideCard key={post.id} post={post} />
           ))}
         </div>

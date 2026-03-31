@@ -3,7 +3,7 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Check, Trophy, Users, Languages, ChevronDown, MessageCircle, Link as LinkIcon, Minus, Plus } from 'lucide-react';
+import { Check, Trophy, Users, Languages, ChevronDown, MessageCircle, Link as LinkIcon, Minus, Plus, Shield, Zap, Headphones, Globe } from 'lucide-react';
 import { DatePicker } from './DatePicker';
 import type { UseBookingStateResult, BookingCounts } from '../hooks/useBookingState';
 
@@ -438,6 +438,35 @@ function CounterRow({ label, sub, value, min, onDec, onInc }: CounterRowProps) {
         <button type="button" className="pdp-booking__counter-btn" onClick={onInc} aria-label={`Increase ${label}`}>
           <Plus size={13} />
         </button>
+      </div>
+    </div>
+  );
+}
+
+/* ==== TRUST SIGNAL CLUSTER (below booking widget) ==== */
+interface TrustSignalClusterProps {
+  cancellation?: string;
+  languages?: string[];
+}
+
+export function TrustSignalCluster({ cancellation, languages = ['English'] }: TrustSignalClusterProps) {
+  return (
+    <div className="pdp-trust-cluster">
+      <div className="pdp-trust-cluster__item">
+        <Shield size={16} className="pdp-trust-cluster__icon pdp-trust-cluster__icon--green" />
+        <span>{cancellation || 'Free cancellation (until 24h before)'}</span>
+      </div>
+      <div className="pdp-trust-cluster__item">
+        <Zap size={16} className="pdp-trust-cluster__icon pdp-trust-cluster__icon--blue" />
+        <span>Instant booking confirmation</span>
+      </div>
+      <div className="pdp-trust-cluster__item">
+        <Headphones size={16} className="pdp-trust-cluster__icon pdp-trust-cluster__icon--purple" />
+        <span>Live chat support</span>
+      </div>
+      <div className="pdp-trust-cluster__item">
+        <Globe size={16} className="pdp-trust-cluster__icon pdp-trust-cluster__icon--teal" />
+        <span>Available in {languages.join(', ')}</span>
       </div>
     </div>
   );

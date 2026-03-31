@@ -738,6 +738,73 @@
   font-size: 0.95rem;
 }
 
+/* ── Cross-sell ── */
+.crossSell {
+  margin-bottom: 16px;
+}
+
+.crossSellTitle {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0 0 12px;
+}
+
+.crossSellGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.crossSellCard {
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+  text-decoration: none;
+  transition: box-shadow 0.2s ease;
+}
+
+.crossSellCard:hover {
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+}
+
+.crossSellImg {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+}
+
+.crossSellBody {
+  padding: 8px 10px;
+}
+
+.crossSellName {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #1e293b;
+  margin: 0 0 4px;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.crossSellPrice {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #ea580c;
+  margin: 0;
+}
+
+@media (max-width: 560px) {
+  .crossSellGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* ── Terms modal ── */
 .tcOverlay {
   position: fixed;

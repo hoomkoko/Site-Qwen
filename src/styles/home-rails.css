@@ -128,7 +128,7 @@
 
 .home-destination-card {
   position: relative;
-  min-height: 300px;
+  min-height: 360px;
   border-radius: 20px;
   overflow: hidden;
   color: #fff;
@@ -149,24 +149,33 @@
 .home-destination-card__overlay {
   position: relative;
   z-index: 1;
-  min-height: 300px;
+  min-height: 360px;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
   padding: 1.1rem;
-  background: linear-gradient(180deg, transparent 36%, rgba(5, 17, 31, 0.72) 100%);
+  background: linear-gradient(180deg, transparent 30%, rgba(5, 17, 31, 0.75) 100%);
 }
 
 .home-destination-card__overlay h3 {
   margin: 0;
   color: #fff;
-  font-size: 1.2rem;
+  font-size: 1.3rem;
 }
 
-.home-destination-card__overlay p {
+.home-destination-card__descriptor {
+  margin-top: 0.18rem;
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 0.84rem;
+  font-style: italic;
+}
+
+.home-destination-card__count {
   margin-top: 0.22rem;
-  color: rgba(255, 255, 255, 0.9);
-  font-size: 0.9rem;
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 0.78rem;
+  font-family: var(--font-ui);
+  font-weight: 600;
 }
 
 .home-categories {

@@ -38,7 +38,7 @@ import {
 } from './components/ContentSections';
 import { SimilarToursSection } from './components/SimilarToursSection';
 import { ReviewsSummary, ReviewCard, ReviewComposer } from './components/ReviewComponents';
-import { BookingSidebarCard, BookingMobileStickyBar } from './components/BookingComponents';
+import { BookingSidebarCard, BookingMobileStickyBar, TrustSignalCluster } from './components/BookingComponents';
 import { GalleryLightbox, ReviewLightbox, ShareModal, VideoModal } from './components/OverlayComponents';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -77,12 +77,23 @@ export default function TourDetailClientShell() {
 
   // ─── Reviews ─────────────────────────────────────────────────────────────────
   const [reviews, setReviews] = useState<any[]>([]);
+  const [reviewsVisible, setReviewsVisible] = useState(6);
   useEffect(() => { if (tour) setReviews((tour as any).reviews || []); }, [tour]);
 
   const reloadReviews = useCallback(async () => {
     const res = await toursApi.get(paramId);
     setReviews((res.tour || res).reviews || []);
   }, [paramId]);
+
+  const reviewDimensions = useMemo(() => {
+    if (reviews.length === 0) return [];
+    const dims = ['Value', 'Guide', 'Service', 'Food', 'Transport'];
+    return dims.map(label => {
+      const key = label.toLowerCase();
+      const vals = reviews.map((r: any) => Number(r[key] || r[`${key}Rating`] || 0)).filter(v => v > 0);
+      return { label, value: vals.length > 0 ? vals.reduce((a, b) => a + b, 0) / vals.length : 0 };
+    }).filter(d => d.value > 0);
+  }, [reviews]);
 
   // ─── Body scroll lock ─────────────────────────────────────────────────────────
   useEffect(() => {
@@ -400,8 +411,8 @@ export default function TourDetailClientShell() {
             <h3 className="pdp-section__title">
               {uiText('reviews_title', 'Guest reviews')} ({reviews.length})
             </h3>
-            <ReviewsSummary avgRating={avgRating} count={reviews.length} t={t} />
-            {reviews.map((rev: any, idx: number) => (
+            <ReviewsSummary avgRating={avgRating} count={reviews.length} dimensions={reviewDimensions} t={t} />
+            {reviews.slice(0, reviewsVisible).map((rev: any, idx: number) => (
               <ReviewCard
                 key={rev.id || idx}
                 review={rev}
@@ -412,6 +423,11 @@ export default function TourDetailClientShell() {
                 t={t}
               />
             ))}
+            {reviewsVisible < reviews.length && (
+              <button className="pdp-reviews__show-more" onClick={() => setReviewsVisible(v => v + 6)}>
+                Show more reviews ({reviews.length - reviewsVisible} remaining)
+              </button>
+            )}
             {user && (
               <ReviewComposer
                 tourId={data.id}
@@ -439,6 +455,10 @@ export default function TourDetailClientShell() {
             formatPrice={formatPrice}
             handleBooking={handleBooking}
             t={t}
+          />
+          <TrustSignalCluster
+            cancellation={aboutActivity.cancellation}
+            languages={availableLanguages}
           />
         </aside>
       </div>

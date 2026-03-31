@@ -11,6 +11,18 @@
   .home-why__grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  .home-featured-row {
+    grid-template-columns: 1fr;
+  }
+
+  .home-featured-side {
+    flex-direction: row;
+  }
+
+  .home-trust-proof__layout {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 1023px) {
@@ -19,8 +31,9 @@
     flex-direction: column;
   }
 
-  .home-guide-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .home-guide-grid,
+  .home-guide-grid--compact {
+    grid-template-columns: 1fr;
   }
 
   .home-faq-support__layout {
@@ -34,6 +47,10 @@
   .home-tripadvisor {
     grid-template-columns: 1fr;
     justify-items: start;
+  }
+
+  .home-trust-proof__stats-row {
+    flex-wrap: wrap;
   }
 }
 
@@ -65,6 +82,7 @@
   }
 
   .home-guide-grid,
+  .home-guide-grid--compact,
   .home-proof__stats,
   .home-trust-band__grid,
   .home-curated__grid {
@@ -86,6 +104,18 @@
 
   .home-curated__collection {
     padding: 1rem;
+  }
+
+  .home-featured-side {
+    flex-direction: column;
+  }
+
+  .home-hero__cta-row {
+    flex-wrap: wrap;
+  }
+
+  .home-trust-proof__stats-row {
+    flex-direction: column;
   }
 }
 

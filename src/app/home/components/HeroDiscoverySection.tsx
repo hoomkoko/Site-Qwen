@@ -2,7 +2,7 @@
 
 import { RefObject } from 'react';
 import Link from 'next/link';
-import { ArrowDown, ArrowRight } from 'lucide-react';
+import { ArrowDown, Star } from 'lucide-react';
 import { HeroMediaSlider } from './HeroMediaSlider';
 import { HeroSearchCard } from './HeroSearchCard';
 import type { HomeSearchSuggestion } from '../types';
@@ -70,9 +70,14 @@ export function HeroDiscoverySection({
         </div>
 
         <div className="home-hero__cta-row">
-          <Link href="/tours" className="home-btn home-btn--primary">
-            Explore all experiences <ArrowRight size={15} />
-          </Link>
+          <Link href="/tours?q=sunset" className="home-hero__intent-chip">Sunset Cruises</Link>
+          <Link href="/tours?q=yacht" className="home-hero__intent-chip">Private Yachts</Link>
+          <Link href="/tours?q=city tour" className="home-hero__intent-chip">City Tours</Link>
+        </div>
+
+        <div className="home-hero__social-proof">
+          <Star size={14} fill="currentColor" />
+          <span>4.8 · Trusted by 12,000+ travelers</span>
         </div>
       </div>
 
