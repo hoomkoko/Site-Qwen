@@ -4,7 +4,7 @@ import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import Link from 'next/link';
 import Image from 'next/image';
 import dynamic from 'next/dynamic';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { useI18n } from '@/context/I18nContext';
 import { useCurrency } from '@/context/CurrencyContext';
 import { useAuth } from '@/context/AuthContext';
@@ -13,8 +13,9 @@ import { postsApi, toursApi } from '@/lib/api-client';
 import {
   ChevronDown, Heart, ShoppingCart, X, User, Calendar,
   ShieldCheck, LogOut, ArrowRight, Home, Map,
-  Compass, Gift, Zap, Building2, Car, BookOpen, ChevronRight, Search,
+  Compass, Gift, Zap, Building2, Car, BookOpen, ChevronRight, Globe, Search,
 } from 'lucide-react';
+import { LangCurrencyModal } from './LangCurrencyModal';
 
 const TAB_ICONS: Record<string, React.ReactNode> = {
   tours:       <Compass   size={15} />,
@@ -25,13 +26,6 @@ const TAB_ICONS: Record<string, React.ReactNode> = {
   blog:        <BookOpen  size={15} />,
 };
 
-const RATES: Record<string, string> = {
-  USD: 'Base currency',
-  TRY: '1 USD = ₺32.40',
-  EUR: '1 USD = €0.92',
-  GBP: '1 USD = £0.79',
-};
-
 export default function Navbar() {
   const { t, lang, setLang, supportedLangs } = useI18n();
   const { currency, setCurrency, currencies } = useCurrency();
@@ -40,8 +34,7 @@ export default function Navbar() {
 
   const [megaOpen, setMegaOpen] = useState(false);
   const [megaTab, setMegaTab] = useState('tours');
-  const [langOpen, setLangOpen] = useState(false);
-  const [currOpen, setCurrOpen] = useState(false);
+  const [langModalOpen, setLangModalOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [authModal, setAuthModal] = useState<'login' | 'signup' | null>(null);
@@ -52,7 +45,6 @@ export default function Navbar() {
   const prevCartCount = useRef(cartCount);
 
   const pathname = usePathname();
-  const router = useRouter();
   const isHomePage = pathname === '/';
 
   const activeSection =
@@ -66,8 +58,6 @@ export default function Navbar() {
   useEffect(() => { if (activeSection) setMegaTab(activeSection); }, [activeSection]);
 
   const megaRef = useRef<HTMLDivElement>(null);
-  const langRef = useRef<HTMLDivElement>(null);
-  const currRef = useRef<HTMLDivElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
 
   /* scroll listener — always fixed, glass on scroll */
@@ -91,21 +81,19 @@ export default function Navbar() {
 
   /* close everything on route change */
   useEffect(() => {
-    setMegaOpen(false); setLangOpen(false);
-    setCurrOpen(false); setProfileOpen(false); setMobOpen(false);
+    setMegaOpen(false); setLangModalOpen(false);
+    setProfileOpen(false); setMobOpen(false);
   }, [pathname]);
 
   useEffect(() => {
     const click = (e: MouseEvent) => {
       if (megaRef.current && !megaRef.current.contains(e.target as Node)) setMegaOpen(false);
-      if (langRef.current && !langRef.current.contains(e.target as Node)) setLangOpen(false);
-      if (currRef.current && !currRef.current.contains(e.target as Node)) setCurrOpen(false);
       if (profileRef.current && !profileRef.current.contains(e.target as Node)) setProfileOpen(false);
     };
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setMegaOpen(false); setLangOpen(false);
-        setCurrOpen(false); setProfileOpen(false); setMobOpen(false);
+        setMegaOpen(false); setLangModalOpen(false);
+        setProfileOpen(false); setMobOpen(false);
       }
     };
     document.addEventListener('click', click);
@@ -137,7 +125,6 @@ export default function Navbar() {
     fr: 'https://flagcdn.com/w20/fr.png',
   };
   const currSymbols: Record<string, string> = { USD: '$', TRY: '₺', EUR: '€', GBP: '£' };
-  const currFlags: Record<string, string> = { USD: '🇺🇸', TRY: '🇹🇷', EUR: '🇪🇺', GBP: '🇬🇧' };
 
   const [recentPosts, setRecentPosts] = useState<any[]>([]);
   const [featuredTours, setFeaturedTours] = useState<any[]>([]);
@@ -542,28 +529,6 @@ export default function Navbar() {
           </div>
           {/* ── Right action strip ── */}
           <div className="nav-actions">
-            <Link
-              href="/tours"
-              aria-label="Search all experiences"
-              onClick={() => setMegaOpen(false)}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.45rem',
-                padding: '0.7rem 1rem',
-                borderRadius: 999,
-                textDecoration: 'none',
-                background: scrolled || !isHomePage ? 'rgba(48,156,199,0.08)' : 'rgba(255,255,255,0.14)',
-                color: scrolled || !isHomePage ? 'var(--secondary)' : 'white',
-                border: scrolled || !isHomePage ? '1px solid rgba(48,156,199,0.18)' : '1px solid rgba(255,255,255,0.18)',
-                fontSize: '0.84rem',
-                fontWeight: 700,
-                backdropFilter: 'blur(10px)',
-              }}
-            >
-              <Search size={15} />
-              Search
-            </Link>
             <a href="https://wa.me/905439366370" target="_blank" rel="noopener noreferrer" className="nav-whatsapp-btn" aria-label="Chat on WhatsApp">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
@@ -571,71 +536,31 @@ export default function Navbar() {
               +90 543 936 63 70
             </a>
 
-            <div className="header-selectors">
-              {/* Language */}
-              <div className="selector-wrapper" ref={langRef}>
-                <button
-                  className={`selector-trigger${langOpen ? ' open' : ''}`}
-                  onClick={(e) => { e.stopPropagation(); setLangOpen(o => !o); setCurrOpen(false); setProfileOpen(false); }}
-                  aria-expanded={langOpen}
-                  aria-haspopup="listbox"
-                  aria-label={`Language: ${langNames[lang]}`}
-                >
-                  <img src={langFlags[lang]} alt={langNames[lang]} className="sel-flag-img" />
-                  <span className="sel-lang-name">{langNames[lang]}</span>
-                  <ChevronDown size={11} className={`sel-chevron${langOpen ? ' open' : ''}`} />
-                </button>
-                {langOpen && (
-                  <div className="selector-dropdown" role="listbox" aria-label="Select language">
-                    {supportedLangs.map(l => (
-                      <button
-                        key={l}
-                        role="option"
-                        aria-selected={l === lang}
-                        className={`selector-item${l === lang ? ' active' : ''}`}
-                        onClick={() => { setLang(l); setLangOpen(false); }}
-                      >
-                        <img src={langFlags[l]} alt={langNames[l]} className="sel-flag-img" />
-                        <span className="sel-item-name">{langNames[l]}</span>
-                        {l === lang && <span className="sel-item-check" aria-hidden="true">✓</span>}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* Currency */}
-              <div className="selector-wrapper" ref={currRef}>
-                <button
-                  className={`selector-trigger${currOpen ? ' open' : ''}`}
-                  onClick={(e) => { e.stopPropagation(); setCurrOpen(o => !o); setLangOpen(false); setProfileOpen(false); }}
-                  aria-expanded={currOpen}
-                  aria-haspopup="listbox"
-                  aria-label={`Currency: ${currency}`}
-                >
-                  <span className="sel-symbol">{currSymbols[currency]}</span>
-                  <span className="sel-code">{currency}</span>
-                  <ChevronDown size={11} className={`sel-chevron${currOpen ? ' open' : ''}`} />
-                </button>
-                {currOpen && (
-                  <div className="selector-dropdown selector-dropdown--wide" role="listbox" aria-label="Select currency">
-                    {currencies.map(c => (
-                      <button
-                        key={c}
-                        role="option"
-                        aria-selected={c === currency}
-                        className={`selector-item${c === currency ? ' active' : ''}`}
-                        onClick={() => { setCurrency(c); setCurrOpen(false); }}
-                      >
-                        <span className="sel-item-flag">{currFlags[c]}</span>
-                        <span className="sel-item-name">{c} <span className="sel-item-sym">{currSymbols[c]}</span></span>
-                        <span className="sel-item-rate">{RATES[c] || ''}</span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
+            {/* Language / Currency trigger */}
+            <button
+              onClick={() => setLangModalOpen(true)}
+              className="nav-lang-currency-btn"
+              aria-label="Change language or currency"
+              style={{
+                display: 'none',
+                alignItems: 'center',
+                gap: '0.375rem',
+                padding: '0.5rem 0.75rem',
+                borderRadius: 999,
+                border: 'none',
+                background: 'transparent',
+                color: scrolled || !isHomePage ? '#475569' : 'rgba(255,255,255,0.9)',
+                fontSize: '0.84rem',
+                fontWeight: 600,
+                cursor: 'pointer',
+                transition: 'background 0.15s, color 0.15s',
+              }}
+              onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = scrolled || !isHomePage ? '#f1f5f9' : 'rgba(255,255,255,0.12)'; }}
+              onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = 'transparent'; }}
+            >
+              <Globe size={16} />
+              <span>{lang.toUpperCase()} / {currency} {currSymbols[currency]}</span>
+            </button>
 
             {/* Wishlist */}
             <Link href="/wishlist" className="nav-icon-btn" aria-label="View wishlist" onClick={() => setMegaOpen(false)}>
@@ -663,7 +588,7 @@ export default function Navbar() {
               <div className="user-profile-dropdown" ref={profileRef}>
                 <button
                   className="profile-toggle"
-                  onClick={(e) => { e.stopPropagation(); setProfileOpen(o => !o); setLangOpen(false); setCurrOpen(false); }}
+                  onClick={(e) => { e.stopPropagation(); setProfileOpen(o => !o); }}
                   aria-expanded={profileOpen}
                   aria-haspopup="true"
                   aria-label={`User menu for ${user.name}`}
@@ -709,6 +634,9 @@ export default function Navbar() {
 
       <AuthModal type={authModal} onClose={() => setAuthModal(null)} onSwitch={(type) => setAuthModal(type)} />
 
+      {/* Lang/Currency Modal */}
+      <LangCurrencyModal open={langModalOpen} onClose={() => setLangModalOpen(false)} />
+
       {/* Cart Sidebar */}
       <CartSidebar open={cartOpen} onClose={() => setCartOpen(false)} />
 
@@ -718,17 +646,19 @@ export default function Navbar() {
           { href: '/', icon: Home, label: 'Home' },
           { href: '/tours', icon: Map, label: 'Tours' },
           { href: '/wishlist', icon: Heart, label: 'Saved' },
+          { href: '#lang', icon: Globe, label: 'Lang',
+            onClick: () => setLangModalOpen(true) },
           { href: user ? '/profile' : '#', icon: User, label: user ? 'Profile' : 'Login',
             onClick: !user ? () => setAuthModal('login') : undefined },
         ].map(tab => {
           const Icon = tab.icon;
-          const isActive = tab.href !== '#' && (tab.href === '/' ? pathname === '/' : pathname.startsWith(tab.href));
+          const isActive = !tab.href.startsWith('#') && (tab.href === '/' ? pathname === '/' : pathname.startsWith(tab.href));
           return (
             <Link
               key={tab.href}
               href={tab.href}
               className={`mob-tab-item${isActive ? ' mob-tab-active' : ''}`}
-              onClick={tab.onClick}
+              onClick={(e) => { if (tab.onClick) { e.preventDefault(); tab.onClick(); } }}
               aria-current={isActive ? 'page' : undefined}
             >
               <Icon size={22} aria-hidden="true" />

@@ -1,127 +1,63 @@
 .home-proof {
   padding: var(--section-py-lg) 0;
-  background: #fff;
+  background: #0f172a;    /* slate-900 */
+  color: #fff;
 }
 
-.home-trust-band {
-  padding: var(--space-8) 0;
-  background: #fff;
-  border-bottom: 1px solid #f1f5f9;
+.home-section-head--centered {
+  text-align: center;
+  margin-bottom: 3rem;
 }
 
-.home-trust-band__grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.9rem;
+.home-section-head--centered h2 {
+  color: #fff;
+  margin-top: 0.5rem;
 }
 
-.home-trust-band__item {
+/* TripAdvisor header inside dark section */
+.home-tripadvisor-header {
   display: flex;
   flex-direction: column;
   align-items: center;
-  text-align: center;
-  padding: 1rem;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
 }
 
-.home-trust-band__icon-circle {
-  width: 4rem;
-  height: 4rem;
-  border-radius: 9999px;
-  background: #ecfeff;
+.home-tripadvisor-header__badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #34d399;   /* emerald */
+}
+
+.home-tripadvisor-header__stars {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--color-primary, #309cc7);
-  margin-bottom: 0.75rem;
+  gap: 0.2rem;
+  color: #34d399;
 }
 
-.home-trust-band__label {
-  font-family: var(--font-ui);
-  font-size: 0.88rem;
-  font-weight: 600;
-  color: var(--secondary, #0f2a4a);
+.home-tripadvisor-header__score {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: rgba(255,255,255,0.8);
+  margin: 0;
 }
 
-.home-proof__stats {
+/* 3-column review grid */
+.home-reviews-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.8rem;
-  margin-top: 1rem;
+  gap: 2rem;
 }
 
-.home-proof__stats article {
-  border-radius: 14px;
-  border: 1px solid var(--border-default);
-  background: var(--bg-light);
-  padding: 0.9rem;
-}
-
-.home-proof__stats strong {
-  display: block;
-  font-family: var(--font-heading);
-  font-size: 1.45rem;
-  color: var(--secondary);
-}
-
-.home-proof__stats span {
-  font-family: var(--font-ui);
-  font-size: 0.76rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--text-muted);
-}
-
-.home-tripadvisor {
-  margin-top: 1rem;
-  border-radius: 16px;
-  border: 1px solid var(--border-default);
-  background: linear-gradient(140deg, #fefce8 0%, #ffffff 66%);
-  padding: 0.95rem;
-  display: grid;
-  grid-template-columns: 1fr auto auto;
-  gap: 0.8rem;
-  align-items: center;
-}
-
-.home-tripadvisor__brand h3 {
-  margin: 0.2rem 0 0;
-  font-size: 1rem;
-}
-
-.home-tripadvisor__badge {
-  font-family: var(--font-ui);
-  font-size: 0.68rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: #15803d;
-}
-
-.home-tripadvisor__score {
-  display: inline-flex;
-  gap: 0.2rem;
-  color: #b45309;
-}
-
-.home-tripadvisor__link {
-  display: inline-flex;
-  gap: 0.3rem;
-  align-items: center;
-  text-decoration: none;
-  color: var(--color-primary-hover);
-  font-family: var(--font-ui);
-  font-size: 0.82rem;
-}
-
-.home-reviews-rail {
-  margin-top: 1rem;
-}
-
+/* Review cards — dark glass style */
 .home-review-card {
-  border: 1px solid var(--border-default);
-  border-radius: 16px;
-  background: #fff;
-  padding: 0.9rem;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 2rem;
+  padding: 2rem;
+  backdrop-filter: blur(8px);
 }
 
 .home-review-card__header {
@@ -133,17 +69,18 @@
 .home-review-card__header h4 {
   margin: 0;
   font-size: 0.95rem;
+  color: #fff;
 }
 
 .home-review-card__header p {
   margin: 0.05rem 0 0;
   font-size: 0.72rem;
-  color: var(--text-muted);
+  color: rgba(255,255,255,0.45);
 }
 
 .home-review-card__avatar {
-  width: 34px;
-  height: 34px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   display: inline-flex;
   align-items: center;
@@ -151,20 +88,23 @@
   font-family: var(--font-ui);
   font-size: 0.8rem;
   font-weight: 700;
-  background: #e0f2fe;
-  color: var(--secondary);
+  background: rgba(255,255,255,0.1);
+  color: #fff;
+  flex-shrink: 0;
 }
 
 .home-review-card__stars {
   margin-top: 0.55rem;
   display: inline-flex;
   gap: 0.2rem;
-  color: #b45309;
+  color: #34d399;
 }
 
 .home-review-card__text {
   margin-top: 0.48rem;
   font-size: 0.88rem;
+  color: rgba(255,255,255,0.75);
+  font-style: italic;
   display: -webkit-box;
   -webkit-line-clamp: 4;
   -webkit-box-orient: vertical;
@@ -177,5 +117,10 @@
   text-decoration: none;
   font-family: var(--font-ui);
   font-size: 0.8rem;
-  color: var(--color-primary-hover);
+  color: var(--sl-teal-light);
 }
+
+/* Remove old stats/tripadvisor band styles no longer used */
+.home-proof__stats,
+.home-tripadvisor,
+.home-trust-band { display: none; }

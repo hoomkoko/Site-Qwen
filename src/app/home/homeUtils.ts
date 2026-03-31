@@ -2,9 +2,9 @@ import type { HomeTour } from './types';
 
 export const HOME_HERO_FALLBACK = [
   '/images/hero_hq.png',
-  '/images/hero_sunset.png',
-  '/images/old_city_hq.png',
-  '/images/dinner_cruise.png',
+  '/images/hero_1.jpg',
+  '/images/dinner_show_hq.png',
+  '/images/private_yacht.png',
 ];
 
 export function safeTranslate(value: string, key: string, fallback: string): string {

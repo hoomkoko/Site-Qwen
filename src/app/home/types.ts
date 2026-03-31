@@ -10,6 +10,7 @@ export interface HomeDestination {
   name: string;
   image: string | null;
   country: string | null;
+  region?: string | null;
   experienceCount: number;
 }
 
@@ -80,6 +81,7 @@ export interface HomeSearchSuggestion {
   label: string;
   sublabel: string;
   href: string;
+  image?: string | null;
 }
 
 export interface HomePageData {

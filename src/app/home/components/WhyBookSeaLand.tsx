@@ -1,33 +1,29 @@
-'use client';
+import { Phone, Compass, Star, CalendarCheck } from 'lucide-react';
 
-import { CalendarCheck, Map, ShieldCheck, Ticket } from 'lucide-react';
-
-interface WhyBookItem {
-  icon: React.ReactNode;
-  title: string;
-  description: string;
-}
-
-const whyBookItems: WhyBookItem[] = [
+const whyBookItems = [
   {
-    icon: <Ticket size={20} />,
-    title: 'Fair pricing, no surprises',
-    description: 'Transparent pricing with clear inclusions, instant totals, and no checkout shock.',
+    icon: <Phone size={24} />,
+    title: '24/7 Customer Support',
+    description: 'No matter the time zone, our team is always here to help.',
+    colorClass: 'home-why__icon--pink',
   },
   {
-    icon: <Map size={20} />,
-    title: 'Curated local experiences',
-    description: 'Top-rated Istanbul and Turkey experiences selected for quality and consistency.',
+    icon: <Compass size={24} />,
+    title: 'Local Experts',
+    description: 'Access hidden bays and exclusive experiences known only to native captains.',
+    colorClass: 'home-why__icon--teal',
   },
   {
-    icon: <CalendarCheck size={20} />,
-    title: 'Fast booking flow',
-    description: 'Search, compare, and reserve in minutes with instant confirmations.',
+    icon: <Star size={24} />,
+    title: 'Verified Reviews',
+    description: 'Plan and book with confidence using authentic reviews from real travelers.',
+    colorClass: 'home-why__icon--amber',
   },
   {
-    icon: <ShieldCheck size={20} />,
-    title: 'Trusted traveler support',
-    description: 'Real support channels, verified reviews, and responsive pre-trip assistance.',
+    icon: <CalendarCheck size={24} />,
+    title: 'Flexible Booking',
+    description: 'Free cancellation and reserve-now-pay-later options on most experiences.',
+    colorClass: 'home-why__icon--blue',
   },
 ];
 
@@ -35,15 +31,11 @@ export function WhyBookSeaLand() {
   return (
     <section className="home-why" aria-label="Why book with SeaLand">
       <div className="container">
-        <div className="home-section-head">
-          <span className="home-badge">Why Book With SeaLand</span>
-          <h2>Confidence-first booking for modern travelers</h2>
-          <p>Built for discovery and certainty, from first search to confirmed ticket.</p>
-        </div>
+        <h2 className="home-why__heading">Why Book with SeaLand?</h2>
         <div className="home-why__grid">
           {whyBookItems.map((item) => (
             <article key={item.title} className="home-why__item">
-              <span className="home-why__icon">{item.icon}</span>
+              <span className={`home-why__icon ${item.colorClass}`}>{item.icon}</span>
               <h3>{item.title}</h3>
               <p>{item.description}</p>
             </article>

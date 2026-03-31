@@ -33,6 +33,7 @@ export function useHomepageSearch({ tours, destinations }: UseHomepageSearchInpu
         label: destination.name,
         sublabel: destination.country || 'Destination',
         href: `/tours?location=${encodeURIComponent(destination.name)}`,
+        image: destination.image,
       }));
 
     const tourMatches: HomeSearchSuggestion[] = tours
@@ -50,6 +51,7 @@ export function useHomepageSearch({ tours, destinations }: UseHomepageSearchInpu
         label: tour.title,
         sublabel: tour.location?.name || 'Experience',
         href: `/tours/${tour.slug || tour.id}`,
+        image: tour.mainImage,
       }));
 
     return [...destinationMatches, ...tourMatches].slice(0, 8);
