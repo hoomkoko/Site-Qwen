@@ -13,4 +13,13 @@ if [ -z "$DATABASE_URL" ]; then
 fi
 
 # Run DB migrations as nextjs user, then start the server.
-exec su-exec nextjs sh -c "prisma migrate deploy && node server.js"
+# Also start background cron job for cleanup (expires PENDING bookings, cleans cart reservations).
+exec su-exec nextjs sh -c "
+  prisma migrate deploy &&
+  (while true; do
+    sleep 1800
+    curl -s -X POST http://localhost:3000/api/cron/cleanup \
+      -H \"Authorization: Bearer \${CRON_SECRET}\" || true
+  done) &
+  node server.js
+"
