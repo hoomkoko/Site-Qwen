@@ -86,9 +86,12 @@ export interface HomeSearchSuggestion {
 
 export interface HomePageData {
   heroImages: string[];
+  heroTitle?: string;
+  heroSubtitle?: string;
   destinations: HomeDestination[];
   categories: HomeCategory[];
   tours: HomeTour[];
+  bestSellers: HomeTour[];
   curatedCollections: HomeCuratedCollection[];
   featuredReviews: HomeReview[];
   verifiedReviewCount: number;

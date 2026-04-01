@@ -15,21 +15,6 @@ import {
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-interface VariantData {
-  title: string; refCode: string; description: string;
-  boat: string; maxCapacity: number; minCapacity: number;
-  languages: string[]; isPrivate: boolean; skipTheLine: boolean;
-  wheelchair: boolean; accessibilityNotes: string; status: string;
-  arrivalMethod: string; meetingName: string; meetingAddr: string;
-  meetingLat: string; meetingLng: string; meetingPlaceId: string;
-  meetingDesc: string; arriveEarly: boolean; arriveEarlyMins: number;
-  pickupEnabled: boolean; pickupNotes: string; dropoffOption: string;
-  scamWarning: boolean; checkInRequired: boolean;
-  pricingModel: string; categories: any[];
-  cutoffValue: number; cutoffUnit: string; cutoffRule: string;
-  rescheduleAllowed: boolean; showDeadline: boolean;
-  displayPrice: number;
-}
 
 interface ProductState {
   id: string | null; status: string; title: string; slug: string; refCode: string;
@@ -47,7 +32,6 @@ interface ProductState {
   locations: string[];
   highlights: string[]; inclusions: string[]; exclusions: string[];
   rules: { notSuitable: string[]; petPolicy: string; refundPolicy: string; knowBefore: string };
-  variants: VariantData[];
   itinerary: { title: string; type: string; description: string; duration: string; lat: number; lng: number }[];
   logistics: { transport: string; guide: string; guideLangs: string };
   business: { commAmir: string; commAziz: string; viatorId: string; gygId: string; seasonMode: string };
@@ -55,6 +39,7 @@ interface ProductState {
   comboTourIds?: number[];
   verticalVideo?: string; // New field for vertical video URLs
   customTag?: string; // New field for promotional badge
+  isFeatured?: boolean;
   guideInfo?: {
     hasGuides: boolean;
     inPersonType: 'OFFICIAL' | 'INDEPENDENT' | 'NONE';
@@ -92,23 +77,13 @@ interface ProductState {
   };
 }
 
-const defaultVariant = (): VariantData => ({
-  title: '', refCode: '', description: '', boat: '', maxCapacity: 20, minCapacity: 1,
-  languages: ['en'], isPrivate: false, skipTheLine: false, wheelchair: false,
-  accessibilityNotes: '', status: 'active',
-  arrivalMethod: 'self', meetingName: '', meetingAddr: '', meetingLat: '', meetingLng: '',
-  meetingPlaceId: '', meetingDesc: '', arriveEarly: false, arriveEarlyMins: 15,
-  pickupEnabled: false, pickupNotes: '', dropoffOption: 'same', scamWarning: false, checkInRequired: false,
-  pricingModel: 'per_person', categories: [{ label: 'Adult', minAge: 18, maxAge: 99, price: 0 }],
-  cutoffValue: 24, cutoffUnit: 'hours', cutoffRule: 'before_start',
-  rescheduleAllowed: true, showDeadline: true, displayPrice: 0,
-});
 
 const defaultState = (): ProductState => ({
   id: null, status: 'active', title: '', slug: '', refCode: '', category: 'yacht',
   basePrice: 0,
   pricingType: 'PER_PERSON',
   customTag: '',
+  isFeatured: false,
   basePriceDiscount: 0,
   adultPrice: 0,
   adultDiscount: 0,
@@ -120,7 +95,6 @@ const defaultState = (): ProductState => ({
   mainImage: '', gallery: [],
   locations: [], highlights: [''], inclusions: [''], exclusions: [''],
   rules: { notSuitable: [], petPolicy: 'Not Allowed', refundPolicy: 'Free Cancellation up to 24h', knowBefore: '' },
-  variants: [],
   itinerary: [],
   logistics: { transport: 'Boat', guide: 'Live Guide', guideLangs: 'English, Turkish' },
   business: { commAmir: '', commAziz: '', viatorId: '', gygId: '', seasonMode: 'year-round' },
@@ -175,17 +149,19 @@ const categories = [
 ];
 
 const sectionGroups = [
-  { title: 'Core Content', items: ['basic', 'description', 'media'] },
+  { title: 'Content', items: ['basic', 'description', 'media'] },
   { title: 'Listing Details', items: ['locations', 'highlights', 'content', 'rules'] },
-  { title: 'Engine & Variants', items: ['variants', 'itinerary', 'options'] },
-  { title: 'Advanced', items: ['logistics', 'meeting', 'extras'] },
+  { title: 'Visibility', items: ['visibility'] },
+  { title: 'Logistics', items: ['itinerary', 'logistics', 'meeting'] },
+  { title: 'Advanced', items: ['extras'] },
 ];
 
 const sectionLabels: Record<string, string> = {
   basic: 'Basic Info', description: 'Description', media: 'Media & Gallery',
   locations: 'Locations', highlights: 'Highlights & Lists', content: 'Tour Content', rules: 'Rules & Policies',
-  variants: 'Legacy Variants', itinerary: 'Route & Itinerary', options: 'Tour Options',
-  logistics: 'Logistics', meeting: 'Meeting & Pickup', extras: 'Extras & Booking Info',
+  visibility: 'Homepage & SEO',
+  itinerary: 'Route & Itinerary',
+  logistics: 'Logistics', meeting: 'Meeting & Pickup', extras: 'Advanced Settings',
 };
 
 export default function AddTourPage() {
@@ -203,10 +179,7 @@ function AddTourPageContent() {
   const { t } = useI18n();
   const [product, setProduct] = useState<ProductState>(defaultState());
   const [activeSection, setActiveSection] = useState('basic');
-  const [variantModal, setVariantModal] = useState<number | null>(null);
-  const [variantTab, setVariantTab] = useState('setup');
-  const [variantDraft, setVariantDraft] = useState<VariantData>(defaultVariant());
-  const [pricingStep, setPricingStep] = useState(0);
+
 
   // Gallery Modal State
   const [isGalleryModalOpen, setIsGalleryModalOpen] = useState(false);
@@ -223,6 +196,11 @@ function AddTourPageContent() {
   const [availableTours, setAvailableTours] = useState<any[]>([]);
   const [destinations, setDestinations] = useState<any[]>([]);
   const [locationsList, setLocationsList] = useState<any[]>([]);
+  const [tourOptionsCount, setTourOptionsCount] = useState(0);
+
+  const currentSavedTour = availableTours.find((t: any) => t.id === product.id);
+  const featuredCount = availableTours.filter((t: any) => t.isFeatured).length
+    + ((product.isFeatured ? 1 : 0) - (currentSavedTour?.isFeatured ? 1 : 0));
 
   useEffect(() => {
     if (loading) return;
@@ -241,6 +219,10 @@ function AddTourPageContent() {
 
     const editId = params.get('id');
     if (editId) {
+      fetch(`/api/admin/tours/${editId}/options`, { credentials: 'include' })
+        .then(r => r.json())
+        .then(d => setTourOptionsCount(Array.isArray(d) ? d.length : (d.options?.length ?? 0)))
+        .catch(() => {});
       toursApi.get(editId).then((res: any) => {
         const found = res.tour || res;
         if (found) {
@@ -255,6 +237,7 @@ function AddTourPageContent() {
           basePrice: found.price || found.basePrice || 0,
           pricingType: found.pricingType || 'PER_PERSON',
           customTag: found.customTag || '',
+          isFeatured: found.isFeatured || false,
           basePriceDiscount: found.basePriceDiscount || 0,
           adultPrice: found.adultPrice || 0,
           adultDiscount: found.adultDiscount || 0,
@@ -274,7 +257,6 @@ function AddTourPageContent() {
           inclusions: found.inclusions?.length ? found.inclusions : [''],
           exclusions: found.exclusions?.length ? found.exclusions : [''],
           rules: { ...defaultState().rules, ...(found.rules || {}) },
-          variants: found.variants || [],
           itinerary: found.itinerary || [],
           logistics: { ...defaultState().logistics, ...(found.logistics || {}) },
           business: { ...defaultState().business, ...(found.business || {}) },
@@ -436,6 +418,7 @@ function AddTourPageContent() {
       pricingType: p.pricingType,
       badge: p.category ? null : undefined, // preserve badge from DB on edit
       customTag: p.customTag || null,
+      isFeatured: p.isFeatured || false,
       mainImage: p.mainImage,
       gallery: p.gallery,
       highlights: p.highlights.filter(h => h.trim()),
@@ -476,7 +459,7 @@ function AddTourPageContent() {
           router.replace(`/admin/add-tour?id=${savedId}`);
         }
       } else {
-        router.push('/admin#tours');
+        router.push('/admin/tours');
       }
     } catch {
       toast('Failed to save tour', 'error');
@@ -497,16 +480,6 @@ function AddTourPageContent() {
     else toast('Save the tour first to preview.', 'warning');
   };
 
-  const saveVariant = () => {
-    if (variantModal === null) return;
-    setProduct(prev => {
-      const variants = [...prev.variants];
-      variants[variantModal] = { ...variantDraft };
-      return { ...prev, variants };
-    });
-    setVariantModal(null);
-  };
-
   if (!user || !isAdmin) return null;
 
   return (
@@ -514,7 +487,7 @@ function AddTourPageContent() {
       {/* Sticky Header */}
       <header className="editor-header">
         <div className="header-left">
-          <Link href="/admin#tours" className="back-btn"><ArrowLeft size={18} /></Link>
+          <Link href="/admin/tours" className="back-btn"><ArrowLeft size={18} /></Link>
           <h1>{product.id ? 'Edit Tour' : 'Create New Tour'}</h1>
           <select value={product.status} onChange={e => update('status', e.target.value)} className="status-select">
             <option value="active">Active</option>
@@ -531,6 +504,11 @@ function AddTourPageContent() {
             </a>
           )}
           <button className="btn btn-ghost" onClick={() => handleSave('draft')}><Save size={16} /> Save Draft</button>
+          {product.id && (
+            <Link href={`/admin/tours/${product.id}/options`} className="btn btn-ghost" style={{ textDecoration: 'none' }}>
+              Options ({tourOptionsCount})
+            </Link>
+          )}
           <button className="btn btn-primary" onClick={() => handleSave('active')}>Publish</button>
         </div>
       </header>
@@ -595,11 +573,6 @@ function AddTourPageContent() {
                   <select value={product.category} onChange={e => update('category', e.target.value)}>
                     {categories.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
                   </select>
-                </Field>
-              </FormRow>
-              <FormRow>
-                <Field label="Custom Promo Tag (e.g. Lowest Price) (Optional)" full>
-                  <input value={product.customTag || ''} onChange={e => update('customTag', e.target.value)} placeholder="e.g. Black Friday, Most Popular" />
                 </Field>
               </FormRow>
               <FormRow>
@@ -861,47 +834,6 @@ function AddTourPageContent() {
             </Section>
           )}
 
-          {/* Variants */}
-          {activeSection === 'variants' && (
-            <Section title="Legacy Variants" desc="Selectable booking choices should now be managed only in the dedicated Tour Options tab. This section remains visible as reference while older data is phased out.">
-              <div style={{ display: 'grid', gap: '1rem', marginBottom: '1rem' }}>
-                <div style={{ padding: '1rem 1.25rem', borderRadius: '18px', border: '1px solid #cbd5e1', background: '#f8fafc' }}>
-                  <strong style={{ display: 'block', marginBottom: '0.4rem', color: '#0f172a' }}>Use Tour Options as the single source of truth</strong>
-                  <p style={{ margin: 0, color: '#64748b', lineHeight: 1.6 }}>
-                    Configure titles, descriptions, pricing, discounts, popularity, greeting language, meeting point, cancellation window, reserve-now-pay, and ordering from the Tour Options screen only.
-                  </p>
-                </div>
-                {product.id ? (
-                  <div style={{ display: 'flex', justifyContent: 'flex-start' }}>
-                    <Link href={`/admin/tours/${product.id}/options`} className="btn btn-primary" style={{ textDecoration: 'none' }}>
-                      Open Tour Options
-                    </Link>
-                  </div>
-                ) : (
-                  <p style={{ margin: 0, color: '#64748b' }}>
-                    Save this tour first to access the Tour Options tab.
-                  </p>
-                )}
-              </div>
-              <div className="variant-list">
-                {product.variants.map((v, i) => (
-                  <div key={i} className="variant-card">
-                    <div className="vc-info">
-                      <GripVertical size={16} color="#cbd5e1" />
-                      <div>
-                        <strong>{v.title || `Variant ${i + 1}`}</strong>
-                        <span>{v.isPrivate ? 'Private' : 'Shared'} &bull; {v.refCode || 'No ref'} &bull; €{v.displayPrice || 0}</span>
-                      </div>
-                    </div>
-                    <div className="vc-actions">
-                      <span style={{ color: '#64748b', fontSize: '0.85rem', fontWeight: 600 }}>Legacy reference</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </Section>
-          )}
-
           {/* Itinerary */}
           {activeSection === 'itinerary' && (
             <Section title="Route & Itinerary" desc="Click on the map to add stops.">
@@ -1138,7 +1070,7 @@ function AddTourPageContent() {
 
                   <div style={{ marginBottom: '1.5rem' }}>
                     <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}>
-                      <input type="checkbox" checked={product.meetingInfo?.allowCustomPickup} onChange={e => update('meetingInfo.allowCustomPickup', e.target.value)} />
+                      <input type="checkbox" checked={product.meetingInfo?.allowCustomPickup} onChange={e => update('meetingInfo.allowCustomPickup', e.target.checked)} />
                       Allow travelers to specify their own pickup point
                     </label>
                   </div>
@@ -1224,21 +1156,33 @@ function AddTourPageContent() {
             </Section>
           )}
 
+          {activeSection === 'visibility' && (
+            <Section title="Homepage & SEO" desc="Control where this tour appears.">
+              <Field label="Feature on Homepage" full>
+                <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontWeight: 600 }}>
+                  <input type="checkbox" checked={product.isFeatured || false}
+                    onChange={e => update('isFeatured', e.target.checked)}
+                    style={{ width: 18, height: 18 }} />
+                  Show in homepage Best Sellers section
+                </label>
+                <span style={{ fontSize: '0.8rem', color: '#64748b', marginTop: 4, display: 'block' }}>
+                  Up to 8 tours can be featured. Currently {featuredCount} featured.
+                </span>
+              </Field>
+              <Field label="Homepage Badge" full>
+                <input value={product.customTag || ''} onChange={e => update('customTag', e.target.value)}
+                  placeholder="e.g. Most Popular, Best Value" />
+              </Field>
+              <Field label="OTA Reference Price (GetYourGuide)" full>
+                <input type="number" value={product.otaPrice || ''} onChange={e => update('otaPrice', parseFloat(e.target.value) || 0)}
+                  placeholder="e.g. 89.99 - shown as crossed-out reference price" />
+              </Field>
+            </Section>
+          )}
+
           {activeSection === 'extras' && (
             <div className="section-card">
               <h3 className="section-card-title">Extras & Addons</h3>
-
-              {/* OTA Price */}
-              <div className="form-row-2col">
-                <div className="field-group">
-                  <label className="field-label">OTA Price (GetYourGuide ref.)</label>
-                  <input type="number" className="field-input" value={product.otaPrice || ''} onChange={e => setProduct(p => ({ ...p, otaPrice: parseFloat(e.target.value) || 0 }))} placeholder="e.g. 89.99" />
-                </div>
-                <div className="field-group">
-                  <label className="field-label">Custom Tag</label>
-                  <input type="text" className="field-input" value={product.customTag || ''} onChange={e => setProduct(p => ({ ...p, customTag: e.target.value }))} placeholder="e.g. Best Seller, Hot Deal" />
-                </div>
-              </div>
 
               {/* Important Info */}
               <div className="field-group" style={{ marginTop: '1.5rem' }}>
@@ -1289,292 +1233,11 @@ function AddTourPageContent() {
                 </button>
               </div>
 
-              {/* Addons */}
-              <div className="field-group" style={{ marginTop: '1.5rem' }}>
-                <label className="field-label">Legacy Add-on Services</label>
-                <div style={{ padding: '1rem 1.25rem', borderRadius: '18px', border: '1px solid #cbd5e1', background: '#f8fafc' }}>
-                  <p style={{ margin: 0, color: '#64748b', lineHeight: 1.6 }}>
-                    This editor no longer writes selectable services to the tour record. Manage all customer-facing booking choices from the dedicated Tour Options tab so the storefront has a single source of truth.
-                  </p>
-                </div>
-                {product.addons && product.addons.length > 0 && (
-                  <div style={{ marginTop: '0.75rem', display: 'grid', gap: '0.5rem' }}>
-                    {product.addons.map((addon, i) => (
-                      <div key={i} style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', padding: '0.85rem 1rem', borderRadius: '14px', border: '1px solid #e2e8f0', background: 'white' }}>
-                        <span style={{ color: '#0f172a', fontWeight: 600 }}>{addon.label || `Legacy add-on ${i + 1}`}</span>
-                        <span style={{ color: '#64748b' }}>
-                          €{addon.price || 0}{addon.perPerson ? ' / person' : ''}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-                {product.id ? (
-                  <div style={{ marginTop: '0.75rem' }}>
-                    <Link href={`/admin/tours/${product.id}/options`} className="btn btn-outline" style={{ textDecoration: 'none' }}>
-                      Open Tour Options
-                    </Link>
-                  </div>
-                ) : (
-                  <p style={{ margin: '0.75rem 0 0', color: '#64748b' }}>
-                    Save this tour first to access the Tour Options tab.
-                  </p>
-                )}
-              </div>
             </div>
           )}
 
         </main>
       </div>
-
-      {/* VARIANT MODAL */}
-      {variantModal !== null && (
-        <div className="modal-overlay" onClick={() => setVariantModal(null)}>
-          <div className="variant-modal" onClick={e => e.stopPropagation()}>
-            <div className="vm-header">
-              <h2>Configure Variant</h2>
-              <button className="btn-icon" onClick={() => setVariantModal(null)}><XIcon size={18} /></button>
-            </div>
-            <div className="vm-tabs">
-              {['setup', 'meeting', 'pricing', 'cutoff'].map(tab => (
-                <button key={tab} className={`vm-tab ${variantTab === tab ? 'active' : ''}`}
-                  onClick={() => setVariantTab(tab)}
-                >{tab.charAt(0).toUpperCase() + tab.slice(1)}</button>
-              ))}
-            </div>
-            <div className="vm-body">
-              {variantTab === 'setup' && (
-                <div className="vm-section">
-                  <FormRow>
-                    <Field label="Variant Title" full>
-                      <input value={variantDraft.title} onChange={e => setVariantDraft(d => ({ ...d, title: e.target.value }))} placeholder="e.g., Shared Group Tour" />
-                    </Field>
-                  </FormRow>
-                  <FormRow>
-                    <Field label="Reference Code">
-                      <input value={variantDraft.refCode} onChange={e => setVariantDraft(d => ({ ...d, refCode: e.target.value }))} />
-                    </Field>
-                    <Field label="Boat Assignment">
-                      <input value={variantDraft.boat} onChange={e => setVariantDraft(d => ({ ...d, boat: e.target.value }))} placeholder="Yacht A" />
-                    </Field>
-                  </FormRow>
-                  <Field label="Description" full>
-                    <textarea value={variantDraft.description} onChange={e => setVariantDraft(d => ({ ...d, description: e.target.value }))} rows={3} />
-                  </Field>
-                  <FormRow>
-                    <Field label="Max Capacity">
-                      <input type="number" value={variantDraft.maxCapacity} onChange={e => setVariantDraft(d => ({ ...d, maxCapacity: Number(e.target.value) }))} />
-                    </Field>
-                    <Field label="Min Participants">
-                      <input type="number" value={variantDraft.minCapacity} onChange={e => setVariantDraft(d => ({ ...d, minCapacity: Number(e.target.value) }))} />
-                    </Field>
-                  </FormRow>
-                  <Field label="Languages" full>
-                    <div className="lang-pills">
-                      {['en', 'tr', 'ar', 'ru', 'fr'].map(l => (
-                        <button key={l} className={`lang-pill ${variantDraft.languages.includes(l) ? 'active' : ''}`}
-                          onClick={() => setVariantDraft(d => ({
-                            ...d,
-                            languages: d.languages.includes(l) ? d.languages.filter(x => x !== l) : [...d.languages, l],
-                          }))}
-                        >{l.toUpperCase()}</button>
-                      ))}
-                    </div>
-                  </Field>
-                  <div className="toggle-row">
-                    <ToggleSwitch label="Private Tour" checked={variantDraft.isPrivate} onChange={v => setVariantDraft(d => ({ ...d, isPrivate: v }))} />
-                    <ToggleSwitch label="Skip the Line" checked={variantDraft.skipTheLine} onChange={v => setVariantDraft(d => ({ ...d, skipTheLine: v }))} />
-                    <ToggleSwitch label="Wheelchair Accessible" checked={variantDraft.wheelchair} onChange={v => setVariantDraft(d => ({ ...d, wheelchair: v }))} />
-                  </div>
-                </div>
-              )}
-
-              {variantTab === 'meeting' && (
-                <div className="vm-section">
-                  <Field label="Arrival Method" full>
-                    <div className="radio-group">
-                      <label className={`radio-card ${variantDraft.arrivalMethod === 'self' ? 'active' : ''}`}>
-                        <input type="radio" name="arrival" value="self" checked={variantDraft.arrivalMethod === 'self'} onChange={() => setVariantDraft(d => ({ ...d, arrivalMethod: 'self' }))} hidden />
-                        Self-Arrival
-                      </label>
-                      <label className={`radio-card ${variantDraft.arrivalMethod === 'pickup' ? 'active' : ''}`}>
-                        <input type="radio" name="arrival" value="pickup" checked={variantDraft.arrivalMethod === 'pickup'} onChange={() => setVariantDraft(d => ({ ...d, arrivalMethod: 'pickup' }))} hidden />
-                        Hotel Pickup
-                      </label>
-                    </div>
-                  </Field>
-                  <FormRow>
-                    <Field label="Meeting Point Name" full>
-                      <input value={variantDraft.meetingName} onChange={e => setVariantDraft(d => ({ ...d, meetingName: e.target.value }))} placeholder="SeaLand Office - Kabataş" />
-                    </Field>
-                  </FormRow>
-                  <FormRow>
-                    <Field label="Address" full>
-                      <input value={variantDraft.meetingAddr} onChange={e => setVariantDraft(d => ({ ...d, meetingAddr: e.target.value }))} />
-                    </Field>
-                  </FormRow>
-                  <FormRow>
-                    <Field label="Latitude">
-                      <input value={variantDraft.meetingLat} onChange={e => setVariantDraft(d => ({ ...d, meetingLat: e.target.value }))} />
-                    </Field>
-                    <Field label="Longitude">
-                      <input value={variantDraft.meetingLng} onChange={e => setVariantDraft(d => ({ ...d, meetingLng: e.target.value }))} />
-                    </Field>
-                  </FormRow>
-                  <Field label="Meeting Description" full>
-                    <textarea value={variantDraft.meetingDesc} onChange={e => setVariantDraft(d => ({ ...d, meetingDesc: e.target.value }))} rows={3} />
-                  </Field>
-                  <div className="toggle-row">
-                    <ToggleSwitch label="Arrive Early" checked={variantDraft.arriveEarly} onChange={v => setVariantDraft(d => ({ ...d, arriveEarly: v }))} />
-                    {variantDraft.arriveEarly && (
-                      <Field label="Minutes Early">
-                        <input type="number" value={variantDraft.arriveEarlyMins} onChange={e => setVariantDraft(d => ({ ...d, arriveEarlyMins: Number(e.target.value) }))} style={{ width: 80 }} />
-                      </Field>
-                    )}
-                  </div>
-                  <div className="toggle-row">
-                    <ToggleSwitch label="Pickup Service" checked={variantDraft.pickupEnabled} onChange={v => setVariantDraft(d => ({ ...d, pickupEnabled: v }))} />
-                    <ToggleSwitch label="Scam Warning" checked={variantDraft.scamWarning} onChange={v => setVariantDraft(d => ({ ...d, scamWarning: v }))} />
-                    <ToggleSwitch label="Office Check-in" checked={variantDraft.checkInRequired} onChange={v => setVariantDraft(d => ({ ...d, checkInRequired: v }))} />
-                  </div>
-                  <Field label="Drop-off" full>
-                    <select value={variantDraft.dropoffOption} onChange={e => setVariantDraft(d => ({ ...d, dropoffOption: e.target.value }))}>
-                      <option value="same">Same as pickup</option>
-                      <option value="different">Different location</option>
-                      <option value="none">No drop-off</option>
-                    </select>
-                  </Field>
-                </div>
-              )}
-
-              {variantTab === 'pricing' && (
-                <div className="vm-section">
-                  <div className="pricing-wizard">
-                    <div className="wizard-steps">
-                      {['Categories', 'Capacity', 'Prices', 'Summary'].map((s, i) => (
-                        <div key={s} className={`wizard-step ${pricingStep === i ? 'active' : ''} ${pricingStep > i ? 'done' : ''}`}
-                          onClick={() => setPricingStep(i)}
-                        ><span>{i + 1}</span> {s}</div>
-                      ))}
-                    </div>
-                    {pricingStep === 0 && (
-                      <div>
-                        <Field label="Pricing Model" full>
-                          <select value={variantDraft.pricingModel} onChange={e => setVariantDraft(d => ({ ...d, pricingModel: e.target.value }))}>
-                            <option value="per_person">Per Participant</option>
-                            <option value="per_group">Per Group</option>
-                          </select>
-                        </Field>
-                        <div className="cat-list">
-                          {variantDraft.categories.map((cat: any, i: number) => (
-                            <div key={i} className="cat-row">
-                              <input value={cat.label} onChange={e => {
-                                const cats = [...variantDraft.categories]; cats[i] = { ...cats[i], label: e.target.value };
-                                setVariantDraft(d => ({ ...d, categories: cats }));
-                              }} placeholder="Category name" />
-                              <input type="number" value={cat.minAge} onChange={e => {
-                                const cats = [...variantDraft.categories]; cats[i] = { ...cats[i], minAge: Number(e.target.value) };
-                                setVariantDraft(d => ({ ...d, categories: cats }));
-                              }} placeholder="Min" style={{ width: 70 }} />
-                              <span>-</span>
-                              <input type="number" value={cat.maxAge} onChange={e => {
-                                const cats = [...variantDraft.categories]; cats[i] = { ...cats[i], maxAge: Number(e.target.value) };
-                                setVariantDraft(d => ({ ...d, categories: cats }));
-                              }} placeholder="Max" style={{ width: 70 }} />
-                              {variantDraft.categories.length > 1 && (
-                                <button className="btn-icon delete" onClick={() => {
-                                  setVariantDraft(d => ({ ...d, categories: d.categories.filter((_: any, j: number) => j !== i) }));
-                                }}><Trash2 size={14} /></button>
-                              )}
-                            </div>
-                          ))}
-                          <button className="btn btn-sm btn-outline" onClick={() => {
-                            setVariantDraft(d => ({ ...d, categories: [...d.categories, { label: '', minAge: 0, maxAge: 17, price: 0 }] }));
-                          }}><Plus size={14} /> Add Category</button>
-                        </div>
-                        <button className="btn btn-primary" style={{ marginTop: '1rem' }} onClick={() => setPricingStep(1)}>Next →</button>
-                      </div>
-                    )}
-                    {pricingStep === 1 && (
-                      <div>
-                        <FormRow>
-                          <Field label="Min Participants"><input type="number" value={variantDraft.minCapacity} onChange={e => setVariantDraft(d => ({ ...d, minCapacity: Number(e.target.value) }))} /></Field>
-                          <Field label="Max Capacity"><input type="number" value={variantDraft.maxCapacity} onChange={e => setVariantDraft(d => ({ ...d, maxCapacity: Number(e.target.value) }))} /></Field>
-                        </FormRow>
-                        <p style={{ fontSize: '0.85rem', color: '#64748b', marginTop: '1rem' }}>
-                      Combo Tour functionality allows you to select several individual tours and offer them as a single bookable product.
-                    </p>
-                        <div style={{ display: 'flex', gap: '0.5rem', marginTop: '1rem' }}>
-                          <button className="btn btn-ghost" onClick={() => setPricingStep(0)}>← Back</button>
-                          <button className="btn btn-primary" onClick={() => setPricingStep(2)}>Next →</button>
-                        </div>
-                      </div>
-                    )}
-                    {pricingStep === 2 && (
-                      <div>
-                        {variantDraft.categories.map((cat: any, i: number) => (
-                          <Field key={i} label={`${cat.label} Price (€)`} full>
-                            <input type="number" value={cat.price || 0} onChange={e => {
-                              const cats = [...variantDraft.categories]; cats[i] = { ...cats[i], price: Number(e.target.value) };
-                              const adultCat = cats.find((c: any) => c.label.toLowerCase() === 'adult');
-                              setVariantDraft(d => ({ ...d, categories: cats, displayPrice: adultCat ? adultCat.price : cats[0]?.price || 0 }));
-                            }} />
-                          </Field>
-                        ))}
-                        <div style={{ display: 'flex', gap: '0.5rem', marginTop: '1rem' }}>
-                          <button className="btn btn-ghost" onClick={() => setPricingStep(1)}>← Back</button>
-                          <button className="btn btn-primary" onClick={() => setPricingStep(3)}>Next →</button>
-                        </div>
-                      </div>
-                    )}
-                    {pricingStep === 3 && (
-                      <div className="pricing-summary">
-                        <h3>Summary</h3>
-                        <div className="summary-grid">
-                          <div><strong>Model:</strong> {variantDraft.pricingModel === 'per_person' ? 'Per Participant' : 'Per Group'}</div>
-                          <div><strong>Capacity:</strong> {variantDraft.minCapacity} – {variantDraft.maxCapacity}</div>
-                          {variantDraft.categories.map((cat: any, i: number) => (
-                            <div key={i}><strong>{cat.label}:</strong> €{cat.price} (Ages {cat.minAge}–{cat.maxAge})</div>
-                          ))}
-                          <div><strong>Display Price:</strong> €{variantDraft.displayPrice}</div>
-                        </div>
-                        <button className="btn btn-ghost" onClick={() => setPricingStep(2)} style={{ marginTop: '1rem' }}>← Back</button>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {variantTab === 'cutoff' && (
-                <div className="vm-section">
-                  <FormRow>
-                    <Field label="Cut-off Value"><input type="number" value={variantDraft.cutoffValue} onChange={e => setVariantDraft(d => ({ ...d, cutoffValue: Number(e.target.value) }))} /></Field>
-                    <Field label="Unit">
-                      <select value={variantDraft.cutoffUnit} onChange={e => setVariantDraft(d => ({ ...d, cutoffUnit: e.target.value }))}>
-                        <option value="minutes">Minutes</option><option value="hours">Hours</option><option value="days">Days</option>
-                      </select>
-                    </Field>
-                  </FormRow>
-                  <Field label="Application Rule" full>
-                    <select value={variantDraft.cutoffRule} onChange={e => setVariantDraft(d => ({ ...d, cutoffRule: e.target.value }))}>
-                      <option value="before_start">Before start time</option>
-                      <option value="before_end">Before end of opening hours</option>
-                    </select>
-                  </Field>
-                  <div className="toggle-row" style={{ marginTop: '1rem' }}>
-                    <ToggleSwitch label="Allow Reschedule" checked={variantDraft.rescheduleAllowed} onChange={v => setVariantDraft(d => ({ ...d, rescheduleAllowed: v }))} />
-                    <ToggleSwitch label="Show Deadline to Customer" checked={variantDraft.showDeadline} onChange={v => setVariantDraft(d => ({ ...d, showDeadline: v }))} />
-                  </div>
-                </div>
-              )}
-            </div>
-            <div className="vm-footer">
-              <button className="btn btn-ghost" onClick={() => setVariantModal(null)}>Cancel</button>
-              <button className="btn btn-primary" onClick={saveVariant}><Save size={16} /> Save Variant</button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Gallery Selector Modal */}
       {isGalleryModalOpen && (
@@ -1677,22 +1340,4 @@ function DynamicList({ label, items, onChange }: { label: string; items: string[
   );
 }
 
-function ToggleSwitch({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <label style={{ display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer', fontSize: '0.95rem', fontWeight: 600, color: '#334155' }}>
-      <div onClick={() => onChange(!checked)} style={{
-        width: '48px', height: '26px', borderRadius: '13px', padding: '3px',
-        background: checked ? 'var(--primary)' : '#cbd5e1',
-        transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)', cursor: 'pointer',
-        boxShadow: checked ? 'inset 0 2px 4px rgba(0,0,0,0.1)' : 'inset 0 2px 4px rgba(0,0,0,0.05)',
-      }}>
-        <div style={{
-          width: '20px', height: '20px', borderRadius: '50%', background: 'white',
-          transform: checked ? 'translateX(22px)' : 'translateX(0)',
-          transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)', boxShadow: '0 2px 5px rgba(0,0,0,0.2)',
-        }} />
-      </div>
-      {label}
-    </label>
-  );
-}
+

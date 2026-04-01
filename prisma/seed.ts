@@ -410,6 +410,27 @@ async function main() {
   }
   console.log(`✅ ${galleryCount} gallery images`);
 
+  // --- 8. SITE SETTINGS ---
+  await prisma.siteSetting.createMany({
+    skipDuplicates: true,
+    data: [
+      { key: 'hero_title', value: 'Find unforgettable experiences across Istanbul and Turkey' },
+      { key: 'hero_subtitle', value: 'Search, compare, and book curated tours, cruises, and cultural activities in minutes.' },
+      { key: 'hero_gallery_category', value: 'fotolar' },
+      { key: 'site_name', value: 'SeaLand Trip' },
+      { key: 'contact_email', value: 'info@sealandtrip.com' },
+      { key: 'whatsapp_number', value: '+905439366370' },
+      { key: 'phone_number', value: '+905439366370' },
+      { key: 'tripadvisor_url', value: 'https://www.tripadvisor.com/Attraction_Review-g293974-d23335315-Reviews-SeaLand_Trip-Istanbul.html' },
+      { key: 'tursab_license', value: '9362' },
+      { key: 'default_currency', value: 'TRY' },
+      { key: 'meta_description', value: '' },
+      { key: 'gtm_id', value: '' },
+      { key: 'ga_id', value: '' },
+    ],
+  });
+  console.log('✅ Site settings seeded');
+
   console.log("\n🎉 Seed completed successfully!");
 }
 

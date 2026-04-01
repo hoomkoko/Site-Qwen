@@ -112,6 +112,7 @@ model Tour {
 
   pricingType       String?  @default("PER_PERSON")
   customTag         String?
+  isFeatured        Boolean  @default(false)
   basePriceDiscount Float?
   adultPrice        Float?
   adultDiscount     Float?
@@ -165,6 +166,7 @@ model Tour {
 
   @@index([categoryId, status])
   @@index([locationId, status])
+  @@index([isFeatured, status])
   @@index([status])
   @@index([price])
   @@index([rating])
@@ -814,4 +816,12 @@ enum FraudAction {
   PROMO_ABUSE
   VELOCITY_EXCEEDED
   SUSPICIOUS_BOOKING
+}
+
+// --- SITE SETTINGS (key-value store) ---
+
+model SiteSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt @default(now())
 }

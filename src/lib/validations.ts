@@ -117,6 +117,7 @@ export const createTourSchema = z.object({
   basePriceDiscount: z.number().nonnegative().optional().nullable(),
   otaPrice: z.number().nonnegative().optional().nullable(),
   isGroupPackage: z.boolean().default(false),
+  isFeatured: z.boolean().default(false),
   packageTourIds: z.array(z.string()).optional(),
   comboDiscount: z.number().nonnegative().optional().nullable(),
   startDate: z.string().optional().nullable(),
@@ -256,6 +257,8 @@ export const createCategorySchema = z.object({
   slug: z.string().max(100).optional(),
   description: z.string().max(500).optional().nullable(),
 });
+
+export const updateCategorySchema = createCategorySchema.partial();
 
 // ─── Location Şeması ────────────────────────────────────────
 

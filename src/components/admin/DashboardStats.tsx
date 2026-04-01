@@ -22,12 +22,12 @@ export default function DashboardStats({
 }: DashboardStatsProps) {
   return (
     <div className="stats-grid">
-      <StatCard icon={<DollarSign />} label="Total Revenue" value={totalRevenue} color="purple" />
-      <StatCard icon={<TrendingUp />} label="Total Bookings" value={String(bookingsCount)} color="blue" />
-      <StatCard icon={<MessageSquare />} label="Reviews" value={String(reviewsCount)} color="orange" />
-      <StatCard icon={<UserPlus />} label="Users" value={String(usersCount)} color="green" />
-      <StatCard icon={<FileCheck />} label="Published" value={String(publishedCount)} color="purple" />
-      <StatCard icon={<Mail />} label="Subscribers" value={String(subscribersCount)} color="blue" />
+      <StatCard icon={<DollarSign />} label="Total Revenue" value={totalRevenue} />
+      <StatCard icon={<TrendingUp />} label="Total Bookings" value={String(bookingsCount)} />
+      <StatCard icon={<MessageSquare />} label="Reviews" value={String(reviewsCount)} />
+      <StatCard icon={<UserPlus />} label="Users" value={String(usersCount)} />
+      <StatCard icon={<FileCheck />} label="Published" value={String(publishedCount)} />
+      <StatCard icon={<Mail />} label="Subscribers" value={String(subscribersCount)} />
     </div>
   );
 }

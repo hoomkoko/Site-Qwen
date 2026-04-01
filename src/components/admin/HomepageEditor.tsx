@@ -1,0 +1,559 @@
+'use client';
+
+import { useEffect, useState, useCallback } from 'react';
+import Image from 'next/image';
+import Link from 'next/link';
+import { toursApi, galleryApi, adminApi, getCsrfToken } from '@/lib/api-client';
+import { toast } from '@/components/Toast';
+import {
+  ImageIcon, Star, MapPin, ChevronDown, Save, Eye,
+  ExternalLink, ToggleLeft, ToggleRight
+} from 'lucide-react';
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
+export default function HomepageEditor() {
+  // Section 1: Hero settings
+  const [heroCategory, setHeroCategory] = useState('fotolar');
+  const [heroTitle, setHeroTitle] = useState('');
+  const [heroSubtitle, setHeroSubtitle] = useState('');
+  const [galleryCategories, setGalleryCategories] = useState<string[]>([]);
+  const [heroImages, setHeroImages] = useState<any[]>([]);
+  const [heroLoading, setHeroLoading] = useState(false);
+  const [heroSaving, setHeroSaving] = useState(false);
+
+  // Section 2: Featured tours
+  const [tours, setTours] = useState<any[]>([]);
+  const [toursLoading, setToursLoading] = useState(false);
+  const [togglingTourId, setTogglingTourId] = useState<string | null>(null);
+
+  // Section 3: Featured reviews
+  const [featuredReviews, setFeaturedReviews] = useState<any[]>([]);
+
+  // Section 4: Destinations
+  const [destinations, setDestinations] = useState<any[]>([]);
+
+  const featuredCount = tours.filter(t => t.isFeatured).length;
+
+  // Load settings
+  const loadSettings = useCallback(async () => {
+    try {
+      const data = await adminApi.getSettings();
+      const s = data.settings || {};
+      setHeroCategory(s.hero_gallery_category || 'fotolar');
+      setHeroTitle(s.hero_title || '');
+      setHeroSubtitle(s.hero_subtitle || '');
+    } catch {
+      // Settings might not exist yet
+    }
+  }, []);
+
+  // Load gallery categories
+  const loadGalleryCategories = useCallback(async () => {
+    try {
+      const data = await galleryApi.list({ limit: '500' });
+      const images: any[] = data.images || [];
+      const cats = [...new Set(images.map((img: any) => img.category).filter(Boolean))] as string[];
+      setGalleryCategories(cats.length ? cats : ['fotolar']);
+    } catch {
+      setGalleryCategories(['fotolar']);
+    }
+  }, []);
+
+  // Load hero images preview
+  const loadHeroImages = useCallback(async (category: string) => {
+    setHeroLoading(true);
+    try {
+      const data = await galleryApi.list({ category, limit: '14' });
+      setHeroImages(data.images || []);
+    } catch {
+      setHeroImages([]);
+    } finally {
+      setHeroLoading(false);
+    }
+  }, []);
+
+  // Load tours
+  const loadTours = useCallback(async () => {
+    setToursLoading(true);
+    try {
+      const data = await toursApi.list({ status: 'active', limit: '100', fields: 'light' });
+      setTours(data.tours || []);
+    } catch {
+      toast('Failed to load tours', 'error');
+    } finally {
+      setToursLoading(false);
+    }
+  }, []);
+
+  // Load featured reviews
+  const loadFeaturedReviews = useCallback(async () => {
+    try {
+      const res = await fetch('/api/reviews?status=approved&featured=true&limit=20', {
+        credentials: 'include',
+        headers: { 'x-csrf-token': getCsrfToken() || '' },
+      });
+      const data = await res.json();
+      setFeaturedReviews(data.reviews || []);
+    } catch {
+      setFeaturedReviews([]);
+    }
+  }, []);
+
+  // Load destinations
+  const loadDestinations = useCallback(async () => {
+    try {
+      const res = await fetch('/api/destinations?limit=16', {
+        credentials: 'include',
+      });
+      const data = await res.json();
+      setDestinations(data.destinations || []);
+    } catch {
+      setDestinations([]);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadSettings();
+    loadGalleryCategories();
+    loadTours();
+    loadFeaturedReviews();
+    loadDestinations();
+  }, [loadSettings, loadGalleryCategories, loadTours, loadFeaturedReviews, loadDestinations]);
+
+  useEffect(() => {
+    if (heroCategory) loadHeroImages(heroCategory);
+  }, [heroCategory, loadHeroImages]);
+
+  // Save hero settings
+  const saveHeroSettings = async () => {
+    setHeroSaving(true);
+    try {
+      await adminApi.updateSettings({
+        hero_title: heroTitle,
+        hero_subtitle: heroSubtitle,
+        hero_gallery_category: heroCategory,
+      });
+      toast('Hero settings saved', 'success');
+    } catch {
+      toast('Failed to save settings', 'error');
+    } finally {
+      setHeroSaving(false);
+    }
+  };
+
+  // Toggle tour featured
+  const toggleFeatured = async (tourId: string, currentValue: boolean) => {
+    if (!currentValue && featuredCount >= 8) {
+      toast('Maximum 8 featured tours allowed', 'warning');
+      return;
+    }
+    setTogglingTourId(tourId);
+    try {
+      await toursApi.update(tourId, { isFeatured: !currentValue });
+      setTours(prev => prev.map(t => t.id === tourId ? { ...t, isFeatured: !currentValue } : t));
+      toast(currentValue ? 'Tour removed from homepage' : 'Tour featured on homepage', 'success');
+    } catch {
+      toast('Failed to update tour', 'error');
+    } finally {
+      setTogglingTourId(null);
+    }
+  };
+
+  const sectionStyle: React.CSSProperties = {
+    marginBottom: '2rem',
+  };
+
+  const cardStyle: React.CSSProperties = {
+    background: '#fff',
+    borderRadius: '12px',
+    border: '1px solid #e2e8f0',
+    padding: '1.5rem',
+  };
+
+  const sectionTitleStyle: React.CSSProperties = {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '0.5rem',
+    fontSize: '1.1rem',
+    fontWeight: 600,
+    color: '#1e293b',
+    marginBottom: '1rem',
+  };
+
+  const labelStyle: React.CSSProperties = {
+    display: 'block',
+    fontSize: '0.85rem',
+    fontWeight: 600,
+    color: '#475569',
+    marginBottom: '0.35rem',
+  };
+
+  const inputStyle: React.CSSProperties = {
+    width: '100%',
+    padding: '0.6rem 0.75rem',
+    borderRadius: '8px',
+    border: '1px solid #e2e8f0',
+    fontSize: '0.9rem',
+    outline: 'none',
+    transition: 'border-color 0.15s',
+  };
+
+  const selectStyle: React.CSSProperties = {
+    ...inputStyle,
+    appearance: 'none' as const,
+    backgroundImage: 'none',
+    cursor: 'pointer',
+  };
+
+  const badgeStyle = (active: boolean): React.CSSProperties => ({
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '0.25rem',
+    padding: '0.2rem 0.6rem',
+    borderRadius: '9999px',
+    fontSize: '0.75rem',
+    fontWeight: 600,
+    background: active ? '#dcfce7' : '#f1f5f9',
+    color: active ? '#16a34a' : '#64748b',
+  });
+
+  return (
+    <section>
+      <div className="section-header">
+        <h2>Homepage Content Editor</h2>
+      </div>
+
+      {/* Section 1 — Hero Slider */}
+      <div style={sectionStyle}>
+        <div style={cardStyle}>
+          <div style={sectionTitleStyle}>
+            <ImageIcon size={20} style={{ color: 'var(--primary)' }} />
+            Hero Slider
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1rem' }}>
+            <div>
+              <label style={labelStyle}>Gallery Category</label>
+              <div style={{ position: 'relative' }}>
+                <select
+                  style={selectStyle}
+                  value={heroCategory}
+                  onChange={e => setHeroCategory(e.target.value)}
+                >
+                  {galleryCategories.map(cat => (
+                    <option key={cat} value={cat}>{cat}</option>
+                  ))}
+                </select>
+                <ChevronDown size={16} style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none', color: '#94a3b8' }} />
+              </div>
+              <div style={{ fontSize: '0.8rem', color: '#64748b', marginTop: '0.35rem' }}>
+                {heroLoading ? 'Loading...' : `${heroImages.length} image${heroImages.length !== 1 ? 's' : ''} matched`}
+              </div>
+            </div>
+            <div />
+          </div>
+
+          {/* Hero image thumbnails */}
+          {heroImages.length > 0 && (
+            <div style={{
+              display: 'flex',
+              gap: '0.5rem',
+              overflowX: 'auto',
+              paddingBottom: '0.5rem',
+              marginBottom: '1rem',
+            }}>
+              {heroImages.map((img: any, idx: number) => (
+                <div key={img.id || idx} style={{
+                  flexShrink: 0,
+                  width: 100,
+                  height: 66,
+                  borderRadius: '8px',
+                  overflow: 'hidden',
+                  border: '1px solid #e2e8f0',
+                  position: 'relative',
+                }}>
+                  <Image
+                    src={img.url}
+                    alt={img.alt || `Hero ${idx + 1}`}
+                    fill
+                    sizes="100px"
+                    style={{ objectFit: 'cover' }}
+                  />
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1rem' }}>
+            <div>
+              <label style={labelStyle}>Hero Title</label>
+              <input
+                style={inputStyle}
+                value={heroTitle}
+                onChange={e => setHeroTitle(e.target.value)}
+                placeholder="e.g. Discover Istanbul"
+              />
+            </div>
+            <div>
+              <label style={labelStyle}>Hero Subtitle</label>
+              <input
+                style={inputStyle}
+                value={heroSubtitle}
+                onChange={e => setHeroSubtitle(e.target.value)}
+                placeholder="e.g. Unforgettable experiences await"
+              />
+            </div>
+          </div>
+
+          <button
+            className="btn btn-primary"
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}
+            onClick={saveHeroSettings}
+            disabled={heroSaving}
+          >
+            <Save size={16} />
+            {heroSaving ? 'Saving...' : 'Save Hero Settings'}
+          </button>
+        </div>
+      </div>
+
+      {/* Section 2 — Featured Tours (Best Sellers) */}
+      <div style={sectionStyle}>
+        <div style={cardStyle}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+            <div style={sectionTitleStyle}>
+              <Star size={20} style={{ color: '#d97706' }} />
+              Featured Tours (Best Sellers)
+            </div>
+            <div style={badgeStyle(featuredCount > 0)}>
+              {featuredCount} of 8 slots used
+            </div>
+          </div>
+
+          {toursLoading ? (
+            <div style={{ textAlign: 'center', padding: '2rem', color: '#64748b' }}>Loading tours...</div>
+          ) : (
+            <div style={{ overflowX: 'auto' }}>
+              <table className="admin-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
+                <thead>
+                  <tr>
+                    <th style={{ textAlign: 'left', padding: '0.75rem', borderBottom: '1px solid #e2e8f0', fontSize: '0.8rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase' }}>Tour</th>
+                    <th style={{ textAlign: 'left', padding: '0.75rem', borderBottom: '1px solid #e2e8f0', fontSize: '0.8rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase' }}>Rating</th>
+                    <th style={{ textAlign: 'left', padding: '0.75rem', borderBottom: '1px solid #e2e8f0', fontSize: '0.8rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase' }}>Category</th>
+                    <th style={{ textAlign: 'center', padding: '0.75rem', borderBottom: '1px solid #e2e8f0', fontSize: '0.8rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase' }}>Featured</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {tours.map(tour => (
+                    <tr key={tour.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                      <td style={{ padding: '0.75rem' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                          {tour.mainImage ? (
+                            <div style={{ width: 48, height: 48, borderRadius: '8px', overflow: 'hidden', flexShrink: 0, position: 'relative' }}>
+                              <Image
+                                src={tour.mainImage}
+                                alt={tour.title}
+                                fill
+                                sizes="48px"
+                                style={{ objectFit: 'cover' }}
+                              />
+                            </div>
+                          ) : (
+                            <div style={{ width: 48, height: 48, borderRadius: '8px', background: '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                              <ImageIcon size={20} style={{ color: '#94a3b8' }} />
+                            </div>
+                          )}
+                          <div>
+                            <div style={{ fontWeight: 600, fontSize: '0.9rem', color: '#1e293b' }}>{tour.title}</div>
+                            {tour.slug && (
+                              <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>/{tour.slug}</div>
+                            )}
+                          </div>
+                        </div>
+                      </td>
+                      <td style={{ padding: '0.75rem' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                          <Star size={14} fill="#f59e0b" stroke="#f59e0b" />
+                          <span style={{ fontSize: '0.85rem', fontWeight: 500 }}>{Number(tour.rating || 0).toFixed(1)}</span>
+                          <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>({tour.reviewCount || 0})</span>
+                        </div>
+                      </td>
+                      <td style={{ padding: '0.75rem' }}>
+                        <span style={{ fontSize: '0.85rem', color: '#64748b' }}>{tour.category?.name || '-'}</span>
+                      </td>
+                      <td style={{ padding: '0.75rem', textAlign: 'center' }}>
+                        <button
+                          onClick={() => toggleFeatured(tour.id, !!tour.isFeatured)}
+                          disabled={togglingTourId === tour.id}
+                          style={{
+                            background: 'none',
+                            border: 'none',
+                            cursor: togglingTourId === tour.id ? 'wait' : 'pointer',
+                            padding: '0.25rem',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            opacity: togglingTourId === tour.id ? 0.5 : 1,
+                          }}
+                          title={tour.isFeatured ? 'Remove from homepage' : 'Feature on homepage'}
+                        >
+                          {tour.isFeatured ? (
+                            <ToggleRight size={28} style={{ color: '#16a34a' }} />
+                          ) : (
+                            <ToggleLeft size={28} style={{ color: '#cbd5e1' }} />
+                          )}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                  {tours.length === 0 && (
+                    <tr>
+                      <td colSpan={4} style={{ textAlign: 'center', padding: '2rem', color: '#94a3b8' }}>
+                        No active tours found.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Section 3 — Featured Reviews */}
+      <div style={sectionStyle}>
+        <div style={cardStyle}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+            <div style={sectionTitleStyle}>
+              <Star size={20} style={{ color: 'var(--primary)' }} />
+              Featured Reviews
+            </div>
+            <Link
+              href="/admin/reviews"
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.85rem', fontWeight: 500, color: 'var(--primary)', textDecoration: 'none' }}
+            >
+              Manage in Reviews <ExternalLink size={14} />
+            </Link>
+          </div>
+
+          {featuredReviews.length === 0 ? (
+            <div style={{ textAlign: 'center', padding: '2rem', color: '#94a3b8' }}>
+              <p>No featured reviews yet. Use the star button in the Reviews screen to feature reviews.</p>
+            </div>
+          ) : (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '1rem' }}>
+              {featuredReviews.slice(0, 6).map((review: any) => (
+                <div key={review.id} style={{
+                  padding: '1rem',
+                  borderRadius: '10px',
+                  border: '1px solid #e2e8f0',
+                  background: '#fafbfc',
+                }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem' }}>
+                    <div style={{ display: 'flex', gap: '2px' }}>
+                      {[1, 2, 3, 4, 5].map(s => (
+                        <Star
+                          key={s}
+                          size={12}
+                          fill={s <= Math.round(review.overallRating || review.rating || 0) ? '#f59e0b' : 'none'}
+                          stroke="#f59e0b"
+                        />
+                      ))}
+                    </div>
+                    {review.verified && (
+                      <span style={badgeStyle(true)}>Verified</span>
+                    )}
+                  </div>
+                  <div style={{ fontSize: '0.85rem', color: '#334155', lineHeight: 1.5, marginBottom: '0.5rem' }}>
+                    {(review.content || review.comment || '').slice(0, 100)}
+                    {(review.content || review.comment || '').length > 100 ? '...' : ''}
+                  </div>
+                  <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
+                    {review.user?.name || review.userName || 'Anonymous'} &mdash; {review.tour?.title || ''}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {featuredReviews.length > 0 && (
+            <div style={{ marginTop: '0.75rem', fontSize: '0.8rem', color: '#64748b' }}>
+              Showing {Math.min(6, featuredReviews.length)} of {featuredReviews.length} featured review{featuredReviews.length !== 1 ? 's' : ''}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Section 4 — Destinations */}
+      <div style={sectionStyle}>
+        <div style={cardStyle}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+            <div style={sectionTitleStyle}>
+              <MapPin size={20} style={{ color: 'var(--primary)' }} />
+              Destinations
+            </div>
+            <Link
+              href="/admin/destinations"
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.85rem', fontWeight: 500, color: 'var(--primary)', textDecoration: 'none' }}
+            >
+              Manage in Destinations <ExternalLink size={14} />
+            </Link>
+          </div>
+
+          {destinations.length === 0 ? (
+            <div style={{ textAlign: 'center', padding: '2rem', color: '#94a3b8' }}>
+              <p>No destinations configured yet.</p>
+            </div>
+          ) : (
+            <div style={{
+              display: 'flex',
+              gap: '0.75rem',
+              overflowX: 'auto',
+              paddingBottom: '0.5rem',
+            }}>
+              {destinations.map((dest: any) => (
+                <div key={dest.id} style={{
+                  flexShrink: 0,
+                  width: 130,
+                  textAlign: 'center',
+                }}>
+                  <div style={{
+                    width: 130,
+                    height: 85,
+                    borderRadius: '10px',
+                    overflow: 'hidden',
+                    border: '1px solid #e2e8f0',
+                    marginBottom: '0.4rem',
+                    position: 'relative',
+                    background: '#f1f5f9',
+                  }}>
+                    {dest.image ? (
+                      <Image
+                        src={dest.image}
+                        alt={dest.name}
+                        fill
+                        sizes="130px"
+                        style={{ objectFit: 'cover' }}
+                      />
+                    ) : (
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
+                        <MapPin size={20} style={{ color: '#94a3b8' }} />
+                      </div>
+                    )}
+                  </div>
+                  <div style={{ fontSize: '0.8rem', fontWeight: 500, color: '#334155' }}>{dest.name}</div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {destinations.length > 0 && (
+            <div style={{ marginTop: '0.75rem', fontSize: '0.8rem', color: '#64748b' }}>
+              {destinations.length} destination{destinations.length !== 1 ? 's' : ''} configured
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}

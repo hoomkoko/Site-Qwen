@@ -241,6 +241,10 @@ export const categoriesApi = {
   list: () => request("/api/categories"),
   create: (data: { name: string; slug?: string; description?: string }) =>
     request("/api/categories", { method: "POST", body: JSON.stringify(data) }),
+  update: (id: string, data: { name?: string; slug?: string; description?: string }) =>
+    request(`/api/categories/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
+  delete: (id: string) =>
+    request(`/api/categories/${id}`, { method: "DELETE" }),
 };
 
 export const locationsApi = {
@@ -329,6 +333,15 @@ export const adminApi = {
 
   updateUserRole: (id: string, role: string) =>
     request(`/api/admin/users/${id}`, { method: "PUT", body: JSON.stringify({ role }) }),
+
+  getSettings: () =>
+    request<{ settings: Record<string, string> }>("/api/admin/settings"),
+
+  updateSettings: (data: Record<string, string>) =>
+    request<{ settings: Record<string, string> }>("/api/admin/settings", {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    }),
 };
 
 // ─── IMAGES ─────────────────────────────────────────────────

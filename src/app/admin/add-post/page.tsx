@@ -288,7 +288,7 @@ function AddPostPageContent() {
       }
       if (redirect) {
         toast('Post published successfully!', 'success');
-        router.push('/admin#posts');
+        router.push('/admin/posts');
       }
     } catch {
       toast('Failed to save post', 'error');
@@ -326,7 +326,7 @@ function AddPostPageContent() {
       {/* Header */}
       <header className="pe-header">
         <div className="pe-header-left">
-          <Link href="/admin#posts" className="back-btn"><ArrowLeft size={18} /></Link>
+          <Link href="/admin/posts" className="back-btn"><ArrowLeft size={18} /></Link>
           <h1>{post.id ? 'Edit Post' : 'New Post'}</h1>
         </div>
         <div className="pe-header-actions">

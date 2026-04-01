@@ -14,6 +14,7 @@ const EMPTY_HOMEPAGE_DATA: HomePageData = {
   destinations: [],
   categories: [],
   tours: [],
+  bestSellers: [],
   curatedCollections: [],
   featuredReviews: [],
   verifiedReviewCount: 0,
@@ -84,9 +85,30 @@ export async function getHomepageData(): Promise<HomePageData> {
 }
 
 async function fetchHomepageData(): Promise<HomePageData> {
+  // Load hero gallery category from settings (fallback to 'fotolar')
+  const heroSettings = await prisma.siteSetting.findMany({
+    where: { key: { in: ['hero_gallery_category', 'hero_title', 'hero_subtitle'] } },
+  });
+  const heroSettingsMap = Object.fromEntries(heroSettings.map(s => [s.key, s.value]));
+  const heroCategory = heroSettingsMap['hero_gallery_category'] || 'fotolar';
+
+  // Load featured tours; fall back to top-rated if none are featured
+  const featuredTours = await prisma.tour.findMany({
+    where: { status: 'active', isFeatured: true },
+    orderBy: [{ rating: 'desc' }, { reviewCount: 'desc' }],
+    take: 8,
+    select: {
+      id: true, slug: true, title: true, price: true, rating: true,
+      reviewCount: true, status: true, mainImage: true,
+      durationText: true, durationHours: true, durationParams: true,
+      category: { select: { id: true, name: true, slug: true } },
+      location: { select: { id: true, name: true, slug: true, country: true } },
+    },
+  });
+
   const [galleryImages, destinationsRaw, locationsRaw, categoriesRaw, toursRaw, reviewsRaw, verifiedReviewCount, postsRaw] = await Promise.all([
     prisma.galleryImage.findMany({
-      where: { category: 'fotolar' },
+      where: { category: heroCategory },
       orderBy: [{ orderIndex: 'asc' }, { createdAt: 'desc' }],
       take: 14,
       select: { url: true },
@@ -173,6 +195,18 @@ async function fetchHomepageData(): Promise<HomePageData> {
     reviewCount: Number(tour.reviewCount || 0),
   }));
 
+  // Build best-sellers: featured tours first, then top-rated fallback
+  const featuredMapped: HomeTour[] = featuredTours.map((tour) => ({
+    ...tour,
+    price: Number(tour.price || 0),
+    rating: Number(tour.rating || 0),
+    reviewCount: Number(tour.reviewCount || 0),
+  }));
+  const featuredIds = new Set(featuredMapped.map(t => t.id));
+  const bestSellers = featuredMapped.length > 0
+    ? featuredMapped
+    : tours.slice(0, 8);
+
   const locationCounts = tours.reduce<Record<string, number>>((acc, tour) => {
     const name = tour.location?.name;
     if (!name) return acc;
@@ -252,9 +286,12 @@ async function fetchHomepageData(): Promise<HomePageData> {
 
   return {
     heroImages: heroImages.length ? heroImages : HOME_HERO_FALLBACK,
+    heroTitle: heroSettingsMap['hero_title'] || undefined,
+    heroSubtitle: heroSettingsMap['hero_subtitle'] || undefined,
     destinations,
     categories,
     tours,
+    bestSellers: bestSellers,
     curatedCollections: buildCuratedCollections(tours),
     featuredReviews,
     verifiedReviewCount,

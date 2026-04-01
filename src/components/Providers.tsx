@@ -8,6 +8,7 @@ import { CurrencyProvider } from '@/context/CurrencyContext';
 import { CartProvider } from '@/context/CartContext';
 import { RecentlyViewedProvider } from '@/context/RecentlyViewedContext';
 import { DiscoveryPreferencesProvider } from '@/context/DiscoveryPreferencesContext';
+import { SiteSettingsProvider } from '@/context/SiteSettingsContext';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import ToastContainer from '@/components/Toast';
@@ -78,17 +79,19 @@ export default function Providers({ children }: { children: React.ReactNode }) {
     <AuthProvider>
       <I18nProvider>
         <CurrencyProvider>
-          <DiscoveryPreferencesProvider>
-            <RecentlyViewedProvider>
-              <CartProvider>
-                {!isAdmin && <Navbar />}
-                <main>{children}</main>
-                {!isAdmin && <Footer />}
-                <ToastContainer />
-                {!isAdmin && <BackToTop />}
-              </CartProvider>
-            </RecentlyViewedProvider>
-          </DiscoveryPreferencesProvider>
+          <SiteSettingsProvider>
+            <DiscoveryPreferencesProvider>
+              <RecentlyViewedProvider>
+                <CartProvider>
+                  {!isAdmin && <Navbar />}
+                  <main>{children}</main>
+                  {!isAdmin && <Footer />}
+                  <ToastContainer />
+                  {!isAdmin && <BackToTop />}
+                </CartProvider>
+              </RecentlyViewedProvider>
+            </DiscoveryPreferencesProvider>
+          </SiteSettingsProvider>
         </CurrencyProvider>
       </I18nProvider>
     </AuthProvider>

@@ -1,0 +1,250 @@
+'use client';
+
+import { useState, useRef, useCallback } from 'react';
+import { Upload, Trash2, Edit3, Check, X as XIcon } from 'lucide-react';
+import { galleryApi } from '@/lib/api-client';
+import { toast } from '@/components/Toast';
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
+const CATEGORIES = ['All', 'fotolar', 'Tours', 'Blog', 'General'];
+
+interface GalleryScreenProps {
+  gallery: any[];
+  onReload: () => void;
+  askConfirm: (title: string, msg: string, fn: () => void) => void;
+}
+
+export default function GalleryScreen({ gallery, onReload, askConfirm }: GalleryScreenProps) {
+  const [activeCategory, setActiveCategory] = useState('All');
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editAlt, setEditAlt] = useState('');
+  const [dragOver, setDragOver] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const filtered = activeCategory === 'All'
+    ? gallery
+    : gallery.filter((img: any) => (img.category || 'General') === activeCategory);
+
+  const toggleSelect = (id: string) => {
+    setSelected(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  };
+
+  const uploadFiles = useCallback(async (files: File[]) => {
+    let uploaded = 0;
+    for (const file of files) {
+      const reader = new FileReader();
+      await new Promise<void>(resolve => {
+        reader.onload = async (ev) => {
+          const url = ev.target?.result as string;
+          try {
+            await galleryApi.create({ url, alt: file.name, category: activeCategory === 'All' ? 'General' : activeCategory });
+            uploaded++;
+          } catch { toast(`Failed to upload ${file.name}`, 'error'); }
+          resolve();
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+    if (uploaded > 0) {
+      toast(`${uploaded} image(s) uploaded!`, 'success');
+      onReload();
+    }
+  }, [activeCategory, onReload]);
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setDragOver(false);
+    const files = Array.from(e.dataTransfer.files).filter(f => f.type.startsWith('image/'));
+    if (files.length) uploadFiles(files);
+  };
+
+  const bulkDelete = () => {
+    if (selected.size === 0) return;
+    askConfirm('Delete Selected', `Delete ${selected.size} image(s)? This cannot be undone.`, async () => {
+      try {
+        await Promise.all([...selected].map(id => galleryApi.delete(id)));
+        toast(`${selected.size} image(s) deleted`, 'success');
+        setSelected(new Set());
+        onReload();
+      } catch { toast('Failed to delete some images', 'error'); }
+    });
+  };
+
+  const renameImage = async (id: string) => {
+    try {
+      await galleryApi.update(id, { alt: editAlt });
+      toast('Image renamed!', 'success');
+      setEditingId(null);
+      onReload();
+    } catch { toast('Failed to rename image', 'error'); }
+  };
+
+  const categoryCounts: Record<string, number> = { All: gallery.length };
+  CATEGORIES.slice(1).forEach(cat => {
+    categoryCounts[cat] = gallery.filter((img: any) => (img.category || 'General') === cat).length;
+  });
+
+  return (
+    <section>
+      <div className="screen-header row">
+        <div><h1>Media Gallery</h1><p>Manage images used across the site.</p></div>
+        <div style={{ display: 'flex', gap: '0.75rem' }}>
+          {selected.size > 0 && (
+            <button className="btn" style={{ background: '#fee2e2', color: '#dc2626', border: 'none' }} onClick={bulkDelete}>
+              <Trash2 size={16} /> Delete {selected.size} Selected
+            </button>
+          )}
+          <label className="btn btn-primary" style={{ cursor: 'pointer' }}>
+            <Upload size={16} /> Upload Images
+            <input
+              ref={fileInputRef}
+              type="file"
+              hidden
+              accept="image/*"
+              multiple
+              onChange={e => {
+                const files = Array.from(e.target.files || []);
+                if (files.length) uploadFiles(files);
+                e.target.value = '';
+              }}
+            />
+          </label>
+        </div>
+      </div>
+
+      {/* Category filter tabs */}
+      <div className="post-tabs" style={{ marginBottom: '1.5rem' }}>
+        {CATEGORIES.map(cat => (
+          <button
+            key={cat}
+            className={`tab-btn ${activeCategory === cat ? 'active' : ''}`}
+            onClick={() => { setActiveCategory(cat); setSelected(new Set()); }}
+          >
+            {cat}
+            <span className="count">{categoryCounts[cat] ?? 0}</span>
+          </button>
+        ))}
+      </div>
+
+      {/* Drag and drop upload zone */}
+      <div
+        onDragOver={e => { e.preventDefault(); setDragOver(true); }}
+        onDragLeave={() => setDragOver(false)}
+        onDrop={handleDrop}
+        onClick={() => fileInputRef.current?.click()}
+        style={{
+          border: `2px dashed ${dragOver ? 'var(--admin-primary)' : '#cbd5e1'}`,
+          borderRadius: 16,
+          padding: '2rem',
+          textAlign: 'center',
+          marginBottom: '1.5rem',
+          cursor: 'pointer',
+          background: dragOver ? 'var(--admin-primary-wash)' : '#f8fafc',
+          transition: 'all 0.2s',
+          color: dragOver ? 'var(--admin-primary)' : '#94a3b8',
+        }}
+      >
+        <Upload size={32} style={{ marginBottom: 8 }} />
+        <p style={{ margin: 0, fontWeight: 600 }}>{dragOver ? 'Drop images here' : 'Drag & drop images or click to upload'}</p>
+        <p style={{ margin: '4px 0 0', fontSize: '0.8rem' }}>PNG, JPG, WEBP supported</p>
+      </div>
+
+      <div className="data-card" style={{ padding: '2rem' }}>
+        {selected.size > 0 && (
+          <div style={{ marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.75rem 1rem', background: '#eff6ff', borderRadius: 10 }}>
+            <span style={{ fontSize: '0.9rem', fontWeight: 600, color: '#2563eb' }}>{selected.size} selected</span>
+            <button onClick={() => setSelected(new Set())} style={{ background: 'none', border: 'none', color: '#64748b', cursor: 'pointer', fontSize: '0.8rem' }}>
+              Clear
+            </button>
+          </div>
+        )}
+        <div className="gallery-grid">
+          {filtered.map((item: any) => (
+            <div
+              key={item.id}
+              className="gallery-card"
+              style={{ outline: selected.has(item.id) ? '3px solid var(--admin-primary)' : 'none', outlineOffset: 2 }}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={item.url} alt={item.alt || ''} />
+              <div className="gallery-overlay" style={{ flexDirection: 'column', gap: 8, padding: '0.5rem' }}>
+                <div style={{ display: 'flex', gap: 6 }}>
+                  <button
+                    className="btn-icon"
+                    style={{ background: selected.has(item.id) ? 'var(--admin-primary)' : 'white', color: selected.has(item.id) ? 'white' : '#64748b', width: 32, height: 32 }}
+                    onClick={() => toggleSelect(item.id)}
+                    title="Select"
+                  >
+                    <Check size={14} />
+                  </button>
+                  <button
+                    className="btn-icon"
+                    style={{ background: 'white', color: '#64748b', width: 32, height: 32 }}
+                    onClick={() => { setEditingId(item.id); setEditAlt(item.alt || ''); }}
+                    title="Rename"
+                  >
+                    <Edit3 size={14} />
+                  </button>
+                  <button
+                    className="btn-icon delete"
+                    style={{ background: '#fee2e2', width: 32, height: 32 }}
+                    onClick={() => askConfirm('Delete Image', 'Delete this image permanently?', async () => {
+                      try { await galleryApi.delete(item.id); onReload(); }
+                      catch { toast('Failed to delete image', 'error'); }
+                    })}
+                    title="Delete"
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </div>
+                {item.alt && (
+                  <span style={{ color: 'white', fontSize: '0.7rem', textAlign: 'center', background: 'rgba(0,0,0,0.5)', borderRadius: 4, padding: '2px 6px', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {item.alt}
+                  </span>
+                )}
+              </div>
+            </div>
+          ))}
+          {filtered.length === 0 && (
+            <div className="empty-gallery">No images in this category yet.</div>
+          )}
+        </div>
+      </div>
+
+      {/* Rename Modal */}
+      {editingId && (
+        <div className="modal-overlay" onClick={() => setEditingId(null)}>
+          <div className="modal-box" onClick={e => e.stopPropagation()} style={{ maxWidth: 420 }}>
+            <div className="modal-header">
+              <h2>Rename Image</h2>
+              <button className="btn-icon" onClick={() => setEditingId(null)}><XIcon size={18} /></button>
+            </div>
+            <div className="modal-body">
+              <div className="form-group">
+                <label>Alt / Display Name</label>
+                <input
+                  type="text"
+                  value={editAlt}
+                  onChange={e => setEditAlt(e.target.value)}
+                  placeholder="Descriptive name..."
+                  onKeyDown={e => e.key === 'Enter' && renameImage(editingId)}
+                  autoFocus
+                />
+              </div>
+            </div>
+            <div className="modal-footer">
+              <button className="btn btn-ghost" onClick={() => setEditingId(null)}>Cancel</button>
+              <button className="btn btn-primary" onClick={() => renameImage(editingId)}>Save Name</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}

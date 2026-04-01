@@ -19,8 +19,8 @@
 .field { margin-bottom: 1.5rem; position: relative; }
 .field.full { grid-column: 1 / -1; }
 .field label { display: block; margin-bottom: 0.6rem; font-weight: 700; font-size: 0.85rem; color: #334155; }
-.field input, .field select, .field textarea { margin-left: 10px; width: 240px; padding: 16px 20px; padding-left: 10px; font-size: 16px; font-family: 'Inter', -apple-system, sans-serif; color: #1a1a1a; background-color: #ffffff; border: 1px solid #e0e0e0; border-radius: 12px; outline: none; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02); resize: vertical; }
-.field.full input, .field.full select, .field.full textarea { width: calc(100% - 10px); }
+.field input, .field select, .field textarea { width: 100%; padding: 16px 20px; padding-left: 10px; font-size: 16px; font-family: 'Inter', -apple-system, sans-serif; color: #1a1a1a; background-color: #ffffff; border: 1px solid #e0e0e0; border-radius: 12px; outline: none; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02); resize: vertical; box-sizing: border-box; }
+.field.full input, .field.full select, .field.full textarea { width: 100%; }
 .field input::placeholder, .field select::placeholder, .field textarea::placeholder { color: #a0a0a0; font-weight: 400; }
 .field input:hover, .field select:hover, .field textarea:hover { border-color: #c0c0c0; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05); }
 .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 4px rgba(89,69,174, 0.1), 0 8px 20px rgba(0, 0, 0, 0.06); transform: translateY(-1px); }

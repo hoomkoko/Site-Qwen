@@ -6,9 +6,13 @@ import Image from 'next/image';
 import { useI18n } from '@/context/I18nContext';
 import { newsletterApi } from '@/lib/api-client';
 import { Facebook, Instagram, Phone, Youtube, Music2, Send } from 'lucide-react';
+import { useSiteSettings } from '@/context/SiteSettingsContext';
 
 export default function Footer() {
   const { t } = useI18n();
+  const siteSettings = useSiteSettings();
+  const waNumber = siteSettings.whatsapp_number || '905527419093';
+  const companyAddress = siteSettings.company_address || 'Hobyar, Ankara Caddesi, Cağaloğlu Ykş.\nNO: 19/A, 34112 İstanbul - Turkey';
   const [email, setEmail] = useState('');
   const [subMsg, setSubMsg] = useState('');
   const [subSuccess, setSubSuccess] = useState(false);
@@ -43,14 +47,16 @@ export default function Footer() {
               <div className="footer-social-icons">
                 <a href="https://www.facebook.com/sealandtriptursab/" target="_blank" rel="noopener noreferrer" aria-label="Facebook"><Facebook size={20} /></a>
                 <a href="https://www.instagram.com/sealandtrip" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><Instagram size={20} /></a>
-                <a href="https://wa.me/905527419093" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp"><Phone size={20} /></a>
+                <a href={`https://wa.me/${waNumber}`} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp"><Phone size={20} /></a>
                 <a href="https://www.youtube.com/@SealandTrip" target="_blank" rel="noopener noreferrer" aria-label="YouTube"><Youtube size={20} /></a>
                 <a href="https://www.tiktok.com/@sealandtrip" target="_blank" rel="noopener noreferrer" aria-label="TikTok"><Music2 size={20} /></a>
               </div>
             </div>
             <div className="footer-address-block">
               <h4 className="footer-heading">{t('address')}</h4>
-              <p>Hobyar, Ankara Caddesi, Cağaloğlu Ykş.<br />NO: 19/A, 34112 İstanbul - Turkey</p>
+              <p>{companyAddress.split('\n').map((line, i) => (
+                <span key={i}>{line}{i === 0 && <br />}</span>
+              ))}</p>
             </div>
           </div>
 
