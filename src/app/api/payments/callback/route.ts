@@ -108,6 +108,15 @@ export async function POST(req: NextRequest) {
           await tx.cartReservation.deleteMany({ where: { cartItemId: { in: sourceCartItemIds } } });
           await tx.cartItem.deleteMany({ where: { id: { in: sourceCartItemIds } } });
         }
+
+        // Promo: increment usedCount only on successful payment (moved from initialize)
+        const firstPaidBooking = newlyPaidBookings[0];
+        if (firstPaidBooking?.promoCode) {
+          await tx.promoCode.updateMany({
+            where: { code: firstPaidBooking.promoCode },
+            data: { usedCount: { increment: 1 } },
+          });
+        }
       });
 
       for (const booking of newlyPaidBookings) {
@@ -215,6 +224,20 @@ export async function POST(req: NextRequest) {
       where: { id: { in: bookingIds }, paymentStatus: { not: "PAID" } },
       data: { status: "FAILED", paymentStatus: "FAILED" },
     });
+
+    // Release cart reservations on failure so slots become available again
+    const failedBookings = await prisma.booking.findMany({
+      where: { id: { in: bookingIds } },
+      select: { sourceCartItemId: true },
+    });
+    const failedCartItemIds = failedBookings
+      .map((b) => b.sourceCartItemId)
+      .filter((v): v is string => Boolean(v));
+    if (failedCartItemIds.length > 0) {
+      await prisma.cartReservation.deleteMany({
+        where: { cartItemId: { in: failedCartItemIds } },
+      });
+    }
 
     const reason = (result.errorMessage as string) || "payment_failed";
     log("warn", "PAYMENT_FAILED", {

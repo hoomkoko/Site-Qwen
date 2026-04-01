@@ -25,45 +25,8 @@ export async function POST(req: NextRequest) {
     const { cartItems, firstName, lastName, email, phone, promoCode } = validation.data;
     const user = await resolveCheckoutUser({ firstName, lastName, email });
 
-    // Fraud risk check — runs before any DB writes
+    // Fraud risk & availability checks run after lineItems are built
     const clientIp = getClientIp(req);
-    const cartSubtotal = cartItems.reduce(
-      (sum: number, item: { adultCount?: number; childCount?: number }) =>
-        sum + (item.adultCount ?? 1) + (item.childCount ?? 0),
-      0
-    );
-    const fraudResult = await analyzeFraudRisk({
-      ip: clientIp,
-      userId: user.id || undefined,
-      amount: cartSubtotal,
-      promoCode: promoCode ?? undefined,
-    });
-
-    if (fraudResult.blocked) {
-      logApiTrace(trace, {
-        event: "PAYMENT_INITIALIZE_API",
-        statusCode: 403,
-        level: "warn",
-        userId: user.id || undefined,
-        details: { reason: "fraud_blocked", riskScore: fraudResult.riskScore, reasons: fraudResult.reasons },
-      });
-      return errorResponse("Payment request could not be processed", 403);
-    }
-
-    if (fraudResult.flagged && user.id) {
-      // Non-blocking: create a system notification for the user
-      prisma.notification
-        .create({
-          data: {
-            userId: user.id,
-            type: "SYSTEM",
-            title: "Payment requires review",
-            message: "Your payment is being reviewed for security purposes. If you have questions, please contact support.",
-            icon: "shield",
-          },
-        })
-        .catch(() => {}); // fire-and-forget
-    }
 
     if (cartItems.length === 0) {
       logApiTrace(trace, { event: "PAYMENT_INITIALIZE_API", statusCode: 400, level: "warn", details: { reason: "empty_cart" } });
@@ -98,6 +61,81 @@ export async function POST(req: NextRequest) {
         subtotal,
       };
     });
+
+    // ──── AVAILABILITY RE-CHECK AT PAYMENT TIME ────
+    for (const lineItem of lineItems) {
+      if (!lineItem.item.date) continue;
+
+      const tourDate = new Date(lineItem.item.date);
+      const availability = await prisma.tourAvailability.findUnique({
+        where: { tourId_date: { tourId: lineItem.tour.id, date: tourDate } },
+      });
+
+      if (availability?.isBlocked) {
+        return errorResponse(`${lineItem.tour.title} — seçilen tarih artık müsait değil`, 409);
+      }
+
+      const totalSlots = availability?.totalSlots ?? lineItem.tour.capacity ?? 20;
+      const bookedSlots = availability?.bookedSlots ?? 0;
+      const slotsNeeded = lineItem.adultCount + lineItem.childCount + lineItem.infantCount;
+
+      const excludeCartItemIds: string[] = [];
+      if (lineItem.item.cartId) excludeCartItemIds.push(lineItem.item.cartId);
+
+      const held = await prisma.cartReservation.aggregate({
+        where: {
+          tourId: lineItem.tour.id,
+          date: tourDate,
+          expiresAt: { gt: new Date() },
+          ...(excludeCartItemIds.length > 0 ? { cartItemId: { notIn: excludeCartItemIds } } : {}),
+        },
+        _sum: { slots: true },
+      });
+      const heldSlots = held._sum.slots ?? 0;
+      const available = totalSlots - bookedSlots - heldSlots;
+
+      if (available < slotsNeeded) {
+        return errorResponse(
+          `${lineItem.tour.title} — yeterli slot kalmadı (Kalan: ${available}, Gerekli: ${slotsNeeded})`,
+          409
+        );
+      }
+    }
+    // ──── AVAILABILITY RE-CHECK END ────
+
+    // Fraud risk check — uses monetary subtotal
+    const monetarySubtotal = lineItems.reduce((sum, item) => sum + item.subtotal, 0);
+    const fraudResult = await analyzeFraudRisk({
+      ip: clientIp,
+      userId: user.id || undefined,
+      amount: monetarySubtotal,
+      promoCode: promoCode ?? undefined,
+    });
+
+    if (fraudResult.blocked) {
+      logApiTrace(trace, {
+        event: "PAYMENT_INITIALIZE_API",
+        statusCode: 403,
+        level: "warn",
+        userId: user.id || undefined,
+        details: { reason: "fraud_blocked", riskScore: fraudResult.riskScore, reasons: fraudResult.reasons },
+      });
+      return errorResponse("Payment request could not be processed", 403);
+    }
+
+    if (fraudResult.flagged && user.id) {
+      prisma.notification
+        .create({
+          data: {
+            userId: user.id,
+            type: "SYSTEM",
+            title: "Payment requires review",
+            message: "Your payment is being reviewed for security purposes. If you have questions, please contact support.",
+            icon: "shield",
+          },
+        })
+        .catch(() => {});
+    }
 
     const subtotal = lineItems.reduce((sum, item) => sum + item.subtotal, 0);
     let promo: PromoCalculationInput | null = null;
@@ -219,7 +257,7 @@ export async function POST(req: NextRequest) {
         surname: lastName,
         gsmNumber: phone,
         email,
-        identityNumber: "11111111111",
+        identityNumber: "00000000000",
         registrationAddress: user.address || "Sealand Trip",
         ip,
         city: "Antalya",
@@ -259,13 +297,6 @@ export async function POST(req: NextRequest) {
           logApiTrace(trace, { event: "PAYMENT_INITIALIZE_API", statusCode: 400, level: "warn", userId: user.id, details: { errorMessage: result.errorMessage, bookingCount: bookingIds.length } });
           resolve(withTraceHeaders(response, trace));
           return;
-        }
-
-        if (appliedPromoId) {
-          await prisma.promoCode.update({
-            where: { id: appliedPromoId },
-            data: { usedCount: { increment: 1 } },
-          });
         }
 
         const response = successResponse({
