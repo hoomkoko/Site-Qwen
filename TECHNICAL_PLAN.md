@@ -1192,7 +1192,7 @@ These require minimal effort but deliver visible impact:
 | 4.18 | Apple Pay / Google Pay UI buttons | S | **B** | `src/app/checkout/page.tsx` | 4.2 | [ ] |
 | 4.19 | Purchase the `sealandtrip.com` domain name + Coolify SSL | S | **A** | Coolify dashboard, DNS (no app code) | — | [ ] |
 | 4.20 | Setting up the Cloudflare CDN dashboard | S | **A** | Cloudflare dashboard, DNS config | 4.21 | [ ] |
-| 4.21 | Google Reviews / TripAdvisor API integration | M | **A** | New API route + admin config | — | [ ] |
+| 4.21 | Google Reviews / TripAdvisor API integration | M | **B** | New API route + admin config | — | [ ] |
 
 **⚠️ Note on 4.11:** i18n routing touches `middleware.ts` (owned by A). Coordinate before starting — A should review the plan and approve the middleware changes.
 
@@ -1213,6 +1213,6 @@ These require minimal effort but deliver visible impact:
 | 5.9 | Fraud detection system | L | **A** | Payment analysis logic | [x] |
 | 5.10 | Multi-language support ticketing | L | **A** (API) + **B** (UI) | New feature, separate files | [ ] |
 | 5.11 | Iyzico production entegrasyonu (sandbox → production) | XL | **A** | Coolify env vars, domain/SSL, merchant account, `src/app/api/payments/*`, `src/lib/iyzipay.ts` | — | [ ] |
-| 5.12 | Installment plans (Iyzico taksit) | M | **A** | Payment initialization route | 5.11 | [ ] |
+| 5.12 | Iyzico deposit | L | **A** | Payment | 5.11 | [ ] |
 
 ---
