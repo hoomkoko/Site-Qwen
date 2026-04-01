@@ -95,7 +95,7 @@ async function fetchHomepageData(): Promise<HomePageData> {
     }
   }
 
-  // Load hero settings (fallback to gallery category mode)
+  // Load hero settings first — heroCategory is needed for the gallery query below.
   const heroSettings = await prisma.siteSetting.findMany({
     where: { key: { in: ['hero_gallery_category', 'hero_title', 'hero_subtitle', 'hero_image_mode', 'hero_image_urls'] } },
   });
@@ -104,21 +104,21 @@ async function fetchHomepageData(): Promise<HomePageData> {
   const heroImageMode = heroSettingsMap['hero_image_mode'] || 'category';
   const customHeroImages = parseHeroImageUrls(heroSettingsMap['hero_image_urls']);
 
-  // Load featured tours; fall back to top-rated if none are featured
-  const featuredTours = await prisma.tour.findMany({
-    where: { status: 'active', isFeatured: true },
-    orderBy: [{ rating: 'desc' }, { reviewCount: 'desc' }],
-    take: 8,
-    select: {
-      id: true, slug: true, title: true, price: true, rating: true,
-      reviewCount: true, status: true, mainImage: true,
-      durationText: true, durationHours: true, durationParams: true,
-      category: { select: { id: true, name: true, slug: true } },
-      location: { select: { id: true, name: true, slug: true, country: true } },
-    },
-  });
-
-  const [galleryImages, destinationsRaw, locationsRaw, categoriesRaw, toursRaw, reviewsRaw, verifiedReviewCount, postsRaw] = await Promise.all([
+  // Run all remaining DB queries in parallel (featuredTours included — it does
+  // not depend on heroCategory, so there is no reason to run it sequentially).
+  const [featuredTours, galleryImages, destinationsRaw, locationsRaw, categoriesRaw, toursRaw, reviewsRaw, verifiedReviewCount, postsRaw] = await Promise.all([
+    prisma.tour.findMany({
+      where: { status: 'active', isFeatured: true },
+      orderBy: [{ rating: 'desc' }, { reviewCount: 'desc' }],
+      take: 8,
+      select: {
+        id: true, slug: true, title: true, price: true, rating: true,
+        reviewCount: true, status: true, mainImage: true,
+        durationText: true, durationHours: true, durationParams: true,
+        category: { select: { id: true, name: true, slug: true } },
+        location: { select: { id: true, name: true, slug: true, country: true } },
+      },
+    }),
     prisma.galleryImage.findMany({
       where: { category: heroCategory },
       orderBy: [{ orderIndex: 'asc' }, { createdAt: 'desc' }],
