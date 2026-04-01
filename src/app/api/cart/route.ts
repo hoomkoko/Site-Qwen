@@ -36,35 +36,81 @@ export async function POST(req: NextRequest) {
     });
     if (!tour) return NextResponse.json({ error: 'Tour not found' }, { status: 404 });
 
-    // If a date is provided, check slot availability before adding to cart
+    // If a date is provided, use atomic transaction with advisory lock for slot safety
     if (date) {
       const tourDate = new Date(date);
-      const availability = await prisma.tourAvailability.findUnique({
-        where: { tourId_date: { tourId, date: tourDate } },
-      });
-      const totalSlots = availability?.totalSlots ?? tour.capacity;
-      const bookedSlots = availability?.bookedSlots ?? 0;
 
-      if (availability?.isBlocked) {
-        return NextResponse.json({ error: 'Bu tarih müsait değil' }, { status: 409 });
-      }
-
-      const held = await prisma.cartReservation.aggregate({
-        where: { tourId, date: tourDate, expiresAt: { gt: new Date() } },
-        _sum: { slots: true },
-      });
-      const heldSlots = held._sum.slots ?? 0;
-      const requestedSlots = (adultCount ?? 1) + (childCount ?? 0) + (infantCount ?? 0);
-      const availableSlots = totalSlots - bookedSlots - heldSlots;
-
-      if (availableSlots < requestedSlots) {
-        return NextResponse.json(
-          { error: `Müsait slot yetersiz. Kalan: ${availableSlots}` },
-          { status: 409 }
+      const item = await prisma.$transaction(async (tx) => {
+        // Advisory lock: prevents concurrent slot allocation for same tour+date
+        await tx.$queryRawUnsafe(
+          `SELECT pg_advisory_xact_lock(hashtext($1 || '-' || $2::text))`,
+          tourId,
+          tourDate.toISOString()
         );
-      }
+
+        const availability = await tx.tourAvailability.findUnique({
+          where: { tourId_date: { tourId, date: tourDate } },
+        });
+        const totalSlots = availability?.totalSlots ?? tour.capacity;
+        const bookedSlots = availability?.bookedSlots ?? 0;
+
+        if (availability?.isBlocked) {
+          throw new Error('SLOT_BLOCKED');
+        }
+
+        const held = await tx.cartReservation.aggregate({
+          where: { tourId, date: tourDate, expiresAt: { gt: new Date() } },
+          _sum: { slots: true },
+        });
+        const heldSlots = held._sum.slots ?? 0;
+        const requestedSlots = (adultCount ?? 1) + (childCount ?? 0) + (infantCount ?? 0);
+        const availableSlots = totalSlots - bookedSlots - heldSlots;
+
+        if (availableSlots < requestedSlots) {
+          throw new Error(`SLOT_INSUFFICIENT:${availableSlots}`);
+        }
+
+        const created = await tx.cartItem.create({
+          data: {
+            userId: user.id,
+            tourId,
+            adultCount: Math.max(0, adultCount),
+            childCount: Math.max(0, childCount),
+            infantCount: Math.max(0, infantCount ?? 0),
+            date: date || null,
+            time: time || null,
+            language: language || null,
+            option: option ?? Prisma.JsonNull,
+            addons: addons ?? [],
+            bookingAnswers: bookingAnswers ?? {},
+          },
+          include: { tour: { select: { id: true, title: true, slug: true, price: true, mainImage: true, adultPrice: true, adultDiscount: true, childPrice: true, childDiscount: true, infantPrice: true, infantDiscount: true, pricingType: true, durationText: true, currency: true } } },
+        });
+
+        await tx.cartReservation.upsert({
+          where: { cartItemId: created.id },
+          create: {
+            cartItemId: created.id,
+            tourId,
+            date: tourDate,
+            slots: requestedSlots,
+            expiresAt: new Date(Date.now() + 30 * 60 * 1000),
+          },
+          update: {
+            slots: requestedSlots,
+            expiresAt: new Date(Date.now() + 30 * 60 * 1000),
+          },
+        });
+
+        return created;
+      }, {
+        isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+      });
+
+      return NextResponse.json({ item }, { status: 201 });
     }
 
+    // No date — just create CartItem without slot check
     const item = await prisma.cartItem.create({
       data: {
         userId: user.id,
@@ -82,28 +128,18 @@ export async function POST(req: NextRequest) {
       include: { tour: { select: { id: true, title: true, slug: true, price: true, mainImage: true, adultPrice: true, adultDiscount: true, childPrice: true, childDiscount: true, infantPrice: true, infantDiscount: true, pricingType: true, durationText: true, currency: true } } },
     });
 
-    // Create a TTL-based slot reservation (30 min hold)
-    if (date) {
-      const tourDate = new Date(date);
-      await prisma.cartReservation.upsert({
-        where: { cartItemId: item.id },
-        create: {
-          cartItemId: item.id,
-          tourId,
-          date: tourDate,
-          slots: (adultCount ?? 1) + (childCount ?? 0) + (infantCount ?? 0),
-          expiresAt: new Date(Date.now() + 30 * 60 * 1000),
-        },
-        update: {
-          slots: (adultCount ?? 1) + (childCount ?? 0) + (infantCount ?? 0),
-          expiresAt: new Date(Date.now() + 30 * 60 * 1000),
-        },
-      });
-    }
-
     return NextResponse.json({ item }, { status: 201 });
   } catch (err) {
     if (err instanceof AuthError) return NextResponse.json({ error: err.message }, { status: err.status });
+    if (err instanceof Error) {
+      if (err.message === 'SLOT_BLOCKED') {
+        return NextResponse.json({ error: 'Bu tarih müsait değil' }, { status: 409 });
+      }
+      if (err.message.startsWith('SLOT_INSUFFICIENT:')) {
+        const remaining = err.message.split(':')[1];
+        return NextResponse.json({ error: `Müsait slot yetersiz. Kalan: ${remaining}` }, { status: 409 });
+      }
+    }
     return NextResponse.json({ error: 'Server error' }, { status: 500 });
   }
 }
@@ -126,6 +162,44 @@ export async function PUT(req: NextRequest) {
     const data: Record<string, number> = {};
     if (adultCount !== undefined) data.adultCount = Math.max(0, adultCount);
     if (childCount !== undefined) data.childCount = Math.max(0, childCount);
+
+    // Re-validate slot availability if date exists
+    if (item.date) {
+      const tourDate = item.date;
+      const newAdult = data.adultCount ?? item.adultCount;
+      const newChild = data.childCount ?? item.childCount;
+      const newInfant = item.infantCount ?? 0;
+      const newTotal = newAdult + newChild + newInfant;
+
+      const tour = await prisma.tour.findUnique({
+        where: { id: item.tourId },
+        select: { capacity: true },
+      });
+      const availability = await prisma.tourAvailability.findUnique({
+        where: { tourId_date: { tourId: item.tourId, date: tourDate } },
+      });
+      const totalSlots = availability?.totalSlots ?? (tour?.capacity ?? 20);
+      const bookedSlots = availability?.bookedSlots ?? 0;
+
+      const held = await prisma.cartReservation.aggregate({
+        where: {
+          tourId: item.tourId,
+          date: tourDate,
+          expiresAt: { gt: new Date() },
+          cartItemId: { not: item.id },
+        },
+        _sum: { slots: true },
+      });
+      const heldSlots = held._sum.slots ?? 0;
+      const availableSlots = totalSlots - bookedSlots - heldSlots;
+
+      if (availableSlots < newTotal) {
+        return NextResponse.json(
+          { error: `Müsait slot yetersiz. Kalan: ${availableSlots}` },
+          { status: 409 }
+        );
+      }
+    }
 
     const updated = await prisma.cartItem.update({
       where: { id },

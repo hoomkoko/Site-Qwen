@@ -64,11 +64,82 @@ export async function PUT(req: NextRequest, { params }: Params) {
         if (isNaN(newDate.getTime()) || newDate <= new Date()) {
           return errorResponse("Invalid reschedule date", 400);
         }
-        const rescheduled = await prisma.booking.update({
+
+        const slotsNeeded = booking.adultCount + booking.childCount + booking.infantCount;
+
+        // Check availability on new date
+        const rescheduleTour = await prisma.tour.findUnique({
+          where: { id: booking.tourId },
+          select: { capacity: true },
+        });
+        const newAvailability = await prisma.tourAvailability.findUnique({
+          where: { tourId_date: { tourId: booking.tourId, date: newDate } },
+        });
+        const newTotalSlots = newAvailability?.totalSlots ?? (rescheduleTour?.capacity ?? 20);
+        const newBookedSlots = newAvailability?.bookedSlots ?? 0;
+
+        if (newAvailability?.isBlocked) {
+          return errorResponse("Seçilen tarih müsait değil", 409);
+        }
+
+        const held = await prisma.cartReservation.aggregate({
+          where: { tourId: booking.tourId, date: newDate, expiresAt: { gt: new Date() } },
+          _sum: { slots: true },
+        });
+        const heldSlots = held._sum.slots ?? 0;
+        const available = newTotalSlots - newBookedSlots - heldSlots;
+
+        if (available < slotsNeeded) {
+          return errorResponse(`Yeni tarihte yeterli slot yok. Kalan: ${available}`, 409);
+        }
+
+        // Transaction: move slots from old date to new date + update bookingDate
+        await prisma.$transaction(async (tx) => {
+          // Decrement old date slots (only if PAID and old date exists)
+          if (booking.bookingDate && booking.status === "PAID") {
+            await tx.tourAvailability.updateMany({
+              where: { tourId: booking.tourId, date: booking.bookingDate },
+              data: { bookedSlots: { decrement: slotsNeeded } },
+            });
+            // Prevent negative
+            await tx.tourAvailability.updateMany({
+              where: { tourId: booking.tourId, date: booking.bookingDate, bookedSlots: { lt: 0 } },
+              data: { bookedSlots: 0 },
+            });
+          }
+
+          // Increment new date slots (only if PAID)
+          if (booking.status === "PAID") {
+            await tx.tourAvailability.upsert({
+              where: { tourId_date: { tourId: booking.tourId, date: newDate } },
+              create: {
+                tourId: booking.tourId,
+                date: newDate,
+                totalSlots: rescheduleTour?.capacity ?? 20,
+                bookedSlots: slotsNeeded,
+              },
+              update: {
+                bookedSlots: { increment: slotsNeeded },
+              },
+            });
+          }
+
+          await tx.booking.update({
+            where: { id },
+            data: { bookingDate: newDate },
+          });
+        });
+
+        const rescheduled = await prisma.booking.findUnique({
           where: { id },
-          data: { bookingDate: newDate },
           include: { tour: { select: { id: true, title: true, slug: true } } },
         });
+
+        log("info", "BOOKING_RESCHEDULED", {
+          userId: user.id,
+          details: { bookingId: id, oldDate: booking.bookingDate, newDate, slotsMoved: slotsNeeded },
+        });
+
         return successResponse(rescheduled);
       }
 
@@ -100,6 +171,24 @@ export async function PUT(req: NextRequest, { params }: Params) {
           where: { id },
           data: { status: "CANCELLED", paymentStatus: "REFUNDED" },
         });
+
+        // Release slots back to availability
+        if (booking.bookingDate) {
+          const slotsToFree = booking.adultCount + booking.childCount + booking.infantCount;
+          await prisma.tourAvailability.updateMany({
+            where: { tourId: booking.tourId, date: booking.bookingDate },
+            data: { bookedSlots: { decrement: slotsToFree } },
+          });
+          // Prevent negative bookedSlots
+          await prisma.tourAvailability.updateMany({
+            where: { tourId: booking.tourId, date: booking.bookingDate, bookedSlots: { lt: 0 } },
+            data: { bookedSlots: 0 },
+          });
+          log("info", "SLOTS_FREED_ON_CANCEL", {
+            userId: user.id,
+            details: { bookingId: id, tourId: booking.tourId, date: booking.bookingDate, slotsFreed: slotsToFree },
+          });
+        }
 
         const bookingUser = await prisma.user.findUnique({ where: { id: booking.userId }, select: { name: true, email: true } });
         const tourInfo = await prisma.tour.findUnique({ where: { id: booking.tourId }, select: { title: true } });
@@ -167,13 +256,44 @@ export async function PUT(req: NextRequest, { params }: Params) {
     // B17 — Award loyalty points when booking marked as PAID (10 pts per €1)
     if (status === "PAID" && booking.status !== "PAID") {
       try {
-        const pointsEarned = Math.floor(booking.totalPrice * 10);
-        if (pointsEarned > 0) {
-          await prisma.user.update({
-            where: { id: booking.userId },
-            data: { loyaltyPoints: { increment: pointsEarned } },
-          });
-          log("info", "LOYALTY_POINTS_AWARDED", { userId: booking.userId, details: { pointsEarned, bookingId: id } });
+        // Duplicate guard: check if points already awarded for this booking
+        const existingAward = await prisma.loyaltyHistory.findFirst({
+          where: {
+            userId: booking.userId,
+            reason: { contains: id },
+            action: "BOOKING",
+          },
+        });
+
+        if (!existingAward) {
+          const pointsEarned = Math.floor(booking.totalPrice * 10);
+          if (pointsEarned > 0) {
+            const currentUser = await prisma.user.findUnique({
+              where: { id: booking.userId },
+              select: { loyaltyPoints: true },
+            });
+            const pointsBefore = currentUser?.loyaltyPoints ?? 0;
+
+            await prisma.$transaction([
+              prisma.user.update({
+                where: { id: booking.userId },
+                data: { loyaltyPoints: { increment: pointsEarned } },
+              }),
+              prisma.loyaltyHistory.create({
+                data: {
+                  userId: booking.userId,
+                  action: "BOOKING",
+                  pointsAdded: pointsEarned,
+                  pointsBefore,
+                  pointsAfter: pointsBefore + pointsEarned,
+                  reason: `Booking payment: ${id}`,
+                },
+              }),
+            ]);
+            log("info", "LOYALTY_POINTS_AWARDED", { userId: booking.userId, details: { pointsEarned, bookingId: id, source: "admin_update" } });
+          }
+        } else {
+          log("info", "LOYALTY_POINTS_SKIPPED_DUPLICATE", { userId: booking.userId, details: { bookingId: id } });
         }
       } catch (loyaltyErr) {
         log("error", "LOYALTY_POINTS_ERROR", { details: { error: String(loyaltyErr) } });
@@ -195,6 +315,20 @@ export async function DELETE(req: NextRequest, { params }: Params) {
 
     const booking = await prisma.booking.findUnique({ where: { id } });
     if (!booking) return errorResponse("Booking not found", 404);
+
+    // Release slots if deleting a PAID booking
+    if (booking.status === "PAID" && booking.bookingDate) {
+      const slotsToFree = booking.adultCount + booking.childCount + booking.infantCount;
+      await prisma.tourAvailability.updateMany({
+        where: { tourId: booking.tourId, date: booking.bookingDate },
+        data: { bookedSlots: { decrement: slotsToFree } },
+      });
+      // Prevent negative
+      await prisma.tourAvailability.updateMany({
+        where: { tourId: booking.tourId, date: booking.bookingDate, bookedSlots: { lt: 0 } },
+        data: { bookedSlots: 0 },
+      });
+    }
 
     await prisma.booking.delete({ where: { id } });
 

@@ -280,6 +280,9 @@ enum BookingStatus {
   PAID
   FAILED
   CANCELLED
+  EXPIRED
+  REFUND_PENDING
+  REFUNDED
 }
 
 // --- REVIEWS ---

@@ -64,6 +64,18 @@ export async function POST(req: NextRequest) {
         .filter((value): value is string => Boolean(value));
       const newlyPaidBookings = bookings.filter((booking) => booking.paymentStatus !== "PAID");
 
+      // Idempotency: if all bookings already PAID, this is a duplicate callback
+      if (newlyPaidBookings.length === 0) {
+        log("warn", "CALLBACK_DUPLICATE", {
+          details: { bookingIds, token, message: "All bookings already PAID, skipping" },
+        });
+        const response = NextResponse.redirect(
+          new URL(`/checkout/success?bookingIds=${bookingIds.join(",")}`, baseUrl)
+        );
+        logApiTrace(trace, { event: "PAYMENT_CALLBACK_API", statusCode: 302, details: { outcome: "duplicate_skip", bookingCount: bookingIds.length } });
+        return withTraceHeaders(response, trace);
+      }
+
       await prisma.$transaction(async (tx) => {
         for (const booking of newlyPaidBookings) {
           await tx.booking.update({
@@ -122,11 +134,43 @@ export async function POST(req: NextRequest) {
         const pointsEarned = Math.floor(totalSpent * 10);
         const userId = newlyPaidBookings[0]?.userId;
         if (userId && pointsEarned > 0) {
-          await prisma.user.update({
-            where: { id: userId },
-            data: { loyaltyPoints: { increment: pointsEarned } },
+          // Duplicate guard: check if points already awarded for these bookings
+          const bookingIdStr = newlyPaidBookings.map((b) => b.id).join(",");
+          const existingAward = await prisma.loyaltyHistory.findFirst({
+            where: {
+              userId,
+              reason: { contains: newlyPaidBookings[0].id },
+              action: "BOOKING",
+            },
           });
-          log("info", "LOYALTY_POINTS_AWARDED", { userId, details: { pointsEarned, totalSpent } });
+
+          if (!existingAward) {
+            const currentUser = await prisma.user.findUnique({
+              where: { id: userId },
+              select: { loyaltyPoints: true },
+            });
+            const pointsBefore = currentUser?.loyaltyPoints ?? 0;
+
+            await prisma.$transaction([
+              prisma.user.update({
+                where: { id: userId },
+                data: { loyaltyPoints: { increment: pointsEarned } },
+              }),
+              prisma.loyaltyHistory.create({
+                data: {
+                  userId,
+                  action: "BOOKING",
+                  pointsAdded: pointsEarned,
+                  pointsBefore,
+                  pointsAfter: pointsBefore + pointsEarned,
+                  reason: `Payment callback: ${bookingIdStr}`,
+                },
+              }),
+            ]);
+            log("info", "LOYALTY_POINTS_AWARDED", { userId, details: { pointsEarned, totalSpent, source: "payment_callback" } });
+          } else {
+            log("info", "LOYALTY_POINTS_SKIPPED_DUPLICATE", { userId, details: { bookingIds: newlyPaidBookings.map((b) => b.id) } });
+          }
         }
 
         // Referral completion: check if this is the user's first paid booking
