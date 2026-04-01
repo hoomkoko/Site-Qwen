@@ -12,7 +12,6 @@ import { useAuth } from '@/context/AuthContext';
 import { toursApi, reviewsApi } from '@/lib/api-client';
 import { sanitizeHtml } from '@/lib/security';
 import { toast } from '@/components/Toast';
-import '@/styles/pdp.css';
 import { TourOptionsSection } from './components/TourOptionsSection';
 import { SimilarToursSection } from './components/SimilarToursSection';
 import { ActivityOverviewSection, ExperienceSection, ItinerarySection } from './components/ContentSections';

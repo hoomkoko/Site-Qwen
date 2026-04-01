@@ -10,7 +10,6 @@ import { useAuth } from '@/context/AuthContext';
 import { toursApi } from '@/lib/api-client';
 import { toast } from '@/components/Toast';
 import { Clock, Languages, Check, Ticket, MapPin, Users, SearchX } from 'lucide-react';
-import '@/styles/pdp.css';
 
 // Hooks
 import { useTourDetailData } from './hooks/useTourDetailData';

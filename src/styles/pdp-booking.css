@@ -412,6 +412,88 @@
   padding: 0 var(--space-6);
 }
 
+/* Step block wrapper within revealed */
+.pdp-booking__step-block {
+  margin-bottom: var(--space-4);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--border-light);
+}
+
+/* Mini option picker (shown inside revealed) */
+.pdp-booking__options-mini {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.pdp-booking__option-mini {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--bg-light);
+  border: 1.5px solid var(--border-default);
+  border-radius: var(--border-radius-md);
+  cursor: pointer;
+  font-size: var(--text-ui);
+  font-weight: 600;
+  color: var(--text-dark);
+  text-align: left;
+  transition: var(--transition);
+}
+
+.pdp-booking__option-mini:hover {
+  border-color: var(--border-strong);
+  background: var(--bg-card);
+}
+
+.pdp-booking__option-mini--active {
+  border-color: var(--color-primary);
+  background: var(--color-primary-wash);
+  color: var(--color-primary);
+}
+
+.pdp-booking__option-mini-price {
+  font-weight: 700;
+  color: var(--text-muted);
+  font-size: var(--text-body-sm);
+  flex-shrink: 0;
+}
+
+.pdp-booking__option-mini--active .pdp-booking__option-mini-price {
+  color: var(--color-primary);
+}
+
+/* Language option buttons (inside popup) */
+.pdp-booking__lang-option {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--space-3) var(--space-4);
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: var(--text-body-sm);
+  font-weight: 600;
+  color: var(--text-dark);
+  text-align: left;
+  border-radius: var(--border-radius-sm);
+  transition: background 0.15s ease;
+}
+
+.pdp-booking__lang-option:hover {
+  background: var(--bg-light);
+}
+
+.pdp-booking__lang-option--active {
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
 /* Time slots */
 .pdp-booking__step-label {
   font-size: var(--text-ui-sm);
