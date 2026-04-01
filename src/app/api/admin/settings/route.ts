@@ -10,6 +10,8 @@ const ALLOWED_KEYS = [
   "hero_title",
   "hero_subtitle",
   "hero_gallery_category",
+  "hero_image_mode",
+  "hero_image_urls",
   // General
   "site_name",
   "contact_email",

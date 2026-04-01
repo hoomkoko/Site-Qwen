@@ -1,26 +1,47 @@
-'use client';
+﻿'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { toursApi, galleryApi, adminApi, getCsrfToken } from '@/lib/api-client';
+import { toursApi, galleryApi, adminApi, getCsrfToken, uploadApi } from '@/lib/api-client';
 import { toast } from '@/components/Toast';
 import {
-  ImageIcon, Star, MapPin, ChevronDown, Save, Eye,
-  ExternalLink, ToggleLeft, ToggleRight
+  ImageIcon, Star, MapPin, ChevronDown, Save,
+  ExternalLink, ToggleLeft, ToggleRight, Upload, ArrowLeft, ArrowRight, X as XIcon
 } from 'lucide-react';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+type HeroImageMode = 'category' | 'custom';
+
+function parseStoredHeroImages(raw: string | undefined): string[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? parsed.filter((value): value is string => typeof value === 'string' && value.trim().length > 0)
+      : [];
+  } catch {
+    return [];
+  }
+}
+
 export default function HomepageEditor() {
   // Section 1: Hero settings
+  const [heroImageMode, setHeroImageMode] = useState<HeroImageMode>('category');
   const [heroCategory, setHeroCategory] = useState('fotolar');
   const [heroTitle, setHeroTitle] = useState('');
   const [heroSubtitle, setHeroSubtitle] = useState('');
   const [galleryCategories, setGalleryCategories] = useState<string[]>([]);
   const [heroImages, setHeroImages] = useState<any[]>([]);
+  const [customHeroImages, setCustomHeroImages] = useState<string[]>([]);
   const [heroLoading, setHeroLoading] = useState(false);
   const [heroSaving, setHeroSaving] = useState(false);
+  const [heroUploading, setHeroUploading] = useState(false);
+  const [galleryPickerOpen, setGalleryPickerOpen] = useState(false);
+  const [galleryPickerLoading, setGalleryPickerLoading] = useState(false);
+  const [galleryLibrary, setGalleryLibrary] = useState<any[]>([]);
+  const heroUploadInputRef = useRef<HTMLInputElement>(null);
 
   // Section 2: Featured tours
   const [tours, setTours] = useState<any[]>([]);
@@ -40,9 +61,11 @@ export default function HomepageEditor() {
     try {
       const data = await adminApi.getSettings();
       const s = data.settings || {};
+      setHeroImageMode((s.hero_image_mode === 'custom' ? 'custom' : 'category') as HeroImageMode);
       setHeroCategory(s.hero_gallery_category || 'fotolar');
       setHeroTitle(s.hero_title || '');
       setHeroSubtitle(s.hero_subtitle || '');
+      setCustomHeroImages(parseStoredHeroImages(s.hero_image_urls));
     } catch {
       // Settings might not exist yet
     }
@@ -70,6 +93,18 @@ export default function HomepageEditor() {
       setHeroImages([]);
     } finally {
       setHeroLoading(false);
+    }
+  }, []);
+
+  const loadGalleryLibrary = useCallback(async () => {
+    setGalleryPickerLoading(true);
+    try {
+      const data = await galleryApi.list({ limit: '500' });
+      setGalleryLibrary(data.images || []);
+    } catch {
+      toast('Failed to load media gallery', 'error');
+    } finally {
+      setGalleryPickerLoading(false);
     }
   }, []);
 
@@ -122,8 +157,10 @@ export default function HomepageEditor() {
   }, [loadSettings, loadGalleryCategories, loadTours, loadFeaturedReviews, loadDestinations]);
 
   useEffect(() => {
-    if (heroCategory) loadHeroImages(heroCategory);
-  }, [heroCategory, loadHeroImages]);
+    if (heroImageMode === 'category' && heroCategory) {
+      loadHeroImages(heroCategory);
+    }
+  }, [heroImageMode, heroCategory, loadHeroImages]);
 
   // Save hero settings
   const saveHeroSettings = async () => {
@@ -133,12 +170,83 @@ export default function HomepageEditor() {
         hero_title: heroTitle,
         hero_subtitle: heroSubtitle,
         hero_gallery_category: heroCategory,
+        hero_image_mode: heroImageMode,
+        hero_image_urls: JSON.stringify(customHeroImages),
       });
       toast('Hero settings saved', 'success');
     } catch {
       toast('Failed to save settings', 'error');
     } finally {
       setHeroSaving(false);
+    }
+  };
+
+  const openGalleryPicker = async () => {
+    setGalleryPickerOpen(true);
+    if (galleryLibrary.length === 0) {
+      await loadGalleryLibrary();
+    }
+  };
+
+  const addCustomHeroImage = (url: string) => {
+    setHeroImageMode('custom');
+    setCustomHeroImages(prev => {
+      if (prev.includes(url)) return prev;
+      return [...prev, url];
+    });
+  };
+
+  const removeCustomHeroImage = (url: string) => {
+    setCustomHeroImages(prev => prev.filter(imageUrl => imageUrl !== url));
+  };
+
+  const moveCustomHeroImage = (index: number, direction: -1 | 1) => {
+    setCustomHeroImages(prev => {
+      const nextIndex = index + direction;
+      if (nextIndex < 0 || nextIndex >= prev.length) return prev;
+      const next = [...prev];
+      const [item] = next.splice(index, 1);
+      next.splice(nextIndex, 0, item);
+      return next;
+    });
+  };
+
+  const uploadCustomHeroImages = async (files: File[]) => {
+    if (!files.length) return;
+    setHeroImageMode('custom');
+    setHeroUploading(true);
+    let uploadedCount = 0;
+    try {
+      for (const file of files) {
+        let uploadedFile: { url: string; filename: string } | null = null;
+        try {
+          uploadedFile = await uploadApi.upload(file);
+          await galleryApi.create({
+            url: uploadedFile.url,
+            alt: file.name,
+            category: 'hero',
+          });
+          addCustomHeroImage(uploadedFile.url);
+          uploadedCount++;
+        } catch (err: any) {
+          if (uploadedFile?.filename) {
+            try {
+              await uploadApi.delete(uploadedFile.filename);
+            } catch {
+              // Best-effort cleanup if creating the gallery record fails.
+            }
+          }
+          toast(err?.message || `Failed to upload ${file.name}`, 'error');
+        }
+      }
+
+      if (uploadedCount > 0) {
+        setGalleryCategories(prev => (prev.includes('hero') ? prev : [...prev, 'hero']));
+        await loadGalleryLibrary();
+        toast(`${uploadedCount} hero image(s) added`, 'success');
+      }
+    } finally {
+      setHeroUploading(false);
     }
   };
 
@@ -227,94 +335,286 @@ export default function HomepageEditor() {
       {/* Section 1 — Hero Slider */}
       <div style={sectionStyle}>
         <div style={cardStyle}>
-          <div style={sectionTitleStyle}>
-            <ImageIcon size={20} style={{ color: 'var(--primary)' }} />
-            Hero Slider
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1rem' }}>
-            <div>
-              <label style={labelStyle}>Gallery Category</label>
-              <div style={{ position: 'relative' }}>
-                <select
-                  style={selectStyle}
-                  value={heroCategory}
-                  onChange={e => setHeroCategory(e.target.value)}
-                >
-                  {galleryCategories.map(cat => (
-                    <option key={cat} value={cat}>{cat}</option>
-                  ))}
-                </select>
-                <ChevronDown size={16} style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none', color: '#94a3b8' }} />
-              </div>
-              <div style={{ fontSize: '0.8rem', color: '#64748b', marginTop: '0.35rem' }}>
-                {heroLoading ? 'Loading...' : `${heroImages.length} image${heroImages.length !== 1 ? 's' : ''} matched`}
-              </div>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem' }}>
+            <div style={sectionTitleStyle}>
+              <ImageIcon size={20} style={{ color: 'var(--primary)' }} />
+              Hero Slider
             </div>
-            <div />
+            <span style={{
+              fontSize: '0.75rem', fontWeight: 600, padding: '0.2rem 0.65rem', borderRadius: 999,
+              background: heroImageMode === 'custom' ? '#e0f2fe' : '#f1f5f9',
+              color: heroImageMode === 'custom' ? '#0369a1' : '#64748b',
+            }}>
+              {heroImageMode === 'custom' ? `${customHeroImages.length} custom image${customHeroImages.length !== 1 ? 's' : ''}` : 'Gallery category'}
+            </span>
           </div>
 
-          {/* Hero image thumbnails */}
-          {heroImages.length > 0 && (
-            <div style={{
-              display: 'flex',
-              gap: '0.5rem',
-              overflowX: 'auto',
-              paddingBottom: '0.5rem',
-              marginBottom: '1rem',
-            }}>
-              {heroImages.map((img: any, idx: number) => (
-                <div key={img.id || idx} style={{
-                  flexShrink: 0,
-                  width: 100,
-                  height: 66,
-                  borderRadius: '8px',
-                  overflow: 'hidden',
-                  border: '1px solid #e2e8f0',
-                  position: 'relative',
-                }}>
-                  <Image
-                    src={img.url}
-                    alt={img.alt || `Hero ${idx + 1}`}
-                    fill
-                    sizes="100px"
-                    style={{ objectFit: 'cover' }}
-                  />
+          {/* Mode toggle — two radio cards */}
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', marginBottom: '1.5rem' }}>
+            {([
+              {
+                value: 'category',
+                label: 'Auto — Gallery Category',
+                desc: 'Slider pulls from a gallery category automatically',
+              },
+              {
+                value: 'custom',
+                label: 'Custom Hero Images',
+                desc: 'You choose exactly which images appear in the slider',
+              },
+            ] as { value: HeroImageMode; label: string; desc: string }[]).map(opt => (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => setHeroImageMode(opt.value)}
+                style={{
+                  textAlign: 'left',
+                  padding: '1rem 1.1rem',
+                  borderRadius: 12,
+                  border: heroImageMode === opt.value ? '2px solid var(--primary)' : '1.5px solid #e2e8f0',
+                  background: heroImageMode === opt.value ? 'rgba(89,69,174,0.04)' : '#fff',
+                  cursor: 'pointer',
+                  transition: 'all 0.18s',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem' }}>
+                  <span style={{
+                    width: 16, height: 16, borderRadius: '50%', flexShrink: 0,
+                    border: heroImageMode === opt.value ? '5px solid var(--primary)' : '2px solid #cbd5e1',
+                    background: '#fff',
+                    display: 'inline-block',
+                  }} />
+                  <span style={{ fontWeight: 700, fontSize: '0.9rem', color: heroImageMode === opt.value ? 'var(--primary)' : '#1e293b' }}>
+                    {opt.label}
+                  </span>
                 </div>
-              ))}
+                <div style={{ fontSize: '0.78rem', color: '#64748b', paddingLeft: '1.5rem' }}>{opt.desc}</div>
+              </button>
+            ))}
+          </div>
+
+          {/* Category mode */}
+          {heroImageMode === 'category' && (
+            <div style={{ marginBottom: '1.25rem' }}>
+              <label style={labelStyle}>Gallery Category</label>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+                <div style={{ position: 'relative', minWidth: 200 }}>
+                  <select
+                    style={selectStyle}
+                    value={heroCategory}
+                    onChange={e => setHeroCategory(e.target.value)}
+                  >
+                    {galleryCategories.map(cat => (
+                      <option key={cat} value={cat}>{cat}</option>
+                    ))}
+                  </select>
+                  <ChevronDown size={16} style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none', color: '#94a3b8' }} />
+                </div>
+                <span style={{ fontSize: '0.82rem', color: '#64748b' }}>
+                  {heroLoading ? 'Loading…' : `${heroImages.length} image${heroImages.length !== 1 ? 's' : ''} will appear in the slider`}
+                </span>
+              </div>
+
+              {/* Category preview strip */}
+              {heroImages.length > 0 && (
+                <div style={{ display: 'flex', gap: '0.5rem', overflowX: 'auto', paddingTop: '0.75rem', paddingBottom: '0.25rem' }}>
+                  {heroImages.map((img: any, idx: number) => (
+                    <div key={img.id || `${img.url}-${idx}`} style={{
+                      flexShrink: 0, width: 90, height: 68, borderRadius: 8,
+                      overflow: 'hidden', border: '1px solid #e2e8f0', position: 'relative',
+                    }}>
+                      <Image src={img.url} alt={img.alt || `Hero ${idx + 1}`} fill sizes="90px" style={{ objectFit: 'cover' }} />
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1rem' }}>
-            <div>
-              <label style={labelStyle}>Hero Title</label>
-              <input
-                style={inputStyle}
-                value={heroTitle}
-                onChange={e => setHeroTitle(e.target.value)}
-                placeholder="e.g. Discover Istanbul"
-              />
-            </div>
-            <div>
-              <label style={labelStyle}>Hero Subtitle</label>
-              <input
-                style={inputStyle}
-                value={heroSubtitle}
-                onChange={e => setHeroSubtitle(e.target.value)}
-                placeholder="e.g. Unforgettable experiences await"
-              />
-            </div>
-          </div>
+          {/* Custom mode */}
+          {heroImageMode === 'custom' && (
+            <div style={{ marginBottom: '1.25rem' }}>
+              {/* Action buttons */}
+              <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap', marginBottom: '1rem' }}>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => heroUploadInputRef.current?.click()}
+                  disabled={heroUploading}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}
+                >
+                  <Upload size={15} />
+                  {heroUploading ? 'Uploading…' : 'Upload New Images'}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  onClick={openGalleryPicker}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}
+                >
+                  <ImageIcon size={15} />
+                  Pick from Media Gallery
+                </button>
+              </div>
 
-          <button
-            className="btn btn-primary"
-            style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}
-            onClick={saveHeroSettings}
-            disabled={heroSaving}
-          >
-            <Save size={16} />
-            {heroSaving ? 'Saving...' : 'Save Hero Settings'}
-          </button>
+              <input
+                ref={heroUploadInputRef}
+                type="file"
+                accept="image/*"
+                multiple
+                hidden
+                onChange={async (e) => {
+                  const files = Array.from(e.target.files || []);
+                  await uploadCustomHeroImages(files);
+                  e.target.value = '';
+                }}
+              />
+
+              {/* Image grid */}
+              {customHeroImages.length > 0 ? (
+                <>
+                  <div style={{ fontSize: '0.8rem', color: '#64748b', marginBottom: '0.65rem' }}>
+                    {customHeroImages.length} image{customHeroImages.length !== 1 ? 's' : ''} in slider — use arrows to reorder, × to remove
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(148px, 1fr))', gap: '0.75rem' }}>
+                    {customHeroImages.map((url, idx) => (
+                      <div key={`${url}-${idx}`} style={{
+                        borderRadius: 12, overflow: 'hidden', border: '1px solid #e2e8f0',
+                        background: '#f8fafc', position: 'relative', aspectRatio: '16/10',
+                        boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
+                      }}>
+                        <Image src={url} alt={`Hero image ${idx + 1}`} fill sizes="160px" style={{ objectFit: 'cover' }} />
+
+                        {/* Overlay controls */}
+                        <div style={{
+                          position: 'absolute', inset: 0,
+                          background: 'linear-gradient(180deg, rgba(15,23,42,0.5) 0%, rgba(15,23,42,0) 45%)',
+                          display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: '0.4rem',
+                        }}>
+                          {/* Top row: number + remove */}
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <span style={{
+                              background: 'rgba(15,23,42,0.7)', color: '#fff', fontSize: '0.7rem',
+                              fontWeight: 700, borderRadius: 6, padding: '1px 6px', lineHeight: 1.6,
+                            }}>
+                              {idx + 1}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => removeCustomHeroImage(url)}
+                              style={{
+                                width: 26, height: 26, border: 'none', borderRadius: '50%',
+                                background: 'rgba(239,68,68,0.9)', color: '#fff', cursor: 'pointer',
+                                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                              }}
+                              title="Remove from hero"
+                            >
+                              <XIcon size={13} />
+                            </button>
+                          </div>
+
+                          {/* Bottom row: reorder arrows */}
+                          <div style={{ display: 'flex', justifyContent: 'center', gap: '0.3rem' }}>
+                            <button
+                              type="button"
+                              onClick={() => moveCustomHeroImage(idx, -1)}
+                              disabled={idx === 0}
+                              style={{
+                                width: 28, height: 28, border: 'none', borderRadius: 8,
+                                background: idx === 0 ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.9)',
+                                cursor: idx === 0 ? 'not-allowed' : 'pointer',
+                                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                opacity: idx === 0 ? 0.4 : 1,
+                                color: '#334155',
+                              }}
+                              title="Move left"
+                            >
+                              <ArrowLeft size={13} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => moveCustomHeroImage(idx, 1)}
+                              disabled={idx === customHeroImages.length - 1}
+                              style={{
+                                width: 28, height: 28, border: 'none', borderRadius: 8,
+                                background: idx === customHeroImages.length - 1 ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.9)',
+                                cursor: idx === customHeroImages.length - 1 ? 'not-allowed' : 'pointer',
+                                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                opacity: idx === customHeroImages.length - 1 ? 0.4 : 1,
+                                color: '#334155',
+                              }}
+                              title="Move right"
+                            >
+                              <ArrowRight size={13} />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+
+                    {/* Add more tile */}
+                    <button
+                      type="button"
+                      onClick={() => heroUploadInputRef.current?.click()}
+                      disabled={heroUploading}
+                      style={{
+                        borderRadius: 12, border: '2px dashed #cbd5e1', background: '#f8fafc',
+                        cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center',
+                        justifyContent: 'center', gap: '0.4rem', aspectRatio: '16/10',
+                        color: '#94a3b8', transition: 'all 0.18s', fontSize: '0.8rem', fontWeight: 600,
+                      }}
+                    >
+                      <Upload size={20} />
+                      Add more
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <div style={{
+                  padding: '2.5rem 1.5rem', border: '2px dashed #cbd5e1', borderRadius: 12,
+                  background: '#f8fafc', textAlign: 'center', color: '#94a3b8',
+                }}>
+                  <ImageIcon size={36} style={{ marginBottom: '0.6rem', opacity: 0.4 }} />
+                  <div style={{ fontWeight: 600, fontSize: '0.95rem', marginBottom: '0.35rem', color: '#64748b' }}>No hero images yet</div>
+                  <div style={{ fontSize: '0.82rem' }}>Upload images or pick from your media gallery above</div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Hero text + save */}
+          <div style={{ borderTop: '1px solid #f1f5f9', paddingTop: '1.25rem', marginTop: '0.5rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1rem' }}>
+              <div>
+                <label style={labelStyle}>Hero Title</label>
+                <input
+                  style={inputStyle}
+                  value={heroTitle}
+                  onChange={e => setHeroTitle(e.target.value)}
+                  placeholder="e.g. Discover Istanbul"
+                />
+              </div>
+              <div>
+                <label style={labelStyle}>Hero Subtitle</label>
+                <input
+                  style={inputStyle}
+                  value={heroSubtitle}
+                  onChange={e => setHeroSubtitle(e.target.value)}
+                  placeholder="e.g. Unforgettable experiences await"
+                />
+              </div>
+            </div>
+
+            <button
+              className="btn btn-primary"
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}
+              onClick={saveHeroSettings}
+              disabled={heroSaving}
+            >
+              <Save size={16} />
+              {heroSaving ? 'Saving…' : 'Save Hero Settings'}
+            </button>
+          </div>
         </div>
       </div>
 
@@ -554,6 +854,97 @@ export default function HomepageEditor() {
           )}
         </div>
       </div>
+
+      {/* Hero media picker modal */}
+      {galleryPickerOpen && (
+        <div className="modal-overlay" onClick={() => setGalleryPickerOpen(false)}>
+          <div
+            className="modal-box wide"
+            onClick={e => e.stopPropagation()}
+            style={{ display: 'flex', flexDirection: 'column' }}
+          >
+            <div className="modal-header">
+              <h2>Select Hero Images</h2>
+              <button
+                type="button"
+                className="btn-icon"
+                onClick={() => setGalleryPickerOpen(false)}
+                aria-label="Close media gallery picker"
+              >
+                <XIcon size={18} />
+              </button>
+            </div>
+            <div className="modal-body" style={{ overflowY: 'auto' }}>
+              {galleryPickerLoading ? (
+                <div style={{ textAlign: 'center', padding: '3rem', color: '#64748b' }}>
+                  Loading media gallery...
+                </div>
+              ) : galleryLibrary.length === 0 ? (
+                <div style={{ textAlign: 'center', padding: '3rem', color: '#64748b' }}>
+                  <ImageIcon size={36} style={{ opacity: 0.25, marginBottom: '0.75rem' }} />
+                  <p>No media images found. Upload images in Media Gallery first.</p>
+                </div>
+              ) : (
+                <>
+                  <div style={{ marginBottom: '0.75rem', fontSize: '0.85rem', color: '#64748b' }}>
+                    Click an image to add it. Click again to remove it.
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))', gap: '0.9rem' }}>
+                    {galleryLibrary
+                      .filter((img: any) => typeof img.url === 'string' && img.url.trim().length > 0)
+                      .map((img: any) => {
+                        const selected = customHeroImages.includes(img.url);
+                        return (
+                          <button
+                            type="button"
+                            key={img.id || img.url}
+                            onClick={() => {
+                              if (selected) {
+                                removeCustomHeroImage(img.url);
+                              } else {
+                                addCustomHeroImage(img.url);
+                              }
+                            }}
+                            style={{
+                              border: selected ? '2px solid var(--primary)' : '1px solid #e2e8f0',
+                              borderRadius: 12,
+                              overflow: 'hidden',
+                              cursor: 'pointer',
+                              background: '#fff',
+                              padding: 0,
+                              textAlign: 'left',
+                            }}
+                          >
+                            <div style={{ position: 'relative', width: '100%', aspectRatio: '1 / 1', background: '#f8fafc' }}>
+                              <Image
+                                src={img.url}
+                                alt={img.alt || 'Gallery image'}
+                                fill
+                                sizes="140px"
+                                style={{ objectFit: 'cover' }}
+                              />
+                            </div>
+                            <div
+                              style={{
+                                padding: '0.45rem 0.55rem',
+                                fontSize: '0.75rem',
+                                color: selected ? 'var(--primary)' : '#64748b',
+                                fontWeight: selected ? 700 : 500,
+                              }}
+                            >
+                              {selected ? 'Selected' : (img.category || 'Uncategorized')}
+                            </div>
+                          </button>
+                        );
+                      })}
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
+

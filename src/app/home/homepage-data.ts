@@ -85,12 +85,24 @@ export async function getHomepageData(): Promise<HomePageData> {
 }
 
 async function fetchHomepageData(): Promise<HomePageData> {
-  // Load hero gallery category from settings (fallback to 'fotolar')
+  function parseHeroImageUrls(raw: string | undefined): string[] {
+    if (!raw) return [];
+    try {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed.filter((value): value is string => typeof value === 'string' && value.trim().length > 0) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  // Load hero settings (fallback to gallery category mode)
   const heroSettings = await prisma.siteSetting.findMany({
-    where: { key: { in: ['hero_gallery_category', 'hero_title', 'hero_subtitle'] } },
+    where: { key: { in: ['hero_gallery_category', 'hero_title', 'hero_subtitle', 'hero_image_mode', 'hero_image_urls'] } },
   });
   const heroSettingsMap = Object.fromEntries(heroSettings.map(s => [s.key, s.value]));
   const heroCategory = heroSettingsMap['hero_gallery_category'] || 'fotolar';
+  const heroImageMode = heroSettingsMap['hero_image_mode'] || 'category';
+  const customHeroImages = parseHeroImageUrls(heroSettingsMap['hero_image_urls']);
 
   // Load featured tours; fall back to top-rated if none are featured
   const featuredTours = await prisma.tour.findMany({
@@ -221,7 +233,10 @@ async function fetchHomepageData(): Promise<HomePageData> {
     return acc;
   }, {});
 
-  const heroImages = galleryImages.map((image) => image.url).filter(Boolean);
+  const galleryHeroImages = galleryImages.map((image) => image.url).filter(Boolean);
+  const heroImages = heroImageMode === 'custom' && customHeroImages.length > 0
+    ? customHeroImages
+    : galleryHeroImages;
 
   let destinations: HomeDestination[] = destinationsRaw.map((destination) => ({
     id: destination.id,
