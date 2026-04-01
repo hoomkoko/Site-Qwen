@@ -1,6 +1,5 @@
 import { PrismaClient } from "../generated/prisma";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { Pool } from "pg";
 
 const globalForPrisma = globalThis as unknown as { prisma: PrismaClient };
 
@@ -10,19 +9,17 @@ function createPrismaClient(): PrismaClient {
     throw new Error("DATABASE_URL environment variable is not set");
   }
 
-  // Explicit pool configuration to prevent hanging connections.
-  // Without connectionTimeoutMillis, pg waits forever when DB is briefly
-  // unavailable, causing requests to hang indefinitely.
-  const pool = new Pool({
-    connectionString,
-    max: 10,                      // max concurrent connections
-    idleTimeoutMillis: 30_000,    // release idle connections after 30s
-    connectionTimeoutMillis: 5_000, // fail fast instead of hanging forever
-    allowExitOnIdle: false,       // keep pool alive between requests
-  });
-
+  // Pass PoolConfig directly to PrismaPg so it constructs the pool using its
+  // own bundled pg version (avoids @types/pg version mismatch with top-level pg).
+  // connectionTimeoutMillis prevents requests hanging forever when DB is
+  // briefly unavailable — they fail fast and the next retry succeeds.
   return new PrismaClient({
-    adapter: new PrismaPg(pool),
+    adapter: new PrismaPg({
+      connectionString,
+      max: 10,
+      idleTimeoutMillis: 30_000,
+      connectionTimeoutMillis: 5_000,
+    }),
   });
 }
 
