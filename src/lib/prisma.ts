@@ -8,8 +8,18 @@ function createPrismaClient(): PrismaClient {
   if (!connectionString) {
     throw new Error("DATABASE_URL environment variable is not set");
   }
+
+  // Pass PoolConfig directly to PrismaPg so it constructs the pool using its
+  // own bundled pg version (avoids @types/pg version mismatch with top-level pg).
+  // connectionTimeoutMillis prevents requests hanging forever when DB is
+  // briefly unavailable — they fail fast and the next retry succeeds.
   return new PrismaClient({
-    adapter: new PrismaPg({ connectionString }),
+    adapter: new PrismaPg({
+      connectionString,
+      max: 10,
+      idleTimeoutMillis: 30_000,
+      connectionTimeoutMillis: 5_000,
+    }),
   });
 }
 

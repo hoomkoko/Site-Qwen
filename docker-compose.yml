@@ -35,6 +35,16 @@ services:
       IYZIPAY_SECRET_KEY: ${IYZIPAY_SECRET_KEY:-}
       NEXT_PUBLIC_BASE_URL: ${NEXT_PUBLIC_BASE_URL:-http://localhost:3000}
       NODE_ENV: production
+      # Cap memory to prevent OOM crashes that cause "tries again" on refresh
+      NODE_OPTIONS: "--max-old-space-size=512"
+    healthcheck:
+      # Traefik / Coolify will only route traffic once this passes.
+      # start_period gives the app time to run migrations and warm up.
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3000/api/health || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 45s
     volumes:
       - sealand_uploads:/app/public/uploads
       - sealand_fotolar:/app/public/fotolar
