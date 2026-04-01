@@ -381,4 +381,16 @@ export const uploadApi = {
     if (!res.ok) throw new ApiError(data.error || "Upload failed", res.status, data);
     return data;
   },
+
+  /** Delete an uploaded file when a follow-up DB operation fails */
+  delete: async (filename: string): Promise<void> => {
+    const csrfToken = getCsrfToken();
+    const res = await fetch(`/api/upload/${encodeURIComponent(filename)}`, {
+      method: "DELETE",
+      credentials: "include",
+      headers: csrfToken ? { "x-csrf-token": csrfToken } : {},
+    });
+    const data = await res.json();
+    if (!res.ok) throw new ApiError(data.error || "Delete failed", res.status, data);
+  },
 };

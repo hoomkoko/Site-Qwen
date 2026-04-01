@@ -11,7 +11,7 @@ const MAX_LIMIT = 200;
 export async function GET(req: NextRequest) {
   try {
     const sp = req.nextUrl.searchParams;
-    const rawCategory = sp.get("category");
+    const rawCategory = sp.get("category")?.trim().toLowerCase();
     const rawLimit = parseInt(sp.get("limit") || "100");
     const rawOffset = parseInt(sp.get("offset") || "0");
 
@@ -20,7 +20,9 @@ export async function GET(req: NextRequest) {
     const limit = Math.min(MAX_LIMIT, Math.max(1, isNaN(rawLimit) ? 100 : rawLimit));
     const offset = Math.max(0, isNaN(rawOffset) ? 0 : rawOffset);
 
-    const where = category ? { category } : {};
+    const where = category
+      ? { category: { equals: category, mode: "insensitive" as const } }
+      : {};
 
     const [images, total] = await Promise.all([
       prisma.galleryImage.findMany({

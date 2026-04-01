@@ -10,9 +10,12 @@ import { log } from "@/lib/logger";
 export async function GET(req: NextRequest) {
   try {
     const { page, limit, skip } = parsePagination(req.nextUrl.searchParams);
-    const category = req.nextUrl.searchParams.get("category");
+    const rawCategory = req.nextUrl.searchParams.get("category");
+    const category = rawCategory?.trim();
 
-    const where = category ? { category } : {};
+    const where = category
+      ? { category: { equals: category, mode: "insensitive" as const } }
+      : {};
 
     const [images, total] = await Promise.all([
       prisma.galleryImage.findMany({

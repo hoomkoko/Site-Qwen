@@ -2,12 +2,24 @@
 
 import { useState, useRef, useCallback } from 'react';
 import { Upload, Trash2, Edit3, Check, X as XIcon } from 'lucide-react';
-import { galleryApi } from '@/lib/api-client';
+import { galleryApi, uploadApi } from '@/lib/api-client';
 import { toast } from '@/components/Toast';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-const CATEGORIES = ['All', 'fotolar', 'Tours', 'Blog', 'General'];
+const CATEGORY_OPTIONS = [
+  { label: 'All', value: 'All' },
+  { label: 'fotolar', value: 'fotolar' },
+  { label: 'Tours', value: 'Tours' },
+  { label: 'Blog', value: 'Blog' },
+  { label: 'General', value: 'general' },
+];
+
+function normalizeCategory(category?: string | null) {
+  if (!category) return 'general';
+  const normalized = category.trim().toLowerCase();
+  return normalized === 'all' ? 'general' : normalized;
+}
 
 interface GalleryScreenProps {
   gallery: any[];
@@ -20,12 +32,13 @@ export default function GalleryScreen({ gallery, onReload, askConfirm }: Gallery
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editAlt, setEditAlt] = useState('');
+  const [uploading, setUploading] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const filtered = activeCategory === 'All'
     ? gallery
-    : gallery.filter((img: any) => (img.category || 'General') === activeCategory);
+    : gallery.filter((img: any) => normalizeCategory(img.category) === normalizeCategory(activeCategory));
 
   const toggleSelect = (id: string) => {
     setSelected(prev => {
@@ -36,21 +49,36 @@ export default function GalleryScreen({ gallery, onReload, askConfirm }: Gallery
   };
 
   const uploadFiles = useCallback(async (files: File[]) => {
+    setUploading(true);
     let uploaded = 0;
-    for (const file of files) {
-      const reader = new FileReader();
-      await new Promise<void>(resolve => {
-        reader.onload = async (ev) => {
-          const url = ev.target?.result as string;
-          try {
-            await galleryApi.create({ url, alt: file.name, category: activeCategory === 'All' ? 'General' : activeCategory });
-            uploaded++;
-          } catch { toast(`Failed to upload ${file.name}`, 'error'); }
-          resolve();
-        };
-        reader.readAsDataURL(file);
-      });
+    const targetCategory = activeCategory === 'All' ? 'general' : activeCategory;
+
+    try {
+      for (const file of files) {
+        let uploadedFile: { url: string; filename: string } | null = null;
+        try {
+          uploadedFile = await uploadApi.upload(file);
+          await galleryApi.create({
+            url: uploadedFile.url,
+            alt: file.name,
+            category: targetCategory,
+          });
+          uploaded++;
+        } catch (err: any) {
+          if (uploadedFile?.filename) {
+            try {
+              await uploadApi.delete(uploadedFile.filename);
+            } catch {
+              // Best-effort cleanup for orphaned files.
+            }
+          }
+          toast(err?.message || `Failed to upload ${file.name}`, 'error');
+        }
+      }
+    } finally {
+      setUploading(false);
     }
+
     if (uploaded > 0) {
       toast(`${uploaded} image(s) uploaded!`, 'success');
       onReload();
@@ -86,8 +114,8 @@ export default function GalleryScreen({ gallery, onReload, askConfirm }: Gallery
   };
 
   const categoryCounts: Record<string, number> = { All: gallery.length };
-  CATEGORIES.slice(1).forEach(cat => {
-    categoryCounts[cat] = gallery.filter((img: any) => (img.category || 'General') === cat).length;
+  CATEGORY_OPTIONS.slice(1).forEach(({ value }) => {
+    categoryCounts[value] = gallery.filter((img: any) => normalizeCategory(img.category) === normalizeCategory(value)).length;
   });
 
   return (
@@ -100,14 +128,15 @@ export default function GalleryScreen({ gallery, onReload, askConfirm }: Gallery
               <Trash2 size={16} /> Delete {selected.size} Selected
             </button>
           )}
-          <label className="btn btn-primary" style={{ cursor: 'pointer' }}>
-            <Upload size={16} /> Upload Images
+          <label className="btn btn-primary" style={{ cursor: uploading ? 'wait' : 'pointer', opacity: uploading ? 0.7 : 1 }}>
+            <Upload size={16} /> {uploading ? 'Uploading...' : 'Upload Images'}
             <input
               ref={fileInputRef}
               type="file"
               hidden
               accept="image/*"
               multiple
+              disabled={uploading}
               onChange={e => {
                 const files = Array.from(e.target.files || []);
                 if (files.length) uploadFiles(files);
@@ -120,14 +149,14 @@ export default function GalleryScreen({ gallery, onReload, askConfirm }: Gallery
 
       {/* Category filter tabs */}
       <div className="post-tabs" style={{ marginBottom: '1.5rem' }}>
-        {CATEGORIES.map(cat => (
+        {CATEGORY_OPTIONS.map(({ label, value }) => (
           <button
-            key={cat}
-            className={`tab-btn ${activeCategory === cat ? 'active' : ''}`}
-            onClick={() => { setActiveCategory(cat); setSelected(new Set()); }}
+            key={value}
+            className={`tab-btn ${activeCategory === value ? 'active' : ''}`}
+            onClick={() => { setActiveCategory(value); setSelected(new Set()); }}
           >
-            {cat}
-            <span className="count">{categoryCounts[cat] ?? 0}</span>
+            {label}
+            <span className="count">{categoryCounts[value] ?? 0}</span>
           </button>
         ))}
       </div>
@@ -151,8 +180,10 @@ export default function GalleryScreen({ gallery, onReload, askConfirm }: Gallery
         }}
       >
         <Upload size={32} style={{ marginBottom: 8 }} />
-        <p style={{ margin: 0, fontWeight: 600 }}>{dragOver ? 'Drop images here' : 'Drag & drop images or click to upload'}</p>
-        <p style={{ margin: '4px 0 0', fontSize: '0.8rem' }}>PNG, JPG, WEBP supported</p>
+        <p style={{ margin: 0, fontWeight: 600 }}>
+          {uploading ? 'Uploading images...' : dragOver ? 'Drop images here' : 'Drag & drop images or click to upload'}
+        </p>
+        <p style={{ margin: '4px 0 0', fontSize: '0.8rem' }}>PNG, JPG, WEBP, AVIF, GIF supported up to 10 MB</p>
       </div>
 
       <div className="data-card" style={{ padding: '2rem' }}>
