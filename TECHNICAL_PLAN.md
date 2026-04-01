@@ -1213,6 +1213,6 @@ These require minimal effort but deliver visible impact:
 | 5.9 | Fraud detection system | L | **A** | Payment analysis logic | [x] |
 | 5.10 | Multi-language support ticketing | L | **A** (API) + **B** (UI) | New feature, separate files | [ ] |
 | 5.11 | Iyzico production entegrasyonu (sandbox → production) | XL | **A** | Coolify env vars, domain/SSL, merchant account, `src/app/api/payments/*`, `src/lib/iyzipay.ts` | — | [ ] |
-| 5.12 | Installment plans (Iyzico taksit) | M | **A** | Payment initialization route | 5.11 | [ ] |
+| 5.12 | Iyzico deposit | L | **A** | Payment | 5.11 | [ ] |
 
 ---
