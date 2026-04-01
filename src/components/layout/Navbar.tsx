@@ -388,7 +388,7 @@ export default function Navbar() {
                           <div className="mega-mini-cards">
                             {featuredTours.map((tour: any) => (
                               <Link key={tour.id} href={`/tours/${tour.slug || tour.id}`} className="mega-mini-card" onClick={() => setMegaOpen(false)}>
-                                <img src={tour.image} alt={tour.title} className="mega-mini-card-img" loading="lazy" />
+                                <img src={tour.mainImage || '/images/1.jpg'} alt={tour.title} className="mega-mini-card-img" loading="lazy" />
                                 <div className="mega-mini-card-body">
                                   <span className="mega-mini-card-title">{tour.title}</span>
                                   <span className="mega-mini-card-price">From ${tour.price}</span>
