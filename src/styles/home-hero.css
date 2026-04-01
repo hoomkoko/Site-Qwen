@@ -60,7 +60,7 @@
 }
 
 .home-hero__title .accent-text {
-  background: linear-gradient(135deg, #2e94be, #1f7292);
+  background: linear-gradient(135deg, #fefeff, #2e94be);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
