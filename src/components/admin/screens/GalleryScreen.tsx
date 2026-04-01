@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useRef, useCallback, useMemo } from 'react';
-import { Upload, Trash2, Edit3, Check, X as XIcon, Tag } from 'lucide-react';
+import { Upload, Trash2, Edit3, Check, X as XIcon, Tag, Plus, ChevronDown } from 'lucide-react';
 import { galleryApi, uploadApi } from '@/lib/api-client';
 import { toast } from '@/components/Toast';
 
@@ -29,6 +29,8 @@ export default function GalleryScreen({ gallery, onReload, askConfirm }: Gallery
   const [dragOver, setDragOver] = useState(false);
   const [bulkCatValue, setBulkCatValue] = useState('');
   const [bulkCatting, setBulkCatting] = useState(false);
+  const [newCatModal, setNewCatModal] = useState(false);
+  const [newCatName, setNewCatName] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Derive all categories dynamically from gallery data
@@ -130,7 +132,7 @@ export default function GalleryScreen({ gallery, onReload, askConfirm }: Gallery
 
   const bulkRecategorize = async () => {
     const cat = bulkCatValue.trim().toLowerCase();
-    if (!cat) { toast('Enter a category name', 'warning'); return; }
+    if (!cat) { toast('Select a category', 'warning'); return; }
     setBulkCatting(true);
     try {
       await Promise.all([...selected].map(id => galleryApi.update(id, { category: cat })));
@@ -140,6 +142,16 @@ export default function GalleryScreen({ gallery, onReload, askConfirm }: Gallery
       onReload();
     } catch { toast('Failed to re-categorize some images', 'error'); }
     finally { setBulkCatting(false); }
+  };
+
+  const handleAddCategory = () => {
+    const cat = newCatName.trim().toLowerCase();
+    if (!cat) { toast('Enter a category name', 'warning'); return; }
+    setActiveCategory(cat);
+    setBulkCatValue(cat);
+    setNewCatModal(false);
+    setNewCatName('');
+    toast(`Category "${cat}" ready — assign images to it using "Move to category"`, 'success');
   };
 
   return (
@@ -172,7 +184,7 @@ export default function GalleryScreen({ gallery, onReload, askConfirm }: Gallery
       </div>
 
       {/* Category filter tabs */}
-      <div className="post-tabs" style={{ marginBottom: '1.5rem' }}>
+      <div className="post-tabs" style={{ marginBottom: '1.5rem', alignItems: 'center' }}>
         {categoryTabs.map(({ label, value, count }) => (
           <button
             key={value}
@@ -183,6 +195,20 @@ export default function GalleryScreen({ gallery, onReload, askConfirm }: Gallery
             <span className="count">{count}</span>
           </button>
         ))}
+        {/* Add new category button */}
+        <button
+          title="Add new category"
+          onClick={() => { setNewCatName(''); setNewCatModal(true); }}
+          style={{
+            display: 'flex', alignItems: 'center', gap: '0.3rem',
+            padding: '0.35rem 0.75rem', borderRadius: 20,
+            border: '1.5px dashed #cbd5e1', background: 'transparent',
+            color: '#64748b', cursor: 'pointer', fontSize: '0.82rem', fontWeight: 600,
+            transition: 'all 0.15s',
+          }}
+        >
+          <Plus size={14} /> New Category
+        </button>
       </div>
 
       {/* Drag and drop upload zone */}
@@ -220,20 +246,21 @@ export default function GalleryScreen({ gallery, onReload, askConfirm }: Gallery
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginLeft: 'auto', flexWrap: 'wrap' }}>
               <Tag size={15} style={{ color: '#2563eb', flexShrink: 0 }} />
               <span style={{ fontSize: '0.82rem', fontWeight: 600, color: '#475569' }}>Move to category:</span>
-              <input
-                list="bulk-cat-list"
-                value={bulkCatValue}
-                onChange={e => setBulkCatValue(e.target.value)}
-                placeholder="Type or pick…"
-                style={{
-                  padding: '0.35rem 0.65rem', borderRadius: 8, border: '1px solid #bfdbfe',
-                  fontSize: '0.85rem', width: 160, outline: 'none',
-                }}
-                onKeyDown={e => e.key === 'Enter' && bulkRecategorize()}
-              />
-              <datalist id="bulk-cat-list">
-                {allCategories.map(c => <option key={c} value={c} />)}
-              </datalist>
+              <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                <select
+                  value={bulkCatValue}
+                  onChange={e => setBulkCatValue(e.target.value)}
+                  style={{
+                    padding: '0.35rem 2rem 0.35rem 0.65rem', borderRadius: 8, border: '1px solid #bfdbfe',
+                    fontSize: '0.85rem', width: 170, outline: 'none', appearance: 'none', cursor: 'pointer',
+                    background: '#fff',
+                  }}
+                >
+                  <option value="">-- pick category --</option>
+                  {allCategories.map(c => <option key={c} value={c}>{c}</option>)}
+                </select>
+                <ChevronDown size={13} style={{ position: 'absolute', right: 8, pointerEvents: 'none', color: '#94a3b8' }} />
+              </div>
               <button
                 className="btn btn-primary"
                 style={{ padding: '0.35rem 0.85rem', fontSize: '0.82rem' }}
@@ -326,25 +353,56 @@ export default function GalleryScreen({ gallery, onReload, askConfirm }: Gallery
                 <label style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                   <Tag size={14} /> Category
                 </label>
-                <input
-                  list="edit-cat-list"
-                  value={editCategory}
-                  onChange={e => setEditCategory(e.target.value)}
-                  placeholder="e.g. fotolar, tours, blog…"
-                  onKeyDown={e => e.key === 'Enter' && renameImage(editingId)}
-                  style={{ width: '100%' }}
-                />
-                <datalist id="edit-cat-list">
-                  {allCategories.map(c => <option key={c} value={c} />)}
-                </datalist>
+                <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                  <select
+                    value={editCategory}
+                    onChange={e => setEditCategory(e.target.value)}
+                    style={{ width: '100%', padding: '0.55rem 2rem 0.55rem 0.75rem', borderRadius: 8, border: '1px solid #e2e8f0', fontSize: '0.9rem', appearance: 'none', cursor: 'pointer', outline: 'none', background: '#fff' }}
+                  >
+                    {allCategories.map(c => <option key={c} value={c}>{c}</option>)}
+                  </select>
+                  <ChevronDown size={14} style={{ position: 'absolute', right: 10, pointerEvents: 'none', color: '#94a3b8' }} />
+                </div>
                 <p style={{ margin: '0.35rem 0 0', fontSize: '0.78rem', color: '#94a3b8' }}>
-                  Type a new name to create a new category, or choose an existing one.
+                  Select an existing category, or use "+ New Category" in the tabs to create a new one.
                 </p>
               </div>
             </div>
             <div className="modal-footer">
               <button className="btn btn-ghost" onClick={() => setEditingId(null)}>Cancel</button>
               <button className="btn btn-primary" onClick={() => renameImage(editingId)}>Save Changes</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* New Category Modal */}
+      {newCatModal && (
+        <div className="modal-overlay" onClick={() => setNewCatModal(false)}>
+          <div className="modal-box" onClick={e => e.stopPropagation()} style={{ maxWidth: 380 }}>
+            <div className="modal-header">
+              <h2>New Category</h2>
+              <button className="btn-icon" onClick={() => setNewCatModal(false)}><XIcon size={18} /></button>
+            </div>
+            <div className="modal-body">
+              <div className="form-group">
+                <label>Category Name</label>
+                <input
+                  type="text"
+                  value={newCatName}
+                  onChange={e => setNewCatName(e.target.value)}
+                  placeholder="e.g. hero, blog, tours…"
+                  autoFocus
+                  onKeyDown={e => { if (e.key === 'Enter') handleAddCategory(); }}
+                />
+                <p style={{ fontSize: '0.78rem', color: '#94a3b8', marginTop: '0.35rem' }}>
+                  The tab will appear once you assign at least one image to this category.
+                </p>
+              </div>
+            </div>
+            <div className="modal-footer">
+              <button className="btn btn-ghost" onClick={() => setNewCatModal(false)}>Cancel</button>
+              <button className="btn btn-primary" onClick={handleAddCategory}>Create Category</button>
             </div>
           </div>
         </div>
