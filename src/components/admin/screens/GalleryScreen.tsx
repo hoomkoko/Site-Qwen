@@ -1,19 +1,11 @@
 'use client';
 
-import { useState, useRef, useCallback } from 'react';
-import { Upload, Trash2, Edit3, Check, X as XIcon } from 'lucide-react';
+import { useState, useRef, useCallback, useMemo } from 'react';
+import { Upload, Trash2, Edit3, Check, X as XIcon, Tag } from 'lucide-react';
 import { galleryApi, uploadApi } from '@/lib/api-client';
 import { toast } from '@/components/Toast';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-
-const CATEGORY_OPTIONS = [
-  { label: 'All', value: 'All' },
-  { label: 'fotolar', value: 'fotolar' },
-  { label: 'Tours', value: 'Tours' },
-  { label: 'Blog', value: 'Blog' },
-  { label: 'General', value: 'general' },
-];
 
 function normalizeCategory(category?: string | null) {
   if (!category) return 'general';
@@ -32,9 +24,32 @@ export default function GalleryScreen({ gallery, onReload, askConfirm }: Gallery
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editAlt, setEditAlt] = useState('');
+  const [editCategory, setEditCategory] = useState('');
   const [uploading, setUploading] = useState(false);
   const [dragOver, setDragOver] = useState(false);
+  const [bulkCatValue, setBulkCatValue] = useState('');
+  const [bulkCatting, setBulkCatting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Derive all categories dynamically from gallery data
+  const allCategories = useMemo(() => {
+    const cats = new Set<string>();
+    gallery.forEach((img: any) => {
+      if (img.category) cats.add(img.category.trim().toLowerCase());
+    });
+    return Array.from(cats).sort();
+  }, [gallery]);
+
+  const categoryTabs = useMemo(() => {
+    return [
+      { label: 'All', value: 'All', count: gallery.length },
+      ...allCategories.map(cat => ({
+        label: cat,
+        value: cat,
+        count: gallery.filter((img: any) => normalizeCategory(img.category) === cat).length,
+      })),
+    ];
+  }, [gallery, allCategories]);
 
   const filtered = activeCategory === 'All'
     ? gallery
@@ -106,17 +121,26 @@ export default function GalleryScreen({ gallery, onReload, askConfirm }: Gallery
 
   const renameImage = async (id: string) => {
     try {
-      await galleryApi.update(id, { alt: editAlt });
-      toast('Image renamed!', 'success');
+      await galleryApi.update(id, { alt: editAlt, category: editCategory.trim().toLowerCase() || 'general' });
+      toast('Image updated!', 'success');
       setEditingId(null);
       onReload();
-    } catch { toast('Failed to rename image', 'error'); }
+    } catch { toast('Failed to update image', 'error'); }
   };
 
-  const categoryCounts: Record<string, number> = { All: gallery.length };
-  CATEGORY_OPTIONS.slice(1).forEach(({ value }) => {
-    categoryCounts[value] = gallery.filter((img: any) => normalizeCategory(img.category) === normalizeCategory(value)).length;
-  });
+  const bulkRecategorize = async () => {
+    const cat = bulkCatValue.trim().toLowerCase();
+    if (!cat) { toast('Enter a category name', 'warning'); return; }
+    setBulkCatting(true);
+    try {
+      await Promise.all([...selected].map(id => galleryApi.update(id, { category: cat })));
+      toast(`${selected.size} image(s) moved to "${cat}"`, 'success');
+      setSelected(new Set());
+      setBulkCatValue('');
+      onReload();
+    } catch { toast('Failed to re-categorize some images', 'error'); }
+    finally { setBulkCatting(false); }
+  };
 
   return (
     <section>
@@ -149,14 +173,14 @@ export default function GalleryScreen({ gallery, onReload, askConfirm }: Gallery
 
       {/* Category filter tabs */}
       <div className="post-tabs" style={{ marginBottom: '1.5rem' }}>
-        {CATEGORY_OPTIONS.map(({ label, value }) => (
+        {categoryTabs.map(({ label, value, count }) => (
           <button
             key={value}
             className={`tab-btn ${activeCategory === value ? 'active' : ''}`}
             onClick={() => { setActiveCategory(value); setSelected(new Set()); }}
           >
             {label}
-            <span className="count">{categoryCounts[value] ?? 0}</span>
+            <span className="count">{count}</span>
           </button>
         ))}
       </div>
@@ -188,11 +212,37 @@ export default function GalleryScreen({ gallery, onReload, askConfirm }: Gallery
 
       <div className="data-card" style={{ padding: '2rem' }}>
         {selected.size > 0 && (
-          <div style={{ marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.75rem 1rem', background: '#eff6ff', borderRadius: 10 }}>
+          <div style={{ marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', padding: '0.75rem 1rem', background: '#eff6ff', borderRadius: 10 }}>
             <span style={{ fontSize: '0.9rem', fontWeight: 600, color: '#2563eb' }}>{selected.size} selected</span>
             <button onClick={() => setSelected(new Set())} style={{ background: 'none', border: 'none', color: '#64748b', cursor: 'pointer', fontSize: '0.8rem' }}>
               Clear
             </button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginLeft: 'auto', flexWrap: 'wrap' }}>
+              <Tag size={15} style={{ color: '#2563eb', flexShrink: 0 }} />
+              <span style={{ fontSize: '0.82rem', fontWeight: 600, color: '#475569' }}>Move to category:</span>
+              <input
+                list="bulk-cat-list"
+                value={bulkCatValue}
+                onChange={e => setBulkCatValue(e.target.value)}
+                placeholder="Type or pick…"
+                style={{
+                  padding: '0.35rem 0.65rem', borderRadius: 8, border: '1px solid #bfdbfe',
+                  fontSize: '0.85rem', width: 160, outline: 'none',
+                }}
+                onKeyDown={e => e.key === 'Enter' && bulkRecategorize()}
+              />
+              <datalist id="bulk-cat-list">
+                {allCategories.map(c => <option key={c} value={c} />)}
+              </datalist>
+              <button
+                className="btn btn-primary"
+                style={{ padding: '0.35rem 0.85rem', fontSize: '0.82rem' }}
+                onClick={bulkRecategorize}
+                disabled={bulkCatting}
+              >
+                {bulkCatting ? 'Moving…' : 'Apply'}
+              </button>
+            </div>
           </div>
         )}
         <div className="gallery-grid">
@@ -217,8 +267,8 @@ export default function GalleryScreen({ gallery, onReload, askConfirm }: Gallery
                   <button
                     className="btn-icon"
                     style={{ background: 'white', color: '#64748b', width: 32, height: 32 }}
-                    onClick={() => { setEditingId(item.id); setEditAlt(item.alt || ''); }}
-                    title="Rename"
+                    onClick={() => { setEditingId(item.id); setEditAlt(item.alt || ''); setEditCategory(item.category || 'general'); }}
+                    title="Edit"
                   >
                     <Edit3 size={14} />
                   </button>
@@ -234,6 +284,11 @@ export default function GalleryScreen({ gallery, onReload, askConfirm }: Gallery
                     <Trash2 size={14} />
                   </button>
                 </div>
+                {item.category && (
+                  <span style={{ color: 'white', fontSize: '0.65rem', textAlign: 'center', background: 'rgba(0,0,0,0.55)', borderRadius: 4, padding: '2px 6px', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: 3 }}>
+                    <Tag size={9} /> {item.category}
+                  </span>
+                )}
                 {item.alt && (
                   <span style={{ color: 'white', fontSize: '0.7rem', textAlign: 'center', background: 'rgba(0,0,0,0.5)', borderRadius: 4, padding: '2px 6px', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {item.alt}
@@ -248,30 +303,48 @@ export default function GalleryScreen({ gallery, onReload, askConfirm }: Gallery
         </div>
       </div>
 
-      {/* Rename Modal */}
+      {/* Edit Image Modal */}
       {editingId && (
         <div className="modal-overlay" onClick={() => setEditingId(null)}>
           <div className="modal-box" onClick={e => e.stopPropagation()} style={{ maxWidth: 420 }}>
             <div className="modal-header">
-              <h2>Rename Image</h2>
+              <h2>Edit Image</h2>
               <button className="btn-icon" onClick={() => setEditingId(null)}><XIcon size={18} /></button>
             </div>
             <div className="modal-body">
-              <div className="form-group">
+              <div className="form-group" style={{ marginBottom: '1rem' }}>
                 <label>Alt / Display Name</label>
                 <input
                   type="text"
                   value={editAlt}
                   onChange={e => setEditAlt(e.target.value)}
                   placeholder="Descriptive name..."
-                  onKeyDown={e => e.key === 'Enter' && renameImage(editingId)}
                   autoFocus
                 />
+              </div>
+              <div className="form-group">
+                <label style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                  <Tag size={14} /> Category
+                </label>
+                <input
+                  list="edit-cat-list"
+                  value={editCategory}
+                  onChange={e => setEditCategory(e.target.value)}
+                  placeholder="e.g. fotolar, tours, blog…"
+                  onKeyDown={e => e.key === 'Enter' && renameImage(editingId)}
+                  style={{ width: '100%' }}
+                />
+                <datalist id="edit-cat-list">
+                  {allCategories.map(c => <option key={c} value={c} />)}
+                </datalist>
+                <p style={{ margin: '0.35rem 0 0', fontSize: '0.78rem', color: '#94a3b8' }}>
+                  Type a new name to create a new category, or choose an existing one.
+                </p>
               </div>
             </div>
             <div className="modal-footer">
               <button className="btn btn-ghost" onClick={() => setEditingId(null)}>Cancel</button>
-              <button className="btn btn-primary" onClick={() => renameImage(editingId)}>Save Name</button>
+              <button className="btn btn-primary" onClick={() => renameImage(editingId)}>Save Changes</button>
             </div>
           </div>
         </div>
