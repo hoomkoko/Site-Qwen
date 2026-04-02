@@ -15,8 +15,8 @@ export function DestinationCard({ destination }: DestinationCardProps) {
           alt={destination.name}
           fill
           sizes="(max-width: 768px) 70vw, (max-width: 1280px) 33vw, 22vw"
-          style={{ objectFit: 'cover', transition: 'transform 700ms ease' }}
-          className="group-hover:scale-110"
+          style={{ objectFit: 'cover' }}
+          className="transition-transform duration-700 group-hover:scale-110"
         />
       </div>
       <div className="home-destination-card__overlay">

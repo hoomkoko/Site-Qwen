@@ -15,7 +15,6 @@ import { HeroDiscoverySection } from './HeroDiscoverySection';
 import { DestinationsRail } from './DestinationsRail';
 import { BestSellersSection } from './BestSellersSection';
 import { SocialProofSection } from './SocialProofSection';
-import { FaqSupportSection } from './FaqSupportSection';
 import { WhyBookSeaLand } from './WhyBookSeaLand';
 
 interface HomePageShellProps {
@@ -68,7 +67,6 @@ export function HomePageShell({ data }: HomePageShellProps) {
         experiencesTotal={socialStats.experiencesTotal}
         reviews={featuredReviews}
       />
-      <FaqSupportSection />
     </main>
   );
 }
