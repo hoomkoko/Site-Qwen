@@ -107,6 +107,24 @@
   transform: translate(-50%, -50%) scale(1.1);
 }
 
+/* ── Mosaic variant: 5+ images (2-row grid) ── */
+.pdp-gallery__mosaic--4 {
+  grid-template-rows: repeat(2, 1fr);
+}
+
+.pdp-gallery__mosaic--4 .pdp-gallery__hero {
+  grid-row: span 2;
+}
+
+/* ── Mosaic variant: vertical video ── */
+.pdp-gallery__mosaic--video {
+  grid-template-rows: repeat(2, 1fr);
+}
+
+.pdp-gallery__mosaic--video .pdp-gallery__hero {
+  grid-row: span 2;
+}
+
 /* Show all photos button */
 .pdp-gallery__count {
   position: absolute;
@@ -125,7 +143,9 @@
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
   border: none;
   cursor: pointer;
-  transition: transform 150ms ease, background 150ms ease;
+  transition:
+    transform 150ms ease,
+    background 150ms ease;
   white-space: nowrap;
 }
 

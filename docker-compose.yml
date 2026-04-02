@@ -47,8 +47,6 @@ services:
       start_period: 45s
     volumes:
       - sealand_uploads:/app/public/uploads
-      - sealand_fotolar:/app/public/fotolar
-      - sealand_logolar:/app/public/logolar
     depends_on:
       db:
         condition: service_healthy
@@ -65,16 +63,6 @@ volumes:
     driver: local
     labels:
       com.sealand.description: "Kullanıcı yükleme dosyaları"
-      com.sealand.persistent: "true"
-  sealand_fotolar:
-    driver: local
-    labels:
-      com.sealand.description: "Tur fotoğrafları"
-      com.sealand.persistent: "true"
-  sealand_logolar:
-    driver: local
-    labels:
-      com.sealand.description: "Logo dosyaları"
       com.sealand.persistent: "true"
 
 networks:

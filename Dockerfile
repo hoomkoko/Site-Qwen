@@ -77,8 +77,10 @@ COPY --chown=nextjs:nodejs cron.js /app/cron.js
 RUN mkdir -p /app/public/uploads /app/public/fotolar /app/public/logolar /app/logs && \
     chown -R nextjs:nodejs /app/public/uploads /app/public/fotolar /app/public/logolar /app/logs
 
-# Mark upload directories as volumes for runtime persistence
-VOLUME ["/app/public/uploads", "/app/public/fotolar", "/app/public/logolar"]
+# Mark upload directory as a volume for runtime persistence.
+# Do NOT volume-mount fotolar/ and logolar/ — they contain static assets
+# baked into the image at build time. Mounting a volume hides them.
+VOLUME ["/app/public/uploads"]
 
 EXPOSE 3000
 
