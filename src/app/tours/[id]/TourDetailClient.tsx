@@ -1029,44 +1029,6 @@ export default function TourDetailClient() {
             </section>
           )}
 
-          {/*  Tour Options (after availability check)  */}
-          {tourOptions.length > 0 && availabilityChecked && (
-            <section className="pdp-section">
-              <h3 className="pdp-options__title">{uiText('choose_your_option', 'Choose your option')}</h3>
-              <div className="pdp-options__list">
-                {tourOptions.map((opt: any, idx: number) => {
-                  const active = idx === selectedOptionId;
-                  return (
-                    <div key={idx}
-                      className={`pdp-options__card${active ? ' pdp-options__card--active' : ''}`}
-                      onClick={() => { setSelectedOptionId(idx); setSelectedTime(null); setSelectedLang(null); }}>
-                      <div className="pdp-options__card-head">
-                        <div>
-                          <div className="pdp-options__card-name">{opt.label || `Option ${idx + 1}`}</div>
-                          {opt.description && <div className="pdp-options__card-desc">{opt.description}</div>}
-                        </div>
-                        <div style={{ textAlign: 'right' }}>
-                          <div className="pdp-options__card-price">{formatPrice(opt.price)}</div>
-                          <div className="pdp-options__card-per">{opt.pricingType === 'PER_GROUP' ? uiText('per_group', 'Per group') : uiText('per_person', 'Per person')}</div>
-                        </div>
-                      </div>
-                      {active && opt.inclusions?.length > 0 && (
-                        <div className="pdp-options__card-details">
-                          {opt.inclusions.map((inc: string, i: number) => (
-                            <div key={i} className="pdp-options__inclusion"><Check size={14} /> {inc}</div>
-                          ))}
-                        </div>
-                      )}
-                      {active && opt.cancellation && (
-                        <div className="pdp-options__cancellation"> {opt.cancellation}</div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-          )}
-
           {/*  Package Inclusions  */}
           {data.isGroupPackage && packageToursList.length > 0 && (
             <section className="pdp-section">
