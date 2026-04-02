@@ -34,7 +34,7 @@ export function GalleryLightbox({
   if (!isOpen || typeof document === 'undefined') return null;
 
   return createPortal(
-    <div className="pdp-lightbox" role="dialog" aria-modal="true" aria-label="Photo gallery">
+    <div className={`pdp-lightbox${gridView ? ' pdp-lightbox--grid' : ''}`} role="dialog" aria-modal="true" aria-label="Photo gallery">
       {/* Top bar */}
       <div className="pdp-lightbox__top">
         <span className="pdp-lightbox__counter">

@@ -8,6 +8,11 @@
   flex-direction: column;
 }
 
+/* Grid view — white background */
+.pdp-lightbox--grid {
+  background: #fff;
+}
+
 .pdp-lightbox__top {
   display: flex;
   justify-content: space-between;
@@ -17,10 +22,19 @@
   flex-shrink: 0;
 }
 
+.pdp-lightbox--grid .pdp-lightbox__top {
+  background: #fff;
+  border-bottom: 1px solid #e2e8f0;
+}
+
 .pdp-lightbox__counter {
   color: white;
   font-weight: 600;
   font-size: var(--text-body-sm);
+}
+
+.pdp-lightbox--grid .pdp-lightbox__counter {
+  color: #0f172a;
 }
 
 .pdp-lightbox__top-actions {
@@ -44,6 +58,15 @@
 
 .pdp-lightbox__btn:hover {
   background: rgba(255, 255, 255, 0.3);
+}
+
+.pdp-lightbox--grid .pdp-lightbox__btn {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.pdp-lightbox--grid .pdp-lightbox__btn:hover {
+  background: #e2e8f0;
 }
 
 .pdp-lightbox__main {
