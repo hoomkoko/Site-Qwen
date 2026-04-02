@@ -33,14 +33,19 @@ until su-exec nextjs sh -c 'node -e "
 done
 echo "Database is ready."
 
-# Run DB migrations as nextjs user, then start the server.
-# Also start background cron job for cleanup (expires PENDING bookings, cleans cart reservations).
-exec su-exec nextjs sh -c "
-  prisma migrate deploy &&
-  (while true; do
-    sleep 1800
-    curl -s -X POST http://localhost:3000/api/cron/cleanup \
-      -H "Authorization: Bearer ${CRON_SECRET}" || true
-  done) &
-  node server.js
-"
+# Write the run script to a temp file to avoid shell quoting issues with
+# embedded double-quotes and CRLF line-ending problems on Linux.
+cat > /tmp/sealand-run.sh << 'RUNSCRIPT'
+#!/bin/sh
+set -e
+prisma migrate deploy
+# Background cron: run cleanup every 30 minutes
+(while true; do
+  sleep 1800
+  curl -s -X POST http://localhost:3000/api/cron/cleanup \
+    -H "Authorization: Bearer ${CRON_SECRET}" || true
+done) &
+exec node server.js
+RUNSCRIPT
+
+exec su-exec nextjs sh /tmp/sealand-run.sh
