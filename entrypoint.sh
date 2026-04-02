@@ -39,8 +39,9 @@ exec su-exec nextjs sh -c "
   prisma migrate deploy &&
   (while true; do
     sleep 1800
-    curl -s -X POST http://localhost:3000/api/cron/cleanup \
-      -H \"Authorization: Bearer \${CRON_SECRET}\" || true
+    wget -q -O /dev/null --post-data '' \
+      --header="Authorization: Bearer ${CRON_SECRET}" \
+      http://localhost:3000/api/cron/cleanup || true
   done) &
   node server.js
 "
