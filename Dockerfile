@@ -46,8 +46,8 @@ ENV PORT=3000
 ENV HOSTNAME="0.0.0.0"
 
 # su-exec: lightweight setuid/setgid helper (like gosu but for Alpine)
-# wget: used by docker-compose healthcheck to probe /api/health
-RUN apk add --no-cache su-exec wget
+# wget: used by healthcheck; curl: Coolify's built-in health probe also needs curl
+RUN apk add --no-cache su-exec wget curl
 
 RUN addgroup --system --gid 1001 nodejs && \
     adduser --system --uid 1001 nextjs
@@ -79,6 +79,11 @@ RUN mkdir -p /app/public/uploads /app/public/fotolar /app/public/logolar /app/lo
 VOLUME ["/app/public/uploads", "/app/public/fotolar", "/app/public/logolar"]
 
 EXPOSE 3000
+
+# Tell Docker (and Coolify) how to health-check this container.
+# Uses wget which is already installed; start_period gives migrations time to run.
+HEALTHCHECK --interval=15s --timeout=10s --start-period=60s --retries=3 \
+  CMD wget -qO- http://localhost:3000/api/health || exit 1
 
 # Entrypoint runs as root, fixes bind-mount permissions, then drops to nextjs
 ENTRYPOINT ["/entrypoint.sh"]
