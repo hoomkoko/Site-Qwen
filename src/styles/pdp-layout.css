@@ -54,6 +54,7 @@
 
 .pdp-breadcrumbs__sep {
   color: #cbd5e1;
+  font-size: 0.75rem;
   flex-shrink: 0;
 }
 
@@ -122,9 +123,9 @@
 
 .pdp-headline__title {
   font-family: var(--font-heading);
-  font-size: clamp(1.75rem, 4vw, 3rem);
+  font-size: clamp(1.75rem, 3.5vw, 2.75rem);
   font-weight: 900;
-  line-height: 1.1;
+  line-height: 1.15;
   letter-spacing: -0.02em;
   color: #0f172a;
   margin-bottom: 1rem;
@@ -142,7 +143,7 @@
   align-items: center;
   justify-content: flex-start;
   flex-wrap: wrap;
-  gap: 0.75rem;
+  gap: 1.25rem;
   margin-bottom: var(--space-4);
 }
 
@@ -154,7 +155,7 @@
 }
 
 .pdp-headline__star {
-  color: var(--color-star, #f59e0b);
+  color: var(--color-star, #d97706);
 }
 
 .pdp-headline__rating {

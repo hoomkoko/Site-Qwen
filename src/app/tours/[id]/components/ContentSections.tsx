@@ -498,15 +498,15 @@ export function ActivityOverviewSection({ duration, languages, isPrivate, instan
     },
   ];
   return (
-    <section style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', rowGap: '2rem', columnGap: '3rem', padding: '2rem 0', borderTop: '1px solid #f1f5f9', borderBottom: '1px solid #f1f5f9', marginBottom: '3rem' }}>
+    <section className="pdp-activity-overview">
       {items.map(item => (
-        <div key={item.label} style={{ display: 'flex', alignItems: 'flex-start', gap: '1rem' }}>
-          <div style={{ width: 40, height: 40, borderRadius: '50%', background: '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+        <div key={item.label} className="pdp-activity-overview__item">
+          <div className="pdp-activity-overview__icon-wrap">
             <span className="material-symbols-outlined" style={{ color: '#0f172a', fontSize: '1.25rem' }}>{item.icon}</span>
           </div>
           <div>
-            <p style={{ fontWeight: 700, color: '#0f172a', margin: 0 }}>{item.label}</p>
-            <p style={{ fontSize: '0.875rem', color: '#64748b', margin: '0.25rem 0 0' }}>{item.sub}</p>
+            <p className="pdp-activity-overview__label">{item.label}</p>
+            <p className="pdp-activity-overview__sub">{item.sub}</p>
           </div>
         </div>
       ))}
