@@ -16,6 +16,7 @@ import { TourOptionsSection } from './components/TourOptionsSection';
 import { SimilarToursSection } from './components/SimilarToursSection';
 import { ActivityOverviewSection, ExperienceSection, ItinerarySection } from './components/ContentSections';
 import { CustomerPhotosSection, ReviewsSummary, ReviewCard } from './components/ReviewComponents';
+import { humanizeLabel, extractYouTubeId, getVideoPlatform, getEmbedUrl, RenderStars } from './components/pdpUtils';
 import {
   Heart, Star, Clock, MapPin, Users, Languages, ChevronLeft, ChevronRight,
   Check, X, Play, Minus, Plus, Ship, Anchor, CircleDot, Octagon,
@@ -95,44 +96,6 @@ function useTouchSwipe(onLeft: () => void, onRight: () => void) {
       if (Math.abs(diff) > 50) { diff > 0 ? onRight() : onLeft(); }
     },
   };
-}
-
-/*  Video helpers  */
-function extractYouTubeId(url: string): string {
-  try {
-    if (url.includes('youtu.be/')) return url.split('youtu.be/')[1].split('?')[0];
-    if (url.includes('youtube.com/shorts/')) return url.split('youtube.com/shorts/')[1].split('?')[0];
-    if (url.includes('youtube.com')) return new URL(url).searchParams.get('v') || '';
-  } catch { /* ignore */ }
-  return '';
-}
-
-function getVideoPlatform(url: string): 'youtube' | 'instagram' | 'tiktok' | 'mp4' | 'unknown' {
-  if (/youtube\.com|youtu\.be/i.test(url)) return 'youtube';
-  if (/instagram\.com/i.test(url)) return 'instagram';
-  if (/tiktok\.com/i.test(url)) return 'tiktok';
-  if (/\.mp4$/i.test(url)) return 'mp4';
-  return 'unknown';
-}
-
-function humanizeLabel(value: string) {
-  return value
-    .replace(/[_-]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .replace(/^./, char => char.toUpperCase());
-}
-
-function renderStars(rating: number, className: string, size = 14) {
-  const safe = Number.isFinite(rating) ? rating : 0;
-  const rounded = Math.max(0, Math.min(5, Math.round(safe)));
-  return (
-    <span className={className} aria-label={`${rounded} out of 5 stars`}>
-      {Array.from({ length: 5 }, (_, i) => (
-        <Star key={i} size={size} fill={i < rounded ? 'currentColor' : 'none'} strokeWidth={1.9} />
-      ))}
-    </span>
-  );
 }
 
 /*  Popup positioning helper  */
@@ -709,28 +672,6 @@ export default function TourDetailClient() {
     email: `mailto:?subject=${encodeURIComponent(data?.title || '')}&body=${encodeURIComponent(currentUrl)}`
   };
 
-  const getEmbedUrl = (url: string) => {
-    if (!url) return '';
-    try {
-      const platform = getVideoPlatform(url);
-      if (platform === 'youtube') {
-        const vid = extractYouTubeId(url);
-        if (vid) return `https://www.youtube.com/embed/${vid}`;
-      }
-      if (platform === 'instagram') {
-        const match = url.match(/\/(reel|p)\/([^/?]+)/);
-        if (match) return `https://www.instagram.com/${match[1]}/${match[2]}/embed`;
-      }
-      if (platform === 'tiktok') {
-        const match = url.match(/\/video\/(\d+)/);
-        if (match) return `https://www.tiktok.com/embed/v2/${match[1]}`;
-      }
-    } catch (e) {
-      console.error("Error parsing video URL", e);
-    }
-    return url;
-  };
-
   /* Reviews */
 
   const submitInlineReply = async (reviewId: string) => {
@@ -872,7 +813,7 @@ export default function TourDetailClient() {
               <span className="pdp-headline__meta-item pdp-headline__rating">
                 <Star size={15} fill="var(--color-star)" stroke="none" />
                 <span className="pdp-headline__rating-num">{avgRating}</span>
-                {renderStars(Number(avgRating), 'pdp-headline__rating-stars', 13)}
+                <RenderStars rating={Number(avgRating)} className="pdp-headline__rating-stars" size={13} />
                 <span className="pdp-headline__rating-count">({data.reviews_count} {reviewLabel})</span>
               </span>
             )}
