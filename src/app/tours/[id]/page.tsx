@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { prisma } from '@/lib/prisma';
-import TourDetailClient from './TourDetailClientShell';
+import TourDetailClient from './TourDetailClient';
 
 export const dynamic = 'force-dynamic';
 

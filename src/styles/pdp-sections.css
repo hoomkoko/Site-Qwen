@@ -822,6 +822,28 @@
   font-weight: 700;
   padding: 0.25rem 0.625rem;
   border-radius: 0.375rem;
+}
+
+/* ── Trust row / Quick facts responsive visibility ── */
+
+/* Desktop: show grid trust row, hide chips */
+.pdp-trust {
+  display: grid;
+}
+
+.pdp-facts {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .pdp-trust {
+    display: none;
+  }
+
+  .pdp-facts {
+    display: flex;
+  }
+}
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }
