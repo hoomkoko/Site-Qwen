@@ -475,7 +475,7 @@ export default function CheckoutPage() {
                 <div key={i} className={styles.qrItem}>
                   <strong>{item.title}</strong>
                   <span>{item.date}{item.time ? ` · ${item.time}` : ''}</span>
-                  <span>{item.adults} Adult{item.adults !== 1 ? 's' : ''}{item.children > 0 ? ` · ${item.children}C` : ''}</span>
+                  <span>{item.adultCount} Adult{item.adultCount !== 1 ? 's' : ''}{item.childCount > 0 ? ` · ${item.childCount}C` : ''}</span>
                   {item.language && <span>🌐 {item.language}</span>}
                   {item.option && <span>📦 {item.option.label}</span>}
                 </div>
@@ -537,7 +537,7 @@ export default function CheckoutPage() {
             </div>
             <p className={styles.summaryItemMeta}>
               {item.date}{item.time ? ` · ${item.time}` : ''}
-              {' · '}{item.adults}A{item.children > 0 ? ` ${item.children}C` : ''}
+              {' · '}{item.adultCount}A{item.childCount > 0 ? ` ${item.childCount}C` : ''}
               {item.option ? ` · ${item.option.label}` : ''}
               {item.language ? ` · ${item.language}` : ''}
             </p>

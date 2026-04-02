@@ -230,13 +230,7 @@ export const updateProfileSchema = z.object({
 });
 
 // ─── Cart Şeması ────────────────────────────────────────────
-
-export const addToCartSchema = z.object({
-  tourId: z.string().min(1, "Tour ID gerekli"),
-  adultCount: z.coerce.number().int().nonnegative().default(1),
-  childCount: z.coerce.number().int().nonnegative().default(0),
-  date: z.string().optional().nullable(),
-});
+// Note: addToCart validation uses addToCartCheckoutSchema from checkout-schemas.ts
 
 export const updateCartSchema = z.object({
   id: z.string().min(1, "Item ID gerekli"),
@@ -393,3 +387,44 @@ export function validateQuery<T>(
   });
   return validateBody(schema, params);
 }
+
+// ─── Review Photo Şeması ─────────────────────────────────────
+
+export const MAX_REVIEW_PHOTOS = 5;
+export const MAX_PHOTO_SIZE = 5 * 1024 * 1024; // 5MB
+export const ALLOWED_PHOTO_TYPES = ["image/jpeg", "image/webp", "image/avif"];
+
+export const uploadReviewPhotoSchema = z.object({
+  reviewId: z.string().cuid("Invalid review ID"),
+  files: z.array(z.instanceof(File))
+    .max(MAX_REVIEW_PHOTOS, `Max ${MAX_REVIEW_PHOTOS} photos allowed`)
+    .refine(
+      (files) => files.every((f) => f.size <= MAX_PHOTO_SIZE),
+      "Each file must be max 5MB"
+    )
+    .refine(
+      (files) => files.every((f) => ALLOWED_PHOTO_TYPES.includes(f.type)),
+      "Only JPEG, WebP, AVIF formats allowed"
+    ),
+});
+
+// ─── Loyalty Şeması ─────────────────────────────────────────
+
+export const addLoyaltyPointsSchema = z.object({
+  userId: z.string().cuid(),
+  points: z.number().int().positive(),
+  action: z.enum(["BOOKING", "REFERRAL", "REVIEW", "MANUAL_ADMIN"]),
+  reason: z.string().optional(),
+});
+
+// ─── Notification Şeması ─────────────────────────────────────
+
+export const createNotificationSchema = z.object({
+  userId: z.string().cuid(),
+  type: z.string(),
+  title: z.string().min(1).max(200),
+  message: z.string().min(1).max(1000),
+  actionUrl: z.string().url().optional(),
+  bookingId: z.string().cuid().optional(),
+  tourId: z.string().cuid().optional(),
+});

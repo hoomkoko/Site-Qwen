@@ -67,10 +67,11 @@ export function sanitizeHtml(dirty: string): string {
 }
 
 /**
- * Hash a password using SHA-256. Returns a hex string.
- * Used for client-side password storage instead of plaintext.
+ * Hash a string using SHA-256. Returns a hex string.
+ * NOTE: Use only for non-authentication purposes (e.g. checksums).
+ * For password storage, use hashPassword() from lib/auth.ts (bcrypt).
  */
-export async function hashPassword(password: string): Promise<string> {
+export async function hashPasswordClient(password: string): Promise<string> {
   if (typeof window === 'undefined') return password;
   const encoder = new TextEncoder();
   const data = encoder.encode(password);

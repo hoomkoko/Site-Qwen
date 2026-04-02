@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { LangCurrencyModal } from './LangCurrencyModal';
 import { useSiteSettings } from '@/context/SiteSettingsContext';
+import { DEFAULT_WHATSAPP } from '@/lib/constants';
 
 const TAB_ICONS: Record<string, React.ReactNode> = {
   tours:       <Compass   size={15} />,
@@ -33,7 +34,7 @@ export default function Navbar() {
   const { user, isAdmin, logout } = useAuth();
   const { cartCount } = useCart();
   const siteSettings = useSiteSettings();
-  const waNumber = siteSettings.whatsapp_number || '905439366370';
+  const waNumber = siteSettings.whatsapp_number || DEFAULT_WHATSAPP;
   const phoneDisplay = siteSettings.phone_number || '+90 543 936 63 70';
 
   const [megaOpen, setMegaOpen] = useState(false);
@@ -797,7 +798,7 @@ function CartSidebar({ open, onClose }: { open: boolean; onClose: () => void }) 
                 <Image src={item.image || '/images/1.jpg'} alt={item.title || 'Tour'} width={80} height={80} style={{ borderRadius: '15px', objectFit: 'cover' }} />
                 <div style={{ flex: 1 }}>
                   <h4 style={{ fontSize: '0.95rem', marginBottom: '0.2rem' }}>{item.title}</h4>
-                  <p style={{ fontSize: '0.8rem', color: '#666' }}>{item.date} • {item.adults} {t('adults_plural')}</p>
+                  <p style={{ fontSize: '0.8rem', color: '#666' }}>{item.date} • {item.adultCount} {t('adults_plural')}</p>
                   <strong style={{ color: 'var(--primary)' }}>{formatPrice(item.total)}</strong>
                 </div>
                 <button onClick={() => removeFromCart(item.cartId)} style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer' }}>

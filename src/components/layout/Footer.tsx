@@ -7,11 +7,12 @@ import { useI18n } from '@/context/I18nContext';
 import { newsletterApi } from '@/lib/api-client';
 import { Facebook, Instagram, Phone, Youtube, Music2, Send } from 'lucide-react';
 import { useSiteSettings } from '@/context/SiteSettingsContext';
+import { DEFAULT_WHATSAPP } from '@/lib/constants';
 
 export default function Footer() {
   const { t } = useI18n();
   const siteSettings = useSiteSettings();
-  const waNumber = siteSettings.whatsapp_number || '905527419093';
+  const waNumber = siteSettings.whatsapp_number || DEFAULT_WHATSAPP;
   const companyAddress = siteSettings.company_address || 'Hobyar, Ankara Caddesi, Cağaloğlu Ykş.\nNO: 19/A, 34112 İstanbul - Turkey';
   const [email, setEmail] = useState('');
   const [subMsg, setSubMsg] = useState('');

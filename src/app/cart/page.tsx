@@ -133,9 +133,9 @@ export default function CartPage() {
                   <div key={date} className={styles.group}>
                     <p className={styles.groupDate}>{formatDateLabel(date)}</p>
                     {items.map((item: any) => {
-                      const adults = item.adultCount ?? item.adults ?? 0;
-                      const children = item.childCount ?? item.children ?? 0;
-                      const infants = item.infantCount ?? item.infants ?? 0;
+                      const adults = item.adultCount ?? 0;
+                      const children = item.childCount ?? 0;
+                      const infants = item.infantCount ?? 0;
                       const guests = [
                         adults > 0 && `${adults} adult${adults !== 1 ? 's' : ''}`,
                         children > 0 && `${children} child${children !== 1 ? 'ren' : ''}`,
@@ -190,9 +190,9 @@ export default function CartPage() {
                 </div>
                 <div className={styles.detailGrid}>
                   {cartItems.map((item: any) => {
-                    const adults = item.adultCount ?? item.adults ?? 0;
-                    const children = item.childCount ?? item.children ?? 0;
-                    const infants = item.infantCount ?? item.infants ?? 0;
+                    const adults = item.adultCount ?? 0;
+                    const children = item.childCount ?? 0;
+                    const infants = item.infantCount ?? 0;
                     return (
                       <div key={`details-${item.cartId || item.id}`} className={styles.detailCard}>
                         <p className={styles.detailTitle}>{item.title}</p>

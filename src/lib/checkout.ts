@@ -49,9 +49,6 @@ export interface CheckoutCartItem {
   adultCount: number;
   childCount: number;
   infantCount: number;
-  adults: number;
-  children: number;
-  infants: number;
 }
 
 export interface CheckoutContactInput {
@@ -120,9 +117,6 @@ export function normalizeCheckoutCartItem(
     adultCount,
     childCount,
     infantCount,
-    adults: adultCount,
-    children: childCount,
-    infants: infantCount,
   };
 }
 

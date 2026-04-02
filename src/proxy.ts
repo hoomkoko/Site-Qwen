@@ -12,9 +12,15 @@ import {
 let _proxyJwtSecret: Uint8Array | null = null;
 function getProxyJwtSecret(): Uint8Array {
   if (!_proxyJwtSecret) {
-    _proxyJwtSecret = new TextEncoder().encode(
-      process.env.JWT_SECRET || "sealand-dev-secret-change-in-production"
-    );
+    const secret = process.env.JWT_SECRET;
+    if (!secret) {
+      if (process.env.NODE_ENV === "production") {
+        throw new Error("JWT_SECRET environment variable is required in production");
+      }
+      _proxyJwtSecret = new TextEncoder().encode("sealand-dev-secret-change-in-production");
+    } else {
+      _proxyJwtSecret = new TextEncoder().encode(secret);
+    }
   }
   return _proxyJwtSecret;
 }
