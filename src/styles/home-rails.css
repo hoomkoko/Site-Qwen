@@ -147,17 +147,12 @@
   overflow: hidden;
   color: #fff;
   text-decoration: none;
-  transition: none;
-}
-
-.home-destination-card:hover {
-  transform: none;
-  box-shadow: none;
 }
 
 .home-destination-card__image {
   position: absolute;
   inset: 0;
+  overflow: hidden;
 }
 
 .home-destination-card__overlay {
