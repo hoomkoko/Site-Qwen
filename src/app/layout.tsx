@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import localFont from 'next/font/local';
+import '@/styles/tailwind.css';
 import '@/styles/tokens.css';
 import '@/styles/globals.css';
 import '@/styles/primitives.css';
@@ -17,13 +18,20 @@ export const metadata: Metadata = {
   description:
     'Experience premium Bosphorus cruises, private yacht tours, Turkish night shows, and exclusive Istanbul travel packages. TURSAB licensed (#9362).',
   keywords: [
-    'Istanbul tours', 'Bosphorus cruise', 'yacht tour Istanbul', 'luxury boat tour',
-    'Turkish night show', 'SeaLand Trip', 'Istanbul travel', 'private yacht charter',
+    'Istanbul tours',
+    'Bosphorus cruise',
+    'yacht tour Istanbul',
+    'luxury boat tour',
+    'Turkish night show',
+    'SeaLand Trip',
+    'Istanbul travel',
+    'private yacht charter',
   ],
   metadataBase: new URL('https://sealandtrip.com'),
   openGraph: {
     title: 'SeaLand Trip | Luxury Yacht Tours & Bosphorus Cruises',
-    description: 'Experience premium Bosphorus cruises, private yacht tours, and exclusive Istanbul travel packages.',
+    description:
+      'Experience premium Bosphorus cruises, private yacht tours, and exclusive Istanbul travel packages.',
     url: 'https://sealandtrip.com',
     siteName: 'SeaLand Trip',
     type: 'website',
@@ -71,10 +79,7 @@ export default function RootLayout({
       opens: '09:00',
       closes: '21:00',
     },
-    sameAs: [
-      'https://www.instagram.com/sealandtrip',
-      'https://www.tiktok.com/@sealandtrip',
-    ],
+    sameAs: ['https://www.instagram.com/sealandtrip', 'https://www.tiktok.com/@sealandtrip'],
   };
 
   return (

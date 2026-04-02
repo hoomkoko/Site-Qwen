@@ -7,16 +7,33 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "seed": "tsx prisma/seed.ts"
+    "lint:fix": "eslint --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "typecheck": "tsc --noEmit",
+    "seed": "tsx prisma/seed.ts",
+    "prepare": "husky"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
+  },
+  "lint-staged": {
+    "*.{ts,tsx}": [
+      "prettier --write"
+    ],
+    "*.{json,css,md}": [
+      "prettier --write"
+    ]
   },
   "dependencies": {
     "@hcaptcha/react-hcaptcha": "^2.0.2",
     "@prisma/adapter-pg": "^7.5.0",
     "@prisma/client": "^7.5.0",
     "@sendgrid/mail": "^8.1.6",
+    "@tailwindcss/postcss": "^4.2.2",
     "@types/bcryptjs": "^2.4.6",
     "@types/iyzipay": "^2.0.3",
     "@types/leaflet": "^1.9.21",
@@ -26,9 +43,12 @@
     "@types/react-dom": "^19",
     "axios": "^1.14.0",
     "bcryptjs": "^3.0.3",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
     "eslint-config-next": "16.1.6",
     "google-auth-library": "^10.6.2",
     "gsap": "^3.14.2",
+    "isomorphic-dompurify": "^3.7.1",
     "iyzipay": "^2.0.65",
     "jose": "^6.2.1",
     "leaflet": "^1.9.4",
@@ -40,13 +60,22 @@
     "react-dom": "19.2.3",
     "resend": "^6.9.4",
     "sharp": "^0.34.5",
+    "tailwind-merge": "^3.5.0",
+    "tailwindcss": "^4.2.2",
     "typescript": "^5",
     "zod": "^4.3.6"
   },
   "devDependencies": {
+    "@types/dompurify": "^3.0.5",
+    "@vitest/coverage-v8": "^4.1.2",
     "dotenv": "^17.3.1",
     "eslint": "^9",
+    "husky": "^9.1.7",
+    "lint-staged": "^16.4.0",
+    "prettier": "^3.8.1",
+    "prettier-plugin-tailwindcss": "^0.7.2",
     "prisma": "^7.5.0",
-    "tsx": "^4.21.0"
+    "tsx": "^4.21.0",
+    "vitest": "^4.1.2"
   }
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Image from 'next/image';
 import { Plus, Edit3, Trash2, ChevronUp, ChevronDown, X as XIcon } from 'lucide-react';
 import { destinationsApi } from '@/lib/api-client';
 import { toast } from '@/components/Toast';
@@ -14,7 +15,12 @@ interface DestinationsScreenProps {
   askConfirm: (title: string, msg: string, fn: () => void) => void;
 }
 
-export default function DestinationsScreen({ destinations, tours, onReload, askConfirm }: DestinationsScreenProps) {
+export default function DestinationsScreen({
+  destinations,
+  tours,
+  onReload,
+  askConfirm,
+}: DestinationsScreenProps) {
   const [modalOpen, setModalOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [name, setName] = useState('');
@@ -36,22 +42,31 @@ export default function DestinationsScreen({ destinations, tours, onReload, askC
   };
 
   const save = async () => {
-    if (!name.trim()) { toast('Name is required', 'error'); return; }
+    if (!name.trim()) {
+      toast('Name is required', 'error');
+      return;
+    }
     try {
       if (editId) {
         await destinationsApi.update(editId, { name: name.trim(), image: image.trim() });
         toast('Destination updated!', 'success');
       } else {
-        await destinationsApi.create({ name: name.trim(), image: image.trim(), orderIndex: destinations.length });
+        await destinationsApi.create({
+          name: name.trim(),
+          image: image.trim(),
+          orderIndex: destinations.length,
+        });
         toast('Destination added!', 'success');
       }
       setModalOpen(false);
       onReload();
-    } catch { toast('Failed to save destination', 'error'); }
+    } catch {
+      toast('Failed to save destination', 'error');
+    }
   };
 
   const moveOrder = async (dest: any, direction: 'up' | 'down') => {
-    const idx = sorted.findIndex(d => d.id === dest.id);
+    const idx = sorted.findIndex((d) => d.id === dest.id);
     const swapIdx = direction === 'up' ? idx - 1 : idx + 1;
     if (swapIdx < 0 || swapIdx >= sorted.length) return;
 
@@ -65,7 +80,9 @@ export default function DestinationsScreen({ destinations, tours, onReload, askC
         destinationsApi.update(swapDest.id, { orderIndex: currentOrder }),
       ]);
       onReload();
-    } catch { toast('Failed to reorder', 'error'); }
+    } catch {
+      toast('Failed to reorder', 'error');
+    }
   };
 
   return (
@@ -93,9 +110,11 @@ export default function DestinationsScreen({ destinations, tours, onReload, askC
             </thead>
             <tbody>
               {sorted.map((d: any, idx: number) => {
-                const count = d.tourCount || tours.filter((t: any) =>
-                  (t.location?.name || '').toLowerCase().includes(d.name.toLowerCase())
-                ).length;
+                const count =
+                  d.tourCount ||
+                  tours.filter((t: any) =>
+                    (t.location?.name || '').toLowerCase().includes(d.name.toLowerCase())
+                  ).length;
                 return (
                   <tr key={d.id}>
                     <td>
@@ -109,7 +128,14 @@ export default function DestinationsScreen({ destinations, tours, onReload, askC
                         >
                           <ChevronUp size={14} />
                         </button>
-                        <span style={{ textAlign: 'center', fontSize: '0.75rem', color: '#94a3b8', fontWeight: 700 }}>
+                        <span
+                          style={{
+                            textAlign: 'center',
+                            fontSize: '0.75rem',
+                            color: '#94a3b8',
+                            fontWeight: 700,
+                          }}
+                        >
                           {idx + 1}
                         </span>
                         <button
@@ -125,20 +151,43 @@ export default function DestinationsScreen({ destinations, tours, onReload, askC
                     </td>
                     <td>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={d.image} alt="" style={{ width: 50, height: 50, borderRadius: 10, objectFit: 'cover' }} />
+                        <Image
+                          src={d.image}
+                          alt=""
+                          width={50}
+                          height={50}
+                          style={{ borderRadius: 10, objectFit: 'cover' }}
+                          unoptimized
+                        />
                         <strong>{d.name}</strong>
                       </div>
                     </td>
-                    <td><span className="badge-tag">{count}+ TOURS</span></td>
+                    <td>
+                      <span className="badge-tag">{count}+ TOURS</span>
+                    </td>
                     <td>
                       <div className="action-btns">
-                        <button className="btn-icon" onClick={() => openModal(d)}><Edit3 size={16} /></button>
-                        <button className="btn-icon delete"
-                          onClick={() => askConfirm('Delete Destination', `Delete "${d.name}"? This cannot be undone.`, async () => {
-                            try { await destinationsApi.delete(d.id); toast('Destination deleted', 'success'); onReload(); }
-                            catch { toast('Failed to delete destination', 'error'); }
-                          })}>
+                        <button className="btn-icon" onClick={() => openModal(d)}>
+                          <Edit3 size={16} />
+                        </button>
+                        <button
+                          className="btn-icon delete"
+                          onClick={() =>
+                            askConfirm(
+                              'Delete Destination',
+                              `Delete "${d.name}"? This cannot be undone.`,
+                              async () => {
+                                try {
+                                  await destinationsApi.delete(d.id);
+                                  toast('Destination deleted', 'success');
+                                  onReload();
+                                } catch {
+                                  toast('Failed to delete destination', 'error');
+                                }
+                              }
+                            )
+                          }
+                        >
                           <Trash2 size={16} />
                         </button>
                       </div>
@@ -147,7 +196,11 @@ export default function DestinationsScreen({ destinations, tours, onReload, askC
                 );
               })}
               {destinations.length === 0 && (
-                <tr><td colSpan={4} style={{ textAlign: 'center', padding: '3rem' }}>No destinations yet.</td></tr>
+                <tr>
+                  <td colSpan={4} style={{ textAlign: 'center', padding: '3rem' }}>
+                    No destinations yet.
+                  </td>
+                </tr>
               )}
             </tbody>
           </table>
@@ -157,19 +210,26 @@ export default function DestinationsScreen({ destinations, tours, onReload, askC
       {/* Destination Modal */}
       {modalOpen && (
         <div className="modal-overlay" onClick={() => setModalOpen(false)}>
-          <div className="modal-box" onClick={e => e.stopPropagation()}>
+          <div className="modal-box" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <h2>{editId ? 'Edit Destination' : 'Add New Destination'}</h2>
-              <button className="btn-icon" onClick={() => setModalOpen(false)}><XIcon size={18} /></button>
+              <button className="btn-icon" onClick={() => setModalOpen(false)}>
+                <XIcon size={18} />
+              </button>
             </div>
             <div className="modal-body">
-              <form onSubmit={e => { e.preventDefault(); save(); }}>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  save();
+                }}
+              >
                 <div className="form-group">
                   <label>Destination Name</label>
                   <input
                     type="text"
                     value={name}
-                    onChange={e => setName(e.target.value)}
+                    onChange={(e) => setName(e.target.value)}
                     required
                     placeholder="e.g., Istanbul"
                   />
@@ -179,13 +239,23 @@ export default function DestinationsScreen({ destinations, tours, onReload, askC
                   <input
                     type="text"
                     value={image}
-                    onChange={e => setImage(e.target.value)}
+                    onChange={(e) => setImage(e.target.value)}
                     required
                     placeholder="https://..."
                   />
                   {image && (
-                    /* eslint-disable-next-line @next/next/no-img-element */
-                    <img src={image} alt="" style={{ marginTop: 8, width: '100%', height: 140, objectFit: 'cover', borderRadius: 12 }} />
+                    <div
+                      style={{
+                        position: 'relative',
+                        marginTop: 8,
+                        width: '100%',
+                        height: 140,
+                        borderRadius: 12,
+                        overflow: 'hidden',
+                      }}
+                    >
+                      <Image src={image} alt="" fill style={{ objectFit: 'cover' }} unoptimized />
+                    </div>
                   )}
                 </div>
                 <button type="submit" className="btn btn-primary" style={{ width: '100%' }}>

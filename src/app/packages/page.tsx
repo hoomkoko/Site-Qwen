@@ -3,42 +3,75 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import Image from 'next/image';
 import { toursApi } from '@/lib/api-client';
 import { useCart } from '@/context/CartContext';
 import { useCurrency } from '@/context/CurrencyContext';
 import { useI18n } from '@/context/I18nContext';
 import { toast } from '@/components/Toast';
-import { X, ShoppingCart, Tag, Info, Ship, UtensilsCrossed, Camera, MapPin, Percent, Star, Zap } from 'lucide-react';
+import {
+  X,
+  ShoppingCart,
+  Tag,
+  Info,
+  Ship,
+  UtensilsCrossed,
+  Camera,
+  MapPin,
+  Percent,
+  Star,
+  Zap,
+} from 'lucide-react';
 import styles from './packages.module.css';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 /* Discount tiers */
 const DISCOUNT_TIERS = [
-  { min: 1, max: 1, pct: 0,  label: null },
+  { min: 1, max: 1, pct: 0, label: null },
   { min: 2, max: 2, pct: 10, label: '10% off 2 tours' },
-  { min: 3, max: 99,pct: 15, label: '15% off 3+ tours' },
+  { min: 3, max: 99, pct: 15, label: '15% off 3+ tours' },
 ];
 
 function getDiscount(count: number): { pct: number; label: string | null } {
-  return DISCOUNT_TIERS.find(t => count >= t.min && count <= t.max) || DISCOUNT_TIERS[0];
+  return DISCOUNT_TIERS.find((t) => count >= t.min && count <= t.max) || DISCOUNT_TIERS[0];
 }
 
 /* Category config */
 const CATEGORIES = [
-  { key: 'cruise',  label: 'Bosphorus Cruises',    icon: Ship,           tags: ['cruise', 'boat', 'bosphorus', 'sea'] },
-  { key: 'dining',  label: 'Dinner & Food Tours',  icon: UtensilsCrossed,tags: ['dinner', 'food', 'lunch', 'culinary'] },
-  { key: 'culture', label: 'Culture & Sightseeing',icon: MapPin,         tags: ['palace', 'museum', 'tour', 'culture', 'historic'] },
-  { key: 'photo',   label: 'Photo & Experiences',  icon: Camera,         tags: ['photo', 'sunset', 'vip', 'private'] },
+  {
+    key: 'cruise',
+    label: 'Bosphorus Cruises',
+    icon: Ship,
+    tags: ['cruise', 'boat', 'bosphorus', 'sea'],
+  },
+  {
+    key: 'dining',
+    label: 'Dinner & Food Tours',
+    icon: UtensilsCrossed,
+    tags: ['dinner', 'food', 'lunch', 'culinary'],
+  },
+  {
+    key: 'culture',
+    label: 'Culture & Sightseeing',
+    icon: MapPin,
+    tags: ['palace', 'museum', 'tour', 'culture', 'historic'],
+  },
+  {
+    key: 'photo',
+    label: 'Photo & Experiences',
+    icon: Camera,
+    tags: ['photo', 'sunset', 'vip', 'private'],
+  },
 ];
 
 function categorizeTour(tour: any): string {
   const title = (tour.title || '').toLowerCase();
-  const desc  = (tour.subtitle || tour.description || '').toLowerCase();
-  const cat   = (tour.category?.name || '').toLowerCase();
-  const text  = title + ' ' + desc + ' ' + cat;
+  const desc = (tour.subtitle || tour.description || '').toLowerCase();
+  const cat = (tour.category?.name || '').toLowerCase();
+  const text = title + ' ' + desc + ' ' + cat;
   for (const c of CATEGORIES) {
-    if (c.tags.some(tag => text.includes(tag))) return c.key;
+    if (c.tags.some((tag) => text.includes(tag))) return c.key;
   }
   return 'culture';
 }
@@ -55,29 +88,36 @@ export default function PackageBuilderPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    toursApi.list().then((res: any) => {
-      const tours = (res.tours || res || []).filter((t: any) => t.price || t.basePrice);
-      setAllTours(tours);
-    }).catch(() => { toast('Turlar yüklenemedi', 'error'); }).finally(() => setLoading(false));
+    toursApi
+      .list()
+      .then((res: any) => {
+        const tours = (res.tours || res || []).filter((t: any) => t.price || t.basePrice);
+        setAllTours(tours);
+      })
+      .catch(() => {
+        toast('Turlar yüklenemedi', 'error');
+      })
+      .finally(() => setLoading(false));
   }, []);
 
   const toggle = (tour: any) => {
-    setSelected(prev =>
-      prev.find(t => t.id === tour.id)
-        ? prev.filter(t => t.id !== tour.id)
-        : [...prev, tour]
+    setSelected((prev) =>
+      prev.find((t) => t.id === tour.id) ? prev.filter((t) => t.id !== tour.id) : [...prev, tour]
     );
   };
 
   /* Pricing */
   const subtotal = selected.reduce((sum, t) => sum + (t.price || t.basePrice || 0) * guests, 0);
   const { pct, label: discLabel } = getDiscount(selected.length);
-  const discount = Math.round(subtotal * pct / 100);
-  const total    = subtotal - discount;
+  const discount = Math.round((subtotal * pct) / 100);
+  const total = subtotal - discount;
 
   /* Add all to cart */
   const handleAddToCart = () => {
-    if (selected.length < 2) { toast(t('pick_2_tours') || 'Pick at least 2 tours to build a package.', 'warning'); return; }
+    if (selected.length < 2) {
+      toast(t('pick_2_tours') || 'Pick at least 2 tours to build a package.', 'warning');
+      return;
+    }
     const today = new Date().toISOString().split('T')[0];
     selected.forEach((tour) => {
       addToCart({
@@ -92,14 +132,19 @@ export default function PackageBuilderPage() {
         total: Math.round((tour.price || tour.basePrice || 0) * guests * (1 - pct / 100)),
       });
     });
-    toast(`${selected.length} tours added to cart${pct > 0 ? ` with ${pct}% package discount!` : '!'}`, 'success');
+    toast(
+      `${selected.length} tours added to cart${pct > 0 ? ` with ${pct}% package discount!` : '!'}`,
+      'success'
+    );
     router.push('/cart');
   };
 
   /* Grouped by category */
   const grouped = useMemo(() => {
     const map: Record<string, any[]> = {};
-    CATEGORIES.forEach(c => { map[c.key] = []; });
+    CATEGORIES.forEach((c) => {
+      map[c.key] = [];
+    });
     allTours.forEach((t: any) => {
       const cat = categorizeTour(t);
       if (!map[cat]) map[cat] = [];
@@ -126,18 +171,23 @@ export default function PackageBuilderPage() {
     <div className={styles.page}>
       {/* Hero */}
       <section className={styles.hero}>
-        <span className={styles.heroEyebrow}><Percent size={12} /> Bundle &amp; Save</span>
+        <span className={styles.heroEyebrow}>
+          <Percent size={12} /> Bundle &amp; Save
+        </span>
         <h1 className={styles.heroTitle}>{t('build_package') || 'Build Your Istanbul Package'}</h1>
         <p className={styles.heroSubtitle}>
           Mix and match tours — get <strong>10% off 2 tours</strong> or <strong>15% off 3+</strong>
         </p>
         <div className={styles.discountChips}>
           {[
-            { count: 1, label: '1 tour',  pct: 0,  icon: '🎫' },
+            { count: 1, label: '1 tour', pct: 0, icon: '🎫' },
             { count: 2, label: '2 tours', pct: 10, icon: '🎟️' },
-            { count: 3, label: '3+ tours',pct: 15, icon: '🏆' },
-          ].map(tier => (
-            <div key={tier.count} className={`${styles.chip}${selected.length >= tier.count ? ' ' + styles.chipActive : ''}`}>
+            { count: 3, label: '3+ tours', pct: 15, icon: '🏆' },
+          ].map((tier) => (
+            <div
+              key={tier.count}
+              className={`${styles.chip}${selected.length >= tier.count ? ' ' + styles.chipActive : ''}`}
+            >
               {tier.icon} {tier.label} {tier.pct > 0 && `— ${tier.pct}% off`}
             </div>
           ))}
@@ -151,19 +201,31 @@ export default function PackageBuilderPage() {
           <h2 className={styles.sectionTitle}>More tours, more savings</h2>
           <div className={styles.benefitsRow}>
             <div className={styles.benefit}>
-              <div className={styles.benefitIcon}><Percent size={18} /></div>
+              <div className={styles.benefitIcon}>
+                <Percent size={18} />
+              </div>
               <p className={styles.benefitTitle}>Up to 15% off</p>
-              <p className={styles.benefitDesc}>Auto-applied discount when you pick 2 or more tours in a single package.</p>
+              <p className={styles.benefitDesc}>
+                Auto-applied discount when you pick 2 or more tours in a single package.
+              </p>
             </div>
             <div className={styles.benefit}>
-              <div className={styles.benefitIcon}><Zap size={18} /></div>
+              <div className={styles.benefitIcon}>
+                <Zap size={18} />
+              </div>
               <p className={styles.benefitTitle}>One checkout</p>
-              <p className={styles.benefitDesc}>Book your entire Istanbul itinerary together — confirm and pay once.</p>
+              <p className={styles.benefitDesc}>
+                Book your entire Istanbul itinerary together — confirm and pay once.
+              </p>
             </div>
             <div className={styles.benefit}>
-              <div className={styles.benefitIcon}><Star size={18} /></div>
+              <div className={styles.benefitIcon}>
+                <Star size={18} />
+              </div>
               <p className={styles.benefitTitle}>Curated combos</p>
-              <p className={styles.benefitDesc}>Mix cruise, dining, culture, and photo tours across different days and times.</p>
+              <p className={styles.benefitDesc}>
+                Mix cruise, dining, culture, and photo tours across different days and times.
+              </p>
             </div>
           </div>
         </div>
@@ -176,14 +238,23 @@ export default function PackageBuilderPage() {
             {/* Guests selector */}
             <div className={styles.guestRow}>
               <span className={styles.guestLabel}>{t('guests') || 'Guests'}:</span>
-              <button className={styles.guestBtn} onClick={() => setGuests(g => Math.max(1, g - 1))}>−</button>
+              <button
+                className={styles.guestBtn}
+                onClick={() => setGuests((g) => Math.max(1, g - 1))}
+              >
+                −
+              </button>
               <span className={styles.guestCount}>{guests}</span>
-              <button className={styles.guestBtn} onClick={() => setGuests(g => g + 1)}>+</button>
-              <span style={{ fontSize: '0.78rem', color: '#94a3b8', marginLeft: 4 }}>adult{guests !== 1 ? 's' : ''}</span>
+              <button className={styles.guestBtn} onClick={() => setGuests((g) => g + 1)}>
+                +
+              </button>
+              <span style={{ fontSize: '0.78rem', color: '#94a3b8', marginLeft: 4 }}>
+                adult{guests !== 1 ? 's' : ''}
+              </span>
             </div>
 
             {/* Category sections */}
-            {CATEGORIES.map(cat => {
+            {CATEGORIES.map((cat) => {
               const tours = grouped[cat.key] || [];
               if (tours.length === 0) return null;
               const Icon = cat.icon;
@@ -194,7 +265,7 @@ export default function PackageBuilderPage() {
                   </p>
                   <div className={styles.toursGrid}>
                     {tours.map((tour: any) => {
-                      const isSelected = Boolean(selected.find(t => t.id === tour.id));
+                      const isSelected = Boolean(selected.find((t) => t.id === tour.id));
                       const price = tour.price || tour.basePrice || 0;
                       return (
                         <div
@@ -203,12 +274,25 @@ export default function PackageBuilderPage() {
                           onClick={() => toggle(tour)}
                         >
                           {tour.mainImage && (
-                            <img src={tour.mainImage} alt={tour.title} className={styles.tourImg} />
+                            <div style={{ position: 'relative' }} className={styles.tourImg}>
+                              <Image
+                                src={tour.mainImage}
+                                alt={tour.title}
+                                fill
+                                style={{ objectFit: 'cover' }}
+                                unoptimized
+                              />
+                            </div>
                           )}
                           <div className={styles.tourBody}>
                             <p className={styles.tourName}>{tour.title}</p>
-                            <p className={styles.tourPrice}>{formatPrice(price)} <span style={{ fontWeight: 500, color: '#94a3b8' }}>/pp</span></p>
-                            {tour.duration && <p className={styles.tourDuration}>⏱ {tour.duration}</p>}
+                            <p className={styles.tourPrice}>
+                              {formatPrice(price)}{' '}
+                              <span style={{ fontWeight: 500, color: '#94a3b8' }}>/pp</span>
+                            </p>
+                            {tour.duration && (
+                              <p className={styles.tourDuration}>⏱ {tour.duration}</p>
+                            )}
                           </div>
                         </div>
                       );
@@ -227,7 +311,11 @@ export default function PackageBuilderPage() {
 
             {selected.length === 0 ? (
               <div className={styles.emptyState}>
-                <ShoppingCart size={32} strokeWidth={1.5} style={{ margin: '0 auto 8px', display: 'block', opacity: 0.3 }} />
+                <ShoppingCart
+                  size={32}
+                  strokeWidth={1.5}
+                  style={{ margin: '0 auto 8px', display: 'block', opacity: 0.3 }}
+                />
                 <p>{t('pick_tours') || 'Pick tours on the left to build your package'}</p>
               </div>
             ) : (
@@ -235,16 +323,30 @@ export default function PackageBuilderPage() {
                 {pct > 0 && <span className={styles.discountBadge}>🎉 {discLabel}</span>}
 
                 <div className={styles.selectedList}>
-                  {selected.map(tour => {
+                  {selected.map((tour) => {
                     const price = (tour.price || tour.basePrice || 0) * guests;
                     return (
                       <div key={tour.id} className={styles.selectedItem}>
                         {tour.mainImage && (
-                          <img src={tour.mainImage} alt="" className={styles.selectedItemImg} />
+                          <div style={{ position: 'relative' }} className={styles.selectedItemImg}>
+                            <Image
+                              src={tour.mainImage}
+                              alt=""
+                              fill
+                              style={{ objectFit: 'cover' }}
+                              unoptimized
+                            />
+                          </div>
                         )}
                         <span className={styles.selectedItemName}>{tour.title}</span>
                         <span className={styles.selectedItemPrice}>{formatPrice(price)}</span>
-                        <button className={styles.removeTourBtn} onClick={e => { e.stopPropagation(); toggle(tour); }}>
+                        <button
+                          className={styles.removeTourBtn}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggle(tour);
+                          }}
+                        >
                           <X size={13} />
                         </button>
                       </div>
@@ -255,7 +357,9 @@ export default function PackageBuilderPage() {
                 <hr className={styles.divider} />
 
                 <div className={styles.pricingRow}>
-                  <span>Subtotal ({guests} guest{guests !== 1 ? 's' : ''})</span>
+                  <span>
+                    Subtotal ({guests} guest{guests !== 1 ? 's' : ''})
+                  </span>
                   <span>{formatPrice(subtotal)}</span>
                 </div>
                 {pct > 0 && (
@@ -268,11 +372,17 @@ export default function PackageBuilderPage() {
                   <span>{t('total') || 'Total'}</span>
                   <span>{formatPrice(total)}</span>
                 </div>
-                <p className={styles.taxNote}>{t('taxes_included') || 'All taxes and fees included'}</p>
+                <p className={styles.taxNote}>
+                  {t('taxes_included') || 'All taxes and fees included'}
+                </p>
               </>
             )}
 
-            <button className={styles.addToCartBtn} onClick={handleAddToCart} disabled={selected.length < 2}>
+            <button
+              className={styles.addToCartBtn}
+              onClick={handleAddToCart}
+              disabled={selected.length < 2}
+            >
               <ShoppingCart size={16} />
               {t('add_package') || 'Add Package to Cart'}
             </button>

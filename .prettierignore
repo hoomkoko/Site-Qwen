@@ -1,0 +1,13 @@
+# Prettier ignore: generated files, build artifacts, and third-party content
+.next/
+node_modules/
+build/
+out/
+public/
+src/generated/
+prisma/migrations/
+*.md
+*.lock
+pnpm-lock.yaml
+yarn.lock
+package-lock.json

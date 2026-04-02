@@ -1,0 +1,68 @@
+/*
+ * Tailwind CSS v4 entry point.
+ * Imported first in layout.tsx so the existing SeaLand CSS overrides Tailwind's base reset.
+ * Components use Tailwind utilities; the legacy CSS design system is preserved alongside.
+ */
+@import 'tailwindcss';
+
+/* ── SeaLand Design Tokens → Tailwind Theme ────────────────── */
+@theme {
+  /* Brand colours (from tokens.css) */
+  --color-navy: #0f2a4a;
+  --color-navy-mid: #1e3a5f;
+  --color-marine: #1a6b8a;
+  --color-teal: #309cc7;
+  --color-teal-light: #5cbad9;
+  --color-teal-pale: #e0f2fe;
+  --color-teal-wash: #f0f9ff;
+  --color-sand: #faf6f1;
+  --color-sand-mid: #f0ebe3;
+  --color-sand-dark: #d4c9b8;
+  --color-coral: #e8734a;
+  --color-coral-light: #fef0ec;
+  --color-sunset: #f5a623;
+  --color-sunset-light: #fef7e6;
+
+  /* Semantic aliases */
+  --color-primary: var(--color-teal);
+  --color-secondary: var(--color-navy);
+  --color-accent: var(--color-coral);
+
+  /* Typography */
+  --font-sans: var(--font-admin, ui-sans-serif, system-ui, sans-serif);
+
+  /* Border radius */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+  --radius-2xl: 1.5rem;
+}
+
+/* ── shadcn/ui CSS variable bridge ────────────────────────── */
+/*
+ * shadcn/ui uses its own CSS variable convention (--background, --foreground, etc.).
+ * Map them to SeaLand tokens so shadcn components inherit the brand palette.
+ */
+:root {
+  --background: 0 0% 100%;
+  --foreground: 212 63% 17%; /* navy */
+  --card: 0 0% 100%;
+  --card-foreground: 212 63% 17%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 212 63% 17%;
+  --primary: 199 61% 49%; /* teal */
+  --primary-foreground: 0 0% 100%;
+  --secondary: 36 27% 93%; /* sand */
+  --secondary-foreground: 212 63% 17%;
+  --muted: 36 27% 93%;
+  --muted-foreground: 215 16% 47%;
+  --accent: 18 79% 60%; /* coral */
+  --accent-foreground: 0 0% 100%;
+  --destructive: 0 84% 60%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 36 18% 83%; /* sand-dark */
+  --input: 36 18% 83%;
+  --ring: 199 61% 49%;
+  --radius: 0.5rem;
+}

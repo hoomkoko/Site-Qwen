@@ -1,5 +1,6 @@
 'use client';
 import React, { useState } from 'react';
+import Image from 'next/image';
 import { MessageSquare, Plus, X } from 'lucide-react';
 import { RenderStars } from './pdpUtils';
 import { reviewsApi } from '@/lib/api-client';
@@ -8,23 +9,52 @@ import { toast } from '@/components/Toast';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 /* ==== CUSTOMER PHOTOS ==== */
-export function CustomerPhotosSection({ reviews, onOpen }: { reviews: any[]; onOpen: (imgs: string[], idx: number) => void }) {
-  const photos = reviews.flatMap(r => r.photos?.map((p: any) => p.url) || []).slice(0, 10);
+export function CustomerPhotosSection({
+  reviews,
+  onOpen,
+}: {
+  reviews: any[];
+  onOpen: (imgs: string[], idx: number) => void;
+}) {
+  const photos = reviews.flatMap((r) => r.photos?.map((p: any) => p.url) || []).slice(0, 10);
   if (!photos.length) return null;
   return (
     <div style={{ marginBottom: '4rem' }}>
-      <h3 style={{ fontSize: '1.125rem', fontWeight: 700, marginBottom: '1.5rem' }}>Customer photos</h3>
+      <h3 style={{ fontSize: '1.125rem', fontWeight: 700, marginBottom: '1.5rem' }}>
+        Customer photos
+      </h3>
       <div style={{ display: 'flex', gap: '1rem', overflowX: 'auto', paddingBottom: '1rem' }}>
         {photos.slice(0, 9).map((url, i) => (
-          <img key={i} src={url} onClick={() => onOpen(photos, i)}
-            style={{ width: 160, height: 160, objectFit: 'cover', borderRadius: '1rem', flexShrink: 0, cursor: 'pointer' }}
-            alt={`Customer photo ${i + 1}`} loading="lazy" />
+          <Image
+            key={i}
+            src={url}
+            onClick={() => onOpen(photos, i)}
+            width={160}
+            height={160}
+            style={{ objectFit: 'cover', borderRadius: '1rem', flexShrink: 0, cursor: 'pointer' }}
+            alt={`Customer photo ${i + 1}`}
+            loading="lazy"
+            unoptimized
+          />
         ))}
         {photos.length > 9 && (
-          <div onClick={() => onOpen(photos, 9)}
-            style={{ width: 160, height: 160, background: '#f1f5f9', borderRadius: '1rem', flexShrink: 0,
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              fontWeight: 700, color: '#64748b', cursor: 'pointer', fontSize: '1rem' }}>
+          <div
+            onClick={() => onOpen(photos, 9)}
+            style={{
+              width: 160,
+              height: 160,
+              background: '#f1f5f9',
+              borderRadius: '1rem',
+              flexShrink: 0,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontWeight: 700,
+              color: '#64748b',
+              cursor: 'pointer',
+              fontSize: '1rem',
+            }}
+          >
             +{photos.length - 9} photos
           </div>
         )}
@@ -43,10 +73,20 @@ interface ReviewsSummaryProps {
 
 export function ReviewsSummary({ avgRating, count, reviews, t }: ReviewsSummaryProps) {
   return (
-    <div style={{ display: 'flex', gap: '4rem', alignItems: 'flex-start', marginBottom: '3rem', flexWrap: 'wrap' }}>
+    <div
+      style={{
+        display: 'flex',
+        gap: '4rem',
+        alignItems: 'flex-start',
+        marginBottom: '3rem',
+        flexWrap: 'wrap',
+      }}
+    >
       {/* Left: big number + stars + count */}
       <div style={{ minWidth: 160 }}>
-        <div style={{ fontSize: '4rem', fontWeight: 900, color: '#0f172a', lineHeight: 1 }}>{avgRating}</div>
+        <div style={{ fontSize: '4rem', fontWeight: 900, color: '#0f172a', lineHeight: 1 }}>
+          {avgRating}
+        </div>
         <RenderStars rating={Number(avgRating)} className="pdp-reviews__stars" size={16} />
         <p style={{ fontSize: '0.875rem', color: '#64748b', marginTop: '0.5rem' }}>
           {t('based_on_reviews') && t('based_on_reviews') !== 'based_on_reviews'
@@ -56,16 +96,47 @@ export function ReviewsSummary({ avgRating, count, reviews, t }: ReviewsSummaryP
       </div>
 
       {/* Right: star bars */}
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '0.5rem', minWidth: 200 }}>
-        {[5, 4, 3, 2, 1].map(star => {
-          const pct = count > 0
-            ? Math.round((reviews.filter(r => Math.round(r.overallRating) === star).length / count) * 100)
-            : 0;
+      <div
+        style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '0.5rem', minWidth: 200 }}
+      >
+        {[5, 4, 3, 2, 1].map((star) => {
+          const pct =
+            count > 0
+              ? Math.round(
+                  (reviews.filter((r) => Math.round(r.overallRating) === star).length / count) * 100
+                )
+              : 0;
           return (
             <div key={star} style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-              <span style={{ width: 12, fontWeight: 700, fontSize: '0.875rem', color: '#475569', textAlign: 'right' }}>{star}</span>
-              <div style={{ flex: 1, height: 8, background: '#f1f5f9', borderRadius: 9999, overflow: 'hidden' }}>
-                <div style={{ width: `${pct}%`, height: '100%', background: 'var(--color-secondary)', borderRadius: 9999, transition: 'width 0.5s ease' }} />
+              <span
+                style={{
+                  width: 12,
+                  fontWeight: 700,
+                  fontSize: '0.875rem',
+                  color: '#475569',
+                  textAlign: 'right',
+                }}
+              >
+                {star}
+              </span>
+              <div
+                style={{
+                  flex: 1,
+                  height: 8,
+                  background: '#f1f5f9',
+                  borderRadius: 9999,
+                  overflow: 'hidden',
+                }}
+              >
+                <div
+                  style={{
+                    width: `${pct}%`,
+                    height: '100%',
+                    background: 'var(--color-secondary)',
+                    borderRadius: 9999,
+                    transition: 'width 0.5s ease',
+                  }}
+                />
               </div>
               <span style={{ width: 32, fontSize: '0.75rem', color: '#94a3b8' }}>{pct}%</span>
             </div>
@@ -94,7 +165,14 @@ function formatReviewSubLabel(rev: any): string {
   return [country, date].filter(Boolean).join(' • ');
 }
 
-export function ReviewCard({ review: rev, index, isAdmin, onOpenImages, onReplyPosted, t }: ReviewCardProps) {
+export function ReviewCard({
+  review: rev,
+  index,
+  isAdmin,
+  onOpenImages,
+  onReplyPosted,
+  t,
+}: ReviewCardProps) {
   const [inlineReplyOpen, setInlineReplyOpen] = useState(false);
   const [inlineReplyText, setInlineReplyText] = useState('');
   const reviewImages = rev.images || rev.photos?.map((photo: { url: string }) => photo.url) || [];
@@ -115,32 +193,77 @@ export function ReviewCard({ review: rev, index, isAdmin, onOpenImages, onReplyP
       setInlineReplyText('');
       toast('Reply posted!', 'success');
       onReplyPosted();
-    } catch { toast('Failed to post reply', 'error'); }
+    } catch {
+      toast('Failed to post reply', 'error');
+    }
   };
 
   return (
     <div style={{ paddingTop: '2rem', paddingBottom: '2rem', borderBottom: '1px solid #f1f5f9' }}>
       {/* Header: avatar + name/date + stars */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1rem' }}>
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'flex-start',
+          marginBottom: '1rem',
+        }}
+      >
         <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
-          <div style={{ width: 40, height: 40, borderRadius: '50%', background: avatarBg, color: avatarColor,
-            display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, fontSize: '0.875rem', flexShrink: 0 }}>
+          <div
+            style={{
+              width: 40,
+              height: 40,
+              borderRadius: '50%',
+              background: avatarBg,
+              color: avatarColor,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontWeight: 900,
+              fontSize: '0.875rem',
+              flexShrink: 0,
+            }}
+          >
             {initials}
           </div>
           <div>
-            <div style={{ fontWeight: 700, color: '#0f172a', fontSize: '0.9375rem' }}>{rev.user?.name || rev.userName || 'Guest'}</div>
+            <div style={{ fontWeight: 700, color: '#0f172a', fontSize: '0.9375rem' }}>
+              {rev.user?.name || rev.userName || 'Guest'}
+            </div>
             {subLabel && (
-              <div style={{ fontSize: '0.6875rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: '#94a3b8', marginTop: '0.125rem' }}>
+              <div
+                style={{
+                  fontSize: '0.6875rem',
+                  fontWeight: 700,
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.06em',
+                  color: '#94a3b8',
+                  marginTop: '0.125rem',
+                }}
+              >
                 {subLabel}
               </div>
             )}
           </div>
         </div>
-        <RenderStars rating={Number(rev.overallRating || 0)} className="pdp-reviews__stars" size={14} />
+        <RenderStars
+          rating={Number(rev.overallRating || 0)}
+          className="pdp-reviews__stars"
+          size={14}
+        />
       </div>
 
       {/* Review text — italic with outer quotes */}
-      <p style={{ color: '#475569', lineHeight: 1.75, fontStyle: 'italic', margin: '0 0 1rem', fontSize: '0.9375rem' }}>
+      <p
+        style={{
+          color: '#475569',
+          lineHeight: 1.75,
+          fontStyle: 'italic',
+          margin: '0 0 1rem',
+          fontSize: '0.9375rem',
+        }}
+      >
         &ldquo;{rev.content || rev.text}&rdquo;
       </p>
 
@@ -148,22 +271,50 @@ export function ReviewCard({ review: rev, index, isAdmin, onOpenImages, onReplyP
       {reviewImages.length > 0 && (
         <div className="pdp-reviews__card-images" style={{ marginBottom: '0.75rem' }}>
           {reviewImages.map((img: string, i: number) => (
-            <div key={i} className="pdp-reviews__card-img" role="button" tabIndex={0}
+            <div
+              key={i}
+              className="pdp-reviews__card-img"
+              role="button"
+              tabIndex={0}
               onClick={() => onOpenImages(reviewImages, i)}
-              onKeyDown={(e) => e.key === 'Enter' && onOpenImages(reviewImages, i)}>
-              <img src={img} alt="Review attachment" loading="lazy" />
+              onKeyDown={(e) => e.key === 'Enter' && onOpenImages(reviewImages, i)}
+              style={{ position: 'relative' }}
+            >
+              <Image
+                src={img}
+                alt="Review attachment"
+                fill
+                style={{ objectFit: 'cover' }}
+                loading="lazy"
+                unoptimized
+              />
             </div>
           ))}
         </div>
       )}
 
       {/* Helpful button */}
-      <button type="button"
-        style={{ display: 'inline-flex', alignItems: 'center', gap: '0.375rem', fontSize: '0.8125rem', color: '#94a3b8',
-          background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontWeight: 600, transition: 'color 150ms' }}
-        onMouseEnter={e => (e.currentTarget.style.color = 'var(--color-primary)')}
-        onMouseLeave={e => (e.currentTarget.style.color = '#94a3b8')}>
-        <span className="material-symbols-outlined" style={{ fontSize: '1rem' }}>thumb_up</span>
+      <button
+        type="button"
+        style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: '0.375rem',
+          fontSize: '0.8125rem',
+          color: '#94a3b8',
+          background: 'none',
+          border: 'none',
+          cursor: 'pointer',
+          padding: 0,
+          fontWeight: 600,
+          transition: 'color 150ms',
+        }}
+        onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--color-primary)')}
+        onMouseLeave={(e) => (e.currentTarget.style.color = '#94a3b8')}
+      >
+        <span className="material-symbols-outlined" style={{ fontSize: '1rem' }}>
+          thumb_up
+        </span>
         Helpful
       </button>
 
@@ -174,7 +325,10 @@ export function ReviewCard({ review: rev, index, isAdmin, onOpenImages, onReplyP
             <div className="pdp-reviews__reply-avatar">S</div>
             <div>
               <span className="pdp-reviews__reply-name">{rev.adminName || 'SeaLand Trip'}</span>
-              <span className="pdp-reviews__reply-role"> &mdash; {rev.adminReplyDate} &bull; Manager</span>
+              <span className="pdp-reviews__reply-role">
+                {' '}
+                &mdash; {rev.adminReplyDate} &bull; Manager
+              </span>
             </div>
           </div>
           <p className="pdp-reviews__reply-text">{rev.adminReply}</p>
@@ -186,16 +340,32 @@ export function ReviewCard({ review: rev, index, isAdmin, onOpenImages, onReplyP
         <div style={{ marginTop: 'var(--space-3)' }}>
           {inlineReplyOpen ? (
             <div className="pdp-reviews__admin-reply-form">
-              <textarea value={inlineReplyText} onChange={e => setInlineReplyText(e.target.value)}
-                placeholder="Write your official response..." rows={3} />
+              <textarea
+                value={inlineReplyText}
+                onChange={(e) => setInlineReplyText(e.target.value)}
+                placeholder="Write your official response..."
+                rows={3}
+              />
               <div className="pdp-reviews__admin-reply-actions">
-                <button className="sl-btn sl-btn--sm sl-btn--ghost" onClick={() => setInlineReplyOpen(false)}>Cancel</button>
-                <button className="sl-btn sl-btn--sm sl-btn--primary" onClick={submitReply}>Post Reply</button>
+                <button
+                  className="sl-btn sl-btn--sm sl-btn--ghost"
+                  onClick={() => setInlineReplyOpen(false)}
+                >
+                  Cancel
+                </button>
+                <button className="sl-btn sl-btn--sm sl-btn--primary" onClick={submitReply}>
+                  Post Reply
+                </button>
               </div>
             </div>
           ) : (
-            <button className="pdp-headline__action-btn"
-              onClick={() => { setInlineReplyOpen(true); setInlineReplyText(rev.adminReply || ''); }}>
+            <button
+              className="pdp-headline__action-btn"
+              onClick={() => {
+                setInlineReplyOpen(true);
+                setInlineReplyText(rev.adminReply || '');
+              }}
+            >
               <MessageSquare size={14} /> {rev.adminReply ? 'Edit Reply' : 'Reply to Review'}
             </button>
           )}
@@ -214,8 +384,15 @@ interface ReviewComposerProps {
 }
 
 export function ReviewComposer({ tourId, onSubmitted, t }: ReviewComposerProps) {
-  const [form, setForm] = useState<{ rating: number; text: string; images: string[] }>({ rating: 5, text: '', images: [] });
-  const uiText = (key: string, fallback: string) => { const r = t(key); return (!r || r === key) ? fallback : r; };
+  const [form, setForm] = useState<{ rating: number; text: string; images: string[] }>({
+    rating: 5,
+    text: '',
+    images: [],
+  });
+  const uiText = (key: string, fallback: string) => {
+    const r = t(key);
+    return !r || r === key ? fallback : r;
+  };
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
@@ -226,22 +403,29 @@ export function ReviewComposer({ tourId, onSubmitted, t }: ReviewComposerProps) 
     }
     let processed = 0;
     const newImages: string[] = [];
-    files.forEach(file => {
+    files.forEach((file) => {
       const reader = new FileReader();
-      reader.onload = ev => {
+      reader.onload = (ev) => {
         if (!ev.target?.result) return;
         const img = new (globalThis as any).Image();
         img.onload = () => {
           const canvas = document.createElement('canvas');
           let { width, height } = img;
           const MAX = 800;
-          if (width > height && width > MAX) { height *= MAX / width; width = MAX; }
-          else if (height > MAX) { width *= MAX / height; height = MAX; }
-          canvas.width = width; canvas.height = height;
+          if (width > height && width > MAX) {
+            height *= MAX / width;
+            width = MAX;
+          } else if (height > MAX) {
+            width *= MAX / height;
+            height = MAX;
+          }
+          canvas.width = width;
+          canvas.height = height;
           canvas.getContext('2d')?.drawImage(img, 0, 0, width, height);
           newImages.push(canvas.toDataURL('image/jpeg', 0.6));
           processed++;
-          if (processed === files.length) setForm(p => ({ ...p, images: [...p.images, ...newImages] }));
+          if (processed === files.length)
+            setForm((p) => ({ ...p, images: [...p.images, ...newImages] }));
         };
         img.src = ev.target.result as string;
       };
@@ -252,11 +436,18 @@ export function ReviewComposer({ tourId, onSubmitted, t }: ReviewComposerProps) 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await reviewsApi.create({ tourId: String(tourId), rating: form.rating, comment: form.text, photos: form.images });
+      await reviewsApi.create({
+        tourId: String(tourId),
+        rating: form.rating,
+        comment: form.text,
+        photos: form.images,
+      });
       await onSubmitted();
       setForm({ rating: 5, text: '', images: [] });
       toast(uiText('review_submitted', 'Review submitted!'), 'success');
-    } catch { toast(uiText('review_error', 'Error submitting review.'), 'error'); }
+    } catch {
+      toast(uiText('review_error', 'Error submitting review.'), 'error');
+    }
   };
 
   return (
@@ -265,20 +456,44 @@ export function ReviewComposer({ tourId, onSubmitted, t }: ReviewComposerProps) 
       <div className="pdp-reviews__form-row">
         <div>
           <label htmlFor="review-rating">{uiText('overall_rating', 'Overall')}</label>
-          <select id="review-rating" value={form.rating} onChange={e => setForm(p => ({ ...p, rating: Number(e.target.value) }))}>
-            {[5, 4, 3, 2, 1].map(n => <option key={n} value={n}>{n} stars</option>)}
+          <select
+            id="review-rating"
+            value={form.rating}
+            onChange={(e) => setForm((p) => ({ ...p, rating: Number(e.target.value) }))}
+          >
+            {[5, 4, 3, 2, 1].map((n) => (
+              <option key={n} value={n}>
+                {n} stars
+              </option>
+            ))}
           </select>
         </div>
       </div>
       <div style={{ marginBottom: 'var(--space-4)' }}>
-        <label>{uiText('add_photos', 'Add photos')} <span style={{ color: 'var(--text-light-muted)', fontSize: 'var(--text-ui-sm)', fontWeight: 400 }}>(Max 3)</span></label>
+        <label>
+          {uiText('add_photos', 'Add photos')}{' '}
+          <span
+            style={{
+              color: 'var(--text-light-muted)',
+              fontSize: 'var(--text-ui-sm)',
+              fontWeight: 400,
+            }}
+          >
+            (Max 3)
+          </span>
+        </label>
         {form.images.length > 0 && (
           <div className="pdp-reviews__upload-grid">
             {form.images.map((img, idx) => (
-              <div key={idx} className="pdp-reviews__upload-thumb">
-                <img src={img} alt="" />
-                <button type="button" className="pdp-reviews__upload-remove"
-                  onClick={() => setForm(p => ({ ...p, images: p.images.filter((_, i) => i !== idx) }))}>
+              <div key={idx} className="pdp-reviews__upload-thumb" style={{ position: 'relative' }}>
+                <Image src={img} alt="" fill style={{ objectFit: 'cover' }} unoptimized />
+                <button
+                  type="button"
+                  className="pdp-reviews__upload-remove"
+                  onClick={() =>
+                    setForm((p) => ({ ...p, images: p.images.filter((_, i) => i !== idx) }))
+                  }
+                >
                   <X size={10} />
                 </button>
               </div>
@@ -287,16 +502,32 @@ export function ReviewComposer({ tourId, onSubmitted, t }: ReviewComposerProps) 
         )}
         {form.images.length < 3 && (
           <>
-            <input type="file" accept="image/*" multiple onChange={handleImageUpload} id="review-image-upload" style={{ display: 'none' }} />
+            <input
+              type="file"
+              accept="image/*"
+              multiple
+              onChange={handleImageUpload}
+              id="review-image-upload"
+              style={{ display: 'none' }}
+            />
             <label htmlFor="review-image-upload" className="pdp-reviews__upload-btn">
               <Plus size={16} /> {uiText('upload_photo', 'Upload photo')}
             </label>
           </>
         )}
       </div>
-      <textarea value={form.text} onChange={e => setForm(p => ({ ...p, text: e.target.value }))}
-        placeholder={uiText('review_placeholder', 'Share your experience...')} rows={4} required />
-      <button type="submit" className="sl-btn sl-btn--lg sl-btn--primary" style={{ marginTop: 'var(--space-4)' }}>
+      <textarea
+        value={form.text}
+        onChange={(e) => setForm((p) => ({ ...p, text: e.target.value }))}
+        placeholder={uiText('review_placeholder', 'Share your experience...')}
+        rows={4}
+        required
+      />
+      <button
+        type="submit"
+        className="sl-btn sl-btn--lg sl-btn--primary"
+        style={{ marginTop: 'var(--space-4)' }}
+      >
         {uiText('submit_review', 'Submit review')}
       </button>
     </form>

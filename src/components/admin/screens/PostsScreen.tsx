@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { Plus, Edit3, Trash2, Copy, ChevronLeft, ChevronRight } from 'lucide-react';
 import { matchesSearch } from './AdminScreenUtils';
 import { postsApi } from '@/lib/api-client';
@@ -27,8 +28,13 @@ export default function PostsScreen({ posts, searchQuery, onReload }: PostsScree
   const [page, setPage] = useState(0);
 
   const trashPost = async (slug: string) => {
-    try { await postsApi.delete(slug); toast('Post moved to trash', 'success'); onReload(); }
-    catch { toast('Failed to trash post', 'error'); }
+    try {
+      await postsApi.delete(slug);
+      toast('Post moved to trash', 'success');
+      onReload();
+    } catch {
+      toast('Failed to trash post', 'error');
+    }
   };
 
   const statusCounts = {
@@ -48,16 +54,24 @@ export default function PostsScreen({ posts, searchQuery, onReload }: PostsScree
   return (
     <section>
       <div className="screen-header row">
-        <div><h1>Blog Management</h1><p>Manage posts, pages, and SEO.</p></div>
-        <Link href="/admin/add-post" className="btn btn-primary"><Plus size={16} /> Add New Post</Link>
+        <div>
+          <h1>Blog Management</h1>
+          <p>Manage posts, pages, and SEO.</p>
+        </div>
+        <Link href="/admin/add-post" className="btn btn-primary">
+          <Plus size={16} /> Add New Post
+        </Link>
       </div>
 
       <div className="post-tabs">
-        {(['all', 'published', 'draft', 'trashed'] as const).map(st => (
+        {(['all', 'published', 'draft', 'trashed'] as const).map((st) => (
           <button
             key={st}
             className={`tab-btn ${statusFilter === st ? 'active' : ''}`}
-            onClick={() => { setStatusFilter(st); setPage(0); }}
+            onClick={() => {
+              setStatusFilter(st);
+              setPage(0);
+            }}
           >
             {st.charAt(0).toUpperCase() + st.slice(1)}
             <span className="count">{statusCounts[st]}</span>
@@ -69,7 +83,14 @@ export default function PostsScreen({ posts, searchQuery, onReload }: PostsScree
         <div className="table-wrapper">
           <table>
             <thead>
-              <tr><th>Title</th><th>Author</th><th>Status</th><th>Date</th><th>SEO</th><th>Actions</th></tr>
+              <tr>
+                <th>Title</th>
+                <th>Author</th>
+                <th>Status</th>
+                <th>Date</th>
+                <th>SEO</th>
+                <th>Actions</th>
+              </tr>
             </thead>
             <tbody>
               {paginated.map((post: any) => (
@@ -77,8 +98,14 @@ export default function PostsScreen({ posts, searchQuery, onReload }: PostsScree
                   <td>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                       {post.image && (
-                        /* eslint-disable-next-line @next/next/no-img-element */
-                        <img src={post.image} alt="" style={{ width: 50, height: 50, borderRadius: 10, objectFit: 'cover' }} />
+                        <Image
+                          src={post.image}
+                          alt=""
+                          width={50}
+                          height={50}
+                          style={{ borderRadius: 10, objectFit: 'cover' }}
+                          unoptimized
+                        />
                       )}
                       <div>
                         <strong>{post.title}</strong>
@@ -87,7 +114,9 @@ export default function PostsScreen({ posts, searchQuery, onReload }: PostsScree
                     </div>
                   </td>
                   <td>{post.author}</td>
-                  <td><strong>{post.status?.toUpperCase()}</strong></td>
+                  <td>
+                    <strong>{post.status?.toUpperCase()}</strong>
+                  </td>
                   <td>{post.date}</td>
                   <td>
                     <span className={`seo-badge ${post.seo_score || 'needs_improvement'}`}>
@@ -96,27 +125,70 @@ export default function PostsScreen({ posts, searchQuery, onReload }: PostsScree
                   </td>
                   <td>
                     <div className="action-btns">
-                      <Link href={`/admin/add-post?slug=${post.slug}`} className="btn-icon" title="Edit"><Edit3 size={16} /></Link>
-                      <button className="btn-icon" title="Duplicate" onClick={async () => {
-                        try { await duplicatePost(post.slug); toast('Post duplicated!', 'success'); onReload(); }
-                        catch { toast('Failed to duplicate post', 'error'); }
-                      }}><Copy size={16} /></button>
-                      <button className="btn-icon delete" title="Trash" onClick={() => trashPost(post.slug)}><Trash2 size={16} /></button>
+                      <Link
+                        href={`/admin/add-post?slug=${post.slug}`}
+                        className="btn-icon"
+                        title="Edit"
+                      >
+                        <Edit3 size={16} />
+                      </Link>
+                      <button
+                        className="btn-icon"
+                        title="Duplicate"
+                        onClick={async () => {
+                          try {
+                            await duplicatePost(post.slug);
+                            toast('Post duplicated!', 'success');
+                            onReload();
+                          } catch {
+                            toast('Failed to duplicate post', 'error');
+                          }
+                        }}
+                      >
+                        <Copy size={16} />
+                      </button>
+                      <button
+                        className="btn-icon delete"
+                        title="Trash"
+                        onClick={() => trashPost(post.slug)}
+                      >
+                        <Trash2 size={16} />
+                      </button>
                     </div>
                   </td>
                 </tr>
               ))}
               {paginated.length === 0 && (
-                <tr><td colSpan={6} style={{ textAlign: 'center', padding: '3rem' }}>No posts found.</td></tr>
+                <tr>
+                  <td colSpan={6} style={{ textAlign: 'center', padding: '3rem' }}>
+                    No posts found.
+                  </td>
+                </tr>
               )}
             </tbody>
           </table>
         </div>
         {totalPages > 1 && (
-          <div style={{ display: 'flex', justifyContent: 'center', gap: '0.5rem', padding: '1rem' }}>
-            <button className="btn-icon" disabled={page === 0} onClick={() => setPage(p => p - 1)}><ChevronLeft size={16} /></button>
-            <span style={{ padding: '8px 12px', fontSize: '0.85rem' }}>{page + 1} / {totalPages}</span>
-            <button className="btn-icon" disabled={page >= totalPages - 1} onClick={() => setPage(p => p + 1)}><ChevronRight size={16} /></button>
+          <div
+            style={{ display: 'flex', justifyContent: 'center', gap: '0.5rem', padding: '1rem' }}
+          >
+            <button
+              className="btn-icon"
+              disabled={page === 0}
+              onClick={() => setPage((p) => p - 1)}
+            >
+              <ChevronLeft size={16} />
+            </button>
+            <span style={{ padding: '8px 12px', fontSize: '0.85rem' }}>
+              {page + 1} / {totalPages}
+            </span>
+            <button
+              className="btn-icon"
+              disabled={page >= totalPages - 1}
+              onClick={() => setPage((p) => p + 1)}
+            >
+              <ChevronRight size={16} />
+            </button>
           </div>
         )}
       </div>
