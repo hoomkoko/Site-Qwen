@@ -1645,7 +1645,7 @@ export default function TourDetailClient() {
 
       {/*  Lightbox (portal)  */}
       {lightboxOpen && typeof document !== 'undefined' && createPortal(
-        <div className="pdp-lightbox">
+        <div className={`pdp-lightbox${lightboxGridView ? ' pdp-lightbox--grid' : ''}`}>
           <div className="pdp-lightbox__top">
             <span className="pdp-lightbox__counter">
               {lightboxGridView ? `${lightboxItemsMemo.length} items` : `${lightboxIdx + 1} / ${lightboxItemsMemo.length}`}
