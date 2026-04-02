@@ -7,8 +7,10 @@ COPY package.json package-lock.json* ./
 COPY prisma ./prisma/
 COPY prisma.config.ts ./
 
-# Install all dependencies (dev + prod) for build
-RUN npm ci
+# Install all dependencies (dev + prod) for build.
+# Using npm install instead of npm ci because the lock file is generated on
+# Windows which omits Linux-specific optional deps (@emnapi/runtime, etc.).
+RUN npm install
 
 # Generate Prisma Client
 RUN npx prisma generate
