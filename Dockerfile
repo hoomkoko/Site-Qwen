@@ -46,8 +46,8 @@ ENV PORT=3000
 ENV HOSTNAME="0.0.0.0"
 
 # su-exec: lightweight setuid/setgid helper (like gosu but for Alpine)
-# wget + curl: used by healthchecks and Coolify deployment probes
-RUN apk add --no-cache su-exec wget curl
+# wget: used by docker-compose healthcheck to probe /api/health
+RUN apk add --no-cache su-exec wget
 
 RUN addgroup --system --gid 1001 nodejs && \
     adduser --system --uid 1001 nextjs
@@ -68,6 +68,9 @@ RUN npm install -g prisma@7.5.0 && \
 
 COPY entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
+
+# cron.js uses Node.js built-in http — no curl/wget needed for cleanup job
+COPY --chown=nextjs:nodejs cron.js /app/cron.js
 
 RUN mkdir -p /app/public/uploads /app/public/fotolar /app/public/logolar /app/logs && \
     chown -R nextjs:nodejs /app/public/uploads /app/public/fotolar /app/public/logolar /app/logs
