@@ -46,8 +46,8 @@ ENV PORT=3000
 ENV HOSTNAME="0.0.0.0"
 
 # su-exec: lightweight setuid/setgid helper (like gosu but for Alpine)
-# wget: used by docker-compose healthcheck to probe /api/health
-RUN apk add --no-cache su-exec wget
+# wget + curl: used by healthchecks and Coolify deployment probes
+RUN apk add --no-cache su-exec wget curl
 
 RUN addgroup --system --gid 1001 nodejs && \
     adduser --system --uid 1001 nextjs
