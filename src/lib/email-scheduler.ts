@@ -82,15 +82,15 @@ export async function processScheduledEmails(): Promise<{
   // Atomic claim: mark eligible items as "processing" to prevent concurrent runs
   await prisma.emailQueue.updateMany({
     where: {
-      status: 'pending',
+      status: "PENDING",
       scheduledFor: { lte: now },
       retryCount: { lt: MAX_RETRIES },
     },
-    data: { status: 'processing' },
+    data: { status: "PROCESSING" },
   });
 
   const pendingItems = await prisma.emailQueue.findMany({
-    where: { status: 'processing' },
+    where: { status: "PROCESSING" },
     take: 50,
     orderBy: { scheduledFor: 'asc' },
   });
@@ -117,7 +117,7 @@ export async function processScheduledEmails(): Promise<{
       if (!booking) {
         await prisma.emailQueue.update({
           where: { id: item.id },
-          data: { status: 'failed', failureReason: 'Booking not found', sentAt: now },
+          data: { status: "FAILED", failureReason: "Booking not found", sentAt: now },
         });
         skipped++;
         continue;
@@ -126,7 +126,7 @@ export async function processScheduledEmails(): Promise<{
       if (booking.status === 'CANCELLED') {
         await prisma.emailQueue.update({
           where: { id: item.id },
-          data: { status: 'failed', failureReason: 'Booking cancelled', sentAt: now },
+          data: { status: "FAILED", failureReason: "Booking cancelled", sentAt: now },
         });
         skipped++;
         continue;
@@ -135,7 +135,7 @@ export async function processScheduledEmails(): Promise<{
       if (!booking.user.email) {
         await prisma.emailQueue.update({
           where: { id: item.id },
-          data: { status: 'failed', failureReason: 'User has no email', sentAt: now },
+          data: { status: "FAILED", failureReason: "User has no email", sentAt: now },
         });
         skipped++;
         continue;
@@ -198,7 +198,7 @@ export async function processScheduledEmails(): Promise<{
           if (!suggestedTour) {
             await prisma.emailQueue.update({
               where: { id: item.id },
-              data: { status: 'failed', failureReason: 'No suggested tour found', sentAt: now },
+              data: { status: "FAILED", failureReason: "No suggested tour found", sentAt: now },
             });
             skipped++;
             continue;
@@ -220,11 +220,7 @@ export async function processScheduledEmails(): Promise<{
         default:
           await prisma.emailQueue.update({
             where: { id: item.id },
-            data: {
-              status: 'failed',
-              failureReason: `Unknown template: ${item.template}`,
-              sentAt: now,
-            },
+            data: { status: "FAILED", failureReason: `Unknown template: ${item.template}`, sentAt: now },
           });
           skipped++;
           continue;
@@ -239,7 +235,7 @@ export async function processScheduledEmails(): Promise<{
 
       await prisma.emailQueue.update({
         where: { id: item.id },
-        data: { status: 'sent', sentAt: now },
+        data: { status: "SENT", sentAt: now },
       });
 
       sent++;
@@ -249,7 +245,7 @@ export async function processScheduledEmails(): Promise<{
       await prisma.emailQueue.update({
         where: { id: item.id },
         data: {
-          status: newRetryCount >= MAX_RETRIES ? 'failed' : 'pending', // release back if retriable
+          status: newRetryCount >= MAX_RETRIES ? "FAILED" : "PENDING", // release back if retriable
           retryCount: { increment: 1 },
           failureReason: String(err),
         },

@@ -138,7 +138,7 @@ export const createBookingSchema = z.object({
 
 export const updateBookingSchema = z.object({
   status: z.enum(['PENDING', 'PAID', 'FAILED', 'CANCELLED']).optional(),
-  paymentStatus: z.enum(['PENDING', 'PAID', 'REFUNDED', 'FAILED']).optional(),
+  paymentStatus: z.enum(['PENDING', 'PAID', 'REFUNDED', 'FAILED', 'EXPIRED']).optional(),
   rescheduleDate: z.string().optional(),
   iyzicoToken: z.string().optional(),
   iyzicoPaymentId: z.string().optional(),

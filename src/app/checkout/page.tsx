@@ -153,11 +153,11 @@ export default function CheckoutPage() {
         setPromoApplied({
           code: data.code,
           discount:
-            data.discountType === 'PERCENT' || data.discountType === 'PERCENTAGE'
+            data.discountType === 'PERCENTAGE' || data.discountType === 'PERCENT'
               ? data.discountValue
               : data.discount,
           type:
-            data.discountType === 'PERCENT' || data.discountType === 'PERCENTAGE' ? 'pct' : 'fixed',
+            data.discountType === 'PERCENTAGE' || data.discountType === 'PERCENT' ? 'pct' : 'fixed',
         });
         setPromoError('');
         toast(`Promo "${data.code}" applied!`, 'success');
@@ -178,7 +178,7 @@ export default function CheckoutPage() {
     subtotal,
     promoApplied
       ? {
-          discountType: promoApplied.type === 'pct' ? 'PERCENT' : 'FIXED',
+          discountType: promoApplied.type === 'pct' ? 'PERCENTAGE' : 'FIXED',
           discountValue: promoApplied.discount,
         }
       : null

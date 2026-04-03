@@ -31,6 +31,21 @@ until su-exec nextjs node -e "
 done
 echo "Database is ready."
 
+# Resolve any previously failed migrations so deploy can proceed.
+# This handles P3009 errors from partial migration failures.
+FAILED_MIGRATION=$(su-exec nextjs node -e "
+  const { Pool } = require('pg');
+  const p = new Pool({ connectionString: process.env.DATABASE_URL });
+  p.query(\"SELECT migration_name FROM _prisma_migrations WHERE finished_at IS NULL AND rolled_back_at IS NULL LIMIT 1\")
+    .then(r => { if (r.rows.length) console.log(r.rows[0].migration_name); p.end(); })
+    .catch(() => p.end());
+" 2>/dev/null || true)
+
+if [ -n "$FAILED_MIGRATION" ]; then
+  echo "Found failed migration: $FAILED_MIGRATION — marking as rolled back..."
+  su-exec nextjs prisma migrate resolve --rolled-back "$FAILED_MIGRATION" || true
+fi
+
 # Run migrations then start server as nextjs user.
 # The cleanup cron uses cron.js (Node built-in http) - no curl/wget needed.
 su-exec nextjs prisma migrate deploy
