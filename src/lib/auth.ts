@@ -8,11 +8,10 @@ import type { User } from "../generated/prisma";
 function getJwtSecret(): Uint8Array {
   const secret = process.env.JWT_SECRET;
   if (!secret) {
-    if (process.env.NODE_ENV === "production") {
-      throw new Error("JWT_SECRET environment variable is required in production");
-    }
-    log("warn", "JWT_SECRET_MISSING", { details: "Using fallback JWT secret — set JWT_SECRET env variable" });
-    return new TextEncoder().encode("sealand-dev-secret-change-in-production");
+    throw new Error("FATAL: JWT_SECRET environment variable is not set.");
+  }
+  if (secret.length < 32) {
+    throw new Error("FATAL: JWT_SECRET must be at least 32 characters long.");
   }
   return new TextEncoder().encode(secret);
 }

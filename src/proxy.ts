@@ -14,13 +14,12 @@ function getProxyJwtSecret(): Uint8Array {
   if (!_proxyJwtSecret) {
     const secret = process.env.JWT_SECRET;
     if (!secret) {
-      if (process.env.NODE_ENV === "production") {
-        throw new Error("JWT_SECRET environment variable is required in production");
-      }
-      _proxyJwtSecret = new TextEncoder().encode("sealand-dev-secret-change-in-production");
-    } else {
-      _proxyJwtSecret = new TextEncoder().encode(secret);
+      throw new Error("FATAL: JWT_SECRET environment variable is not set.");
     }
+    if (secret.length < 32) {
+      throw new Error("FATAL: JWT_SECRET must be at least 32 characters long.");
+    }
+    _proxyJwtSecret = new TextEncoder().encode(secret);
   }
   return _proxyJwtSecret;
 }
@@ -39,6 +38,8 @@ const RATE_LIMIT_PATHS = [
   "/api/contact",
   "/api/cart/abandoned",
   "/api/promo",
+  "/api/payments/initialize", // payment spam prevention
+  "/api/bookings",            // booking spam prevention
 ];
 const RATE_LIMIT = 10;
 const WINDOW_MS = 60 * 1000;

@@ -72,7 +72,9 @@ export function sanitizeHtml(dirty: string): string {
  * For password storage, use hashPassword() from lib/auth.ts (bcrypt).
  */
 export async function hashPasswordClient(password: string): Promise<string> {
-  if (typeof window === 'undefined') return password;
+  if (typeof window === 'undefined') {
+    throw new Error("hashPasswordClient() is client-only. Use bcrypt via lib/auth.ts for server-side hashing.");
+  }
   const encoder = new TextEncoder();
   const data = encoder.encode(password);
   const hashBuffer = await crypto.subtle.digest('SHA-256', data);
@@ -81,7 +83,7 @@ export async function hashPasswordClient(password: string): Promise<string> {
 }
 
 // ─── Callback HMAC Signing ────────────────────────────────────
-import { createHmac, timingSafeEqual } from 'crypto';
+import { createHmac, timingSafeEqual, randomBytes } from 'crypto';
 
 /**
  * Signs a sorted, comma-joined bookingIds list with HMAC-SHA256.
@@ -136,5 +138,5 @@ export function generateSecureId(): string {
     crypto.getRandomValues(arr);
     return Array.from(arr, (b) => b.toString(16).padStart(2, '0')).join('');
   }
-  return Date.now().toString(36) + Math.random().toString(36).substring(2);
+  return randomBytes(16).toString('hex');
 }
