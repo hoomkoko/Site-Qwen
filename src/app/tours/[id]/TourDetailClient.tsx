@@ -27,6 +27,12 @@ import {
   getEmbedUrl,
   RenderStars,
 } from './components/pdpUtils';
+import { DatePicker } from './components/DatePicker';
+import { GalleryLightbox, LightboxItem } from './components/GalleryLightbox';
+import { ReviewLightbox } from './components/ReviewLightbox';
+import { ShareModal } from './components/ShareModal';
+import { VideoModal } from './components/VideoModal';
+import { useTouchSwipe } from './hooks/useTouchSwipe';
 import {
   Heart,
   Star,
@@ -34,8 +40,6 @@ import {
   MapPin,
   Users,
   Languages,
-  ChevronLeft,
-  ChevronRight,
   Check,
   X,
   Play,
@@ -49,166 +53,15 @@ import {
   SearchX,
   ArrowRight,
   Share2,
-  Facebook,
-  Twitter,
-  Mail,
   MessageCircle,
   Link as LinkIcon,
-  Copy,
   LayoutGrid,
   Trophy,
   Ticket,
   ChevronDown,
   Headphones,
   Info,
-  PlayCircle,
 } from 'lucide-react';
-
-/*  DatePicker (portal-based calendar)  */
-function DatePicker({
-  value,
-  min,
-  onChange,
-  availableDays,
-  inline,
-}: {
-  value: string;
-  min: string;
-  onChange: (d: string) => void;
-  availableDays?: number[];
-  inline?: boolean;
-}) {
-  const [month, setMonth] = useState(() => {
-    const d = value ? new Date(value + 'T00:00:00') : new Date();
-    return new Date(d.getFullYear(), d.getMonth(), 1);
-  });
-  const days = availableDays || [0, 1, 2, 3, 4, 5, 6];
-  const daysInMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
-  const startDay = new Date(month.getFullYear(), month.getMonth(), 1).getDay();
-  const minDate = min ? new Date(min + 'T00:00:00') : null;
-  const cells: (number | null)[] = [];
-  for (let i = 0; i < startDay; i++) cells.push(null);
-  for (let d = 1; d <= daysInMonth; d++) cells.push(d);
-
-  const isAvailable = (day: number) => {
-    const dt = new Date(month.getFullYear(), month.getMonth(), day);
-    if (minDate && dt < minDate) return false;
-    return days.includes(dt.getDay());
-  };
-  const isSelected = (day: number) => {
-    if (!value) return false;
-    const sel = new Date(value + 'T00:00:00');
-    return (
-      sel.getFullYear() === month.getFullYear() &&
-      sel.getMonth() === month.getMonth() &&
-      sel.getDate() === day
-    );
-  };
-  const pick = (day: number) => {
-    const m = String(month.getMonth() + 1).padStart(2, '0');
-    const d = String(day).padStart(2, '0');
-    onChange(`${month.getFullYear()}-${m}-${d}`);
-  };
-
-  return (
-    <div style={{ padding: inline ? 0 : '1rem', userSelect: 'none' }}>
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          marginBottom: '0.75rem',
-        }}
-      >
-        <button
-          type="button"
-          onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}
-          style={{
-            background: 'none',
-            border: 'none',
-            cursor: 'pointer',
-            fontSize: '1.2rem',
-            padding: '0.25rem 0.5rem',
-          }}
-        >
-          {'<'}
-        </button>
-        <strong style={{ fontSize: '0.95rem' }}>
-          {month.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}
-        </strong>
-        <button
-          type="button"
-          onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}
-          style={{
-            background: 'none',
-            border: 'none',
-            cursor: 'pointer',
-            fontSize: '1.2rem',
-            padding: '0.25rem 0.5rem',
-          }}
-        >
-          {'>'}
-        </button>
-      </div>
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(7, 1fr)',
-          gap: 2,
-          textAlign: 'center',
-          fontSize: '0.78rem',
-        }}
-      >
-        {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => (
-          <div key={d} style={{ fontWeight: 700, color: '#94a3b8', padding: '0.3rem 0' }}>
-            {d}
-          </div>
-        ))}
-        {cells.map((day, i) =>
-          day === null ? (
-            <div key={`e${i}`} />
-          ) : (
-            <button
-              key={day}
-              type="button"
-              disabled={!isAvailable(day)}
-              onClick={() => isAvailable(day) && pick(day)}
-              style={{
-                padding: '0.45rem',
-                borderRadius: '50%',
-                border: 'none',
-                cursor: isAvailable(day) ? 'pointer' : 'default',
-                background: isSelected(day) ? 'var(--primary)' : 'transparent',
-                color: isSelected(day) ? 'white' : isAvailable(day) ? '#1e293b' : '#cbd5e1',
-                fontWeight: isSelected(day) ? 700 : 500,
-                fontSize: '0.82rem',
-                transition: 'all 0.15s',
-              }}
-            >
-              {day}
-            </button>
-          )
-        )}
-      </div>
-    </div>
-  );
-}
-
-/*  Touch Swipe Hook  */
-function useTouchSwipe(onLeft: () => void, onRight: () => void) {
-  const startX = useRef(0);
-  return {
-    onTouchStart: (e: React.TouchEvent) => {
-      startX.current = e.touches[0].clientX;
-    },
-    onTouchEnd: (e: React.TouchEvent) => {
-      const diff = e.changedTouches[0].clientX - startX.current;
-      if (Math.abs(diff) > 50) {
-        diff > 0 ? onRight() : onLeft();
-      }
-    },
-  };
-}
 
 /*  Popup positioning helper  */
 function snapshotPopupPos(ref: React.RefObject<HTMLElement | null>): React.CSSProperties {
@@ -963,13 +816,6 @@ export default function TourDetailClient() {
     navigator.clipboard.writeText(currentUrl);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
-  };
-
-  const shareUrls = {
-    facebook: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(currentUrl)}`,
-    twitter: `https://twitter.com/intent/tweet?url=${encodeURIComponent(currentUrl)}&text=${encodeURIComponent(data?.title || '')}`,
-    whatsapp: `https://api.whatsapp.com/send?text=${encodeURIComponent((data?.title || '') + ' ' + currentUrl)}`,
-    email: `mailto:?subject=${encodeURIComponent(data?.title || '')}&body=${encodeURIComponent(currentUrl)}`,
   };
 
   /* Reviews */
@@ -2277,302 +2123,44 @@ export default function TourDetailClient() {
       </div>
 
       {/*  Lightbox (portal)  */}
-      {lightboxOpen &&
-        typeof document !== 'undefined' &&
-        createPortal(
-          <div className={`pdp-lightbox${lightboxGridView ? 'pdp-lightbox--grid' : ''}`}>
-            <div className="pdp-lightbox__top">
-              <span className="pdp-lightbox__counter">
-                {lightboxGridView
-                  ? `${lightboxItemsMemo.length} items`
-                  : `${lightboxIdx + 1} / ${lightboxItemsMemo.length}`}
-              </span>
-              <div className="pdp-lightbox__top-actions">
-                <button
-                  className="pdp-lightbox__btn"
-                  onClick={() => setLightboxGridView((v) => !v)}
-                  title={lightboxGridView ? 'Single view' : 'Grid view'}
-                >
-                  <LayoutGrid size={18} />
-                </button>
-                <button className="pdp-lightbox__btn" onClick={() => setLightboxOpen(false)}>
-                  <X size={20} />
-                </button>
-              </div>
-            </div>
-
-            {lightboxGridView ? (
-              <div className="pdp-lightbox__grid">
-                <div className="pdp-lightbox__grid-inner">
-                  {lightboxItemsMemo.map((item, i) => (
-                    <div
-                      key={i}
-                      className="pdp-lightbox__grid-item"
-                      onClick={() => {
-                        setLightboxIdx(i);
-                        setLightboxGridView(false);
-                      }}
-                    >
-                      {item.type === 'video' ? (
-                        <div className="pdp-lightbox__grid-placeholder">
-                          <PlayCircle size={40} style={{ color: 'white', opacity: 0.8 }} />
-                        </div>
-                      ) : (
-                        <Image
-                          src={item.src}
-                          alt=""
-                          fill
-                          style={{ objectFit: 'cover' }}
-                          loading="lazy"
-                        />
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ) : (
-              <div
-                className="pdp-lightbox__main"
-                onClick={() => setLightboxOpen(false)}
-                {...gallerySwipe}
-              >
-                <button
-                  className="pdp-lightbox__nav pdp-lightbox__nav--prev"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setLightboxIdx(
-                      (i) => (i - 1 + lightboxItemsMemo.length) % lightboxItemsMemo.length
-                    );
-                  }}
-                >
-                  <ChevronLeft size={24} />
-                </button>
-
-                <div className="pdp-lightbox__media" onClick={(e) => e.stopPropagation()}>
-                  {(() => {
-                    const item = lightboxItemsMemo[lightboxIdx];
-                    if (!item) return null;
-                    if (item.type === 'video') {
-                      const platform = getVideoPlatform(item.src);
-                      if (platform === 'mp4') return <video src={item.src} controls autoPlay />;
-                      return (
-                        <iframe
-                          src={getEmbedUrl(item.src)}
-                          title="Video"
-                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                          allowFullScreen
-                        />
-                      );
-                    }
-                    return (
-                      <div
-                        style={{
-                          position: 'relative',
-                          maxWidth: '85vw',
-                          maxHeight: '80vh',
-                          width: '85vw',
-                          height: '80vh',
-                        }}
-                      >
-                        <Image
-                          src={item.src}
-                          alt=""
-                          fill
-                          style={{ objectFit: 'contain' }}
-                          unoptimized
-                        />
-                      </div>
-                    );
-                  })()}
-                </div>
-
-                <button
-                  className="pdp-lightbox__nav pdp-lightbox__nav--next"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setLightboxIdx((i) => (i + 1) % lightboxItemsMemo.length);
-                  }}
-                >
-                  <ChevronRight size={24} />
-                </button>
-              </div>
-            )}
-
-            <div className="pdp-lightbox__hints">
-              {[
-                { key: '<->', label: 'Navigate' },
-                { key: 'G', label: 'Grid' },
-                { key: 'Esc', label: 'Close' },
-              ].map((h) => (
-                <span key={h.key} className="pdp-lightbox__hint">
-                  <kbd>{h.key}</kbd>
-                  {h.label}
-                </span>
-              ))}
-            </div>
-          </div>,
-          document.body
-        )}
+      <GalleryLightbox
+        open={lightboxOpen}
+        items={lightboxItemsMemo}
+        currentIdx={lightboxIdx}
+        gridView={lightboxGridView}
+        onClose={() => setLightboxOpen(false)}
+        onSetIdx={setLightboxIdx}
+        onToggleGrid={() => setLightboxGridView((v) => !v)}
+        swipeHandlers={gallerySwipe}
+      />
 
       {/*  Review Image Lightbox (portal)  */}
-      {reviewLightboxOpen &&
-        reviewLightboxImages.length > 0 &&
-        typeof document !== 'undefined' &&
-        createPortal(
-          <div
-            className="pdp-review-lightbox"
-            onClick={() => setReviewLightboxOpen(false)}
-            {...reviewSwipe}
-          >
-            {reviewLightboxImages.length > 1 && (
-              <button
-                className="pdp-lightbox__nav pdp-lightbox__nav--prev"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setReviewLightboxIdx(
-                    (i) => (i - 1 + reviewLightboxImages.length) % reviewLightboxImages.length
-                  );
-                }}
-              >
-                <ChevronLeft size={24} />
-              </button>
-            )}
-            <div
-              style={{
-                position: 'relative',
-                maxWidth: '90vw',
-                maxHeight: '85vh',
-                width: '90vw',
-                height: '85vh',
-              }}
-            >
-              <Image
-                src={reviewLightboxImages[reviewLightboxIdx]}
-                alt=""
-                fill
-                style={{ objectFit: 'contain' }}
-                unoptimized
-                onClick={(e) => e.stopPropagation()}
-              />
-            </div>
-            {reviewLightboxImages.length > 1 && (
-              <button
-                className="pdp-lightbox__nav pdp-lightbox__nav--next"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setReviewLightboxIdx((i) => (i + 1) % reviewLightboxImages.length);
-                }}
-              >
-                <ChevronRight size={24} />
-              </button>
-            )}
-            <button
-              className="pdp-lightbox__btn pdp-review-lightbox__close"
-              onClick={() => setReviewLightboxOpen(false)}
-            >
-              <X size={20} />
-            </button>
-            {reviewLightboxImages.length > 1 && (
-              <div className="pdp-review-lightbox__counter">
-                {reviewLightboxIdx + 1} / {reviewLightboxImages.length}
-              </div>
-            )}
-          </div>,
-          document.body
-        )}
+      <ReviewLightbox
+        open={reviewLightboxOpen}
+        images={reviewLightboxImages}
+        currentIdx={reviewLightboxIdx}
+        onClose={() => setReviewLightboxOpen(false)}
+        onSetIdx={setReviewLightboxIdx}
+        swipeHandlers={reviewSwipe}
+      />
 
       {/*  Share Modal (portal)  */}
-      {shareModalOpen &&
-        typeof document !== 'undefined' &&
-        createPortal(
-          <div className="pdp-share" onClick={() => setShareModalOpen(false)}>
-            <div className="pdp-share__card" onClick={(e) => e.stopPropagation()}>
-              <button className="pdp-share__close" onClick={() => setShareModalOpen(false)}>
-                <X size={18} />
-              </button>
-              <h3 className="pdp-share__title">{uiText('share_tour', 'Share this tour')}</h3>
-              <div className="pdp-share__url-row">
-                <div className="pdp-share__url-text">
-                  <LinkIcon size={16} /> {currentUrl}
-                </div>
-                <button
-                  className={`pdp-share__copy-btn${copied ? 'pdp-share__copy-btn--copied' : ''}`}
-                  onClick={handleCopyLink}
-                >
-                  {copied ? (
-                    <>
-                      <Check size={16} /> {uiText('copied', 'Copied!')}
-                    </>
-                  ) : (
-                    <>
-                      <Copy size={16} /> {uiText('copy_link', 'Copy')}
-                    </>
-                  )}
-                </button>
-              </div>
-              <div className="pdp-share__socials">
-                <a
-                  href={shareUrls.facebook}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="pdp-share__social pdp-share__social--fb"
-                >
-                  <Facebook size={20} /> Facebook
-                </a>
-                <a
-                  href={shareUrls.twitter}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="pdp-share__social pdp-share__social--tw"
-                >
-                  <Twitter size={20} /> X
-                </a>
-                <a
-                  href={shareUrls.whatsapp}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="pdp-share__social pdp-share__social--wa"
-                >
-                  <MessageCircle size={20} /> WhatsApp
-                </a>
-                <a href={shareUrls.email} className="pdp-share__social pdp-share__social--email">
-                  <Mail size={20} /> Email
-                </a>
-              </div>
-            </div>
-          </div>,
-          document.body
-        )}
+      <ShareModal
+        open={shareModalOpen}
+        onClose={() => setShareModalOpen(false)}
+        currentUrl={currentUrl}
+        title={data?.title || ''}
+        copied={copied}
+        onCopyLink={handleCopyLink}
+        uiText={uiText}
+      />
 
       {/*  Video Modal (portal)  */}
-      {videoModalOpen &&
-        data.videoUrl &&
-        typeof document !== 'undefined' &&
-        createPortal(
-          <div className="pdp-video-modal" onClick={() => setVideoModalOpen(false)}>
-            <button
-              className="pdp-lightbox__btn pdp-video-modal__close"
-              onClick={() => setVideoModalOpen(false)}
-            >
-              <X size={20} />
-            </button>
-            <div className="pdp-video-modal__frame" onClick={(e) => e.stopPropagation()}>
-              {(() => {
-                const platform = getVideoPlatform(data.videoUrl);
-                if (platform === 'mp4') return <video src={data.videoUrl} controls autoPlay />;
-                return (
-                  <iframe
-                    src={getEmbedUrl(data.videoUrl)}
-                    title="Tour Video"
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                    allowFullScreen
-                  />
-                );
-              })()}
-            </div>
-          </div>,
-          document.body
-        )}
+      <VideoModal
+        open={videoModalOpen}
+        videoUrl={data.videoUrl || ''}
+        onClose={() => setVideoModalOpen(false)}
+      />
 
       {/*  WhatsApp Floating Button  */}
       <a

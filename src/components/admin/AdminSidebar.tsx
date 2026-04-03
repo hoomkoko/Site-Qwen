@@ -5,9 +5,38 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
-  LayoutDashboard, Home, Map, Tag, Globe, MapPin, ImageIcon, FileText,
-  CalendarCheck, MessageSquare, Inbox, Mail, Users, Settings, Shield,
+  LayoutDashboard,
+  Home,
+  Map,
+  Tag,
+  Globe,
+  MapPin,
+  ImageIcon,
+  FileText,
+  CalendarCheck,
+  MessageSquare,
+  Inbox,
+  Mail,
+  Users,
+  Settings,
+  Shield,
+  ExternalLink,
 } from 'lucide-react';
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuBadge,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarRail,
+} from '@/components/ui/sidebar';
+import { Separator } from '@/components/ui/separator';
 
 interface AdminSidebarProps {
   unreadMessageCount: number;
@@ -16,7 +45,7 @@ interface AdminSidebarProps {
 interface NavItem {
   href: string;
   label: string;
-  icon: React.ComponentType<{ size: number }>;
+  icon: React.ComponentType<{ className?: string }>;
   exact?: boolean;
   badgeKey?: string;
 }
@@ -29,9 +58,7 @@ interface NavGroup {
 const navGroups: NavGroup[] = [
   {
     label: 'Overview',
-    items: [
-      { href: '/admin', label: 'Dashboard', icon: LayoutDashboard, exact: true },
-    ],
+    items: [{ href: '/admin', label: 'Dashboard', icon: LayoutDashboard, exact: true }],
   },
   {
     label: 'Content',
@@ -70,50 +97,90 @@ export default function AdminSidebar({ unreadMessageCount }: AdminSidebarProps) 
 
   useEffect(() => {
     fetch('/api/admin/bookings?status=Pending&limit=1', { credentials: 'include' })
-      .then(r => r.json())
-      .then(d => setPendingBookingCount(d.pagination?.total ?? 0))
+      .then((r) => r.json())
+      .then((d) => setPendingBookingCount(d.pagination?.total ?? 0))
       .catch(() => {});
   }, []);
 
   return (
-    <aside className="admin-sidebar">
-      <div className="sidebar-header">
-        <Image src="/logolar/SealandLogo.png" alt="SeaLand" width={120} height={40} style={{ objectFit: 'contain' }} />
-      </div>
-      <nav className="sidebar-nav">
+    <Sidebar collapsible="icon">
+      <SidebarHeader>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              size="lg"
+              className="hover:bg-transparent active:bg-transparent"
+              asChild
+            >
+              <Link href="/admin">
+                <Image
+                  src="/logolar/SealandLogo.png"
+                  alt="SeaLand"
+                  width={120}
+                  height={40}
+                  className="object-contain group-data-[collapsible=icon]:hidden"
+                />
+                <Image
+                  src="/logolar/SealandLogo.png"
+                  alt="SeaLand"
+                  width={28}
+                  height={28}
+                  className="hidden object-contain group-data-[collapsible=icon]:block"
+                />
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarHeader>
+
+      <SidebarContent>
         {navGroups.map((group) => (
-          <div key={group.label} className="nav-group">
-            <span className="nav-group-label">{group.label}</span>
-            {group.items.map((item) => {
-              const isActive = item.exact
-                ? pathname === item.href
-                : pathname.startsWith(item.href);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`nav-item ${isActive ? 'active' : ''}`}
-                  style={{ textDecoration: 'none' }}
-                >
-                  <item.icon size={18} />
-                  <span>{item.label}</span>
-                  {item.badgeKey === 'bookings' && pendingBookingCount > 0 && (
-                    <span className="nav-badge-count">{pendingBookingCount}</span>
-                  )}
-                  {item.badgeKey === 'messages' && unreadMessageCount > 0 && (
-                    <span className="nav-badge" />
-                  )}
-                </Link>
-              );
-            })}
-          </div>
+          <SidebarGroup key={group.label}>
+            <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {group.items.map((item) => {
+                  const isActive = item.exact
+                    ? pathname === item.href
+                    : pathname.startsWith(item.href);
+                  return (
+                    <SidebarMenuItem key={item.href}>
+                      <SidebarMenuButton asChild isActive={isActive} tooltip={item.label}>
+                        <Link href={item.href}>
+                          <item.icon />
+                          <span>{item.label}</span>
+                        </Link>
+                      </SidebarMenuButton>
+                      {item.badgeKey === 'bookings' && pendingBookingCount > 0 && (
+                        <SidebarMenuBadge>{pendingBookingCount}</SidebarMenuBadge>
+                      )}
+                      {item.badgeKey === 'messages' && unreadMessageCount > 0 && (
+                        <SidebarMenuBadge className="bg-destructive text-destructive-foreground size-2 rounded-full p-0" />
+                      )}
+                    </SidebarMenuItem>
+                  );
+                })}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
         ))}
-        <div className="nav-divider" />
-        <Link href="/" className="nav-item logout">
-          <Home size={18} />
-          <span>Back to Site</span>
-        </Link>
-      </nav>
-    </aside>
+      </SidebarContent>
+
+      <SidebarFooter>
+        <Separator />
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton asChild tooltip="Back to Site">
+              <Link href="/">
+                <ExternalLink />
+                <span>Back to Site</span>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarFooter>
+
+      <SidebarRail />
+    </Sidebar>
   );
 }

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import AdminSidebar from '@/components/admin/AdminSidebar';
 import AdminTopbar from '@/components/admin/AdminTopbar';
+import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
 import '@/styles/admin.css';
 
 interface AdminLayoutShellProps {
@@ -25,14 +26,12 @@ export default function AdminLayoutShell({ children, unreadMessageCount }: Admin
   if (loading || !user || !isAdmin) return null;
 
   return (
-    <div className="admin-wrapper">
+    <SidebarProvider>
       <AdminSidebar unreadMessageCount={unreadMessageCount} />
-      <main className="admin-main">
+      <SidebarInset>
         <AdminTopbar />
-        <div className="admin-content">
-          {children}
-        </div>
-      </main>
-    </div>
+        <div className="max-w-[1600px] flex-1 p-6 lg:p-8">{children}</div>
+      </SidebarInset>
+    </SidebarProvider>
   );
 }

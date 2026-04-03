@@ -1,6 +1,14 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect, useCallback, useRef, ReactNode } from 'react';
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useCallback,
+  useRef,
+  ReactNode,
+} from 'react';
 import { wishlistApi, cartApi } from '@/lib/api-client';
 import { useAuth } from './AuthContext';
 import { CheckoutCartItem, CheckoutCartItemInput, normalizeCheckoutCartItem } from '@/lib/checkout';
@@ -85,41 +93,24 @@ export function CartProvider({ children }: { children: ReactNode }) {
         .then(async (res: { items?: Record<string, unknown>[] }) => {
           let dbItems: Record<string, unknown>[] = res.items || [];
           if (localItems.length > 0) {
-            const existingByTourId = new Map(dbItems.map((item) => [String(item.tourId), item]));
-            for (const local of localItems) {
-              const existing = existingByTourId.get(local.tourId);
-              if (existing) {
-                try {
-                  const updated = await cartApi.update(String(existing.id), {
-                    adultCount: local.adultCount,
-                    childCount: local.childCount,
-                  });
-                  const nextItem = (updated as { item?: Record<string, unknown> }).item;
-                  const idx = dbItems.findIndex((item) => item.id === existing.id);
-                  if (idx >= 0 && nextItem) dbItems[idx] = nextItem;
-                } catch {
-                  // Ignore merge failures and keep the server cart as source of truth.
-                }
-              } else {
-                try {
-                  const created = await cartApi.add({
-                    tourId: local.tourId,
-                    adultCount: local.adultCount,
-                    childCount: local.childCount,
-                    infantCount: local.infantCount,
-                    date: local.date,
-                    time: local.time,
-                    language: local.language,
-                    option: local.option ?? null,
-                    addons: local.addons,
-                    bookingAnswers: local.bookingAnswers,
-                  });
-                  const nextItem = (created as { item?: Record<string, unknown> }).item;
-                  if (nextItem) dbItems.push(nextItem);
-                } catch {
-                  // Ignore duplicates and continue the merge.
-                }
-              }
+            try {
+              const mergeResult = await cartApi.merge(
+                localItems.map((local) => ({
+                  tourId: local.tourId,
+                  adultCount: local.adultCount,
+                  childCount: local.childCount,
+                  infantCount: local.infantCount,
+                  date: local.date || undefined,
+                  time: local.time || undefined,
+                  language: local.language || undefined,
+                  option: local.option ?? null,
+                  addons: local.addons,
+                  bookingAnswers: local.bookingAnswers,
+                }))
+              );
+              dbItems = (mergeResult as { items?: Record<string, unknown>[] }).items || dbItems;
+            } catch {
+              // Merge failed; fall back to server cart as-is
             }
             saveLocalCart([]);
           }
@@ -220,21 +211,37 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
   }, [user]);
 
-  const toggleWishlist = useCallback(async (tourId: string): Promise<boolean> => {
-    if (!user) return false;
-    try {
-      const result = await wishlistApi.toggle(tourId);
-      setWishlist((prev) => (result.added ? [...prev, tourId] : prev.filter((id) => id !== tourId)));
-      return result.added;
-    } catch {
-      return false;
-    }
-  }, [user]);
+  const toggleWishlist = useCallback(
+    async (tourId: string): Promise<boolean> => {
+      if (!user) return false;
+      try {
+        const result = await wishlistApi.toggle(tourId);
+        setWishlist((prev) =>
+          result.added ? [...prev, tourId] : prev.filter((id) => id !== tourId)
+        );
+        return result.added;
+      } catch {
+        return false;
+      }
+    },
+    [user]
+  );
 
   const isInWishlist = useCallback((tourId: string) => wishlist.includes(tourId), [wishlist]);
 
   return (
-    <CartContext.Provider value={{ cart, wishlist, addToCart, removeFromCart, clearCart, toggleWishlist, isInWishlist, cartCount: cart.length }}>
+    <CartContext.Provider
+      value={{
+        cart,
+        wishlist,
+        addToCart,
+        removeFromCart,
+        clearCart,
+        toggleWishlist,
+        isInWishlist,
+        cartCount: cart.length,
+      }}
+    >
       {children}
     </CartContext.Provider>
   );

@@ -1,0 +1,127 @@
+export const dynamic = 'force-dynamic';
+import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
+import { Prisma } from '@/generated/prisma';
+import { prisma } from '@/lib/prisma';
+import { requireAuth, AuthError } from '@/lib/auth';
+
+const mergeItemSchema = z.object({
+  tourId: z.string().min(1),
+  adultCount: z.coerce.number().int().nonnegative().default(1),
+  childCount: z.coerce.number().int().nonnegative().default(0),
+  infantCount: z.coerce.number().int().nonnegative().default(0),
+  date: z.string().optional().nullable(),
+  time: z.string().optional().nullable(),
+  language: z.string().optional().nullable(),
+  option: z
+    .object({ id: z.string().optional(), label: z.string().min(1) })
+    .optional()
+    .nullable(),
+  addons: z.array(z.string()).optional(),
+  bookingAnswers: z.record(z.string(), z.string()).optional(),
+});
+
+const mergeBodySchema = z.object({
+  items: z.array(mergeItemSchema).min(1).max(50),
+});
+
+const TOUR_SELECT = {
+  id: true,
+  title: true,
+  slug: true,
+  price: true,
+  mainImage: true,
+  adultPrice: true,
+  adultDiscount: true,
+  childPrice: true,
+  childDiscount: true,
+  infantPrice: true,
+  infantDiscount: true,
+  pricingType: true,
+  durationText: true,
+  currency: true,
+} as const;
+
+/**
+ * POST /api/cart/merge
+ * Batch-merge local cart items into the server cart in a single request.
+ * For each item:
+ *   - If a CartItem for the same tourId already exists, update counts.
+ *   - Otherwise, create a new CartItem.
+ * Returns the full cart after merge.
+ */
+export async function POST(req: NextRequest) {
+  try {
+    const user = await requireAuth();
+    const raw = await req.json();
+    const parsed = mergeBodySchema.safeParse(raw);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: 'Invalid payload', details: parsed.error.flatten().fieldErrors },
+        { status: 400 }
+      );
+    }
+
+    const { items } = parsed.data;
+
+    // Fetch existing cart items for this user
+    const existing = await prisma.cartItem.findMany({
+      where: { userId: user.id },
+      select: { id: true, tourId: true },
+    });
+    const existingByTourId = new Map(existing.map((e) => [e.tourId, e.id]));
+
+    // Build batch operations
+    const ops: Prisma.PrismaPromise<unknown>[] = [];
+    for (const item of items) {
+      const existingId = existingByTourId.get(item.tourId);
+      if (existingId) {
+        ops.push(
+          prisma.cartItem.update({
+            where: { id: existingId },
+            data: {
+              adultCount: Math.max(0, item.adultCount),
+              childCount: Math.max(0, item.childCount),
+              infantCount: Math.max(0, item.infantCount),
+            },
+          })
+        );
+      } else {
+        ops.push(
+          prisma.cartItem.create({
+            data: {
+              userId: user.id,
+              tourId: item.tourId,
+              adultCount: Math.max(0, item.adultCount),
+              childCount: Math.max(0, item.childCount),
+              infantCount: Math.max(0, item.infantCount),
+              date: item.date || null,
+              time: item.time || null,
+              language: item.language || null,
+              option: item.option ?? Prisma.JsonNull,
+              addons: item.addons ?? [],
+              bookingAnswers: item.bookingAnswers ?? {},
+            },
+          })
+        );
+      }
+    }
+
+    // Execute all operations in a single transaction
+    await prisma.$transaction(ops);
+
+    // Return the full, refreshed cart
+    const updatedItems = await prisma.cartItem.findMany({
+      where: { userId: user.id },
+      include: { tour: { select: TOUR_SELECT } },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    return NextResponse.json({ items: updatedItems });
+  } catch (err) {
+    if (err instanceof AuthError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
+    return NextResponse.json({ error: 'Server error' }, { status: 500 });
+  }
+}
