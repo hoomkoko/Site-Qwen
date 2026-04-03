@@ -263,16 +263,20 @@ model Booking {
   promoCode     String?
   promoDiscount Float    @default(0)
   taxAmount     Float    @default(0)
-  status        BookingStatus @default(PENDING)
-  paymentStatus String?
+  status        BookingStatus  @default(PENDING)
+  paymentStatus PaymentStatus  @default(PENDING)
   iyzicoToken   String?
   iyzicoPaymentId String?
+  refunds       Refund[]
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
   @@index([userId, status])
   @@index([tourId])
   @@index([createdAt])
+  @@index([tourId, bookingDate])
+  @@index([status, createdAt])
+  @@index([paymentStatus])
 }
 
 enum BookingStatus {
@@ -444,10 +448,15 @@ model ExchangeRate {
 
 // --- PROMO CODES ---
 
+enum DiscountType {
+  PERCENTAGE
+  FIXED
+}
+
 model PromoCode {
-  id            String    @id @default(cuid())
-  code          String    @unique
-  discountType  String    // "PERCENT" | "FIXED"
+  id            String       @id @default(cuid())
+  code          String       @unique
+  discountType  DiscountType
   discountValue Float
   maxUses       Int?
   usedCount     Int       @default(0)
@@ -655,15 +664,16 @@ model EmailQueue {
   scheduledFor    DateTime
   sentAt          DateTime?
   
-  status          String    @default("pending")  // "pending", "sent", "failed"
+  status          EmailStatus @default(PENDING)
   failureReason   String?
-  retryCount      Int       @default(0)
+  retryCount      Int         @default(0)
   
   createdAt       DateTime  @default(now())
   
   @@index([scheduledFor, status])
   @@index([bookingId])
   @@index([status])
+  @@index([status, retryCount])
 }
 
 // --- DYNAMIC PRICING ---
@@ -808,8 +818,8 @@ model FraudEvent {
   metadata    Json?
   createdAt   DateTime    @default(now())
 
-  @@index([ip])
-  @@index([userId])
+  @@index([ip, createdAt])
+  @@index([userId, createdAt])
   @@index([createdAt])
 }
 
@@ -819,6 +829,49 @@ enum FraudAction {
   PROMO_ABUSE
   VELOCITY_EXCEEDED
   SUSPICIOUS_BOOKING
+}
+
+// --- ENUMS (normalized) ---
+
+enum EmailStatus {
+  PENDING
+  PROCESSING
+  SENT
+  FAILED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+  EXPIRED
+}
+
+enum RefundStatus {
+  PENDING
+  APPROVED
+  PROCESSED
+  REJECTED
+}
+
+// --- REFUND MODEL ---
+
+model Refund {
+  id            String       @id @default(cuid())
+  bookingId     String
+  booking       Booking      @relation(fields: [bookingId], references: [id])
+  amount        Float
+  reason        String?
+  status        RefundStatus @default(PENDING)
+  processedAt   DateTime?
+  processedBy   String?
+  iyzicoRefundId String?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@index([bookingId])
+  @@index([status])
 }
 
 // --- SITE SETTINGS (key-value store) ---

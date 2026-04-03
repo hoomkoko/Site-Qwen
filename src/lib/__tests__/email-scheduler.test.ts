@@ -84,12 +84,12 @@ describe('processScheduledEmails', () => {
     expect(result).toEqual({ sent: 0, failed: 0, skipped: 0 });
   });
 
-  it('atomically claims items via updateMany(pending → processing)', async () => {
+  it('atomically claims items via updateMany(PENDING → PROCESSING)', async () => {
     const result = await processScheduledEmails();
     expect(queueUpdateMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ status: 'pending' }),
-        data: { status: 'processing' },
+        where: expect.objectContaining({ status: 'PENDING' }),
+        data: { status: 'PROCESSING' },
       })
     );
     expect(result).toBeDefined();
@@ -107,7 +107,7 @@ describe('processScheduledEmails', () => {
     expect(queueUpdate).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { id: 'q1' },
-        data: expect.objectContaining({ status: 'failed' }),
+        data: expect.objectContaining({ status: 'FAILED' }),
       })
     );
   });
@@ -156,7 +156,7 @@ describe('processScheduledEmails', () => {
     expect(result.failed).toBe(1);
     expect(queueUpdate).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({ status: 'pending' }), // released back
+        data: expect.objectContaining({ status: 'PENDING' }), // released back
       })
     );
   });

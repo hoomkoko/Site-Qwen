@@ -1217,22 +1217,3 @@ These require minimal effort but deliver visible impact:
 
 ---
 
-## Daha Sonra Yapılacaklar (Person A)
-
-### Sentry Entegrasyonu — Ortam Değişkenleri
-
-Faz 2 kapsamında `@sentry/nextjs` entegre edildi (`sentry.client.config.ts`, `sentry.server.config.ts`, `sentry.edge.config.ts`).
-Deploy öncesinde aşağıdaki adımlar tamamlanmalıdır:
-
-1. **[sentry.io](https://sentry.io)** hesabına giriş yap → yeni proje oluştur (Next.js platformu seç).
-2. Proje ayarlarından **DSN** değerini kopyala.
-3. Coolify'da uygulamanın **Environment Variables** bölümüne şu değişkenleri ekle:
-
-| Değişken | Açıklama |
-|---|---|
-| `SENTRY_DSN` | Sentry proje DSN'i (server-side) |
-| `NEXT_PUBLIC_SENTRY_DSN` | Sentry proje DSN'i (client-side, aynı değer) |
-| `SENTRY_ORG` | Sentry organizasyon slug'ı (sentry.io → Settings → Organization) |
-| `SENTRY_PROJECT` | Sentry proje slug'ı (sentry.io → Settings → Projects) |
-
-> DSN yoksa Sentry entegrasyonu sessizce devre dışı kalır (`enabled: !!process.env.SENTRY_DSN`). Uygulama çalışmaya devam eder, sadece hata raporlama aktif olmaz.

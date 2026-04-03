@@ -44,7 +44,7 @@ export function calculatePromoDiscount(
   if (!promo || subtotal <= 0) return 0;
 
   const type = String(promo.discountType ?? "").toUpperCase();
-  if (type === "PERCENT" || type === "PERCENTAGE") {
+  if (type === "PERCENTAGE" || type === "PERCENT") {
     return roundCurrency((subtotal * promo.discountValue) / 100);
   }
 
