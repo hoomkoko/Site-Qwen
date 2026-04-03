@@ -80,12 +80,12 @@ export function MobileDrawer({
   return (
     <>
       <div
-        className={`mob-overlay${open ? 'mob-overlay--open' : ''}`}
+        className={`mob-overlay${open ? ' mob-overlay--open' : ''}`}
         onClick={onClose}
         aria-hidden="true"
       />
       <div
-        className={`mob-fullscreen${open ? 'mob-fullscreen--open' : ''}`}
+        className={`mob-fullscreen${open ? ' mob-fullscreen--open' : ''}`}
         role="dialog"
         aria-modal="true"
         aria-label="Navigation menu"
@@ -156,10 +156,10 @@ export function MobileDrawer({
             {t('mega_tours')}
             <ChevronRight
               size={15}
-              className={`mob-fs-chevron${mobExpanded === 'tours' ? 'open' : ''}`}
+              className={`mob-fs-chevron${mobExpanded === 'tours' ? ' open' : ''}`}
             />
           </button>
-          <div className={`mob-fs-sub${mobExpanded === 'tours' ? 'open' : ''}`}>
+          <div className={`mob-fs-sub${mobExpanded === 'tours' ? ' open' : ''}`}>
             <Link
               href="/tours?category=Sunset%20Cruises"
               className="mob-fs-sublink"
@@ -201,10 +201,10 @@ export function MobileDrawer({
             {t('mega_blog')}
             <ChevronRight
               size={15}
-              className={`mob-fs-chevron${mobExpanded === 'blog' ? 'open' : ''}`}
+              className={`mob-fs-chevron${mobExpanded === 'blog' ? ' open' : ''}`}
             />
           </button>
-          <div className={`mob-fs-sub${mobExpanded === 'blog' ? 'open' : ''}`}>
+          <div className={`mob-fs-sub${mobExpanded === 'blog' ? ' open' : ''}`}>
             {recentPosts.slice(0, 3).map((p) => (
               <Link
                 key={p.id}
@@ -261,7 +261,7 @@ export function MobileDrawer({
               {supportedLangs.map((l) => (
                 <button
                   key={l}
-                  className={`mob-fs-pill${lang === l ? 'active' : ''}`}
+                  className={`mob-fs-pill${lang === l ? ' active' : ''}`}
                   onClick={() => setLang(l)}
                 >
                   <Image
@@ -284,7 +284,7 @@ export function MobileDrawer({
               {currencies.map((c) => (
                 <button
                   key={c}
-                  className={`mob-fs-pill${currency === c ? 'active' : ''}`}
+                  className={`mob-fs-pill${currency === c ? ' active' : ''}`}
                   onClick={() => setCurrency(c)}
                 >
                   {currSymbols[c]} {c}

@@ -78,7 +78,7 @@ export function MegaMenu({
   return (
     <div className="discover-dropdown-wrapper" ref={megaRef}>
       <button
-        className={`discover-toggle-btn${activeSection ? 'discover-active' : ''}`}
+        className={`discover-toggle-btn${activeSection ? ' discover-active' : ''}`}
         onClick={(e) => {
           e.stopPropagation();
           setMegaOpen(!megaOpen);
@@ -88,12 +88,12 @@ export function MegaMenu({
         aria-label="Open site navigation"
       >
         {t('discover')}
-        <ChevronDown size={15} className={`discover-chevron${megaOpen ? 'open' : ''}`} />
+        <ChevronDown size={15} className={`discover-chevron${megaOpen ? ' open' : ''}`} />
         {activeSection && <span className="discover-active-dot" aria-hidden="true" />}
       </button>
 
       <div
-        className={`mega-menu${megaOpen ? 'active' : ''}`}
+        className={`mega-menu${megaOpen ? ' active' : ''}`}
         role="navigation"
         aria-label="Site navigation"
       >
@@ -104,7 +104,7 @@ export function MegaMenu({
                 key={tab.key}
                 role="tab"
                 aria-selected={megaTab === tab.key}
-                className={`mega-tab-btn${megaTab === tab.key ? 'active' : ''}`}
+                className={`mega-tab-btn${megaTab === tab.key ? ' active' : ''}`}
                 onClick={() => setMegaTab(tab.key)}
               >
                 <span className="mega-tab-icon" aria-hidden="true">
