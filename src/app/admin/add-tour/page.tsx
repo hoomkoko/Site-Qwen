@@ -23,6 +23,8 @@ import {
   ChevronRight,
   Image as ImageIcon,
   Play,
+  Edit3,
+  Check,
 } from 'lucide-react';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -261,6 +263,10 @@ function AddTourPageContent() {
   const [galleryModalMode, setGalleryModalMode] = useState<'main' | 'gallery'>('main');
   const [galleryItems, setGalleryItems] = useState<any[]>([]);
   const [draggedIdx, setDraggedIdx] = useState<number | null>(null);
+  // Gallery alt-text editing: maps image URL → { id, alt } from GalleryImage records
+  const [galleryMeta, setGalleryMeta] = useState<Record<string, { id: string; alt: string }>>({});
+  const [editingGalleryAlt, setEditingGalleryAlt] = useState<string | null>(null);
+  const [editingGalleryAltValue, setEditingGalleryAltValue] = useState('');
 
   const mapRef = useRef<any>(null);
   const mapContainerRef = useRef<HTMLDivElement>(null);
@@ -351,6 +357,8 @@ function AddTourPageContent() {
               addons: found.addons || [],
               tourContent: found.tourContent || defaultState().tourContent,
             });
+            // Preload gallery image metadata (alt text, names) for editing
+            loadGalleryMeta();
           }
         })
         .catch(() => {
@@ -434,18 +442,55 @@ function AddTourPageContent() {
     try {
       const res = await galleryApi.list({ limit: '1000' });
       const raw = res.images || res || [];
-      setGalleryItems(
-        raw.map((img: any) => ({
-          id: img.id,
-          url: img.url || img.path || '',
-          alt: img.alt || img.url?.split('/').pop() || 'image',
-        }))
-      );
+      const items = raw.map((img: any) => ({
+        id: img.id,
+        url: img.url || img.path || '',
+        alt: img.alt || img.url?.split('/').pop() || 'image',
+      }));
+      setGalleryItems(items);
+      // Build metadata lookup for alt-text editing
+      const meta: Record<string, { id: string; alt: string }> = {};
+      for (const item of items) {
+        if (item.url) meta[item.url] = { id: item.id, alt: item.alt };
+      }
+      setGalleryMeta((prev) => ({ ...prev, ...meta }));
     } catch {
       setGalleryItems([]);
     }
     setGalleryModalMode(mode);
     setIsGalleryModalOpen(true);
+  };
+
+  /** Preload gallery metadata for images already on the tour (edit mode) */
+  const loadGalleryMeta = useCallback(async () => {
+    try {
+      const res = await galleryApi.list({ limit: '1000' });
+      const raw = res.images || res || [];
+      const meta: Record<string, { id: string; alt: string }> = {};
+      for (const img of raw) {
+        const url = img.url || img.path || '';
+        if (url) meta[url] = { id: img.id, alt: img.alt || '' };
+      }
+      setGalleryMeta(meta);
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  const saveGalleryAlt = async (url: string) => {
+    const info = galleryMeta[url];
+    if (!info) return;
+    try {
+      await galleryApi.update(info.id, { alt: editingGalleryAltValue });
+      setGalleryMeta((prev) => ({
+        ...prev,
+        [url]: { ...prev[url], alt: editingGalleryAltValue },
+      }));
+      toast('Alt text updated', 'success');
+    } catch {
+      toast('Failed to update alt text', 'error');
+    }
+    setEditingGalleryAlt(null);
   };
 
   const handleGallerySelect = (imgUrl: string) => {
@@ -947,17 +992,61 @@ function AddTourPageContent() {
               <Field label="Main Image" full>
                 <div className="image-upload-area">
                   {product.mainImage ? (
-                    <div className="image-preview" style={{ position: 'relative' }}>
-                      <Image
-                        src={product.mainImage}
-                        alt="Main"
-                        fill
-                        style={{ objectFit: 'cover' }}
-                        unoptimized
-                      />
-                      <button className="remove-btn" onClick={() => update('mainImage', '')}>
-                        <XIcon size={14} />
-                      </button>
+                    <div className="image-preview-wrap">
+                      <div className="image-preview-img">
+                        <Image
+                          src={product.mainImage}
+                          alt={galleryMeta[product.mainImage]?.alt || 'Main image'}
+                          width={800}
+                          height={450}
+                          style={{
+                            width: '100%',
+                            height: 'auto',
+                            maxHeight: '350px',
+                            objectFit: 'cover',
+                            borderRadius: '16px',
+                            border: '1px solid #e2e8f0',
+                          }}
+                          unoptimized
+                        />
+                      </div>
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '0.5rem',
+                          marginTop: '0.75rem',
+                          flexWrap: 'wrap',
+                        }}
+                      >
+                        <button
+                          className="btn"
+                          style={{ fontSize: '0.82rem', padding: '0.4rem 1rem' }}
+                          onClick={() => openGalleryModal('main')}
+                        >
+                          Change Image
+                        </button>
+                        <button
+                          className="btn"
+                          style={{
+                            fontSize: '0.82rem',
+                            padding: '0.4rem 1rem',
+                            background: '#fee2e2',
+                            color: '#dc2626',
+                            border: 'none',
+                          }}
+                          onClick={() => update('mainImage', '')}
+                        >
+                          <XIcon size={14} /> Remove
+                        </button>
+                        {galleryMeta[product.mainImage] && (
+                          <span
+                            style={{ fontSize: '0.8rem', color: '#64748b', marginLeft: 'auto' }}
+                          >
+                            Alt: {galleryMeta[product.mainImage]?.alt || '(none)'}
+                          </span>
+                        )}
+                      </div>
                     </div>
                   ) : (
                     <div className="upload-placeholder" onClick={() => openGalleryModal('main')}>
@@ -984,45 +1073,151 @@ function AddTourPageContent() {
               </Field>
               <Field label="Gallery Images" full>
                 <div className="gallery-grid">
-                  {product.gallery.map((img, i) => (
-                    <div
-                      key={i}
-                      className="gallery-thumb"
-                      style={{ position: 'relative', opacity: draggedIdx === i ? 0.5 : 1 }}
-                      draggable
-                      onDragStart={(e) => handleDragStart(e, i)}
-                      onDragOver={handleDragOver}
-                      onDrop={(e) => handleDrop(e, i)}
-                    >
-                      <div
-                        className="drag-handle"
-                        style={{
-                          position: 'absolute',
-                          top: 5,
-                          left: 5,
-                          background: 'rgba(255,255,255,0.8)',
-                          padding: 4,
-                          borderRadius: 4,
-                          cursor: 'grab',
-                          zIndex: 10,
-                          display: 'flex',
-                        }}
-                      >
-                        <GripVertical size={14} color="#333" />
+                  {product.gallery.map((img, i) => {
+                    const meta = galleryMeta[img];
+                    const isEditing = editingGalleryAlt === img;
+                    return (
+                      <div key={i} className="gallery-thumb-wrap">
+                        <div
+                          className="gallery-thumb"
+                          style={{ position: 'relative', opacity: draggedIdx === i ? 0.5 : 1 }}
+                          draggable
+                          onDragStart={(e) => handleDragStart(e, i)}
+                          onDragOver={handleDragOver}
+                          onDrop={(e) => handleDrop(e, i)}
+                        >
+                          <div
+                            className="drag-handle"
+                            style={{
+                              position: 'absolute',
+                              top: 5,
+                              left: 5,
+                              background: 'rgba(255,255,255,0.8)',
+                              padding: 4,
+                              borderRadius: 4,
+                              cursor: 'grab',
+                              zIndex: 10,
+                              display: 'flex',
+                            }}
+                          >
+                            <GripVertical size={14} color="#333" />
+                          </div>
+                          <Image
+                            src={img}
+                            alt={meta?.alt || ''}
+                            fill
+                            style={{ objectFit: 'cover' }}
+                            unoptimized
+                          />
+                          <button
+                            className="remove-btn"
+                            onClick={() => {
+                              const g = [...product.gallery];
+                              g.splice(i, 1);
+                              update('gallery', g);
+                            }}
+                          >
+                            <XIcon size={12} />
+                          </button>
+                        </div>
+                        {/* Alt text display / edit */}
+                        <div
+                          style={{
+                            marginTop: '0.35rem',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '0.25rem',
+                            minHeight: '24px',
+                          }}
+                        >
+                          {isEditing ? (
+                            <>
+                              <input
+                                type="text"
+                                value={editingGalleryAltValue}
+                                onChange={(e) => setEditingGalleryAltValue(e.target.value)}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') saveGalleryAlt(img);
+                                  if (e.key === 'Escape') setEditingGalleryAlt(null);
+                                }}
+                                autoFocus
+                                style={{
+                                  flex: 1,
+                                  fontSize: '0.75rem',
+                                  padding: '2px 6px',
+                                  borderRadius: 6,
+                                  border: '1px solid #cbd5e1',
+                                  outline: 'none',
+                                }}
+                                placeholder="Alt text..."
+                              />
+                              <button
+                                onClick={() => saveGalleryAlt(img)}
+                                style={{
+                                  background: 'none',
+                                  border: 'none',
+                                  cursor: 'pointer',
+                                  color: '#16a34a',
+                                  padding: 0,
+                                  display: 'flex',
+                                }}
+                              >
+                                <Check size={14} />
+                              </button>
+                              <button
+                                onClick={() => setEditingGalleryAlt(null)}
+                                style={{
+                                  background: 'none',
+                                  border: 'none',
+                                  cursor: 'pointer',
+                                  color: '#94a3b8',
+                                  padding: 0,
+                                  display: 'flex',
+                                }}
+                              >
+                                <XIcon size={14} />
+                              </button>
+                            </>
+                          ) : (
+                            <>
+                              <span
+                                style={{
+                                  flex: 1,
+                                  fontSize: '0.72rem',
+                                  color: '#64748b',
+                                  overflow: 'hidden',
+                                  textOverflow: 'ellipsis',
+                                  whiteSpace: 'nowrap',
+                                }}
+                              >
+                                {meta?.alt || img.split('/').pop() || 'image'}
+                              </span>
+                              {meta && (
+                                <button
+                                  onClick={() => {
+                                    setEditingGalleryAlt(img);
+                                    setEditingGalleryAltValue(meta.alt || '');
+                                  }}
+                                  style={{
+                                    background: 'none',
+                                    border: 'none',
+                                    cursor: 'pointer',
+                                    color: '#94a3b8',
+                                    padding: 0,
+                                    display: 'flex',
+                                    flexShrink: 0,
+                                  }}
+                                  title="Edit alt text"
+                                >
+                                  <Edit3 size={12} />
+                                </button>
+                              )}
+                            </>
+                          )}
+                        </div>
                       </div>
-                      <Image src={img} alt="" fill style={{ objectFit: 'cover' }} unoptimized />
-                      <button
-                        className="remove-btn"
-                        onClick={() => {
-                          const g = [...product.gallery];
-                          g.splice(i, 1);
-                          update('gallery', g);
-                        }}
-                      >
-                        <XIcon size={12} />
-                      </button>
-                    </div>
-                  ))}
+                    );
+                  })}
                   <div
                     className="gallery-add"
                     onClick={() => openGalleryModal('gallery')}
