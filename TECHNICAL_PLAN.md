@@ -1192,7 +1192,7 @@ These require minimal effort but deliver visible impact:
 | 4.18 | Apple Pay / Google Pay UI buttons | S | **B** | `src/app/checkout/page.tsx` | 4.2 | [ ] |
 | 4.19 | Purchase the `sealandtrip.com` domain name + Coolify SSL | S | **A** | Coolify dashboard, DNS (no app code) | — | [ ] |
 | 4.20 | Setting up the Cloudflare CDN dashboard | S | **A** | Cloudflare dashboard, DNS config | 4.21 | [ ] |
-| 4.21 | Google Reviews / TripAdvisor API integration | M | **B** | New API route + admin config | — | [ ] |
+| 4.21 | Google Reviews / TripAdvisor API integration | M | **B** | New API route + admin config | — | [ ]|
 
 **⚠️ Note on 4.11:** i18n routing touches `middleware.ts` (owned by A). Coordinate before starting — A should review the plan and approve the middleware changes.
 
