@@ -1197,7 +1197,14 @@ export default function TourDetailClient() {
 
         {/* Desktop mosaic */}
         <div
-          className={`pdp-gallery__mosaic${data.verticalVideo ? 'pdp-gallery__mosaic--video' : gallery.length >= 5 ? 'pdp-gallery__mosaic--4' : ''}`}
+          className={
+            'pdp-gallery__mosaic' +
+            (data.verticalVideo
+              ? ' pdp-gallery__mosaic--video'
+              : gallery.length >= 5
+                ? ' pdp-gallery__mosaic--4'
+                : '')
+          }
         >
           {/* Hero / main image or vertical video */}
           {data.verticalVideo ? (

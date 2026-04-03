@@ -2668,7 +2668,7 @@ function Field({
   full?: boolean;
 }) {
   return (
-    <div className={`field${full ? 'full' : ''}`}>
+    <div className={full ? 'field full' : 'field'}>
       <label>{label}</label>
       {children}
     </div>
