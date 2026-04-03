@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useDiscoveryPreferences } from '@/context/DiscoveryPreferencesContext';
+import { useDiscoveryPreferences } from '@/stores/discoveryPreferences';
 import type { HomeDestination, HomeSearchSuggestion, HomeTour } from '../types';
 
 interface UseHomepageSearchInput {
@@ -39,10 +39,7 @@ export function useHomepageSearch({ tours, destinations }: UseHomepageSearchInpu
     const tourMatches: HomeSearchSuggestion[] = tours
       .filter((tour) => {
         const location = tour.location?.name.toLowerCase() || '';
-        return (
-          tour.title.toLowerCase().includes(normalized) ||
-          location.includes(normalized)
-        );
+        return tour.title.toLowerCase().includes(normalized) || location.includes(normalized);
       })
       .slice(0, 6)
       .map((tour) => ({

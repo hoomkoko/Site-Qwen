@@ -6,8 +6,6 @@ import { AuthProvider } from '@/context/AuthContext';
 import { I18nProvider } from '@/context/I18nContext';
 import { CurrencyProvider } from '@/context/CurrencyContext';
 import { CartProvider } from '@/context/CartContext';
-import { RecentlyViewedProvider } from '@/context/RecentlyViewedContext';
-import { DiscoveryPreferencesProvider } from '@/context/DiscoveryPreferencesContext';
 import { SiteSettingsProvider } from '@/context/SiteSettingsContext';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
@@ -22,10 +20,10 @@ function BackToTop() {
     const sentinel = sentinelRef.current;
     if (!sentinel) return;
 
-    const observer = new IntersectionObserver(
-      ([entry]) => setVisible(!entry.isIntersecting),
-      { threshold: 0, rootMargin: '0px' }
-    );
+    const observer = new IntersectionObserver(([entry]) => setVisible(!entry.isIntersecting), {
+      threshold: 0,
+      rootMargin: '0px',
+    });
     observer.observe(sentinel);
     return () => observer.disconnect();
   }, []);
@@ -38,11 +36,30 @@ function BackToTop() {
 
   return (
     <>
-      <div ref={sentinelRef} style={{ position: 'absolute', top: 400, left: 0, height: 1, width: 1, pointerEvents: 'none' }} />
+      <div
+        ref={sentinelRef}
+        style={{
+          position: 'absolute',
+          top: 400,
+          left: 0,
+          height: 1,
+          width: 1,
+          pointerEvents: 'none',
+        }}
+      />
       {visible && (
         <button onClick={scrollToTop} className="back-to-top" aria-label="Back to top">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M18 15l-6-6-6 6"/>
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M18 15l-6-6-6 6" />
           </svg>
         </button>
       )}
@@ -65,10 +82,30 @@ export default function Providers({ children }: { children: React.ReactNode }) {
 
   if (!ready) {
     return (
-      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#F9FAFB' }}>
+      <div
+        style={{
+          minHeight: '100vh',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          background: '#F9FAFB',
+        }}
+      >
         <div style={{ textAlign: 'center' }}>
-          <div style={{ width: 48, height: 48, border: '3px solid #fee2e2', borderTopColor: '#309cc7', borderRadius: '50%', animation: 'spin 0.8s linear infinite', margin: '0 auto 1.5rem' }} />
-          <p style={{ fontWeight: 600, color: '#4a1a1a', fontSize: '1rem', letterSpacing: 1 }}>SeaLand Trip</p>
+          <div
+            style={{
+              width: 48,
+              height: 48,
+              border: '3px solid #fee2e2',
+              borderTopColor: '#309cc7',
+              borderRadius: '50%',
+              animation: 'spin 0.8s linear infinite',
+              margin: '0 auto 1.5rem',
+            }}
+          />
+          <p style={{ fontWeight: 600, color: '#4a1a1a', fontSize: '1rem', letterSpacing: 1 }}>
+            SeaLand Trip
+          </p>
           <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
         </div>
       </div>
@@ -80,17 +117,13 @@ export default function Providers({ children }: { children: React.ReactNode }) {
       <I18nProvider>
         <CurrencyProvider>
           <SiteSettingsProvider>
-            <DiscoveryPreferencesProvider>
-              <RecentlyViewedProvider>
-                <CartProvider>
-                  {!isAdmin && <Navbar />}
-                  <main>{children}</main>
-                  {!isAdmin && <Footer />}
-                  <ToastContainer />
-                  {!isAdmin && <BackToTop />}
-                </CartProvider>
-              </RecentlyViewedProvider>
-            </DiscoveryPreferencesProvider>
+            <CartProvider>
+              {!isAdmin && <Navbar />}
+              {isAdmin ? children : <main>{children}</main>}
+              {!isAdmin && <Footer />}
+              <ToastContainer />
+              {!isAdmin && <BackToTop />}
+            </CartProvider>
           </SiteSettingsProvider>
         </CurrencyProvider>
       </I18nProvider>

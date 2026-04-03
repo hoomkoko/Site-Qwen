@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { Compass, Landmark, Mountain, Ship, Star, Sunset, Ticket, Utensils } from 'lucide-react';
-import { useDiscoveryPreferences } from '@/context/DiscoveryPreferencesContext';
+import { useDiscoveryPreferences } from '@/stores/discoveryPreferences';
 
 interface QuickIntentChip {
   icon: React.ReactNode;
@@ -36,7 +36,7 @@ export function QuickIntentChips({ chips = defaultChips }: QuickIntentChipsProps
             <Link
               key={`${chip.label}-${chip.href}`}
               href={chip.href}
-              className={`home-intent-chip${preferredIntents.includes(chip.label) ? ' is-active' : ''}`}
+              className={`home-intent-chip${preferredIntents.includes(chip.label) ? 'is-active' : ''}`}
               onClick={() => togglePreferredIntent(chip.label)}
             >
               {chip.icon}

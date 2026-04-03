@@ -4,7 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Clock, Heart, Star } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
-import { useRecentlyViewed } from '@/context/RecentlyViewedContext';
+import { useRecentlyViewed } from '@/stores/recentlyViewed';
 import { normalizeDuration } from '../homeUtils';
 import type { HomeTour } from '../types';
 
@@ -44,7 +44,7 @@ export function ExperienceCard({ tour, formatPrice }: ExperienceCardProps) {
         />
         <button
           type="button"
-          className={`home-experience-card__wishlist${inWishlist ? ' is-active' : ''}`}
+          className={`home-experience-card__wishlist${inWishlist ? 'is-active' : ''}`}
           aria-label="Toggle wishlist"
           onClick={(event) => {
             event.preventDefault();
@@ -57,7 +57,9 @@ export function ExperienceCard({ tour, formatPrice }: ExperienceCardProps) {
       </div>
 
       <div className="home-experience-card__body">
-        <span className="home-experience-card__category">{tour.category?.name || 'Experience'}</span>
+        <span className="home-experience-card__category">
+          {tour.category?.name || 'Experience'}
+        </span>
         <h3>{tour.title}</h3>
         <p className="home-experience-card__duration">
           <Clock size={13} />

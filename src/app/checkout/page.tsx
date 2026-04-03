@@ -1,8 +1,6 @@
 'use client';
 
-import { useEffect, useState, useRef, useCallback, useMemo } from 'react';
-import { createPortal } from 'react-dom';
-import Image from 'next/image';
+import { useEffect, useState, useRef, useMemo } from 'react';
 import styles from './checkout.module.css';
 import { useRouter } from 'next/navigation';
 import { bookingsApi, toursApi, getCsrfToken } from '@/lib/api-client';
@@ -14,176 +12,12 @@ import { useI18n } from '@/context/I18nContext';
 import { toast } from '@/components/Toast';
 import { CheckoutCartItem, normalizeCheckoutCartItem } from '@/lib/checkout';
 import { calculateCheckoutQuote } from '@/lib/pricing';
-import {
-  CreditCard,
-  Banknote,
-  ShieldCheck,
-  Trash2,
-  Check,
-  ChevronRight,
-  X,
-  Clock,
-  Tag,
-  Gift,
-  Download,
-  Calendar,
-  MapPin,
-  MessageCircle,
-} from 'lucide-react';
+import { CheckoutConfirmation } from './components/CheckoutConfirmation';
+import { OrderSummary } from './components/OrderSummary';
+import { TermsAndConditionsModal } from './components/TermsAndConditionsModal';
+import { CreditCard, Banknote, ShieldCheck, Check, ChevronRight } from 'lucide-react';
 
 type CartItem = CheckoutCartItem;
-
-/* ── QR E-Ticket ── */
-function QRCodeDisplay({ value, size = 160 }: { value: string; size?: number }) {
-  const encoded = encodeURIComponent(value);
-  const src = `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&data=${encoded}&bgcolor=ffffff&color=1e3a5f&margin=10`;
-  return (
-    <Image
-      src={src}
-      alt="Booking QR Code"
-      width={size}
-      height={size}
-      style={{ borderRadius: 8, display: 'block' }}
-      unoptimized
-    />
-  );
-}
-
-/* ── Cart Hold Timer ── */
-function CartTimer({ expiresAt }: { expiresAt: number }) {
-  const [remaining, setRemaining] = useState(() => Math.max(0, expiresAt - Date.now()));
-  useEffect(() => {
-    const id = setInterval(() => setRemaining(Math.max(0, expiresAt - Date.now())), 1000);
-    return () => clearInterval(id);
-  }, [expiresAt]);
-  if (remaining <= 0) return null;
-  const mins = Math.floor(remaining / 60000);
-  const secs = Math.floor((remaining % 60000) / 1000);
-  const urgent = remaining < 5 * 60000;
-  return (
-    <div className={`co-cart-timer${urgent ? 'co-cart-timer--urgent' : ''}`}>
-      <Clock size={14} />
-      <span>
-        Spots held for{' '}
-        <strong>
-          {mins}:{secs.toString().padStart(2, '0')}
-        </strong>
-      </span>
-    </div>
-  );
-}
-
-/* ── Terms & Conditions Modal ── */
-function TermsAndConditionsModal({
-  isOpen,
-  onClose,
-  onAgree,
-}: {
-  isOpen: boolean;
-  onClose: () => void;
-  onAgree: () => void;
-}) {
-  const [scrolledEnd, setScrolledEnd] = useState(false);
-  const sentinelRef = useRef<HTMLDivElement>(null);
-  const scrollRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    setScrolledEnd(false);
-    const el = sentinelRef.current;
-    if (!el) return;
-    const obs = new IntersectionObserver(
-      ([e]) => {
-        if (e.isIntersecting) setScrolledEnd(true);
-      },
-      { root: scrollRef.current, threshold: 0.1 }
-    );
-    obs.observe(el);
-    return () => obs.disconnect();
-  }, [isOpen]);
-
-  if (!isOpen) return null;
-
-  return createPortal(
-    <div
-      className={styles.tcOverlay}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-      role="dialog"
-      aria-modal="true"
-    >
-      <div className={styles.tcModal}>
-        <div className={styles.tcModalHeader}>
-          <h2 className={styles.tcModalTitle}>Terms and Conditions</h2>
-          <button className={styles.tcModalClose} onClick={onClose} aria-label="Close">
-            <X size={20} />
-          </button>
-        </div>
-        <div className={styles.tcScrollHint}>
-          <span>↓ Scroll to bottom to agree</span>
-        </div>
-        <div className={styles.tcBody} ref={scrollRef}>
-          <div className={styles.tcSection}>
-            <h3>General Agreement</h3>
-            <p>
-              By booking with SEALAND TRIP, you confirm acceptance of these terms for yourself and
-              all party members. A contract is formed when a confirmation invoice is issued.
-              Governed by Turkish Tourism Laws and EU Directive 90/314.
-            </p>
-          </div>
-          <div className={styles.tcSection}>
-            <h3>Payment Terms</h3>
-            <ul>
-              <li>30% non-refundable deposit at confirmation.</li>
-              <li>Final balance due 60 days before departure.</li>
-              <li>All invoices in EUR (€).</li>
-            </ul>
-          </div>
-          <div className={styles.tcSection}>
-            <h3>Cancellations</h3>
-            <ul>
-              <li>60+ days before: 30% deposit forfeited.</li>
-              <li>60–46 days: 50% penalty.</li>
-              <li>45–31 days: 75% penalty.</li>
-              <li>30 days or less: 100% penalty.</li>
-            </ul>
-          </div>
-          <div className={styles.tcSection}>
-            <h3>Liability</h3>
-            <p>
-              SEALAND TRIP is not responsible for losses from force majeure events. Comprehensive
-              travel insurance is strongly recommended.
-            </p>
-          </div>
-          <div ref={sentinelRef} className={styles.tcSentinel} aria-hidden="true" />
-        </div>
-        <div className={styles.tcModalFooter}>
-          {!scrolledEnd && (
-            <p className={styles.tcMustScroll}>↓ Scroll to bottom to enable Agree</p>
-          )}
-          <div className={styles.tcFooterBtns}>
-            <button type="button" className={styles.tcBtnDecline} onClick={onClose}>
-              Decline
-            </button>
-            <button
-              type="button"
-              className={`${styles.tcBtnAgree}${scrolledEnd ? ' ' + styles.tcBtnAgreeEnabled : ''}`}
-              disabled={!scrolledEnd}
-              onClick={() => {
-                onAgree();
-                onClose();
-              }}
-            >
-              <Check size={15} /> I Agree
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>,
-    document.body
-  );
-}
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -535,131 +369,12 @@ export default function CheckoutPage() {
 
   /* ════ STEP 4 — Confirmation + QR E-Ticket ════ */
   if (step === 4 && confirmedBooking) {
-    const qrValue = `${confirmedBooking.orderId}|${confirmedBooking.customer?.name}|${confirmedBooking.items?.[0]?.title}|${confirmedBooking.items?.[0]?.date}`;
-
-    const buildIcal = () => {
-      const item = confirmedBooking.items?.[0];
-      if (!item) return;
-      const ds = (item.date || '').replace(/-/g, '');
-      const ical = [
-        'BEGIN:VCALENDAR',
-        'VERSION:2.0',
-        'PRODID:-//SeaLand Trip//EN',
-        'BEGIN:VEVENT',
-        `UID:${confirmedBooking.orderId}@sealandtrip.com`,
-        `DTSTART:${ds}T${(item.time || '09:00').replace(':', '')}00`,
-        `SUMMARY:${item.title}`,
-        `DESCRIPTION:Booking ref: ${confirmedBooking.orderId}`,
-        `LOCATION:${confirmedBooking.meetingPoint}`,
-        'END:VEVENT',
-        'END:VCALENDAR',
-      ].join('\r\n');
-      const blob = new Blob([ical], { type: 'text/calendar' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `${confirmedBooking.orderId}.ics`;
-      a.click();
-    };
-
-    const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(confirmedBooking.meetingPoint)}`;
-    const waText = encodeURIComponent(
-      `I just booked ${confirmedBooking.items?.[0]?.title} with SeaLand Trip! Ref: ${confirmedBooking.orderId}`
-    );
-
     return (
-      <div className={styles.pageConfirm}>
-        <div className={styles.confirmCard}>
-          <div className={styles.confirmHeader}>
-            <div className={styles.confirmCheck}>
-              <Check size={32} strokeWidth={3} />
-            </div>
-            <h1 className={styles.confirmTitle}>Booking Confirmed!</h1>
-            <p className={styles.confirmRef}>
-              Ref: <strong>{confirmedBooking.orderId}</strong>
-            </p>
-            <p className={styles.confirmEmail}>
-              Confirmation sent to <strong>{confirmedBooking.email}</strong>
-            </p>
-          </div>
-
-          <div className={styles.qrTicket}>
-            <div className={styles.qrInfo}>
-              <p className={styles.qrLabel}>E-TICKET</p>
-              <p className={styles.qrRefSm}>{confirmedBooking.orderId}</p>
-              {confirmedBooking.items?.map((item: any, i: number) => (
-                <div key={i} className={styles.qrItem}>
-                  <strong>{item.title}</strong>
-                  <span>
-                    {item.date}
-                    {item.time ? ` · ${item.time}` : ''}
-                  </span>
-                  <span>
-                    {item.adultCount} Adult{item.adultCount !== 1 ? 's' : ''}
-                    {item.childCount > 0 ? ` · ${item.childCount}C` : ''}
-                  </span>
-                  {item.language && <span>🌐 {item.language}</span>}
-                  {item.option && <span>📦 {item.option.label}</span>}
-                </div>
-              ))}
-              <div className={styles.qrMeeting}>
-                <MapPin size={13} />
-                <span>{confirmedBooking.meetingPoint}</span>
-              </div>
-              <div className={styles.qrTotal}>
-                Total paid: <strong>{formatPrice(confirmedBooking.total)}</strong>
-              </div>
-            </div>
-            <div className={styles.qrCodeWrap}>
-              <QRCodeDisplay value={qrValue} size={148} />
-              <p className={styles.qrHint}>Scan at meeting point</p>
-            </div>
-          </div>
-
-          <div className={styles.confirmActions}>
-            <button className={styles.confirmBtn} onClick={buildIcal}>
-              <Calendar size={15} /> Add to Calendar
-            </button>
-            <a
-              href={mapsUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={styles.confirmBtn}
-            >
-              <MapPin size={15} /> Meeting Point
-            </a>
-            <a
-              href={`https://wa.me/?text=${waText}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={`${styles.confirmBtn} ${styles.confirmBtnWa}`}
-            >
-              <MessageCircle size={15} /> Share
-            </a>
-            <button className={styles.confirmBtn} onClick={() => window.print()}>
-              <Download size={15} /> Download
-            </button>
-          </div>
-
-          {isGuest && (
-            <div className={styles.accountOffer}>
-              <Gift size={18} />
-              <div>
-                <p className={styles.accountOfferTitle}>Save your booking to an account</p>
-                <p className={styles.accountOfferSub}>
-                  Track bookings, reschedule and get exclusive offers
-                </p>
-              </div>
-              <button className={styles.accountOfferBtn} onClick={() => router.push('/profile')}>
-                Create Account
-              </button>
-            </div>
-          )}
-
-          <button className={styles.confirmExplore} onClick={() => router.push('/tours')}>
-            Explore More Tours
-          </button>
-        </div>
-      </div>
+      <CheckoutConfirmation
+        booking={confirmedBooking}
+        formatPrice={formatPrice}
+        isGuest={isGuest}
+      />
     );
   }
 
@@ -670,121 +385,6 @@ export default function CheckoutPage() {
     { n: hasQ ? 3 : 2, label: 'Review & Pay' },
   ];
   const displayStep = Math.min(step, stepLabels.length);
-
-  const OrderSummary = () => (
-    <div className={styles.summaryCard}>
-      <h2 className={styles.summaryTitle}>Order Summary</h2>
-      <CartTimer expiresAt={cartExpiresAt} />
-
-      {!cartItems.length ? (
-        <p style={{ color: '#94a3b8', fontSize: '0.88rem' }}>Your cart is empty</p>
-      ) : (
-        <>
-          {cartItems.map((item, i) => (
-            <div key={`${item.id}-${i}`} className={styles.summaryItem}>
-              <div className={styles.summaryItemInfo}>
-                <span className={styles.summaryItemName}>{item.title}</span>
-                <span className={styles.summaryItemPrice}>{formatPrice(item.total)}</span>
-              </div>
-              <p className={styles.summaryItemMeta}>
-                {item.date}
-                {item.time ? ` · ${item.time}` : ''}
-                {' · '}
-                {item.adultCount}A{item.childCount > 0 ? ` ${item.childCount}C` : ''}
-                {item.option ? ` · ${item.option.label}` : ''}
-                {item.language ? ` · ${item.language}` : ''}
-              </p>
-              {step === 1 && (
-                <button
-                  type="button"
-                  className={styles.summaryRemoveBtn}
-                  onClick={() => removeFromCart(item.cartId || item.id)}
-                >
-                  <Trash2 size={14} />
-                </button>
-              )}
-            </div>
-          ))}
-
-          <hr className={styles.summaryDivider} />
-
-          {/* Promo code */}
-          <div>
-            <div className={styles.promoRow}>
-              <Tag size={13} />
-              <input
-                className={styles.promoInput}
-                type="text"
-                value={promoCode}
-                onChange={(e) => {
-                  setPromoCode(e.target.value);
-                  setPromoError('');
-                }}
-                onKeyDown={(e) => e.key === 'Enter' && applyPromo()}
-                placeholder="Promo code"
-              />
-              <button className={styles.promoBtn} onClick={applyPromo} disabled={promoLoading}>
-                {promoLoading ? '...' : 'Apply'}
-              </button>
-            </div>
-            {promoError && <p className={styles.promoError}>{promoError}</p>}
-            {promoApplied && (
-              <p className={styles.promoOk}>
-                ✓ {promoApplied.code}:{' '}
-                {promoApplied.type === 'pct'
-                  ? `${promoApplied.discount}% off`
-                  : `€${promoApplied.discount} off`}
-                <button
-                  onClick={() => {
-                    setPromoApplied(null);
-                    setPromoCode('');
-                  }}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    cursor: 'pointer',
-                    marginLeft: 6,
-                    color: '#dc2626',
-                    fontSize: '0.78rem',
-                  }}
-                >
-                  ✕
-                </button>
-              </p>
-            )}
-          </div>
-
-          <hr className={styles.summaryDivider} />
-          <div className={styles.summaryRows}>
-            <div className={styles.summaryRow}>
-              <span>Subtotal</span>
-              <span>{formatPrice(subtotal)}</span>
-            </div>
-            {promoApplied && (
-              <div className={`${styles.summaryRow} ${styles.summaryRowDiscount}`}>
-                <span>Promo ({promoApplied.code})</span>
-                <span>−{formatPrice(promoDisc)}</span>
-              </div>
-            )}
-            <div className={styles.summaryRow}>
-              <span>Tax (8%)</span>
-              <span>{formatPrice(tax)}</span>
-            </div>
-          </div>
-          <hr className={styles.summaryDivider} />
-          <div className={styles.summaryTotalRow}>
-            <span>Total</span>
-            <span>{formatPrice(total)}</span>
-          </div>
-        </>
-      )}
-
-      <div className={styles.summaryTrust}>
-        <ShieldCheck size={13} />
-        <span>Secure checkout · No hidden fees</span>
-      </div>
-    </div>
-  );
 
   return (
     <div className={styles.page}>
@@ -1135,7 +735,30 @@ export default function CheckoutPage() {
         )}
 
         <aside>
-          <OrderSummary />
+          <OrderSummary
+            cartItems={cartItems}
+            formatPrice={formatPrice}
+            subtotal={subtotal}
+            promoDisc={promoDisc}
+            tax={tax}
+            total={total}
+            promoCode={promoCode}
+            promoError={promoError}
+            promoLoading={promoLoading}
+            promoApplied={promoApplied}
+            cartExpiresAt={cartExpiresAt}
+            step={step}
+            onPromoCodeChange={(v) => {
+              setPromoCode(v);
+              setPromoError('');
+            }}
+            onApplyPromo={applyPromo}
+            onClearPromo={() => {
+              setPromoApplied(null);
+              setPromoCode('');
+            }}
+            onRemoveItem={(id) => removeFromCart(id)}
+          />
         </aside>
       </div>
 

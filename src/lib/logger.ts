@@ -1,9 +1,9 @@
-import fs from "fs";
-import { appendFile, mkdir, stat, rename, unlink } from "fs/promises";
-import path from "path";
-import * as Sentry from "@sentry/nextjs";
+import fs from 'fs';
+import { appendFile, mkdir, stat, rename, unlink } from 'fs/promises';
+import path from 'path';
+import * as Sentry from '@sentry/nextjs';
 
-type LogLevel = "info" | "warn" | "error";
+type LogLevel = 'info' | 'warn' | 'error';
 
 interface LogEntry {
   timestamp: string;
@@ -28,7 +28,7 @@ export interface LogFilter {
   route?: string;
   statusCode?: number;
   from?: string; // ISO date
-  to?: string;   // ISO date
+  to?: string; // ISO date
   search?: string;
 }
 
@@ -42,8 +42,8 @@ export interface LogSummary {
   recentErrors: LogEntry[];
 }
 
-const LOG_DIR = path.join(process.cwd(), "logs");
-const LOG_FILE = path.join(LOG_DIR, "app.log");
+const LOG_DIR = path.join(process.cwd(), 'logs');
+const LOG_FILE = path.join(LOG_DIR, 'app.log');
 const MAX_LOG_SIZE = 10 * 1024 * 1024; // 10 MB
 const MAX_ROTATED_FILES = 5;
 
@@ -72,7 +72,7 @@ function rotateIfNeeded() {
       }
     }
     // Current app.log → app.1.log
-    fs.renameSync(LOG_FILE, path.join(LOG_DIR, "app.1.log"));
+    fs.renameSync(LOG_FILE, path.join(LOG_DIR, 'app.1.log'));
   } catch {
     // Rotation failure should not break logging
   }
@@ -100,27 +100,29 @@ export function log(
   };
 
   // Forward to Sentry
-  if (level === "error") {
+  if (level === 'error') {
     Sentry.captureException(
-      extra?.details instanceof Error ? extra.details : new Error(`[${event}] ${JSON.stringify(extra?.details)}`),
+      extra?.details instanceof Error
+        ? extra.details
+        : new Error(`[${event}] ${JSON.stringify(extra?.details)}`),
       { tags: { event }, extra: { ...extra } }
     );
-  } else if (level === "warn") {
-    Sentry.captureMessage(`[${event}] ${JSON.stringify(extra?.details ?? "")}`, {
-      level: "warning",
+  } else if (level === 'warn') {
+    Sentry.captureMessage(`[${event}] ${JSON.stringify(extra?.details ?? '')}`, {
+      level: 'warning',
       tags: { event },
       extra: { ...extra },
     });
   }
 
-  if (process.env.NODE_ENV === "production") {
+  if (process.env.NODE_ENV === 'production') {
     // Async file write — fire-and-forget to avoid blocking the request
     writeLogAsync(entry).catch(() => {
-      console.error("[LOGGER] File write failed:", JSON.stringify(entry));
+      console.error('[LOGGER] File write failed:', JSON.stringify(entry));
     });
   } else {
-    const prefix = level === "error" ? "❌" : level === "warn" ? "⚠️" : "ℹ️";
-    console.log(`${prefix} [${event}]`, extra?.details ?? "");
+    const prefix = level === 'error' ? '❌' : level === 'warn' ? '⚠️' : 'ℹ️';
+    console.log(`${prefix} [${event}]`, extra?.details ?? '');
   }
 }
 
@@ -132,7 +134,7 @@ async function writeLogAsync(entry: LogEntry): Promise<void> {
   writeQueue = writeQueue.then(async () => {
     await ensureLogDirAsync();
     await rotateIfNeededAsync();
-    await appendFile(LOG_FILE, JSON.stringify(entry) + "\n", "utf-8");
+    await appendFile(LOG_FILE, JSON.stringify(entry) + '\n', 'utf-8');
   });
   return writeQueue;
 }
@@ -160,10 +162,14 @@ async function rotateIfNeededAsync(): Promise<void> {
         } else {
           await rename(newer, older);
         }
-      } catch { /* file doesn't exist — skip */ }
+      } catch {
+        /* file doesn't exist — skip */
+      }
     }
-    await rename(LOG_FILE, path.join(LOG_DIR, "app.1.log"));
-  } catch { /* rotation failure should not break logging */ }
+    await rename(LOG_FILE, path.join(LOG_DIR, 'app.1.log'));
+  } catch {
+    /* rotation failure should not break logging */
+  }
 }
 
 /**
@@ -179,8 +185,8 @@ export function readLogs(
     ensureLogDir();
     if (!fs.existsSync(LOG_FILE)) return { logs: [], total: 0 };
 
-    const raw = fs.readFileSync(LOG_FILE, "utf-8");
-    const lines = raw.trim().split("\n").filter(Boolean);
+    const raw = fs.readFileSync(LOG_FILE, 'utf-8');
+    const lines = raw.trim().split('\n').filter(Boolean);
 
     let entries: LogEntry[] = [];
     for (const line of lines) {
@@ -255,13 +261,15 @@ export function readLogs(
 export function getLogEvents(): string[] {
   try {
     if (!fs.existsSync(LOG_FILE)) return [];
-    const raw = fs.readFileSync(LOG_FILE, "utf-8");
+    const raw = fs.readFileSync(LOG_FILE, 'utf-8');
     const events = new Set<string>();
-    for (const line of raw.trim().split("\n")) {
+    for (const line of raw.trim().split('\n')) {
       try {
         const entry = JSON.parse(line) as LogEntry;
         events.add(entry.event);
-      } catch { /* skip */ }
+      } catch {
+        /* skip */
+      }
     }
     return Array.from(events).sort();
   } catch {
@@ -283,7 +291,7 @@ export function getLogSummary(filter: LogFilter = {}): LogSummary {
     if (entry.route) {
       const current = routeStats.get(entry.route) || { count: 0, durations: [] };
       current.count += 1;
-      if (typeof entry.durationMs === "number") {
+      if (typeof entry.durationMs === 'number') {
         current.durations.push(entry.durationMs);
       }
       routeStats.set(entry.route, current);
@@ -291,7 +299,7 @@ export function getLogSummary(filter: LogFilter = {}): LogSummary {
   }
 
   const total = chronological.length;
-  const recentErrors = logs.filter((entry) => entry.level === "error").slice(0, 10);
+  const recentErrors = logs.filter((entry) => entry.level === 'error').slice(0, 10);
   const slowRequests = chronological.filter((entry) => (entry.durationMs || 0) >= 1000).length;
 
   return {
