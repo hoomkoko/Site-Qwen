@@ -8,25 +8,25 @@ const whyBookItems = [
     icon: <Clock size={24} />,
     title: '24/7 Customer Support',
     description: 'No matter the time zone, our team is always here to help.',
-    colorClass: 'home-why__icon--blue',
+    iconColor: 'bg-blue-100 text-blue-600 group-hover:bg-blue-600 group-hover:text-white',
   },
   {
     icon: <Shield size={24} />,
     title: 'Local Experts',
     description: 'Access hidden bays and exclusive experiences known only to native captains.',
-    colorClass: 'home-why__icon--green',
+    iconColor: 'bg-green-100 text-green-600 group-hover:bg-green-600 group-hover:text-white',
   },
   {
     icon: <Star size={24} />,
     title: 'Verified Reviews',
     description: 'Plan and book with confidence using authentic reviews from real travelers.',
-    colorClass: 'home-why__icon--amber',
+    iconColor: 'bg-amber-100 text-amber-600 group-hover:bg-amber-600 group-hover:text-white',
   },
   {
     icon: <Calendar size={24} />,
     title: 'Flexible Booking',
     description: 'Free cancellation and reserve-now-pay-later options on most experiences.',
-    colorClass: 'home-why__icon--purple',
+    iconColor: 'bg-purple-100 text-purple-600 group-hover:bg-purple-600 group-hover:text-white',
   },
 ];
 
@@ -46,21 +46,38 @@ export function WhyBookSeaLand() {
   }, []);
 
   return (
-    <section className="home-why" aria-label="Why book with SeaLand">
-      <div className="container">
-        <h2 className="home-why__heading">Why Book with SeaLand?</h2>
-        <div className="home-why__grid" ref={gridRef}>
+    <section className="bg-white py-[var(--section-py)]" aria-label="Why book with SeaLand">
+      <div className="container mx-auto max-w-[1440px] px-8 max-[480px]:px-4 max-md:px-5">
+        <h2 className="mb-10 text-center text-[clamp(1.45rem,2.9vw,2rem)]">
+          Why Book with SeaLand?
+        </h2>
+        <div
+          className="grid grid-cols-4 gap-8 max-md:snap-x max-md:snap-mandatory max-md:grid-cols-[repeat(4,75vw)] max-md:gap-4 max-md:overflow-x-auto max-md:scroll-smooth"
+          ref={gridRef}
+        >
           {whyBookItems.map((item) => (
-            <article key={item.title} className="home-why__item">
-              <span className={`home-why__icon ${item.colorClass}`}>{item.icon}</span>
-              <h3>{item.title}</h3>
-              <p>{item.description}</p>
+            <article key={item.title} className="group flex flex-col items-center text-center">
+              <span
+                className={`mb-4 inline-flex size-16 shrink-0 items-center justify-center rounded-full transition-[transform,background,color] duration-300 group-hover:scale-110 ${item.iconColor}`}
+              >
+                {item.icon}
+              </span>
+              <h3 className="mb-2 text-base font-bold">{item.title}</h3>
+              <p className="m-0 max-w-[22ch] text-sm leading-relaxed text-gray-500">
+                {item.description}
+              </p>
             </article>
           ))}
         </div>
-        <div className="home-why__dots" aria-hidden="true">
+        {/* Mobile dots indicator */}
+        <div className="mt-4 hidden justify-center gap-1.5 max-md:flex" aria-hidden="true">
           {whyBookItems.map((_, i) => (
-            <span key={i} className={`home-why__dot${i === activeIndex ? ' home-why__dot--active' : ''}`} />
+            <span
+              key={i}
+              className={`size-2 rounded-full transition-colors duration-200 ${
+                i === activeIndex ? 'bg-teal' : 'bg-gray-300'
+              }`}
+            />
           ))}
         </div>
       </div>

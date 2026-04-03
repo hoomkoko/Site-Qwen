@@ -1,10 +1,9 @@
-'use client';
+﻿'use client';
 
-import { useEffect, useState, useRef, useCallback, Suspense } from 'react';
+import React, { useEffect, useState, useRef, useCallback, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
-import './page.css';
 import { toursApi, galleryApi, destinationsApi, locationsApi } from '@/lib/api-client';
 import { useAuth } from '@/context/AuthContext';
 import { toast } from '@/components/Toast';
@@ -26,6 +25,7 @@ import {
   Edit3,
   Check,
 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -637,29 +637,38 @@ function AddTourPageContent() {
   if (!user || !isAdmin) return null;
 
   return (
-    <div className="editor-wrapper">
+    <div className="min-h-screen bg-slate-50 text-slate-700">
       {/* Sticky Header */}
-      <header className="editor-header">
-        <div className="header-left">
-          <Link href="/admin/tours" className="back-btn">
+      <header className="sticky top-0 z-[100] flex items-center justify-between gap-4 border-b border-slate-100 bg-white/90 px-8 py-5 backdrop-blur-md">
+        <div className="flex items-center gap-5">
+          <Link
+            href="/admin/tours"
+            className="flex size-[42px] shrink-0 items-center justify-center rounded-[14px] border border-slate-200 bg-white text-slate-600 transition-all hover:bg-slate-50 hover:text-teal-600"
+          >
             <ArrowLeft size={18} />
           </Link>
           <h1>{product.id ? 'Edit Tour' : 'Create New Tour'}</h1>
           <select
             value={product.status}
             onChange={(e) => update('status', e.target.value)}
-            className="status-select"
+            className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold outline-none focus:border-teal-400"
           >
             <option value="active">Active</option>
             <option value="draft">Draft</option>
             <option value="paused">Paused</option>
           </select>
         </div>
-        <div className="header-actions">
-          <button className="btn btn-ghost" onClick={handleClone}>
+        <div className="flex flex-wrap gap-2">
+          <button
+            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-600 transition-all hover:bg-slate-50"
+            onClick={handleClone}
+          >
             <Copy size={16} /> Clone
           </button>
-          <button className="btn btn-ghost" onClick={handlePreview}>
+          <button
+            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-600 transition-all hover:bg-slate-50"
+            onClick={handlePreview}
+          >
             <Eye size={16} /> Preview
           </button>
           {product.videoUrl && (
@@ -667,7 +676,7 @@ function AddTourPageContent() {
               href={product.videoUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="btn btn-ghost"
+              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-600 transition-all hover:bg-slate-50"
               style={{
                 display: 'flex',
                 alignItems: 'center',
@@ -679,30 +688,38 @@ function AddTourPageContent() {
               <Play size={16} fill="currentColor" /> Watch Video
             </a>
           )}
-          <button className="btn btn-ghost" onClick={() => handleSave('draft')}>
+          <button
+            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-600 transition-all hover:bg-slate-50"
+            onClick={() => handleSave('draft')}
+          >
             <Save size={16} /> Save Draft
           </button>
           {product.id && (
             <Link
               href={`/admin/tours/${product.id}/options`}
-              className="btn btn-ghost"
+              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-600 transition-all hover:bg-slate-50"
               style={{ textDecoration: 'none' }}
             >
               Options ({tourOptionsCount})
             </Link>
           )}
-          <button className="btn btn-primary" onClick={() => handleSave('active')}>
+          <button
+            className="inline-flex items-center gap-2 rounded-xl bg-teal-600 px-5 py-2.5 text-sm font-bold text-white transition-all hover:bg-teal-700"
+            onClick={() => handleSave('active')}
+          >
             Publish
           </button>
         </div>
       </header>
 
-      <div className="editor-layout">
+      <div className="mx-auto flex max-w-[1400px] gap-8 px-8">
         {/* Sidebar Nav */}
-        <aside className="editor-sidebar">
+        <aside className="sticky top-[76px] h-[calc(100vh-76px)] w-64 shrink-0 overflow-y-auto py-6">
           {sectionGroups.map((group) => (
-            <div key={group.title} className="nav-group">
-              <span className="nav-group-title">{group.title}</span>
+            <div key={group.title} className="mb-8">
+              <span className="mb-2 px-3 text-[11px] font-bold tracking-wider text-slate-400 uppercase">
+                {group.title}
+              </span>
               {group.items.map((id) => {
                 if (id === 'itinerary' && product.isGroupCombo) return null;
                 if (id === 'options') {
@@ -711,7 +728,7 @@ function AddTourPageContent() {
                       <button
                         key={id}
                         type="button"
-                        className="nav-btn"
+                        className="flex w-full cursor-not-allowed items-center justify-between rounded-xl px-4 py-3 text-sm text-slate-400 opacity-50"
                         disabled
                         title="Save the tour first to manage options"
                       >
@@ -724,8 +741,7 @@ function AddTourPageContent() {
                     <Link
                       key={id}
                       href={`/admin/tours/${product.id}/options`}
-                      className="nav-btn"
-                      style={{ textDecoration: 'none' }}
+                      className="flex w-full items-center justify-between rounded-xl px-4 py-3 text-sm text-slate-600 no-underline transition-all hover:bg-slate-100"
                     >
                       {sectionLabels[id]}
                       <ChevronRight size={14} />
@@ -735,7 +751,7 @@ function AddTourPageContent() {
                 return (
                   <button
                     key={id}
-                    className={`nav-btn ${activeSection === id ? 'active' : ''}`}
+                    className={`flex w-full items-center justify-between rounded-xl px-4 py-3 text-sm transition-all ${activeSection === id ? 'bg-white font-bold text-teal-600 shadow-sm' : 'text-slate-600 hover:bg-slate-100'}`}
                     onClick={() => setActiveSection(id)}
                   >
                     {sectionLabels[id]}
@@ -748,7 +764,7 @@ function AddTourPageContent() {
         </aside>
 
         {/* Main Editor */}
-        <main className="editor-main">
+        <main className="max-w-[850px] flex-1 pt-10 pb-20">
           {/* Basic Info */}
           {activeSection === 'basic' && (
             <Section title="Basic Information" desc="Core product details.">
@@ -990,10 +1006,10 @@ function AddTourPageContent() {
           {activeSection === 'media' && (
             <Section title="Media & Gallery" desc="Main image and photo gallery.">
               <Field label="Main Image" full>
-                <div className="image-upload-area">
+                <div className="">
                   {product.mainImage ? (
-                    <div className="image-preview-wrap">
-                      <div className="image-preview-img">
+                    <div className="">
+                      <div className="relative w-full">
                         <Image
                           src={product.mainImage}
                           alt={galleryMeta[product.mainImage]?.alt || 'Main image'}
@@ -1020,21 +1036,13 @@ function AddTourPageContent() {
                         }}
                       >
                         <button
-                          className="btn"
-                          style={{ fontSize: '0.82rem', padding: '0.4rem 1rem' }}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[0.82rem] font-semibold text-slate-600 hover:bg-slate-50"
                           onClick={() => openGalleryModal('main')}
                         >
                           Change Image
                         </button>
                         <button
-                          className="btn"
-                          style={{
-                            fontSize: '0.82rem',
-                            padding: '0.4rem 1rem',
-                            background: '#fee2e2',
-                            color: '#dc2626',
-                            border: 'none',
-                          }}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-[0.82rem] font-semibold text-red-600 hover:bg-red-100"
                           onClick={() => update('mainImage', '')}
                         >
                           <XIcon size={14} /> Remove
@@ -1049,7 +1057,10 @@ function AddTourPageContent() {
                       </div>
                     </div>
                   ) : (
-                    <div className="upload-placeholder" onClick={() => openGalleryModal('main')}>
+                    <div
+                      className="flex min-h-[220px] cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 text-slate-400 transition-colors hover:border-teal-400 hover:bg-teal-50 hover:text-teal-600"
+                      onClick={() => openGalleryModal('main')}
+                    >
                       <ImageIcon size={32} />
                       <span>Select Main Image</span>
                       <span style={{ fontSize: '0.8rem', opacity: 0.7 }}>
@@ -1072,34 +1083,21 @@ function AddTourPageContent() {
                 />
               </Field>
               <Field label="Gallery Images" full>
-                <div className="gallery-grid">
+                <div className="grid grid-cols-[repeat(auto-fill,minmax(130px,1fr))] gap-5">
                   {product.gallery.map((img, i) => {
                     const meta = galleryMeta[img];
                     const isEditing = editingGalleryAlt === img;
                     return (
-                      <div key={i} className="gallery-thumb-wrap">
+                      <div key={i} className="">
                         <div
-                          className="gallery-thumb"
+                          className="group relative aspect-square cursor-pointer overflow-hidden rounded-[14px] border border-slate-200 shadow-sm transition-transform hover:scale-[1.03]"
                           style={{ position: 'relative', opacity: draggedIdx === i ? 0.5 : 1 }}
                           draggable
                           onDragStart={(e) => handleDragStart(e, i)}
                           onDragOver={handleDragOver}
                           onDrop={(e) => handleDrop(e, i)}
                         >
-                          <div
-                            className="drag-handle"
-                            style={{
-                              position: 'absolute',
-                              top: 5,
-                              left: 5,
-                              background: 'rgba(255,255,255,0.8)',
-                              padding: 4,
-                              borderRadius: 4,
-                              cursor: 'grab',
-                              zIndex: 10,
-                              display: 'flex',
-                            }}
-                          >
+                          <div className="absolute top-1.5 left-1.5 z-10 flex cursor-grab rounded bg-white/80 p-1">
                             <GripVertical size={14} color="#333" />
                           </div>
                           <Image
@@ -1110,7 +1108,7 @@ function AddTourPageContent() {
                             unoptimized
                           />
                           <button
-                            className="remove-btn"
+                            className="absolute top-3 right-3 flex size-8 items-center justify-center rounded-full bg-black/70 text-white transition-all hover:scale-110 hover:bg-red-500"
                             onClick={() => {
                               const g = [...product.gallery];
                               g.splice(i, 1);
@@ -1219,7 +1217,7 @@ function AddTourPageContent() {
                     );
                   })}
                   <div
-                    className="gallery-add"
+                    className="flex aspect-square cursor-pointer flex-col items-center justify-center gap-2 rounded-[14px] border-2 border-dashed border-slate-300 bg-slate-50 text-slate-400 transition-colors hover:border-teal-400 hover:bg-teal-50 hover:text-teal-600"
                     onClick={() => openGalleryModal('gallery')}
                     title="Add from Gallery"
                   >
@@ -1233,11 +1231,11 @@ function AddTourPageContent() {
           {/* Locations */}
           {activeSection === 'locations' && (
             <Section title="Locations" desc="Select which locations this tour covers.">
-              <div className="pills-grid">
+              <div className="flex flex-wrap gap-3.5">
                 {locationsList.map((d: any) => (
                   <label
                     key={d.id}
-                    className={`pill-check ${product.locations.includes(d.name) ? 'active' : ''}`}
+                    className={`flex cursor-pointer items-center gap-2 rounded-[30px] border px-5 py-2.5 text-sm font-medium transition-all ${product.locations.includes(d.name) ? 'border-teal-500 bg-teal-500 text-white shadow-md' : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300'}`}
                   >
                     <input
                       type="checkbox"
@@ -1425,14 +1423,17 @@ function AddTourPageContent() {
                 />
               </Field>
               <Field label="Not Suitable For" full>
-                <div className="checkbox-row">
+                <div className="flex flex-wrap gap-5">
                   {[
                     'Pregnant Women',
                     'Heart Conditions',
                     'Wheelchair Users',
                     'Children under 3',
                   ].map((item) => (
-                    <label key={item} className="check-label">
+                    <label
+                      key={item}
+                      className="flex cursor-pointer items-center gap-2 text-sm font-medium text-slate-600"
+                    >
                       <input
                         type="checkbox"
                         checked={product.rules.notSuitable.includes(item)}
@@ -1463,12 +1464,18 @@ function AddTourPageContent() {
                   border: '2px solid #eef2f6',
                 }}
               />
-              <div className="itinerary-list">
+              <div className="flex flex-col gap-5">
                 {product.itinerary.map((stop, i) => (
-                  <div key={i} className="itinerary-item">
-                    <div className="it-number">{i + 1}</div>
-                    <div className="it-fields">
+                  <div
+                    key={i}
+                    className="flex items-center gap-5 rounded-2xl border border-slate-200 bg-white p-5 transition-all hover:border-slate-300"
+                  >
+                    <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-sm font-bold text-teal-600">
+                      {i + 1}
+                    </div>
+                    <div className="flex flex-1 gap-4">
                       <input
+                        className="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-teal-400"
                         value={stop.title}
                         placeholder="Stop name"
                         onChange={(e) => {
@@ -1478,6 +1485,7 @@ function AddTourPageContent() {
                         }}
                       />
                       <select
+                        className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm outline-none focus:border-teal-400"
                         value={stop.type}
                         onChange={(e) => {
                           const it = [...product.itinerary];
@@ -1491,6 +1499,7 @@ function AddTourPageContent() {
                         <option>Activity</option>
                       </select>
                       <input
+                        className="w-28 rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm outline-none focus:border-teal-400"
                         value={stop.duration}
                         placeholder="Duration"
                         onChange={(e) => {
@@ -1501,7 +1510,7 @@ function AddTourPageContent() {
                       />
                     </div>
                     <button
-                      className="btn-icon delete"
+                      className="flex size-[38px] shrink-0 items-center justify-center rounded-xl border border-red-100 text-red-400 hover:bg-red-50 hover:text-red-600"
                       onClick={() => {
                         update(
                           'itinerary',
@@ -1878,7 +1887,7 @@ function AddTourPageContent() {
                                 </td>
                                 <td style={{ padding: '0.5rem' }}>
                                   <button
-                                    className="btn-icon delete"
+                                    className="flex size-[38px] shrink-0 items-center justify-center rounded-xl border border-red-100 text-red-400 hover:bg-red-50 hover:text-red-600"
                                     type="button"
                                     onClick={() => {
                                       const newLangs = product.guideInfo?.supportedLangs.filter(
@@ -2238,7 +2247,7 @@ function AddTourPageContent() {
                           <MapPin size={18} /> Meeting Point
                         </div>
                         <button
-                          className="btn-icon delete"
+                          className="flex size-[38px] shrink-0 items-center justify-center rounded-xl border border-red-100 text-red-400 hover:bg-red-50 hover:text-red-600"
                           type="button"
                           onClick={() => {
                             const newPoints = product.meetingInfo?.meetingPoints.filter(
@@ -2425,16 +2434,20 @@ function AddTourPageContent() {
           )}
 
           {activeSection === 'extras' && (
-            <div className="section-card">
-              <h3 className="section-card-title">Extras & Addons</h3>
+            <div className="mb-8 rounded-3xl border border-slate-200 bg-white p-10 shadow-sm">
+              <h3 className="mb-2 text-[1.4rem] font-extrabold tracking-tight text-slate-900">
+                Extras & Addons
+              </h3>
 
               {/* Important Info */}
-              <div className="field-group" style={{ marginTop: '1.5rem' }}>
-                <label className="field-label">Important Info (for travelers)</label>
+              <div className="mt-6">
+                <label className="mb-2 block text-sm font-bold text-slate-700">
+                  Important Info (for travelers)
+                </label>
                 {(product.importantInfo || ['']).map((info, i) => (
                   <div key={i} style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
                     <input
-                      className="field-input"
+                      className="flex-1 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:border-teal-400"
                       value={info}
                       onChange={(e) => {
                         const arr = [...(product.importantInfo || [''])];
@@ -2446,7 +2459,7 @@ function AddTourPageContent() {
                     {(product.importantInfo || []).length > 1 && (
                       <button
                         type="button"
-                        className="btn btn-ghost btn-sm"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
                         onClick={() =>
                           setProduct((p) => ({
                             ...p,
@@ -2461,7 +2474,7 @@ function AddTourPageContent() {
                 ))}
                 <button
                   type="button"
-                  className="btn btn-ghost btn-sm"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
                   onClick={() =>
                     setProduct((p) => ({ ...p, importantInfo: [...(p.importantInfo || []), ''] }))
                   }
@@ -2471,15 +2484,17 @@ function AddTourPageContent() {
               </div>
 
               {/* Booking Questions */}
-              <div className="field-group" style={{ marginTop: '1.5rem' }}>
-                <label className="field-label">Booking Questions</label>
+              <div className="mt-6">
+                <label className="mb-2 block text-sm font-bold text-slate-700">
+                  Booking Questions
+                </label>
                 {(product.bookingQuestions || []).map((q, i) => (
                   <div
                     key={i}
                     style={{ display: 'flex', gap: 8, marginBottom: 8, alignItems: 'center' }}
                   >
                     <input
-                      className="field-input"
+                      className="flex-1 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:border-teal-400"
                       value={q.question}
                       onChange={(e) => {
                         const arr = [...(product.bookingQuestions || [])];
@@ -2511,7 +2526,7 @@ function AddTourPageContent() {
                     </label>
                     <button
                       type="button"
-                      className="btn btn-ghost btn-sm"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
                       onClick={() =>
                         setProduct((p) => ({
                           ...p,
@@ -2525,7 +2540,7 @@ function AddTourPageContent() {
                 ))}
                 <button
                   type="button"
-                  className="btn btn-ghost btn-sm"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
                   onClick={() =>
                     setProduct((p) => ({
                       ...p,
@@ -2546,21 +2561,30 @@ function AddTourPageContent() {
 
       {/* Gallery Selector Modal */}
       {isGalleryModalOpen && (
-        <div className="gallery-modal-overlay" onClick={() => setIsGalleryModalOpen(false)}>
-          <div className="gallery-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="gm-header">
+        <div
+          className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm"
+          onClick={() => setIsGalleryModalOpen(false)}
+        >
+          <div
+            className="flex h-[80vh] w-full max-w-[900px] flex-col rounded-3xl bg-white shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50 px-8 py-6">
               <h3>Select {galleryModalMode === 'main' ? 'Main Image' : 'Gallery Images'}</h3>
-              <button className="gm-close" onClick={() => setIsGalleryModalOpen(false)}>
+              <button
+                className="flex size-9 items-center justify-center rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-100"
+                onClick={() => setIsGalleryModalOpen(false)}
+              >
                 <XIcon size={24} />
               </button>
             </div>
-            <div className="gm-body">
+            <div className="flex-1 overflow-y-auto bg-slate-50 p-8">
               {galleryItems.length === 0 ? (
                 <div style={{ textAlign: 'center', padding: '3rem', color: '#94a3b8' }}>
                   <ImageIcon size={48} style={{ opacity: 0.3, marginBottom: '1rem' }} />
                   <p>No images found in your Global Gallery.</p>
                   <button
-                    className="btn btn-primary"
+                    className="inline-flex items-center gap-2 rounded-xl bg-teal-600 px-5 py-2.5 text-sm font-bold text-white transition-all hover:bg-teal-700"
                     style={{ marginTop: '1rem' }}
                     onClick={() => router.push('/admin/add-gallery')}
                   >
@@ -2568,7 +2592,7 @@ function AddTourPageContent() {
                   </button>
                 </div>
               ) : (
-                <div className="gm-grid">
+                <div className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-4">
                   {galleryItems.map((img: any) => {
                     const isSelected =
                       galleryModalMode === 'main'
@@ -2578,32 +2602,35 @@ function AddTourPageContent() {
                     return (
                       <div
                         key={img.id}
-                        className={`gm-card ${isSelected ? 'selected' : ''}`}
+                        className={`cursor-pointer overflow-hidden rounded-xl border bg-white transition-all ${isSelected ? 'scale-[0.98] border-2 border-teal-500' : 'border-slate-200 hover:border-slate-300 hover:shadow-md'}`}
                         onClick={() => handleGallerySelect(img.url)}
                       >
                         <Image
                           src={img.url}
                           alt={img.alt}
-                          className="gm-img"
+                          className="h-[140px] w-full object-cover"
                           width={400}
                           height={280}
                           style={{ width: '100%', height: '140px', objectFit: 'cover' }}
                           unoptimized
                         />
-                        <div className="gm-info">{img.alt}</div>
+                        <div className="truncate p-3 text-xs text-slate-500">{img.alt}</div>
                       </div>
                     );
                   })}
                 </div>
               )}
             </div>
-            <div className="gm-footer">
+            <div className="flex justify-end gap-3 border-t border-slate-100 bg-white p-6">
               <span style={{ fontSize: '0.85rem', color: '#64748b' }}>
                 {galleryModalMode === 'gallery'
                   ? 'Click multiple images to add them. Close when done.'
                   : 'Click an image to select it.'}
               </span>
-              <button className="gm-btn primary" onClick={() => setIsGalleryModalOpen(false)}>
+              <button
+                className="inline-flex items-center gap-2 rounded-xl bg-teal-600 px-5 py-2.5 text-sm font-bold text-white transition-all hover:bg-teal-700"
+                onClick={() => setIsGalleryModalOpen(false)}
+              >
                 Done
               </button>
             </div>
@@ -2625,37 +2652,16 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <div
-      style={{
-        background: 'white',
-        borderRadius: '24px',
-        padding: '2.5rem',
-        border: '1px solid #e2e8f0',
-        marginBottom: '2rem',
-        boxShadow: '0 4px 20px rgba(0,0,0,0.02)',
-      }}
-    >
-      <h2
-        style={{
-          fontSize: '1.4rem',
-          fontWeight: 800,
-          color: '#0f172a',
-          marginBottom: '8px',
-          letterSpacing: '-0.01em',
-        }}
-      >
-        {title}
-      </h2>
-      <p style={{ color: '#64748b', marginBottom: '2rem', fontSize: '0.95rem', lineHeight: 1.5 }}>
-        {desc}
-      </p>
+    <div className="mb-8 rounded-3xl border border-slate-200 bg-white p-10 shadow-sm">
+      <h2 className="mb-2 text-[1.4rem] font-extrabold tracking-tight text-slate-900">{title}</h2>
+      <p className="mb-8 text-[0.95rem] leading-relaxed text-slate-500">{desc}</p>
       {children}
     </div>
   );
 }
 
 function FormRow({ children }: { children: React.ReactNode }) {
-  return <div className="form-row">{children}</div>;
+  return <div className="mb-6 grid grid-cols-2 gap-6">{children}</div>;
 }
 
 function Field({
@@ -2667,10 +2673,23 @@ function Field({
   children: React.ReactNode;
   full?: boolean;
 }) {
+  const inputCls =
+    'w-full rounded-xl border border-slate-200 bg-white px-5 py-4 text-sm outline-none focus:border-teal-400 focus:ring-2 focus:ring-teal-100/50';
+  const styledChildren = React.Children.map(children, (child) => {
+    if (!React.isValidElement(child)) return child;
+    const type = (child as React.ReactElement<any>).type as string;
+    if (['input', 'select', 'textarea'].includes(type)) {
+      return React.cloneElement(child as React.ReactElement<{ className?: string }>, {
+        className:
+          `${inputCls} ${(child as React.ReactElement<{ className?: string }>).props.className || ''}`.trim(),
+      });
+    }
+    return child;
+  });
   return (
-    <div className={full ? 'field full' : 'field'}>
-      <label>{label}</label>
-      {children}
+    <div className={full ? 'relative col-span-full mb-6' : 'relative mb-6'}>
+      <label className="mb-1.5 block text-sm font-bold text-slate-700">{label}</label>
+      {styledChildren}
     </div>
   );
 }
@@ -2685,13 +2704,16 @@ function DynamicList({
   onChange: (v: string[]) => void;
 }) {
   return (
-    <div className="dynamic-list">
-      <div className="dl-label">{label}</div>
-      <div className="dl-items">
+    <div className="mb-8 rounded-2xl border border-slate-200 bg-slate-50 p-6">
+      <div className="mb-4 flex items-center gap-2 text-[0.95rem] font-extrabold text-slate-800">
+        {label}
+      </div>
+      <div className="flex flex-col gap-3">
         {items.map((item, i) => (
-          <div key={i} className="dl-row">
-            <div className="dl-bullet" />
+          <div key={i} className="flex items-center gap-3">
+            <div className="size-2 shrink-0 rounded-full bg-slate-300" />
             <input
+              className="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-5 py-3 text-sm outline-none focus:border-teal-400 focus:ring-2 focus:ring-teal-100"
               value={item}
               onChange={(e) => {
                 const copy = [...items];
@@ -2702,7 +2724,7 @@ function DynamicList({
             />
             {items.length > 1 && (
               <button
-                className="btn-icon delete"
+                className="flex size-[38px] shrink-0 items-center justify-center rounded-xl border border-red-100 text-red-400 hover:bg-red-50 hover:text-red-600"
                 onClick={() => onChange(items.filter((_, j) => j !== i))}
                 title="Remove"
               >
@@ -2712,7 +2734,7 @@ function DynamicList({
           </div>
         ))}
         <button
-          className="btn btn-outline"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-[14px] border-2 border-dashed border-slate-300 px-4 py-3 text-sm font-semibold text-slate-600 hover:border-teal-400 hover:text-teal-600"
           style={{
             marginTop: '0.5rem',
             padding: '0.75rem',

@@ -14,6 +14,15 @@ const badgeVariants = cva(
         destructive:
           'border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/80',
         outline: 'text-foreground',
+        /* SeaLand brand variants */
+        teal: 'border-transparent bg-teal-pale text-marine font-bold uppercase tracking-wider text-[11px]',
+        coral:
+          'border-transparent bg-coral-light text-coral font-bold uppercase tracking-wider text-[11px]',
+        sunset:
+          'border-transparent bg-sunset-light text-warning font-bold uppercase tracking-wider text-[11px]',
+        success:
+          'border-transparent bg-success-light text-success font-bold uppercase tracking-wider text-[11px]',
+        dark: 'border-transparent bg-navy/85 text-white backdrop-blur-sm font-bold uppercase tracking-wider text-[11px]',
       },
     },
     defaultVariants: {

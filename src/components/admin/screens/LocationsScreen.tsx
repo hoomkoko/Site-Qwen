@@ -5,6 +5,8 @@ import Image from 'next/image';
 import { Edit3, Trash2, ImageIcon, X as XIcon } from 'lucide-react';
 import { locationsApi, galleryApi } from '@/lib/api-client';
 import { toast } from '@/components/Toast';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -83,244 +85,173 @@ export default function LocationsScreen({ locations, onReload, askConfirm }: Loc
 
   return (
     <section>
-      <div className="screen-header row">
-        <div>
-          <h1>Manage Locations</h1>
-          <p>Add and manage locations available for tours and blog posts.</p>
-        </div>
+      <div className="mb-6">
+        <h1 className="text-2xl font-bold text-slate-800">Manage Locations</h1>
+        <p className="mt-1 text-sm text-slate-500">
+          Add and manage locations available for tours and blog posts.
+        </p>
       </div>
-
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: '1fr 300px',
-          gap: '2rem',
-          alignItems: 'start',
-        }}
-      >
-        <div className="data-card">
-          <div className="table-wrapper">
-            <table>
-              <thead>
-                <tr>
-                  <th>ID</th>
-                  <th>Image</th>
-                  <th>Location Name</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {locations.map((loc: any) => (
-                  <tr key={loc.id}>
-                    <td style={{ color: '#94a3b8' }}>#{loc.id}</td>
-                    <td>
-                      {loc.image ? (
-                        <Image
-                          src={loc.image}
-                          alt={loc.name}
-                          width={40}
-                          height={40}
-                          style={{ borderRadius: 8, objectFit: 'cover' }}
-                          unoptimized
-                        />
-                      ) : (
-                        <div
-                          style={{ width: 40, height: 40, borderRadius: 8, background: '#e2e8f0' }}
-                        />
-                      )}
-                    </td>
-                    <td>
-                      <strong>{loc.name}</strong>
-                    </td>
-                    <td>
-                      <div className="action-btns">
-                        <button className="btn-icon" onClick={() => startEdit(loc)}>
-                          <Edit3 size={16} />
-                        </button>
-                        <button
-                          className="btn-icon delete"
-                          onClick={() => deleteLocation(loc.id, loc.name)}
-                        >
-                          <Trash2 size={16} />
-                        </button>
-                      </div>
-                    </td>
+      <div className="grid gap-8" style={{ gridTemplateColumns: '1fr 300px', alignItems: 'start' }}>
+        <Card>
+          <CardContent className="p-0">
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b bg-slate-50">
+                    {['ID', 'Image', 'Location Name', 'Actions'].map((h) => (
+                      <th
+                        key={h}
+                        className="px-4 py-2.5 text-left text-xs font-semibold tracking-wide text-slate-500 uppercase"
+                      >
+                        {h}
+                      </th>
+                    ))}
                   </tr>
-                ))}
-                {locations.length === 0 && (
-                  <tr>
-                    <td colSpan={4} style={{ textAlign: 'center' }}>
-                      No locations found.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
+                </thead>
+                <tbody>
+                  {locations.map((loc: any) => (
+                    <tr key={loc.id} className="border-b last:border-0 hover:bg-slate-50">
+                      <td className="px-4 py-3 text-xs text-slate-400">#{loc.id}</td>
+                      <td className="px-4 py-3">
+                        {loc.image ? (
+                          <Image
+                            src={loc.image}
+                            alt={loc.name}
+                            width={40}
+                            height={40}
+                            className="rounded-lg object-cover"
+                            unoptimized
+                          />
+                        ) : (
+                          <div className="h-10 w-10 rounded-lg bg-slate-200" />
+                        )}
+                      </td>
+                      <td className="px-4 py-3 font-semibold text-slate-800">{loc.name}</td>
+                      <td className="px-4 py-3">
+                        <div className="flex gap-1">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="size-8"
+                            onClick={() => startEdit(loc)}
+                          >
+                            <Edit3 size={16} />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="size-8 text-red-500 hover:bg-red-50 hover:text-red-700"
+                            onClick={() => deleteLocation(loc.id, loc.name)}
+                          >
+                            <Trash2 size={16} />
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                  {locations.length === 0 && (
+                    <tr>
+                      <td colSpan={4} className="px-4 py-10 text-center text-sm text-slate-400">
+                        No locations found.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </CardContent>
+        </Card>
         {/* Sticky sidebar form */}
-        <div className="data-card" style={{ background: '#f8fafc', position: 'sticky', top: 100 }}>
-          <h3 style={{ fontSize: '1.1rem', marginBottom: '1.5rem', color: 'var(--secondary)' }}>
-            {editId ? 'Edit Location' : 'Add New Location'}
-          </h3>
-          <div style={{ marginBottom: '1.5rem' }}>
-            <label
-              style={{
-                display: 'block',
-                marginBottom: '0.5rem',
-                fontSize: '0.85rem',
-                fontWeight: 600,
-                color: '#64748b',
-              }}
-            >
-              Location Name
-            </label>
-            <input
-              type="text"
-              style={{
-                width: '100%',
-                padding: '0.8rem 1rem',
-                borderRadius: 12,
-                border: '1px solid #eef2f6',
-                outline: 'none',
-                boxSizing: 'border-box',
-              }}
-              placeholder="e.g. Istanbul"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-          </div>
-          <div style={{ marginBottom: '1.5rem' }}>
-            <label
-              style={{
-                display: 'block',
-                marginBottom: '0.5rem',
-                fontSize: '0.85rem',
-                fontWeight: 600,
-                color: '#64748b',
-              }}
-            >
-              Location Image
-            </label>
-            {image ? (
-              <div
-                style={{
-                  position: 'relative',
-                  width: '100%',
-                  aspectRatio: '16/9',
-                  borderRadius: 12,
-                  overflow: 'hidden',
-                  marginBottom: '0.5rem',
-                }}
-              >
-                <Image src={image} alt="Selected" fill style={{ objectFit: 'cover' }} unoptimized />
-                <button
-                  onClick={() => setImage('')}
-                  style={{
-                    position: 'absolute',
-                    top: 8,
-                    right: 8,
-                    background: 'rgba(0,0,0,0.5)',
-                    border: 'none',
-                    color: 'white',
-                    borderRadius: '50%',
-                    width: 28,
-                    height: 28,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    cursor: 'pointer',
-                  }}
+        <Card className="sticky top-24 bg-slate-50">
+          <CardContent className="p-5">
+            <h3 className="mb-4 text-base font-semibold text-slate-800">
+              {editId ? 'Edit Location' : 'Add New Location'}
+            </h3>
+            <div className="mb-4">
+              <label className="mb-1 block text-xs font-semibold text-slate-600">
+                Location Name
+              </label>
+              <input
+                type="text"
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-teal-400 focus:ring-1 focus:ring-teal-400"
+                placeholder="e.g. Istanbul"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+            </div>
+            <div className="mb-4">
+              <label className="mb-1 block text-xs font-semibold text-slate-600">
+                Location Image
+              </label>
+              {image ? (
+                <div className="relative mb-2 aspect-video w-full overflow-hidden rounded-xl">
+                  <Image
+                    src={image}
+                    alt="Selected"
+                    fill
+                    style={{ objectFit: 'cover' }}
+                    unoptimized
+                  />
+                  <button
+                    onClick={() => setImage('')}
+                    className="absolute top-2 right-2 flex size-7 items-center justify-center rounded-full bg-black/50 text-white"
+                  >
+                    <XIcon size={14} />
+                  </button>
+                </div>
+              ) : (
+                <div
+                  onClick={openGallery}
+                  className="flex aspect-video w-full cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 text-slate-500 hover:border-teal-400 hover:text-teal-600"
                 >
-                  <XIcon size={14} />
-                </button>
-              </div>
-            ) : (
-              <div
-                onClick={openGallery}
-                style={{
-                  width: '100%',
-                  aspectRatio: '16/9',
-                  borderRadius: 12,
-                  border: '2px dashed #cbd5e1',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: '#64748b',
-                  cursor: 'pointer',
-                }}
-              >
-                <ImageIcon size={24} style={{ marginBottom: 8 }} />
-                <span style={{ fontSize: '0.85rem', fontWeight: 500 }}>Select from Gallery</span>
-              </div>
-            )}
-          </div>
-          <div style={{ display: 'flex', gap: '1rem' }}>
-            <button
-              onClick={save}
-              style={{
-                flex: 1,
-                padding: '0.8rem',
-                background: 'var(--primary)',
-                color: 'white',
-                border: 'none',
-                borderRadius: 12,
-                fontWeight: 700,
-                cursor: 'pointer',
-              }}
-            >
-              {editId ? 'Update' : 'Add Location'}
-            </button>
-            {editId && (
-              <button
-                onClick={cancelEdit}
-                style={{
-                  padding: '0.8rem',
-                  background: 'white',
-                  color: '#64748b',
-                  border: '1px solid #eef2f6',
-                  borderRadius: 12,
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                }}
-              >
-                Cancel
-              </button>
-            )}
-          </div>
-        </div>
+                  <ImageIcon size={24} className="mb-2" />
+                  <span className="text-xs font-medium">Select from Gallery</span>
+                </div>
+              )}
+            </div>
+            <div className="flex gap-2">
+              <Button className="flex-1" onClick={save}>
+                {editId ? 'Update' : 'Add Location'}
+              </Button>
+              {editId && (
+                <Button variant="outline" onClick={cancelEdit}>
+                  Cancel
+                </Button>
+              )}
+            </div>
+          </CardContent>
+        </Card>
       </div>
 
       {/* Gallery Picker Modal */}
       {galleryOpen && (
-        <div className="modal-overlay" onClick={() => setGalleryOpen(false)}>
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          onClick={() => setGalleryOpen(false)}
+        >
           <div
-            className="modal-box wide"
+            className="flex max-h-[80vh] w-full max-w-3xl flex-col rounded-2xl bg-white shadow-2xl"
             onClick={(e) => e.stopPropagation()}
-            style={{ display: 'flex', flexDirection: 'column' }}
           >
-            <div className="modal-header">
-              <h2>Select Image</h2>
-              <button className="btn-icon" onClick={() => setGalleryOpen(false)}>
+            <div className="flex items-center justify-between border-b px-6 py-4">
+              <h2 className="text-lg font-semibold text-slate-800">Select Image</h2>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-8"
+                onClick={() => setGalleryOpen(false)}
+              >
                 <XIcon size={18} />
-              </button>
+              </Button>
             </div>
-            <div className="modal-body" style={{ overflowY: 'auto' }}>
+            <div className="overflow-y-auto p-6">
               {gallery.length === 0 ? (
-                <div style={{ textAlign: 'center', padding: '3rem', color: '#64748b' }}>
-                  <ImageIcon size={48} style={{ opacity: 0.2, marginBottom: '1rem' }} />
+                <div className="flex flex-col items-center py-12 text-slate-400">
+                  <ImageIcon size={48} className="mb-4 opacity-20" />
                   <p>No images in gallery.</p>
                 </div>
               ) : (
-                <div
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))',
-                    gap: '1rem',
-                  }}
-                >
+                <div className="grid grid-cols-[repeat(auto-fill,minmax(130px,1fr))] gap-4">
                   {gallery.map((img: any) => (
                     <div
                       key={img.id}
@@ -328,17 +259,7 @@ export default function LocationsScreen({ locations, onReload, askConfirm }: Loc
                         setImage(img.url);
                         setGalleryOpen(false);
                       }}
-                      style={{
-                        position: 'relative',
-                        aspectRatio: '1',
-                        borderRadius: 12,
-                        overflow: 'hidden',
-                        cursor: 'pointer',
-                        border: '2px solid transparent',
-                        transition: 'border-color 0.2s',
-                      }}
-                      onMouseEnter={(e) => (e.currentTarget.style.borderColor = 'var(--primary)')}
-                      onMouseLeave={(e) => (e.currentTarget.style.borderColor = 'transparent')}
+                      className="relative aspect-square cursor-pointer overflow-hidden rounded-xl border-2 border-transparent transition-colors hover:border-teal-400"
                     >
                       <Image
                         src={img.url}

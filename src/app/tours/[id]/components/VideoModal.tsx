@@ -15,11 +15,20 @@ export function VideoModal({ open, videoUrl, onClose }: VideoModalProps) {
   if (!open || !videoUrl || typeof document === 'undefined') return null;
 
   return createPortal(
-    <div className="pdp-video-modal" onClick={onClose}>
-      <button className="pdp-lightbox__btn pdp-video-modal__close" onClick={onClose}>
+    <div
+      className="fixed inset-0 z-[10001] flex items-center justify-center bg-black/90"
+      onClick={onClose}
+    >
+      <button
+        className="absolute top-4 right-4 z-10 inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-sm transition-colors hover:bg-white/20"
+        onClick={onClose}
+      >
         <X size={20} />
       </button>
-      <div className="pdp-video-modal__frame" onClick={(e) => e.stopPropagation()}>
+      <div
+        className="relative aspect-video w-full max-w-4xl overflow-hidden rounded-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
         {(() => {
           const platform = getVideoPlatform(videoUrl);
           if (platform === 'mp4') return <video src={videoUrl} controls autoPlay />;

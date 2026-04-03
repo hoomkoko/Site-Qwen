@@ -6,7 +6,6 @@ import { useAuth } from '@/context/AuthContext';
 import AdminSidebar from '@/components/admin/AdminSidebar';
 import AdminTopbar from '@/components/admin/AdminTopbar';
 import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
-import '@/styles/admin.css';
 
 interface AdminLayoutShellProps {
   children: React.ReactNode;
@@ -30,7 +29,7 @@ export default function AdminLayoutShell({ children, unreadMessageCount }: Admin
       <AdminSidebar unreadMessageCount={unreadMessageCount} />
       <SidebarInset>
         <AdminTopbar />
-        <div className="admin-content max-w-[1600px] min-w-0 flex-1 overflow-x-hidden p-6 lg:p-8">{children}</div>
+        <div className="max-w-[1600px] min-w-0 flex-1 overflow-x-hidden p-6 lg:p-8">{children}</div>
       </SidebarInset>
     </SidebarProvider>
   );

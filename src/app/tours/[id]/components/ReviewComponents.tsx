@@ -87,7 +87,7 @@ export function ReviewsSummary({ avgRating, count, reviews, t }: ReviewsSummaryP
         <div style={{ fontSize: '4rem', fontWeight: 900, color: '#0f172a', lineHeight: 1 }}>
           {avgRating}
         </div>
-        <RenderStars rating={Number(avgRating)} className="pdp-reviews__stars" size={16} />
+        <RenderStars rating={Number(avgRating)} className="flex gap-0.5 text-amber-400" size={16} />
         <p style={{ fontSize: '0.875rem', color: '#64748b', marginTop: '0.5rem' }}>
           {t('based_on_reviews') && t('based_on_reviews') !== 'based_on_reviews'
             ? t('based_on_reviews').replace('{count}', String(count))
@@ -249,7 +249,7 @@ export function ReviewCard({
         </div>
         <RenderStars
           rating={Number(rev.overallRating || 0)}
-          className="pdp-reviews__stars"
+          className="flex gap-0.5 text-amber-400"
           size={14}
         />
       </div>
@@ -269,16 +269,15 @@ export function ReviewCard({
 
       {/* Review images */}
       {reviewImages.length > 0 && (
-        <div className="pdp-reviews__card-images" style={{ marginBottom: '0.75rem' }}>
+        <div className="mb-3 flex gap-2">
           {reviewImages.map((img: string, i: number) => (
             <div
               key={i}
-              className="pdp-reviews__card-img"
+              className="relative h-16 w-16 shrink-0 cursor-pointer overflow-hidden rounded-lg"
               role="button"
               tabIndex={0}
               onClick={() => onOpenImages(reviewImages, i)}
               onKeyDown={(e) => e.key === 'Enter' && onOpenImages(reviewImages, i)}
-              style={{ position: 'relative' }}
             >
               <Image
                 src={img}
@@ -320,18 +319,22 @@ export function ReviewCard({
 
       {/* Admin reply */}
       {rev.adminReply && (
-        <div className="pdp-reviews__reply" style={{ marginTop: '1rem' }}>
-          <div className="pdp-reviews__reply-header">
-            <div className="pdp-reviews__reply-avatar">S</div>
+        <div className="bg-muted/40 mt-4 rounded-xl p-4">
+          <div className="mb-2 flex items-center gap-2">
+            <div className="bg-marine flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold text-white">
+              S
+            </div>
             <div>
-              <span className="pdp-reviews__reply-name">{rev.adminName || 'SeaLand Trip'}</span>
-              <span className="pdp-reviews__reply-role">
+              <span className="text-foreground text-sm font-bold">
+                {rev.adminName || 'SeaLand Trip'}
+              </span>
+              <span className="text-muted-foreground text-xs">
                 {' '}
                 &mdash; {rev.adminReplyDate} &bull; Manager
               </span>
             </div>
           </div>
-          <p className="pdp-reviews__reply-text">{rev.adminReply}</p>
+          <p className="text-muted-foreground m-0 text-sm leading-relaxed">{rev.adminReply}</p>
         </div>
       )}
 
@@ -339,28 +342,32 @@ export function ReviewCard({
       {isAdmin && (
         <div style={{ marginTop: 'var(--space-3)' }}>
           {inlineReplyOpen ? (
-            <div className="pdp-reviews__admin-reply-form">
+            <div className="border-border flex flex-col gap-3 rounded-xl border bg-white p-4">
               <textarea
+                className="border-border focus:ring-marine/30 w-full resize-none rounded-lg border p-3 text-sm outline-none focus:ring-2"
                 value={inlineReplyText}
                 onChange={(e) => setInlineReplyText(e.target.value)}
                 placeholder="Write your official response..."
                 rows={3}
               />
-              <div className="pdp-reviews__admin-reply-actions">
+              <div className="flex justify-end gap-2">
                 <button
-                  className="sl-btn sl-btn--sm sl-btn--ghost"
+                  className="text-muted-foreground hover:bg-muted rounded-lg px-4 py-2 text-sm font-semibold transition-colors"
                   onClick={() => setInlineReplyOpen(false)}
                 >
                   Cancel
                 </button>
-                <button className="sl-btn sl-btn--sm sl-btn--primary" onClick={submitReply}>
+                <button
+                  className="bg-marine hover:bg-marine/90 rounded-lg px-4 py-2 text-sm font-semibold text-white transition-colors"
+                  onClick={submitReply}
+                >
                   Post Reply
                 </button>
               </div>
             </div>
           ) : (
             <button
-              className="pdp-headline__action-btn"
+              className="text-muted-foreground hover:bg-muted hover:text-foreground inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors"
               onClick={() => {
                 setInlineReplyOpen(true);
                 setInlineReplyText(rev.adminReply || '');
@@ -451,9 +458,11 @@ export function ReviewComposer({ tourId, onSubmitted, t }: ReviewComposerProps) 
   };
 
   return (
-    <form onSubmit={submit} className="pdp-reviews__form">
-      <h4 className="pdp-reviews__form-title">{uiText('write_review', 'Write a review')}</h4>
-      <div className="pdp-reviews__form-row">
+    <form onSubmit={submit} className="border-border mt-10 rounded-2xl border bg-white p-6">
+      <h4 className="text-foreground mb-4 text-lg font-bold">
+        {uiText('write_review', 'Write a review')}
+      </h4>
+      <div className="mb-4">
         <div>
           <label htmlFor="review-rating">{uiText('overall_rating', 'Overall')}</label>
           <select
@@ -483,13 +492,13 @@ export function ReviewComposer({ tourId, onSubmitted, t }: ReviewComposerProps) 
           </span>
         </label>
         {form.images.length > 0 && (
-          <div className="pdp-reviews__upload-grid">
+          <div className="mb-3 flex gap-2">
             {form.images.map((img, idx) => (
-              <div key={idx} className="pdp-reviews__upload-thumb" style={{ position: 'relative' }}>
+              <div key={idx} className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg">
                 <Image src={img} alt="" fill style={{ objectFit: 'cover' }} unoptimized />
                 <button
                   type="button"
-                  className="pdp-reviews__upload-remove"
+                  className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-white shadow"
                   onClick={() =>
                     setForm((p) => ({ ...p, images: p.images.filter((_, i) => i !== idx) }))
                   }
@@ -508,15 +517,19 @@ export function ReviewComposer({ tourId, onSubmitted, t }: ReviewComposerProps) 
               multiple
               onChange={handleImageUpload}
               id="review-image-upload"
-              style={{ display: 'none' }}
+              className="hidden"
             />
-            <label htmlFor="review-image-upload" className="pdp-reviews__upload-btn">
+            <label
+              htmlFor="review-image-upload"
+              className="border-border text-muted-foreground hover:border-marine hover:text-marine inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-dashed px-4 py-2 text-sm font-semibold transition-colors"
+            >
               <Plus size={16} /> {uiText('upload_photo', 'Upload photo')}
             </label>
           </>
         )}
       </div>
       <textarea
+        className="border-border focus:ring-marine/30 mb-4 w-full resize-none rounded-lg border p-3 text-sm outline-none focus:ring-2"
         value={form.text}
         onChange={(e) => setForm((p) => ({ ...p, text: e.target.value }))}
         placeholder={uiText('review_placeholder', 'Share your experience...')}
@@ -525,8 +538,7 @@ export function ReviewComposer({ tourId, onSubmitted, t }: ReviewComposerProps) 
       />
       <button
         type="submit"
-        className="sl-btn sl-btn--lg sl-btn--primary"
-        style={{ marginTop: 'var(--space-4)' }}
+        className="bg-marine hover:bg-marine/90 mt-4 w-full rounded-xl px-6 py-3 text-base font-bold text-white shadow-md transition-colors"
       >
         {uiText('submit_review', 'Submit review')}
       </button>

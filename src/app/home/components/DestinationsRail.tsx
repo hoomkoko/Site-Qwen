@@ -17,24 +17,39 @@ export function DestinationsRail({ destinations }: DestinationsRailProps) {
   if (!destinations.length) return null;
 
   return (
-    <section className="home-destinations" aria-label="Top destinations">
-      <div className="container">
-        <div className="home-section-head home-section-head--with-actions">
+    <section className="bg-[#fafbfc] py-[var(--section-py)]" aria-label="Top destinations">
+      <div className="container mx-auto max-w-[1440px] px-8 max-[480px]:px-4 max-md:px-5">
+        <div className="mb-8 flex items-end justify-between gap-4">
           <div>
-            <span className="home-badge">Explore</span>
-            <h2>Top Destinations</h2>
+            <span className="bg-teal-wash text-marine inline-flex items-center rounded-full px-3 py-1 font-sans text-[0.7rem] font-bold tracking-[0.06em] uppercase">
+              Explore
+            </span>
+            <h2 className="mt-2 mb-0 text-[clamp(1.45rem,2.9vw,2.35rem)]">Top Destinations</h2>
           </div>
-          <div className="home-rail-controls" aria-label="Destination rail controls">
-            <button type="button" aria-label="Previous destinations" onClick={() => scrollPrev('.home-destination-card')}>
+          <div className="inline-flex gap-2" aria-label="Destination rail controls">
+            <button
+              type="button"
+              aria-label="Previous destinations"
+              onClick={() => scrollPrev('a')}
+              className="text-navy hover:bg-teal-wash hover:border-teal inline-flex size-9 cursor-pointer items-center justify-center rounded-full border border-gray-200 bg-white"
+            >
               <ChevronLeft size={18} />
             </button>
-            <button type="button" aria-label="Next destinations" onClick={() => scrollNext('.home-destination-card')}>
+            <button
+              type="button"
+              aria-label="Next destinations"
+              onClick={() => scrollNext('a')}
+              className="text-navy hover:bg-teal-wash hover:border-teal inline-flex size-9 cursor-pointer items-center justify-center rounded-full border border-gray-200 bg-white"
+            >
               <ChevronRight size={18} />
             </button>
           </div>
         </div>
 
-        <div className="home-rail home-rail--snap" ref={railRef}>
+        <div
+          className="grid snap-x snap-mandatory auto-cols-[minmax(300px,320px)] grid-flow-col gap-4 overflow-x-auto scroll-smooth pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          ref={railRef}
+        >
           {destinations.map((destination) => (
             <DestinationCard key={destination.id} destination={destination} />
           ))}

@@ -59,15 +59,34 @@ interface WishlistItem {
   id: string;
   tourId: string;
   tour: {
-    id: string; title: string; slug: string; mainImage: string;
-    price: number; rating: number; durationText: string;
-    category?: { name: string }; location?: { name: string };
+    id: string;
+    title: string;
+    slug: string;
+    mainImage: string;
+    price: number;
+    rating: number;
+    durationText: string;
+    category?: { name: string };
+    location?: { name: string };
   };
 }
 
 export default function ProfilePage() {
   return (
-    <Suspense fallback={<div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh' }}>Loading...</div>}>
+    <Suspense
+      fallback={
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'center',
+            alignItems: 'center',
+            height: '100vh',
+          }}
+        >
+          Loading...
+        </div>
+      }
+    >
       <ProfilePageContent />
     </Suspense>
   );
@@ -116,15 +135,24 @@ function ProfilePageContent() {
     }
     setName(user.name || '');
     setEmail(user.email || '');
-    bookingsApi.list({ limit: '100' }).then(res => {
-      setBookings(res.bookings || []);
-    }).catch(() => setBookings([]));
-    fetch('/api/profile/reviews').then(r => r.json()).then(data => {
-      setReviews(data.data || []);
-    }).catch(() => setReviews([]));
-    wishlistApi.list().then(data => {
-      setWishlistItems(data || []);
-    }).catch(() => setWishlistItems([]));
+    bookingsApi
+      .list({ limit: '100' })
+      .then((res) => {
+        setBookings(res.bookings || []);
+      })
+      .catch(() => setBookings([]));
+    fetch('/api/profile/reviews')
+      .then((r) => r.json())
+      .then((data) => {
+        setReviews(data.data || []);
+      })
+      .catch(() => setReviews([]));
+    wishlistApi
+      .list()
+      .then((data) => {
+        setWishlistItems(data || []);
+      })
+      .catch(() => setWishlistItems([]));
   }, [user, loading, searchParams, router]);
 
   if (loading || !user) return null;
@@ -142,7 +170,10 @@ function ProfilePageContent() {
       return;
     }
     if (!validatePassword(newPass)) {
-      toast('Password must be at least 8 characters with uppercase, lowercase, and a number.', 'error');
+      toast(
+        'Password must be at least 8 characters with uppercase, lowercase, and a number.',
+        'error'
+      );
       return;
     }
     const result = await changePassword(oldPass, newPass);
@@ -160,7 +191,9 @@ function ProfilePageContent() {
     try {
       const res = await bookingsApi.list({ limit: '100' });
       setBookings(res.bookings || []);
-    } catch { toast('Rezervasyonlar yüklenemedi', 'error'); }
+    } catch {
+      toast('Rezervasyonlar yüklenemedi', 'error');
+    }
   };
 
   const handleCancelBooking = async (id: string) => {
@@ -169,7 +202,9 @@ function ProfilePageContent() {
         await bookingsApi.updateStatus(String(id), 'CANCELLED');
         const res = await bookingsApi.list({ limit: '100' });
         setBookings(res.bookings || []);
-      } catch { toast('Failed to cancel booking', 'error'); }
+      } catch {
+        toast('Failed to cancel booking', 'error');
+      }
     }
   };
 
@@ -208,7 +243,7 @@ function ProfilePageContent() {
   const handleRemoveWishlist = async (tourId: string) => {
     try {
       await wishlistApi.toggle(tourId);
-      setWishlistItems(prev => prev.filter(w => w.tour.id !== tourId));
+      setWishlistItems((prev) => prev.filter((w) => w.tour.id !== tourId));
       toast(t('removed_from_wishlist') || 'Removed from wishlist', 'success');
     } catch {
       toast('Failed', 'error');
@@ -217,411 +252,504 @@ function ProfilePageContent() {
 
   const renderStars = (rating: number) => {
     return Array.from({ length: 5 }, (_, i) => (
-      <Star key={i} size={14} fill={i < rating ? '#f59e0b' : 'none'} color={i < rating ? '#f59e0b' : '#cbd5e1'} />
+      <Star
+        key={i}
+        size={14}
+        fill={i < rating ? '#f59e0b' : 'none'}
+        color={i < rating ? '#f59e0b' : '#cbd5e1'}
+      />
     ));
   };
 
   const getStatusColor = (status: string) => {
     switch (status.toLowerCase()) {
-      case 'confirmed': return '#166534';
-      case 'pending': return '#92400e';
-      case 'cancelled': return '#991b1b';
-      default: return '#64748b';
+      case 'confirmed':
+        return '#166534';
+      case 'pending':
+        return '#92400e';
+      case 'cancelled':
+        return '#991b1b';
+      default:
+        return '#64748b';
     }
   };
 
   const getStatusBg = (status: string) => {
     switch (status.toLowerCase()) {
-      case 'confirmed': return '#dcfce7';
-      case 'pending': return '#fef3c7';
-      case 'cancelled': return '#fee2e2';
-      default: return '#f1f5f9';
+      case 'confirmed':
+        return '#dcfce7';
+      case 'pending':
+        return '#fef3c7';
+      case 'cancelled':
+        return '#fee2e2';
+      default:
+        return '#f1f5f9';
     }
   };
 
   return (
     <div className="profile-wrapper">
-      <section className="info-hero" style={{
-        height: '40vh', display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center',
-        background: 'linear-gradient(135deg, var(--secondary) 0%, var(--primary) 100%)', color: 'white',
-        marginBottom: '3rem'
-      }}>
+      <section
+        className="info-hero"
+        style={{
+          height: '40vh',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          textAlign: 'center',
+          background: 'linear-gradient(135deg, var(--secondary) 0%, var(--primary) 100%)',
+          color: 'white',
+          marginBottom: '3rem',
+        }}
+      >
         <div>
-          <h1 style={{ fontSize: '3.5rem', fontFamily: 'var(--font-heading)', marginBottom: '1rem' }}>{t('My Profile')}</h1>
+          <h1
+            style={{ fontSize: '3.5rem', fontFamily: 'var(--font-heading)', marginBottom: '1rem' }}
+          >
+            {t('My Profile')}
+          </h1>
           <p style={{ opacity: 0.8 }}>{t('Manage your bookings and account settings')}</p>
         </div>
       </section>
 
       <div className="profile-page">
-      <div className="profile-container">
-        {/* Sidebar */}
-        <aside className="profile-sidebar">
-          <div className="profile-avatar-wrapper">
-            {user.image ? (
-              <Image
-                src={user.image}
-                alt={user.name || 'Avatar'}
-                width={80}
-                height={80}
-                className="profile-avatar-img"
-                style={{ borderRadius: '50%', objectFit: 'cover' }}
+        <div className="profile-container">
+          {/* Sidebar */}
+          <aside className="profile-sidebar">
+            <div className="profile-avatar-wrapper">
+              {user.image ? (
+                <Image
+                  src={user.image}
+                  alt={user.name || 'Avatar'}
+                  width={80}
+                  height={80}
+                  className="profile-avatar-img"
+                  style={{ borderRadius: '50%', objectFit: 'cover' }}
+                />
+              ) : (
+                <div className="profile-avatar">{user.name?.charAt(0).toUpperCase() || 'U'}</div>
+              )}
+              <button
+                className="avatar-upload-btn"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={uploading}
+                title={t('change_photo') || 'Change photo'}
+              >
+                <Camera size={14} />
+              </button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/avif"
+                onChange={handleAvatarUpload}
+                style={{ display: 'none' }}
               />
-            ) : (
-              <div className="profile-avatar">
-                {user.name?.charAt(0).toUpperCase() || 'U'}
+            </div>
+            <h3 className="profile-name">{user.name}</h3>
+            <p className="profile-email">{user.email}</p>
+            {(user as any).loyaltyPoints > 0 && (
+              <div
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  marginTop: 8,
+                  padding: '6px 14px',
+                  background: 'linear-gradient(135deg, #fef3c7, #fde68a)',
+                  borderRadius: 20,
+                  fontSize: '0.85rem',
+                  fontWeight: 600,
+                  color: '#92400e',
+                }}
+              >
+                ⭐ {(user as any).loyaltyPoints.toLocaleString()} Loyalty Points
               </div>
             )}
-            <button
-              className="avatar-upload-btn"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={uploading}
-              title={t('change_photo') || 'Change photo'}
-            >
-              <Camera size={14} />
-            </button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/jpeg,image/png,image/webp,image/avif"
-              onChange={handleAvatarUpload}
-              style={{ display: 'none' }}
-            />
-          </div>
-          <h3 className="profile-name">{user.name}</h3>
-          <p className="profile-email">{user.email}</p>
-          {(user as any).loyaltyPoints > 0 && (
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginTop: 8, padding: '6px 14px', background: 'linear-gradient(135deg, #fef3c7, #fde68a)', borderRadius: 20, fontSize: '0.85rem', fontWeight: 600, color: '#92400e' }}>
-              ⭐ {(user as any).loyaltyPoints.toLocaleString()} Loyalty Points
-            </div>
-          )}
 
-          <nav className="profile-nav">
-            <button
-              className={`profile-nav-btn ${activeTab === 'info' ? 'active' : ''}`}
-              onClick={() => setActiveTab('info')}
-              style={{ display: 'flex' }}
-            >
-              <User size={18} /> {t('personal_info') || 'Personal Info'}
-            </button>
-            <button
-              className={`profile-nav-btn ${activeTab === 'bookings' ? 'active' : ''}`}
-              onClick={() => setActiveTab('bookings')}
-              style={{ display: 'flex' }}
-            >
-              <Calendar size={18} /> {t('my_bookings') || 'My Bookings'}
-            </button>
-            <button
-              className={`profile-nav-btn ${activeTab === 'security' ? 'active' : ''}`}
-              onClick={() => setActiveTab('security')}
-              style={{ display: 'flex' }}
-            >
-              <Shield size={18} /> {t('Security')}
-            </button>
-            <button
-              className={`profile-nav-btn ${activeTab === 'reviews' ? 'active' : ''}`}
-              onClick={() => setActiveTab('reviews')}
-              style={{ display: 'flex' }}
-            >
-              <Star size={18} /> {t('my_reviews') || 'My Reviews'}
-            </button>
-            <button
-              className={`profile-nav-btn ${activeTab === 'wishlist' ? 'active' : ''}`}
-              onClick={() => setActiveTab('wishlist')}
-              style={{ display: 'flex' }}
-            >
-              <Heart size={18} /> {t('wishlist') || 'Wishlist'}
-            </button>
-            <button
-              className="profile-nav-btn"
-              style={{ display: 'flex' }}
-              onClick={() => router.push('/checkout')}
-            >
-              <ShoppingCart size={18} /> {t('checkout') || 'Checkout'}
-            </button>
-            <button className="profile-nav-btn logout" onClick={handleLogout} style={{ display: 'flex' }}>
-              <LogOut size={18} /> {t('logout') || 'Logout'}
-            </button>
-          </nav>
-        </aside>
+            <nav className="profile-nav">
+              <button
+                className={`profile-nav-btn ${activeTab === 'info' ? 'active' : ''}`}
+                onClick={() => setActiveTab('info')}
+                style={{ display: 'flex' }}
+              >
+                <User size={18} /> {t('personal_info') || 'Personal Info'}
+              </button>
+              <button
+                className={`profile-nav-btn ${activeTab === 'bookings' ? 'active' : ''}`}
+                onClick={() => setActiveTab('bookings')}
+                style={{ display: 'flex' }}
+              >
+                <Calendar size={18} /> {t('my_bookings') || 'My Bookings'}
+              </button>
+              <button
+                className={`profile-nav-btn ${activeTab === 'security' ? 'active' : ''}`}
+                onClick={() => setActiveTab('security')}
+                style={{ display: 'flex' }}
+              >
+                <Shield size={18} /> {t('Security')}
+              </button>
+              <button
+                className={`profile-nav-btn ${activeTab === 'reviews' ? 'active' : ''}`}
+                onClick={() => setActiveTab('reviews')}
+                style={{ display: 'flex' }}
+              >
+                <Star size={18} /> {t('my_reviews') || 'My Reviews'}
+              </button>
+              <button
+                className={`profile-nav-btn ${activeTab === 'wishlist' ? 'active' : ''}`}
+                onClick={() => setActiveTab('wishlist')}
+                style={{ display: 'flex' }}
+              >
+                <Heart size={18} /> {t('wishlist') || 'Wishlist'}
+              </button>
+              <button
+                className="profile-nav-btn"
+                style={{ display: 'flex' }}
+                onClick={() => router.push('/checkout')}
+              >
+                <ShoppingCart size={18} /> {t('checkout') || 'Checkout'}
+              </button>
+              <button
+                className="profile-nav-btn logout"
+                onClick={handleLogout}
+                style={{ display: 'flex' }}
+              >
+                <LogOut size={18} /> {t('logout') || 'Logout'}
+              </button>
+            </nav>
+          </aside>
 
-        {/* Content */}
-        <div className="profile-content">
-          {/* Personal Info Tab */}
-          {activeTab === 'info' && (
-            <div className="content-card">
-              <h2>{t('personal_info') || 'Personal Information'}</h2>
-              <form onSubmit={handleUpdateProfile}>
-                <div className="form-group">
-                  <label>{t('full_name') || 'Full Name'}</label>
-                  <input
-                    type="text"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    required
-                  />
-                </div>
-                <div className="form-group">
-                  <label>Email</label>
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    required
-                  />
-                </div>
-                <button type="submit" className="btn btn-primary">
-                  {t('update_profile') || 'Update Profile'}
-                </button>
-              </form>
-            </div>
-          )}
+          {/* Content */}
+          <div className="profile-content">
+            {/* Personal Info Tab */}
+            {activeTab === 'info' && (
+              <div className="content-card">
+                <h2>{t('personal_info') || 'Personal Information'}</h2>
+                <form onSubmit={handleUpdateProfile}>
+                  <div className="form-group">
+                    <label>{t('full_name') || 'Full Name'}</label>
+                    <input
+                      type="text"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Email</label>
+                    <input
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    className="bg-primary hover:bg-primary/90 rounded-full px-6 py-3 font-semibold text-white transition-colors"
+                  >
+                    {t('update_profile') || 'Update Profile'}
+                  </button>
+                </form>
+              </div>
+            )}
 
-          {/* Bookings Tab */}
-          {activeTab === 'bookings' && (
-            <div className="content-card">
-              <h2>{t('my_bookings') || 'My Bookings'}</h2>
-              {bookings.length === 0 ? (
-                <div className="empty-state">
-                  <Calendar size={48} color="#cbd5e1" />
-                  <p>{t('no_bookings') || 'No bookings yet.'}</p>
-                  <Link href="/tours" className="btn btn-primary">
-                    {t('explore_tours') || 'Explore Tours'}
-                  </Link>
-                </div>
-              ) : (
-                <div className="bookings-list">
-                  {bookings.map((booking) => (
-                    <div key={booking.id} className="booking-item">
-                      <div className="booking-header">
-                        <div className="booking-id">
-                          <strong>{booking.tour?.title || 'Tour'}</strong>
-                          <span className="booking-date">
-                            {booking.createdAt ? new Date(booking.createdAt).toLocaleDateString() : ''}
-                          </span>
-                        </div>
-                        <div className="booking-meta">
-                          <span
-                            className="status-badge"
-                            style={{
-                              background: getStatusBg(booking.status),
-                              color: getStatusColor(booking.status),
-                            }}
-                          >
-                            {booking.status}
-                          </span>
-                          <strong className="booking-total">{formatPrice(booking.totalPrice)}</strong>
-                        </div>
-                      </div>
-
-                      {/* Booking Timeline */}
-                      <div style={{ margin: '1rem 0 0.5rem' }}>
-                        <BookingTimeline status={getTimelineStatus(booking)} />
-                      </div>
-
-                      <div className="booking-items-preview">
-                        <span>{booking.adultCount} Adult{booking.adultCount > 1 ? 's' : ''}{booking.childCount > 0 ? `, ${booking.childCount} Child${booking.childCount > 1 ? 'ren' : ''}` : ''}</span>
-                      </div>
-
-                      <div className="booking-actions">
-                        <button
-                          className="btn-text"
-                          onClick={() => setExpandedBooking(expandedBooking === booking.id ? null : booking.id)}
-                        >
-                          <Eye size={14} /> {expandedBooking === booking.id ? 'Hide Details' : 'View Details'}
-                        </button>
-                        {(booking.status === 'PAID' || booking.status === 'PENDING') && (
-                          <button className="btn-text" onClick={() => setVoucherBooking(booking)}>
-                            <FileText size={14} /> E-Ticket
-                          </button>
-                        )}
-                        {(booking.status === 'PAID' || booking.status === 'PENDING') && (
-                          <button className="btn-text" onClick={() => setRescheduleBooking(booking)}>
-                            <RefreshCw size={14} /> Reschedule
-                          </button>
-                        )}
-                        {booking.status === 'PAID' && (
-                          <button className="btn-text" onClick={() => setReviewBooking(booking)}>
-                            <Star size={14} /> Review
-                          </button>
-                        )}
-                        {booking.status.toLowerCase() === 'pending' && (
-                          <button
-                            className="btn-text danger"
-                            onClick={() => handleCancelBooking(booking.id)}
-                          >
-                            <XCircle size={14} /> {t('cancel') || 'Cancel'}
-                          </button>
-                        )}
-                      </div>
-
-                      {expandedBooking === booking.id && (
-                        <div className="booking-detail">
-                          <div className="detail-item">
-                            <strong>{booking.tour?.title}</strong>
-                            <span>{booking.adultCount} Adults, {booking.childCount} Children</span>
-                            <span>{formatPrice(booking.totalPrice)}</span>
+            {/* Bookings Tab */}
+            {activeTab === 'bookings' && (
+              <div className="content-card">
+                <h2>{t('my_bookings') || 'My Bookings'}</h2>
+                {bookings.length === 0 ? (
+                  <div className="empty-state">
+                    <Calendar size={48} color="#cbd5e1" />
+                    <p>{t('no_bookings') || 'No bookings yet.'}</p>
+                    <Link
+                      href="/tours"
+                      className="bg-primary hover:bg-primary/90 rounded-full px-6 py-3 font-semibold text-white no-underline transition-colors"
+                    >
+                      {t('explore_tours') || 'Explore Tours'}
+                    </Link>
+                  </div>
+                ) : (
+                  <div className="bookings-list">
+                    {bookings.map((booking) => (
+                      <div key={booking.id} className="booking-item">
+                        <div className="booking-header">
+                          <div className="booking-id">
+                            <strong>{booking.tour?.title || 'Tour'}</strong>
+                            <span className="booking-date">
+                              {booking.createdAt
+                                ? new Date(booking.createdAt).toLocaleDateString()
+                                : ''}
+                            </span>
                           </div>
-                          {booking.bookingDate && (
+                          <div className="booking-meta">
+                            <span
+                              className="status-badge"
+                              style={{
+                                background: getStatusBg(booking.status),
+                                color: getStatusColor(booking.status),
+                              }}
+                            >
+                              {booking.status}
+                            </span>
+                            <strong className="booking-total">
+                              {formatPrice(booking.totalPrice)}
+                            </strong>
+                          </div>
+                        </div>
+
+                        {/* Booking Timeline */}
+                        <div style={{ margin: '1rem 0 0.5rem' }}>
+                          <BookingTimeline status={getTimelineStatus(booking)} />
+                        </div>
+
+                        <div className="booking-items-preview">
+                          <span>
+                            {booking.adultCount} Adult{booking.adultCount > 1 ? 's' : ''}
+                            {booking.childCount > 0
+                              ? `, ${booking.childCount} Child${booking.childCount > 1 ? 'ren' : ''}`
+                              : ''}
+                          </span>
+                        </div>
+
+                        <div className="booking-actions">
+                          <button
+                            className="btn-text"
+                            onClick={() =>
+                              setExpandedBooking(expandedBooking === booking.id ? null : booking.id)
+                            }
+                          >
+                            <Eye size={14} />{' '}
+                            {expandedBooking === booking.id ? 'Hide Details' : 'View Details'}
+                          </button>
+                          {(booking.status === 'PAID' || booking.status === 'PENDING') && (
+                            <button className="btn-text" onClick={() => setVoucherBooking(booking)}>
+                              <FileText size={14} /> E-Ticket
+                            </button>
+                          )}
+                          {(booking.status === 'PAID' || booking.status === 'PENDING') && (
+                            <button
+                              className="btn-text"
+                              onClick={() => setRescheduleBooking(booking)}
+                            >
+                              <RefreshCw size={14} /> Reschedule
+                            </button>
+                          )}
+                          {booking.status === 'PAID' && (
+                            <button className="btn-text" onClick={() => setReviewBooking(booking)}>
+                              <Star size={14} /> Review
+                            </button>
+                          )}
+                          {booking.status.toLowerCase() === 'pending' && (
+                            <button
+                              className="btn-text danger"
+                              onClick={() => handleCancelBooking(booking.id)}
+                            >
+                              <XCircle size={14} /> {t('cancel') || 'Cancel'}
+                            </button>
+                          )}
+                        </div>
+
+                        {expandedBooking === booking.id && (
+                          <div className="booking-detail">
                             <div className="detail-item">
-                              <span>Date: {new Date(booking.bookingDate).toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
+                              <strong>{booking.tour?.title}</strong>
+                              <span>
+                                {booking.adultCount} Adults, {booking.childCount} Children
+                              </span>
+                              <span>{formatPrice(booking.totalPrice)}</span>
                             </div>
-                          )}
-                          <div className="detail-item" style={{ fontWeight: 700 }}>
-                            <span>Payment: {booking.paymentStatus || 'PENDING'}</span>
+                            {booking.bookingDate && (
+                              <div className="detail-item">
+                                <span>
+                                  Date:{' '}
+                                  {new Date(booking.bookingDate).toLocaleDateString('en-US', {
+                                    day: 'numeric',
+                                    month: 'long',
+                                    year: 'numeric',
+                                  })}
+                                </span>
+                              </div>
+                            )}
+                            <div className="detail-item" style={{ fontWeight: 700 }}>
+                              <span>Payment: {booking.paymentStatus || 'PENDING'}</span>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Security Tab */}
+            {activeTab === 'security' && (
+              <div className="content-card">
+                <h2>{t('change_password') || 'Change Password'}</h2>
+                <form onSubmit={handleChangePassword}>
+                  <div className="form-group">
+                    <label>{t('current_password') || 'Current Password'}</label>
+                    <input
+                      type="password"
+                      value={oldPass}
+                      onChange={(e) => setOldPass(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>{t('new_password') || 'New Password'}</label>
+                    <input
+                      type="password"
+                      value={newPass}
+                      onChange={(e) => setNewPass(e.target.value)}
+                      required
+                      minLength={6}
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>{t('Confirm New Password')}</label>
+                    <input
+                      type="password"
+                      value={confirmPass}
+                      onChange={(e) => setConfirmPass(e.target.value)}
+                      required
+                      minLength={6}
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    className="bg-primary hover:bg-primary/90 rounded-full px-6 py-3 font-semibold text-white transition-colors"
+                  >
+                    {t('update_password') || 'Update Password'}
+                  </button>
+                </form>
+              </div>
+            )}
+
+            {/* Reviews Tab */}
+            {activeTab === 'reviews' && (
+              <div className="content-card">
+                <h2>{t('my_reviews') || 'My Reviews'}</h2>
+                {reviews.length === 0 ? (
+                  <div className="empty-state">
+                    <Star size={48} color="#cbd5e1" />
+                    <p>{t('no_reviews') || "You haven't written any reviews yet."}</p>
+                    <Link
+                      href="/tours"
+                      className="bg-primary hover:bg-primary/90 rounded-full px-6 py-3 font-semibold text-white no-underline transition-colors"
+                    >
+                      {t('explore_tours') || 'Explore Tours'}
+                    </Link>
+                  </div>
+                ) : (
+                  <div className="reviews-list">
+                    {reviews.map((review) => (
+                      <div key={review.id} className="review-item">
+                        <div className="review-header">
+                          <div>
+                            <Link
+                              href={`/tours/${review.tour?.slug}`}
+                              className="review-tour-title"
+                            >
+                              {review.tour?.title || 'Tour'}
+                            </Link>
+                            <div className="review-stars">{renderStars(review.overallRating)}</div>
+                          </div>
+                          <div className="review-meta">
+                            <span
+                              className="status-badge"
+                              style={{
+                                background: review.status === 'approved' ? '#dcfce7' : '#fef3c7',
+                                color: review.status === 'approved' ? '#166534' : '#92400e',
+                              }}
+                            >
+                              {review.status === 'approved'
+                                ? t('approved') || 'Approved'
+                                : t('pending') || 'Pending'}
+                            </span>
+                            <span className="review-date">
+                              {new Date(review.createdAt).toLocaleDateString()}
+                            </span>
                           </div>
                         </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
+                        {review.content && <p className="review-comment">{review.content}</p>}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
 
-          {/* Security Tab */}
-          {activeTab === 'security' && (
-            <div className="content-card">
-              <h2>{t('change_password') || 'Change Password'}</h2>
-              <form onSubmit={handleChangePassword}>
-                <div className="form-group">
-                  <label>{t('current_password') || 'Current Password'}</label>
-                  <input
-                    type="password"
-                    value={oldPass}
-                    onChange={(e) => setOldPass(e.target.value)}
-                    required
-                  />
-                </div>
-                <div className="form-group">
-                  <label>{t('new_password') || 'New Password'}</label>
-                  <input
-                    type="password"
-                    value={newPass}
-                    onChange={(e) => setNewPass(e.target.value)}
-                    required
-                    minLength={6}
-                  />
-                </div>
-                <div className="form-group">
-                  <label>{t('Confirm New Password')}</label>
-                  <input
-                    type="password"
-                    value={confirmPass}
-                    onChange={(e) => setConfirmPass(e.target.value)}
-                    required
-                    minLength={6}
-                  />
-                </div>
-                <button type="submit" className="btn btn-primary">
-                  {t('update_password') || 'Update Password'}
-                </button>
-              </form>
-            </div>
-          )}
-
-          {/* Reviews Tab */}
-          {activeTab === 'reviews' && (
-            <div className="content-card">
-              <h2>{t('my_reviews') || 'My Reviews'}</h2>
-              {reviews.length === 0 ? (
-                <div className="empty-state">
-                  <Star size={48} color="#cbd5e1" />
-                  <p>{t('no_reviews') || 'You haven\'t written any reviews yet.'}</p>
-                  <Link href="/tours" className="btn btn-primary">
-                    {t('explore_tours') || 'Explore Tours'}
-                  </Link>
-                </div>
-              ) : (
-                <div className="reviews-list">
-                  {reviews.map((review) => (
-                    <div key={review.id} className="review-item">
-                      <div className="review-header">
-                        <div>
-                          <Link href={`/tours/${review.tour?.slug}`} className="review-tour-title">
-                            {review.tour?.title || 'Tour'}
-                          </Link>
-                          <div className="review-stars">{renderStars(review.overallRating)}</div>
-                        </div>
-                        <div className="review-meta">
-                          <span
-                            className="status-badge"
+            {/* Wishlist Tab */}
+            {activeTab === 'wishlist' && (
+              <div className="content-card">
+                <h2>{t('wishlist') || 'Wishlist'}</h2>
+                {wishlistItems.length === 0 ? (
+                  <div className="empty-state">
+                    <Heart size={48} color="#cbd5e1" />
+                    <p>{t('empty_wishlist') || 'Your wishlist is empty.'}</p>
+                    <Link
+                      href="/tours"
+                      className="bg-primary hover:bg-primary/90 rounded-full px-6 py-3 font-semibold text-white no-underline transition-colors"
+                    >
+                      {t('explore_tours') || 'Explore Tours'}
+                    </Link>
+                  </div>
+                ) : (
+                  <div className="wishlist-grid">
+                    {wishlistItems.map((item) => (
+                      <div key={item.id} className="wishlist-card">
+                        <Link href={`/tours/${item.tour.slug}`} className="wishlist-card-img-link">
+                          <Image
+                            src={item.tour.mainImage || '/images/placeholder.jpg'}
+                            alt={item.tour.title}
+                            width={320}
+                            height={200}
                             style={{
-                              background: review.status === 'approved' ? '#dcfce7' : '#fef3c7',
-                              color: review.status === 'approved' ? '#166534' : '#92400e',
+                              width: '100%',
+                              height: '180px',
+                              objectFit: 'cover',
+                              borderRadius: '14px 14px 0 0',
                             }}
-                          >
-                            {review.status === 'approved' ? (t('approved') || 'Approved') : (t('pending') || 'Pending')}
-                          </span>
-                          <span className="review-date">
-                            {new Date(review.createdAt).toLocaleDateString()}
-                          </span>
-                        </div>
-                      </div>
-                      {review.content && (
-                        <p className="review-comment">{review.content}</p>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Wishlist Tab */}
-          {activeTab === 'wishlist' && (
-            <div className="content-card">
-              <h2>{t('wishlist') || 'Wishlist'}</h2>
-              {wishlistItems.length === 0 ? (
-                <div className="empty-state">
-                  <Heart size={48} color="#cbd5e1" />
-                  <p>{t('empty_wishlist') || 'Your wishlist is empty.'}</p>
-                  <Link href="/tours" className="btn btn-primary">
-                    {t('explore_tours') || 'Explore Tours'}
-                  </Link>
-                </div>
-              ) : (
-                <div className="wishlist-grid">
-                  {wishlistItems.map((item) => (
-                    <div key={item.id} className="wishlist-card">
-                      <Link href={`/tours/${item.tour.slug}`} className="wishlist-card-img-link">
-                        <Image
-                          src={item.tour.mainImage || '/images/placeholder.jpg'}
-                          alt={item.tour.title}
-                          width={320}
-                          height={200}
-                          style={{ width: '100%', height: '180px', objectFit: 'cover', borderRadius: '14px 14px 0 0' }}
-                        />
-                      </Link>
-                      <div className="wishlist-card-body">
-                        <Link href={`/tours/${item.tour.slug}`} className="wishlist-card-title">
-                          {item.tour.title}
+                          />
                         </Link>
-                        <div className="wishlist-card-info">
-                          {item.tour.location && (
-                            <span><MapPin size={12} /> {item.tour.location.name}</span>
-                          )}
-                          {item.tour.durationText && (
-                            <span><Clock size={12} /> {item.tour.durationText}</span>
-                          )}
-                        </div>
-                        <div className="wishlist-card-footer">
-                          <strong className="wishlist-price">{formatPrice(item.tour.price)}</strong>
-                          <button
-                            className="btn-text danger"
-                            onClick={() => handleRemoveWishlist(item.tour.id)}
-                          >
-                            <Trash2 size={14} /> {t('remove') || 'Remove'}
-                          </button>
+                        <div className="wishlist-card-body">
+                          <Link href={`/tours/${item.tour.slug}`} className="wishlist-card-title">
+                            {item.tour.title}
+                          </Link>
+                          <div className="wishlist-card-info">
+                            {item.tour.location && (
+                              <span>
+                                <MapPin size={12} /> {item.tour.location.name}
+                              </span>
+                            )}
+                            {item.tour.durationText && (
+                              <span>
+                                <Clock size={12} /> {item.tour.durationText}
+                              </span>
+                            )}
+                          </div>
+                          <div className="wishlist-card-footer">
+                            <strong className="wishlist-price">
+                              {formatPrice(item.tour.price)}
+                            </strong>
+                            <button
+                              className="btn-text danger"
+                              onClick={() => handleRemoveWishlist(item.tour.id)}
+                            >
+                              <Trash2 size={14} /> {t('remove') || 'Remove'}
+                            </button>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
         </div>
-      </div>
       </div>
 
       {/* Modals */}
@@ -629,10 +757,24 @@ function ProfilePageContent() {
         <VoucherModal booking={voucherBooking} onClose={() => setVoucherBooking(null)} />
       )}
       {reviewBooking && (
-        <ReviewModal booking={reviewBooking} onClose={() => setReviewBooking(null)} onSuccess={() => { setReviewBooking(null); refreshBookings(); }} />
+        <ReviewModal
+          booking={reviewBooking}
+          onClose={() => setReviewBooking(null)}
+          onSuccess={() => {
+            setReviewBooking(null);
+            refreshBookings();
+          }}
+        />
       )}
       {rescheduleBooking && (
-        <RescheduleModal booking={rescheduleBooking} onClose={() => setRescheduleBooking(null)} onSuccess={() => { setRescheduleBooking(null); refreshBookings(); }} />
+        <RescheduleModal
+          booking={rescheduleBooking}
+          onClose={() => setRescheduleBooking(null)}
+          onSuccess={() => {
+            setRescheduleBooking(null);
+            refreshBookings();
+          }}
+        />
       )}
 
       <style jsx>{`
@@ -656,7 +798,7 @@ function ProfilePageContent() {
           padding: 2.5rem;
           text-align: center;
           border: 1px solid #eef2f6;
-          box-shadow: 0 4px 20px rgba(0,0,0,0.03);
+          box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
           position: sticky;
           top: 100px;
         }
@@ -698,8 +840,13 @@ function ProfilePageContent() {
           cursor: pointer;
           transition: transform 0.2s;
         }
-        .avatar-upload-btn:hover { transform: scale(1.1); }
-        .avatar-upload-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+        .avatar-upload-btn:hover {
+          transform: scale(1.1);
+        }
+        .avatar-upload-btn:disabled {
+          opacity: 0.6;
+          cursor: not-allowed;
+        }
         .profile-name {
           font-size: 1.2rem;
           font-weight: 700;
@@ -733,19 +880,27 @@ function ProfilePageContent() {
           text-align: left;
           width: 100%;
         }
-        .profile-nav-btn:hover { background: #f8fafc; color: var(--primary); }
+        .profile-nav-btn:hover {
+          background: #f8fafc;
+          color: var(--primary);
+        }
         .profile-nav-btn.active {
           background: rgba(89, 69, 174, 0.08);
           color: var(--primary);
         }
-        .profile-nav-btn.logout { color: #ef4444; margin-top: 1rem; }
-        .profile-nav-btn.logout:hover { background: #fef2f2; }
+        .profile-nav-btn.logout {
+          color: #ef4444;
+          margin-top: 1rem;
+        }
+        .profile-nav-btn.logout:hover {
+          background: #fef2f2;
+        }
         .content-card {
           background: white;
           border-radius: 24px;
           padding: 2.5rem;
           border: 1px solid #eef2f6;
-          box-shadow: 0 4px 20px rgba(0,0,0,0.03);
+          box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
         }
         .content-card h2 {
           font-size: 1.4rem;
@@ -772,7 +927,9 @@ function ProfilePageContent() {
           outline: none;
           transition: border-color 0.2s;
         }
-        .form-group input:focus { border-color: var(--primary); }
+        .form-group input:focus {
+          border-color: var(--primary);
+        }
         .empty-state {
           text-align: center;
           padding: 3rem 0;
@@ -794,7 +951,7 @@ function ProfilePageContent() {
           transition: box-shadow 0.2s;
         }
         .booking-item:hover {
-          box-shadow: 0 4px 16px rgba(0,0,0,0.04);
+          box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
         }
         .booking-header {
           display: flex;
@@ -854,7 +1011,9 @@ function ProfilePageContent() {
           align-items: center;
           gap: 4px;
         }
-        .btn-text.danger { color: #ef4444; }
+        .btn-text.danger {
+          color: #ef4444;
+        }
         .booking-detail {
           margin-top: 1rem;
           padding-top: 1rem;
@@ -881,7 +1040,7 @@ function ProfilePageContent() {
           transition: box-shadow 0.2s;
         }
         .review-item:hover {
-          box-shadow: 0 4px 16px rgba(0,0,0,0.04);
+          box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
         }
         .review-header {
           display: flex;
@@ -896,7 +1055,9 @@ function ProfilePageContent() {
           text-decoration: none;
           font-size: 0.95rem;
         }
-        .review-tour-title:hover { color: var(--primary); }
+        .review-tour-title:hover {
+          color: var(--primary);
+        }
         .review-stars {
           display: flex;
           gap: 2px;
@@ -929,7 +1090,7 @@ function ProfilePageContent() {
           transition: box-shadow 0.2s;
         }
         .wishlist-card:hover {
-          box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+          box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
         }
         .wishlist-card-img-link {
           display: block;
@@ -944,7 +1105,9 @@ function ProfilePageContent() {
           font-size: 0.95rem;
           display: block;
         }
-        .wishlist-card-title:hover { color: var(--primary); }
+        .wishlist-card-title:hover {
+          color: var(--primary);
+        }
         .wishlist-card-info {
           display: flex;
           gap: 1rem;
@@ -968,8 +1131,12 @@ function ProfilePageContent() {
           color: var(--primary);
         }
         @media (max-width: 768px) {
-          .profile-container { grid-template-columns: 1fr; }
-          .profile-sidebar { position: static; }
+          .profile-container {
+            grid-template-columns: 1fr;
+          }
+          .profile-sidebar {
+            position: static;
+          }
         }
       `}</style>
     </div>

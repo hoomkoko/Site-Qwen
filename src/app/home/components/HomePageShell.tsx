@@ -3,7 +3,6 @@
 import React from 'react';
 import { useI18n } from '@/context/I18nContext';
 import { useCurrency } from '@/context/CurrencyContext';
-import '@/styles/home.css';
 import type { HomePageData } from '../types';
 import { safeTranslate } from '../homeUtils';
 import { useHeroSlider } from '../hooks/useHeroSlider';
@@ -16,6 +15,7 @@ import { DestinationsRail } from './DestinationsRail';
 import { BestSellersSection } from './BestSellersSection';
 import { SocialProofSection } from './SocialProofSection';
 import { WhyBookSeaLand } from './WhyBookSeaLand';
+import { PremiumLandingBlocks } from './PremiumLandingBlocks';
 
 interface HomePageShellProps {
   data: HomePageData;
@@ -39,7 +39,9 @@ export function HomePageShell({ data }: HomePageShellProps) {
   );
 
   return (
-    <main className={`home-page${responsive.isSmallMobile ? ' is-small-mobile' : ''}`}>
+    <main
+      className={`bg-gray-50 bg-[radial-gradient(1200px_420px_at_15%_-10%,rgba(48,156,199,0.14),transparent_60%),radial-gradient(900px_360px_at_85%_10%,rgba(232,115,74,0.1),transparent_62%)]`}
+    >
       <HeroDiscoverySection
         images={heroImages}
         currentSlide={slider.current}
@@ -58,9 +60,15 @@ export function HomePageShell({ data }: HomePageShellProps) {
         onPick={search.pickSuggestion}
       />
 
-      <WhyBookSeaLand />
+      <PremiumLandingBlocks
+        heroImages={heroImages}
+        avgRating={socialStats.avgRating}
+        reviewsTotal={socialStats.reviewsTotal}
+        featuredReviews={featuredReviews}
+      />
       <DestinationsRail destinations={destinations} />
       <BestSellersSection tours={bestSellerTours} formatPrice={formatPrice} />
+      <WhyBookSeaLand />
       <SocialProofSection
         avgRating={socialStats.avgRating}
         reviewsTotal={socialStats.reviewsTotal}

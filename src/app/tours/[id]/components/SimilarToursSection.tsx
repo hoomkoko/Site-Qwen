@@ -17,18 +17,27 @@ interface Props {
   t: (key: string) => string;
 }
 
-export function SimilarToursSection({ allTours, currentId, currentCategory, currentLocation, t }: Props) {
+export function SimilarToursSection({
+  allTours,
+  currentId,
+  currentCategory,
+  currentLocation,
+  t,
+}: Props) {
   const { formatPrice } = useCurrency();
   const { isInWishlist, toggleWishlist } = useCart();
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  const uiText = (key: string, fallback: string) => { const r = t(key); return (!r || r === key) ? fallback : r; };
+  const uiText = (key: string, fallback: string) => {
+    const r = t(key);
+    return !r || r === key ? fallback : r;
+  };
 
   const similar = allTours
     .filter((tour: any) => {
       if (tour.id === currentId) return false;
       const cat = tour.category?.name || (typeof tour.category === 'string' ? tour.category : '');
-      const loc = tour.location?.name  || (typeof tour.location  === 'string' ? tour.location  : '');
+      const loc = tour.location?.name || (typeof tour.location === 'string' ? tour.location : '');
       return cat === currentCategory || loc === currentLocation;
     })
     .slice(0, 8);
@@ -41,35 +50,55 @@ export function SimilarToursSection({ allTours, currentId, currentCategory, curr
   };
 
   return (
-    <div className="pdp-similar">
-      <div className="pdp-similar__inner">
+    <div className="border-border bg-muted/30 border-t py-16">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6">
         {/* Header */}
-        <div className="pdp-similar__header">
-          <h2 className="pdp-similar__title">{uiText('you_might_also_like', 'You might also like...')}</h2>
+        <div className="mb-6 flex items-center justify-between">
+          <h2 className="text-foreground text-xl font-bold">
+            {uiText('you_might_also_like', 'You might also like...')}
+          </h2>
           <div style={{ display: 'flex', gap: '0.5rem' }}>
-            <button type="button" className="pdp-similar__nav-btn" onClick={() => scroll('left')} aria-label="Previous">
+            <button
+              type="button"
+              className="border-border text-foreground hover:border-marine hover:bg-marine/5 inline-flex h-9 w-9 items-center justify-center rounded-full border bg-white transition-colors"
+              onClick={() => scroll('left')}
+              aria-label="Previous"
+            >
               <ChevronLeft size={20} />
             </button>
-            <button type="button" className="pdp-similar__nav-btn" onClick={() => scroll('right')} aria-label="Next">
+            <button
+              type="button"
+              className="border-border text-foreground hover:border-marine hover:bg-marine/5 inline-flex h-9 w-9 items-center justify-center rounded-full border bg-white transition-colors"
+              onClick={() => scroll('right')}
+              aria-label="Next"
+            >
               <ChevronRight size={20} />
             </button>
           </div>
         </div>
 
         {/* Grid (scrollable on mobile) */}
-        <div ref={scrollRef} className="pdp-similar__grid">
+        <div
+          ref={scrollRef}
+          className="scrollbar-none grid auto-cols-[minmax(250px,300px)] grid-flow-col gap-4 overflow-x-auto md:grid-flow-row md:grid-cols-4"
+        >
           {similar.map((st: any) => {
-            const dp = st.adultDiscount > 0
-              ? (st.adultPrice || st.price) * (1 - st.adultDiscount / 100)
-              : null;
+            const dp =
+              st.adultDiscount > 0
+                ? (st.adultPrice || st.price) * (1 - st.adultDiscount / 100)
+                : null;
             const cat = st.category?.name || (typeof st.category === 'string' ? st.category : '');
             const wishlisted = isInWishlist(st.id);
             const topRated = Number(st.rating || 0) >= 4.8;
 
             return (
-              <Link key={st.id} href={`/tours/${st.slug || st.id}`} className="pdp-similar__card">
+              <Link
+                key={st.id}
+                href={`/tours/${st.slug || st.id}`}
+                className="group border-border overflow-hidden rounded-2xl border bg-white text-inherit no-underline transition-all hover:-translate-y-0.5 hover:shadow-md"
+              >
                 {/* Image */}
-                <div className="pdp-similar__card-img">
+                <div className="relative aspect-[4/3] overflow-hidden">
                   <Image
                     src={resolveImage(st.mainImage || st.image)}
                     alt={st.title}
@@ -79,53 +108,79 @@ export function SimilarToursSection({ allTours, currentId, currentCategory, curr
                   />
                   {/* Top rated badge */}
                   {topRated && (
-                    <span className="pdp-similar__card-badge">
+                    <span className="bg-marine absolute top-2 left-2 rounded-full px-2.5 py-0.5 text-[0.68rem] font-bold text-white">
                       Top rated
                     </span>
                   )}
                   {/* Wishlist heart */}
-                  <button type="button"
-                    className={`pdp-similar__card-heart${wishlisted ? ' pdp-similar__card-heart--active' : ''}`}
-                    onClick={(e) => { e.preventDefault(); e.stopPropagation(); toggleWishlist(st.id); }}
-                    aria-label={wishlisted ? 'Remove from wishlist' : 'Add to wishlist'}>
+                  <button
+                    type="button"
+                    className={`absolute top-2 right-2 inline-flex h-7 w-7 items-center justify-center rounded-full border border-white/50 transition-transform hover:scale-110 ${wishlisted ? 'bg-red-100 text-red-700' : 'bg-white/90 text-red-700'}`}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      toggleWishlist(st.id);
+                    }}
+                    aria-label={wishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
+                  >
                     <Heart size={14} fill={wishlisted ? 'currentColor' : 'none'} />
                   </button>
                 </div>
 
                 {/* Body */}
-                <div className="pdp-similar__card-body">
+                <div className="p-4">
                   {cat && (
-                    <p className="pdp-similar__card-cat">{cat}</p>
+                    <p className="text-muted-foreground m-0 text-[0.625rem] font-bold tracking-[0.15em] uppercase">
+                      {cat}
+                    </p>
                   )}
-                  <h3 className="pdp-similar__card-title">{st.title}</h3>
+                  <h3 className="text-foreground m-0 mt-1 line-clamp-2 text-sm leading-snug font-bold">
+                    {st.title}
+                  </h3>
                   {(st.durationText || st.duration) && (
-                    <p className="pdp-similar__card-duration">
-                      <span className="material-symbols-outlined" style={{ fontSize: '0.875rem', verticalAlign: 'middle' }}>schedule</span>
-                      {' '}{st.durationText || st.duration}
+                    <p className="text-muted-foreground mt-1 flex items-center gap-1 text-xs">
+                      <span
+                        className="material-symbols-outlined"
+                        style={{ fontSize: '0.875rem', verticalAlign: 'middle' }}
+                      >
+                        schedule
+                      </span>{' '}
+                      {st.durationText || st.duration}
                     </p>
                   )}
 
                   {/* Divider */}
-                  <div style={{ borderTop: '1px solid #f1f5f9', margin: '0.75rem 0' }} />
+                  <div className="border-border my-3 border-t" />
 
                   {/* Footer: rating left, price right */}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <div className="pdp-similar__card-rating">
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                    }}
+                  >
+                    <div className="flex items-center gap-1 text-sm">
                       <Star size={12} fill="var(--color-star)" color="var(--color-star)" />
-                      <span className="pdp-similar__card-rating-num">{Number(st.rating || 0).toFixed(1)}</span>
-                      <span className="pdp-similar__card-rating-count">
+                      <span className="text-foreground font-bold">
+                        {Number(st.rating || 0).toFixed(1)}
+                      </span>
+                      <span className="text-muted-foreground text-xs">
                         ({st.reviewCount || st.reviews?.length || 0})
                       </span>
                     </div>
-                    <div className="pdp-similar__card-price">
+                    <div className="text-right">
                       {dp ? (
                         <>
-                          <span className="pdp-similar__card-price-old">{formatPrice(st.adultPrice || st.price)}</span>
-                          <span className="pdp-similar__card-price-new">{formatPrice(dp)}</span>
+                          <span className="text-muted-foreground mr-1 text-xs line-through">
+                            {formatPrice(st.adultPrice || st.price)}
+                          </span>
+                          <span className="text-marine font-bold">{formatPrice(dp)}</span>
                         </>
                       ) : (
-                        <span className="pdp-similar__card-price-new">
-                          {uiText('from', 'From')} {formatPrice(st.adultPrice || st.price || st.basePrice)}
+                        <span className="text-marine font-bold">
+                          {uiText('from', 'From')}{' '}
+                          {formatPrice(st.adultPrice || st.price || st.basePrice)}
                         </span>
                       )}
                     </div>

@@ -5,6 +5,8 @@ import { Plus, Edit3, Copy, Trash2, MapPin, Star, Home } from 'lucide-react';
 import { PaginationBar, exportCSV, matchesSearch } from './AdminScreenUtils';
 import { toast } from '@/components/Toast';
 import { toursApi } from '@/lib/api-client';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -47,17 +49,18 @@ export default function ToursScreen({
 
   return (
     <section>
-      <div className="screen-header row">
+      <div className="mb-6 flex items-start justify-between gap-4">
         <div>
-          <h1>Tour Inventory</h1>
-          <p>
-            {tourTotal} tours total - {tours.filter((t: any) => t.isFeatured).length} featured on
+          <h1 className="text-2xl font-bold text-slate-800">Tour Inventory</h1>
+          <p className="mt-1 text-sm text-slate-500">
+            {tourTotal} tours total — {tours.filter((t: any) => t.isFeatured).length} featured on
             homepage
           </p>
         </div>
-        <div style={{ display: 'flex', gap: '0.75rem' }}>
-          <button
-            className="btn btn-ghost"
+        <div className="flex gap-2">
+          <Button
+            variant="outline"
+            size="sm"
             onClick={() =>
               exportCSV(
                 'tours.csv',
@@ -75,148 +78,161 @@ export default function ToursScreen({
             }
           >
             Export CSV
-          </button>
-          <Link href="/admin/add-tour" className="btn btn-primary">
-            <Plus size={16} /> Add Tour
-          </Link>
+          </Button>
+          <Button asChild>
+            <Link href="/admin/add-tour">
+              <Plus size={16} /> Add Tour
+            </Link>
+          </Button>
         </div>
       </div>
-
-      <div className="data-card">
-        <div className="table-wrapper">
-          <table>
-            <thead>
-              <tr>
-                <th>Tour</th>
-                <th>Status</th>
-                <th>Category</th>
-                <th>Location</th>
-                <th>Price</th>
-                <th>Rating</th>
-                <th>Homepage</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((t: any) => (
-                <tr key={t.id}>
-                  <td>
-                    <div
-                      style={{
-                        fontSize: '0.7rem',
-                        color: 'var(--admin-muted)',
-                        marginBottom: 3,
-                        fontWeight: 700,
-                      }}
+      <Card>
+        <CardContent className="p-0">
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b bg-slate-50">
+                  {[
+                    'Tour',
+                    'Status',
+                    'Category',
+                    'Location',
+                    'Price',
+                    'Rating',
+                    'Homepage',
+                    'Actions',
+                  ].map((h) => (
+                    <th
+                      key={h}
+                      className="px-4 py-2.5 text-left text-xs font-semibold tracking-wide text-slate-500 uppercase"
                     >
-                      {t.refCode || t.id.slice(-8)}
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                      <Image
-                        src={t.mainImage || '/images/1.jpg'}
-                        alt=""
-                        width={40}
-                        height={40}
-                        style={{ borderRadius: 8, objectFit: 'cover', flexShrink: 0 }}
-                        unoptimized
-                      />
-                      <strong style={{ fontSize: '0.875rem' }}>{t.title}</strong>
-                    </div>
-                  </td>
-                  <td>
-                    <span className={`badge-tag status-${t.status || 'active'}`}>
-                      {(t.status || 'active').toUpperCase()}
-                    </span>
-                  </td>
-                  <td>
-                    <span className="badge-tag">{t.category?.name || '-'}</span>
-                  </td>
-                  <td>
-                    <span
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 4,
-                        color: 'var(--admin-muted)',
-                        fontSize: '0.875rem',
-                      }}
-                    >
-                      <MapPin size={13} />
-                      {t.location?.name || '-'}
-                    </span>
-                  </td>
-                  <td style={{ fontWeight: 700 }}>{formatPrice(t.price)}</td>
-                  <td>
-                    <span
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 4,
-                        color: '#ffb800',
-                        fontSize: '0.875rem',
-                      }}
-                    >
-                      <Star size={13} fill="#ffb800" />
-                      {t.rating || '-'}
-                    </span>
-                  </td>
-                  <td>
-                    <button
-                      className="btn-icon"
-                      title={t.isFeatured ? 'Remove from homepage' : 'Feature on homepage'}
-                      onClick={() => toggleFeatured(t)}
-                      style={{
-                        background: t.isFeatured ? '#e0f2fe' : undefined,
-                        color: t.isFeatured ? 'var(--admin-primary)' : undefined,
-                      }}
-                    >
-                      <Home size={15} />
-                    </button>
-                  </td>
-                  <td>
-                    <div className="action-btns">
-                      <Link href={`/admin/add-tour?id=${t.id}`} className="btn-icon" title="Edit">
-                        <Edit3 size={15} />
-                      </Link>
-                      <Link
-                        href={`/admin/tours/${t.id}/options`}
-                        className="btn-icon"
-                        title="Options"
-                        style={{
-                          fontSize: '0.7rem',
-                          fontWeight: 700,
-                          width: 'auto',
-                          padding: '0 8px',
-                        }}
-                      >
-                        Opts
-                      </Link>
-                      <button className="btn-icon" title="Clone" onClick={() => onClone(t.id)}>
-                        <Copy size={15} />
-                      </button>
-                      <button
-                        className="btn-icon delete"
-                        title="Delete"
-                        onClick={() => onDelete(t.id, t.title)}
-                      >
-                        <Trash2 size={15} />
-                      </button>
-                    </div>
-                  </td>
+                      {h}
+                    </th>
+                  ))}
                 </tr>
-              ))}
-              {filtered.length === 0 && (
-                <tr>
-                  <td colSpan={8} className="empty-state">
-                    No tours found.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-        <PaginationBar page={tourPage} total={tourTotal} perPage={20} onPageChange={onPageChange} />
-      </div>
+              </thead>
+              <tbody>
+                {filtered.map((t: any) => {
+                  const statusCls =
+                    t.status === 'active'
+                      ? 'bg-green-50 text-green-700'
+                      : t.status === 'inactive'
+                        ? 'bg-slate-100 text-slate-500'
+                        : 'bg-amber-50 text-amber-600';
+                  return (
+                    <tr key={t.id} className="border-b last:border-0 hover:bg-slate-50">
+                      <td className="px-4 py-3">
+                        <div className="mb-0.5 text-xs font-bold text-slate-400">
+                          {t.refCode || t.id.slice(-8)}
+                        </div>
+                        <div className="flex items-center gap-2.5">
+                          <Image
+                            src={t.mainImage || '/images/1.jpg'}
+                            alt=""
+                            width={40}
+                            height={40}
+                            className="shrink-0 rounded-lg object-cover"
+                            unoptimized
+                          />
+                          <span className="font-semibold text-slate-800">{t.title}</span>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className={`rounded px-2 py-0.5 text-xs font-semibold ${statusCls}`}>
+                          {(t.status || 'active').toUpperCase()}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
+                          {t.category?.name || '-'}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className="flex items-center gap-1 text-slate-500">
+                          <MapPin size={13} />
+                          {t.location?.name || '-'}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 font-bold text-slate-800">{formatPrice(t.price)}</td>
+                      <td className="px-4 py-3">
+                        <span className="flex items-center gap-1 font-semibold text-amber-500">
+                          <Star size={13} fill="#f59e0b" className="text-amber-400" />
+                          {t.rating || '-'}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className={`size-8 ${t.isFeatured ? 'bg-sky-50 text-sky-600' : ''}`}
+                          title={t.isFeatured ? 'Remove from homepage' : 'Feature on homepage'}
+                          onClick={() => toggleFeatured(t)}
+                        >
+                          <Home size={15} />
+                        </Button>
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-1">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="size-8"
+                            title="Edit"
+                            asChild
+                          >
+                            <Link href={`/admin/add-tour?id=${t.id}`}>
+                              <Edit3 size={15} />
+                            </Link>
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            className="h-8 px-2 text-xs font-bold text-slate-600"
+                            title="Options"
+                            asChild
+                          >
+                            <Link href={`/admin/tours/${t.id}/options`}>Opts</Link>
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="size-8"
+                            title="Clone"
+                            onClick={() => onClone(t.id)}
+                          >
+                            <Copy size={15} />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="size-8 text-red-500 hover:bg-red-50 hover:text-red-700"
+                            title="Delete"
+                            onClick={() => onDelete(t.id, t.title)}
+                          >
+                            <Trash2 size={15} />
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+                {filtered.length === 0 && (
+                  <tr>
+                    <td colSpan={8} className="px-4 py-10 text-center text-sm text-slate-400">
+                      No tours found.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+          <PaginationBar
+            page={tourPage}
+            total={tourTotal}
+            perPage={20}
+            onPageChange={onPageChange}
+          />
+        </CardContent>
+      </Card>
     </section>
   );
 }

@@ -5,6 +5,8 @@ import Image from 'next/image';
 import { DollarSign, Star } from 'lucide-react';
 import DashboardStats from '../DashboardStats';
 import RecentBookingsTable from '../RecentBookingsTable';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -62,18 +64,20 @@ export default function OverviewScreen({
 
   return (
     <section>
-      <div className="screen-header row">
+      <div className="mb-6 flex items-start justify-between gap-4">
         <div>
-          <h1>Dashboard</h1>
-          <p>Welcome back - here&apos;s what&apos;s happening with SeaLand today.</p>
+          <h1 className="text-2xl font-bold text-slate-800">Dashboard</h1>
+          <p className="mt-1 text-sm text-slate-500">
+            Welcome back — here&apos;s what&apos;s happening with SeaLand today.
+          </p>
         </div>
-        <div style={{ display: 'flex', gap: '0.75rem' }}>
-          <Link href="/admin/tours/new" className="btn btn-primary">
-            + New Tour
-          </Link>
-          <button className="btn btn-ghost" onClick={onSyncRates} disabled={syncingRates}>
+        <div className="flex gap-2">
+          <Button asChild>
+            <Link href="/admin/tours/new">+ New Tour</Link>
+          </Button>
+          <Button variant="outline" onClick={onSyncRates} disabled={syncingRates}>
             <DollarSign size={16} /> {syncingRates ? 'Syncing...' : 'Sync Rates'}
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -87,47 +91,27 @@ export default function OverviewScreen({
       />
 
       {dailyBookings.length > 0 && (
-        <div className="data-card" style={{ marginTop: '1.5rem', padding: '1.5rem 2rem' }}>
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              marginBottom: '1rem',
-            }}
-          >
-            <div>
-              <h3
-                style={{ margin: 0, fontSize: '1rem', fontWeight: 700, color: 'var(--admin-text)' }}
-              >
-                Bookings - Last 7 Days
-              </h3>
-              <p style={{ margin: '4px 0 0', fontSize: '0.8rem', color: 'var(--admin-muted)' }}>
-                {dailyBookings.reduce((s, d) => s + d.count, 0)} total this week
-              </p>
+        <Card className="mt-6">
+          <CardContent className="pt-5">
+            <div className="mb-4 flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-bold text-slate-800">Bookings — Last 7 Days</h3>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  {dailyBookings.reduce((s, d) => s + d.count, 0)} total this week
+                </p>
+              </div>
+              <Sparkline data={dailyBookings} />
             </div>
-            <Sparkline data={dailyBookings} />
-          </div>
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              fontSize: '0.75rem',
-              color: 'var(--admin-muted)',
-            }}
-          >
-            {dailyBookings.map((d, i) => (
-              <span key={i} style={{ textAlign: 'center' }}>
-                <strong
-                  style={{ display: 'block', color: 'var(--admin-text)', fontSize: '0.85rem' }}
-                >
-                  {d.count}
-                </strong>
-                {d.date}
-              </span>
-            ))}
-          </div>
-        </div>
+            <div className="flex justify-between text-xs text-slate-400">
+              {dailyBookings.map((d, i) => (
+                <span key={i} className="text-center">
+                  <strong className="block text-sm font-bold text-slate-700">{d.count}</strong>
+                  {d.date}
+                </span>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
       )}
 
       <RecentBookingsTable
@@ -139,47 +123,47 @@ export default function OverviewScreen({
         }}
       />
 
-      <div className="overview-grid" style={{ marginTop: '1.5rem' }}>
-        <div className="data-card">
-          <div className="card-header">
-            <h2>Top Tours</h2>
-          </div>
-          <div className="mini-list">
-            {[...tours]
-              .sort((a: any, b: any) => (b.reviewCount || 0) - (a.reviewCount || 0))
-              .slice(0, 5)
-              .map((t: any) => (
-                <Link
-                  key={t.id}
-                  href={`/admin/add-tour?id=${t.id}`}
-                  className="mini-item"
-                  style={{ textDecoration: 'none' }}
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <Image
-                    src={t.mainImage || '/images/1.jpg'}
-                    alt=""
-                    width={40}
-                    height={40}
-                    style={{ borderRadius: 8, objectFit: 'cover' }}
-                    unoptimized
-                  />
-                  <div className="mini-info">
-                    <h4>{t.title}</h4>
-                    <span>
-                      {t.reviewCount || 0} reviews - {t.rating} ★
-                    </span>
-                  </div>
-                </Link>
-              ))}
-          </div>
-        </div>
+      <div className="mt-6 grid gap-4 md:grid-cols-2">
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base">Top Tours</CardTitle>
+          </CardHeader>
+          <CardContent className="p-0">
+            <div className="divide-y">
+              {[...tours]
+                .sort((a: any, b: any) => (b.reviewCount || 0) - (a.reviewCount || 0))
+                .slice(0, 5)
+                .map((t: any) => (
+                  <Link
+                    key={t.id}
+                    href={`/admin/add-tour?id=${t.id}`}
+                    className="flex items-center gap-3 px-4 py-2.5 hover:bg-slate-50"
+                  >
+                    <Image
+                      src={t.mainImage || '/images/1.jpg'}
+                      alt=""
+                      width={40}
+                      height={40}
+                      className="size-10 shrink-0 rounded-lg object-cover"
+                      unoptimized
+                    />
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-slate-800">{t.title}</p>
+                      <p className="text-xs text-slate-400">
+                        {t.reviewCount || 0} reviews · {t.rating} ★
+                      </p>
+                    </div>
+                  </Link>
+                ))}
+            </div>
+          </CardContent>
+        </Card>
 
-        <div className="data-card">
-          <div className="card-header">
-            <h2>Latest Reviews</h2>
-          </div>
-          <div className="feedback-list">
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base">Latest Reviews</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
             {[...reviews]
               .sort(
                 (a: any, b: any) =>
@@ -187,29 +171,31 @@ export default function OverviewScreen({
               )
               .slice(0, 4)
               .map((r: any) => (
-                <div key={r.id} className="feedback-card">
-                  <div className="fb-header">
-                    <strong>{r.user?.name || 'Anonymous'}</strong>
-                    <div className="stars">
+                <div key={r.id} className="rounded-lg border p-3">
+                  <div className="mb-1 flex items-center justify-between">
+                    <span className="text-sm font-semibold text-slate-700">
+                      {r.user?.name || 'Anonymous'}
+                    </span>
+                    <div className="flex gap-0.5">
                       {Array.from({ length: 5 }).map((_, i) => (
                         <Star
                           key={i}
-                          size={12}
+                          size={11}
                           fill={i < r.overallRating ? '#ffb800' : 'none'}
                           color={i < r.overallRating ? '#ffb800' : '#cbd5e1'}
                         />
                       ))}
                     </div>
                   </div>
-                  <p>
+                  <p className="text-xs text-slate-500 italic">
                     &ldquo;{(r.content || '').slice(0, 90)}
                     {(r.content || '').length > 90 ? '...' : ''}&rdquo;
                   </p>
                 </div>
               ))}
-            {reviews.length === 0 && <p style={{ color: 'var(--admin-muted)' }}>No reviews yet.</p>}
-          </div>
-        </div>
+            {reviews.length === 0 && <p className="text-sm text-slate-400">No reviews yet.</p>}
+          </CardContent>
+        </Card>
       </div>
     </section>
   );

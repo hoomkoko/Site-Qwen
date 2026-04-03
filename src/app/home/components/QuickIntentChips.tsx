@@ -29,14 +29,22 @@ export function QuickIntentChips({ chips = defaultChips }: QuickIntentChipsProps
   const { preferredIntents, togglePreferredIntent } = useDiscoveryPreferences();
 
   return (
-    <section className="home-intents" id="home-intents" aria-label="Quick intent shortcuts">
+    <section className="bg-white py-4" id="home-intents" aria-label="Quick intent shortcuts">
       <div className="container">
-        <div className="home-intents__track" role="navigation" aria-label="Intent filters">
+        <div
+          className="scrollbar-none flex gap-2.5 overflow-x-auto pb-0.5"
+          role="navigation"
+          aria-label="Intent filters"
+        >
           {chips.map((chip) => (
             <Link
               key={`${chip.label}-${chip.href}`}
               href={chip.href}
-              className={`home-intent-chip${preferredIntents.includes(chip.label) ? 'is-active' : ''}`}
+              className={`font-ui inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-[0.8rem] font-bold whitespace-nowrap no-underline transition-colors ${
+                preferredIntents.includes(chip.label)
+                  ? 'border-marine bg-marine text-white'
+                  : 'border-border text-foreground hover:bg-marine/5 hover:text-marine bg-white'
+              }`}
               onClick={() => togglePreferredIntent(chip.label)}
             >
               {chip.icon}

@@ -9,17 +9,18 @@ interface SocialProofSectionProps {
   reviews: HomeReview[];
 }
 
-export function SocialProofSection({
-  avgRating,
-  reviewsTotal,
-  reviews,
-}: SocialProofSectionProps) {
+export function SocialProofSection({ avgRating, reviewsTotal, reviews }: SocialProofSectionProps) {
   return (
-    <section className="home-proof" aria-label="Loved by travelers">
-      <div className="container">
-        <div className="home-section-head home-section-head--centered">
+    <section
+      className="bg-gray-900 py-[var(--section-py-lg)] text-white"
+      aria-label="Loved by travelers"
+    >
+      <div className="container mx-auto max-w-[1440px] px-8 max-[480px]:px-4 max-md:px-5">
+        <div className="mb-12 text-center">
           <TripAdvisorProofSection avgRating={avgRating} reviewsTotal={reviewsTotal} />
-          <h2>Loved by Travelers Worldwide</h2>
+          <h2 className="mt-2 text-[clamp(1.45rem,2.9vw,2.35rem)] text-white">
+            Loved by Travelers Worldwide
+          </h2>
         </div>
         <FeaturedReviewsRail reviews={reviews} />
       </div>

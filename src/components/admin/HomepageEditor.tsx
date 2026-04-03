@@ -6,9 +6,20 @@ import Link from 'next/link';
 import { toursApi, galleryApi, adminApi, getCsrfToken, uploadApi } from '@/lib/api-client';
 import { toast } from '@/components/Toast';
 import {
-  ImageIcon, Star, MapPin, ChevronDown, Save,
-  ExternalLink, ToggleLeft, ToggleRight, Upload, ArrowLeft, ArrowRight, X as XIcon
+  ImageIcon,
+  Star,
+  MapPin,
+  ChevronDown,
+  Save,
+  ExternalLink,
+  ToggleLeft,
+  ToggleRight,
+  Upload,
+  ArrowLeft,
+  ArrowRight,
+  X as XIcon,
 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -19,7 +30,9 @@ function parseStoredHeroImages(raw: string | undefined): string[] {
   try {
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed)
-      ? parsed.filter((value): value is string => typeof value === 'string' && value.trim().length > 0)
+      ? parsed.filter(
+          (value): value is string => typeof value === 'string' && value.trim().length > 0
+        )
       : [];
   } catch {
     return [];
@@ -54,7 +67,7 @@ export default function HomepageEditor() {
   // Section 4: Destinations
   const [destinations, setDestinations] = useState<any[]>([]);
 
-  const featuredCount = tours.filter(t => t.isFeatured).length;
+  const featuredCount = tours.filter((t) => t.isFeatured).length;
 
   // Load settings
   const loadSettings = useCallback(async () => {
@@ -190,18 +203,18 @@ export default function HomepageEditor() {
 
   const addCustomHeroImage = (url: string) => {
     setHeroImageMode('custom');
-    setCustomHeroImages(prev => {
+    setCustomHeroImages((prev) => {
       if (prev.includes(url)) return prev;
       return [...prev, url];
     });
   };
 
   const removeCustomHeroImage = (url: string) => {
-    setCustomHeroImages(prev => prev.filter(imageUrl => imageUrl !== url));
+    setCustomHeroImages((prev) => prev.filter((imageUrl) => imageUrl !== url));
   };
 
   const moveCustomHeroImage = (index: number, direction: -1 | 1) => {
-    setCustomHeroImages(prev => {
+    setCustomHeroImages((prev) => {
       const nextIndex = index + direction;
       if (nextIndex < 0 || nextIndex >= prev.length) return prev;
       const next = [...prev];
@@ -241,7 +254,7 @@ export default function HomepageEditor() {
       }
 
       if (uploadedCount > 0) {
-        setGalleryCategories(prev => (prev.includes('hero') ? prev : [...prev, 'hero']));
+        setGalleryCategories((prev) => (prev.includes('hero') ? prev : [...prev, 'hero']));
         await loadGalleryLibrary();
         toast(`${uploadedCount} hero image(s) added`, 'success');
       }
@@ -259,7 +272,9 @@ export default function HomepageEditor() {
     setTogglingTourId(tourId);
     try {
       await toursApi.update(tourId, { isFeatured: !currentValue });
-      setTours(prev => prev.map(t => t.id === tourId ? { ...t, isFeatured: !currentValue } : t));
+      setTours((prev) =>
+        prev.map((t) => (t.id === tourId ? { ...t, isFeatured: !currentValue } : t))
+      );
       toast(currentValue ? 'Tour removed from homepage' : 'Tour featured on homepage', 'success');
     } catch {
       toast('Failed to update tour', 'error');
@@ -328,41 +343,64 @@ export default function HomepageEditor() {
 
   return (
     <section>
-      <div className="section-header">
-        <h2>Homepage Content Editor</h2>
+      <div className="mb-8 flex items-center justify-between">
+        <h2 className="text-xl font-bold text-slate-800">Homepage Content Editor</h2>
       </div>
 
       {/* Section 1 — Hero Slider */}
       <div style={sectionStyle}>
         <div style={cardStyle}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem' }}>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              marginBottom: '1.25rem',
+            }}
+          >
             <div style={sectionTitleStyle}>
               <ImageIcon size={20} style={{ color: 'var(--primary)' }} />
               Hero Slider
             </div>
-            <span style={{
-              fontSize: '0.75rem', fontWeight: 600, padding: '0.2rem 0.65rem', borderRadius: 999,
-              background: heroImageMode === 'custom' ? '#e0f2fe' : '#f1f5f9',
-              color: heroImageMode === 'custom' ? '#0369a1' : '#64748b',
-            }}>
-              {heroImageMode === 'custom' ? `${customHeroImages.length} custom image${customHeroImages.length !== 1 ? 's' : ''}` : 'Gallery category'}
+            <span
+              style={{
+                fontSize: '0.75rem',
+                fontWeight: 600,
+                padding: '0.2rem 0.65rem',
+                borderRadius: 999,
+                background: heroImageMode === 'custom' ? '#e0f2fe' : '#f1f5f9',
+                color: heroImageMode === 'custom' ? '#0369a1' : '#64748b',
+              }}
+            >
+              {heroImageMode === 'custom'
+                ? `${customHeroImages.length} custom image${customHeroImages.length !== 1 ? 's' : ''}`
+                : 'Gallery category'}
             </span>
           </div>
 
           {/* Mode toggle — two radio cards */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', marginBottom: '1.5rem' }}>
-            {([
-              {
-                value: 'category',
-                label: 'Auto — Gallery Category',
-                desc: 'Slider pulls from a gallery category automatically',
-              },
-              {
-                value: 'custom',
-                label: 'Custom Hero Images',
-                desc: 'You choose exactly which images appear in the slider',
-              },
-            ] as { value: HeroImageMode; label: string; desc: string }[]).map(opt => (
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: '1fr 1fr',
+              gap: '0.75rem',
+              marginBottom: '1.5rem',
+            }}
+          >
+            {(
+              [
+                {
+                  value: 'category',
+                  label: 'Auto — Gallery Category',
+                  desc: 'Slider pulls from a gallery category automatically',
+                },
+                {
+                  value: 'custom',
+                  label: 'Custom Hero Images',
+                  desc: 'You choose exactly which images appear in the slider',
+                },
+              ] as { value: HeroImageMode; label: string; desc: string }[]
+            ).map((opt) => (
               <button
                 key={opt.value}
                 type="button"
@@ -371,24 +409,50 @@ export default function HomepageEditor() {
                   textAlign: 'left',
                   padding: '1rem 1.1rem',
                   borderRadius: 12,
-                  border: heroImageMode === opt.value ? '2px solid var(--primary)' : '1.5px solid #e2e8f0',
+                  border:
+                    heroImageMode === opt.value
+                      ? '2px solid var(--primary)'
+                      : '1.5px solid #e2e8f0',
                   background: heroImageMode === opt.value ? 'rgba(89,69,174,0.04)' : '#fff',
                   cursor: 'pointer',
                   transition: 'all 0.18s',
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem' }}>
-                  <span style={{
-                    width: 16, height: 16, borderRadius: '50%', flexShrink: 0,
-                    border: heroImageMode === opt.value ? '5px solid var(--primary)' : '2px solid #cbd5e1',
-                    background: '#fff',
-                    display: 'inline-block',
-                  }} />
-                  <span style={{ fontWeight: 700, fontSize: '0.9rem', color: heroImageMode === opt.value ? 'var(--primary)' : '#1e293b' }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.5rem',
+                    marginBottom: '0.25rem',
+                  }}
+                >
+                  <span
+                    style={{
+                      width: 16,
+                      height: 16,
+                      borderRadius: '50%',
+                      flexShrink: 0,
+                      border:
+                        heroImageMode === opt.value
+                          ? '5px solid var(--primary)'
+                          : '2px solid #cbd5e1',
+                      background: '#fff',
+                      display: 'inline-block',
+                    }}
+                  />
+                  <span
+                    style={{
+                      fontWeight: 700,
+                      fontSize: '0.9rem',
+                      color: heroImageMode === opt.value ? 'var(--primary)' : '#1e293b',
+                    }}
+                  >
                     {opt.label}
                   </span>
                 </div>
-                <div style={{ fontSize: '0.78rem', color: '#64748b', paddingLeft: '1.5rem' }}>{opt.desc}</div>
+                <div style={{ fontSize: '0.78rem', color: '#64748b', paddingLeft: '1.5rem' }}>
+                  {opt.desc}
+                </div>
               </button>
             ))}
           </div>
@@ -397,33 +461,71 @@ export default function HomepageEditor() {
           {heroImageMode === 'category' && (
             <div style={{ marginBottom: '1.25rem' }}>
               <label style={labelStyle}>Gallery Category</label>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+              <div
+                style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}
+              >
                 <div style={{ position: 'relative', minWidth: 200 }}>
                   <select
                     style={selectStyle}
                     value={heroCategory}
-                    onChange={e => setHeroCategory(e.target.value)}
+                    onChange={(e) => setHeroCategory(e.target.value)}
                   >
-                    {galleryCategories.map(cat => (
-                      <option key={cat} value={cat}>{cat}</option>
+                    {galleryCategories.map((cat) => (
+                      <option key={cat} value={cat}>
+                        {cat}
+                      </option>
                     ))}
                   </select>
-                  <ChevronDown size={16} style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none', color: '#94a3b8' }} />
+                  <ChevronDown
+                    size={16}
+                    style={{
+                      position: 'absolute',
+                      right: 10,
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      pointerEvents: 'none',
+                      color: '#94a3b8',
+                    }}
+                  />
                 </div>
                 <span style={{ fontSize: '0.82rem', color: '#64748b' }}>
-                  {heroLoading ? 'Loading…' : `${heroImages.length} image${heroImages.length !== 1 ? 's' : ''} will appear in the slider`}
+                  {heroLoading
+                    ? 'Loading…'
+                    : `${heroImages.length} image${heroImages.length !== 1 ? 's' : ''} will appear in the slider`}
                 </span>
               </div>
 
               {/* Category preview strip */}
               {heroImages.length > 0 && (
-                <div style={{ display: 'flex', gap: '0.5rem', overflowX: 'auto', paddingTop: '0.75rem', paddingBottom: '0.25rem' }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    gap: '0.5rem',
+                    overflowX: 'auto',
+                    paddingTop: '0.75rem',
+                    paddingBottom: '0.25rem',
+                  }}
+                >
                   {heroImages.map((img: any, idx: number) => (
-                    <div key={img.id || `${img.url}-${idx}`} style={{
-                      flexShrink: 0, width: 90, height: 68, borderRadius: 8,
-                      overflow: 'hidden', border: '1px solid #e2e8f0', position: 'relative',
-                    }}>
-                      <Image src={img.url} alt={img.alt || `Hero ${idx + 1}`} fill sizes="90px" style={{ objectFit: 'cover' }} />
+                    <div
+                      key={img.id || `${img.url}-${idx}`}
+                      style={{
+                        flexShrink: 0,
+                        width: 90,
+                        height: 68,
+                        borderRadius: 8,
+                        overflow: 'hidden',
+                        border: '1px solid #e2e8f0',
+                        position: 'relative',
+                      }}
+                    >
+                      <Image
+                        src={img.url}
+                        alt={img.alt || `Hero ${idx + 1}`}
+                        fill
+                        sizes="90px"
+                        style={{ objectFit: 'cover' }}
+                      />
                     </div>
                   ))}
                 </div>
@@ -435,26 +537,21 @@ export default function HomepageEditor() {
           {heroImageMode === 'custom' && (
             <div style={{ marginBottom: '1.25rem' }}>
               {/* Action buttons */}
-              <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap', marginBottom: '1rem' }}>
-                <button
+              <div
+                style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap', marginBottom: '1rem' }}
+              >
+                <Button
                   type="button"
-                  className="btn btn-primary"
                   onClick={() => heroUploadInputRef.current?.click()}
                   disabled={heroUploading}
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}
                 >
                   <Upload size={15} />
                   {heroUploading ? 'Uploading…' : 'Upload New Images'}
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-ghost"
-                  onClick={openGalleryPicker}
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}
-                >
+                </Button>
+                <Button type="button" variant="outline" onClick={openGalleryPicker}>
                   <ImageIcon size={15} />
                   Pick from Media Gallery
-                </button>
+                </Button>
               </div>
 
               <input
@@ -474,38 +571,85 @@ export default function HomepageEditor() {
               {customHeroImages.length > 0 ? (
                 <>
                   <div style={{ fontSize: '0.8rem', color: '#64748b', marginBottom: '0.65rem' }}>
-                    {customHeroImages.length} image{customHeroImages.length !== 1 ? 's' : ''} in slider — use arrows to reorder, × to remove
+                    {customHeroImages.length} image{customHeroImages.length !== 1 ? 's' : ''} in
+                    slider — use arrows to reorder, × to remove
                   </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(148px, 1fr))', gap: '0.75rem' }}>
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(auto-fill, minmax(148px, 1fr))',
+                      gap: '0.75rem',
+                    }}
+                  >
                     {customHeroImages.map((url, idx) => (
-                      <div key={`${url}-${idx}`} style={{
-                        borderRadius: 12, overflow: 'hidden', border: '1px solid #e2e8f0',
-                        background: '#f8fafc', position: 'relative', aspectRatio: '16/10',
-                        boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
-                      }}>
-                        <Image src={url} alt={`Hero image ${idx + 1}`} fill sizes="160px" style={{ objectFit: 'cover' }} />
+                      <div
+                        key={`${url}-${idx}`}
+                        style={{
+                          borderRadius: 12,
+                          overflow: 'hidden',
+                          border: '1px solid #e2e8f0',
+                          background: '#f8fafc',
+                          position: 'relative',
+                          aspectRatio: '16/10',
+                          boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
+                        }}
+                      >
+                        <Image
+                          src={url}
+                          alt={`Hero image ${idx + 1}`}
+                          fill
+                          sizes="160px"
+                          style={{ objectFit: 'cover' }}
+                        />
 
                         {/* Overlay controls */}
-                        <div style={{
-                          position: 'absolute', inset: 0,
-                          background: 'linear-gradient(180deg, rgba(15,23,42,0.5) 0%, rgba(15,23,42,0) 45%)',
-                          display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: '0.4rem',
-                        }}>
+                        <div
+                          style={{
+                            position: 'absolute',
+                            inset: 0,
+                            background:
+                              'linear-gradient(180deg, rgba(15,23,42,0.5) 0%, rgba(15,23,42,0) 45%)',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            justifyContent: 'space-between',
+                            padding: '0.4rem',
+                          }}
+                        >
                           {/* Top row: number + remove */}
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <span style={{
-                              background: 'rgba(15,23,42,0.7)', color: '#fff', fontSize: '0.7rem',
-                              fontWeight: 700, borderRadius: 6, padding: '1px 6px', lineHeight: 1.6,
-                            }}>
+                          <div
+                            style={{
+                              display: 'flex',
+                              justifyContent: 'space-between',
+                              alignItems: 'center',
+                            }}
+                          >
+                            <span
+                              style={{
+                                background: 'rgba(15,23,42,0.7)',
+                                color: '#fff',
+                                fontSize: '0.7rem',
+                                fontWeight: 700,
+                                borderRadius: 6,
+                                padding: '1px 6px',
+                                lineHeight: 1.6,
+                              }}
+                            >
                               {idx + 1}
                             </span>
                             <button
                               type="button"
                               onClick={() => removeCustomHeroImage(url)}
                               style={{
-                                width: 26, height: 26, border: 'none', borderRadius: '50%',
-                                background: 'rgba(239,68,68,0.9)', color: '#fff', cursor: 'pointer',
-                                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                width: 26,
+                                height: 26,
+                                border: 'none',
+                                borderRadius: '50%',
+                                background: 'rgba(239,68,68,0.9)',
+                                color: '#fff',
+                                cursor: 'pointer',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
                               }}
                               title="Remove from hero"
                             >
@@ -520,10 +664,16 @@ export default function HomepageEditor() {
                               onClick={() => moveCustomHeroImage(idx, -1)}
                               disabled={idx === 0}
                               style={{
-                                width: 28, height: 28, border: 'none', borderRadius: 8,
-                                background: idx === 0 ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.9)',
+                                width: 28,
+                                height: 28,
+                                border: 'none',
+                                borderRadius: 8,
+                                background:
+                                  idx === 0 ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.9)',
                                 cursor: idx === 0 ? 'not-allowed' : 'pointer',
-                                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
                                 opacity: idx === 0 ? 0.4 : 1,
                                 color: '#334155',
                               }}
@@ -536,10 +686,19 @@ export default function HomepageEditor() {
                               onClick={() => moveCustomHeroImage(idx, 1)}
                               disabled={idx === customHeroImages.length - 1}
                               style={{
-                                width: 28, height: 28, border: 'none', borderRadius: 8,
-                                background: idx === customHeroImages.length - 1 ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.9)',
-                                cursor: idx === customHeroImages.length - 1 ? 'not-allowed' : 'pointer',
-                                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                width: 28,
+                                height: 28,
+                                border: 'none',
+                                borderRadius: 8,
+                                background:
+                                  idx === customHeroImages.length - 1
+                                    ? 'rgba(255,255,255,0.35)'
+                                    : 'rgba(255,255,255,0.9)',
+                                cursor:
+                                  idx === customHeroImages.length - 1 ? 'not-allowed' : 'pointer',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
                                 opacity: idx === customHeroImages.length - 1 ? 0.4 : 1,
                                 color: '#334155',
                               }}
@@ -558,10 +717,20 @@ export default function HomepageEditor() {
                       onClick={() => heroUploadInputRef.current?.click()}
                       disabled={heroUploading}
                       style={{
-                        borderRadius: 12, border: '2px dashed #cbd5e1', background: '#f8fafc',
-                        cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center',
-                        justifyContent: 'center', gap: '0.4rem', aspectRatio: '16/10',
-                        color: '#94a3b8', transition: 'all 0.18s', fontSize: '0.8rem', fontWeight: 600,
+                        borderRadius: 12,
+                        border: '2px dashed #cbd5e1',
+                        background: '#f8fafc',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '0.4rem',
+                        aspectRatio: '16/10',
+                        color: '#94a3b8',
+                        transition: 'all 0.18s',
+                        fontSize: '0.8rem',
+                        fontWeight: 600,
                       }}
                     >
                       <Upload size={20} />
@@ -570,27 +739,53 @@ export default function HomepageEditor() {
                   </div>
                 </>
               ) : (
-                <div style={{
-                  padding: '2.5rem 1.5rem', border: '2px dashed #cbd5e1', borderRadius: 12,
-                  background: '#f8fafc', textAlign: 'center', color: '#94a3b8',
-                }}>
+                <div
+                  style={{
+                    padding: '2.5rem 1.5rem',
+                    border: '2px dashed #cbd5e1',
+                    borderRadius: 12,
+                    background: '#f8fafc',
+                    textAlign: 'center',
+                    color: '#94a3b8',
+                  }}
+                >
                   <ImageIcon size={36} style={{ marginBottom: '0.6rem', opacity: 0.4 }} />
-                  <div style={{ fontWeight: 600, fontSize: '0.95rem', marginBottom: '0.35rem', color: '#64748b' }}>No hero images yet</div>
-                  <div style={{ fontSize: '0.82rem' }}>Upload images or pick from your media gallery above</div>
+                  <div
+                    style={{
+                      fontWeight: 600,
+                      fontSize: '0.95rem',
+                      marginBottom: '0.35rem',
+                      color: '#64748b',
+                    }}
+                  >
+                    No hero images yet
+                  </div>
+                  <div style={{ fontSize: '0.82rem' }}>
+                    Upload images or pick from your media gallery above
+                  </div>
                 </div>
               )}
             </div>
           )}
 
           {/* Hero text + save */}
-          <div style={{ borderTop: '1px solid #f1f5f9', paddingTop: '1.25rem', marginTop: '0.5rem' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1rem' }}>
+          <div
+            style={{ borderTop: '1px solid #f1f5f9', paddingTop: '1.25rem', marginTop: '0.5rem' }}
+          >
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: '1fr 1fr',
+                gap: '1rem',
+                marginBottom: '1rem',
+              }}
+            >
               <div>
                 <label style={labelStyle}>Hero Title</label>
                 <input
                   style={inputStyle}
                   value={heroTitle}
-                  onChange={e => setHeroTitle(e.target.value)}
+                  onChange={(e) => setHeroTitle(e.target.value)}
                   placeholder="e.g. Discover Istanbul"
                 />
               </div>
@@ -599,21 +794,16 @@ export default function HomepageEditor() {
                 <input
                   style={inputStyle}
                   value={heroSubtitle}
-                  onChange={e => setHeroSubtitle(e.target.value)}
+                  onChange={(e) => setHeroSubtitle(e.target.value)}
                   placeholder="e.g. Unforgettable experiences await"
                 />
               </div>
             </div>
 
-            <button
-              className="btn btn-primary"
-              style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}
-              onClick={saveHeroSettings}
-              disabled={heroSaving}
-            >
+            <Button onClick={saveHeroSettings} disabled={heroSaving}>
               <Save size={16} />
               {heroSaving ? 'Saving…' : 'Save Hero Settings'}
-            </button>
+            </Button>
           </div>
         </div>
       </div>
@@ -621,36 +811,100 @@ export default function HomepageEditor() {
       {/* Section 2 — Featured Tours (Best Sellers) */}
       <div style={sectionStyle}>
         <div style={cardStyle}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              marginBottom: '1rem',
+            }}
+          >
             <div style={sectionTitleStyle}>
               <Star size={20} style={{ color: '#d97706' }} />
               Featured Tours (Best Sellers)
             </div>
-            <div style={badgeStyle(featuredCount > 0)}>
-              {featuredCount} of 8 slots used
-            </div>
+            <div style={badgeStyle(featuredCount > 0)}>{featuredCount} of 8 slots used</div>
           </div>
 
           {toursLoading ? (
-            <div style={{ textAlign: 'center', padding: '2rem', color: '#64748b' }}>Loading tours...</div>
+            <div style={{ textAlign: 'center', padding: '2rem', color: '#64748b' }}>
+              Loading tours...
+            </div>
           ) : (
             <div style={{ overflowX: 'auto' }}>
-              <table className="admin-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
+              <table className="w-full border-collapse">
                 <thead>
                   <tr>
-                    <th style={{ textAlign: 'left', padding: '0.75rem', borderBottom: '1px solid #e2e8f0', fontSize: '0.8rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase' }}>Tour</th>
-                    <th style={{ textAlign: 'left', padding: '0.75rem', borderBottom: '1px solid #e2e8f0', fontSize: '0.8rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase' }}>Rating</th>
-                    <th style={{ textAlign: 'left', padding: '0.75rem', borderBottom: '1px solid #e2e8f0', fontSize: '0.8rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase' }}>Category</th>
-                    <th style={{ textAlign: 'center', padding: '0.75rem', borderBottom: '1px solid #e2e8f0', fontSize: '0.8rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase' }}>Featured</th>
+                    <th
+                      style={{
+                        textAlign: 'left',
+                        padding: '0.75rem',
+                        borderBottom: '1px solid #e2e8f0',
+                        fontSize: '0.8rem',
+                        fontWeight: 600,
+                        color: '#64748b',
+                        textTransform: 'uppercase',
+                      }}
+                    >
+                      Tour
+                    </th>
+                    <th
+                      style={{
+                        textAlign: 'left',
+                        padding: '0.75rem',
+                        borderBottom: '1px solid #e2e8f0',
+                        fontSize: '0.8rem',
+                        fontWeight: 600,
+                        color: '#64748b',
+                        textTransform: 'uppercase',
+                      }}
+                    >
+                      Rating
+                    </th>
+                    <th
+                      style={{
+                        textAlign: 'left',
+                        padding: '0.75rem',
+                        borderBottom: '1px solid #e2e8f0',
+                        fontSize: '0.8rem',
+                        fontWeight: 600,
+                        color: '#64748b',
+                        textTransform: 'uppercase',
+                      }}
+                    >
+                      Category
+                    </th>
+                    <th
+                      style={{
+                        textAlign: 'center',
+                        padding: '0.75rem',
+                        borderBottom: '1px solid #e2e8f0',
+                        fontSize: '0.8rem',
+                        fontWeight: 600,
+                        color: '#64748b',
+                        textTransform: 'uppercase',
+                      }}
+                    >
+                      Featured
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
-                  {tours.map(tour => (
+                  {tours.map((tour) => (
                     <tr key={tour.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
                       <td style={{ padding: '0.75rem' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                           {tour.mainImage ? (
-                            <div style={{ width: 48, height: 48, borderRadius: '8px', overflow: 'hidden', flexShrink: 0, position: 'relative' }}>
+                            <div
+                              style={{
+                                width: 48,
+                                height: 48,
+                                borderRadius: '8px',
+                                overflow: 'hidden',
+                                flexShrink: 0,
+                                position: 'relative',
+                              }}
+                            >
                               <Image
                                 src={tour.mainImage}
                                 alt={tour.title}
@@ -660,14 +914,29 @@ export default function HomepageEditor() {
                               />
                             </div>
                           ) : (
-                            <div style={{ width: 48, height: 48, borderRadius: '8px', background: '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                            <div
+                              style={{
+                                width: 48,
+                                height: 48,
+                                borderRadius: '8px',
+                                background: '#f1f5f9',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                flexShrink: 0,
+                              }}
+                            >
                               <ImageIcon size={20} style={{ color: '#94a3b8' }} />
                             </div>
                           )}
                           <div>
-                            <div style={{ fontWeight: 600, fontSize: '0.9rem', color: '#1e293b' }}>{tour.title}</div>
+                            <div style={{ fontWeight: 600, fontSize: '0.9rem', color: '#1e293b' }}>
+                              {tour.title}
+                            </div>
                             {tour.slug && (
-                              <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>/{tour.slug}</div>
+                              <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
+                                /{tour.slug}
+                              </div>
                             )}
                           </div>
                         </div>
@@ -675,12 +944,18 @@ export default function HomepageEditor() {
                       <td style={{ padding: '0.75rem' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
                           <Star size={14} fill="#f59e0b" stroke="#f59e0b" />
-                          <span style={{ fontSize: '0.85rem', fontWeight: 500 }}>{Number(tour.rating || 0).toFixed(1)}</span>
-                          <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>({tour.reviewCount || 0})</span>
+                          <span style={{ fontSize: '0.85rem', fontWeight: 500 }}>
+                            {Number(tour.rating || 0).toFixed(1)}
+                          </span>
+                          <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
+                            ({tour.reviewCount || 0})
+                          </span>
                         </div>
                       </td>
                       <td style={{ padding: '0.75rem' }}>
-                        <span style={{ fontSize: '0.85rem', color: '#64748b' }}>{tour.category?.name || '-'}</span>
+                        <span style={{ fontSize: '0.85rem', color: '#64748b' }}>
+                          {tour.category?.name || '-'}
+                        </span>
                       </td>
                       <td style={{ padding: '0.75rem', textAlign: 'center' }}>
                         <button
@@ -708,7 +983,10 @@ export default function HomepageEditor() {
                   ))}
                   {tours.length === 0 && (
                     <tr>
-                      <td colSpan={4} style={{ textAlign: 'center', padding: '2rem', color: '#94a3b8' }}>
+                      <td
+                        colSpan={4}
+                        style={{ textAlign: 'center', padding: '2rem', color: '#94a3b8' }}
+                      >
                         No active tours found.
                       </td>
                     </tr>
@@ -723,14 +1001,29 @@ export default function HomepageEditor() {
       {/* Section 3 — Featured Reviews */}
       <div style={sectionStyle}>
         <div style={cardStyle}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              marginBottom: '1rem',
+            }}
+          >
             <div style={sectionTitleStyle}>
               <Star size={20} style={{ color: 'var(--primary)' }} />
               Featured Reviews
             </div>
             <Link
               href="/admin/reviews"
-              style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.85rem', fontWeight: 500, color: 'var(--primary)', textDecoration: 'none' }}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+                fontSize: '0.85rem',
+                fontWeight: 500,
+                color: 'var(--primary)',
+                textDecoration: 'none',
+              }}
             >
               Manage in Reviews <ExternalLink size={14} />
             </Link>
@@ -738,38 +1031,67 @@ export default function HomepageEditor() {
 
           {featuredReviews.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '2rem', color: '#94a3b8' }}>
-              <p>No featured reviews yet. Use the star button in the Reviews screen to feature reviews.</p>
+              <p>
+                No featured reviews yet. Use the star button in the Reviews screen to feature
+                reviews.
+              </p>
             </div>
           ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '1rem' }}>
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
+                gap: '1rem',
+              }}
+            >
               {featuredReviews.slice(0, 6).map((review: any) => (
-                <div key={review.id} style={{
-                  padding: '1rem',
-                  borderRadius: '10px',
-                  border: '1px solid #e2e8f0',
-                  background: '#fafbfc',
-                }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem' }}>
+                <div
+                  key={review.id}
+                  style={{
+                    padding: '1rem',
+                    borderRadius: '10px',
+                    border: '1px solid #e2e8f0',
+                    background: '#fafbfc',
+                  }}
+                >
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.5rem',
+                      marginBottom: '0.5rem',
+                    }}
+                  >
                     <div style={{ display: 'flex', gap: '2px' }}>
-                      {[1, 2, 3, 4, 5].map(s => (
+                      {[1, 2, 3, 4, 5].map((s) => (
                         <Star
                           key={s}
                           size={12}
-                          fill={s <= Math.round(review.overallRating || review.rating || 0) ? '#f59e0b' : 'none'}
+                          fill={
+                            s <= Math.round(review.overallRating || review.rating || 0)
+                              ? '#f59e0b'
+                              : 'none'
+                          }
                           stroke="#f59e0b"
                         />
                       ))}
                     </div>
-                    {review.verified && (
-                      <span style={badgeStyle(true)}>Verified</span>
-                    )}
+                    {review.verified && <span style={badgeStyle(true)}>Verified</span>}
                   </div>
-                  <div style={{ fontSize: '0.85rem', color: '#334155', lineHeight: 1.5, marginBottom: '0.5rem' }}>
+                  <div
+                    style={{
+                      fontSize: '0.85rem',
+                      color: '#334155',
+                      lineHeight: 1.5,
+                      marginBottom: '0.5rem',
+                    }}
+                  >
                     {(review.content || review.comment || '').slice(0, 100)}
                     {(review.content || review.comment || '').length > 100 ? '...' : ''}
                   </div>
                   <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
-                    {review.user?.name || review.userName || 'Anonymous'} &mdash; {review.tour?.title || ''}
+                    {review.user?.name || review.userName || 'Anonymous'} &mdash;{' '}
+                    {review.tour?.title || ''}
                   </div>
                 </div>
               ))}
@@ -778,7 +1100,8 @@ export default function HomepageEditor() {
 
           {featuredReviews.length > 0 && (
             <div style={{ marginTop: '0.75rem', fontSize: '0.8rem', color: '#64748b' }}>
-              Showing {Math.min(6, featuredReviews.length)} of {featuredReviews.length} featured review{featuredReviews.length !== 1 ? 's' : ''}
+              Showing {Math.min(6, featuredReviews.length)} of {featuredReviews.length} featured
+              review{featuredReviews.length !== 1 ? 's' : ''}
             </div>
           )}
         </div>
@@ -787,14 +1110,29 @@ export default function HomepageEditor() {
       {/* Section 4 — Destinations */}
       <div style={sectionStyle}>
         <div style={cardStyle}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              marginBottom: '1rem',
+            }}
+          >
             <div style={sectionTitleStyle}>
               <MapPin size={20} style={{ color: 'var(--primary)' }} />
               Destinations
             </div>
             <Link
               href="/admin/destinations"
-              style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.85rem', fontWeight: 500, color: 'var(--primary)', textDecoration: 'none' }}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+                fontSize: '0.85rem',
+                fontWeight: 500,
+                color: 'var(--primary)',
+                textDecoration: 'none',
+              }}
             >
               Manage in Destinations <ExternalLink size={14} />
             </Link>
@@ -805,28 +1143,35 @@ export default function HomepageEditor() {
               <p>No destinations configured yet.</p>
             </div>
           ) : (
-            <div style={{
-              display: 'flex',
-              gap: '0.75rem',
-              overflowX: 'auto',
-              paddingBottom: '0.5rem',
-            }}>
+            <div
+              style={{
+                display: 'flex',
+                gap: '0.75rem',
+                overflowX: 'auto',
+                paddingBottom: '0.5rem',
+              }}
+            >
               {destinations.map((dest: any) => (
-                <div key={dest.id} style={{
-                  flexShrink: 0,
-                  width: 130,
-                  textAlign: 'center',
-                }}>
-                  <div style={{
+                <div
+                  key={dest.id}
+                  style={{
+                    flexShrink: 0,
                     width: 130,
-                    height: 85,
-                    borderRadius: '10px',
-                    overflow: 'hidden',
-                    border: '1px solid #e2e8f0',
-                    marginBottom: '0.4rem',
-                    position: 'relative',
-                    background: '#f1f5f9',
-                  }}>
+                    textAlign: 'center',
+                  }}
+                >
+                  <div
+                    style={{
+                      width: 130,
+                      height: 85,
+                      borderRadius: '10px',
+                      overflow: 'hidden',
+                      border: '1px solid #e2e8f0',
+                      marginBottom: '0.4rem',
+                      position: 'relative',
+                      background: '#f1f5f9',
+                    }}
+                  >
                     {dest.image ? (
                       <Image
                         src={dest.image}
@@ -836,12 +1181,21 @@ export default function HomepageEditor() {
                         style={{ objectFit: 'cover' }}
                       />
                     ) : (
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          height: '100%',
+                        }}
+                      >
                         <MapPin size={20} style={{ color: '#94a3b8' }} />
                       </div>
                     )}
                   </div>
-                  <div style={{ fontSize: '0.8rem', fontWeight: 500, color: '#334155' }}>{dest.name}</div>
+                  <div style={{ fontSize: '0.8rem', fontWeight: 500, color: '#334155' }}>
+                    {dest.name}
+                  </div>
                 </div>
               ))}
             </div>
@@ -857,24 +1211,27 @@ export default function HomepageEditor() {
 
       {/* Hero media picker modal */}
       {galleryPickerOpen && (
-        <div className="modal-overlay" onClick={() => setGalleryPickerOpen(false)}>
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+          onClick={() => setGalleryPickerOpen(false)}
+        >
           <div
-            className="modal-box wide"
-            onClick={e => e.stopPropagation()}
-            style={{ display: 'flex', flexDirection: 'column' }}
+            className="flex w-full max-w-2xl flex-col rounded-2xl bg-white shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
           >
-            <div className="modal-header">
-              <h2>Select Hero Images</h2>
-              <button
+            <div className="flex items-center justify-between border-b px-6 py-4">
+              <h2 className="text-lg font-semibold text-slate-800">Select Hero Images</h2>
+              <Button
                 type="button"
-                className="btn-icon"
+                variant="ghost"
+                size="icon"
                 onClick={() => setGalleryPickerOpen(false)}
                 aria-label="Close media gallery picker"
               >
                 <XIcon size={18} />
-              </button>
+              </Button>
             </div>
-            <div className="modal-body" style={{ overflowY: 'auto' }}>
+            <div className="overflow-y-auto px-6 py-4">
               {galleryPickerLoading ? (
                 <div style={{ textAlign: 'center', padding: '3rem', color: '#64748b' }}>
                   Loading media gallery...
@@ -889,9 +1246,17 @@ export default function HomepageEditor() {
                   <div style={{ marginBottom: '0.75rem', fontSize: '0.85rem', color: '#64748b' }}>
                     Click an image to add it. Click again to remove it.
                   </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))', gap: '0.9rem' }}>
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))',
+                      gap: '0.9rem',
+                    }}
+                  >
                     {galleryLibrary
-                      .filter((img: any) => typeof img.url === 'string' && img.url.trim().length > 0)
+                      .filter(
+                        (img: any) => typeof img.url === 'string' && img.url.trim().length > 0
+                      )
                       .map((img: any) => {
                         const selected = customHeroImages.includes(img.url);
                         return (
@@ -915,7 +1280,14 @@ export default function HomepageEditor() {
                               textAlign: 'left',
                             }}
                           >
-                            <div style={{ position: 'relative', width: '100%', aspectRatio: '1 / 1', background: '#f8fafc' }}>
+                            <div
+                              style={{
+                                position: 'relative',
+                                width: '100%',
+                                aspectRatio: '1 / 1',
+                                background: '#f8fafc',
+                              }}
+                            >
                               <Image
                                 src={img.url}
                                 alt={img.alt || 'Gallery image'}
@@ -932,7 +1304,7 @@ export default function HomepageEditor() {
                                 fontWeight: selected ? 700 : 500,
                               }}
                             >
-                              {selected ? 'Selected' : (img.category || 'Uncategorized')}
+                              {selected ? 'Selected' : img.category || 'Uncategorized'}
                             </div>
                           </button>
                         );
@@ -947,4 +1319,3 @@ export default function HomepageEditor() {
     </section>
   );
 }
-

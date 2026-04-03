@@ -5,6 +5,8 @@ import Image from 'next/image';
 import { Upload, Trash2, Edit3, Check, X as XIcon, Tag, Plus, ChevronDown } from 'lucide-react';
 import { galleryApi, uploadApi } from '@/lib/api-client';
 import { toast } from '@/components/Toast';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -184,24 +186,22 @@ export default function GalleryScreen({ gallery, onReload, askConfirm }: Gallery
 
   return (
     <section>
-      <div className="screen-header row">
+      <div className="mb-6 flex items-start justify-between gap-4">
         <div>
-          <h1>Media Gallery</h1>
-          <p>Manage images used across the site.</p>
+          <h1 className="text-2xl font-bold text-slate-800">Media Gallery</h1>
+          <p className="mt-1 text-sm text-slate-500">Manage images used across the site.</p>
         </div>
-        <div style={{ display: 'flex', gap: '0.75rem' }}>
+        <div className="flex gap-2">
           {selected.size > 0 && (
             <button
-              className="btn"
-              style={{ background: '#fee2e2', color: '#dc2626', border: 'none' }}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-600"
               onClick={bulkDelete}
             >
               <Trash2 size={16} /> Delete {selected.size} Selected
             </button>
           )}
           <label
-            className="btn btn-primary"
-            style={{ cursor: uploading ? 'wait' : 'pointer', opacity: uploading ? 0.7 : 1 }}
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-teal-600 px-4 py-2 text-sm font-medium text-white hover:bg-teal-700 ${uploading ? 'cursor-wait opacity-70' : ''}`}
           >
             <Upload size={16} /> {uploading ? 'Uploading...' : 'Upload Images'}
             <input
@@ -222,41 +222,31 @@ export default function GalleryScreen({ gallery, onReload, askConfirm }: Gallery
       </div>
 
       {/* Category filter tabs */}
-      <div className="post-tabs" style={{ marginBottom: '1.5rem', alignItems: 'center' }}>
+      <div className="mb-4 flex flex-wrap items-center gap-1.5">
         {categoryTabs.map(({ label, value, count }) => (
           <button
             key={value}
-            className={`tab-btn ${activeCategory === value ? 'active' : ''}`}
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${activeCategory === value ? 'border-teal-300 bg-teal-50 text-teal-700' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}`}
             onClick={() => {
               setActiveCategory(value);
               setSelected(new Set());
             }}
           >
             {label}
-            <span className="count">{count}</span>
+            <span
+              className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${activeCategory === value ? 'bg-teal-100 text-teal-800' : 'bg-slate-100 text-slate-500'}`}
+            >
+              {count}
+            </span>
           </button>
         ))}
-        {/* Add new category button */}
         <button
           title="Add new category"
           onClick={() => {
             setNewCatName('');
             setNewCatModal(true);
           }}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.3rem',
-            padding: '0.35rem 0.75rem',
-            borderRadius: 20,
-            border: '1.5px dashed #cbd5e1',
-            background: 'transparent',
-            color: '#64748b',
-            cursor: 'pointer',
-            fontSize: '0.82rem',
-            fontWeight: 600,
-            transition: 'all 0.15s',
-          }}
+          className="inline-flex items-center gap-1 rounded-full border border-dashed border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-500 hover:border-teal-400 hover:text-teal-600"
         >
           <Plus size={14} /> New Category
         </button>
@@ -271,271 +261,181 @@ export default function GalleryScreen({ gallery, onReload, askConfirm }: Gallery
         onDragLeave={() => setDragOver(false)}
         onDrop={handleDrop}
         onClick={() => fileInputRef.current?.click()}
-        style={{
-          border: `2px dashed ${dragOver ? 'var(--admin-primary)' : '#cbd5e1'}`,
-          borderRadius: 16,
-          padding: '2rem',
-          textAlign: 'center',
-          marginBottom: '1.5rem',
-          cursor: 'pointer',
-          background: dragOver ? 'var(--admin-primary-wash)' : '#f8fafc',
-          transition: 'all 0.2s',
-          color: dragOver ? 'var(--admin-primary)' : '#94a3b8',
-        }}
+        className={`mb-6 cursor-pointer rounded-2xl border-2 border-dashed p-8 text-center transition-all ${
+          dragOver
+            ? 'border-teal-400 bg-teal-50 text-teal-600'
+            : 'border-slate-300 bg-slate-50 text-slate-400 hover:border-teal-300'
+        }`}
       >
-        <Upload size={32} style={{ marginBottom: 8 }} />
-        <p style={{ margin: 0, fontWeight: 600 }}>
+        <Upload size={32} className="mx-auto mb-2" />
+        <p className="font-semibold">
           {uploading
             ? 'Uploading images...'
             : dragOver
               ? 'Drop images here'
               : 'Drag & drop images or click to upload'}
         </p>
-        <p style={{ margin: '4px 0 0', fontSize: '0.8rem' }}>
-          PNG, JPG, WEBP, AVIF, GIF supported up to 10 MB
-        </p>
+        <p className="mt-1 text-xs">PNG, JPG, WEBP, AVIF, GIF supported up to 10 MB</p>
       </div>
 
-      <div className="data-card" style={{ padding: '2rem' }}>
-        {selected.size > 0 && (
-          <div
-            style={{
-              marginBottom: '1rem',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.75rem',
-              flexWrap: 'wrap',
-              padding: '0.75rem 1rem',
-              background: '#eff6ff',
-              borderRadius: 10,
-            }}
-          >
-            <span style={{ fontSize: '0.9rem', fontWeight: 600, color: '#2563eb' }}>
-              {selected.size} selected
-            </span>
-            <button
-              onClick={() => setSelected(new Set())}
-              style={{
-                background: 'none',
-                border: 'none',
-                color: '#64748b',
-                cursor: 'pointer',
-                fontSize: '0.8rem',
-              }}
-            >
-              Clear
-            </button>
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.5rem',
-                marginLeft: 'auto',
-                flexWrap: 'wrap',
-              }}
-            >
-              <Tag size={15} style={{ color: '#2563eb', flexShrink: 0 }} />
-              <span style={{ fontSize: '0.82rem', fontWeight: 600, color: '#475569' }}>
-                Move to category:
-              </span>
-              <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                <select
-                  value={bulkCatValue}
-                  onChange={(e) => setBulkCatValue(e.target.value)}
-                  style={{
-                    padding: '0.35rem 2rem 0.35rem 0.65rem',
-                    borderRadius: 8,
-                    border: '1px solid #bfdbfe',
-                    fontSize: '0.85rem',
-                    width: 170,
-                    outline: 'none',
-                    appearance: 'none',
-                    cursor: 'pointer',
-                    background: '#fff',
-                  }}
-                >
-                  <option value="">-- pick category --</option>
-                  {allCategories.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown
-                  size={13}
-                  style={{
-                    position: 'absolute',
-                    right: 8,
-                    pointerEvents: 'none',
-                    color: '#94a3b8',
-                  }}
-                />
-              </div>
+      <Card>
+        <CardContent className="p-6">
+          {selected.size > 0 && (
+            <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl bg-blue-50 px-4 py-3">
+              <span className="text-sm font-semibold text-blue-600">{selected.size} selected</span>
               <button
-                className="btn btn-primary"
-                style={{ padding: '0.35rem 0.85rem', fontSize: '0.82rem' }}
-                onClick={bulkRecategorize}
-                disabled={bulkCatting}
+                onClick={() => setSelected(new Set())}
+                className="text-xs text-slate-500 hover:text-slate-700"
               >
-                {bulkCatting ? 'Moving…' : 'Apply'}
+                Clear
               </button>
-            </div>
-          </div>
-        )}
-        <div className="gallery-grid">
-          {filtered.map((item: any) => (
-            <div
-              key={item.id}
-              className="gallery-card"
-              style={{
-                outline: selected.has(item.id) ? '3px solid var(--admin-primary)' : 'none',
-                outlineOffset: 2,
-              }}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <Image
-                src={item.url}
-                alt={item.alt || ''}
-                fill
-                style={{ objectFit: 'cover' }}
-                unoptimized
-              />
-              <div
-                className="gallery-overlay"
-                style={{ flexDirection: 'column', gap: 8, padding: '0.5rem' }}
-              >
-                <div style={{ display: 'flex', gap: 6 }}>
-                  <button
-                    className="btn-icon"
-                    style={{
-                      background: selected.has(item.id) ? 'var(--admin-primary)' : 'white',
-                      color: selected.has(item.id) ? 'white' : '#64748b',
-                      width: 32,
-                      height: 32,
-                    }}
-                    onClick={() => toggleSelect(item.id)}
-                    title="Select"
+              <div className="ml-auto flex flex-wrap items-center gap-2">
+                <Tag size={15} className="shrink-0 text-blue-600" />
+                <span className="text-xs font-semibold text-slate-600">Move to category:</span>
+                <div className="relative flex items-center">
+                  <select
+                    value={bulkCatValue}
+                    onChange={(e) => setBulkCatValue(e.target.value)}
+                    className="w-44 cursor-pointer appearance-none rounded-lg border border-blue-200 bg-white py-1.5 pr-6 pl-2 text-sm outline-none"
                   >
-                    <Check size={14} />
-                  </button>
-                  <button
-                    className="btn-icon"
-                    style={{ background: 'white', color: '#64748b', width: 32, height: 32 }}
-                    onClick={() => {
-                      setEditingId(item.id);
-                      setEditAlt(item.alt || '');
-                      setEditCategory(item.category || 'general');
-                    }}
-                    title="Edit"
-                  >
-                    <Edit3 size={14} />
-                  </button>
-                  <button
-                    className="btn-icon delete"
-                    style={{ background: '#fee2e2', width: 32, height: 32 }}
-                    onClick={() =>
-                      askConfirm('Delete Image', 'Delete this image permanently?', async () => {
-                        try {
-                          await galleryApi.delete(item.id);
-                          onReload();
-                        } catch {
-                          toast('Failed to delete image', 'error');
-                        }
-                      })
-                    }
-                    title="Delete"
-                  >
-                    <Trash2 size={14} />
-                  </button>
+                    <option value="">-- pick category --</option>
+                    {allCategories.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown
+                    size={13}
+                    className="pointer-events-none absolute right-2 text-slate-400"
+                  />
                 </div>
-                {item.category && (
-                  <span
-                    style={{
-                      color: 'white',
-                      fontSize: '0.65rem',
-                      textAlign: 'center',
-                      background: 'rgba(0,0,0,0.55)',
-                      borderRadius: 4,
-                      padding: '2px 6px',
-                      maxWidth: '100%',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 3,
-                    }}
-                  >
-                    <Tag size={9} /> {item.category}
-                  </span>
-                )}
-                {item.alt && (
-                  <span
-                    style={{
-                      color: 'white',
-                      fontSize: '0.7rem',
-                      textAlign: 'center',
-                      background: 'rgba(0,0,0,0.5)',
-                      borderRadius: 4,
-                      padding: '2px 6px',
-                      maxWidth: '100%',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    {item.alt}
-                  </span>
-                )}
+                <Button size="sm" onClick={bulkRecategorize} disabled={bulkCatting}>
+                  {bulkCatting ? 'Moving…' : 'Apply'}
+                </Button>
               </div>
             </div>
-          ))}
-          {filtered.length === 0 && (
-            <div className="empty-gallery">No images in this category yet.</div>
           )}
-        </div>
-      </div>
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-6">
+            {filtered.map((item: any) => (
+              <div
+                key={item.id}
+                className="group relative aspect-square cursor-pointer overflow-hidden rounded-[15px] border border-slate-200"
+                style={{
+                  outline: selected.has(item.id) ? '3px solid #309cc7' : 'none',
+                  outlineOffset: 2,
+                }}
+              >
+                <Image
+                  src={item.url}
+                  alt={item.alt || ''}
+                  fill
+                  style={{ objectFit: 'cover' }}
+                  unoptimized
+                />
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/40 p-2 opacity-0 transition-opacity group-hover:opacity-100">
+                  <div className="flex gap-1.5">
+                    <button
+                      onClick={() => toggleSelect(item.id)}
+                      title="Select"
+                      className={`flex size-8 items-center justify-center rounded-lg transition-colors ${selected.has(item.id) ? 'bg-teal-500 text-white' : 'bg-white text-slate-600 hover:bg-slate-100'}`}
+                    >
+                      <Check size={14} />
+                    </button>
+                    <button
+                      onClick={() => {
+                        setEditingId(item.id);
+                        setEditAlt(item.alt || '');
+                        setEditCategory(item.category || 'general');
+                      }}
+                      title="Edit"
+                      className="flex size-8 items-center justify-center rounded-lg bg-white text-slate-600 hover:bg-slate-100"
+                    >
+                      <Edit3 size={14} />
+                    </button>
+                    <button
+                      onClick={() =>
+                        askConfirm('Delete Image', 'Delete this image permanently?', async () => {
+                          try {
+                            await galleryApi.delete(item.id);
+                            onReload();
+                          } catch {
+                            toast('Failed to delete image', 'error');
+                          }
+                        })
+                      }
+                      title="Delete"
+                      className="flex size-8 items-center justify-center rounded-lg bg-red-100 text-red-600 hover:bg-red-200"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                  {item.category && (
+                    <span className="flex max-w-full items-center gap-1 truncate rounded bg-black/55 px-1.5 py-0.5 text-[10px] text-white">
+                      <Tag size={9} /> {item.category}
+                    </span>
+                  )}
+                  {item.alt && (
+                    <span className="max-w-full truncate rounded bg-black/50 px-1.5 py-0.5 text-[11px] text-white">
+                      {item.alt}
+                    </span>
+                  )}
+                </div>
+              </div>
+            ))}
+            {filtered.length === 0 && (
+              <div className="col-span-full py-16 text-center text-slate-400">
+                No images in this category yet.
+              </div>
+            )}
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Edit Image Modal */}
       {editingId && (
-        <div className="modal-overlay" onClick={() => setEditingId(null)}>
-          <div className="modal-box" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 420 }}>
-            <div className="modal-header">
-              <h2>Edit Image</h2>
-              <button className="btn-icon" onClick={() => setEditingId(null)}>
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          onClick={() => setEditingId(null)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl bg-white shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b px-6 py-4">
+              <h2 className="text-lg font-semibold text-slate-800">Edit Image</h2>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-8"
+                onClick={() => setEditingId(null)}
+              >
                 <XIcon size={18} />
-              </button>
+              </Button>
             </div>
-            <div className="modal-body">
-              <div className="form-group" style={{ marginBottom: '1rem' }}>
-                <label>Alt / Display Name</label>
+            <div className="p-6">
+              <div className="mb-4">
+                <label className="mb-1 block text-sm font-semibold text-slate-600">
+                  Alt / Display Name
+                </label>
                 <input
                   type="text"
                   value={editAlt}
                   onChange={(e) => setEditAlt(e.target.value)}
                   placeholder="Descriptive name..."
                   autoFocus
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-teal-400 focus:ring-1 focus:ring-teal-400"
                 />
               </div>
-              <div className="form-group">
-                <label style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+              <div className="mb-4">
+                <label className="mb-1 flex items-center gap-1 text-sm font-semibold text-slate-600">
                   <Tag size={14} /> Category
                 </label>
-                <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                <div className="relative">
                   <select
                     value={editCategory}
                     onChange={(e) => setEditCategory(e.target.value)}
-                    style={{
-                      width: '100%',
-                      padding: '0.55rem 2rem 0.55rem 0.75rem',
-                      borderRadius: 8,
-                      border: '1px solid #e2e8f0',
-                      fontSize: '0.9rem',
-                      appearance: 'none',
-                      cursor: 'pointer',
-                      outline: 'none',
-                      background: '#fff',
-                    }}
+                    className="w-full cursor-pointer appearance-none rounded-xl border border-slate-200 py-2 pr-8 pl-3 text-sm outline-none focus:border-teal-400"
                   >
                     {allCategories.map((c) => (
                       <option key={c} value={c}>
@@ -545,27 +445,20 @@ export default function GalleryScreen({ gallery, onReload, askConfirm }: Gallery
                   </select>
                   <ChevronDown
                     size={14}
-                    style={{
-                      position: 'absolute',
-                      right: 10,
-                      pointerEvents: 'none',
-                      color: '#94a3b8',
-                    }}
+                    className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-slate-400"
                   />
                 </div>
-                <p style={{ margin: '0.35rem 0 0', fontSize: '0.78rem', color: '#94a3b8' }}>
+                <p className="mt-1 text-xs text-slate-400">
                   Select an existing category, or use "+ New Category" in the tabs to create a new
                   one.
                 </p>
               </div>
             </div>
-            <div className="modal-footer">
-              <button className="btn btn-ghost" onClick={() => setEditingId(null)}>
+            <div className="flex justify-end gap-2 border-t px-6 py-4">
+              <Button variant="outline" onClick={() => setEditingId(null)}>
                 Cancel
-              </button>
-              <button className="btn btn-primary" onClick={() => renameImage(editingId)}>
-                Save Changes
-              </button>
+              </Button>
+              <Button onClick={() => renameImage(editingId)}>Save Changes</Button>
             </div>
           </div>
         </div>
@@ -573,17 +466,30 @@ export default function GalleryScreen({ gallery, onReload, askConfirm }: Gallery
 
       {/* New Category Modal */}
       {newCatModal && (
-        <div className="modal-overlay" onClick={() => setNewCatModal(false)}>
-          <div className="modal-box" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 380 }}>
-            <div className="modal-header">
-              <h2>New Category</h2>
-              <button className="btn-icon" onClick={() => setNewCatModal(false)}>
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          onClick={() => setNewCatModal(false)}
+        >
+          <div
+            className="w-full max-w-sm rounded-2xl bg-white shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b px-6 py-4">
+              <h2 className="text-lg font-semibold text-slate-800">New Category</h2>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-8"
+                onClick={() => setNewCatModal(false)}
+              >
                 <XIcon size={18} />
-              </button>
+              </Button>
             </div>
-            <div className="modal-body">
-              <div className="form-group">
-                <label>Category Name</label>
+            <div className="p-6">
+              <div className="mb-4">
+                <label className="mb-1 block text-sm font-semibold text-slate-600">
+                  Category Name
+                </label>
                 <input
                   type="text"
                   value={newCatName}
@@ -593,19 +499,18 @@ export default function GalleryScreen({ gallery, onReload, askConfirm }: Gallery
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') handleAddCategory();
                   }}
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-teal-400 focus:ring-1 focus:ring-teal-400"
                 />
-                <p style={{ fontSize: '0.78rem', color: '#94a3b8', marginTop: '0.35rem' }}>
+                <p className="mt-1 text-xs text-slate-400">
                   The tab will appear once you assign at least one image to this category.
                 </p>
               </div>
             </div>
-            <div className="modal-footer">
-              <button className="btn btn-ghost" onClick={() => setNewCatModal(false)}>
+            <div className="flex justify-end gap-2 border-t px-6 py-4">
+              <Button variant="outline" onClick={() => setNewCatModal(false)}>
                 Cancel
-              </button>
-              <button className="btn btn-primary" onClick={handleAddCategory}>
-                Create Category
-              </button>
+              </Button>
+              <Button onClick={handleAddCategory}>Create Category</Button>
             </div>
           </div>
         </div>

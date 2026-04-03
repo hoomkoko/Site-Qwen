@@ -21,7 +21,7 @@ export function ExperienceCard({ tour, formatPrice }: ExperienceCardProps) {
   return (
     <Link
       href={`/tours/${tour.slug || tour.id}`}
-      className="home-experience-card"
+      className="group hover:shadow-card-hover block overflow-hidden rounded-2xl border border-gray-200 bg-white text-inherit no-underline transition-[box-shadow,transform] duration-200 hover:-translate-y-0.5"
       onClick={() =>
         trackViewed({
           id: tour.id,
@@ -34,17 +34,19 @@ export function ExperienceCard({ tour, formatPrice }: ExperienceCardProps) {
         })
       }
     >
-      <div className="home-experience-card__image">
+      <div className="relative aspect-[4/3]">
         <Image
           src={tour.mainImage || '/images/1.jpg'}
           alt={tour.title}
           fill
           sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 25vw"
-          style={{ objectFit: 'cover' }}
+          className="object-cover"
         />
         <button
           type="button"
-          className={`home-experience-card__wishlist${inWishlist ? 'is-active' : ''}`}
+          className={`absolute top-2.5 right-2.5 inline-flex size-[34px] cursor-pointer items-center justify-center rounded-full border border-white/50 transition-[transform,background] duration-200 hover:scale-110 hover:bg-white ${
+            inWishlist ? 'bg-red-100 text-red-700' : 'bg-white/90 text-red-700'
+          }`}
           aria-label="Toggle wishlist"
           onClick={(event) => {
             event.preventDefault();
@@ -56,22 +58,24 @@ export function ExperienceCard({ tour, formatPrice }: ExperienceCardProps) {
         </button>
       </div>
 
-      <div className="home-experience-card__body">
-        <span className="home-experience-card__category">
+      <div className="p-4">
+        <span className="font-sans text-[0.625rem] font-black tracking-[0.15em] text-gray-400 uppercase">
           {tour.category?.name || 'Experience'}
         </span>
-        <h3>{tour.title}</h3>
-        <p className="home-experience-card__duration">
+        <h3 className="mt-1.5 mb-0 line-clamp-2 text-base leading-snug">{tour.title}</h3>
+        <p className="mt-2 mb-0 inline-flex items-center gap-1 text-[0.8rem] text-gray-500">
           <Clock size={13} />
           {normalizeDuration(tour)}
         </p>
-        <div className="home-experience-card__footer">
-          <span className="home-experience-card__rating">
+        <div className="mt-2.5 flex items-center justify-between">
+          <span className="inline-flex items-center gap-1 font-sans text-[0.84rem] font-bold text-amber-700">
             <Star size={14} fill="currentColor" />
             {(tour.rating ?? 0).toFixed(1)}
-            <em>({tour.reviewCount ?? 0})</em>
+            <em className="font-medium text-gray-500 not-italic">({tour.reviewCount ?? 0})</em>
           </span>
-          <span className="home-experience-card__price">{formatPrice(tour.price)}</span>
+          <span className="text-navy-mid font-sans text-[0.98rem] font-bold">
+            {formatPrice(tour.price)}
+          </span>
         </div>
       </div>
     </Link>

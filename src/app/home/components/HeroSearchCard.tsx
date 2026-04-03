@@ -30,14 +30,21 @@ export function HeroSearchCard({
   onKeyDown,
 }: HeroSearchCardProps) {
   return (
-    <div className="home-search" role="search" aria-label="Homepage discovery search">
-      <label htmlFor="home-search-input" className="home-search__label">
+    <div
+      className="w-full max-w-xl rounded-2xl bg-white/95 p-4 shadow-lg backdrop-blur-sm md:p-6"
+      role="search"
+      aria-label="Homepage discovery search"
+    >
+      <label
+        htmlFor="home-search-input"
+        className="font-ui text-foreground mb-2 block text-lg font-bold"
+      >
         Where to?
       </label>
-      <div className="home-search__row">
+      <div className="flex items-center gap-2">
         <input
           id="home-search-input"
-          className="home-search__input"
+          className="border-border text-foreground placeholder:text-muted-foreground focus:border-marine focus:ring-marine/20 flex-1 rounded-xl border bg-white px-4 py-2.5 text-sm transition-colors outline-none focus:ring-2"
           type="text"
           role="combobox"
           value={query}
@@ -55,15 +62,22 @@ export function HeroSearchCard({
           aria-expanded={open}
           aria-haspopup="listbox"
           aria-controls="home-search-dropdown"
-          aria-activedescendant={open && activeIndex >= 0 ? `search-option-${activeIndex}` : undefined}
+          aria-activedescendant={
+            open && activeIndex >= 0 ? `search-option-${activeIndex}` : undefined
+          }
         />
-        <button type="button" className="home-search__submit" aria-label="Search experiences" onClick={onSubmit}>
+        <button
+          type="button"
+          className="bg-marine inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white transition-opacity hover:opacity-90"
+          aria-label="Search experiences"
+          onClick={onSubmit}
+        >
           <Search size={18} />
         </button>
       </div>
 
       {open && (
-        <div id="home-search-dropdown">
+        <div id="home-search-dropdown" className="mt-2">
           <SearchAutocomplete
             suggestions={suggestions}
             activeIndex={activeIndex}

@@ -24,42 +24,9 @@ export function CartSidebar({ open, onClose }: CartSidebarProps) {
 
   return (
     <>
-      <div
-        style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          width: '100vw',
-          height: '100vh',
-          background: 'rgba(0,0,0,0.3)',
-          zIndex: 10000,
-        }}
-        onClick={onClose}
-      />
-      <div
-        style={{
-          position: 'fixed',
-          top: 0,
-          right: 0,
-          width: '420px',
-          maxWidth: '100vw',
-          height: '100vh',
-          background: 'white',
-          boxShadow: '-20px 0 60px rgba(0,0,0,0.15)',
-          zIndex: 10001,
-          display: 'flex',
-          flexDirection: 'column',
-        }}
-      >
-        <div
-          style={{
-            padding: '2rem',
-            borderBottom: '1px solid #eee',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-          }}
-        >
+      <div className="fixed inset-0 z-[10000] bg-black/30" onClick={onClose} />
+      <div className="fixed top-0 right-0 z-[10001] flex h-screen w-[420px] max-w-full flex-col bg-white shadow-[-20px_0_60px_rgba(0,0,0,0.15)]">
+        <div className="flex items-center justify-between border-b border-slate-200 p-8">
           <h2 style={{ fontFamily: 'var(--font-heading)' }}>{t('my_cart')}</h2>
           <button
             onClick={onClose}
@@ -68,27 +35,14 @@ export function CartSidebar({ open, onClose }: CartSidebarProps) {
             <X size={24} />
           </button>
         </div>
-        <div
-          style={{
-            flex: 1,
-            overflowY: 'auto',
-            padding: '2rem',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '1.5rem',
-          }}
-        >
+        <div className="flex flex-1 flex-col gap-6 overflow-y-auto p-8">
           {cart.length === 0 ? (
             <p style={{ textAlign: 'center', color: '#666', marginTop: '4rem' }}>
               {t('empty_cart')}
             </p>
           ) : (
             cart.map((item: any) => (
-              <div
-                key={item.cartId}
-                className="cart-item"
-                style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}
-              >
+              <div key={item.cartId} className="flex items-center gap-4">
                 <Image
                   src={item.image || '/images/1.jpg'}
                   alt={item.title || 'Tour'}
@@ -119,7 +73,7 @@ export function CartSidebar({ open, onClose }: CartSidebarProps) {
           )}
         </div>
         {cart.length > 0 && (
-          <div style={{ padding: '2rem', borderTop: '1px solid #eee', background: '#f8f9fa' }}>
+          <div className="border-t border-slate-200 bg-slate-50 p-8">
             <div
               style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1.5rem' }}
             >
@@ -130,14 +84,7 @@ export function CartSidebar({ open, onClose }: CartSidebarProps) {
             </div>
             <Link
               href="/checkout"
-              className="btn btn-primary"
-              style={{
-                width: '100%',
-                padding: '1.2rem',
-                textDecoration: 'none',
-                display: 'block',
-                textAlign: 'center',
-              }}
+              className="bg-primary hover:bg-primary/90 block w-full rounded-full px-6 py-4 text-center font-bold text-white no-underline transition-colors"
               onClick={onClose}
             >
               {t('checkout_now')}

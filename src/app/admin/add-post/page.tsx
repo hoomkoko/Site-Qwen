@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useEffect, useState, useCallback, Suspense, useRef, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -462,7 +462,7 @@ function AddPostPageContent() {
             )}
           </span>
           <button
-            className="btn btn-ghost"
+            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-600 transition-all hover:bg-slate-50"
             onClick={() => {
               setPost((p) => ({ ...p, status: 'draft' }));
               savePost(false);
@@ -471,7 +471,7 @@ function AddPostPageContent() {
             <Save size={16} /> Save Draft
           </button>
           <button
-            className="btn btn-ghost"
+            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-600 transition-all hover:bg-slate-50"
             onClick={() => {
               savePost(false).then(() => {
                 if (post.slug) window.open(`/blog/${post.slug}`, '_blank');
@@ -481,7 +481,7 @@ function AddPostPageContent() {
             <Eye size={16} /> Preview
           </button>
           <button
-            className="btn btn-primary"
+            className="inline-flex items-center gap-2 rounded-xl bg-teal-600 px-5 py-2.5 text-sm font-bold text-white transition-all hover:bg-teal-700"
             onClick={() => {
               if (
                 post.seo_score === 'needs_improvement' ||
@@ -1509,7 +1509,7 @@ function AddPostPageContent() {
                   <ImageIconIcon size={48} style={{ opacity: 0.3, marginBottom: '1rem' }} />
                   <p>No images found in your Global Gallery.</p>
                   <button
-                    className="btn btn-primary"
+                    className="inline-flex items-center gap-2 rounded-xl bg-teal-600 px-5 py-2.5 text-sm font-bold text-white transition-all hover:bg-teal-700"
                     style={{ marginTop: '1rem' }}
                     onClick={() => router.push('/admin/add-gallery')}
                   >

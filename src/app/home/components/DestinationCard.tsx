@@ -8,20 +8,24 @@ interface DestinationCardProps {
 
 export function DestinationCard({ destination }: DestinationCardProps) {
   return (
-    <Link href={`/tours?location=${encodeURIComponent(destination.name)}`} className="home-destination-card group">
-      <div className="home-destination-card__image">
+    <Link
+      href={`/tours?location=${encodeURIComponent(destination.name)}`}
+      className="group relative aspect-[4/5] snap-start overflow-hidden rounded-3xl text-white no-underline"
+    >
+      <div className="absolute inset-0 overflow-hidden">
         <Image
           src={destination.image || '/images/1.jpg'}
           alt={destination.name}
           fill
           sizes="(max-width: 768px) 70vw, (max-width: 1280px) 33vw, 22vw"
-          style={{ objectFit: 'cover' }}
-          className="transition-transform duration-700 group-hover:scale-110"
+          className="object-cover transition-transform duration-700 group-hover:scale-110"
         />
       </div>
-      <div className="home-destination-card__overlay">
-        <p className="home-destination-card__region">{destination.region || 'Turkey'}</p>
-        <h3>{destination.name}</h3>
+      <div className="absolute inset-0 z-[1] flex flex-col justify-end bg-gradient-to-t from-black/80 via-transparent to-transparent p-6">
+        <p className="m-0 mb-0.5 text-[0.625rem] font-bold tracking-[0.2em] text-white/80 uppercase">
+          {destination.region || 'Turkey'}
+        </p>
+        <h3 className="m-0 text-xl text-white">{destination.name}</h3>
       </div>
     </Link>
   );

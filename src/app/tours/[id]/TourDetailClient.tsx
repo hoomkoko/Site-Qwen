@@ -343,16 +343,15 @@ export default function TourDetailClient() {
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
-          if (entry.isIntersecting)
-            entry.target.classList.replace(
-              'pdp-itinerary__step--hidden',
-              'pdp-itinerary__step--visible'
-            );
+          if (entry.isIntersecting) {
+            (entry.target as HTMLElement).style.opacity = '1';
+            (entry.target as HTMLElement).style.transform = 'translateY(0)';
+          }
         });
       },
       { threshold: 0.15 }
     );
-    const steps = itineraryRef.current.querySelectorAll('.pdp-itinerary__step--hidden');
+    const steps = itineraryRef.current.querySelectorAll('[data-itinerary-step]');
     steps.forEach((s) => observer.observe(s));
     return () => observer.disconnect();
   }, [tour]);
@@ -564,25 +563,26 @@ export default function TourDetailClient() {
 
   if (loading)
     return (
-      <div className="pdp-loading">
-        <div className="pdp-loading__spinner" />
-        <p style={{ color: 'var(--text-muted)', margin: 0 }}>
-          {uiText('loading', 'Loading experience...')}
-        </p>
+      <div className="flex min-h-[50vh] flex-col items-center justify-center gap-4">
+        <div className="border-marine/20 border-t-marine h-12 w-12 animate-spin rounded-full border-4" />
+        <p className="text-muted-foreground">{uiText('loading', 'Loading experience...')}</p>
       </div>
     );
 
   if (!tour)
     return (
-      <div className="pdp-not-found">
-        <div className="pdp-not-found__icon">
+      <div className="flex min-h-[50vh] flex-col items-center justify-center gap-4 text-center">
+        <div className="bg-muted text-muted-foreground flex h-16 w-16 items-center justify-center rounded-full">
           <SearchX size={30} />
         </div>
-        <h2 className="pdp-not-found__title">Tour Not Found</h2>
-        <p className="pdp-not-found__text">
+        <h2 className="text-foreground text-2xl font-bold">Tour Not Found</h2>
+        <p className="text-muted-foreground max-w-md">
           The tour you&apos;re looking for doesn&apos;t exist or has been removed.
         </p>
-        <Link href="/tours" className="sl-btn sl-btn--primary">
+        <Link
+          href="/tours"
+          className="bg-marine hover:bg-marine/90 rounded-xl px-6 py-3 font-bold text-white transition-colors"
+        >
           Browse All Tours
         </Link>
       </div>
@@ -942,74 +942,88 @@ export default function TourDetailClient() {
   ];
 
   return (
-    <div className="pdp">
+    <div className="mx-auto max-w-[1280px] px-4 py-6 sm:px-6">
       {/*  Breadcrumbs  */}
-      <nav className="pdp-breadcrumbs">
-        <Link href="/">{uiText('home', 'Home')}</Link>
-        <span className="pdp-breadcrumbs__sep">&gt;</span>
-        <Link href="/tours">{uiText('tours', 'Tours')}</Link>
+      <nav className="text-muted-foreground mb-4 flex flex-wrap items-center gap-1 text-sm">
+        <Link href="/" className="hover:text-foreground">
+          {uiText('home', 'Home')}
+        </Link>
+        <span className="select-none">&gt;</span>
+        <Link href="/tours" className="hover:text-foreground">
+          {uiText('tours', 'Tours')}
+        </Link>
         {data.category && (
           <>
-            <span className="pdp-breadcrumbs__sep">&gt;</span>
+            <span className="select-none">&gt;</span>
             <span>{data.category}</span>
           </>
         )}
-        <span className="pdp-breadcrumbs__sep">&gt;</span>
-        <span className="pdp-breadcrumbs__current">{data.title}</span>
+        <span className="select-none">&gt;</span>
+        <span className="text-foreground font-semibold">{data.title}</span>
       </nav>
 
       {/*  Headline Value Block (Above Gallery)  */}
-      <div className="pdp-headline-wrap">
-        <div className="pdp-headline">
+      <div className="mb-4">
+        <div>
           {data.badge && (
             <span
-              className={`pdp-headline__badge${data.isGroupPackage ? 'pdp-headline__badge--combo' : ''}`}
+              className={`mb-3 inline-block rounded-full px-3 py-1 text-xs font-bold tracking-wide uppercase ${data.isGroupPackage ? 'bg-coral/10 text-coral' : 'bg-teal/10 text-teal'}`}
             >
               {data.isGroupPackage && 'Combo: '}
               {data.badge}
             </span>
           )}
-          <h1 className="pdp-headline__title">{data.title}</h1>
-          {shortDescription && <p className="pdp-headline__subtitle">{shortDescription}</p>}
-          <div className="pdp-headline__meta">
+          <h1 className="text-foreground mb-2 text-2xl leading-tight font-black md:text-3xl">
+            {data.title}
+          </h1>
+          {shortDescription && (
+            <p className="text-muted-foreground mb-3 text-base">{shortDescription}</p>
+          )}
+          <div className="text-muted-foreground mb-3 flex flex-wrap items-center gap-3 text-sm">
             {data.rating > 0 && (
-              <span className="pdp-headline__meta-item pdp-headline__rating">
+              <span className="text-foreground flex items-center gap-1.5 font-semibold">
                 <Star size={15} fill="var(--color-star)" stroke="none" />
-                <span className="pdp-headline__rating-num">{avgRating}</span>
+                <span className="font-bold">{avgRating}</span>
                 <RenderStars
                   rating={Number(avgRating)}
-                  className="pdp-headline__rating-stars"
+                  className="flex gap-0.5 text-amber-400"
                   size={13}
                 />
-                <span className="pdp-headline__rating-count">
+                <span className="text-muted-foreground font-normal">
                   ({data.reviews_count} {reviewLabel})
                 </span>
               </span>
             )}
             {data.location && (
-              <span className="pdp-headline__meta-item">
+              <span className="flex items-center gap-1">
                 <MapPin size={15} /> {data.location}
               </span>
             )}
             {data.duration && (
-              <span className="pdp-headline__meta-item">
+              <span className="flex items-center gap-1">
                 <Clock size={15} /> {data.duration}
               </span>
             )}
           </div>
-          <div className="pdp-headline__actions">
+          <div className="flex flex-wrap gap-2">
             <button
-              className={`pdp-headline__action-btn${wishlisted ? 'pdp-headline__action-btn--active' : ''}`}
+              className={`border-border hover:bg-muted inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-semibold transition-colors ${wishlisted ? 'text-coral' : 'text-muted-foreground'}`}
               onClick={() => toggleWishlist(data.id)}
             >
               <Heart size={16} fill={wishlisted ? 'currentColor' : 'none'} />{' '}
               {wishlisted ? uiText('saved', 'Saved') : uiText('save', 'Save')}
             </button>
-            <button className="pdp-headline__action-btn" onClick={() => setShareModalOpen(true)}>
+            <button
+              className="border-border text-muted-foreground hover:bg-muted inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-semibold transition-colors"
+              onClick={() => setShareModalOpen(true)}
+            >
               <Share2 size={16} /> {uiText('share', 'Share')}
             </button>
             {data.videoUrl && (
-              <button className="pdp-headline__action-btn" onClick={() => setVideoModalOpen(true)}>
+              <button
+                className="border-border text-muted-foreground hover:bg-muted inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-semibold transition-colors"
+                onClick={() => setVideoModalOpen(true)}
+              >
                 <Play size={16} /> {uiText('watch_video', 'Video')}
               </button>
             )}
@@ -1018,13 +1032,13 @@ export default function TourDetailClient() {
       </div>
 
       {/*  Experience Gallery  */}
-      <section className="pdp-gallery">
+      <section className="mb-6 overflow-hidden rounded-2xl">
         {/* Mobile swipeable strip */}
-        <div className="pdp-gallery__mobile" {...gallerySwipe}>
+        <div className="flex gap-3 overflow-x-auto pb-2 md:hidden" {...gallerySwipe}>
           {gallery.map((img: string, i: number) => (
             <div
               key={i}
-              className="pdp-gallery__slide"
+              className="relative h-64 w-[85vw] shrink-0 cursor-pointer overflow-hidden rounded-xl"
               onClick={() => {
                 setLightboxIdx(i);
                 setLightboxOpen(true);
@@ -1043,19 +1057,20 @@ export default function TourDetailClient() {
 
         {/* Desktop mosaic */}
         <div
-          className={
-            'pdp-gallery__mosaic' +
-            (data.verticalVideo
-              ? ' pdp-gallery__mosaic--video'
+          className={[
+            'hidden gap-2 md:grid',
+            data.verticalVideo
+              ? 'grid-cols-[1fr_2fr]'
               : gallery.length >= 5
-                ? ' pdp-gallery__mosaic--4'
-                : '')
-          }
+                ? 'grid-cols-[2fr_1fr_1fr]'
+                : 'grid-cols-[2fr_1fr]',
+          ].join(' ')}
         >
           {/* Hero / main image or vertical video */}
           {data.verticalVideo ? (
             <div
-              className="pdp-gallery__hero"
+              className="relative cursor-pointer overflow-hidden rounded-2xl"
+              style={{ aspectRatio: '9/16' }}
               onClick={() => {
                 setVideoModalOpen(true);
               }}
@@ -1068,13 +1083,16 @@ export default function TourDetailClient() {
                 playsInline
                 style={{ objectFit: 'cover' }}
               />
-              <div className="pdp-gallery__video-badge">
-                <Play size={24} />
+              <div className="absolute inset-0 flex items-center justify-center bg-black/20">
+                <div className="text-foreground flex h-12 w-12 items-center justify-center rounded-full bg-white/90 shadow-lg">
+                  <Play size={24} />
+                </div>
               </div>
             </div>
           ) : (
             <div
-              className="pdp-gallery__hero"
+              className="relative cursor-pointer overflow-hidden rounded-2xl"
+              style={{ aspectRatio: gallery.length >= 5 ? '4/3' : '16/9' }}
               onClick={() => {
                 setLightboxIdx(0);
                 setLightboxOpen(true);
@@ -1097,7 +1115,8 @@ export default function TourDetailClient() {
             .map((img: string, i: number) => (
               <div
                 key={i}
-                className="pdp-gallery__thumb"
+                className="relative cursor-pointer overflow-hidden rounded-xl"
+                style={{ aspectRatio: '1' }}
                 onClick={() => {
                   setLightboxIdx(data.verticalVideo ? i : i + 1);
                   setLightboxOpen(true);
@@ -1112,8 +1131,10 @@ export default function TourDetailClient() {
                 />
                 {/* Video badge on video url thumbnail */}
                 {i === 0 && data.videoUrl && !data.verticalVideo && (
-                  <div className="pdp-gallery__video-badge">
-                    <Play size={20} />
+                  <div className="absolute inset-0 flex items-center justify-center bg-black/20">
+                    <div className="text-foreground flex h-10 w-10 items-center justify-center rounded-full bg-white/90 shadow">
+                      <Play size={20} />
+                    </div>
                   </div>
                 )}
               </div>
@@ -1122,7 +1143,7 @@ export default function TourDetailClient() {
           {/* View all photos button */}
           {gallery.length > 3 && (
             <button
-              className="pdp-gallery__count"
+              className="text-foreground absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-sm font-semibold shadow-md backdrop-blur-sm transition-colors hover:bg-white"
               onClick={() => {
                 setLightboxIdx(0);
                 setLightboxOpen(true);
@@ -1136,9 +1157,9 @@ export default function TourDetailClient() {
       </section>
 
       {/*  Two-column layout  */}
-      <div className="pdp-layout">
+      <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_360px]">
         {/*  LEFT COLUMN: Main Content  */}
-        <div className="pdp-main">
+        <div className="min-w-0">
           {/*  Tour Options  */}
           {tourOptions.length > 0 && (
             <TourOptionsSection
@@ -1162,31 +1183,34 @@ export default function TourDetailClient() {
                   setSelectedLang(null);
                 }
                 document
-                  .querySelector('.pdp-booking')
+                  .querySelector('[data-booking-card]')
                   ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
               }}
             />
           )}
 
           {/*  Trust Meta Row  */}
-          <div className="pdp-trust">
+          <div className="border-border mb-6 flex flex-wrap gap-4 border-b pb-6">
             {aboutActivityItems.slice(0, 5).map((item) => (
-              <div key={item.label} className="pdp-trust__item">
+              <div key={item.label} className="flex items-center gap-1.5 text-sm">
                 <div
-                  className={`pdp-trust__icon${item.label.includes('Cancel') ? '' : 'pdp-trust__icon--info'}`}
+                  className={`flex h-7 w-7 items-center justify-center rounded-lg ${item.label.includes('Cancel') ? 'bg-green-50 text-green-600' : 'bg-muted text-muted-foreground'}`}
                 >
                   <item.icon size={16} />
                 </div>
-                <span>{item.value}</span>
+                <span className="text-foreground">{item.value}</span>
               </div>
             ))}
           </div>
 
           {/*  Quick Facts Chips  */}
-          <div className="pdp-facts">
+          <div className="mb-6 flex flex-wrap gap-2">
             {aboutActivityItems.map((item) => (
-              <div key={item.label} className="pdp-facts__chip">
-                <item.icon size={14} />
+              <div
+                key={item.label}
+                className="bg-muted flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm"
+              >
+                <item.icon size={14} className="text-muted-foreground" />
                 <span>
                   <strong>{item.label}:</strong> {item.value}
                 </span>
@@ -1222,19 +1246,24 @@ export default function TourDetailClient() {
 
           {/*  Important Information  */}
           {(importantGroups.length > 0 || data.importantInfo?.length > 0) && (
-            <section className="pdp-section">
-              <h3 className="pdp-section__title">
+            <section className="border-border mb-10 border-b pb-10">
+              <h3 className="text-foreground mb-4 flex items-center gap-2 text-lg font-bold">
                 <Info size={22} /> {uiText('important_info', 'Important information')}
               </h3>
               {importantGroups.length > 0 ? (
-                <div className="pdp-important__groups">
+                <div className="flex flex-col gap-5">
                   {importantGroups.map((group) => (
-                    <div key={group.title} className="pdp-important__group">
-                      <div className="pdp-important__group-title">{group.title}</div>
-                      <ul className="pdp-important__list">
+                    <div key={group.title} className="bg-muted/30 rounded-xl p-4">
+                      <div className="text-foreground mb-2 font-semibold">{group.title}</div>
+                      <ul className="flex flex-col gap-2">
                         {group.items.map((info: string, idx: number) => (
-                          <li key={`${group.title}-${idx}`} className="pdp-important__item">
-                            <div className="pdp-important__num">{idx + 1}</div>
+                          <li
+                            key={`${group.title}-${idx}`}
+                            className="flex items-start gap-2 text-sm"
+                          >
+                            <div className="bg-marine/10 text-marine flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-bold">
+                              {idx + 1}
+                            </div>
                             <span>{humanizeLabel(info)}</span>
                           </li>
                         ))}
@@ -1243,10 +1272,12 @@ export default function TourDetailClient() {
                   ))}
                 </div>
               ) : (
-                <ul className="pdp-important__list">
+                <ul className="flex flex-col gap-2">
                   {data.importantInfo.map((info: string, idx: number) => (
-                    <li key={idx} className="pdp-important__item">
-                      <div className="pdp-important__num">{idx + 1}</div>
+                    <li key={idx} className="flex items-start gap-2 text-sm">
+                      <div className="bg-marine/10 text-marine flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-bold">
+                        {idx + 1}
+                      </div>
                       <span>{humanizeLabel(info)}</span>
                     </li>
                   ))}
@@ -1257,31 +1288,34 @@ export default function TourDetailClient() {
 
           {/*  Meeting Point  */}
           {data.meetingInfo && (
-            <section className="pdp-section">
-              <h3 className="pdp-section__title">
+            <section className="border-border mb-10 border-b pb-10">
+              <h3 className="text-foreground mb-4 flex items-center gap-2 text-lg font-bold">
                 <MapPin size={22} /> {uiText('meeting_pickup', 'Meeting & pickup')}
               </h3>
-              <div className="pdp-meeting__card">
+              <div className="border-border bg-muted/30 rounded-2xl border p-5">
                 {data.meetingInfo.meetingType && (
-                  <div className="pdp-meeting__type">
+                  <div className="text-marine mb-2 flex items-center gap-1.5 text-sm font-semibold">
                     <MapPin size={14} /> {humanizeLabel(data.meetingInfo.meetingType)}
                   </div>
                 )}
                 {data.meetingInfo.pickupDetails && (
-                  <p className="pdp-meeting__instructions">{data.meetingInfo.pickupDetails}</p>
+                  <p className="text-muted-foreground text-sm">{data.meetingInfo.pickupDetails}</p>
                 )}
                 {data.meetingInfo.meetingPoints?.length > 0 && (
                   <div>
                     {data.meetingInfo.meetingPoints.map((mp: any, i: number) => (
-                      <div key={i} className="pdp-meeting__point">
-                        <div className="pdp-meeting__address">{mp.address}</div>
+                      <div key={i} className="mt-3">
+                        <div className="text-foreground font-semibold">{mp.address}</div>
                         {mp.instructions && (
-                          <div className="pdp-meeting__instructions">{mp.instructions}</div>
+                          <div className="text-muted-foreground text-sm">{mp.instructions}</div>
                         )}
                       </div>
                     ))}
                     {data.meetingInfo.meetingPoints.some((mp: any) => mp.lat && mp.lng) && (
-                      <div className="pdp-meeting__map" ref={meetingMapRef} />
+                      <div
+                        className="mt-4 h-[280px] overflow-hidden rounded-xl"
+                        ref={meetingMapRef}
+                      />
                     )}
                   </div>
                 )}
@@ -1291,30 +1325,30 @@ export default function TourDetailClient() {
 
           {/*  Package Inclusions  */}
           {data.isGroupPackage && packageToursList.length > 0 && (
-            <section className="pdp-section">
-              <div className="pdp-packages">
-                <h3 className="pdp-packages__title">
+            <section className="border-border mb-10 border-b pb-10">
+              <div>
+                <h3 className="text-foreground mb-4 text-lg font-bold">
                   {uiText('tours_included_in_package', 'Tours included in this combo')}
                 </h3>
-                <div className="pdp-packages__list">
+                <div className="flex flex-col gap-3">
                   {packageToursList.map((pt: any) => (
                     <Link
                       href={`/tours/${pt.slug || pt.id}`}
                       key={pt.id}
-                      className="pdp-packages__item"
+                      className="border-border hover:bg-muted/30 flex items-center gap-3 rounded-xl border p-3 transition-colors"
                     >
                       <Image
                         src={pt.image || pt.mainImage}
                         alt={pt.title}
-                        className="pdp-packages__item-img"
+                        className="h-[60px] w-[60px] shrink-0 rounded-lg object-cover"
                         width={60}
                         height={60}
                         style={{ objectFit: 'cover' }}
                         unoptimized
                       />
-                      <div className="pdp-packages__item-info">
-                        <div className="pdp-packages__item-name">{pt.title}</div>
-                        <span className="pdp-packages__item-meta">
+                      <div>
+                        <div className="text-foreground font-semibold">{pt.title}</div>
+                        <span className="text-muted-foreground flex items-center gap-1 text-sm">
                           <Clock size={14} /> {pt.duration} &bull;{' '}
                           <span style={{ textDecoration: 'line-through' }}>
                             {formatPrice(pt.price || pt.basePrice)}
@@ -1330,24 +1364,29 @@ export default function TourDetailClient() {
 
           {/*  Guide Options  */}
           {data.guideInfo?.hasGuides && data.guideInfo.supportedLangs?.length > 0 && (
-            <section className="pdp-section">
-              <h3 className="pdp-section__title">
+            <section className="border-border mb-10 border-b pb-10">
+              <h3 className="text-foreground mb-4 flex items-center gap-2 text-lg font-bold">
                 <Check size={22} /> {uiText('guide_options', 'Guide options')}
               </h3>
-              <div className="pdp-guides__card">
+              <div className="border-border rounded-2xl border p-5">
                 {data.guideInfo.inPersonType === 'OFFICIAL' && (
-                  <div className="pdp-guides__official">
+                  <div className="mb-4 flex items-center gap-2 rounded-xl bg-green-50 px-4 py-2.5 text-sm font-semibold text-green-700">
                     <Check size={18} /> {uiText('official_guide', 'Official guide available')}
                   </div>
                 )}
                 {data.guideInfo.supportedLangs.some((l: any) => l.inPerson) && (
-                  <div>
-                    <div className="pdp-guides__section-label">In-person guide</div>
-                    <div className="pdp-guides__langs">
+                  <div className="mb-3">
+                    <div className="text-muted-foreground mb-2 text-xs font-bold tracking-wide uppercase">
+                      In-person guide
+                    </div>
+                    <div className="flex flex-wrap gap-2">
                       {data.guideInfo.supportedLangs
                         .filter((l: any) => l.inPerson)
                         .map((lang: any, i: number) => (
-                          <span key={i} className="pdp-guides__lang">
+                          <span
+                            key={i}
+                            className="bg-marine/10 text-marine rounded-full px-3 py-1 text-xs font-semibold"
+                          >
                             {lang.language}
                           </span>
                         ))}
@@ -1355,13 +1394,18 @@ export default function TourDetailClient() {
                   </div>
                 )}
                 {data.guideInfo.supportedLangs.some((l: any) => l.audio) && (
-                  <div>
-                    <div className="pdp-guides__section-label">Audio guide</div>
-                    <div className="pdp-guides__langs">
+                  <div className="mb-3">
+                    <div className="text-muted-foreground mb-2 text-xs font-bold tracking-wide uppercase">
+                      Audio guide
+                    </div>
+                    <div className="flex flex-wrap gap-2">
                       {data.guideInfo.supportedLangs
                         .filter((l: any) => l.audio)
                         .map((lang: any, i: number) => (
-                          <span key={i} className="pdp-guides__lang">
+                          <span
+                            key={i}
+                            className="bg-marine/10 text-marine rounded-full px-3 py-1 text-xs font-semibold"
+                          >
                             {lang.language}
                           </span>
                         ))}
@@ -1370,12 +1414,17 @@ export default function TourDetailClient() {
                 )}
                 {data.guideInfo.supportedLangs.some((l: any) => l.written) && (
                   <div>
-                    <div className="pdp-guides__section-label">Written guide</div>
-                    <div className="pdp-guides__langs">
+                    <div className="text-muted-foreground mb-2 text-xs font-bold tracking-wide uppercase">
+                      Written guide
+                    </div>
+                    <div className="flex flex-wrap gap-2">
                       {data.guideInfo.supportedLangs
                         .filter((l: any) => l.written)
                         .map((lang: any, i: number) => (
-                          <span key={i} className="pdp-guides__lang">
+                          <span
+                            key={i}
+                            className="bg-marine/10 text-marine rounded-full px-3 py-1 text-xs font-semibold"
+                          >
                             {lang.language}
                           </span>
                         ))}
@@ -1388,18 +1437,21 @@ export default function TourDetailClient() {
 
           {/*  Audio Guide  */}
           {data.audioGuide?.enabled && (
-            <section className="pdp-section">
-              <div className="pdp-audio">
-                <div className="pdp-audio__title">
+            <section className="border-border mb-10 border-b pb-10">
+              <div className="bg-muted/30 rounded-2xl p-5">
+                <div className="text-foreground mb-2 flex items-center gap-2 text-lg font-bold">
                   <Headphones size={22} /> {uiText('audio_guide', 'Audio guide')}
                 </div>
                 {data.audioGuide.description && (
-                  <p className="pdp-audio__desc">{data.audioGuide.description}</p>
+                  <p className="text-muted-foreground text-sm">{data.audioGuide.description}</p>
                 )}
                 {data.audioGuide.languages?.length > 0 && (
-                  <div className="pdp-guides__langs">
+                  <div className="mt-3 flex flex-wrap gap-2">
                     {data.audioGuide.languages.map((lang: string, i: number) => (
-                      <span key={i} className="pdp-guides__lang">
+                      <span
+                        key={i}
+                        className="bg-marine/10 text-marine rounded-full px-3 py-1 text-xs font-semibold"
+                      >
                         {lang}
                       </span>
                     ))}
@@ -1412,14 +1464,14 @@ export default function TourDetailClient() {
           {/* (Reviews moved below two-column layout) */}
 
           {/* FAQs & Policies */}
-          <section className="pdp-section">
-            <h3 className="pdp-section__title">
+          <section className="border-border mb-10 border-b pb-10">
+            <h3 className="text-foreground mb-4 flex items-center gap-2 text-lg font-bold">
               <Info size={22} /> {uiText('faqs_policies', 'FAQs & policies')}
             </h3>
-            <div className="pdp-important__groups">
+            <div className="flex flex-col gap-4">
               {policyFaqs.map((item) => (
-                <div key={item.q} className="pdp-important__group">
-                  <div className="pdp-important__group-title">{item.q}</div>
+                <div key={item.q} className="bg-muted/30 rounded-xl p-4">
+                  <div className="text-foreground mb-1 font-semibold">{item.q}</div>
                   <p style={{ color: 'var(--text-body)', lineHeight: 1.6, margin: 0 }}>{item.a}</p>
                 </div>
               ))}
@@ -1428,13 +1480,20 @@ export default function TourDetailClient() {
         </div>
 
         {/*  RIGHT COLUMN: Sticky Booking Card  */}
-        <aside className="pdp-sidebar">
-          <div className="pdp-booking">
+        <aside className="lg:sticky lg:top-[var(--header-offset,88px)] lg:self-start">
+          <div
+            className="border-border rounded-2xl border bg-white p-5 shadow-lg"
+            data-booking-card
+          >
             {/* Price header */}
-            <div className="pdp-booking__header">
-              {data.customTag && <span className="pdp-booking__custom-tag">{data.customTag}</span>}
-              <div className="pdp-booking__price-row">
-                <span className="pdp-booking__from">From</span>
+            <div className="border-border mb-5 border-b pb-5">
+              {data.customTag && (
+                <span className="bg-coral/10 text-coral mb-2 inline-block rounded-full px-2.5 py-0.5 text-xs font-bold">
+                  {data.customTag}
+                </span>
+              )}
+              <div className="flex flex-wrap items-end gap-2">
+                <span className="text-muted-foreground text-sm">From</span>
                 {(() => {
                   const base = activeOption
                     ? activeOption.price
@@ -1445,19 +1504,21 @@ export default function TourDetailClient() {
                   return (
                     <>
                       {otaP > 0 && otaP > finalPrice && (
-                        <span className="pdp-booking__ota-price">
-                          {formatPrice(otaP)} <span className="pdp-booking__ota-label">on GYG</span>
+                        <span className="text-muted-foreground text-sm line-through">
+                          {formatPrice(otaP)} <span className="text-xs">on GYG</span>
                         </span>
                       )}
                       {disc > 0 && !otaP && (
-                        <span className="pdp-booking__old-price">{formatPrice(base)}</span>
+                        <span className="text-muted-foreground text-sm line-through">
+                          {formatPrice(base)}
+                        </span>
                       )}
                       <span
-                        className={`pdp-booking__main-price${data.isGroupPackage ? 'pdp-booking__main-price--combo' : ''}`}
+                        className={`text-3xl font-black ${data.isGroupPackage ? 'text-coral' : 'text-foreground'}`}
                       >
                         {formatPrice(finalPrice)}
                       </span>
-                      <span className="pdp-booking__per">
+                      <span className="text-muted-foreground text-sm">
                         {activeOption?.pricingType === 'PER_GROUP'
                           ? '/ group'
                           : data.pricingType === 'PER_HOUR'
@@ -1465,12 +1526,14 @@ export default function TourDetailClient() {
                             : '/ person'}
                       </span>
                       {otaP > 0 && otaP > finalPrice && (
-                        <span className="pdp-booking__save-tag">
+                        <span className="ml-auto rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-bold text-green-700">
                           Save {Math.round((1 - finalPrice / otaP) * 100)}% direct
                         </span>
                       )}
                       {disc > 0 && !otaP && (
-                        <span className="pdp-booking__save-tag">SAVE {disc}%</span>
+                        <span className="ml-auto rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-bold text-green-700">
+                          SAVE {disc}%
+                        </span>
                       )}
                     </>
                   );
@@ -1482,7 +1545,7 @@ export default function TourDetailClient() {
                 const pts = Math.floor(base * counts.adult * 10);
                 if (pts <= 0) return null;
                 return (
-                  <div className="pdp-booking__loyalty">
+                  <div className="mt-2 flex items-center gap-1.5 rounded-lg bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-700">
                     <Trophy size={12} /> Earn <strong>{pts} SeaLand Club points</strong> with this
                     booking
                   </div>
@@ -1491,11 +1554,11 @@ export default function TourDetailClient() {
             </div>
 
             {/* Step 1: Guests pill */}
-            <div className="pdp-booking__pill-area">
+            <div className="mb-2">
               <button
                 type="button"
                 ref={guestsPillRef}
-                className={`pdp-booking__pill${guestsOpen ? 'pdp-booking__pill--open' : ''}`}
+                className={`flex w-full items-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold transition-colors ${guestsOpen ? 'border-marine bg-marine/5' : 'border-border hover:border-marine/50 bg-white'}`}
                 onClick={() => {
                   const opening = !guestsOpen;
                   setGuestsOpen(opening);
@@ -1504,13 +1567,16 @@ export default function TourDetailClient() {
                   if (opening) setGuestsPos(snapshotPopupPos(guestsPillRef));
                 }}
               >
-                <Users size={16} />
-                <span className="pdp-booking__pill-text">
+                <Users size={16} className="text-marine" />
+                <span className="flex-1 text-left">
                   {data.pricingType === 'PER_HOUR'
                     ? `${counts.hours} hour${counts.hours !== 1 ? 's' : ''}`
                     : `Adult x ${counts.adult}${counts.child > 0 ? `, Child x ${counts.child}` : ''}${counts.infant > 0 ? `, Infant x ${counts.infant}` : ''}`}
                 </span>
-                <ChevronDown size={16} className="pdp-booking__pill-chevron" />
+                <ChevronDown
+                  size={16}
+                  className={`transition-transform ${guestsOpen ? 'rotate-180' : ''}`}
+                />
               </button>
 
               {/* Guests popup */}
@@ -1523,26 +1589,28 @@ export default function TourDetailClient() {
                       onClick={() => setGuestsOpen(false)}
                     />
                     <div style={{ ...guestsPos, zIndex: 100003 }}>
-                      <div className="pdp-booking__popup">
+                      <div className="border-border w-72 rounded-2xl border bg-white p-4 shadow-2xl">
                         {data.pricingType === 'PER_HOUR' ? (
-                          <div className="pdp-booking__counter-row">
+                          <div className="flex items-center justify-between py-2">
                             <div>
-                              <span className="pdp-booking__counter-label">Hours</span>
-                              <span className="pdp-booking__counter-sub">Minimum 1 hour</span>
+                              <span className="text-foreground font-semibold">Hours</span>
+                              <span className="text-muted-foreground ml-1 text-xs">
+                                (Minimum 1 hour)
+                              </span>
                             </div>
-                            <div className="pdp-booking__counter-controls">
+                            <div className="flex items-center gap-2">
                               <button
                                 type="button"
-                                className="pdp-booking__counter-btn"
+                                className="border-border text-foreground flex h-8 w-8 items-center justify-center rounded-full border disabled:opacity-40"
                                 disabled={counts.hours <= 1}
                                 onClick={() => updateCount('hours', false)}
                               >
                                 <Minus size={13} />
                               </button>
-                              <span className="pdp-booking__counter-val">{counts.hours}</span>
+                              <span className="w-6 text-center font-bold">{counts.hours}</span>
                               <button
                                 type="button"
-                                className="pdp-booking__counter-btn"
+                                className="border-border text-foreground flex h-8 w-8 items-center justify-center rounded-full border"
                                 onClick={() => updateCount('hours', true)}
                               >
                                 <Plus size={13} />
@@ -1555,26 +1623,26 @@ export default function TourDetailClient() {
                             { type: 'child', label: 'Child', sub: 'Age 2-12', min: 0 },
                             { type: 'infant', label: 'Infant', sub: 'Under 2', min: 0 },
                           ].map(({ type, label, sub, min }) => (
-                            <div key={type} className="pdp-booking__counter-row">
+                            <div key={type} className="flex items-center justify-between py-2">
                               <div>
-                                <span className="pdp-booking__counter-label">{label}</span>
-                                <span className="pdp-booking__counter-sub">({sub})</span>
+                                <span className="text-foreground font-semibold">{label}</span>
+                                <span className="text-muted-foreground ml-1 text-xs">({sub})</span>
                               </div>
-                              <div className="pdp-booking__counter-controls">
+                              <div className="flex items-center gap-2">
                                 <button
                                   type="button"
-                                  className="pdp-booking__counter-btn"
+                                  className="border-border text-foreground flex h-8 w-8 items-center justify-center rounded-full border disabled:opacity-40"
                                   disabled={(counts as any)[type] <= min}
                                   onClick={() => updateCount(type, false)}
                                 >
                                   <Minus size={13} />
                                 </button>
-                                <span className="pdp-booking__counter-val">
+                                <span className="w-6 text-center font-bold">
                                   {(counts as any)[type]}
                                 </span>
                                 <button
                                   type="button"
-                                  className="pdp-booking__counter-btn"
+                                  className="border-border text-foreground flex h-8 w-8 items-center justify-center rounded-full border"
                                   onClick={() => updateCount(type, true)}
                                 >
                                   <Plus size={13} />
@@ -1585,7 +1653,7 @@ export default function TourDetailClient() {
                         )}
                         <button
                           type="button"
-                          className="pdp-booking__popup-cta"
+                          className="bg-marine hover:bg-marine/90 mt-3 w-full rounded-xl py-2.5 text-sm font-bold text-white transition-colors"
                           onClick={() => setGuestsOpen(false)}
                         >
                           Continue
@@ -1598,11 +1666,11 @@ export default function TourDetailClient() {
             </div>
 
             {/* Step 2: Date pill */}
-            <div className="pdp-booking__pill-area">
+            <div className="mb-2">
               <button
                 type="button"
                 ref={datePillRef}
-                className={`pdp-booking__pill${dateOpen ? 'pdp-booking__pill--open' : ''}`}
+                className={`flex w-full items-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold transition-colors ${dateOpen ? 'border-marine bg-marine/5' : 'border-border hover:border-marine/50 bg-white'}`}
                 onClick={() => {
                   const opening = !dateOpen;
                   setDateOpen(opening);
@@ -1626,7 +1694,7 @@ export default function TourDetailClient() {
                   <line x1="8" y1="2" x2="8" y2="6" />
                   <line x1="3" y1="10" x2="21" y2="10" />
                 </svg>
-                <span className="pdp-booking__pill-text">
+                <span className="flex-1 text-left">
                   {bookDate
                     ? new Date(bookDate + 'T00:00:00').toLocaleDateString('en-GB', {
                         day: 'numeric',
@@ -1635,7 +1703,10 @@ export default function TourDetailClient() {
                       })
                     : 'Select date'}
                 </span>
-                <ChevronDown size={16} className="pdp-booking__pill-chevron" />
+                <ChevronDown
+                  size={16}
+                  className={`transition-transform ${dateOpen ? 'rotate-180' : ''}`}
+                />
               </button>
 
               {dateOpen &&
@@ -1647,7 +1718,7 @@ export default function TourDetailClient() {
                       onClick={() => setDateOpen(false)}
                     />
                     <div style={{ ...datePos, zIndex: 100003 }}>
-                      <div className="pdp-booking__popup">
+                      <div className="border-border w-72 overflow-hidden rounded-2xl border bg-white shadow-2xl">
                         <DatePicker
                           value={bookDate}
                           min={today}
@@ -1670,11 +1741,11 @@ export default function TourDetailClient() {
             </div>
 
             {/* Step 3: Language pill */}
-            <div className="pdp-booking__pill-area" style={{ marginBottom: 'var(--space-3)' }}>
+            <div className="mb-4">
               <button
                 type="button"
                 ref={langPillRef}
-                className={`pdp-booking__pill${langOpen ? 'pdp-booking__pill--open' : ''}`}
+                className={`flex w-full items-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold transition-colors ${langOpen ? 'border-marine bg-marine/5' : 'border-border hover:border-marine/50 bg-white'}`}
                 onClick={() => {
                   const opening = !langOpen;
                   setLangOpen(opening);
@@ -1683,14 +1754,17 @@ export default function TourDetailClient() {
                   if (opening) setLangPos(snapshotPopupPos(langPillRef));
                 }}
               >
-                <Languages size={16} />
-                <span className="pdp-booking__pill-text">
+                <Languages size={16} className="text-marine" />
+                <span className="flex-1 text-left">
                   {(() => {
                     const lang = selectedLang || availableLanguages[0] || 'English';
                     return lang;
                   })()}
                 </span>
-                <ChevronDown size={16} className="pdp-booking__pill-chevron" />
+                <ChevronDown
+                  size={16}
+                  className={`transition-transform ${langOpen ? 'rotate-180' : ''}`}
+                />
               </button>
 
               {langOpen &&
@@ -1702,7 +1776,7 @@ export default function TourDetailClient() {
                       onClick={() => setLangOpen(false)}
                     />
                     <div style={{ ...langPos, zIndex: 100003 }}>
-                      <div className="pdp-booking__popup">
+                      <div className="border-border w-52 overflow-hidden rounded-2xl border bg-white shadow-2xl">
                         {availableLanguages.map((lang: string) => {
                           const active = (selectedLang || availableLanguages[0]) === lang;
                           return (
@@ -1749,10 +1823,10 @@ export default function TourDetailClient() {
 
             {/* Check Availability CTA */}
             {!availabilityChecked && (
-              <div className="pdp-booking__check">
+              <div>
                 <button
                   type="button"
-                  className="pdp-booking__check-btn"
+                  className="bg-marine hover:bg-marine/90 w-full rounded-xl py-3 text-base font-bold text-white shadow-md transition-colors"
                   onClick={() => {
                     setAvailabilityChecked(true);
                     if (!selectedTime && timeSlots.length > 0) setSelectedTime(timeSlots[0]);
@@ -1767,19 +1841,22 @@ export default function TourDetailClient() {
 
             {/* Steps revealed after availability check */}
             {availabilityChecked && (
-              <div className="pdp-booking__revealed">
+              <div className="mt-4">
                 {/* Time slots */}
                 {timeSlots.length > 0 && (
                   <div style={{ marginBottom: 'var(--space-4)' }}>
-                    <p className="pdp-booking__step-label">
-                      <span className="pdp-booking__step-num">4</span> Select time
+                    <p className="text-foreground mb-2 flex items-center gap-2 text-sm font-semibold">
+                      <span className="bg-marine flex h-5 w-5 items-center justify-center rounded-full text-xs font-bold text-white">
+                        4
+                      </span>{' '}
+                      Select time
                     </p>
-                    <div className="pdp-booking__time-grid">
+                    <div className="grid grid-cols-3 gap-2">
                       {timeSlots.map((slot: string) => (
                         <button
                           key={slot}
                           type="button"
-                          className={`pdp-booking__time-slot${selectedTime === slot ? 'pdp-booking__time-slot--active' : ''}`}
+                          className={`rounded-lg border py-2 text-sm font-semibold transition-colors ${selectedTime === slot ? 'border-marine bg-marine text-white' : 'border-border text-foreground hover:border-marine/50 bg-white'}`}
                           onClick={() => setSelectedTime(slot)}
                         >
                           {slot}
@@ -1792,11 +1869,14 @@ export default function TourDetailClient() {
                 {/* Add-ons */}
                 {tourAddons.length > 0 && (
                   <div style={{ marginBottom: 'var(--space-4)' }}>
-                    <p className="pdp-booking__step-label">Optional extras</p>
+                    <p className="text-foreground mb-2 text-sm font-semibold">Optional extras</p>
                     {tourAddons.map((addon: any) => {
                       const checked = selectedAddons.includes(addon.id);
                       return (
-                        <label key={addon.id} className="pdp-booking__addon">
+                        <label
+                          key={addon.id}
+                          className="hover:bg-muted/30 mb-2 flex cursor-pointer items-center gap-3 rounded-lg p-2 transition-colors"
+                        >
                           <input
                             type="checkbox"
                             checked={checked}
@@ -1808,12 +1888,12 @@ export default function TourDetailClient() {
                             style={{ display: 'none' }}
                           />
                           <span
-                            className={`pdp-booking__addon-check${checked ? 'pdp-booking__addon-check--active' : ''}`}
+                            className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border-2 transition-colors ${checked ? 'border-marine bg-marine' : 'border-border bg-white'}`}
                           >
                             {checked && <Check size={10} strokeWidth={3} color="white" />}
                           </span>
-                          <span className="pdp-booking__addon-label">{addon.label}</span>
-                          <span className="pdp-booking__addon-price">
+                          <span className="text-foreground flex-1 text-sm">{addon.label}</span>
+                          <span className="text-marine text-sm font-bold">
                             +{formatPrice(addon.price)}
                             {addon.perPerson ? '/pp' : ''}
                           </span>
@@ -1826,14 +1906,15 @@ export default function TourDetailClient() {
                 {/* Booking questions */}
                 {bookingQuestionsList.length > 0 && (
                   <div style={{ marginBottom: 'var(--space-4)' }}>
-                    <p className="pdp-booking__step-label">Required info</p>
+                    <p className="text-foreground mb-2 text-sm font-semibold">Required info</p>
                     {bookingQuestionsList.map((q: { question: string; required: boolean }) => (
-                      <div key={q.question} className="pdp-booking__question">
-                        <label>
+                      <div key={q.question} className="mb-3">
+                        <label className="text-foreground mb-1 block text-sm">
                           {q.question}
                           {q.required ? ' *' : ''}
                         </label>
                         <input
+                          className="border-border focus:ring-marine/30 w-full rounded-lg border px-3 py-2 text-sm outline-none focus:ring-2"
                           type="text"
                           value={bookingAnswers[q.question] || ''}
                           onChange={(e) =>
@@ -1847,16 +1928,16 @@ export default function TourDetailClient() {
                 )}
 
                 {/* Price breakdown */}
-                <div className="pdp-booking__breakdown">
+                <div className="bg-muted/30 mb-4 rounded-xl p-4">
                   {activeOption?.pricingType === 'PER_GROUP' ? (
-                    <div className="pdp-booking__line">
+                    <div className="flex justify-between text-sm">
                       <span>{activeOption.label}</span>
-                      <span>{formatPrice(activeOption.price)}</span>
+                      <span className="font-bold">{formatPrice(activeOption.price)}</span>
                     </div>
                   ) : (
                     <>
                       {counts.adult > 0 && (
-                        <div className="pdp-booking__line">
+                        <div className="flex justify-between text-sm">
                           <span>
                             {counts.adult} Adult{counts.adult !== 1 ? 's' : ''} x{' '}
                             {formatPrice(activeOption?.price || data.adultPrice || data.price || 0)}
@@ -1870,7 +1951,7 @@ export default function TourDetailClient() {
                         </div>
                       )}
                       {counts.child > 0 && (
-                        <div className="pdp-booking__line">
+                        <div className="flex justify-between text-sm">
                           <span>
                             {counts.child} Child{counts.child !== 1 ? 'ren' : ''} x{' '}
                             {formatPrice(activeOption?.childPrice || data.childPrice || 0)}
@@ -1883,22 +1964,22 @@ export default function TourDetailClient() {
                         </div>
                       )}
                       {counts.infant > 0 && (
-                        <div className="pdp-booking__line">
+                        <div className="flex justify-between text-sm">
                           <span>
                             {counts.infant} Infant{counts.infant !== 1 ? 's' : ''}
                           </span>
-                          <span style={{ color: 'var(--color-success)' }}>Free</span>
+                          <span className="text-green-600">Free</span>
                         </div>
                       )}
                     </>
                   )}
                   {addonsTotal > 0 && (
-                    <div className="pdp-booking__line">
+                    <div className="flex justify-between text-sm">
                       <span>Extras</span>
                       <span>+{formatPrice(addonsTotal)}</span>
                     </div>
                   )}
-                  <div className="pdp-booking__total">
+                  <div className="border-border text-foreground mt-3 flex justify-between border-t pt-3 text-base font-black">
                     <span>Total</span>
                     <span>
                       {formatPrice(
@@ -1912,17 +1993,17 @@ export default function TourDetailClient() {
 
             {/* CTAs */}
             {availabilityChecked && (
-              <div className="pdp-booking__ctas">
+              <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
-                  className="pdp-booking__cta pdp-booking__cta--primary"
+                  className="border-marine text-marine hover:bg-marine/5 rounded-xl border-2 px-4 py-3 text-sm font-bold transition-colors"
                   onClick={handleBooking}
                 >
                   Add to Cart
                 </button>
                 <button
                   type="button"
-                  className="pdp-booking__cta pdp-booking__cta--secondary"
+                  className="bg-marine hover:bg-marine/90 rounded-xl px-4 py-3 text-sm font-bold text-white shadow-md transition-colors"
                   onClick={() => {
                     if (handleBooking()) router.push('/checkout');
                   }}
@@ -1933,19 +2014,21 @@ export default function TourDetailClient() {
             )}
 
             {/* Trust signals */}
-            <div className="pdp-booking__trust">
+            <div className="border-border mt-4 flex flex-col gap-3 border-t pt-4">
               {[
                 { title: 'Free cancellation', sub: 'Up to 24h before - full refund' },
                 { title: 'Instant confirmation', sub: 'Your spot is secured immediately' },
                 { title: 'No hidden fees', sub: 'Price shown is final' },
               ].map((item) => (
-                <div key={item.title} className="pdp-booking__trust-item">
-                  <span className="pdp-booking__trust-check">
+                <div key={item.title} className="flex items-start gap-2">
+                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-green-100 text-green-600">
                     <Check size={14} strokeWidth={2.5} />
                   </span>
                   <div>
-                    <span className="pdp-booking__trust-title">{item.title}</span>
-                    <span className="pdp-booking__trust-sub">{item.sub}</span>
+                    <span className="text-foreground block text-sm font-semibold">
+                      {item.title}
+                    </span>
+                    <span className="text-muted-foreground text-xs">{item.sub}</span>
                   </div>
                 </div>
               ))}
@@ -1953,13 +2036,16 @@ export default function TourDetailClient() {
           </div>
 
           {/* Plan your adventure links */}
-          <div className="pdp-sidebar__links">
-            <p className="pdp-sidebar__links-title">Plan your adventure:</p>
-            <Link href="/contact" className="pdp-sidebar__link">
+          <div className="border-border mt-4 rounded-2xl border bg-white p-4">
+            <p className="text-foreground mb-2 text-sm font-bold">Plan your adventure:</p>
+            <Link
+              href="/contact"
+              className="text-muted-foreground hover:bg-muted hover:text-foreground flex items-center gap-2 rounded-lg px-3 py-2 text-sm transition-colors"
+            >
               <MessageCircle size={17} /> Contact Operator
             </Link>
             <button
-              className="pdp-sidebar__link"
+              className="text-muted-foreground hover:bg-muted hover:text-foreground flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm transition-colors"
               onClick={() => {
                 navigator.clipboard?.writeText(
                   typeof window !== 'undefined' ? window.location.href : ''
@@ -1972,7 +2058,7 @@ export default function TourDetailClient() {
           </div>
         </aside>
       </div>
-      {/* end pdp-layout */}
+      {/* end layout */}
 
       {/*  Reviews Section (full-width)  */}
       {reviews.length > 0 && (
@@ -2051,13 +2137,12 @@ export default function TourDetailClient() {
           {user && (
             <form
               onSubmit={submitReview}
-              className="pdp-reviews__form"
-              style={{ marginTop: '3rem' }}
+              className="border-border mt-10 rounded-2xl border bg-white p-6"
             >
-              <h4 className="pdp-reviews__form-title">
+              <h4 className="text-foreground mb-4 text-lg font-bold">
                 {uiText('write_review', 'Write a review')}
               </h4>
-              <div className="pdp-reviews__form-row">
+              <div className="mb-4">
                 <div>
                   <label>{uiText('overall_rating', 'Overall')}</label>
                   <select
@@ -2075,6 +2160,7 @@ export default function TourDetailClient() {
                 </div>
               </div>
               <textarea
+                className="border-border focus:ring-marine/30 mb-4 w-full resize-none rounded-lg border p-3 text-sm outline-none focus:ring-2"
                 value={reviewForm.text}
                 onChange={(e) => setReviewForm((p) => ({ ...p, text: e.target.value }))}
                 placeholder={uiText('review_placeholder', 'Share your experience...')}
@@ -2083,8 +2169,7 @@ export default function TourDetailClient() {
               />
               <button
                 type="submit"
-                className="sl-btn sl-btn--lg sl-btn--primary"
-                style={{ marginTop: 'var(--space-4)' }}
+                className="bg-marine hover:bg-marine/90 w-full rounded-xl px-6 py-3 text-base font-bold text-white shadow-md transition-colors"
               >
                 {uiText('submit_review', 'Submit review')}
               </button>
@@ -2103,18 +2188,18 @@ export default function TourDetailClient() {
       />
 
       {/*  Mobile Sticky Bottom Booking Bar  */}
-      <div className="pdp-mobile-bar">
+      <div className="border-border fixed right-0 bottom-0 left-0 z-30 flex items-center justify-between border-t bg-white px-4 py-3 shadow-xl md:hidden">
         <div>
-          <div className="pdp-mobile-bar__from">From</div>
-          <div className="pdp-mobile-bar__price">
+          <div className="text-muted-foreground text-xs">From</div>
+          <div className="text-foreground text-lg font-black">
             {formatPrice(totalPrice || data.basePrice || data.price)}
           </div>
         </div>
         <button
-          className="pdp-mobile-bar__cta"
+          className="bg-marine hover:bg-marine/90 rounded-xl px-6 py-3 text-base font-bold text-white shadow-md transition-colors"
           onClick={() =>
             document
-              .querySelector('.pdp-booking')
+              .querySelector('[data-booking-card]')
               ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
           }
         >
@@ -2167,7 +2252,7 @@ export default function TourDetailClient() {
         href="https://wa.me/905551234567"
         target="_blank"
         rel="noopener noreferrer"
-        className="pdp-whatsapp"
+        className="fixed right-4 bottom-24 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-green-500 text-white shadow-2xl transition-transform hover:scale-110 md:bottom-6"
       >
         <svg width="28" height="28" viewBox="0 0 24 24" fill="white">
           <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />

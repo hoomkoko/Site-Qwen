@@ -10,11 +10,19 @@ interface HeroMediaSliderProps {
 
 export function HeroMediaSlider({ images, currentSlide, visibleIndexes }: HeroMediaSliderProps) {
   return (
-    <div className="home-hero__media" aria-hidden="true">
+    <div
+      className="absolute inset-0 -z-3 bg-gradient-to-br from-[#0c2d48] via-[#1a3a5c] to-[#0f3460]"
+      aria-hidden="true"
+    >
       {images.map((image, index) => {
         if (!visibleIndexes.includes(index)) return null;
         return (
-          <div key={`${image}-${index}`} className={`home-hero__slide${index === currentSlide ? ' is-active' : ''}`}>
+          <div
+            key={`${image}-${index}`}
+            className={`absolute inset-0 transition-[opacity,transform] duration-[900ms] ease-in-out ${
+              index === currentSlide ? 'scale-100 opacity-100' : 'scale-[1.025] opacity-0'
+            }`}
+          >
             <Image
               src={image}
               alt={`SeaLand featured experience ${index + 1}`}
@@ -22,7 +30,7 @@ export function HeroMediaSlider({ images, currentSlide, visibleIndexes }: HeroMe
               priority={index === 0}
               sizes="100vw"
               quality={90}
-              style={{ objectFit: 'cover', objectPosition: 'center' }}
+              className="object-cover object-center"
             />
           </div>
         );

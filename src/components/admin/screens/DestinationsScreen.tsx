@@ -5,6 +5,8 @@ import Image from 'next/image';
 import { Plus, Edit3, Trash2, ChevronUp, ChevronDown, X as XIcon } from 'lucide-react';
 import { destinationsApi } from '@/lib/api-client';
 import { toast } from '@/components/Toast';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -87,180 +89,204 @@ export default function DestinationsScreen({
 
   return (
     <section>
-      <div className="screen-header row">
+      <div className="mb-6 flex items-start justify-between gap-4">
         <div>
-          <h1>Manage Destinations</h1>
-          <p>Customize homepage popular destinations. Drag arrows to reorder.</p>
+          <h1 className="text-2xl font-bold text-slate-800">Manage Destinations</h1>
+          <p className="mt-1 text-sm text-slate-500">
+            Customize homepage popular destinations. Drag arrows to reorder.
+          </p>
         </div>
-        <button className="btn btn-primary" onClick={() => openModal()}>
+        <Button onClick={() => openModal()}>
           <Plus size={16} /> Add New Destination
-        </button>
+        </Button>
       </div>
 
-      <div className="data-card">
-        <div className="table-wrapper">
-          <table>
-            <thead>
-              <tr>
-                <th style={{ width: 80 }}>Order</th>
-                <th>Destination</th>
-                <th>Tours</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {sorted.map((d: any, idx: number) => {
-                const count =
-                  d.tourCount ||
-                  tours.filter((t: any) =>
-                    (t.location?.name || '').toLowerCase().includes(d.name.toLowerCase())
-                  ).length;
-                return (
-                  <tr key={d.id}>
-                    <td>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                        <button
-                          className="btn-icon"
-                          disabled={idx === 0}
-                          onClick={() => moveOrder(d, 'up')}
-                          title="Move up"
-                          style={{ width: 28, height: 28 }}
-                        >
-                          <ChevronUp size={14} />
-                        </button>
-                        <span
-                          style={{
-                            textAlign: 'center',
-                            fontSize: '0.75rem',
-                            color: '#94a3b8',
-                            fontWeight: 700,
-                          }}
-                        >
-                          {idx + 1}
+      <Card>
+        <CardContent className="p-0">
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b bg-slate-50">
+                  {[
+                    { label: 'Order', w: 'w-20' },
+                    { label: 'Destination', w: '' },
+                    { label: 'Tours', w: '' },
+                    { label: 'Actions', w: '' },
+                  ].map((h) => (
+                    <th
+                      key={h.label}
+                      className={`${h.w} px-4 py-2.5 text-left text-xs font-semibold tracking-wide text-slate-500 uppercase`}
+                    >
+                      {h.label}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {sorted.map((d: any, idx: number) => {
+                  const count =
+                    d.tourCount ||
+                    tours.filter((t: any) =>
+                      (t.location?.name || '').toLowerCase().includes(d.name.toLowerCase())
+                    ).length;
+                  return (
+                    <tr key={d.id} className="border-b last:border-0 hover:bg-slate-50">
+                      <td className="px-4 py-3">
+                        <div className="flex flex-col items-center gap-0.5">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="size-7"
+                            disabled={idx === 0}
+                            onClick={() => moveOrder(d, 'up')}
+                            title="Move up"
+                          >
+                            <ChevronUp size={14} />
+                          </Button>
+                          <span className="text-xs font-bold text-slate-400">{idx + 1}</span>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="size-7"
+                            disabled={idx === sorted.length - 1}
+                            onClick={() => moveOrder(d, 'down')}
+                            title="Move down"
+                          >
+                            <ChevronDown size={14} />
+                          </Button>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-3">
+                          <Image
+                            src={d.image}
+                            alt=""
+                            width={50}
+                            height={50}
+                            className="rounded-xl object-cover"
+                            unoptimized
+                          />
+                          <span className="font-semibold text-slate-800">{d.name}</span>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
+                          {count}+ TOURS
                         </span>
-                        <button
-                          className="btn-icon"
-                          disabled={idx === sorted.length - 1}
-                          onClick={() => moveOrder(d, 'down')}
-                          title="Move down"
-                          style={{ width: 28, height: 28 }}
-                        >
-                          <ChevronDown size={14} />
-                        </button>
-                      </div>
-                    </td>
-                    <td>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                        <Image
-                          src={d.image}
-                          alt=""
-                          width={50}
-                          height={50}
-                          style={{ borderRadius: 10, objectFit: 'cover' }}
-                          unoptimized
-                        />
-                        <strong>{d.name}</strong>
-                      </div>
-                    </td>
-                    <td>
-                      <span className="badge-tag">{count}+ TOURS</span>
-                    </td>
-                    <td>
-                      <div className="action-btns">
-                        <button className="btn-icon" onClick={() => openModal(d)}>
-                          <Edit3 size={16} />
-                        </button>
-                        <button
-                          className="btn-icon delete"
-                          onClick={() =>
-                            askConfirm(
-                              'Delete Destination',
-                              `Delete "${d.name}"? This cannot be undone.`,
-                              async () => {
-                                try {
-                                  await destinationsApi.delete(d.id);
-                                  toast('Destination deleted', 'success');
-                                  onReload();
-                                } catch {
-                                  toast('Failed to delete destination', 'error');
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="flex gap-1">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="size-8"
+                            onClick={() => openModal(d)}
+                          >
+                            <Edit3 size={16} />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="size-8 text-red-500 hover:bg-red-50 hover:text-red-700"
+                            onClick={() =>
+                              askConfirm(
+                                'Delete Destination',
+                                `Delete "${d.name}"? This cannot be undone.`,
+                                async () => {
+                                  try {
+                                    await destinationsApi.delete(d.id);
+                                    toast('Destination deleted', 'success');
+                                    onReload();
+                                  } catch {
+                                    toast('Failed to delete destination', 'error');
+                                  }
                                 }
-                              }
-                            )
-                          }
-                        >
-                          <Trash2 size={16} />
-                        </button>
-                      </div>
+                              )
+                            }
+                          >
+                            <Trash2 size={16} />
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+                {destinations.length === 0 && (
+                  <tr>
+                    <td colSpan={4} className="px-4 py-10 text-center text-sm text-slate-400">
+                      No destinations yet.
                     </td>
                   </tr>
-                );
-              })}
-              {destinations.length === 0 && (
-                <tr>
-                  <td colSpan={4} style={{ textAlign: 'center', padding: '3rem' }}>
-                    No destinations yet.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
+                )}
+              </tbody>
+            </table>
+          </div>
+        </CardContent>
+      </Card>
       {/* Destination Modal */}
       {modalOpen && (
-        <div className="modal-overlay" onClick={() => setModalOpen(false)}>
-          <div className="modal-box" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h2>{editId ? 'Edit Destination' : 'Add New Destination'}</h2>
-              <button className="btn-icon" onClick={() => setModalOpen(false)}>
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4"
+          onClick={() => setModalOpen(false)}
+        >
+          <div
+            className="w-full max-w-lg rounded-2xl bg-white shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b px-6 py-4">
+              <h2 className="text-lg font-semibold text-slate-800">
+                {editId ? 'Edit Destination' : 'Add New Destination'}
+              </h2>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-8"
+                onClick={() => setModalOpen(false)}
+              >
                 <XIcon size={18} />
-              </button>
+              </Button>
             </div>
-            <div className="modal-body">
+            <div className="p-6">
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
                   save();
                 }}
               >
-                <div className="form-group">
-                  <label>Destination Name</label>
+                <div className="mb-4">
+                  <label className="mb-1 block text-sm font-semibold text-slate-600">
+                    Destination Name
+                  </label>
                   <input
                     type="text"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     required
                     placeholder="e.g., Istanbul"
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-teal-400 focus:ring-1 focus:ring-teal-400"
                   />
                 </div>
-                <div className="form-group">
-                  <label>Image URL</label>
+                <div className="mb-6">
+                  <label className="mb-1 block text-sm font-semibold text-slate-600">
+                    Image URL
+                  </label>
                   <input
                     type="text"
                     value={image}
                     onChange={(e) => setImage(e.target.value)}
                     required
                     placeholder="https://..."
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-teal-400 focus:ring-1 focus:ring-teal-400"
                   />
                   {image && (
-                    <div
-                      style={{
-                        position: 'relative',
-                        marginTop: 8,
-                        width: '100%',
-                        height: 140,
-                        borderRadius: 12,
-                        overflow: 'hidden',
-                      }}
-                    >
+                    <div className="relative mt-2 h-36 w-full overflow-hidden rounded-xl">
                       <Image src={image} alt="" fill style={{ objectFit: 'cover' }} unoptimized />
                     </div>
                   )}
                 </div>
-                <button type="submit" className="btn btn-primary" style={{ width: '100%' }}>
+                <Button type="submit" className="w-full">
                   {editId ? 'Update' : 'Add'} Destination
-                </button>
+                </Button>
               </form>
             </div>
           </div>

@@ -42,18 +42,29 @@ export function ShareModal({
   };
 
   return createPortal(
-    <div className="pdp-share" onClick={onClose}>
-      <div className="pdp-share__card" onClick={(e) => e.stopPropagation()}>
-        <button className="pdp-share__close" onClick={onClose}>
+    <div
+      className="fixed inset-0 z-[10001] flex items-center justify-center bg-black/60 p-4"
+      onClick={onClose}
+    >
+      <div
+        className="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <button
+          className="absolute top-4 right-4 inline-flex h-8 w-8 items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600"
+          onClick={onClose}
+        >
           <X size={18} />
         </button>
-        <h3 className="pdp-share__title">{uiText('share_tour', 'Share this tour')}</h3>
-        <div className="pdp-share__url-row">
-          <div className="pdp-share__url-text">
+        <h3 className="text-foreground mb-4 text-lg font-bold">
+          {uiText('share_tour', 'Share this tour')}
+        </h3>
+        <div className="border-border bg-muted/50 mb-4 flex items-center gap-2 rounded-xl border p-3">
+          <div className="text-muted-foreground flex flex-1 items-center gap-2 truncate text-sm">
             <LinkIcon size={16} /> {currentUrl}
           </div>
           <button
-            className={`pdp-share__copy-btn${copied ? 'pdp-share__copy-btn--copied' : ''}`}
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${copied ? 'bg-green-500 text-white' : 'bg-marine hover:bg-marine/90 text-white'}`}
             onClick={onCopyLink}
           >
             {copied ? (
@@ -67,12 +78,12 @@ export function ShareModal({
             )}
           </button>
         </div>
-        <div className="pdp-share__socials">
+        <div className="grid grid-cols-4 gap-2">
           <a
             href={shareUrls.facebook}
             target="_blank"
             rel="noopener noreferrer"
-            className="pdp-share__social pdp-share__social--fb"
+            className="flex flex-col items-center gap-1.5 rounded-xl p-3 text-xs font-semibold text-[#1877F2] no-underline transition-colors hover:bg-[#1877F2]/10"
           >
             <Facebook size={20} /> Facebook
           </a>
@@ -80,7 +91,7 @@ export function ShareModal({
             href={shareUrls.twitter}
             target="_blank"
             rel="noopener noreferrer"
-            className="pdp-share__social pdp-share__social--tw"
+            className="text-foreground hover:bg-muted flex flex-col items-center gap-1.5 rounded-xl p-3 text-xs font-semibold no-underline transition-colors"
           >
             <Twitter size={20} /> X
           </a>
@@ -88,11 +99,14 @@ export function ShareModal({
             href={shareUrls.whatsapp}
             target="_blank"
             rel="noopener noreferrer"
-            className="pdp-share__social pdp-share__social--wa"
+            className="flex flex-col items-center gap-1.5 rounded-xl p-3 text-xs font-semibold text-[#25D366] no-underline transition-colors hover:bg-[#25D366]/10"
           >
             <MessageCircle size={20} /> WhatsApp
           </a>
-          <a href={shareUrls.email} className="pdp-share__social pdp-share__social--email">
+          <a
+            href={shareUrls.email}
+            className="text-muted-foreground hover:bg-muted flex flex-col items-center gap-1.5 rounded-xl p-3 text-xs font-semibold no-underline transition-colors"
+          >
             <Mail size={20} /> Email
           </a>
         </div>

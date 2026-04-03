@@ -42,20 +42,32 @@ export function HeroDiscoverySection({
   onPick,
 }: HeroDiscoverySectionProps) {
   return (
-    <section className="home-hero" aria-label="Hero discovery search">
-      <HeroMediaSlider images={images} currentSlide={currentSlide} visibleIndexes={visibleIndexes} />
-      <div className="home-hero__overlay" />
+    <section
+      className="relative isolate flex min-h-[80vh] items-center text-white"
+      aria-label="Hero discovery search"
+    >
+      <HeroMediaSlider
+        images={images}
+        currentSlide={currentSlide}
+        visibleIndexes={visibleIndexes}
+      />
+      {/* Gradient overlay */}
+      <div className="absolute inset-0 -z-2 bg-gradient-to-b from-[rgba(8,27,48,0.18)] via-[rgba(8,27,48,0.52)] to-[rgba(8,27,48,0.65)]" />
 
-      <div className="home-hero__content container">
-        <h1 className="home-hero__title" dangerouslySetInnerHTML={{ __html: heading }} />
+      <div className="container mx-auto flex w-full flex-col items-center px-8 pt-[clamp(5rem,12vw,8rem)] pb-[clamp(4rem,10vw,7rem)] text-center max-[480px]:px-4 max-md:px-5">
+        <h1
+          className="mt-4 mb-0 max-w-[22ch] text-[clamp(2.1rem,6vw,4rem)] leading-[1.06] text-white [&_.accent-text]:bg-gradient-to-br [&_.accent-text]:from-white [&_.accent-text]:to-[#2e94be] [&_.accent-text]:bg-clip-text [&_.accent-text]:[-webkit-text-fill-color:transparent]"
+          dangerouslySetInnerHTML={{ __html: heading }}
+        />
 
-        <div ref={searchRef} className="home-hero__search-wrap">
-          <div className="home-hero__pill-search">
-            <div className="home-hero__pill-input-wrap">
-              <MapPin size={18} className="home-hero__pill-icon" />
+        <div ref={searchRef} className="relative mt-6 w-full max-w-[42rem]">
+          {/* Pill search bar */}
+          <div className="flex w-full overflow-hidden rounded-full bg-white/97 shadow-[0_4px_24px_rgba(0,0,0,0.12)]">
+            <div className="flex flex-1 items-center gap-2 px-4 py-2.5">
+              <MapPin size={18} className="shrink-0 text-gray-500" />
               <input
                 type="text"
-                className="home-hero__pill-input"
+                className="flex-1 border-none bg-transparent text-[0.95rem] text-gray-800 outline-none placeholder:text-gray-400"
                 placeholder="Where to?"
                 value={query}
                 onChange={(e) => {
@@ -74,7 +86,7 @@ export function HeroDiscoverySection({
             </div>
             <button
               type="button"
-              className="home-hero__pill-btn"
+              className="from-teal to-marine my-1 mr-1.5 inline-flex cursor-pointer items-center gap-1.5 rounded-full border-none bg-gradient-to-br px-5 py-2 font-sans text-sm font-bold whitespace-nowrap text-white transition-opacity duration-150 hover:opacity-90"
               onClick={onSubmitSearch}
               aria-label="Search"
             >
@@ -83,8 +95,9 @@ export function HeroDiscoverySection({
             </button>
           </div>
 
+          {/* Autocomplete dropdown */}
           {open && (
-            <div className="home-hero__pill-dropdown">
+            <div className="absolute top-[calc(100%+0.5rem)] right-0 left-0 z-50">
               <SearchAutocomplete
                 suggestions={suggestions}
                 activeIndex={activeIndex}

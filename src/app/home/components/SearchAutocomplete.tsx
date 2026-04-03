@@ -21,7 +21,7 @@ function highlightText(label: string, query: string) {
     const active = part.toLowerCase() === query.toLowerCase();
     if (!active) return <span key={`${part}-${idx}`}>{part}</span>;
     return (
-      <mark key={`${part}-${idx}`} className="home-search__mark">
+      <mark key={`${part}-${idx}`} className="bg-teal-wash text-teal rounded-sm font-semibold">
         {part}
       </mark>
     );
@@ -38,44 +38,76 @@ export function SearchAutocomplete({
 }: SearchAutocompleteProps) {
   if (!suggestions.length) {
     return (
-      <div className="home-search__dropdown" role="listbox" aria-label="No suggestions">
-        <div className="home-search__empty">No matches found. Try another keyword.</div>
+      <div
+        className="overflow-hidden rounded-3xl border border-black/[0.07] bg-white shadow-[0_20px_60px_rgba(0,0,0,0.22)]"
+        role="listbox"
+        aria-label="No suggestions"
+      >
+        <div className="px-4 py-5 text-center text-sm text-gray-500">
+          No matches found. Try another keyword.
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="home-search__dropdown" role="listbox" aria-label="Search suggestions">
-      <div className="home-search__dropdown-header">Suggestions</div>
+    <div
+      className="overflow-hidden rounded-3xl border border-black/[0.07] bg-white shadow-[0_20px_60px_rgba(0,0,0,0.22)]"
+      role="listbox"
+      aria-label="Search suggestions"
+    >
+      <div className="px-4 pt-3 pb-1.5 font-sans text-[0.68rem] font-bold tracking-[0.1em] text-gray-500 uppercase">
+        Suggestions
+      </div>
       {suggestions.map((suggestion, index) => (
         <button
           key={suggestion.id}
           id={`search-option-${index}`}
           type="button"
-          className="home-search__suggestion"
-          data-active={activeIndex === index ? 'true' : 'false'}
+          className={`flex w-full cursor-pointer items-center gap-3 border-none bg-transparent px-4 py-2 text-left transition-colors duration-100 ${
+            activeIndex === index ? 'bg-teal-wash' : 'hover:bg-teal-wash'
+          }`}
           onMouseEnter={() => onHover(index)}
           onMouseDown={() => onPick(suggestion)}
           role="option"
           aria-selected={activeIndex === index}
         >
           {suggestion.image ? (
-            <span className="home-search__suggestion-thumb">
-              <Image src={suggestion.image} alt="" width={36} height={36} style={{ objectFit: 'cover' }} />
+            <span className="size-9 shrink-0 overflow-hidden rounded-lg">
+              <Image
+                src={suggestion.image}
+                alt=""
+                width={36}
+                height={36}
+                className="object-cover"
+              />
             </span>
           ) : (
-            <span className={`home-search__suggestion-icon home-search__suggestion-icon--${suggestion.type}`}>
+            <span
+              className={`inline-flex size-9 shrink-0 items-center justify-center rounded-lg ${
+                suggestion.type === 'destination'
+                  ? 'bg-teal-pale text-marine'
+                  : 'bg-teal-wash text-marine'
+              }`}
+            >
               {suggestion.type === 'destination' ? <MapPin size={15} /> : <Ticket size={15} />}
             </span>
           )}
-          <span className="home-search__suggestion-copy">
-            <span className="home-search__suggestion-label">{highlightText(suggestion.label, query)}</span>
-            <span className="home-search__suggestion-sub">{suggestion.sublabel}</span>
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5 text-left">
+            <span className="text-navy truncate text-[0.9rem] font-semibold">
+              {highlightText(suggestion.label, query)}
+            </span>
+            <span className="text-[0.74rem] text-gray-500">{suggestion.sublabel}</span>
           </span>
-          <ArrowRight size={14} className="home-search__suggestion-arrow" />
+          <ArrowRight size={14} className="shrink-0 text-gray-400" />
         </button>
       ))}
-      <button type="button" className="home-search__dropdown-footer" onMouseDown={onSearchAll} onClick={onSearchAll}>
+      <button
+        type="button"
+        className="text-marine hover:bg-teal-wash flex w-full cursor-pointer items-center justify-center gap-2 border-t border-none border-gray-100 bg-gray-50 px-4 py-3 text-sm font-semibold transition-colors duration-150"
+        onMouseDown={onSearchAll}
+        onClick={onSearchAll}
+      >
         <ArrowRight size={14} />
         View all results for &ldquo;{query}&rdquo;
       </button>

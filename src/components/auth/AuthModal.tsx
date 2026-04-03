@@ -61,20 +61,23 @@ export function AuthModal({ type, onClose, onSwitch }: AuthModalProps) {
 
   return (
     <div
-      className="modal-overlay"
-      style={{ display: 'flex' }}
+      className="fixed inset-0 z-[10002] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="modal-content glass" onClick={(e) => e.stopPropagation()}>
-        <button className="close-modal" onClick={onClose} aria-label="Close">
+      <div
+        className="relative w-full max-w-[500px] rounded-[40px] border border-white/30 bg-white/95 p-10 shadow-[0_40px_100px_rgba(0,0,0,0.2)]"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <button
+          className="hover:bg-primary absolute top-5 right-5 flex size-10 items-center justify-center rounded-full bg-slate-100 text-slate-700 transition-colors hover:text-white"
+          onClick={onClose}
+          aria-label="Close"
+        >
           <X size={24} />
         </button>
-        <div
-          className="auth-form"
-          style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}
-        >
+        <div className="flex flex-col gap-6">
           <div style={{ textAlign: 'center' }}>
             <h2
               style={{
@@ -92,59 +95,35 @@ export function AuthModal({ type, onClose, onSwitch }: AuthModalProps) {
             style={{ display: 'flex', flexDirection: 'column', gap: '1.2rem' }}
           >
             {!isLogin && (
-              <div
-                className="form-group"
-                style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}
-              >
+              <div className="flex flex-col gap-2">
                 <label style={{ fontWeight: 700, fontSize: '0.9rem' }}>{t('full_name')}</label>
                 <input
                   type="text"
                   name="name"
                   placeholder="John Doe"
                   required
-                  style={{
-                    padding: '1rem',
-                    borderRadius: '15px',
-                    border: '1px solid #ddd',
-                    outline: 'none',
-                  }}
+                  className="focus:border-primary rounded-[15px] border border-slate-300 px-4 py-4 transition-colors outline-none"
                 />
               </div>
             )}
-            <div
-              className="form-group"
-              style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}
-            >
+            <div className="flex flex-col gap-2">
               <label style={{ fontWeight: 700, fontSize: '0.9rem' }}>{t('email_address')}</label>
               <input
                 type="email"
                 name="email"
                 placeholder="name@example.com"
                 required
-                style={{
-                  padding: '1rem',
-                  borderRadius: '15px',
-                  border: '1px solid #ddd',
-                  outline: 'none',
-                }}
+                className="focus:border-primary rounded-[15px] border border-slate-300 px-4 py-4 transition-colors outline-none"
               />
             </div>
-            <div
-              className="form-group"
-              style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}
-            >
+            <div className="flex flex-col gap-2">
               <label style={{ fontWeight: 700, fontSize: '0.9rem' }}>Password</label>
               <input
                 type="password"
                 name="password"
                 placeholder="••••••••"
                 required
-                style={{
-                  padding: '1rem',
-                  borderRadius: '15px',
-                  border: '1px solid #ddd',
-                  outline: 'none',
-                }}
+                className="focus:border-primary rounded-[15px] border border-slate-300 px-4 py-4 transition-colors outline-none"
               />
             </div>
             {!isLogin && HCAPTCHA_SITE_KEY && (
@@ -165,8 +144,7 @@ export function AuthModal({ type, onClose, onSwitch }: AuthModalProps) {
             )}
             <button
               type="submit"
-              className="btn btn-primary"
-              style={{ padding: '1.2rem', fontWeight: 700 }}
+              className="bg-primary hover:bg-primary/90 rounded-full px-6 py-4 font-bold text-white transition-colors"
             >
               {isLogin ? t('login') : t('signup')}
             </button>

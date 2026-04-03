@@ -3,8 +3,16 @@
 import { useState, useEffect, useCallback } from 'react';
 import { adminApi } from '@/lib/api-client';
 import {
-  Globe, Mail, Phone, Search, Briefcase, Link2,
-  Loader2, CheckCircle2, AlertCircle, Save,
+  Globe,
+  Mail,
+  Phone,
+  Search,
+  Briefcase,
+  Link2,
+  Loader2,
+  CheckCircle2,
+  AlertCircle,
+  Save,
 } from 'lucide-react';
 
 /* ── Section definition ── */
@@ -29,7 +37,12 @@ const sections: SettingsSection[] = [
     icon: <Globe size={18} />,
     fields: [
       { key: 'site_name', label: 'Site Name', placeholder: 'SeaLand Trip' },
-      { key: 'contact_email', label: 'Contact Email', placeholder: 'info@sealandtrip.com', type: 'email' },
+      {
+        key: 'contact_email',
+        label: 'Contact Email',
+        placeholder: 'info@sealandtrip.com',
+        type: 'email',
+      },
       { key: 'whatsapp_number', label: 'WhatsApp Number', placeholder: '905439366370' },
       { key: 'phone_number', label: 'Phone Number', placeholder: '+90 543 936 63 70' },
     ],
@@ -39,7 +52,11 @@ const sections: SettingsSection[] = [
     title: 'SEO',
     icon: <Search size={18} />,
     fields: [
-      { key: 'meta_description', label: 'Default Meta Description', placeholder: 'Best tours and activities in Istanbul and Turkey…' },
+      {
+        key: 'meta_description',
+        label: 'Default Meta Description',
+        placeholder: 'Best tours and activities in Istanbul and Turkey…',
+      },
       { key: 'google_analytics_id', label: 'Google Analytics ID', placeholder: 'G-XXXXXXXXXX' },
       { key: 'google_tag_manager_id', label: 'Google Tag Manager ID', placeholder: 'GTM-XXXXXXX' },
     ],
@@ -59,7 +76,12 @@ const sections: SettingsSection[] = [
     title: 'Integrations',
     icon: <Link2 size={18} />,
     fields: [
-      { key: 'tripadvisor_url', label: 'TripAdvisor Review URL', placeholder: 'https://www.tripadvisor.com/…', type: 'url' },
+      {
+        key: 'tripadvisor_url',
+        label: 'TripAdvisor Review URL',
+        placeholder: 'https://www.tripadvisor.com/…',
+        type: 'url',
+      },
       { key: 'getyourguide_id', label: 'GetYourGuide Partner ID', placeholder: 's259500' },
     ],
   },
@@ -82,7 +104,9 @@ export default function SiteSettingsEditor() {
     }
   }, []);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    load();
+  }, [load]);
 
   useEffect(() => {
     if (!toast) return;
@@ -91,7 +115,7 @@ export default function SiteSettingsEditor() {
   }, [toast]);
 
   const handleChange = (key: string, value: string) => {
-    setSettings(prev => ({ ...prev, [key]: value }));
+    setSettings((prev) => ({ ...prev, [key]: value }));
   };
 
   const saveSection = async (section: SettingsSection) => {
@@ -105,7 +129,10 @@ export default function SiteSettingsEditor() {
       setSettings(data.settings);
       setToast({ type: 'success', message: `${section.title} settings saved` });
     } catch {
-      setToast({ type: 'error', message: `Failed to save ${section.title.toLowerCase()} settings` });
+      setToast({
+        type: 'error',
+        message: `Failed to save ${section.title.toLowerCase()} settings`,
+      });
     } finally {
       setSaving(null);
     }
@@ -134,22 +161,31 @@ export default function SiteSettingsEditor() {
 
       {/* Toast */}
       {toast && (
-        <div style={{
-          position: 'fixed', top: 24, right: 24, zIndex: 9999,
-          display: 'flex', alignItems: 'center', gap: 8,
-          padding: '12px 20px', borderRadius: 14,
-          background: toast.type === 'success' ? '#dcfce7' : '#fee2e2',
-          color: toast.type === 'success' ? '#166534' : '#991b1b',
-          fontWeight: 600, fontSize: '0.9rem',
-          boxShadow: '0 4px 20px rgba(0,0,0,0.1)',
-        }}>
+        <div
+          style={{
+            position: 'fixed',
+            top: 24,
+            right: 24,
+            zIndex: 9999,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+            padding: '12px 20px',
+            borderRadius: 14,
+            background: toast.type === 'success' ? '#dcfce7' : '#fee2e2',
+            color: toast.type === 'success' ? '#166534' : '#991b1b',
+            fontWeight: 600,
+            fontSize: '0.9rem',
+            boxShadow: '0 4px 20px rgba(0,0,0,0.1)',
+          }}
+        >
           {toast.type === 'success' ? <CheckCircle2 size={16} /> : <AlertCircle size={16} />}
           {toast.message}
         </div>
       )}
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-        {sections.map(section => (
+        {sections.map((section) => (
           <div key={section.id} className="data-card">
             <div className="card-header" style={{ marginBottom: '1.5rem' }}>
               <h2 style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -157,39 +193,64 @@ export default function SiteSettingsEditor() {
                 {section.title}
               </h2>
               <button
-                className="btn-primary"
+                className="bg-primary inline-flex items-center gap-1.5 rounded-xl border-0 px-5 py-2.5 text-[0.85rem] font-bold text-white transition-opacity disabled:cursor-not-allowed"
                 style={{
-                  display: 'flex', alignItems: 'center', gap: 6,
-                  padding: '0.6rem 1.2rem', borderRadius: 12,
-                  background: 'var(--primary)', color: 'white',
-                  border: 'none', fontWeight: 700, fontSize: '0.85rem', cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  padding: '0.6rem 1.2rem',
+                  borderRadius: 12,
+                  background: 'var(--primary)',
+                  color: 'white',
+                  border: 'none',
+                  fontWeight: 700,
+                  fontSize: '0.85rem',
+                  cursor: 'pointer',
                   opacity: saving === section.id ? 0.7 : 1,
                 }}
                 disabled={saving === section.id}
                 onClick={() => saveSection(section)}
               >
-                {saving === section.id ? <Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} /> : <Save size={14} />}
+                {saving === section.id ? (
+                  <Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} />
+                ) : (
+                  <Save size={14} />
+                )}
                 {saving === section.id ? 'Saving…' : 'Save'}
               </button>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.25rem' }}>
-              {section.fields.map(field => (
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+                gap: '1.25rem',
+              }}
+            >
+              {section.fields.map((field) => (
                 <div key={field.key} className="form-group" style={{ marginBottom: 0 }}>
                   <label>{field.label}</label>
                   <input
                     type={field.type || 'text'}
                     value={settings[field.key] ?? ''}
-                    onChange={e => handleChange(field.key, e.target.value)}
+                    onChange={(e) => handleChange(field.key, e.target.value)}
                     placeholder={field.placeholder}
                     style={{
-                      width: '100%', padding: '0.85rem 1rem',
-                      border: '2px solid #f1f5f9', borderRadius: 12,
-                      fontSize: '0.9rem', fontWeight: 500, outline: 'none',
+                      width: '100%',
+                      padding: '0.85rem 1rem',
+                      border: '2px solid #f1f5f9',
+                      borderRadius: 12,
+                      fontSize: '0.9rem',
+                      fontWeight: 500,
+                      outline: 'none',
                       transition: 'border-color 0.2s',
                     }}
-                    onFocus={e => { e.currentTarget.style.borderColor = 'var(--primary)'; }}
-                    onBlur={e => { e.currentTarget.style.borderColor = '#f1f5f9'; }}
+                    onFocus={(e) => {
+                      e.currentTarget.style.borderColor = 'var(--primary)';
+                    }}
+                    onBlur={(e) => {
+                      e.currentTarget.style.borderColor = '#f1f5f9';
+                    }}
                   />
                 </div>
               ))}
@@ -199,7 +260,11 @@ export default function SiteSettingsEditor() {
       </div>
 
       <style jsx>{`
-        @keyframes spin { to { transform: rotate(360deg); } }
+        @keyframes spin {
+          to {
+            transform: rotate(360deg);
+          }
+        }
       `}</style>
     </section>
   );

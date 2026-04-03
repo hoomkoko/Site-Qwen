@@ -9,15 +9,15 @@ const trustItems = [
 
 export function TrustGuaranteeBand() {
   return (
-    <section className="home-trust-band" aria-label="Booking guarantees">
+    <section className="py-section hidden" aria-label="Booking guarantees">
       <div className="container">
-        <div className="home-trust-band__grid">
+        <div className="grid grid-cols-2 gap-6 md:grid-cols-4">
           {trustItems.map((item) => (
-            <article key={item.label} className="home-trust-band__item">
-              <div className="home-trust-band__icon-circle">
+            <article key={item.label} className="flex flex-col items-center gap-3 text-center">
+              <div className="bg-marine/10 text-marine inline-flex h-14 w-14 items-center justify-center rounded-full">
                 <item.icon size={28} strokeWidth={1.6} />
               </div>
-              <span className="home-trust-band__label">{item.label}</span>
+              <span className="text-foreground text-sm font-semibold">{item.label}</span>
             </article>
           ))}
         </div>

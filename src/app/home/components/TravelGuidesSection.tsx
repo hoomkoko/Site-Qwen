@@ -11,21 +11,30 @@ export function TravelGuidesSection({ posts }: TravelGuidesSectionProps) {
   if (!posts.length) return null;
 
   return (
-    <section className="home-guides" aria-label="Travel guides">
+    <section className="py-section bg-white" aria-label="Travel guides">
       <div className="container">
-        <div className="home-section-head home-section-head--with-actions">
+        <div className="mb-8 flex flex-col items-start gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <span className="home-badge">Travel Guides</span>
-            <h2>Editorial guidance that shortens planning time</h2>
-            <p>Inspiration, logistics, and local tips connected directly to your booking journey.</p>
+            <span className="bg-marine/10 font-ui text-marine inline-flex items-center rounded-full px-3 py-1 text-[0.7rem] font-bold tracking-wide uppercase">
+              Travel Guides
+            </span>
+            <h2 className="mt-2 text-[clamp(1.45rem,2.9vw,2.35rem)] font-bold">
+              Editorial guidance that shortens planning time
+            </h2>
+            <p className="text-muted-foreground mt-2 max-w-[64ch]">
+              Inspiration, logistics, and local tips connected directly to your booking journey.
+            </p>
           </div>
-          <Link href="/blog" className="home-btn home-btn--ghost">
+          <Link
+            href="/blog"
+            className="border-border font-ui text-foreground hover:border-marine hover:bg-marine/5 inline-flex items-center gap-1.5 rounded-xl border bg-white px-4 py-3 text-sm font-bold no-underline transition-all hover:-translate-y-px hover:shadow-md"
+          >
             View all guides
             <ArrowRight size={15} />
           </Link>
         </div>
 
-        <div className="home-guide-grid">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {posts.map((post) => (
             <GuideCard key={post.id} post={post} />
           ))}

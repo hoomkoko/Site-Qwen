@@ -19,10 +19,17 @@ export function CategoryCard({ category }: CategoryCardProps) {
   const icon = iconMap[category.name.toLowerCase()] || <Compass size={20} />;
 
   return (
-    <Link href={`/tours?category=${encodeURIComponent(category.name)}`} className="home-category-card">
-      <span className="home-category-card__icon">{icon}</span>
-      <h3>{category.name}</h3>
-      <p>{category.experienceCount} {category.experienceCount === 1 ? 'experience' : 'experiences'}</p>
+    <Link
+      href={`/tours?category=${encodeURIComponent(category.name)}`}
+      className="border-border hover:border-marine flex flex-col gap-1.5 rounded-2xl border bg-white p-4 no-underline transition-all hover:shadow-md"
+    >
+      <span className="bg-marine/10 text-marine inline-flex h-[42px] w-[42px] items-center justify-center rounded-xl">
+        {icon}
+      </span>
+      <h3 className="m-0 text-base font-bold">{category.name}</h3>
+      <p className="text-muted-foreground m-0 text-sm">
+        {category.experienceCount} {category.experienceCount === 1 ? 'experience' : 'experiences'}
+      </p>
     </Link>
   );
 }
