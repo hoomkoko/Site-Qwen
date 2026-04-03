@@ -1,10 +1,9 @@
 /**
  * App Initialization
- * Runs on server startup to initialize services like email scheduler, cron jobs, etc.
+ * Runs on server startup to initialize services.
  */
 
-import { startEmailScheduler } from "@/lib/email-scheduler";
-import { log } from "@/lib/logger";
+import { log } from '@/lib/logger';
 
 let initialized = false;
 
@@ -17,11 +16,9 @@ export async function initializeServices(): Promise<void> {
   }
 
   try {
-    log("info", "INITIALIZING_APP_SERVICES", {});
+    log('info', 'INITIALIZING_APP_SERVICES', {});
 
-    // Start email scheduler
-    startEmailScheduler();
-
+    // Email processing now handled by cron endpoint /api/cron/emails
     // Add more background services here as needed:
     // - Notification scheduler
     // - Payment reconciliation
@@ -29,9 +26,9 @@ export async function initializeServices(): Promise<void> {
     // - Data cleanup tasks
 
     initialized = true;
-    log("info", "APP_SERVICES_INITIALIZED", {});
+    log('info', 'APP_SERVICES_INITIALIZED', {});
   } catch (err) {
-    log("error", "APP_INITIALIZATION_ERROR", {
+    log('error', 'APP_INITIALIZATION_ERROR', {
       details: { error: String(err) },
     });
     // Don't throw - allow app to start even if initialization fails
@@ -43,11 +40,11 @@ export async function initializeServices(): Promise<void> {
  */
 export async function cleanupServices(): Promise<void> {
   try {
-    log("info", "CLEANING_UP_APP_SERVICES", {});
+    log('info', 'CLEANING_UP_APP_SERVICES', {});
     initialized = false;
     // Add cleanup logic here
   } catch (err) {
-    log("error", "APP_CLEANUP_ERROR", {
+    log('error', 'APP_CLEANUP_ERROR', {
       details: { error: String(err) },
     });
   }

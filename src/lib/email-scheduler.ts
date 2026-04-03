@@ -1,14 +1,14 @@
-import { prisma } from "@/lib/prisma";
-import { sendEmail, sendAbandonedCartEmail } from "@/lib/email";
-import { log } from "@/lib/logger";
+import { prisma } from '@/lib/prisma';
+import { sendEmail, sendAbandonedCartEmail } from '@/lib/email';
+import { log } from '@/lib/logger';
 import {
   bookingConfirmationTemplate,
   tourReminderTemplate,
   tourThankYouTemplate,
   crossSellTemplate,
-} from "@/lib/email-templates";
+} from '@/lib/email-templates';
 
-const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000";
+const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000';
 const MAX_RETRIES = 3;
 
 /**
@@ -23,13 +23,13 @@ export async function schedulePostBookingEmails(bookingId: string): Promise<void
   });
 
   if (!booking || !booking.bookingDate) {
-    log("warn", "EMAIL_SCHEDULE_SKIP", { details: { bookingId, reason: "No booking date" } });
+    log('warn', 'EMAIL_SCHEDULE_SKIP', { details: { bookingId, reason: 'No booking date' } });
     return;
   }
 
   // Idempotency guard
   const existing = await prisma.emailQueue.findFirst({
-    where: { bookingId, template: "booking-confirmation" },
+    where: { bookingId, template: 'booking-confirmation' },
   });
   if (existing) return;
 
@@ -40,29 +40,29 @@ export async function schedulePostBookingEmails(bookingId: string): Promise<void
     data: [
       {
         bookingId,
-        template: "booking-confirmation",
+        template: 'booking-confirmation',
         scheduledFor: now,
       },
       {
         bookingId,
-        template: "reminder-24h",
+        template: 'reminder-24h',
         scheduledFor: new Date(tourDate.getTime() - 24 * 60 * 60 * 1000),
       },
       {
         bookingId,
-        template: "thank-you",
+        template: 'thank-you',
         scheduledFor: new Date(tourDate.getTime() + 2 * 60 * 60 * 1000),
       },
       {
         bookingId,
-        template: "cross-sell",
+        template: 'cross-sell',
         scheduledFor: new Date(tourDate.getTime() + 7 * 24 * 60 * 60 * 1000),
       },
     ],
     skipDuplicates: true,
   });
 
-  log("info", "EMAIL_SCHEDULED", {
+  log('info', 'EMAIL_SCHEDULED', {
     details: { bookingId, tourDate: tourDate.toISOString() },
   });
 }
@@ -79,43 +79,54 @@ export async function processScheduledEmails(): Promise<{
 }> {
   const now = new Date();
 
-  const pendingItems = await prisma.emailQueue.findMany({
+  // Atomic claim: mark eligible items as "processing" to prevent concurrent runs
+  await prisma.emailQueue.updateMany({
     where: {
-      status: "pending",
+      status: 'pending',
       scheduledFor: { lte: now },
       retryCount: { lt: MAX_RETRIES },
     },
+    data: { status: 'processing' },
+  });
+
+  const pendingItems = await prisma.emailQueue.findMany({
+    where: { status: 'processing' },
     take: 50,
-    orderBy: { scheduledFor: "asc" },
+    orderBy: { scheduledFor: 'asc' },
   });
 
   let sent = 0;
   let failed = 0;
   let skipped = 0;
 
+  // Batch-fetch all bookings to avoid N+1 queries
+  const bookingIds = [...new Set(pendingItems.map((i) => i.bookingId))];
+  const bookings = await prisma.booking.findMany({
+    where: { id: { in: bookingIds } },
+    include: {
+      user: { select: { name: true, email: true } },
+      tour: { select: { id: true, title: true, slug: true, meetingInfo: true } },
+    },
+  });
+  const bookingMap = new Map(bookings.map((b) => [b.id, b]));
+
   for (const item of pendingItems) {
     try {
-      const booking = await prisma.booking.findUnique({
-        where: { id: item.bookingId },
-        include: {
-          user: { select: { name: true, email: true } },
-          tour: { select: { id: true, title: true, slug: true, meetingInfo: true } },
-        },
-      });
+      const booking = bookingMap.get(item.bookingId);
 
       if (!booking) {
         await prisma.emailQueue.update({
           where: { id: item.id },
-          data: { status: "failed", failureReason: "Booking not found", sentAt: now },
+          data: { status: 'failed', failureReason: 'Booking not found', sentAt: now },
         });
         skipped++;
         continue;
       }
 
-      if (booking.status === "CANCELLED") {
+      if (booking.status === 'CANCELLED') {
         await prisma.emailQueue.update({
           where: { id: item.id },
-          data: { status: "failed", failureReason: "Booking cancelled", sentAt: now },
+          data: { status: 'failed', failureReason: 'Booking cancelled', sentAt: now },
         });
         skipped++;
         continue;
@@ -124,26 +135,26 @@ export async function processScheduledEmails(): Promise<{
       if (!booking.user.email) {
         await prisma.emailQueue.update({
           where: { id: item.id },
-          data: { status: "failed", failureReason: "User has no email", sentAt: now },
+          data: { status: 'failed', failureReason: 'User has no email', sentAt: now },
         });
         skipped++;
         continue;
       }
 
-      const guestName = booking.user.name || "Misafir";
+      const guestName = booking.user.name || 'Misafir';
       const tourDate = booking.bookingDate || new Date();
-      const tourTime = booking.bookingTime || "";
+      const tourTime = booking.bookingTime || '';
       const bookingCode = `SL-${booking.id.slice(-8).toUpperCase()}`;
       const tourUrl = `${BASE_URL}/tours/${booking.tour.slug || booking.tourId}`;
       const cancelUrl = `${BASE_URL}/profile?tab=bookings`;
       const reviewUrl = `${BASE_URL}/profile?tab=bookings&review=${booking.id}`;
       const meetingInfo = booking.tour.meetingInfo as { address?: string } | null;
-      const meetingPoint = meetingInfo?.address || "Detaylar için lütfen iletişime geçin";
+      const meetingPoint = meetingInfo?.address || 'Detaylar için lütfen iletişime geçin';
 
       let template;
 
       switch (item.template) {
-        case "booking-confirmation":
+        case 'booking-confirmation':
           template = bookingConfirmationTemplate({
             guestName,
             tourTitle: booking.tour.title,
@@ -157,7 +168,7 @@ export async function processScheduledEmails(): Promise<{
           });
           break;
 
-        case "reminder-24h":
+        case 'reminder-24h':
           template = tourReminderTemplate({
             guestName,
             tourTitle: booking.tour.title,
@@ -169,7 +180,7 @@ export async function processScheduledEmails(): Promise<{
           });
           break;
 
-        case "thank-you":
+        case 'thank-you':
           template = tourThankYouTemplate({
             guestName,
             tourTitle: booking.tour.title,
@@ -178,16 +189,16 @@ export async function processScheduledEmails(): Promise<{
           });
           break;
 
-        case "cross-sell": {
+        case 'cross-sell': {
           const suggestedTour = await prisma.tour.findFirst({
-            where: { id: { not: booking.tourId }, status: "active" },
+            where: { id: { not: booking.tourId }, status: 'active' },
             select: { id: true, title: true, slug: true, description: true, price: true },
           });
 
           if (!suggestedTour) {
             await prisma.emailQueue.update({
               where: { id: item.id },
-              data: { status: "failed", failureReason: "No suggested tour found", sentAt: now },
+              data: { status: 'failed', failureReason: 'No suggested tour found', sentAt: now },
             });
             skipped++;
             continue;
@@ -198,7 +209,7 @@ export async function processScheduledEmails(): Promise<{
             previousTourTitle: booking.tour.title,
             suggestedTour: {
               title: suggestedTour.title,
-              description: suggestedTour.description || "",
+              description: suggestedTour.description || '',
               price: suggestedTour.price,
               url: `${BASE_URL}/tours/${suggestedTour.slug || suggestedTour.id}`,
             },
@@ -209,7 +220,11 @@ export async function processScheduledEmails(): Promise<{
         default:
           await prisma.emailQueue.update({
             where: { id: item.id },
-            data: { status: "failed", failureReason: `Unknown template: ${item.template}`, sentAt: now },
+            data: {
+              status: 'failed',
+              failureReason: `Unknown template: ${item.template}`,
+              sentAt: now,
+            },
           });
           skipped++;
           continue;
@@ -224,7 +239,7 @@ export async function processScheduledEmails(): Promise<{
 
       await prisma.emailQueue.update({
         where: { id: item.id },
-        data: { status: "sent", sentAt: now },
+        data: { status: 'sent', sentAt: now },
       });
 
       sent++;
@@ -234,18 +249,18 @@ export async function processScheduledEmails(): Promise<{
       await prisma.emailQueue.update({
         where: { id: item.id },
         data: {
-          status: newRetryCount >= MAX_RETRIES ? "failed" : "pending",
+          status: newRetryCount >= MAX_RETRIES ? 'failed' : 'pending', // release back if retriable
           retryCount: { increment: 1 },
           failureReason: String(err),
         },
       });
-      log("error", "EMAIL_PROCESS_FAILED", {
+      log('error', 'EMAIL_PROCESS_FAILED', {
         details: { queueId: item.id, template: item.template, error: String(err) },
       });
     }
   }
 
-  log("info", "EMAIL_PROCESS_COMPLETE", { details: { sent, failed, skipped } });
+  log('info', 'EMAIL_PROCESS_COMPLETE', { details: { sent, failed, skipped } });
   return { sent, failed, skipped };
 }
 
@@ -295,21 +310,16 @@ export async function processAbandonedCartEmails(): Promise<{
       OR: userTourPairs.map((p) => ({
         userId: p.userId,
         tourId: p.tourId,
-        status: "PAID",
+        status: 'PAID',
       })),
     },
     select: { userId: true, tourId: true },
   });
 
-  const bookedSet = new Set(
-    existingBookings.map((b) => `${b.userId}:${b.tourId}`)
-  );
+  const bookedSet = new Set(existingBookings.map((b) => `${b.userId}:${b.tourId}`));
 
   // Group by user (send one email per user)
-  const userItemsMap = new Map<
-    string,
-    { email: string; items: typeof eligibleItems }
-  >();
+  const userItemsMap = new Map<string, { email: string; items: typeof eligibleItems }>();
 
   let skipped = 0;
 
@@ -359,14 +369,9 @@ export async function processAbandonedCartEmails(): Promise<{
     }
   }
 
-  log("info", "ABANDONED_CART_PROCESS_COMPLETE", {
+  log('info', 'ABANDONED_CART_PROCESS_COMPLETE', {
     details: { sent, skipped, eligible: eligibleItems.length },
   });
 
   return { sent, skipped };
-}
-
-// Kept for backwards-compat (was in original stub)
-export function startEmailScheduler() {
-  // Not used — emails are processed on-demand via POST /api/admin/process-emails
 }

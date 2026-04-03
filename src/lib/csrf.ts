@@ -10,23 +10,24 @@
  * Compatible with Next.js Edge runtime (uses Web Crypto API only).
  */
 
-export const CSRF_COOKIE = "csrf_token";
-export const CSRF_HEADER = "x-csrf-token";
+export const CSRF_COOKIE = 'csrf_token';
+export const CSRF_HEADER = 'x-csrf-token';
 
 /** Routes excluded from CSRF validation (webhooks + auth bootstrapping) */
 export const CSRF_EXCLUDE_PATHS = [
-  "/api/payments/callback", // Iyzico callback (3rd party POST, no CSRF token)
-  "/api/cron/cleanup",      // server-to-server cron — authenticated via Bearer token
-  "/api/auth/login",        // unauthenticated — CSRF not applicable
-  "/api/auth/register",
-  "/api/auth/verify-email",
-  "/api/auth/csrf",         // token endpoint itself
-  "/api/auth/forgot-password",  // unauthenticated — user may not have CSRF cookie
-  "/api/auth/reset-password",   // unauthenticated — token-based verification
+  '/api/payments/callback', // Iyzico callback (3rd party POST, no CSRF token)
+  '/api/cron/cleanup', // server-to-server cron — authenticated via Bearer token
+  '/api/cron/emails', // server-to-server cron — authenticated via Bearer token
+  '/api/auth/login', // unauthenticated — CSRF not applicable
+  '/api/auth/register',
+  '/api/auth/verify-email',
+  '/api/auth/csrf', // token endpoint itself
+  '/api/auth/forgot-password', // unauthenticated — user may not have CSRF cookie
+  '/api/auth/reset-password', // unauthenticated — token-based verification
 ];
 
 /** HTTP methods that require CSRF validation */
-export const CSRF_PROTECTED_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+export const CSRF_PROTECTED_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 /**
  * Generates a random 32-byte hex CSRF token using the Web Crypto API.
@@ -36,8 +37,8 @@ export function generateCsrfToken(): string {
   const bytes = new Uint8Array(32);
   globalThis.crypto.getRandomValues(bytes);
   return Array.from(bytes)
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
 }
 
 /**
