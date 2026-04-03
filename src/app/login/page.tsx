@@ -32,95 +32,49 @@ export default function LoginPage() {
   };
 
   return (
-    <div
-      style={{
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'center',
-        minHeight: '100vh',
-        background: '#f8f9fa',
-      }}
-    >
-      <div
-        style={{
-          width: '100%',
-          maxWidth: '440px',
-          padding: '2.5rem',
-          background: 'white',
-          borderRadius: '20px',
-          boxShadow: '0 10px 40px rgba(0,0,0,0.08)',
-        }}
-      >
-        <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
-          <h1
-            style={{ fontFamily: 'var(--font-heading)', fontSize: '2rem', marginBottom: '0.5rem' }}
-          >
-            {t('welcome_back')}
-          </h1>
-          <p style={{ color: '#666' }}>{t('signin_to_manage')}</p>
+    <div className="flex min-h-screen items-center justify-center bg-gray-50">
+      <div className="w-full max-w-110 rounded-xl bg-white p-10 shadow-xl">
+        <div className="mb-8 text-center">
+          <h1 className="font-heading mb-2 text-[2rem]">{t('welcome_back')}</h1>
+          <p className="text-gray-500">{t('signin_to_manage')}</p>
         </div>
 
-        <form
-          onSubmit={handleSubmit}
-          style={{ display: 'flex', flexDirection: 'column', gap: '1.2rem' }}
-        >
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-            <label style={{ fontWeight: 700, fontSize: '0.9rem' }}>{t('email_address')}</label>
+        <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+          <div className="flex flex-col gap-2">
+            <label className="text-[0.9rem] font-bold">{t('email_address')}</label>
             <input
               type="email"
               name="email"
               placeholder="name@example.com"
               required
-              style={{
-                padding: '1rem',
-                borderRadius: '15px',
-                border: '1px solid #ddd',
-                outline: 'none',
-                fontSize: '1rem',
-              }}
+              className="focus:border-teal rounded-[15px] border border-gray-200 px-4 py-4 text-base outline-none focus:outline-none"
             />
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-            <label style={{ fontWeight: 700, fontSize: '0.9rem' }}>Password</label>
+          <div className="flex flex-col gap-2">
+            <label className="text-[0.9rem] font-bold">Password</label>
             <input
               type="password"
               name="password"
               placeholder="••••••••"
               required
-              style={{
-                padding: '1rem',
-                borderRadius: '15px',
-                border: '1px solid #ddd',
-                outline: 'none',
-                fontSize: '1rem',
-              }}
+              className="focus:border-teal rounded-[15px] border border-gray-200 px-4 py-4 text-base outline-none focus:outline-none"
             />
           </div>
 
-          {error && (
-            <p style={{ color: '#ef4444', textAlign: 'center', fontSize: '0.9rem', margin: 0 }}>
-              {error}
-            </p>
-          )}
+          {error && <p className="m-0 text-center text-[0.9rem] text-red-500">{error}</p>}
 
           <button
             type="submit"
             disabled={loading}
             className="bg-primary hover:bg-primary/90 rounded-full px-6 py-5 text-base font-bold text-white transition-colors disabled:cursor-not-allowed disabled:opacity-60"
-            style={{
-              padding: '1.2rem',
-              fontWeight: 700,
-              fontSize: '1rem',
-              opacity: loading ? 0.6 : 1,
-            }}
           >
             {loading ? '...' : t('login')}
           </button>
         </form>
 
-        <p style={{ textAlign: 'center', color: '#666', marginTop: '1.5rem' }}>
-          <a href="/" style={{ color: 'var(--primary)', fontWeight: 700, textDecoration: 'none' }}>
+        <p className="mt-6 text-center text-gray-500">
+          <a href="/" className="text-teal font-bold no-underline">
             ← {t('go_home') || 'Ana Sayfa'}
           </a>
         </p>

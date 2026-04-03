@@ -225,58 +225,45 @@ export default function ToursPageClient({
     setSortBy('recommended');
   }, []);
 
-  const filterButtonStyle = useCallback(
-    (key: string, activeCount: number): React.CSSProperties => ({
-      display: 'flex',
-      alignItems: 'center',
-      gap: '0.4rem',
-      padding: '0.55rem 1.1rem',
-      borderRadius: 50,
-      cursor: 'pointer',
-      fontWeight: 700,
-      fontSize: '0.88rem',
-      whiteSpace: 'nowrap',
-      transition: 'all 0.18s ease',
-      border:
+  const filterButtonClass = useCallback(
+    (key: string, activeCount: number) =>
+      [
+        'inline-flex items-center gap-1.5 rounded-full border px-[1.1rem] py-[0.55rem]',
+        'cursor-pointer text-[0.88rem] font-bold whitespace-nowrap transition-all',
         activeCount > 0
-          ? '1.5px solid var(--secondary)'
+          ? 'border-navy-mid bg-navy-mid text-white'
           : openDropdown === key
-            ? '1.5px solid #333'
-            : '1.5px solid #d0d0d0',
-      background: activeCount > 0 ? 'var(--secondary)' : 'white',
-      color: activeCount > 0 ? 'white' : '#333',
-      position: 'relative',
-    }),
+            ? 'border-gray-800 bg-white text-gray-800'
+            : 'border-[#d0d0d0] bg-white text-gray-800',
+      ].join(' '),
     [openDropdown]
   );
 
   return (
     <>
-      <div style={{ height: 70 }} />
+      <div className="h-[70px]" />
 
       <div
         ref={filterBarRef}
-        style={{
-          background: 'white',
-          borderBottom: '1px solid #eee',
-          padding: '0.6rem 0',
-          position: 'sticky',
-          top: 70,
-          zIndex: 200,
-        }}
+        className="sticky top-[70px] z-[200] border-b border-gray-200 bg-white py-2.5"
       >
         <div className="container">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
-            <div style={{ position: 'relative' }}>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="relative">
               <button
                 onClick={() => setOpenDropdown((prev) => (prev === 'category' ? null : 'category'))}
-                style={filterButtonStyle('category', selectedCategories.length)}
+                className={filterButtonClass('category', selectedCategories.length)}
               >
                 Category
                 {selectedCategories.length > 0 ? (
-                  <span style={badgeStyle}>{selectedCategories.length}</span>
+                  <span className="bg-teal flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[0.75rem] font-extrabold text-white">
+                    {selectedCategories.length}
+                  </span>
                 ) : (
-                  <ChevronDown size={14} style={chevronStyle(openDropdown === 'category')} />
+                  <ChevronDown
+                    size={14}
+                    className={`transition-transform duration-200 ${openDropdown === 'category' ? 'rotate-180' : ''}`}
+                  />
                 )}
               </button>
               {openDropdown === 'category' && (
@@ -299,16 +286,21 @@ export default function ToursPageClient({
               )}
             </div>
 
-            <div style={{ position: 'relative' }}>
+            <div className="relative">
               <button
                 onClick={() => setOpenDropdown((prev) => (prev === 'duration' ? null : 'duration'))}
-                style={filterButtonStyle('duration', selectedDurations.length)}
+                className={filterButtonClass('duration', selectedDurations.length)}
               >
                 Duration
                 {selectedDurations.length > 0 ? (
-                  <span style={badgeStyle}>{selectedDurations.length}</span>
+                  <span className="bg-teal flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[0.75rem] font-extrabold text-white">
+                    {selectedDurations.length}
+                  </span>
                 ) : (
-                  <ChevronDown size={14} style={chevronStyle(openDropdown === 'duration')} />
+                  <ChevronDown
+                    size={14}
+                    className={`transition-transform duration-200 ${openDropdown === 'duration' ? 'rotate-180' : ''}`}
+                  />
                 )}
               </button>
               {openDropdown === 'duration' && (
@@ -331,16 +323,21 @@ export default function ToursPageClient({
               )}
             </div>
 
-            <div style={{ position: 'relative' }}>
+            <div className="relative">
               <button
                 onClick={() => setOpenDropdown((prev) => (prev === 'location' ? null : 'location'))}
-                style={filterButtonStyle('location', selectedLocations.length)}
+                className={filterButtonClass('location', selectedLocations.length)}
               >
                 Location
                 {selectedLocations.length > 0 ? (
-                  <span style={badgeStyle}>{selectedLocations.length}</span>
+                  <span className="bg-teal flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[0.75rem] font-extrabold text-white">
+                    {selectedLocations.length}
+                  </span>
                 ) : (
-                  <ChevronDown size={14} style={chevronStyle(openDropdown === 'location')} />
+                  <ChevronDown
+                    size={14}
+                    className={`transition-transform duration-200 ${openDropdown === 'location' ? 'rotate-180' : ''}`}
+                  />
                 )}
               </button>
               {openDropdown === 'location' && (
@@ -363,14 +360,17 @@ export default function ToursPageClient({
               )}
             </div>
 
-            <div style={{ position: 'relative' }}>
+            <div className="relative">
               <button
                 onClick={() => setOpenDropdown((prev) => (prev === 'price' ? null : 'price'))}
-                style={filterButtonStyle('price', maxPrice < DEFAULT_MAX_PRICE ? 1 : 0)}
+                className={filterButtonClass('price', maxPrice < DEFAULT_MAX_PRICE ? 1 : 0)}
               >
                 Max Price{maxPrice < DEFAULT_MAX_PRICE ? `: €${maxPrice}` : ''}
                 {maxPrice >= DEFAULT_MAX_PRICE && (
-                  <ChevronDown size={14} style={chevronStyle(openDropdown === 'price')} />
+                  <ChevronDown
+                    size={14}
+                    className={`transition-transform duration-200 ${openDropdown === 'price' ? 'rotate-180' : ''}`}
+                  />
                 )}
               </button>
               {openDropdown === 'price' && (
@@ -379,18 +379,10 @@ export default function ToursPageClient({
                   onReset={() => setMaxPrice(DEFAULT_MAX_PRICE)}
                   count={initialTours.length}
                 >
-                  <div style={{ padding: '0.25rem 0.5rem 0.5rem' }}>
-                    <div
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        marginBottom: '0.75rem',
-                      }}
-                    >
-                      <span style={{ fontSize: '0.85rem', color: '#666' }}>Up to</span>
-                      <span
-                        style={{ fontWeight: 800, fontSize: '0.95rem', color: 'var(--secondary)' }}
-                      >
+                  <div className="px-2 pt-1 pb-2">
+                    <div className="mb-3 flex justify-between">
+                      <span className="text-[0.85rem] text-gray-500">Up to</span>
+                      <span className="text-navy-mid text-[0.95rem] font-extrabold">
                         €{maxPrice}
                       </span>
                     </div>
@@ -400,69 +392,37 @@ export default function ToursPageClient({
                       max={DEFAULT_MAX_PRICE}
                       value={maxPrice}
                       onChange={(event) => setMaxPrice(Number(event.target.value))}
-                      style={{ width: '100%', accentColor: 'var(--primary)' }}
+                      className="accent-teal w-full"
                     />
-                    <div
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        marginTop: '0.4rem',
-                      }}
-                    >
-                      <span style={{ fontSize: '0.75rem', color: '#aaa' }}>€0</span>
-                      <span style={{ fontSize: '0.75rem', color: '#aaa' }}>
-                        €{DEFAULT_MAX_PRICE}
-                      </span>
+                    <div className="mt-1.5 flex justify-between">
+                      <span className="text-[0.75rem] text-gray-300">€0</span>
+                      <span className="text-[0.75rem] text-gray-300">€{DEFAULT_MAX_PRICE}</span>
                     </div>
                   </div>
                 </DropdownPanel>
               )}
             </div>
 
-            <div style={{ width: 1, height: 28, background: '#e0e0e0', flexShrink: 0 }} />
+            <div className="h-7 w-px shrink-0 bg-gray-200" />
 
-            <div style={{ position: 'relative', flex: 1, maxWidth: 360 }}>
+            <div className="relative max-w-[360px] flex-1">
               <Search
                 size={15}
-                style={{
-                  position: 'absolute',
-                  left: 13,
-                  top: '50%',
-                  transform: 'translateY(-50%)',
-                  color: '#aaa',
-                }}
+                className="absolute top-1/2 left-3 -translate-y-1/2 text-gray-300"
               />
               <input
                 type="text"
                 placeholder={t('search_placeholder') || 'Search tours...'}
                 value={searchQuery}
                 onChange={(event) => setSearchQuery(event.target.value)}
-                style={{
-                  width: '100%',
-                  padding: '0.55rem 1rem 0.55rem 2.3rem',
-                  borderRadius: 50,
-                  border: '1.5px solid #e0e0e0',
-                  outline: 'none',
-                  fontSize: '0.88rem',
-                  background: '#fafafa',
-                }}
+                className="w-full rounded-full border border-[#e0e0e0] bg-[#fafafa] py-[0.55rem] pr-4 pl-9 text-[0.88rem] outline-none"
               />
             </div>
 
             <select
               value={sortBy}
               onChange={(event) => setSortBy(event.target.value)}
-              style={{
-                padding: '0.55rem 1rem',
-                borderRadius: 50,
-                border: '1.5px solid #e0e0e0',
-                fontWeight: 600,
-                fontSize: '0.85rem',
-                background: '#fafafa',
-                cursor: 'pointer',
-                outline: 'none',
-                marginLeft: 'auto',
-              }}
+              className="ml-auto cursor-pointer rounded-full border border-[#e0e0e0] bg-[#fafafa] px-4 py-[0.55rem] text-[0.85rem] font-semibold outline-none"
             >
               <option value="recommended">{t('recommended') || 'Recommended'}</option>
               <option value="price-low">{t('price_low') || 'Price: Low to High'}</option>
@@ -474,20 +434,7 @@ export default function ToursPageClient({
             {hasActiveFilters && (
               <button
                 onClick={clearAll}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 4,
-                  padding: '0.55rem 1rem',
-                  borderRadius: 50,
-                  border: '1.5px solid #e0e0e0',
-                  background: 'white',
-                  cursor: 'pointer',
-                  fontSize: '0.83rem',
-                  fontWeight: 600,
-                  color: '#888',
-                  whiteSpace: 'nowrap',
-                }}
+                className="flex items-center gap-1 rounded-full border border-[#e0e0e0] bg-white px-4 py-[0.55rem] text-[0.83rem] font-semibold whitespace-nowrap text-gray-400 transition-colors hover:border-gray-400 hover:text-gray-600"
               >
                 <X size={13} /> Clear all
               </button>
@@ -496,68 +443,24 @@ export default function ToursPageClient({
         </div>
       </div>
 
-      <section className="container" style={{ padding: '2rem 0 4rem' }}>
-        <p style={{ fontWeight: 600, marginBottom: '1.5rem', color: '#666', fontSize: '0.9rem' }}>
+      <section className="container pt-8 pb-16">
+        <p className="mb-6 text-[0.9rem] font-semibold text-gray-400">
           <span>{initialTours.length}</span> {t('tours_found') || 'tours found'}
         </p>
 
         {initialTours.length === 0 ? (
-          <div
-            style={{
-              textAlign: 'center',
-              padding: '4rem 2rem',
-              background: 'white',
-              borderRadius: 24,
-              border: '1px solid #f1f5f9',
-              boxShadow: '0 4px 24px rgba(0,0,0,0.04)',
-            }}
-          >
-            <div
-              style={{
-                width: 88,
-                height: 88,
-                borderRadius: '50%',
-                background: 'linear-gradient(135deg, #e0f2fe, #f0f9ff)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                margin: '0 auto 1.5rem',
-              }}
-            >
-              <SearchX size={40} style={{ color: 'var(--primary)' }} />
+          <div className="rounded-3xl border border-slate-100 bg-white p-16 text-center shadow-[0_4px_24px_rgba(0,0,0,0.04)]">
+            <div className="from-teal-pale to-teal-wash mx-auto mb-6 flex h-[88px] w-[88px] items-center justify-center rounded-full bg-gradient-to-br">
+              <SearchX size={40} className="text-teal" />
             </div>
-            <h3
-              style={{
-                fontFamily: 'var(--font-heading)',
-                fontSize: '1.5rem',
-                color: 'var(--secondary)',
-                marginBottom: '0.5rem',
-                fontWeight: 700,
-              }}
-            >
+            <h3 className="text-navy-mid mb-2 text-[1.5rem] font-bold">
               No tours match your filters
             </h3>
-            <p
-              style={{
-                color: '#64748b',
-                fontSize: '0.95rem',
-                maxWidth: 380,
-                margin: '0 auto 1.75rem',
-                lineHeight: 1.6,
-              }}
-            >
+            <p className="mx-auto mb-7 max-w-[380px] text-[0.95rem] leading-relaxed text-gray-500">
               Try broadening your search and explore what is available right now.
             </p>
             {hasActiveFilters && (
-              <div
-                style={{
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  gap: '0.5rem',
-                  justifyContent: 'center',
-                  marginBottom: '1.75rem',
-                }}
-              >
+              <div className="mb-7 flex flex-wrap justify-center gap-2">
                 {selectedCategoryNames.map((name) => (
                   <FilterPill
                     key={name}
@@ -586,79 +489,49 @@ export default function ToursPageClient({
                     }
                   />
                 ))}
-                {selectedDurations.map((duration) => (
+                {selectedDurations.map((value) => (
                   <FilterPill
-                    key={duration}
+                    key={value}
                     label={
-                      DURATION_OPTIONS.find((option) => option.value === duration)?.label ??
-                      duration
+                      DURATION_OPTIONS.find((option) => option.value === value)?.label ?? value
                     }
                     onRemove={() =>
-                      setSelectedDurations((current) =>
-                        current.filter((entry) => entry !== duration)
-                      )
+                      setSelectedDurations((current) => current.filter((d) => d !== value))
                     }
                   />
                 ))}
+                {maxPrice < DEFAULT_MAX_PRICE && (
+                  <FilterPill
+                    label={`Max €${maxPrice}`}
+                    onRemove={() => setMaxPrice(DEFAULT_MAX_PRICE)}
+                  />
+                )}
               </div>
             )}
             <button
               onClick={clearAll}
-              className="bg-primary hover:bg-primary/90 rounded-full px-5 py-2.5 text-[0.95rem] font-semibold text-white transition-colors"
+              className="bg-teal hover:bg-teal/90 rounded-full px-5 py-2.5 text-[0.95rem] font-semibold text-white transition-colors"
             >
               Clear all filters
             </button>
           </div>
         ) : (
           <>
-            <div
-              style={{
-                background: 'linear-gradient(135deg, var(--secondary) 0%, var(--primary) 100%)',
-                borderRadius: 16,
-                padding: '1.25rem 1.5rem',
-                marginBottom: '1.5rem',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: '1rem',
-                flexWrap: 'wrap',
-              }}
-            >
+            <div className="from-navy-mid to-teal mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-gradient-to-r px-6 py-5">
               <div>
-                <p
-                  style={{
-                    color: 'rgba(255,255,255,0.8)',
-                    fontSize: '0.72rem',
-                    fontWeight: 700,
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.08em',
-                    marginBottom: 4,
-                  }}
-                >
+                <p className="mb-1 text-[0.72rem] font-bold tracking-[0.08em] text-white/80 uppercase">
                   SeaLand Club Exclusive
                 </p>
-                <p
-                  style={{ color: 'white', fontWeight: 800, fontSize: '1.05rem', marginBottom: 2 }}
-                >
+                <p className="mb-0.5 text-[1.05rem] font-extrabold text-white">
                   Build your own Istanbul package
                 </p>
-                <p style={{ color: 'rgba(255,255,255,0.75)', fontSize: '0.82rem' }}>
+                <p className="text-[0.82rem] text-white/75">
                   Mix and match tours and save more across your itinerary.
                 </p>
               </div>
               <Link
                 href="/packages"
-                style={{
-                  background: 'white',
-                  color: 'var(--secondary)',
-                  padding: '0.65rem 1.4rem',
-                  borderRadius: 25,
-                  fontWeight: 800,
-                  fontSize: '0.88rem',
-                  textDecoration: 'none',
-                  flexShrink: 0,
-                  boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
-                }}
+                className="text-navy-mid shrink-0 rounded-[25px] bg-white px-[1.4rem] py-[0.65rem] text-[0.88rem] font-extrabold no-underline shadow-[0_4px_12px_rgba(0,0,0,0.15)]"
               >
                 Build Package →
               </Link>
@@ -680,35 +553,23 @@ export default function ToursPageClient({
 
       {activeVideo && (
         <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(0,0,0,0.9)',
-            zIndex: 100000,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
+          className="fixed inset-0 z-[100000] flex items-center justify-center bg-black/90"
           onClick={() => setActiveVideo(null)}
         >
-          <button onClick={() => setActiveVideo(null)} style={videoCloseButtonStyle}>
+          <button
+            onClick={() => setActiveVideo(null)}
+            className="absolute top-5 right-5 z-[100001] flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border-0 bg-white/20 text-white"
+          >
             <X size={20} />
           </button>
           <div
-            style={{
-              width: '90%',
-              maxWidth: '1000px',
-              aspectRatio: '16/9',
-              background: '#000',
-              borderRadius: 12,
-              overflow: 'hidden',
-            }}
+            className="aspect-video w-[90%] max-w-[1000px] overflow-hidden rounded-xl bg-black"
             onClick={(event) => event.stopPropagation()}
           >
             <iframe
               src={getEmbedUrl(activeVideo)}
               title="Tour Video"
-              style={{ width: '100%', height: '100%', border: 'none' }}
+              className="h-full w-full border-0"
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
               allowFullScreen
             />
@@ -779,41 +640,25 @@ function TourCard({
           />
         ))}
         {images.length > 1 && (
-          <div
-            style={{ position: 'absolute', inset: 0, display: 'flex', zIndex: 5 }}
-            onClick={(event) => event.preventDefault()}
-          >
+          <div className="absolute inset-0 z-[5] flex" onClick={(event) => event.preventDefault()}>
             {images.map((_, index) => (
               <div
                 key={index}
-                style={{ flex: 1, height: '100%' }}
+                className="h-full flex-1"
                 onMouseEnter={() => setCarouselIndex(index)}
               />
             ))}
           </div>
         )}
         {images.length > 1 && (
-          <div
-            style={{
-              position: 'absolute',
-              bottom: 8,
-              left: '50%',
-              transform: 'translateX(-50%)',
-              display: 'flex',
-              gap: 4,
-              zIndex: 6,
-            }}
-          >
+          <div className="absolute bottom-2 left-1/2 z-[6] flex -translate-x-1/2 gap-1">
             {images.map((_, index) => (
               <div
                 key={index}
+                className="h-[5px] rounded-[3px] bg-white transition-all duration-200"
                 style={{
                   width: carouselIndex === index ? 14 : 5,
-                  height: 5,
-                  borderRadius: 3,
-                  background: 'white',
                   opacity: carouselIndex === index ? 1 : 0.6,
-                  transition: 'all 0.2s ease',
                 }}
               />
             ))}
@@ -827,29 +672,14 @@ function TourCard({
         )}
 
         {likelyToSellOut && !tour.badge && (
-          <div
-            style={{
-              position: 'absolute',
-              top: 10,
-              left: 10,
-              background: 'linear-gradient(135deg, #f59e0b, #ef4444)',
-              color: 'white',
-              fontSize: '0.62rem',
-              fontWeight: 800,
-              padding: '3px 9px',
-              borderRadius: 20,
-              textTransform: 'uppercase',
-              letterSpacing: '0.05em',
-              zIndex: 7,
-            }}
-          >
+          <div className="absolute top-2.5 left-2.5 z-[7] rounded-[20px] bg-gradient-to-br from-amber-400 to-red-500 px-[9px] py-[3px] text-[0.62rem] font-extrabold tracking-[0.05em] text-white uppercase">
             Likely to Sell Out
           </div>
         )}
 
         {tour.videoUrl && (
           <button
-            className="text-primary absolute top-3 right-[58px] z-10 flex size-[30px] items-center justify-center rounded-full border-0 bg-white/90 shadow-[0_2px_8px_rgba(0,0,0,0.15)]"
+            className="text-teal absolute top-3 right-[58px] z-10 flex size-[30px] items-center justify-center rounded-full border-0 bg-white/90 shadow-[0_2px_8px_rgba(0,0,0,0.15)]"
             onClick={(event) => {
               event.preventDefault();
               event.stopPropagation();
@@ -872,137 +702,69 @@ function TourCard({
         </button>
       </div>
 
-      <div style={{ padding: '0.75rem 0.25rem 0.25rem', display: 'flex', flexDirection: 'column' }}>
+      <div className="flex flex-col px-1 pt-3 pb-1">
         {tour.category?.name && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginBottom: '0.3rem' }}>
+          <div className="mb-1 flex items-center gap-1.5">
             <span
-              style={{
-                width: 6,
-                height: 6,
-                borderRadius: '50%',
-                background: getCategoryColor(tour.category.name).dot,
-                flexShrink: 0,
-                display: 'inline-block',
-              }}
+              className="inline-block h-1.5 w-1.5 shrink-0 rounded-full"
+              style={{ background: getCategoryColor(tour.category.name).dot }}
             />
             <span
-              style={{
-                fontSize: '0.68rem',
-                fontWeight: 700,
-                color: getCategoryColor(tour.category.name).text,
-                textTransform: 'uppercase',
-                letterSpacing: '0.07em',
-              }}
+              className="text-[0.68rem] font-bold tracking-[0.07em] uppercase"
+              style={{ color: getCategoryColor(tour.category.name).text }}
             >
               {tour.category.name}
             </span>
           </div>
         )}
 
-        <h3
-          style={{
-            fontSize: '1rem',
-            fontWeight: 700,
-            color: 'var(--secondary)',
-            lineHeight: 1.25,
-            letterSpacing: '-0.2px',
-            marginBottom: '0.4rem',
-            display: '-webkit-box',
-            WebkitLineClamp: 2,
-            WebkitBoxOrient: 'vertical',
-            overflow: 'hidden',
-          }}
-        >
+        <h3 className="text-navy-mid mb-1.5 line-clamp-2 text-base leading-tight font-bold tracking-[-0.2px]">
           {tour.title}
         </h3>
 
-        <p
-          style={{
-            fontSize: '0.82rem',
-            color: '#666',
-            marginBottom: '0.5rem',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.4rem',
-            flexWrap: 'wrap',
-          }}
-        >
+        <p className="mb-2 flex flex-wrap items-center gap-1.5 text-[0.82rem] text-gray-500">
           {durationLabel && (
-            <span style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
+            <span className="flex items-center gap-[3px]">
               <Clock size={13} />
               {durationLabel}
             </span>
           )}
-          {durationLabel && tour.location?.name && <span style={{ color: '#ccc' }}>•</span>}
+          {durationLabel && tour.location?.name && <span className="text-gray-300">•</span>}
           {tour.location?.name && (
-            <span style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
+            <span className="flex items-center gap-[3px]">
               <MapPin size={13} />
               {tour.location.name}
             </span>
           )}
         </p>
 
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            marginTop: '0.25rem',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-            <Star
-              size={14}
-              style={{ fill: 'var(--accent-warm)', color: 'var(--accent-warm)', flexShrink: 0 }}
-            />
-            <span style={{ fontWeight: 700, fontSize: '0.88rem', color: 'var(--secondary)' }}>
-              {tour.rating}
-            </span>
+        <div className="mt-1 flex items-center justify-between">
+          <div className="flex items-center gap-1">
+            <Star size={14} className="fill-sunset text-sunset shrink-0" />
+            <span className="text-navy-mid text-[0.88rem] font-bold">{tour.rating}</span>
             {tour.reviewCount > 0 && (
-              <span style={{ fontSize: '0.78rem', color: '#888' }}>
+              <span className="text-[0.78rem] text-gray-400">
                 ({tour.reviewCount.toLocaleString()})
               </span>
             )}
           </div>
 
-          <div style={{ textAlign: 'right' }}>
+          <div className="text-right">
             {hasDiscount && (
-              <div
-                style={{
-                  textDecoration: 'line-through',
-                  color: '#aaa',
-                  fontSize: '0.75rem',
-                  marginBottom: 1,
-                }}
-              >
+              <div className="mb-px text-[0.75rem] text-gray-300 line-through">
                 {formatPrice(rawPrice)}
               </div>
             )}
-            <div
-              style={{
-                fontSize: '0.62rem',
-                fontWeight: 700,
-                color: '#94a3b8',
-                textTransform: 'uppercase',
-                letterSpacing: '0.08em',
-                lineHeight: 1,
-                marginBottom: 2,
-              }}
-            >
+            <div className="mb-0.5 text-[0.62rem] leading-none font-bold tracking-[0.08em] text-gray-400 uppercase">
               {t('from') || 'From'}
             </div>
             <div
-              style={{
-                fontSize: '1.15rem',
-                fontWeight: 800,
-                color: hasDiscount ? '#e53e3e' : 'var(--accent-warm)',
-                lineHeight: 1,
-              }}
+              className={`text-[1.15rem] leading-none font-extrabold ${hasDiscount ? 'text-red-500' : 'text-sunset'}`}
             >
               {formatPrice(displayPrice)}
             </div>
             {hasDiscount && (
-              <div style={{ fontSize: '0.65rem', fontWeight: 700, color: '#16a34a', marginTop: 2 }}>
+              <div className="text-success mt-0.5 text-[0.65rem] font-bold">
                 Save {discountPercent}%
               </div>
             )}
@@ -1025,58 +787,18 @@ function DropdownPanel({
   count: number;
 }) {
   return (
-    <div
-      style={{
-        position: 'absolute',
-        top: 'calc(100% + 8px)',
-        left: 0,
-        background: 'white',
-        borderRadius: 16,
-        minWidth: 260,
-        boxShadow: '0 8px 40px rgba(0,0,0,0.14)',
-        border: '1px solid #eee',
-        zIndex: 500,
-        display: 'flex',
-        flexDirection: 'column',
-      }}
-    >
-      <div style={{ padding: '1rem 1.25rem 0.5rem', borderBottom: '1px solid #f0f0f0' }}>
-        {children}
-      </div>
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          padding: '0.75rem 1.25rem',
-        }}
-      >
+    <div className="absolute top-[calc(100%+8px)] left-0 z-[500] flex min-w-[260px] flex-col rounded-2xl border border-gray-100 bg-white shadow-[0_8px_40px_rgba(0,0,0,0.14)]">
+      <div className="border-b border-[#f0f0f0] px-5 pt-4 pb-2">{children}</div>
+      <div className="flex items-center justify-between px-5 py-3">
         <button
           onClick={onReset}
-          style={{
-            background: 'none',
-            border: 'none',
-            cursor: 'pointer',
-            fontSize: '0.83rem',
-            fontWeight: 700,
-            color: '#555',
-            textDecoration: 'underline',
-          }}
+          className="cursor-pointer border-0 bg-transparent text-[0.83rem] font-bold text-gray-600 underline"
         >
           Reset
         </button>
         <button
           onClick={onClose}
-          style={{
-            background: 'var(--primary)',
-            color: 'white',
-            border: 'none',
-            borderRadius: 50,
-            padding: '0.5rem 1.2rem',
-            fontWeight: 700,
-            fontSize: '0.85rem',
-            cursor: 'pointer',
-          }}
+          className="bg-teal hover:bg-teal/90 cursor-pointer rounded-full border-0 px-[1.2rem] py-2 text-[0.85rem] font-bold text-white transition-colors"
         >
           Show {count} results
         </button>
@@ -1095,29 +817,11 @@ function CheckItem({
   onChange: () => void;
 }) {
   return (
-    <label
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: '0.75rem',
-        padding: '0.55rem 0.25rem',
-        cursor: 'pointer',
-        borderRadius: 8,
-      }}
-    >
+    <label className="flex cursor-pointer items-center gap-3 rounded-lg px-1 py-[0.55rem]">
       <div
-        style={{
-          width: 20,
-          height: 20,
-          borderRadius: 5,
-          flexShrink: 0,
-          border: checked ? '2px solid var(--primary)' : '2px solid #ccc',
-          background: checked ? 'var(--primary)' : 'white',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          transition: 'all 0.15s',
-        }}
+        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] border-2 transition-all duration-150 ${
+          checked ? 'border-teal bg-teal' : 'border-gray-300 bg-white'
+        }`}
       >
         {checked && (
           <svg width="11" height="9" viewBox="0 0 11 9" fill="none">
@@ -1131,8 +835,8 @@ function CheckItem({
           </svg>
         )}
       </div>
-      <input type="checkbox" checked={checked} onChange={onChange} style={{ display: 'none' }} />
-      <span style={{ fontSize: '0.92rem', color: '#333', fontWeight: checked ? 700 : 500 }}>
+      <input type="checkbox" checked={checked} onChange={onChange} className="hidden" />
+      <span className={`text-[0.92rem] text-gray-800 ${checked ? 'font-bold' : 'font-medium'}`}>
         {label}
       </span>
     </label>
@@ -1141,69 +845,14 @@ function CheckItem({
 
 function FilterPill({ label, onRemove }: { label: string; onRemove: () => void }) {
   return (
-    <span
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 5,
-        padding: '4px 10px',
-        background: '#f1f5f9',
-        borderRadius: 50,
-        fontSize: '0.8rem',
-        fontWeight: 600,
-        color: '#475569',
-      }}
-    >
+    <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-[10px] py-1 text-[0.8rem] font-semibold text-slate-600">
       {label}
       <button
         onClick={onRemove}
-        style={{
-          background: 'none',
-          border: 'none',
-          cursor: 'pointer',
-          color: '#94a3b8',
-          padding: 0,
-          display: 'flex',
-          alignItems: 'center',
-        }}
+        className="flex cursor-pointer items-center border-0 bg-transparent p-0 text-gray-400 hover:text-gray-600"
       >
         <X size={12} />
       </button>
     </span>
   );
 }
-
-const badgeStyle: React.CSSProperties = {
-  background: 'var(--primary)',
-  color: 'white',
-  borderRadius: 50,
-  minWidth: 20,
-  height: 20,
-  padding: '0 5px',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  fontSize: '0.75rem',
-  fontWeight: 800,
-};
-
-function chevronStyle(open: boolean): React.CSSProperties {
-  return { transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' };
-}
-
-const videoCloseButtonStyle: React.CSSProperties = {
-  position: 'absolute',
-  top: 20,
-  right: 20,
-  background: 'rgba(255,255,255,0.2)',
-  border: 'none',
-  color: 'white',
-  width: 40,
-  height: 40,
-  borderRadius: '50%',
-  cursor: 'pointer',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  zIndex: 100001,
-};

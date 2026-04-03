@@ -38,102 +38,52 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div className="forgot-password-wrapper">
+    <div>
       <section
-        className="info-hero"
-        style={{
-          height: '40vh',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          textAlign: 'center',
-          background: 'linear-gradient(135deg, var(--secondary) 0%, var(--primary) 100%)',
-          color: 'white',
-          marginBottom: '3rem',
-        }}
+        className="flex h-[40vh] items-center justify-center text-center text-white"
+        style={{ background: 'linear-gradient(135deg, #1e3a5f 0%, #309cc7 100%)' }}
       >
         <div>
-          <h1
-            style={{ fontSize: '3.5rem', fontFamily: 'var(--font-heading)', marginBottom: '1rem' }}
-          >
+          <h1 className="font-heading mb-4 text-[3.5rem]">
             {t('forgot_password') || 'Forgot Password'}
           </h1>
-          <p style={{ opacity: 0.8 }}>
+          <p className="opacity-80">
             {t('reset_password_desc') || 'Enter your email to reset your password'}
           </p>
         </div>
       </section>
 
-      <div style={{ maxWidth: '480px', margin: '0 auto', padding: '0 1.5rem 4rem' }}>
+      <div className="mx-auto max-w-120 px-6 pt-12 pb-16">
         {sent ? (
-          <div
-            style={{
-              background: 'white',
-              borderRadius: '24px',
-              padding: '3rem 2rem',
-              border: '1px solid #eef2f6',
-              boxShadow: '0 4px 20px rgba(0,0,0,0.03)',
-              textAlign: 'center',
-            }}
-          >
-            <CheckCircle size={56} style={{ color: '#16a34a', marginBottom: '1rem' }} />
-            <h2
-              style={{
-                fontSize: '1.4rem',
-                fontWeight: 700,
-                color: '#1e293b',
-                marginBottom: '1rem',
-              }}
-            >
+          <div className="rounded-3xl border border-[#eef2f6] bg-white p-12 text-center shadow-sm">
+            <CheckCircle size={56} className="text-success mx-auto mb-4" />
+            <h2 className="mb-4 text-[1.4rem] font-bold text-gray-800">
               {t('check_email') || 'Check Your Email'}
             </h2>
-            <p style={{ color: '#64748b', lineHeight: 1.6, marginBottom: '2rem' }}>
+            <p className="mb-8 leading-relaxed text-gray-500">
               {t('reset_email_sent') ||
                 "If an account with that email exists, we've sent a password reset link. Please check your inbox and spam folder."}
             </p>
             <Link
               href="/"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.5rem',
-                color: 'var(--primary)',
-                fontWeight: 600,
-                textDecoration: 'none',
-              }}
+              className="text-teal inline-flex items-center gap-2 font-semibold no-underline"
             >
               <ArrowLeft size={18} /> {t('back_to_home') || 'Back to Home'}
             </Link>
           </div>
         ) : (
-          <div
-            style={{
-              background: 'white',
-              borderRadius: '24px',
-              padding: '2.5rem 2rem',
-              border: '1px solid #eef2f6',
-              boxShadow: '0 4px 20px rgba(0,0,0,0.03)',
-            }}
-          >
-            <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
-              <Mail size={40} style={{ color: 'var(--primary)', marginBottom: '0.5rem' }} />
-              <p style={{ color: '#64748b', fontSize: '0.95rem' }}>
+          <div className="rounded-3xl border border-[#eef2f6] bg-white p-10 shadow-sm">
+            <div className="mb-8 text-center">
+              <Mail size={40} className="text-teal mx-auto mb-2" />
+              <p className="text-[0.95rem] text-gray-500">
                 {t('forgot_password_instruction') ||
                   "Enter the email address associated with your account and we'll send you a reset link."}
               </p>
             </div>
 
             <form onSubmit={handleSubmit}>
-              <div style={{ marginBottom: '1.5rem' }}>
-                <label
-                  style={{
-                    display: 'block',
-                    fontSize: '0.85rem',
-                    fontWeight: 600,
-                    color: '#475569',
-                    marginBottom: '0.4rem',
-                  }}
-                >
+              <div className="mb-6">
+                <label className="mb-1.5 block text-[0.85rem] font-semibold text-gray-600">
                   Email
                 </label>
                 <input
@@ -142,18 +92,7 @@ export default function ForgotPasswordPage() {
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@example.com"
                   required
-                  style={{
-                    width: '100%',
-                    padding: '0.9rem 1rem',
-                    border: '2px solid #f1f5f9',
-                    borderRadius: '14px',
-                    fontSize: '0.95rem',
-                    outline: 'none',
-                    transition: 'border-color 0.2s',
-                    boxSizing: 'border-box',
-                  }}
-                  onFocus={(e) => (e.target.style.borderColor = 'var(--primary)')}
-                  onBlur={(e) => (e.target.style.borderColor = '#f1f5f9')}
+                  className="focus:border-teal w-full rounded-[14px] border-2 border-gray-100 px-4 py-3.5 text-[0.95rem] transition-colors outline-none"
                 />
               </div>
 
@@ -161,35 +100,15 @@ export default function ForgotPasswordPage() {
                 type="submit"
                 disabled={loading}
                 className="bg-primary hover:bg-primary/90 flex w-full items-center justify-center gap-2 rounded-[14px] px-4 py-4 text-base font-bold text-white transition-colors disabled:cursor-not-allowed disabled:opacity-60"
-                style={{
-                  width: '100%',
-                  padding: '1rem',
-                  fontSize: '1rem',
-                  fontWeight: 700,
-                  borderRadius: '14px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '0.5rem',
-                  opacity: loading ? 0.6 : 1,
-                  cursor: loading ? 'not-allowed' : 'pointer',
-                }}
               >
                 {loading ? t('sending') || 'Sending...' : t('send_reset_link') || 'Send Reset Link'}
               </button>
             </form>
 
-            <div style={{ textAlign: 'center', marginTop: '1.5rem' }}>
+            <div className="mt-6 text-center">
               <Link
                 href="/"
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.5rem',
-                  color: '#64748b',
-                  fontSize: '0.9rem',
-                  textDecoration: 'none',
-                }}
+                className="inline-flex items-center gap-2 text-[0.9rem] text-gray-500 no-underline"
               >
                 <ArrowLeft size={16} /> {t('back_to_home') || 'Back to Home'}
               </Link>

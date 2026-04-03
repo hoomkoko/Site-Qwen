@@ -10,18 +10,7 @@ import { Lock, ArrowLeft, CheckCircle, Eye, EyeOff } from 'lucide-react';
 export default function ResetPasswordPage() {
   return (
     <Suspense
-      fallback={
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'center',
-            alignItems: 'center',
-            height: '100vh',
-          }}
-        >
-          Loading...
-        </div>
-      }
+      fallback={<div className="flex h-screen items-center justify-center">Loading...</div>}
     >
       <ResetPasswordContent />
     </Suspense>
@@ -88,60 +77,21 @@ function ResetPasswordContent() {
 
   if (!token) {
     return (
-      <div className="reset-password-wrapper">
+      <div>
         <section
-          className="info-hero"
-          style={{
-            height: '40vh',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            textAlign: 'center',
-            background: 'linear-gradient(135deg, var(--secondary) 0%, var(--primary) 100%)',
-            color: 'white',
-            marginBottom: '3rem',
-          }}
+          className="flex h-[40vh] items-center justify-center text-center text-white"
+          style={{ background: 'linear-gradient(135deg, #1e3a5f 0%, #309cc7 100%)' }}
         >
           <div>
-            <h1
-              style={{
-                fontSize: '3.5rem',
-                fontFamily: 'var(--font-heading)',
-                marginBottom: '1rem',
-              }}
-            >
+            <h1 className="font-heading mb-4 text-[3.5rem]">
               {t('reset_password') || 'Reset Password'}
             </h1>
           </div>
         </section>
-        <div
-          style={{
-            maxWidth: '480px',
-            margin: '0 auto',
-            padding: '0 1.5rem 4rem',
-            textAlign: 'center',
-          }}
-        >
-          <div
-            style={{
-              background: 'white',
-              borderRadius: '24px',
-              padding: '3rem 2rem',
-              border: '1px solid #eef2f6',
-              boxShadow: '0 4px 20px rgba(0,0,0,0.03)',
-            }}
-          >
-            <p
-              style={{
-                color: '#dc2626',
-                fontSize: '1.1rem',
-                fontWeight: 600,
-                marginBottom: '1rem',
-              }}
-            >
-              Invalid Reset Link
-            </p>
-            <p style={{ color: '#64748b', marginBottom: '2rem' }}>
+        <div className="mx-auto max-w-120 px-6 pt-12 pb-16 text-center">
+          <div className="rounded-3xl border border-[#eef2f6] bg-white p-12 shadow-sm">
+            <p className="text-error mb-4 text-[1.1rem] font-semibold">Invalid Reset Link</p>
+            <p className="mb-8 text-gray-500">
               This password reset link is invalid or has expired. Please request a new one.
             </p>
             <Link
@@ -157,56 +107,27 @@ function ResetPasswordContent() {
   }
 
   return (
-    <div className="reset-password-wrapper">
+    <div>
       <section
-        className="info-hero"
-        style={{
-          height: '40vh',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          textAlign: 'center',
-          background: 'linear-gradient(135deg, var(--secondary) 0%, var(--primary) 100%)',
-          color: 'white',
-          marginBottom: '3rem',
-        }}
+        className="flex h-[40vh] items-center justify-center text-center text-white"
+        style={{ background: 'linear-gradient(135deg, #1e3a5f 0%, #309cc7 100%)' }}
       >
         <div>
-          <h1
-            style={{ fontSize: '3.5rem', fontFamily: 'var(--font-heading)', marginBottom: '1rem' }}
-          >
+          <h1 className="font-heading mb-4 text-[3.5rem]">
             {t('reset_password') || 'Reset Password'}
           </h1>
-          <p style={{ opacity: 0.8 }}>
-            {t('enter_new_password') || 'Enter your new password below'}
-          </p>
+          <p className="opacity-80">{t('enter_new_password') || 'Enter your new password below'}</p>
         </div>
       </section>
 
-      <div style={{ maxWidth: '480px', margin: '0 auto', padding: '0 1.5rem 4rem' }}>
+      <div className="mx-auto max-w-120 px-6 pt-12 pb-16">
         {success ? (
-          <div
-            style={{
-              background: 'white',
-              borderRadius: '24px',
-              padding: '3rem 2rem',
-              border: '1px solid #eef2f6',
-              boxShadow: '0 4px 20px rgba(0,0,0,0.03)',
-              textAlign: 'center',
-            }}
-          >
-            <CheckCircle size={56} style={{ color: '#16a34a', marginBottom: '1rem' }} />
-            <h2
-              style={{
-                fontSize: '1.4rem',
-                fontWeight: 700,
-                color: '#1e293b',
-                marginBottom: '1rem',
-              }}
-            >
+          <div className="rounded-3xl border border-[#eef2f6] bg-white p-12 text-center shadow-sm">
+            <CheckCircle size={56} className="text-success mx-auto mb-4" />
+            <h2 className="mb-4 text-[1.4rem] font-bold text-gray-800">
               {t('password_reset_success') || 'Password Reset Successfully!'}
             </h2>
-            <p style={{ color: '#64748b', lineHeight: 1.6, marginBottom: '2rem' }}>
+            <p className="mb-8 leading-relaxed text-gray-500">
               {t('password_reset_login') ||
                 'Your password has been updated. You can now log in with your new password.'}
             </p>
@@ -218,33 +139,17 @@ function ResetPasswordContent() {
             </Link>
           </div>
         ) : (
-          <div
-            style={{
-              background: 'white',
-              borderRadius: '24px',
-              padding: '2.5rem 2rem',
-              border: '1px solid #eef2f6',
-              boxShadow: '0 4px 20px rgba(0,0,0,0.03)',
-            }}
-          >
-            <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
-              <Lock size={40} style={{ color: 'var(--primary)', marginBottom: '0.5rem' }} />
+          <div className="rounded-3xl border border-[#eef2f6] bg-white p-10 shadow-sm">
+            <div className="mb-8 text-center">
+              <Lock size={40} className="text-teal mx-auto mb-2" />
             </div>
 
             <form onSubmit={handleSubmit}>
-              <div style={{ marginBottom: '1.25rem' }}>
-                <label
-                  style={{
-                    display: 'block',
-                    fontSize: '0.85rem',
-                    fontWeight: 600,
-                    color: '#475569',
-                    marginBottom: '0.4rem',
-                  }}
-                >
+              <div className="mb-5">
+                <label className="mb-1.5 block text-[0.85rem] font-semibold text-gray-600">
                   {t('new_password') || 'New Password'}
                 </label>
-                <div style={{ position: 'relative' }}>
+                <div className="relative">
                   <input
                     type={showPassword ? 'text' : 'password'}
                     value={newPassword}
@@ -252,49 +157,20 @@ function ResetPasswordContent() {
                     required
                     minLength={8}
                     placeholder="Min 8 chars, A-Z, a-z, 0-9"
-                    style={{
-                      width: '100%',
-                      padding: '0.9rem 3rem 0.9rem 1rem',
-                      border: '2px solid #f1f5f9',
-                      borderRadius: '14px',
-                      fontSize: '0.95rem',
-                      outline: 'none',
-                      transition: 'border-color 0.2s',
-                      boxSizing: 'border-box',
-                    }}
-                    onFocus={(e) => (e.target.style.borderColor = 'var(--primary)')}
-                    onBlur={(e) => (e.target.style.borderColor = '#f1f5f9')}
+                    className="focus:border-teal w-full rounded-[14px] border-2 border-gray-100 py-3.5 pr-12 pl-4 text-[0.95rem] transition-colors outline-none"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    style={{
-                      position: 'absolute',
-                      right: '12px',
-                      top: '50%',
-                      transform: 'translateY(-50%)',
-                      background: 'none',
-                      border: 'none',
-                      cursor: 'pointer',
-                      color: '#94a3b8',
-                      padding: '4px',
-                    }}
+                    className="absolute top-1/2 right-3 -translate-y-1/2 cursor-pointer border-none bg-transparent p-1 text-gray-400"
                   >
                     {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                   </button>
                 </div>
               </div>
 
-              <div style={{ marginBottom: '1.5rem' }}>
-                <label
-                  style={{
-                    display: 'block',
-                    fontSize: '0.85rem',
-                    fontWeight: 600,
-                    color: '#475569',
-                    marginBottom: '0.4rem',
-                  }}
-                >
+              <div className="mb-6">
+                <label className="mb-1.5 block text-[0.85rem] font-semibold text-gray-600">
                   {t('confirm_password') || 'Confirm Password'}
                 </label>
                 <input
@@ -304,18 +180,7 @@ function ResetPasswordContent() {
                   required
                   minLength={8}
                   placeholder="Repeat your new password"
-                  style={{
-                    width: '100%',
-                    padding: '0.9rem 1rem',
-                    border: '2px solid #f1f5f9',
-                    borderRadius: '14px',
-                    fontSize: '0.95rem',
-                    outline: 'none',
-                    transition: 'border-color 0.2s',
-                    boxSizing: 'border-box',
-                  }}
-                  onFocus={(e) => (e.target.style.borderColor = 'var(--primary)')}
-                  onBlur={(e) => (e.target.style.borderColor = '#f1f5f9')}
+                  className="focus:border-teal w-full rounded-[14px] border-2 border-gray-100 px-4 py-3.5 text-[0.95rem] transition-colors outline-none"
                 />
               </div>
 
@@ -323,19 +188,6 @@ function ResetPasswordContent() {
                 type="submit"
                 disabled={loading}
                 className="bg-primary hover:bg-primary/90 flex w-full items-center justify-center gap-2 rounded-[14px] px-4 py-4 text-base font-bold text-white transition-colors disabled:cursor-not-allowed disabled:opacity-60"
-                style={{
-                  width: '100%',
-                  padding: '1rem',
-                  fontSize: '1rem',
-                  fontWeight: 700,
-                  borderRadius: '14px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '0.5rem',
-                  opacity: loading ? 0.6 : 1,
-                  cursor: loading ? 'not-allowed' : 'pointer',
-                }}
               >
                 {loading
                   ? t('resetting') || 'Resetting...'
@@ -343,17 +195,10 @@ function ResetPasswordContent() {
               </button>
             </form>
 
-            <div style={{ textAlign: 'center', marginTop: '1.5rem' }}>
+            <div className="mt-6 text-center">
               <Link
                 href="/"
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.5rem',
-                  color: '#64748b',
-                  fontSize: '0.9rem',
-                  textDecoration: 'none',
-                }}
+                className="inline-flex items-center gap-2 text-[0.9rem] text-gray-500 no-underline"
               >
                 <ArrowLeft size={16} /> {t('back_to_home') || 'Back to Home'}
               </Link>
