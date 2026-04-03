@@ -79,12 +79,18 @@ export async function processScheduledEmails(): Promise<{
 }> {
   const now = new Date();
 
-  const pendingItems = await prisma.emailQueue.findMany({
+  // Atomic claim: mark eligible items as "processing" to prevent concurrent runs
+  await prisma.emailQueue.updateMany({
     where: {
       status: "pending",
       scheduledFor: { lte: now },
       retryCount: { lt: MAX_RETRIES },
     },
+    data: { status: "processing" },
+  });
+
+  const pendingItems = await prisma.emailQueue.findMany({
+    where: { status: "processing" },
     take: 50,
     orderBy: { scheduledFor: "asc" },
   });
@@ -93,15 +99,20 @@ export async function processScheduledEmails(): Promise<{
   let failed = 0;
   let skipped = 0;
 
+  // Batch-fetch all bookings to avoid N+1 queries
+  const bookingIds = [...new Set(pendingItems.map((i) => i.bookingId))];
+  const bookings = await prisma.booking.findMany({
+    where: { id: { in: bookingIds } },
+    include: {
+      user: { select: { name: true, email: true } },
+      tour: { select: { id: true, title: true, slug: true, meetingInfo: true } },
+    },
+  });
+  const bookingMap = new Map(bookings.map((b) => [b.id, b]));
+
   for (const item of pendingItems) {
     try {
-      const booking = await prisma.booking.findUnique({
-        where: { id: item.bookingId },
-        include: {
-          user: { select: { name: true, email: true } },
-          tour: { select: { id: true, title: true, slug: true, meetingInfo: true } },
-        },
-      });
+      const booking = bookingMap.get(item.bookingId);
 
       if (!booking) {
         await prisma.emailQueue.update({
@@ -234,7 +245,7 @@ export async function processScheduledEmails(): Promise<{
       await prisma.emailQueue.update({
         where: { id: item.id },
         data: {
-          status: newRetryCount >= MAX_RETRIES ? "failed" : "pending",
+          status: newRetryCount >= MAX_RETRIES ? "failed" : "pending", // release back if retriable
           retryCount: { increment: 1 },
           failureReason: String(err),
         },
@@ -366,7 +377,3 @@ export async function processAbandonedCartEmails(): Promise<{
   return { sent, skipped };
 }
 
-// Kept for backwards-compat (was in original stub)
-export function startEmailScheduler() {
-  // Not used — emails are processed on-demand via POST /api/admin/process-emails
-}

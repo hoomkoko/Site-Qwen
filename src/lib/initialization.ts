@@ -1,9 +1,8 @@
 /**
  * App Initialization
- * Runs on server startup to initialize services like email scheduler, cron jobs, etc.
+ * Runs on server startup to initialize services.
  */
 
-import { startEmailScheduler } from "@/lib/email-scheduler";
 import { log } from "@/lib/logger";
 
 let initialized = false;
@@ -19,9 +18,7 @@ export async function initializeServices(): Promise<void> {
   try {
     log("info", "INITIALIZING_APP_SERVICES", {});
 
-    // Start email scheduler
-    startEmailScheduler();
-
+    // Email processing now handled by cron endpoint /api/cron/emails
     // Add more background services here as needed:
     // - Notification scheduler
     // - Payment reconciliation

@@ -1,5 +1,7 @@
 import fs from "fs";
+import { appendFile, mkdir, stat, rename, unlink } from "fs/promises";
 import path from "path";
+import * as Sentry from "@sentry/nextjs";
 
 type LogLevel = "info" | "warn" | "error";
 
@@ -97,18 +99,71 @@ export function log(
     ...extra,
   };
 
+  // Forward to Sentry
+  if (level === "error") {
+    Sentry.captureException(
+      extra?.details instanceof Error ? extra.details : new Error(`[${event}] ${JSON.stringify(extra?.details)}`),
+      { tags: { event }, extra: { ...extra } }
+    );
+  } else if (level === "warn") {
+    Sentry.captureMessage(`[${event}] ${JSON.stringify(extra?.details ?? "")}`, {
+      level: "warning",
+      tags: { event },
+      extra: { ...extra },
+    });
+  }
+
   if (process.env.NODE_ENV === "production") {
-    try {
-      ensureLogDir();
-      rotateIfNeeded();
-      fs.appendFileSync(LOG_FILE, JSON.stringify(entry) + "\n");
-    } catch {
+    // Async file write — fire-and-forget to avoid blocking the request
+    writeLogAsync(entry).catch(() => {
       console.error("[LOGGER] File write failed:", JSON.stringify(entry));
-    }
+    });
   } else {
     const prefix = level === "error" ? "❌" : level === "warn" ? "⚠️" : "ℹ️";
     console.log(`${prefix} [${event}]`, extra?.details ?? "");
   }
+}
+
+// ─── Async file write with queue ──────────────────────────────────────────────
+let writeQueue: Promise<void> = Promise.resolve();
+
+async function writeLogAsync(entry: LogEntry): Promise<void> {
+  // Serialize writes via promise chain to avoid interleaved lines
+  writeQueue = writeQueue.then(async () => {
+    await ensureLogDirAsync();
+    await rotateIfNeededAsync();
+    await appendFile(LOG_FILE, JSON.stringify(entry) + "\n", "utf-8");
+  });
+  return writeQueue;
+}
+
+async function ensureLogDirAsync(): Promise<void> {
+  try {
+    await stat(LOG_DIR);
+  } catch {
+    await mkdir(LOG_DIR, { recursive: true });
+  }
+}
+
+async function rotateIfNeededAsync(): Promise<void> {
+  try {
+    const stats = await stat(LOG_FILE);
+    if (stats.size < MAX_LOG_SIZE) return;
+
+    for (let i = MAX_ROTATED_FILES - 1; i >= 1; i--) {
+      const older = path.join(LOG_DIR, `app.${i + 1}.log`);
+      const newer = path.join(LOG_DIR, `app.${i}.log`);
+      try {
+        await stat(newer);
+        if (i + 1 > MAX_ROTATED_FILES) {
+          await unlink(newer);
+        } else {
+          await rename(newer, older);
+        }
+      } catch { /* file doesn't exist — skip */ }
+    }
+    await rename(LOG_FILE, path.join(LOG_DIR, "app.1.log"));
+  } catch { /* rotation failure should not break logging */ }
 }
 
 /**

@@ -17,6 +17,7 @@ export const CSRF_HEADER = "x-csrf-token";
 export const CSRF_EXCLUDE_PATHS = [
   "/api/payments/callback", // Iyzico callback (3rd party POST, no CSRF token)
   "/api/cron/cleanup",      // server-to-server cron — authenticated via Bearer token
+  "/api/cron/emails",       // server-to-server cron — authenticated via Bearer token
   "/api/auth/login",        // unauthenticated — CSRF not applicable
   "/api/auth/register",
   "/api/auth/verify-email",

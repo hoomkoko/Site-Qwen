@@ -33,6 +33,7 @@
     "@prisma/adapter-pg": "^7.5.0",
     "@prisma/client": "^7.5.0",
     "@sendgrid/mail": "^8.1.6",
+    "@sentry/nextjs": "^10.47.0",
     "@tailwindcss/postcss": "^4.2.2",
     "@types/bcryptjs": "^2.4.6",
     "@types/iyzipay": "^2.0.3",

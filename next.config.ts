@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { withSentryConfig } from "@sentry/nextjs";
 import path from "path";
 
 const securityHeaders = [
@@ -25,7 +26,7 @@ const securityHeaders = [
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com https://hcaptcha.com https://*.hcaptcha.com",
       "font-src 'self' https://fonts.gstatic.com",
       "img-src 'self' data: blob: https://*.tile.openstreetmap.org https://flagcdn.com",
-      "connect-src 'self' https://hcaptcha.com https://*.hcaptcha.com https://sandbox-api.iyzipay.com https://api.iyzipay.com",
+      "connect-src 'self' https://hcaptcha.com https://*.hcaptcha.com https://sandbox-api.iyzipay.com https://api.iyzipay.com https://*.sentry.io https://*.ingest.sentry.io",
       "frame-src https://hcaptcha.com https://*.hcaptcha.com https://sandbox-api.iyzipay.com https://api.iyzipay.com",
       "frame-ancestors 'none'",
     ].join("; "),
@@ -97,4 +98,11 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+export default withSentryConfig(nextConfig, {
+  org: process.env.SENTRY_ORG,
+  project: process.env.SENTRY_PROJECT,
+  silent: !process.env.CI,
+  widenClientFileUpload: true,
+  disableLogger: true,
+  automaticVercelMonitors: false,
+});
