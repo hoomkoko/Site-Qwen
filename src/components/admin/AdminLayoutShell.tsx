@@ -30,7 +30,7 @@ export default function AdminLayoutShell({ children, unreadMessageCount }: Admin
       <AdminSidebar unreadMessageCount={unreadMessageCount} />
       <SidebarInset>
         <AdminTopbar />
-        <div className="max-w-[1600px] flex-1 p-6 lg:p-8">{children}</div>
+        <div className="max-w-[1600px] min-w-0 flex-1 overflow-x-hidden p-6 lg:p-8">{children}</div>
       </SidebarInset>
     </SidebarProvider>
   );
