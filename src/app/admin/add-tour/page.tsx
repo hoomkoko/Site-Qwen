@@ -2390,8 +2390,9 @@ function AddTourPageContent() {
                           src={img.url}
                           alt={img.alt}
                           className="gm-img"
-                          fill
-                          style={{ objectFit: 'cover' }}
+                          width={400}
+                          height={280}
+                          style={{ width: '100%', height: '140px', objectFit: 'cover' }}
                           unoptimized
                         />
                         <div className="gm-info">{img.alt}</div>

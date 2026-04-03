@@ -1536,8 +1536,9 @@ function AddPostPageContent() {
                           src={img.url}
                           alt={img.file}
                           className="gm-img"
-                          fill
-                          style={{ objectFit: 'cover' }}
+                          width={400}
+                          height={400}
+                          style={{ width: '100%', aspectRatio: '1', objectFit: 'cover' }}
                           unoptimized
                         />
                         <div className="gm-info">{img.file}</div>
