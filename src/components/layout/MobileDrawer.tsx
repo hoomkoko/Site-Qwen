@@ -40,16 +40,27 @@ const currSymbols: Record<string, string> = {
   GBP: '\u00A3',
 };
 
+interface MobileUser {
+  name?: string;
+  email?: string;
+}
+
+interface MobilePost {
+  id: string;
+  slug: string;
+  title: string;
+}
+
 interface MobileDrawerProps {
   open: boolean;
   onClose: () => void;
-  user: any;
+  user: MobileUser | null;
   isAdmin: boolean;
   onLogout: () => void;
   onOpenAuth: (type: 'login' | 'signup') => void;
   mobExpanded: string | null;
   setMobExpanded: React.Dispatch<React.SetStateAction<string | null>>;
-  recentPosts: any[];
+  recentPosts: MobilePost[];
 }
 
 export function MobileDrawer({
@@ -194,7 +205,7 @@ export function MobileDrawer({
             />
           </button>
           <div className={`mob-fs-sub${mobExpanded === 'blog' ? 'open' : ''}`}>
-            {recentPosts.slice(0, 3).map((p: any) => (
+            {recentPosts.slice(0, 3).map((p) => (
               <Link
                 key={p.id}
                 href={`/blog/${p.slug}`}

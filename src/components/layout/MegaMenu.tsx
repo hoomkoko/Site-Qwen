@@ -24,14 +24,31 @@ const TAB_ICONS: Record<string, React.ReactNode> = {
   blog: <BookOpen size={15} />,
 };
 
+interface MegaTour {
+  id: string;
+  slug?: string;
+  title: string;
+  mainImage?: string;
+  price: number;
+}
+
+interface MegaPost {
+  id: string;
+  slug: string;
+  title: string;
+  image?: string;
+  date?: string;
+  status?: string;
+}
+
 interface MegaMenuProps {
   megaOpen: boolean;
   megaTab: string;
   setMegaTab: (tab: string) => void;
   setMegaOpen: (open: boolean) => void;
   activeSection: string | null;
-  featuredTours: any[];
-  recentPosts: any[];
+  featuredTours: MegaTour[];
+  recentPosts: MegaPost[];
   megaRef: React.RefObject<HTMLDivElement | null>;
   scrolled: boolean;
   isHomePage: boolean;
@@ -176,7 +193,7 @@ export function MegaMenu({
                 >
                   <h4>{t('mega_exclusive') || 'Featured'}</h4>
                   <div className="mega-mini-cards">
-                    {featuredTours.map((tour: any) => (
+                    {featuredTours.map((tour) => (
                       <Link
                         key={tour.id}
                         href={`/tours/${tour.slug || tour.id}`}
@@ -434,7 +451,7 @@ export function MegaMenu({
                     </Link>
                   </div>
                   <div className="mega-blog-cards">
-                    {recentPosts.map((post: any) => (
+                    {recentPosts.map((post) => (
                       <Link
                         key={post.id}
                         href={`/blog/${post.slug}`}
