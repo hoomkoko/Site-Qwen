@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import localFont from 'next/font/local';
+import { DM_Serif_Display } from 'next/font/google';
 import '@/styles/tailwind.css';
 import '@/styles/tokens.css';
 import '@/styles/globals.css';
@@ -12,6 +13,13 @@ const inter = localFont({
   display: 'swap',
   weight: '100 900',
   adjustFontFallback: 'Arial',
+});
+
+const dmSerif = DM_Serif_Display({
+  weight: ['400'],
+  subsets: ['latin'],
+  variable: '--font-serif',
+  display: 'swap',
 });
 
 export const metadata: Metadata = {
@@ -110,7 +118,7 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteLd) }}
         />
       </head>
-      <body className={inter.variable}>
+      <body className={`${inter.variable} ${dmSerif.variable}`}>
         <Providers>{children}</Providers>
       </body>
     </html>

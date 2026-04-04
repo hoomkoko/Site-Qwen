@@ -1,0 +1,77 @@
+/* ═══════════════════════════════════════════════════════════
+   HOME.CSS — SeaLand Homepage-specific styles
+   Consolidates: scroll-reveal animations, destination-card
+   hover, surface-alternation tokens, and serif heading util.
+   ═══════════════════════════════════════════════════════════ */
+
+/* ── Scroll-Reveal Animation ─────────────────────────────── */
+.reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition:
+    opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform;
+}
+
+.reveal.revealed {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.reveal-delay-1 {
+  transition-delay: 0.1s;
+}
+.reveal-delay-2 {
+  transition-delay: 0.2s;
+}
+.reveal-delay-3 {
+  transition-delay: 0.3s;
+}
+
+/* Respect prefers-reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
+/* ── DestinationCard — native CSS hover ─────────────────── */
+.destination-card-image {
+  transition: transform 700ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+.destination-card:hover .destination-card-image,
+.destination-card:focus-visible .destination-card-image {
+  transform: scale(1.1);
+}
+
+/* ── Surface Alternation ─────────────────────────────────── */
+/*
+  Homepage section rhythm:
+  1. Hero          – dark gradient (own styles)
+  2. WhyBook       – white  (#ffffff)
+  3. Destinations  – sand   (--sl-sand)
+  4. BestSellers   – white  (#ffffff)
+  5. PremiumBlocks – white  (own neutral)
+  6. SocialProof   – navy   (--sl-navy)
+*/
+.home-surface-white {
+  background-color: #ffffff;
+}
+.home-surface-sand {
+  background-color: var(--sl-sand);
+}
+.home-surface-navy {
+  background-color: var(--sl-navy);
+  color: #ffffff;
+}
+
+/* ── Serif heading utility ───────────────────────────────── */
+.heading-serif {
+  font-family: var(--font-heading-serif);
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}

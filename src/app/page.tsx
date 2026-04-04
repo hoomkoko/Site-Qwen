@@ -1,3 +1,4 @@
+import '@/styles/home.css';
 import { HomePageShell } from './home/components/HomePageShell';
 import { getHomepageData } from './home/homepage-data';
 

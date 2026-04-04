@@ -165,6 +165,7 @@
   --font-brand: var(--font-admin), 'Inter', sans-serif;
   --font-body: var(--font-brand);
   --font-heading: var(--font-brand);
+  --font-heading-serif: var(--font-serif), 'DM Serif Display', Georgia, serif;
   --font-ui: var(--font-brand);
 
   /* Display — hero headlines */

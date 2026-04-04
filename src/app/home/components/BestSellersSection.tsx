@@ -12,7 +12,7 @@ export function BestSellersSection({ tours, formatPrice }: BestSellersSectionPro
   if (!tours.length) return null;
 
   return (
-    <section className="bg-(--bg-section) py-(--section-py)" aria-label="Best-selling experiences">
+    <section className="home-surface-white py-(--section-py)" aria-label="Best-selling experiences">
       <div className="container px-8 max-[480px]:px-4 max-md:px-5">
         <div className="mb-8 flex items-end justify-between gap-4">
           <div>
