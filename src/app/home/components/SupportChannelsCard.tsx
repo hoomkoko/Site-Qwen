@@ -1,7 +1,15 @@
+'use client';
+
 import Link from 'next/link';
 import { Mail, MessageCircle, Phone } from 'lucide-react';
+import { useSiteSettings } from '@/context/SiteSettingsContext';
+import { DEFAULT_WHATSAPP } from '@/lib/constants';
 
 export function SupportChannelsCard() {
+  const siteSettings = useSiteSettings();
+  const waNumber = siteSettings.whatsapp_number || DEFAULT_WHATSAPP;
+  const waDisplay = `+${waNumber.replace(/^0+/, '')}`;
+
   return (
     <aside
       className="rounded-[2.5rem] border border-slate-100 bg-white p-8 shadow-[0_20px_60px_-12px_rgba(0,0,0,0.1)]"
@@ -14,7 +22,7 @@ export function SupportChannelsCard() {
 
       <div className="mt-4 flex flex-col gap-2.5">
         <Link
-          href="https://wa.me/905439366370"
+          href={`https://wa.me/${waNumber}`}
           target="_blank"
           rel="noopener noreferrer"
           className="border-border hover:border-marine hover:bg-marine/5 flex items-center gap-2.5 rounded-xl border px-3 py-2.5 no-underline transition-colors"
@@ -24,7 +32,7 @@ export function SupportChannelsCard() {
           </span>
           <span>
             <em className="text-muted-foreground block text-xs font-normal not-italic">WhatsApp</em>
-            <strong className="text-foreground block text-sm">+90 543 936 63 70</strong>
+            <strong className="text-foreground block text-sm">{waDisplay}</strong>
           </span>
         </Link>
 

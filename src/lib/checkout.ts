@@ -23,11 +23,8 @@ export interface CheckoutCartItemInput {
   packageDiscount?: number;
   pricingType?: string;
   hours?: number;
-  adults?: number;
   adultCount?: number;
-  children?: number;
   childCount?: number;
-  infants?: number;
   infantCount?: number;
 }
 
@@ -82,18 +79,9 @@ export function normalizeCheckoutCartItem(
 ): CheckoutCartItem {
   const cartId = String(item.cartId ?? item.id ?? fallbackId ?? Date.now());
   const tourId = String(item.tourId ?? item.id ?? "");
-  const adultCount = Math.max(
-    0,
-    Number(item.adultCount ?? item.adults ?? 1) || 0
-  );
-  const childCount = Math.max(
-    0,
-    Number(item.childCount ?? item.children ?? 0) || 0
-  );
-  const infantCount = Math.max(
-    0,
-    Number(item.infantCount ?? item.infants ?? 0) || 0
-  );
+  const adultCount = Math.max(0, Number(item.adultCount ?? 1) || 0);
+  const childCount = Math.max(0, Number(item.childCount ?? 0) || 0);
+  const infantCount = Math.max(0, Number(item.infantCount ?? 0) || 0);
   const total =
     Number.isFinite(item.total) && typeof item.total === "number"
       ? item.total
