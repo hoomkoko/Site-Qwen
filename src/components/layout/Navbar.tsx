@@ -496,7 +496,7 @@ export default function Navbar() {
             <Link
               key={tab.href}
               href={tab.href}
-              className={`mob-tab-item${isActive ? 'mob-tab-active' : ''}`}
+              className={['mob-tab-item', isActive && 'mob-tab-active'].filter(Boolean).join(' ')}
               onClick={(e) => {
                 if (tab.onClick) {
                   e.preventDefault();
