@@ -60,15 +60,14 @@ export function HomePageShell({ data }: HomePageShellProps) {
         onPick={search.pickSuggestion}
       />
 
+      <WhyBookSeaLand />
+      <DestinationsRail destinations={destinations} />
+      <BestSellersSection tours={bestSellerTours} formatPrice={formatPrice} />
       <PremiumLandingBlocks
         heroImages={heroImages}
         avgRating={socialStats.avgRating}
         reviewsTotal={socialStats.reviewsTotal}
-        featuredReviews={featuredReviews}
       />
-      <DestinationsRail destinations={destinations} />
-      <BestSellersSection tours={bestSellerTours} formatPrice={formatPrice} />
-      <WhyBookSeaLand />
       <SocialProofSection
         avgRating={socialStats.avgRating}
         reviewsTotal={socialStats.reviewsTotal}
