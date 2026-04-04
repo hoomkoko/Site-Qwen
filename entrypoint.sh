@@ -50,6 +50,6 @@ fi
 # The cleanup cron uses cron.js (Node built-in http) - no curl/wget needed.
 su-exec nextjs prisma migrate deploy
 
-su-exec nextjs sh -c '(while true; do sleep 1800; node /app/cron.js || true; done) &'
+su-exec nextjs sh -c '(while true; do sleep ${CRON_INTERVAL_SECONDS:-1800}; node /app/cron.js || true; done) &'
 
 exec su-exec nextjs node server.js

@@ -1,4 +1,5 @@
 import { Resend } from "resend";
+import { createHmac, timingSafeEqual } from "crypto";
 import { log } from "./logger";
 
 // Lazy-init: Resend throws if key is undefined (happens during Docker build)
@@ -13,6 +14,41 @@ function getResend() {
 const FROM_EMAIL = process.env.FROM_EMAIL || "Sealand Trip <noreply@sealandtrip.com>";
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL || "info@sealandtrip.com";
 const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL || "http://cy7vi947imysmsi3jf1k9pjo.187.124.170.232.sslip.io";
+
+// ─── UNSUBSCRIBE HELPERS ────────────────────────────────────
+
+const UNSUB_SECRET = process.env.JWT_SECRET || "sealand-unsub-fallback";
+
+export function generateUnsubscribeToken(email: string): string {
+  const sig = createHmac("sha256", UNSUB_SECRET).update(email).digest("base64url");
+  return Buffer.from(JSON.stringify({ e: email, s: sig })).toString("base64url");
+}
+
+export function verifyUnsubscribeToken(token: string): string | null {
+  try {
+    const { e, s } = JSON.parse(Buffer.from(token, "base64url").toString());
+    if (typeof e !== "string" || typeof s !== "string") return null;
+    const expected = createHmac("sha256", UNSUB_SECRET).update(e).digest("base64url");
+    if (expected.length !== s.length) return null;
+    const match = timingSafeEqual(Buffer.from(expected), Buffer.from(s));
+    return match ? e : null;
+  } catch {
+    return null;
+  }
+}
+
+function unsubscribeFooter(email: string): string {
+  const token = generateUnsubscribeToken(email);
+  return `
+    <div style="margin-top: 40px; border-top: 1px solid #e2e8f0; padding-top: 16px; text-align: center;">
+      <p style="color: #94a3b8; font-size: 11px; line-height: 1.6; margin: 0;">
+        You received this because you have an account at Sealand Trip.<br/>
+        <a href="${BASE_URL}/api/unsubscribe?token=${token}" style="color: #94a3b8; text-decoration: underline;">Unsubscribe from marketing emails</a> ·
+        <a href="${BASE_URL}/policies" style="color: #94a3b8; text-decoration: underline;">Privacy Policy</a><br/>
+        Sealand Trip, North Cyprus
+      </p>
+    </div>`;
+}
 
 // ─── WELCOME EMAIL ──────────────────────────────────────────
 
@@ -78,6 +114,7 @@ export async function sendWelcomeEmail(user: { name: string | null; email: strin
           <p style="color: #94a3b8; font-size: 14px; text-align: center;">
             If you have any questions, feel free to contact us anytime.
           </p>
+          ${unsubscribeFooter(user.email)}
         </div>
       `,
     });
@@ -301,6 +338,7 @@ export async function sendAbandonedCartEmail(email: string, items: { title: stri
             Spots fill up fast — we'd hate for you to miss out!<br />
             If you have any questions, reply to this email or <a href="${BASE_URL}/contact" style="color: #5945ae;">contact us</a>.
           </p>
+          ${unsubscribeFooter(email)}
         </div>
       `,
     });
@@ -338,6 +376,7 @@ export async function sendGuestBookingInvite(
           <p style="color: #94a3b8; font-size: 13px; text-align: center;">
             Soru ve talepleriniz için <a href="${BASE_URL}/contact" style="color: #5945ae;">bize ulaşın</a>.
           </p>
+          ${unsubscribeFooter(guest.email)}
         </div>
       `,
     });

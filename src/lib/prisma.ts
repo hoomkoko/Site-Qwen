@@ -16,7 +16,7 @@ function createPrismaClient(): PrismaClient {
   return new PrismaClient({
     adapter: new PrismaPg({
       connectionString,
-      max: 10,
+      max: parseInt(process.env.DB_POOL_MAX || "20", 10),
       idleTimeoutMillis: 30_000,
       connectionTimeoutMillis: 5_000,
     }),

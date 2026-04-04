@@ -30,11 +30,11 @@ export async function POST(req: NextRequest) {
 
     const { name, email, password, captchaToken, referralCode: appliedReferralCode } = validation.data;
 
-    // Verify CAPTCHA
+    // Verify CAPTCHA — production'da zorunlu, development'ta opsiyonel
     if (captchaToken) {
       const valid = await verifyCaptcha(captchaToken);
       if (!valid) return errorResponse("CAPTCHA verification failed", 400);
-    } else if (process.env.HCAPTCHA_SECRET_KEY) {
+    } else if (process.env.NODE_ENV === "production") {
       return errorResponse("CAPTCHA token is required", 400);
     }
 
