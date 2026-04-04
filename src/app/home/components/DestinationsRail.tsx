@@ -17,8 +17,8 @@ export function DestinationsRail({ destinations }: DestinationsRailProps) {
   if (!destinations.length) return null;
 
   return (
-    <section className="bg-[#fafbfc] py-[var(--section-py)]" aria-label="Top destinations">
-      <div className="container mx-auto max-w-[1440px] px-8 max-[480px]:px-4 max-md:px-5">
+    <section className="bg-(--bg-section) py-(--section-py)" aria-label="Top destinations">
+      <div className="container px-8 max-[480px]:px-4 max-md:px-5">
         <div className="mb-8 flex items-end justify-between gap-4">
           <div>
             <span className="bg-teal-wash text-marine inline-flex items-center rounded-full px-3 py-1 font-sans text-[0.7rem] font-bold tracking-[0.06em] uppercase">

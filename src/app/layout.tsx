@@ -11,6 +11,7 @@ const inter = localFont({
   variable: '--font-admin',
   display: 'swap',
   weight: '100 900',
+  adjustFontFallback: 'Arial',
 });
 
 export const metadata: Metadata = {

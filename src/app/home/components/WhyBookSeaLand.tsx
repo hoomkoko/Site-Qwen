@@ -46,8 +46,8 @@ export function WhyBookSeaLand() {
   }, []);
 
   return (
-    <section className="bg-white py-[var(--section-py)]" aria-label="Why book with SeaLand">
-      <div className="container mx-auto max-w-[1440px] px-8 max-[480px]:px-4 max-md:px-5">
+    <section className="bg-(--bg-section-alt) py-(--section-py)" aria-label="Why book with SeaLand">
+      <div className="container px-8 max-[480px]:px-4 max-md:px-5">
         <h2 className="mb-10 text-center text-[clamp(1.45rem,2.9vw,2rem)]">
           Why Book with SeaLand?
         </h2>

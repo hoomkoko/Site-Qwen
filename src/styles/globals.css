@@ -7,13 +7,6 @@
 body {
   --font-body: var(--font-admin), 'Inter', sans-serif;
   --font-heading: var(--font-admin), 'Inter', sans-serif;
-/* All tokens are defined in tokens.css — only gradient kept here
-   because it references token vars. */
-/* Space variables for consistent spacing throughout the site */
-:root {
-  --space-4: 1rem; /* 16px */
-  --space-8: 2rem; /* 32px */
-}
    Inter             → headings, body, tour details, reviews, cards
    Inter             → UI labels, badges, pills, inputs, nav
    Inter             → unified brand typography across the site
@@ -235,7 +228,7 @@ form label,
 .filter-section label,
 .admin-form label,
 .auth-modal label {
-  color: var(--secondary);
+  color: var(--text-heading);
 }
 
 input,
@@ -244,7 +237,7 @@ textarea {
   font-family: var(--font-ui);
   font-size: 0.95rem;
   font-weight: 400;
-  color: var(--secondary);
+  color: var(--text-heading);
 }
 
 input::placeholder,
@@ -263,7 +256,7 @@ textarea::placeholder {
   text-transform: uppercase;
 }
 
-/* ── Quote / testimonials (Playfair italic) ── */
+/* ── Quote / testimonials (italic) ── */
 .review-quote,
 blockquote {
   font-family: var(--font-heading);
@@ -299,7 +292,7 @@ blockquote {
   font-weight: 700;
   line-height: 1.25;
   letter-spacing: -0.2px;
-  color: var(--secondary);
+  color: var(--text-heading);
 }
 
 /* ── Responsive fine-tuning ── */
@@ -413,7 +406,7 @@ input:focus,
 select:focus,
 textarea:focus {
   outline: none;
-  border-color: var(--primary) !important;
+  border-color: var(--primary);
   box-shadow: 0 0 0 3px rgba(48, 156, 199, 0.15) !important;
 }
 
@@ -706,7 +699,7 @@ textarea:focus {
 }
 
 .mega-tab-btn:hover {
-  color: var(--secondary);
+  color: var(--text-heading);
 }
 
 .mega-tab-btn.active {
@@ -808,7 +801,7 @@ textarea:focus {
 .mega-mini-card-title {
   font-size: 0.82rem;
   font-weight: 700;
-  color: var(--secondary);
+  color: var(--text-heading);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -872,7 +865,7 @@ textarea:focus {
 .mega-cta-title {
   font-size: 1rem;
   font-weight: 700;
-  color: var(--secondary);
+  color: var(--text-heading);
   line-height: 1.4;
   margin: 0 0 1rem;
 }
@@ -918,7 +911,7 @@ textarea:focus {
 
 .mega-col li a {
   text-decoration: none;
-  color: var(--secondary);
+  color: var(--text-heading);
   font-weight: 600;
   font-size: 1.05rem;
   transition: all 0.3s ease;
@@ -962,7 +955,7 @@ textarea:focus {
 }
 
 .mega-blog-intro h4 {
-  color: var(--primary) !important;
+  color: var(--primary);
   margin-bottom: 1.5rem !important;
   font-size: 1.6rem !important;
   font-family: var(--font-heading);
@@ -1031,7 +1024,7 @@ textarea:focus {
 .mega-post-info h5 {
   font-size: 1rem;
   margin-bottom: 0.6rem;
-  color: var(--secondary);
+  color: var(--text-heading);
   font-weight: 700;
   line-height: 1.4;
   display: -webkit-box;
@@ -1074,7 +1067,7 @@ textarea:focus {
   gap: 12px;
   padding: 1rem 1.2rem;
   border-radius: 16px;
-  color: var(--secondary);
+  color: var(--text-heading);
   font-weight: 700;
   font-size: 1rem;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
@@ -1219,7 +1212,7 @@ textarea:focus {
 .mp-content h5 {
   font-size: 0.95rem;
   font-weight: 800;
-  color: var(--secondary);
+  color: var(--text-heading);
   line-height: 1.4;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -1279,7 +1272,7 @@ textarea:focus {
 .navbar.scrolled .selector-trigger {
   background: rgba(30, 58, 95, 0.07) !important;
   border-color: rgba(30, 58, 95, 0.15) !important;
-  color: var(--secondary) !important;
+  color: var(--text-heading);
 }
 .navbar.scrolled .selector-trigger:hover,
 .navbar.scrolled .selector-trigger.open {
@@ -1444,7 +1437,7 @@ textarea:focus {
 /* Scrolled state */
 .navbar.scrolled .auth-sign-in {
   border-color: rgba(30, 58, 95, 0.3);
-  color: var(--secondary);
+  color: var(--text-heading);
 }
 .navbar.scrolled .auth-sign-in:hover {
   background: rgba(30, 58, 95, 0.07);
@@ -1473,10 +1466,10 @@ textarea:focus {
 }
 
 .navbar.scrolled .profile-toggle {
-  color: var(--secondary);
+  color: var(--text-heading);
 }
 .navbar.scrolled .user-name-text {
-  color: var(--secondary);
+  color: var(--text-heading);
 }
 
 .profile-avatar {
@@ -1533,7 +1526,7 @@ textarea:focus {
 
 .profile-email {
   font-weight: 700;
-  color: var(--secondary);
+  color: var(--text-heading);
   font-size: 0.85rem;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1552,7 +1545,7 @@ textarea:focus {
   gap: 10px;
   padding: 0.7rem 0.8rem;
   border-radius: 12px;
-  color: var(--secondary);
+  color: var(--text-heading);
   text-decoration: none;
   font-weight: 600;
   font-size: 0.88rem;
@@ -1645,7 +1638,7 @@ textarea:focus {
 
 /* Scrolled nav icon colors */
 .navbar.scrolled .nav-icon-btn {
-  color: var(--secondary) !important;
+  color: var(--text-heading);
 }
 
 .nav-actions {
@@ -1764,7 +1757,7 @@ textarea:focus {
   cursor: pointer;
   font-size: 0.85rem;
   font-weight: 600;
-  color: var(--secondary);
+  color: var(--text-heading);
   transition: 0.2s;
   display: flex;
   justify-content: space-between;
@@ -1799,7 +1792,7 @@ textarea:focus {
 
 .signup-btn {
   background: white;
-  color: var(--primary) !important;
+  color: var(--primary);
   padding: 0.7rem 1.8rem;
   border-radius: 50px;
   font-weight: 700;
@@ -1818,7 +1811,7 @@ textarea:focus {
 
 .navbar.scrolled .signup-btn {
   background: white;
-  color: var(--primary) !important;
+  color: var(--primary);
 }
 
 /* --- HERO & SEARCH (REFINED) --- */
@@ -1972,29 +1965,6 @@ textarea:focus {
   display: inline-block;
 }
 
-/* Animated underline on the accent word */
-.accent-text::after {
-  content: '';
-  position: absolute;
-  bottom: -4px;
-  left: 0;
-  width: 0%;
-  height: 3px;
-  background: var(--primary);
-  border-radius: 2px;
-  animation: accentUnderline 1s ease-out 1.6s forwards;
-}
-
-@keyframes accentUnderline {
-  from {
-    width: 0%;
-    opacity: 0;
-  }
-  to {
-    width: 100%;
-    opacity: 1;
-  }
-}
 
 .hero-content p {
   font-size: clamp(1.05rem, 2vw, 1.4rem);
@@ -2245,7 +2215,7 @@ textarea:focus {
 .form-group label {
   font-weight: 700;
   font-size: 0.9rem;
-  color: var(--secondary);
+  color: var(--text-heading);
 }
 
 .form-group input {
@@ -2298,7 +2268,7 @@ textarea:focus {
   border-radius: 50px;
   font-size: 0.9rem;
   font-weight: 600;
-  color: var(--secondary);
+  color: var(--text-heading);
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -2312,65 +2282,6 @@ textarea:focus {
 .filter-btn-outline:hover {
   border-color: var(--primary);
   background: #f8fafc;
-}
-
-.sort-menu {
-  position: absolute;
-  top: calc(100% + 10px);
-  left: 0;
-  width: 220px;
-  background: white;
-  border-radius: 15px;
-  box-shadow: 0 15px 40px rgba(0, 0, 0, 0.1);
-  padding: 0.8rem;
-  z-index: 2000;
-  display: none;
-  border: 1px solid #f1f5f9;
-  animation: fadeInUp 0.3s ease;
-}
-
-.sort-menu.show {
-  display: block;
-}
-
-.sort-option {
-  padding: 0.8rem 1.2rem;
-  border-radius: 10px;
-  font-size: 0.9rem;
-  color: #64748b;
-  cursor: pointer;
-  transition: 0.2s;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.sort-option:hover {
-  background: #f8fafc;
-  color: var(--primary);
-}
-
-.sort-option.active {
-  background: var(--primary-light);
-  color: var(--primary);
-  font-weight: 700;
-}
-
-.sort-option i {
-  width: 16px;
-  height: 16px;
-}
-
-@keyframes fadeInUp {
-  from {
-    opacity: 0;
-    transform: translateY(32px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
 }
 
 /* --- LIGHTBOX (GYG STYLE) --- */
@@ -2536,7 +2447,7 @@ textarea:focus {
 
 .footer-newsletter .btn:hover {
   background: white;
-  color: var(--secondary);
+  color: var(--text-heading);
   transform: translateY(-2px);
 }
 
@@ -2613,8 +2524,8 @@ textarea:focus {
 }
 
 .footer-social-icons a:hover {
-  background: var(--primary) !important;
-  border-color: var(--primary) !important;
+  background: var(--primary);
+  border-color: var(--primary);
   transform: translateY(-3px);
   box-shadow: 0 8px 20px rgba(48, 156, 199, 0.35);
   padding-left: 0 !important;
@@ -2676,7 +2587,7 @@ textarea:focus {
 }
 
 .footer-newsletter-input:focus {
-  border-color: var(--primary) !important;
+  border-color: var(--primary);
   background: rgba(255, 255, 255, 0.1);
   box-shadow: 0 0 0 3px rgba(48, 156, 199, 0.2) !important;
 }
@@ -2756,18 +2667,6 @@ textarea:focus {
   }
 }
 
-@keyframes fadeInUp {
-  from {
-    opacity: 0;
-    transform: translateY(32px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
 /* --- FEATURED REVIEWS CAROUSEL --- */
 .reviews-nav-btn {
   position: absolute;
@@ -2789,7 +2688,7 @@ textarea:focus {
     border-color 0.2s,
     color 0.2s,
     transform 0.2s;
-  color: var(--secondary);
+  color: var(--text-heading);
 }
 
 .reviews-nav-btn:hover {
@@ -2879,7 +2778,7 @@ textarea:focus {
   font-family: var(--font-ui);
   font-size: 0.95rem;
   font-weight: 700;
-  color: var(--secondary);
+  color: var(--text-heading);
   display: block;
 }
 
@@ -3020,7 +2919,7 @@ textarea:focus {
 /* --- SECTION HEADERS & BADGES --- */
 .badge {
   background: var(--primary-light) !important;
-  color: var(--primary) !important;
+  color: var(--primary);
   padding: 0.6rem 1.4rem;
   border-radius: 50px;
   font-size: 0.75rem;
@@ -3115,7 +3014,7 @@ textarea:focus {
 .gyg-card:hover {
   transform: translateY(-2px);
   box-shadow: var(--shadow-card-hover) !important;
-  border-color: var(--border-strong) !important;
+  border-color: var(--border-strong);
 }
 
 /* Image sits flush at top — card border-radius handles corners */
@@ -3328,14 +3227,14 @@ textarea:focus {
   display: flex;
   align-items: center;
   gap: 6px;
-  color: var(--secondary);
+  color: var(--text-heading);
   font-weight: 700;
 }
 
 .tour-title {
   font-size: 1.25rem;
   font-weight: 700;
-  color: var(--secondary);
+  color: var(--text-heading);
   margin-bottom: 1.25rem;
   line-height: 1.25;
   letter-spacing: -0.2px;
@@ -3467,7 +3366,7 @@ textarea:focus {
 
 .profile-menu a:hover {
   background: var(--accent);
-  color: var(--primary) !important;
+  color: var(--primary);
 }
 
 /* --- MISC FIXES --- */
@@ -3478,7 +3377,7 @@ textarea:focus {
 }
 
 .view-all {
-  color: var(--secondary);
+  color: var(--text-heading);
   text-decoration: none;
   font-size: 0.9rem;
   font-weight: 800;
@@ -3528,7 +3427,7 @@ textarea:focus {
   border-radius: 12px;
   cursor: pointer;
   font-size: 0.9rem;
-  color: var(--secondary);
+  color: var(--text-heading);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -3558,25 +3457,6 @@ textarea:focus {
 .post-main-title {
   text-decoration: none !important;
   position: relative;
-}
-
-.section-main-title::after,
-.blog-header h1::after,
-.post-main-title::after {
-  display: none !important;
-}
-
-.blog-badge {
-  display: inline-block;
-  padding: 0.6rem 1.5rem;
-  background: var(--primary-light);
-  color: var(--primary);
-  border-radius: 50px;
-  font-weight: 800;
-  font-size: 0.85rem;
-  letter-spacing: 2px;
-  text-transform: uppercase;
-  margin-bottom: 1.5rem;
 }
 
 .section-main-title::after,
@@ -4336,7 +4216,7 @@ textarea:focus {
     transition: background 0.2s !important;
   }
   .footer-social-icons a:hover {
-    background: var(--primary) !important;
+    background: var(--primary);
   }
   .footer-address-block {
     margin-top: 1.5rem;
@@ -4727,7 +4607,7 @@ textarea:focus {
 .quick-fact-value {
   font-size: 0.88rem;
   font-weight: 700;
-  color: var(--secondary);
+  color: var(--text-heading);
   white-space: nowrap;
 }
 
@@ -4847,7 +4727,7 @@ textarea:focus {
 .post-body h2 {
   font-size: 2rem;
   font-weight: 800;
-  color: var(--secondary);
+  color: var(--text-heading);
   margin: 3rem 0 1.5rem;
   font-family: var(--font-heading);
 }
@@ -4941,7 +4821,7 @@ textarea:focus {
 .sidebar-widget h3 {
   font-size: 1.1rem;
   font-weight: 800;
-  color: var(--secondary);
+  color: var(--text-heading);
   margin-bottom: 1.5rem;
 }
 
@@ -4973,7 +4853,7 @@ textarea:focus {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--secondary);
+  color: var(--text-heading);
   transition: var(--transition-bg), var(--transition-transform);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
   text-decoration: none;
@@ -5013,7 +4893,7 @@ textarea:focus {
 .mini-tour-info h4 {
   font-size: 0.9rem;
   font-weight: 700;
-  color: var(--secondary);
+  color: var(--text-heading);
   margin-bottom: 4px;
 }
 
@@ -5106,7 +4986,7 @@ textarea:focus {
   font-family: var(--font-heading);
   font-size: clamp(2rem, 4vw, 3rem);
   font-weight: 700;
-  color: var(--secondary);
+  color: var(--text-heading);
   line-height: 1.1;
   letter-spacing: -0.4px;
   margin: 0;
@@ -5218,7 +5098,7 @@ textarea:focus {
   font-family: var(--font-heading);
   font-size: clamp(1.5rem, 2.5vw, 2rem);
   font-weight: 700;
-  color: var(--secondary);
+  color: var(--text-heading);
   line-height: 1.25;
   letter-spacing: -0.3px;
   margin: 0.75rem 0 1rem;
@@ -5346,7 +5226,7 @@ textarea:focus {
   font-family: var(--font-heading);
   font-size: 1.15rem;
   font-weight: 700;
-  color: var(--secondary);
+  color: var(--text-heading);
   line-height: 1.35;
   letter-spacing: -0.2px;
   margin: 0.5rem 0 0.65rem;
@@ -5563,7 +5443,7 @@ textarea:focus {
 }
 
 .co-step--active {
-  color: var(--secondary);
+  color: var(--text-heading);
 }
 .co-step--active .co-step-circle {
   background: var(--primary);
@@ -5632,7 +5512,7 @@ textarea:focus {
 .co-card-title {
   font-size: 1.15rem;
   font-weight: 700;
-  color: var(--secondary);
+  color: var(--text-heading);
   margin-bottom: 1.5rem;
   font-family: var(--font-ui);
 }
@@ -5701,7 +5581,7 @@ textarea:focus {
     box-shadow 0.2s ease;
   background: #fafbfc;
   font-family: var(--font-ui);
-  color: var(--secondary);
+  color: var(--text-heading);
   width: 100%;
 }
 .co-input:focus {
@@ -5724,7 +5604,7 @@ textarea:focus {
     box-shadow 0.2s ease;
   background: #fafbfc;
   font-family: var(--font-ui);
-  color: var(--secondary);
+  color: var(--text-heading);
   resize: vertical;
   width: 100%;
   min-height: 100px;
@@ -5765,7 +5645,7 @@ textarea:focus {
 .co-recap-value {
   font-size: 0.92rem;
   font-weight: 600;
-  color: var(--secondary);
+  color: var(--text-heading);
 }
 
 /* ── Payment options ── */
@@ -5939,7 +5819,7 @@ textarea:focus {
 .co-summary-title {
   font-size: 1.5rem;
   font-weight: 700;
-  color: var(--secondary);
+  color: var(--text-heading);
   margin-bottom: 1.25rem;
   font-family: var(--font-heading);
 }
@@ -5972,7 +5852,7 @@ textarea:focus {
 .co-summary-item-name {
   font-size: 0.88rem;
   font-weight: 600;
-  color: var(--secondary);
+  color: var(--text-heading);
   line-height: 1.35;
   flex: 1;
 }
@@ -5980,7 +5860,7 @@ textarea:focus {
 .co-summary-item-price {
   font-size: 0.92rem;
   font-weight: 700;
-  color: var(--secondary);
+  color: var(--text-heading);
   white-space: nowrap;
 }
 
@@ -6024,7 +5904,7 @@ textarea:focus {
   padding-top: 0.25rem;
   font-size: 1rem;
   font-weight: 700;
-  color: var(--secondary);
+  color: var(--text-heading);
 }
 
 .co-summary-total-amount {
@@ -6097,7 +5977,7 @@ textarea:focus {
   font-family: var(--font-ui);
   font-size: 0.8rem;
   font-weight: 800;
-  color: var(--secondary);
+  color: var(--text-heading);
   letter-spacing: 0.01em;
 }
 
@@ -6105,7 +5985,7 @@ textarea:focus {
   font-family: var(--font-heading);
   font-size: 2.4rem;
   font-weight: 700;
-  color: var(--secondary);
+  color: var(--text-heading);
   line-height: 1;
 }
 
@@ -6133,7 +6013,7 @@ textarea:focus {
   font-family: var(--font-heading);
   font-size: clamp(1.3rem, 2.5vw, 1.75rem);
   font-weight: 700;
-  color: var(--secondary);
+  color: var(--text-heading);
   margin-bottom: 0.35rem;
   letter-spacing: -0.3px;
 }
@@ -6185,7 +6065,7 @@ textarea:focus {
   border-radius: 50%;
   background: white;
   border: 1px solid #e2e8f0;
-  color: var(--secondary);
+  color: var(--text-heading);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -6256,7 +6136,7 @@ textarea:focus {
   font-family: var(--font-ui);
   font-size: 0.95rem;
   font-weight: 700;
-  color: var(--secondary);
+  color: var(--text-heading);
   line-height: 1.35;
 }
 
@@ -6306,7 +6186,7 @@ textarea:focus {
   font-family: var(--font-ui);
   font-size: 0.82rem;
   font-weight: 700;
-  color: var(--secondary);
+  color: var(--text-heading);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -6366,7 +6246,7 @@ textarea:focus {
   cursor: pointer;
   font-size: 0.92rem;
   font-weight: 600;
-  color: var(--secondary);
+  color: var(--text-heading);
   font-family: var(--font-ui);
   transition:
     border-color 0.2s,
@@ -6454,7 +6334,7 @@ textarea:focus {
   border-radius: 8px;
   border: 1px solid #e2e8f0;
   background: white;
-  color: var(--secondary);
+  color: var(--text-heading);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -6473,7 +6353,7 @@ textarea:focus {
 .dp-month-label {
   font-size: 0.92rem;
   font-weight: 700;
-  color: var(--secondary);
+  color: var(--text-heading);
   letter-spacing: -0.1px;
 }
 
@@ -6509,7 +6389,7 @@ textarea:focus {
   cursor: pointer;
   font-size: 0.85rem;
   font-weight: 600;
-  color: var(--secondary);
+  color: var(--text-heading);
   font-family: var(--font-ui);
   transition:
     background 0.15s,
@@ -6601,7 +6481,7 @@ textarea:focus {
   font-family: var(--font-heading);
   font-size: clamp(2.4rem, 4.5vw, 3.8rem);
   font-weight: 700;
-  color: var(--secondary);
+  color: var(--text-heading);
   line-height: 1.1;
   letter-spacing: -0.5px;
   margin-bottom: 1.25rem;
@@ -6729,7 +6609,7 @@ textarea:focus {
   font-family: var(--font-heading);
   font-size: clamp(1.75rem, 3vw, 2.5rem);
   font-weight: 700;
-  color: var(--secondary);
+  color: var(--text-heading);
   line-height: 1.15;
   letter-spacing: -0.3px;
   margin-bottom: 1.5rem;
@@ -6748,7 +6628,7 @@ textarea:focus {
   margin-right: auto;
 }
 .ab-body strong {
-  color: var(--secondary);
+  color: var(--text-heading);
   font-weight: 700;
 }
 
@@ -6808,7 +6688,7 @@ textarea:focus {
 .ab-value-card h3 {
   font-size: 1rem;
   font-weight: 700;
-  color: var(--secondary);
+  color: var(--text-heading);
   margin-bottom: 0.6rem;
   font-family: var(--font-ui);
 }
@@ -6928,7 +6808,7 @@ textarea:focus {
 .ab-partner-name {
   font-size: 1rem;
   font-weight: 700;
-  color: var(--secondary);
+  color: var(--text-heading);
   font-family: var(--font-ui);
   transition: color 0.2s;
 }
@@ -7085,7 +6965,7 @@ textarea:focus {
 .ct-info-title {
   font-size: 0.85rem;
   font-weight: 700;
-  color: var(--secondary);
+  color: var(--text-heading);
   margin-bottom: 0.35rem;
   font-family: var(--font-ui);
 }
@@ -7144,7 +7024,7 @@ textarea:focus {
   font-family: var(--font-heading);
   font-size: 1.75rem;
   font-weight: 700;
-  color: var(--secondary);
+  color: var(--text-heading);
   margin-bottom: 0.4rem;
 }
 
@@ -7196,7 +7076,7 @@ textarea:focus {
     box-shadow 0.2s ease;
   background: #fafbfc;
   font-family: var(--font-ui);
-  color: var(--secondary);
+  color: var(--text-heading);
   width: 100%;
 }
 .ct-input:focus {
@@ -7219,7 +7099,7 @@ textarea:focus {
     box-shadow 0.2s ease;
   background: #fafbfc;
   font-family: var(--font-ui);
-  color: var(--secondary);
+  color: var(--text-heading);
   resize: vertical;
   width: 100%;
   min-height: 130px;
@@ -7366,7 +7246,7 @@ textarea:focus {
   font-family: var(--font-heading);
   font-size: 1.35rem;
   font-weight: 700;
-  color: var(--secondary);
+  color: var(--text-heading);
   margin: 0;
 }
 
@@ -7388,7 +7268,7 @@ textarea:focus {
 }
 .tc-modal-close:hover {
   background: #e2e8f0;
-  color: var(--secondary);
+  color: var(--text-heading);
 }
 
 /* Scroll hint banner */
@@ -7445,7 +7325,7 @@ textarea:focus {
   font-family: var(--font-heading);
   font-size: 1.15rem;
   font-weight: 700;
-  color: var(--secondary);
+  color: var(--text-heading);
   margin-bottom: 1rem;
   padding-bottom: 0.5rem;
   border-bottom: 2px solid #f1f5f9;
@@ -7454,7 +7334,7 @@ textarea:focus {
 .tc-section h4 {
   font-size: 0.92rem;
   font-weight: 700;
-  color: var(--secondary);
+  color: var(--text-heading);
   margin: 1.25rem 0 0.4rem;
   font-family: var(--font-ui);
 }
@@ -7751,7 +7631,7 @@ button.co-terms-link {
 }
 .co-bq-tour {
   font-weight: 700;
-  color: var(--secondary);
+  color: var(--text-heading);
   margin-bottom: 0.75rem;
   font-size: 0.95rem;
 }
@@ -7795,7 +7675,7 @@ button.co-terms-link {
   background: white;
   padding: 2.75rem 2rem 2rem;
   text-align: center;
-  color: var(--secondary);
+  color: var(--text-heading);
   border-bottom: 2px dashed #e2e8f0;
   position: relative;
 }
@@ -7826,7 +7706,7 @@ button.co-terms-link {
   font-size: 1.9rem;
   font-weight: 800;
   margin-bottom: 0.5rem;
-  color: var(--secondary);
+  color: var(--text-heading);
   font-family: var(--font-heading);
 }
 .co-confirm-ref {
@@ -7871,7 +7751,7 @@ button.co-terms-link {
 .co-qr-ref-sm {
   font-size: 1.1rem;
   font-weight: 800;
-  color: var(--secondary);
+  color: var(--text-heading);
   letter-spacing: 1px;
   margin-bottom: 0.5rem;
 }
@@ -7883,7 +7763,7 @@ button.co-terms-link {
 }
 .co-qr-item strong {
   font-size: 0.92rem;
-  color: var(--secondary);
+  color: var(--text-heading);
 }
 .co-qr-item span {
   font-size: 0.78rem;
@@ -7903,7 +7783,7 @@ button.co-terms-link {
 }
 .co-qr-total {
   font-size: 0.85rem;
-  color: var(--secondary);
+  color: var(--text-heading);
   font-weight: 700;
   margin-top: 6px;
 }
@@ -7936,7 +7816,7 @@ button.co-terms-link {
   border: 1.5px solid #e2e8f0;
   border-radius: 20px;
   background: white;
-  color: var(--secondary);
+  color: var(--text-heading);
   font-size: 0.82rem;
   font-weight: 700;
   cursor: pointer;
@@ -7974,7 +7854,7 @@ button.co-terms-link {
 .co-account-offer-title {
   font-weight: 700;
   font-size: 0.92rem;
-  color: var(--secondary);
+  color: var(--text-heading);
 }
 .co-account-offer-sub {
   font-size: 0.78rem;
@@ -8103,7 +7983,7 @@ button.co-terms-link {
   font-size: 0.85rem;
   font-weight: 600;
   outline: none;
-  color: var(--secondary);
+  color: var(--text-heading);
   letter-spacing: 0.05em;
 }
 .co-promo-btn {
@@ -8259,7 +8139,7 @@ button.co-terms-link {
 .co-ticket-title {
   font-size: 1.1rem;
   font-weight: 800;
-  color: var(--secondary);
+  color: var(--text-heading);
   margin-bottom: 0.75rem;
 }
 .co-ticket-meta {
@@ -8359,7 +8239,7 @@ button.co-terms-link {
 .co-confirmed-title {
   font-size: 1.8rem;
   font-weight: 800;
-  color: var(--secondary);
+  color: var(--text-heading);
   margin-bottom: 0.4rem;
   font-family: var(--font-heading);
 }
@@ -8423,7 +8303,7 @@ button.co-terms-link {
 .cart-heading {
   font-size: 1.8rem;
   font-weight: 800;
-  color: var(--secondary);
+  color: var(--text-heading);
   margin-bottom: 1.25rem;
 }
 
@@ -8449,7 +8329,7 @@ button.co-terms-link {
 .cart-date-label {
   font-size: 1rem;
   font-weight: 700;
-  color: var(--secondary);
+  color: var(--text-heading);
   margin-bottom: 0.75rem;
 }
 
@@ -8487,7 +8367,7 @@ button.co-terms-link {
 .cart-item-title {
   font-size: 0.98rem;
   font-weight: 700;
-  color: var(--secondary);
+  color: var(--text-heading);
   margin-bottom: 0.4rem;
   line-height: 1.35;
 }
@@ -8498,7 +8378,7 @@ button.co-terms-link {
   margin-bottom: 0.4rem;
   font-size: 0.82rem;
   font-weight: 700;
-  color: var(--secondary);
+  color: var(--text-heading);
 }
 .cart-item-reviews {
   color: #94a3b8;
@@ -8559,7 +8439,7 @@ button.co-terms-link {
   background: white;
   font-size: 0.8rem;
   font-weight: 700;
-  color: var(--secondary);
+  color: var(--text-heading);
   cursor: pointer;
   text-decoration: none;
   transition: all 0.15s;
@@ -8582,7 +8462,7 @@ button.co-terms-link {
 .cart-item-price {
   font-size: 1.05rem;
   font-weight: 800;
-  color: var(--secondary);
+  color: var(--text-heading);
 }
 
 /* Total row */
@@ -8596,7 +8476,7 @@ button.co-terms-link {
   padding: 1rem 0;
   font-size: 1.1rem;
   font-weight: 800;
-  color: var(--secondary);
+  color: var(--text-heading);
 }
 .cart-total-note {
   font-size: 0.75rem;
@@ -8618,7 +8498,7 @@ button.co-terms-link {
 .cart-empty h2 {
   font-size: 1.4rem;
   font-weight: 700;
-  color: var(--secondary);
+  color: var(--text-heading);
   margin-bottom: 0.4rem;
 }
 .cart-empty p {
@@ -8666,7 +8546,7 @@ button.co-terms-link {
   display: block;
   font-size: 1.4rem;
   font-weight: 800;
-  color: var(--secondary);
+  color: var(--text-heading);
   text-align: right;
 }
 .cart-sidebar-tax {
@@ -8718,7 +8598,7 @@ button.co-terms-link {
 .cart-trust-title {
   font-size: 0.85rem;
   font-weight: 700;
-  color: var(--secondary);
+  color: var(--text-heading);
 }
 .cart-trust-sub {
   font-size: 0.75rem;
@@ -8729,7 +8609,7 @@ button.co-terms-link {
 .cart-why-title {
   font-size: 0.95rem;
   font-weight: 700;
-  color: var(--secondary);
+  color: var(--text-heading);
   margin-bottom: 0.75rem;
 }
 .cart-why-list {
@@ -8811,7 +8691,7 @@ button.co-terms-link {
 .prof-user-name {
   font-weight: 700;
   font-size: 0.9rem;
-  color: var(--secondary);
+  color: var(--text-heading);
 }
 .prof-user-email {
   font-size: 0.72rem;
@@ -8841,7 +8721,7 @@ button.co-terms-link {
 }
 .prof-nav-item:hover {
   background: #f1f5f9;
-  color: var(--secondary);
+  color: var(--text-heading);
 }
 .prof-nav-item.active {
   background: #e0f2fe;
@@ -8862,7 +8742,7 @@ button.co-terms-link {
 .prof-section-title {
   font-size: 1.4rem;
   font-weight: 800;
-  color: var(--secondary);
+  color: var(--text-heading);
   margin-bottom: 1.25rem;
   font-family: var(--font-heading);
 }
@@ -8948,7 +8828,7 @@ button.co-terms-link {
 .prof-booking-title {
   font-size: 0.95rem;
   font-weight: 700;
-  color: var(--secondary);
+  color: var(--text-heading);
   margin-bottom: 0.4rem;
   line-height: 1.3;
 }
@@ -8985,7 +8865,7 @@ button.co-terms-link {
 .prof-booking-total {
   font-size: 1.05rem;
   font-weight: 800;
-  color: var(--secondary);
+  color: var(--text-heading);
   flex-shrink: 0;
 }
 
@@ -9045,7 +8925,7 @@ button.co-terms-link {
 }
 .bk-tl-step.done .bk-tl-label,
 .bk-tl-step.current .bk-tl-label {
-  color: var(--secondary);
+  color: var(--text-heading);
 }
 .bk-tl-line {
   flex: 1;
@@ -9079,7 +8959,7 @@ button.co-terms-link {
   background: white;
   font-size: 0.75rem;
   font-weight: 700;
-  color: var(--secondary);
+  color: var(--text-heading);
   cursor: pointer;
   transition: all 0.15s;
   text-decoration: none;
@@ -9142,7 +9022,7 @@ button.co-terms-link {
 .prof-wish-title {
   font-size: 0.85rem;
   font-weight: 700;
-  color: var(--secondary);
+  color: var(--text-heading);
   margin-bottom: 4px;
   line-height: 1.3;
 }
@@ -9176,7 +9056,7 @@ button.co-terms-link {
 }
 .prof-settings-value {
   font-weight: 700;
-  color: var(--secondary);
+  color: var(--text-heading);
 }
 
 /* Empty state */
@@ -9221,7 +9101,7 @@ button.co-terms-link {
   gap: 6px;
   padding: 0.6rem 1.4rem;
   background: white;
-  color: var(--secondary);
+  color: var(--text-heading);
   border: 1.5px solid #e2e8f0;
   border-radius: 25px;
   font-size: 0.88rem;
@@ -9267,7 +9147,7 @@ button.co-terms-link {
   gap: 8px;
   font-size: 1rem;
   font-weight: 800;
-  color: var(--secondary);
+  color: var(--text-heading);
 }
 .prof-modal-close {
   background: none;
@@ -9279,7 +9159,7 @@ button.co-terms-link {
   transition: color 0.15s;
 }
 .prof-modal-close:hover {
-  color: var(--secondary);
+  color: var(--text-heading);
 }
 
 /* Feature #31 — Voucher */
@@ -9319,7 +9199,7 @@ button.co-terms-link {
 .prof-voucher-info h4 {
   font-size: 0.95rem;
   font-weight: 800;
-  color: var(--secondary);
+  color: var(--text-heading);
   margin-bottom: 0.4rem;
 }
 .prof-voucher-info p {
@@ -9384,7 +9264,7 @@ button.co-terms-link {
   border-radius: 10px;
   font-size: 0.9rem;
   outline: none;
-  color: var(--secondary);
+  color: var(--text-heading);
   font-family: inherit;
   transition: border-color 0.15s;
   box-sizing: border-box;
@@ -9570,7 +9450,7 @@ button.co-terms-link {
   width: 100%;
   padding: 0.7rem;
   background: white;
-  color: var(--secondary);
+  color: var(--text-heading);
   border: none;
   border-radius: 10px;
   font-weight: 800;
@@ -9624,7 +9504,7 @@ button.co-terms-link {
 .pkg-builder-title {
   font-size: 2rem;
   font-weight: 900;
-  color: var(--secondary);
+  color: var(--text-heading);
   font-family: var(--font-heading);
   margin-bottom: 0.4rem;
 }
@@ -9711,7 +9591,7 @@ button.co-terms-link {
 .pkg-tour-name {
   font-size: 0.82rem;
   font-weight: 700;
-  color: var(--secondary);
+  color: var(--text-heading);
   margin-bottom: 3px;
   line-height: 1.3;
 }
@@ -9737,7 +9617,7 @@ button.co-terms-link {
 .pkg-sidebar-title {
   font-size: 1rem;
   font-weight: 800;
-  color: var(--secondary);
+  color: var(--text-heading);
   margin-bottom: 1rem;
 }
 .pkg-selected-list {
@@ -9751,7 +9631,7 @@ button.co-terms-link {
   align-items: center;
   gap: 8px;
   font-size: 0.82rem;
-  color: var(--secondary);
+  color: var(--text-heading);
 }
 .pkg-selected-item-img {
   width: 36px;
@@ -9806,7 +9686,7 @@ button.co-terms-link {
 .pkg-pricing-row--total {
   font-size: 1.1rem;
   font-weight: 800;
-  color: var(--secondary);
+  color: var(--text-heading);
   margin-top: 0.4rem;
 }
 .pkg-discount-badge {
@@ -9905,7 +9785,7 @@ button.co-terms-link {
   flex: 1;
   font-size: 0.9rem;
   font-weight: 600;
-  color: var(--secondary);
+  color: var(--text-heading);
 }
 .bw-dropdown-chevron {
   flex-shrink: 0;
@@ -9995,8 +9875,8 @@ button.co-terms-link {
   color: #64748b;
 }
 .bw-step-btn--circle:not(:disabled):hover {
-  border-color: var(--primary) !important;
-  color: var(--primary) !important;
+  border-color: var(--primary);
+  color: var(--primary);
 }
 .bw-step-btn--circle:disabled {
   opacity: 0.3 !important;
@@ -10032,7 +9912,7 @@ button.co-terms-link {
   border-radius: 8px;
   font-size: 0.88rem;
   font-weight: 600;
-  color: var(--secondary);
+  color: var(--text-heading);
   cursor: pointer;
   transition: background 0.12s;
   text-align: left;
@@ -10101,7 +9981,7 @@ button.co-terms-link {
 .sticky-book-title {
   font-weight: 700;
   font-size: 0.95rem;
-  color: var(--secondary);
+  color: var(--text-heading);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -10143,7 +10023,7 @@ button.co-terms-link {
 .sticky-book-amount {
   font-size: 1.5rem;
   font-weight: 800;
-  color: var(--secondary);
+  color: var(--text-heading);
   letter-spacing: -0.5px;
   line-height: 1;
 }
@@ -10237,21 +10117,7 @@ button.co-terms-link {
   --bg-error: #fef2f2;
   --bg-info: #f0f9ff;
 
-  /* ── Shadow scale — 5 levels ── */
-  /*
-    xs  — 1px lift, hairline — hover on flat elements
-    sm  — 4px soft — cards at rest
-    md  — 8px soft — cards on hover, dropdowns
-    lg  — 16px soft — modals, sidebars, booking widget
-    xl  — 32px dramatic — overlays, mega-menu
-    focus — ring for interactive elements
-    primary-sm / primary-md — brand-coloured CTA shadows
-  */
-  --shadow-xs: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
-  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.07);
-  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.09);
-  --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.09), 0 2px 8px rgba(0, 0, 0, 0.04);
-  --shadow-xl: 0 16px 48px rgba(0, 0, 0, 0.12), 0 4px 12px rgba(0, 0, 0, 0.06);
+  /* ── Supplemental shadow tokens (not in tokens.css) ── */
   --shadow-focus: 0 0 0 3px rgba(48, 156, 199, 0.18);
   --shadow-primary-sm: 0 4px 14px rgba(48, 156, 199, 0.32);
   --shadow-primary-md: 0 8px 24px rgba(48, 156, 199, 0.38);
@@ -10263,18 +10129,6 @@ button.co-terms-link {
   --radius-xl: 20px; /* booking widget, major sections */
   --radius-2xl: 24px; /* hero elements, tour gallery */
   --radius-pill: 9999px; /* all fully-rounded pills */
-
-  /* ── Spacing rhythm — base 8px ── */
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 20px;
-  --space-6: 24px;
-  --space-8: 32px;
-  --space-10: 40px;
-  --space-12: 48px;
-  --space-16: 64px;
 
   /* Section vertical rhythm */
   --section-py: 4rem; /* 64px — top/bottom padding for main sections */
@@ -10311,7 +10165,7 @@ button.co-terms-link {
 .prof-sidebar,
 .co-card,
 .co-summary-card {
-  box-shadow: var(--shadow-sm) !important;
+  box-shadow: var(--shadow-sm);
 }
 
 /* Cards on hover — lift */
@@ -10325,7 +10179,7 @@ button.co-terms-link {
 .cart-item-card:hover,
 .prof-booking-card:hover,
 .prof-wish-card:hover {
-  box-shadow: var(--shadow-md) !important;
+  box-shadow: var(--shadow-md);
 }
 
 /* Floating UI — dropdowns, popovers, selector panels */
@@ -10336,23 +10190,23 @@ button.co-terms-link {
 .search-dropdown,
 .dropdown-menu,
 .bw-inline-panel {
-  box-shadow: var(--shadow-lg) !important;
+  box-shadow: var(--shadow-lg);
 }
 
 /* Modals and overlays */
 .tc-modal,
 .prof-modal {
-  box-shadow: var(--shadow-xl) !important;
+  box-shadow: var(--shadow-xl);
 }
 
 /* Booking widget — the hero element of the detail page */
 .booking-widget {
-  box-shadow: var(--shadow-lg) !important;
+  box-shadow: var(--shadow-lg);
 }
 
 /* Mega-menu — intentionally dramatic */
 .mega-menu {
-  box-shadow: var(--shadow-xl) !important;
+  box-shadow: var(--shadow-xl);
 }
 
 /* CTA buttons — brand-coloured shadow */
@@ -10365,7 +10219,7 @@ button.co-terms-link {
 .co-btn-primary,
 .reserve-btn,
 .sticky-book-btn {
-  box-shadow: var(--shadow-primary-sm) !important;
+  box-shadow: var(--shadow-primary-sm);
 }
 
 .btn-primary:hover,
@@ -10373,7 +10227,7 @@ button.co-terms-link {
 .bw-check-avail-btn:hover,
 .gyg-opt-btn-primary:hover,
 .cart-checkout-btn:hover {
-  box-shadow: var(--shadow-primary-md) !important;
+  box-shadow: var(--shadow-primary-md);
 }
 
 /* Focus rings — universal 3px primary ring */
@@ -10382,7 +10236,7 @@ select:focus,
 textarea:focus,
 .dp-trigger.open,
 .bw-dropdown-pill--open {
-  box-shadow: var(--shadow-focus) !important;
+  box-shadow: var(--shadow-focus);
 }
 
 /* Nav buttons (dest, reviews) — hairline lift */
@@ -10391,7 +10245,7 @@ textarea:focus,
 .ta-nav-btn,
 .gyg-lb-arrow,
 .gyg-lb-icon-btn {
-  box-shadow: var(--shadow-xs) !important;
+  box-shadow: var(--shadow-xs);
 }
 
 /* ═══════════════════════════════════════
@@ -10413,7 +10267,7 @@ textarea:focus,
 .dp-day,
 .bl-cat,
 .mob-fs-pill {
-  border-radius: var(--radius-sm) !important;
+  border-radius: var(--radius-sm);
 }
 
 /* ── md: 12px — inputs, small interactive cards ── */
@@ -10438,7 +10292,7 @@ textarea:focus,
 .tc-modal,
 .co-card,
 .co-summary-card {
-  border-radius: var(--radius-md) !important;
+  border-radius: var(--radius-md);
 }
 
 /* ── lg: 16px — content cards, most feature cards ── */
@@ -10454,7 +10308,7 @@ textarea:focus,
 .cart-sidebar-card,
 .sidebar-widget,
 .pkg-sidebar-card {
-  border-radius: var(--radius-lg) !important;
+  border-radius: var(--radius-lg);
 }
 
 /* ── xl: 20px — sections, booking widget, panels ── */
@@ -10472,7 +10326,7 @@ textarea:focus,
 .co-confirmed-header,
 .co-confirm-card,
 .ta-review-card {
-  border-radius: var(--radius-xl) !important;
+  border-radius: var(--radius-xl);
 }
 
 /* ── 2xl: 24px — gallery, map, hero elements ── */
@@ -10484,7 +10338,7 @@ textarea:focus,
 .ab-careers-card,
 .ct-form-card,
 .ct-map-wrap {
-  border-radius: var(--radius-2xl) !important;
+  border-radius: var(--radius-2xl);
 }
 
 /* ── pill: 9999px — all circular / pill buttons ──
@@ -10517,7 +10371,7 @@ textarea:focus,
 .bl-cat.active,
 .nav-whatsapp-btn,
 .float-whatsapp {
-  border-radius: var(--radius-pill) !important;
+  border-radius: var(--radius-pill);
 }
 
 /* ═══════════════════════════════════════
@@ -10544,7 +10398,7 @@ textarea:focus,
 .ct-info-card,
 .ct-form-card,
 .pkg-sidebar-card {
-  border-color: var(--border-default) !important;
+  border-color: var(--border-default);
 }
 
 /* Subtle border — replaces #eef2f6, #eef2f7, #f0f0f0 */
@@ -10559,7 +10413,7 @@ textarea:focus,
 .profile-dropdown-header,
 .profile-divider,
 .footer-bottom {
-  border-color: var(--border-subtle) !important;
+  border-color: var(--border-subtle);
 }
 
 /* Inputs — use border-strong on focus via the shadow-focus rule above */
@@ -10573,7 +10427,7 @@ textarea:focus,
 .bw-time-pill,
 .bw-lang-pill,
 .bw-addon-row {
-  border-color: var(--border-default) !important;
+  border-color: var(--border-default);
 }
 
 /* ═══════════════════════════════════════
@@ -10588,7 +10442,7 @@ textarea:focus,
 .bl-page,
 .ct-page,
 .ab-page {
-  background-color: var(--bg-page) !important;
+  background-color: var(--bg-page);
 }
 
 /* Card surfaces — pure white */
@@ -10608,7 +10462,7 @@ textarea:focus,
 .ta-review-card,
 .ct-form-card,
 .ab-value-card {
-  background-color: var(--bg-card) !important;
+  background-color: var(--bg-card);
 }
 
 /* Subtle recessed surfaces — replaces fdfdfd / f8f8f8 / fafafa / fafbfc */
@@ -10621,7 +10475,7 @@ textarea:focus,
 .prof-user-card,
 .sidebar-widget,
 .bk-timeline {
-  background-color: var(--bg-subtle) !important;
+  background-color: var(--bg-subtle);
 }
 
 /* ── Specific overrides for form backgrounds ── */
@@ -10630,13 +10484,13 @@ textarea:focus,
 .ct-input,
 .ct-textarea,
 .dp-trigger {
-  background-color: var(--bg-subtle) !important;
+  background-color: var(--bg-subtle);
 }
 .co-input:focus,
 .co-textarea:focus,
 .ct-input:focus,
 .ct-textarea:focus {
-  background-color: var(--bg-card) !important;
+  background-color: var(--bg-card);
 }
 
 /* ═══════════════════════════════════════
@@ -10647,22 +10501,22 @@ textarea:focus,
 
 /* Standard card interior padding */
 .co-card {
-  padding: var(--card-p) !important;
+  padding: var(--card-p);
 }
 .cart-sidebar-card {
-  padding: var(--card-p) !important;
+  padding: var(--card-p);
 }
 .prof-settings-card .prof-settings-row {
-  padding: 0.85rem var(--card-p) !important;
+  padding: 0.85rem var(--card-p);
 }
 .ta-review-card {
-  padding: var(--card-p) !important;
+  padding: var(--card-p);
 }
 .ct-info-card {
-  padding: var(--card-p) !important;
+  padding: var(--card-p);
 }
 .sidebar-widget {
-  padding: var(--card-p) !important;
+  padding: var(--card-p);
 }
 
 /* Section vertical rhythm */
@@ -10674,13 +10528,13 @@ textarea:focus,
 .ab-values,
 .ab-careers,
 .ab-partners {
-  padding-top: var(--section-py) !important;
-  padding-bottom: var(--section-py) !important;
+  padding-top: var(--section-py);
+  padding-bottom: var(--section-py);
 }
 
 /* Compact sections */
 .why-book-us {
-  padding-top: var(--section-py-sm) !important;
+  padding-top: var(--section-py-sm);
 }
 
 /* ═══════════════════════════════════════
@@ -10700,12 +10554,12 @@ textarea:focus,
   display: block;
 }
 
-/* ── Section title (Playfair, used on public pages) ── */
+/* ── Section title (used on public pages) ── */
 .t-section-title {
   font-family: var(--font-heading);
   font-size: clamp(1.6rem, 3vw, 2.4rem);
   font-weight: 700;
-  color: var(--secondary);
+  color: var(--text-heading);
   line-height: 1.15;
   letter-spacing: -0.4px;
 }
@@ -10715,7 +10569,7 @@ textarea:focus,
   font-family: var(--font-ui);
   font-size: 1.1rem;
   font-weight: 700;
-  color: var(--secondary);
+  color: var(--text-heading);
   line-height: 1.3;
 }
 
@@ -10745,11 +10599,11 @@ textarea:focus,
 .ct-form-title {
   font-family: var(--font-ui);
   font-weight: 800;
-  color: var(--secondary);
+  color: var(--text-heading);
   letter-spacing: -0.3px;
 }
 
-/* co-card-title stays DM Sans (UI context); co-summary-title can be Playfair */
+/* co-card-title stays UI font; co-summary-title uses heading font */
 .co-summary-title,
 .prof-section-title {
   font-family: var(--font-heading);
@@ -10769,7 +10623,7 @@ textarea:focus,
 .admin-panel h3 {
   font-family: var(--font-ui);
   font-weight: 700;
-  color: var(--secondary);
+  color: var(--text-heading);
 }
 
 /* ── Normalize label sizes across pages ── */
@@ -10802,21 +10656,21 @@ textarea:focus,
 /* ── 8a: Checkout ── */
 /* Step connector uses primary when done */
 .co-step-connector--done {
-  background: var(--primary) !important;
+  background: var(--primary);
 }
 /* Summary card title style already covered by t-panel-title above */
 
 /* ── 8b: Cart page ── */
 /* Cart heading is already font-weight:800; normalize its color */
 .cart-heading {
-  color: var(--secondary) !important;
+  color: var(--text-heading);
 }
 
 /* ── 8c: Profile / Account ── */
 /* Sidebar nav active state — use primary-light bg */
 .prof-nav-item.active {
-  background: var(--primary-light, #e0f2fe) !important;
-  color: var(--primary) !important;
+  background: var(--primary-light, #e0f2fe);
+  color: var(--primary);
 }
 /* Avatar consistent size */
 .prof-avatar,
@@ -10827,15 +10681,15 @@ textarea:focus,
   font-size: 0.9rem;
   font-weight: 800;
   flex-shrink: 0;
-  border-radius: var(--radius-pill) !important;
+  border-radius: var(--radius-pill);
 }
 
 /* ── 8d: Blog / Post ── */
-/* Featured card title uses Playfair with correct sizes already */
+/* Featured card title — heading font, correct sizes */
 .bl-featured-title,
 .bl-card-title,
 .post-main-title {
-  font-family: var(--font-heading) !important;
+  font-family: var(--font-heading);
 }
 
 /* ── 8e: Admin pages ── */
@@ -10843,17 +10697,17 @@ textarea:focus,
 .admin-form input,
 .admin-form select,
 .admin-form textarea {
-  border-color: var(--border-default) !important;
-  border-radius: var(--radius-md) !important;
-  background: var(--bg-subtle) !important;
-  font-family: var(--font-ui) !important;
+  border-color: var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  font-family: var(--font-ui);
 }
 .admin-form input:focus,
 .admin-form select:focus,
 .admin-form textarea:focus {
-  border-color: var(--primary) !important;
-  box-shadow: var(--shadow-focus) !important;
-  background: var(--bg-card) !important;
+  border-color: var(--primary);
+  box-shadow: var(--shadow-focus);
+  background: var(--bg-card);
 }
 
 /* Admin cards share co-card look */
@@ -10868,22 +10722,22 @@ textarea:focus,
 /* ── 8f: Public tour pages (detail + catalog) ── */
 /* Tour detail grid sidebar already sticky; normalize widget border */
 .booking-widget {
-  border: 1px solid var(--border-default) !important;
+  border: 1px solid var(--border-default);
 }
 
 /* Normalize the .gyg-options-panel card variant */
 .gyg-opt-card {
-  border-color: var(--border-default) !important;
+  border-color: var(--border-default);
 }
 .gyg-opt-card--open,
 .gyg-opt-card:hover {
-  border-color: var(--primary) !important;
+  border-color: var(--primary);
 }
 
 /* ── 8g: Contact page ── */
 /* Map wrap consistent with 2xl radius */
 .ct-map-wrap {
-  border-radius: var(--radius-2xl) !important;
+  border-radius: var(--radius-2xl);
 }
 
 /* ── 8h: About page ── */
@@ -10901,42 +10755,35 @@ textarea:focus,
    Both #f5f7fa (checkout) and #F9FAFB (cart/profile) replaced
    by a single var(--bg-page). Already handled in Section 5 above. */
 
-/* ── 9b: Normalize tour card internal structure ── */
-/* Image aspect ratio is 3:2 on GYG-style cards (already set inline
-   but some legacy cards use 4:3). Codify in CSS: */
-.gyg-card .tour-img {
-  aspect-ratio: 3 / 2 !important;
-}
-
 /* ── 9c: Booking widget CTA — two-button pattern ── */
 /* Primary = "Reserve Now" / "Check Availability" */
 .bw-cta:not(.bw-cta--secondary) {
-  background: var(--primary) !important;
+  background: var(--primary);
   margin-bottom: 0.5rem;
 }
 /* Secondary = "Add to Cart" */
 .bw-cta--secondary {
-  background: var(--bg-card) !important;
-  color: var(--primary) !important;
-  border: 1.5px solid var(--primary) !important;
+  background: var(--bg-card);
+  color: var(--primary);
+  border: 1.5px solid var(--primary);
 }
 
 /* ── 9d: Sticky booking bar — matches scrolled navbar ── */
 .sticky-book-bar {
-  border-bottom: 1px solid var(--border-subtle) !important;
-  box-shadow: var(--shadow-sm) !important;
+  border-bottom: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-sm);
 }
 
 /* ── 9e: Mobile tab bar — match border treatment ── */
 .mob-tab-bar {
-  border-top: 1px solid var(--border-subtle) !important;
+  border-top: 1px solid var(--border-subtle);
   box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.05) !important;
 }
 
 /* ── 9f: Skeleton cards — use bg-page token ── */
 .skeleton-img,
 .skeleton-line {
-  background: var(--bg-recessed) !important;
+  background: var(--bg-recessed);
 }
 
 /* ── 9g: Toast animation already in globals; just ensure it uses tokens ── */
@@ -10945,31 +10792,31 @@ textarea:focus,
 .bl-cat,
 .filter-pill,
 .filter-btn-outline {
-  border-color: var(--border-default) !important;
-  background: var(--bg-card) !important;
+  border-color: var(--border-default);
+  background: var(--bg-card);
 }
 .bl-cat.active {
-  background: var(--primary) !important;
+  background: var(--primary);
   color: white !important;
-  border-color: var(--primary) !important;
+  border-color: var(--primary);
 }
 
 /* ── 9i: Date picker calendar — matches card surface ── */
 .dp-calendar {
-  background: var(--bg-card) !important;
-  border-color: var(--border-default) !important;
-  border-radius: var(--radius-xl) !important;
+  background: var(--bg-card);
+  border-color: var(--border-default);
+  border-radius: var(--radius-xl);
 }
 
 /* ── 9j: "Back to top" — use radius-pill and primary shadow ── */
 .back-to-top {
-  border-radius: var(--radius-pill) !important;
-  box-shadow: var(--shadow-primary-sm) !important;
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-primary-sm);
 }
 
 /* ── 9k: Mega-menu border radius matches 2xl ── */
 .mega-menu {
-  border-radius: var(--radius-2xl) !important;
+  border-radius: var(--radius-2xl);
 }
 
 /* ── 9l: Profile / checkout confirmation card top accent ── */
@@ -10988,22 +10835,22 @@ textarea:focus,
 
 /* ── 9n: Itinerary dot uses primary token ── */
 .itinerary-dot {
-  background: var(--primary) !important;
+  background: var(--primary);
   box-shadow: 0 0 0 3px rgba(48, 156, 199, 0.15) !important;
 }
 .itinerary-line {
-  background: var(--border-default) !important;
+  background: var(--border-default);
 }
 
 /* ── 9o: Timeline dots in profile booking ── */
 .bk-tl-step.done .bk-tl-dot {
-  background: var(--primary) !important;
+  background: var(--primary);
 }
 .bk-tl-step.current .bk-tl-dot {
   background: var(--secondary) !important;
 }
 .bk-tl-line.done {
-  background: var(--primary) !important;
+  background: var(--primary);
 }
 
 /* ── 9p: WhatsApp float — consistent across mobile breakpoints ── */
@@ -11326,7 +11173,7 @@ textarea:focus,
 .profile-page .form-group label {
   font-weight: 700;
   font-size: 0.9rem;
-  color: var(--secondary);
+  color: var(--text-heading);
 }
 .profile-page .form-group input {
   padding: 1.2rem 1.5rem;
@@ -11611,7 +11458,7 @@ textarea:focus,
 .contact-card h3 {
   font-family: var(--font-heading);
   font-size: 1.3rem;
-  color: var(--secondary);
+  color: var(--text-heading);
   margin-bottom: 0.5rem;
 }
 .contact-card p,
@@ -11733,7 +11580,7 @@ textarea:focus,
 .info-section h2 {
   font-family: var(--font-heading);
   font-size: 3.5rem;
-  color: var(--secondary);
+  color: var(--text-heading);
   margin-bottom: 2.5rem;
   text-align: left;
   position: relative;
@@ -11760,7 +11607,7 @@ textarea:focus,
   align-items: center;
   gap: 1rem;
   text-decoration: none;
-  color: var(--secondary);
+  color: var(--text-heading);
   transition:
     transform 0.3s ease,
     filter 0.3s ease,

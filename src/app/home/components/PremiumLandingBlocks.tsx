@@ -9,7 +9,6 @@ import {
   AccordionTrigger,
 } from '@/components/ui/accordion';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Card, CardContent } from '@/components/ui/card';
 import Link from 'next/link';
 import type { HomeReview } from '../types';
 
@@ -130,15 +129,13 @@ export function PremiumLandingBlocks({
         </div>
         <div className="grid gap-4 md:grid-cols-3">
           {highlights.map((item) => (
-            <Card key={item.title} className="rounded-2xl border-slate-200">
-              <CardContent className="space-y-3 p-6">
-                <span className="inline-flex size-11 items-center justify-center rounded-xl bg-teal-50 text-teal-700">
-                  <item.icon className="size-5" />
-                </span>
-                <h4 className="text-lg font-semibold text-slate-900">{item.title}</h4>
-                <p className="text-sm leading-relaxed text-slate-600">{item.description}</p>
-              </CardContent>
-            </Card>
+            <div key={item.title} className="sl-card space-y-3 rounded-2xl border border-(--border-default) bg-(--bg-card) p-6 shadow-(--shadow-card)">
+              <span className="inline-flex size-11 items-center justify-center rounded-xl bg-teal-wash text-teal">
+                <item.icon className="size-5" />
+              </span>
+              <h4 className="text-lg font-semibold text-(--text-heading)">{item.title}</h4>
+              <p className="text-sm leading-relaxed text-(--text-body)">{item.description}</p>
+            </div>
           ))}
         </div>
       </section>
@@ -147,31 +144,29 @@ export function PremiumLandingBlocks({
         <h3 className="mb-6 text-2xl font-bold text-slate-900">Traveler feedback</h3>
         <div className="grid gap-4 md:grid-cols-3">
           {reviews.map((review) => (
-            <Card key={review.id} className="rounded-2xl border-slate-200">
-              <CardContent className="space-y-4 p-6">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <Avatar className="size-10">
-                      <AvatarImage src={review.image || undefined} alt={review.userName} />
-                      <AvatarFallback>{initials(review.userName || 'Guest')}</AvatarFallback>
-                    </Avatar>
-                    <div>
-                      <p className="text-sm font-semibold text-slate-900">
-                        {review.userName || 'Guest'}
-                      </p>
-                      <p className="text-xs text-slate-500">{review.tourTitle}</p>
-                    </div>
+            <div key={review.id} className="sl-card space-y-4 rounded-2xl border border-(--border-default) bg-(--bg-card) p-6 shadow-(--shadow-card)">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <Avatar className="size-10">
+                    <AvatarImage src={review.image || undefined} alt={review.userName} />
+                    <AvatarFallback>{initials(review.userName || 'Guest')}</AvatarFallback>
+                  </Avatar>
+                  <div>
+                    <p className="text-sm font-semibold text-(--text-heading)">
+                      {review.userName || 'Guest'}
+                    </p>
+                    <p className="text-xs text-(--text-muted)">{review.tourTitle}</p>
                   </div>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700">
-                    <Star className="size-3.5 fill-amber-500 text-amber-500" /> {review.rating}
-                  </span>
                 </div>
-                <p className="text-sm leading-relaxed text-slate-600">
-                  {review.comment ||
-                    'Amazing organization and smooth communication from start to finish.'}
-                </p>
-              </CardContent>
-            </Card>
+                <span className="inline-flex items-center gap-1 rounded-full bg-sunset-light px-2.5 py-1 text-xs font-semibold text-sunset">
+                  <Star className="size-3.5 fill-current" /> {review.rating}
+                </span>
+              </div>
+              <p className="text-sm leading-relaxed text-(--text-body)">
+                {review.comment ||
+                  'Amazing organization and smooth communication from start to finish.'}
+              </p>
+            </div>
           ))}
         </div>
       </section>

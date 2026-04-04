@@ -73,7 +73,7 @@ export function ExperienceCard({ tour, formatPrice }: ExperienceCardProps) {
             {(tour.rating ?? 0).toFixed(1)}
             <em className="font-medium text-gray-500 not-italic">({tour.reviewCount ?? 0})</em>
           </span>
-          <span className="text-navy-mid font-sans text-[0.98rem] font-bold">
+          <span className="text-(--accent-warm) font-sans text-[0.98rem] font-bold">
             {formatPrice(tour.price)}
           </span>
         </div>

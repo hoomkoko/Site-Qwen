@@ -79,6 +79,9 @@
   --bg-sand: var(--sl-sand);
   --bg-navy: var(--sl-navy);
   --bg-overlay: rgba(15, 42, 74, 0.6);
+  /* ── Section backgrounds — use these two only ─────────── */
+  --bg-section: var(--gray-50);   /* #f9fafb — default section bg */
+  --bg-section-alt: #ffffff;      /* pure white — for contrast sections */
 
   /* ── Border & Divider ────────────────────────────────── */
   --border-light: var(--gray-100); /* Subtle dividers */
