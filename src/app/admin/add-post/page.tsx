@@ -130,7 +130,7 @@ function AddPostPageContent() {
     if (isGalleryModalOpen) {
       galleryApi
         .list({ limit: '1000' })
-        .then((res) => setGalleryItems(res.images || res || []))
+        .then((res: any) => setGalleryItems(res.images || res || []))
         .catch(() => setGalleryItems([]));
     }
   }, [isGalleryModalOpen]);
