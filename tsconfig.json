@@ -30,5 +30,5 @@
     ".next/dev/types/**/*.ts",
     "**/*.mts"
   ],
-  "exclude": ["node_modules", "_pdp-archive"]
+  "exclude": ["node_modules", "_pdp-archive", "playwright.config.ts", "tests"]
 }
