@@ -26,6 +26,9 @@ import {
   MapPin,
   FileText,
   RefreshCw,
+  Gift,
+  Copy,
+  Check,
 } from 'lucide-react';
 import BookingTimeline, { getTimelineStatus } from '@/components/common/BookingTimeline';
 import VoucherModal from '@/components/common/VoucherModal';
@@ -118,6 +121,16 @@ function ProfilePageContent() {
   // Expandable booking
   const [expandedBooking, setExpandedBooking] = useState<string | null>(null);
 
+  // Referral
+  const [referral, setReferral] = useState<{
+    code: string;
+    stats: { invited: number; completed: number; earned: number };
+    history: { id: string; status: string; rewardAmount: number; createdAt: string }[];
+  } | null>(null);
+  const [referralCodeInput, setReferralCodeInput] = useState('');
+  const [referralApplying, setReferralApplying] = useState(false);
+  const [referralCopied, setReferralCopied] = useState(false);
+
   // Modal states
   const [voucherBooking, setVoucherBooking] = useState<Booking | null>(null);
   const [reviewBooking, setReviewBooking] = useState<Booking | null>(null);
@@ -130,7 +143,7 @@ function ProfilePageContent() {
       return;
     }
     const tab = searchParams.get('tab');
-    if (tab && ['info', 'bookings', 'security', 'reviews', 'wishlist'].includes(tab)) {
+    if (tab && ['info', 'bookings', 'security', 'reviews', 'wishlist', 'referral'].includes(tab)) {
       setActiveTab(tab);
     }
     setName(user.name || '');
@@ -153,6 +166,10 @@ function ProfilePageContent() {
         setWishlistItems(data || []);
       })
       .catch(() => setWishlistItems([]));
+    fetch('/api/referral', { credentials: 'include' })
+      .then((r) => r.json())
+      .then((d) => { if (d.data) setReferral(d.data); })
+      .catch(() => {});
   }, [user, loading, searchParams, router]);
 
   if (loading || !user) return null;
@@ -401,6 +418,13 @@ function ProfilePageContent() {
                 style={{ display: 'flex' }}
               >
                 <Heart size={18} /> {t('wishlist') || 'Wishlist'}
+              </button>
+              <button
+                className={`profile-nav-btn ${activeTab === 'referral' ? 'active' : ''}`}
+                onClick={() => setActiveTab('referral')}
+                style={{ display: 'flex' }}
+              >
+                <Gift size={18} /> Refer & Earn
               </button>
               <button
                 className="profile-nav-btn"
@@ -676,6 +700,131 @@ function ProfilePageContent() {
                         {review.content && <p className="review-comment">{review.content}</p>}
                       </div>
                     ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Referral Tab */}
+            {activeTab === 'referral' && (
+              <div className="content-card">
+                <h2>Refer & Earn</h2>
+                <p style={{ color: '#64748b', marginBottom: '1.5rem', fontSize: '0.95rem' }}>
+                  Share your referral code and earn rewards when friends complete their first booking.
+                </p>
+
+                {/* Your referral code */}
+                {referral?.code && (
+                  <div style={{ marginBottom: '2rem' }}>
+                    <p style={{ fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '0.5rem' }}>
+                      Your Referral Code
+                    </p>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                      <div style={{ flex: 1, background: '#f8fafc', border: '2px dashed #e2e8f0', borderRadius: 12, padding: '0.9rem 1.25rem', fontSize: '1.4rem', fontWeight: 800, letterSpacing: '0.12em', color: 'var(--primary)', fontFamily: 'monospace' }}>
+                        {referral.code}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard.writeText(referral.code);
+                          setReferralCopied(true);
+                          setTimeout(() => setReferralCopied(false), 2000);
+                        }}
+                        style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '0.75rem 1.25rem', borderRadius: 12, background: referralCopied ? '#dcfce7' : 'var(--primary)', color: referralCopied ? '#166534' : 'white', border: 'none', cursor: 'pointer', fontWeight: 700, fontSize: '0.875rem', transition: 'all 0.2s', whiteSpace: 'nowrap' }}
+                      >
+                        {referralCopied ? <><Check size={15} /> Copied!</> : <><Copy size={15} /> Copy Code</>}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Stats */}
+                {referral?.stats && (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1rem', marginBottom: '2rem' }}>
+                    {[
+                      { label: 'Friends Invited', value: referral.stats.invited, icon: '👥' },
+                      { label: 'Completed', value: referral.stats.completed, icon: '✅' },
+                      { label: 'Rewards Earned', value: `$${referral.stats.earned}`, icon: '💰' },
+                    ].map((stat) => (
+                      <div key={stat.label} style={{ background: '#f8fafc', borderRadius: 16, padding: '1.25rem', textAlign: 'center', border: '1px solid #e2e8f0' }}>
+                        <div style={{ fontSize: '1.75rem', marginBottom: 4 }}>{stat.icon}</div>
+                        <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#1e293b' }}>{stat.value}</div>
+                        <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: 2 }}>{stat.label}</div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* Apply a referral code */}
+                <div style={{ background: '#f0f9ff', borderRadius: 16, padding: '1.25rem 1.5rem', marginBottom: '2rem', border: '1px solid #bae6fd' }}>
+                  <p style={{ fontWeight: 700, marginBottom: '0.75rem', fontSize: '0.9rem', color: '#0c4a6e' }}>Have a referral code from a friend?</p>
+                  <form
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      if (!referralCodeInput.trim()) return;
+                      setReferralApplying(true);
+                      try {
+                        const res = await fetch('/api/referral', {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json' },
+                          credentials: 'include',
+                          body: JSON.stringify({ code: referralCodeInput.trim() }),
+                        });
+                        const data = await res.json();
+                        if (res.ok) {
+                          toast('Referral code applied successfully!', 'success');
+                          setReferralCodeInput('');
+                        } else {
+                          toast(data.error || 'Invalid referral code', 'error');
+                        }
+                      } catch {
+                        toast('Failed to apply code', 'error');
+                      } finally {
+                        setReferralApplying(false);
+                      }
+                    }}
+                    style={{ display: 'flex', gap: '0.75rem' }}
+                  >
+                    <input
+                      type="text"
+                      placeholder="Enter referral code"
+                      value={referralCodeInput}
+                      onChange={(e) => setReferralCodeInput(e.target.value.toUpperCase())}
+                      style={{ flex: 1, padding: '0.65rem 1rem', borderRadius: 10, border: '1px solid #bae6fd', background: 'white', fontSize: '0.9rem', fontFamily: 'monospace', letterSpacing: '0.05em' }}
+                    />
+                    <button
+                      type="submit"
+                      disabled={referralApplying || !referralCodeInput.trim()}
+                      className="bg-primary hover:bg-primary/90 rounded-full px-5 py-2 text-sm font-semibold text-white transition-colors disabled:opacity-50"
+                    >
+                      {referralApplying ? 'Applying…' : 'Apply'}
+                    </button>
+                  </form>
+                </div>
+
+                {/* History */}
+                {referral?.history && referral.history.length > 0 && (
+                  <div>
+                    <p style={{ fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '0.75rem' }}>
+                      Referral History
+                    </p>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                      {referral.history.map((r) => (
+                        <div key={r.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.75rem 1rem', borderRadius: 10, background: '#f8fafc', border: '1px solid #e2e8f0', fontSize: '0.875rem' }}>
+                          <span style={{ color: '#475569' }}>{new Date(r.createdAt).toLocaleDateString()}</span>
+                          <span style={{
+                            padding: '0.2rem 0.75rem', borderRadius: 20, fontWeight: 700, fontSize: '0.75rem',
+                            background: r.status === 'COMPLETED' ? '#dcfce7' : '#fef3c7',
+                            color: r.status === 'COMPLETED' ? '#166534' : '#92400e',
+                          }}>
+                            {r.status}
+                          </span>
+                          {r.status === 'COMPLETED' && (
+                            <span style={{ fontWeight: 700, color: '#166534' }}>+${r.rewardAmount}</span>
+                          )}
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 )}
               </div>

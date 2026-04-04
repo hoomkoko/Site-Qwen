@@ -24,26 +24,38 @@ interface Props {
   syncingRates: boolean;
 }
 
-function Sparkline({ data }: { data: { date: string; count: number }[] }) {
+function BookingBarChart({ data }: { data: { date: string; count: number }[] }) {
   if (!data.length) return null;
   const max = Math.max(...data.map((d) => d.count), 1);
-  const w = 200;
-  const h = 50;
-  const points = data
-    .map((d, i) => `${(i / (data.length - 1)) * w},${h - (d.count / max) * h}`)
-    .join(' ');
+  const BAR_H = 80;
+
   return (
-    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`}>
-      <polygon points={`0,${h} ${points} ${w},${h}`} fill="rgba(48,156,199,0.1)" />
-      <polyline
-        points={points}
-        fill="none"
-        stroke="var(--admin-primary)"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
+    <div className="flex items-end gap-1.5" style={{ height: BAR_H + 32 }}>
+      {data.map((d, i) => {
+        const pct = d.count / max;
+        const barH = Math.max(pct * BAR_H, d.count > 0 ? 4 : 2);
+        const label = d.date.slice(5); // MM-DD
+        return (
+          <div key={i} className="group flex flex-1 flex-col items-center gap-1" title={`${d.date}: ${d.count} booking${d.count !== 1 ? 's' : ''}`}>
+            <span className="invisible text-[0.6rem] font-bold text-slate-600 group-hover:visible">
+              {d.count}
+            </span>
+            <div
+              className="w-full rounded-t-sm transition-all duration-200 group-hover:opacity-80"
+              style={{
+                height: barH,
+                background: pct > 0.7
+                  ? 'var(--admin-primary, #309cc7)'
+                  : pct > 0.3
+                  ? 'rgba(48,156,199,0.6)'
+                  : 'rgba(48,156,199,0.25)',
+              }}
+            />
+            <span className="text-[0.6rem] text-slate-400">{label}</span>
+          </div>
+        );
+      })}
+    </div>
   );
 }
 
@@ -93,23 +105,13 @@ export default function OverviewScreen({
       {dailyBookings.length > 0 && (
         <Card className="mt-6">
           <CardContent className="pt-5">
-            <div className="mb-4 flex items-center justify-between">
-              <div>
-                <h3 className="text-sm font-bold text-slate-800">Bookings — Last 7 Days</h3>
-                <p className="mt-0.5 text-xs text-slate-500">
-                  {dailyBookings.reduce((s, d) => s + d.count, 0)} total this week
-                </p>
-              </div>
-              <Sparkline data={dailyBookings} />
+            <div className="mb-4">
+              <h3 className="text-sm font-bold text-slate-800">Bookings — Last 7 Days</h3>
+              <p className="mt-0.5 text-xs text-slate-500">
+                {dailyBookings.reduce((s, d) => s + d.count, 0)} total · hover a bar for details
+              </p>
             </div>
-            <div className="flex justify-between text-xs text-slate-400">
-              {dailyBookings.map((d, i) => (
-                <span key={i} className="text-center">
-                  <strong className="block text-sm font-bold text-slate-700">{d.count}</strong>
-                  {d.date}
-                </span>
-              ))}
-            </div>
+            <BookingBarChart data={dailyBookings} />
           </CardContent>
         </Card>
       )}
