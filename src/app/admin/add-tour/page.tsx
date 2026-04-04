@@ -296,7 +296,7 @@ function AddTourPageContent() {
       toursApi.list({ limit: '1000' }).catch(() => ({ tours: [] })),
       destinationsApi.list({ limit: '1000' }).catch(() => ({ destinations: [] })),
       locationsApi.list().catch(() => []),
-    ]).then(([toursRes, destsRes, locsRes]) => {
+    ]).then(([toursRes, destsRes, locsRes]: any[]) => {
       setAvailableTours(toursRes.tours || []);
       setDestinations(destsRes.destinations || destsRes || []);
       setLocationsList(Array.isArray(locsRes) ? locsRes : locsRes.locations || []);
