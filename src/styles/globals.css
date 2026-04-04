@@ -409,7 +409,7 @@ select:focus,
 textarea:focus {
   outline: none;
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(48, 156, 199, 0.15) !important;
+  box-shadow: 0 0 0 3px rgba(48, 156, 199, 0.15);
 }
 
 /* SeaLand canonical container. This overrides Tailwind's built-in container
@@ -477,7 +477,7 @@ textarea:focus {
 }
 
 .navbar.scrolled {
-  background: rgba(255, 255, 255, 0.92) !important;
+  background: rgba(255, 255, 255, 0.92);
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
   padding: 0.65rem 0;
@@ -750,8 +750,8 @@ textarea:focus {
 
 /* 2-column grid variant for non-tours panels */
 .mega-grid--2col {
-  grid-template-columns: 1fr 1fr !important;
-  gap: 3rem !important;
+  grid-template-columns: 1fr 1fr;
+  gap: 3rem;
 }
 
 /* Featured mini cards in Tours panel */
@@ -943,7 +943,7 @@ textarea:focus {
 }
 
 .mega-grid#mega-blog-grid {
-  grid-template-columns: 260px 1fr !important;
+  grid-template-columns: 260px 1fr;
   gap: 3.5rem;
   padding: 3rem;
 }
@@ -959,8 +959,8 @@ textarea:focus {
 
 .mega-blog-intro h4 {
   color: var(--primary);
-  margin-bottom: 1.5rem !important;
-  font-size: 1.6rem !important;
+  margin-bottom: 1.5rem;
+  font-size: 1.6rem;
   font-family: var(--font-heading);
 }
 
@@ -1227,11 +1227,11 @@ textarea:focus {
 
 @media (max-width: 991px) {
   .blog-layout {
-    grid-template-columns: 1fr !important;
+    grid-template-columns: 1fr;
   }
 
   .mega-blog-cards {
-    grid-template-columns: 1fr !important;
+    grid-template-columns: 1fr;
   }
 }
 
@@ -1273,13 +1273,13 @@ textarea:focus {
 
 /* Scrolled state overrides */
 .navbar.scrolled .selector-trigger {
-  background: rgba(30, 58, 95, 0.07) !important;
-  border-color: rgba(30, 58, 95, 0.15) !important;
+  background: rgba(30, 58, 95, 0.07);
+  border-color: rgba(30, 58, 95, 0.15);
   color: var(--text-heading);
 }
 .navbar.scrolled .selector-trigger:hover,
 .navbar.scrolled .selector-trigger.open {
-  background: rgba(30, 58, 95, 0.13) !important;
+  background: rgba(30, 58, 95, 0.13);
 }
 
 .sel-flag {
@@ -1685,11 +1685,11 @@ textarea:focus {
 
 /* Lang/Currency trigger — hidden mobile, flex on lg */
 .nav-lang-currency-btn {
-  display: none !important;
+  display: none;
 }
 @media (min-width: 1024px) {
   .nav-lang-currency-btn {
-    display: inline-flex !important;
+    display: inline-flex;
   }
 }
 
@@ -2170,8 +2170,8 @@ textarea:focus {
 }
 
 .search-item input:focus {
-  border-color: transparent !important;
-  box-shadow: none !important;
+  border-color: transparent;
+  box-shadow: none;
 }
 
 .search-divider {
@@ -2473,7 +2473,7 @@ textarea:focus {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: white !important;
+  color: white;
   transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
   border: 1px solid rgba(255, 255, 255, 0.05);
 }
@@ -2497,12 +2497,12 @@ textarea:focus {
 }
 
 .footer-heading {
-  font-size: 0.72rem !important;
+  font-size: 0.72rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.12em;
-  color: rgba(255, 255, 255, 0.45) !important;
-  margin-bottom: 1.5rem !important;
+  color: rgba(255, 255, 255, 0.45);
+  margin-bottom: 1.5rem;
 }
 
 /* ── Social icons row ── */
@@ -2521,7 +2521,7 @@ textarea:focus {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: white !important;
+  color: white;
   text-decoration: none;
   transition: var(--transition-bg), var(--transition-transform), var(--transition-shadow);
 }
@@ -2531,7 +2531,7 @@ textarea:focus {
   border-color: var(--primary);
   transform: translateY(-3px);
   box-shadow: 0 8px 20px rgba(48, 156, 199, 0.35);
-  padding-left: 0 !important;
+  padding-left: 0;
 }
 
 /* ── Address block ── */
@@ -2558,7 +2558,7 @@ textarea:focus {
 
 .footer-newsletter-desc {
   font-size: 0.88rem;
-  color: rgba(255, 255, 255, 0.55) !important;
+  color: rgba(255, 255, 255, 0.55);
   line-height: 1.6;
   margin-bottom: 1.25rem;
 }
@@ -2592,7 +2592,7 @@ textarea:focus {
 .footer-newsletter-input:focus {
   border-color: var(--primary);
   background: rgba(255, 255, 255, 0.1);
-  box-shadow: 0 0 0 3px rgba(48, 156, 199, 0.2) !important;
+  box-shadow: 0 0 0 3px rgba(48, 156, 199, 0.2);
 }
 
 .footer-newsletter-btn {
@@ -2616,16 +2616,16 @@ textarea:focus {
 }
 
 .footer-newsletter-msg {
-  font-size: 0.8rem !important;
+  font-size: 0.8rem;
   margin-top: 0.6rem;
   font-weight: 600;
 }
 
 .footer-newsletter-msg.success {
-  color: #4ade80 !important;
+  color: #4ade80;
 }
 .footer-newsletter-msg.error {
-  color: #f87171 !important;
+  color: #f87171;
 }
 
 /* ── Bottom bar ── */
@@ -2642,7 +2642,7 @@ textarea:focus {
 
 .footer-bottom p {
   font-size: 0.85rem;
-  color: rgba(255, 255, 255, 0.45) !important;
+  color: rgba(255, 255, 255, 0.45);
 }
 
 .spin {
@@ -2882,7 +2882,7 @@ textarea:focus {
 
   /* Override the hard display:none on map so the toggle can control it */
   .itinerary-grid > div:last-child {
-    display: block !important;
+    display: block;
   }
 }
 .tour-grid {
@@ -2921,7 +2921,7 @@ textarea:focus {
 
 /* --- SECTION HEADERS & BADGES --- */
 .badge {
-  background: var(--primary-light) !important;
+  background: var(--primary-light);
   color: var(--primary);
   padding: 0.6rem 1.4rem;
   border-radius: 50px;
@@ -2946,7 +2946,7 @@ textarea:focus {
 }
 
 .section-main-title {
-  font-size: clamp(1.65rem, 3.5vw, 2.8rem) !important;
+  font-size: clamp(1.65rem, 3.5vw, 2.8rem);
   font-family: var(--font-heading);
   color: var(--text-heading);
   font-weight: 700;
@@ -2962,7 +2962,7 @@ textarea:focus {
   }
 
   .section-main-title {
-    font-size: 2.2rem !important;
+    font-size: 2.2rem;
   }
 }
 
@@ -3003,10 +3003,10 @@ textarea:focus {
   border: 1px solid var(--border-default);
   box-shadow: var(--shadow-xs);
   overflow: hidden;
-  height: auto !important;
+  height: auto;
   align-self: start;
-  display: flex !important;
-  flex-direction: column !important;
+  display: flex;
+  flex-direction: column;
   cursor: pointer;
   transition:
     box-shadow 0.2s ease,
@@ -3016,7 +3016,7 @@ textarea:focus {
 
 .gyg-card:hover {
   transform: translateY(-2px);
-  box-shadow: var(--shadow-card-hover) !important;
+  box-shadow: var(--shadow-card-hover);
   border-color: var(--border-strong);
 }
 
@@ -3155,7 +3155,7 @@ textarea:focus {
 
 /* ── W3: Trust badges — Free Cancellation & Instant Confirmation ── */
 .tour-card-trust {
-  display: none !important;
+  display: none;
 }
 
 .tour-trust-badge {
@@ -3319,8 +3319,8 @@ textarea:focus {
 .wishlist-btn-large.active svg,
 .wishlist-btn.active i svg,
 .wishlist-btn-large.active i svg {
-  fill: #c56161 !important;
-  stroke: #c56161 !important;
+  fill: #c56161;
+  stroke: #c56161;
 }
 
 .wishlist-btn.active i,
@@ -3458,14 +3458,14 @@ textarea:focus {
 .section-main-title,
 .blog-header h1,
 .post-main-title {
-  text-decoration: none !important;
+  text-decoration: none;
   position: relative;
 }
 
 .section-main-title::after,
 .blog-header h1::after,
 .post-main-title::after {
-  display: none !important;
+  display: none;
 }
 
 .blog-badge {
@@ -3494,7 +3494,7 @@ textarea:focus {
 /* ── Mobile: hide desktop navbar ── */
 @media (max-width: 768px) {
   .navbar {
-    display: none !important;
+    display: none;
   }
 }
 
@@ -3984,7 +3984,7 @@ textarea:focus {
 
   /* Container — more breathing room on mobile */
   .container {
-    padding: 0 1.25rem !important;
+    padding: 0 1.25rem;
   }
 
   /* Hero */
@@ -3998,53 +3998,53 @@ textarea:focus {
     padding: 0 1.25rem;
   }
   .hero-content h1 {
-    font-size: 2.1rem !important;
+    font-size: 2.1rem;
     line-height: 1.2;
     white-space: normal;
   }
   .hero-content p {
-    font-size: 1rem !important;
+    font-size: 1rem;
     margin-bottom: 1rem;
   }
 
   /* Search bar — stacked */
   .search-bar-container.glass {
-    flex-direction: column !important;
-    border-radius: 20px !important;
-    padding: 1rem !important;
-    gap: 0 !important;
-    width: 92% !important;
-    position: relative !important;
+    flex-direction: column;
+    border-radius: 20px;
+    padding: 1rem;
+    gap: 0;
+    width: 92%;
+    position: relative;
   }
   .search-divider {
-    display: none !important;
+    display: none;
   }
   .search-item {
-    width: 100% !important;
-    padding: 0.6rem 0.25rem !important;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
+    width: 100%;
+    padding: 0.6rem 0.25rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
   }
   .search-item:last-of-type {
-    border-bottom: none !important;
+    border-bottom: none;
   }
   .search-btn {
-    width: 100% !important;
-    border-radius: 50px !important;
-    height: 48px !important;
-    margin-top: 8px !important;
+    width: 100%;
+    border-radius: 50px;
+    height: 48px;
+    margin-top: 8px;
   }
 
   /* Search dropdown — keep absolute on mobile, ensure z-index clears tab bar */
   .search-dropdown {
-    position: absolute !important;
-    top: calc(100% + 6px) !important;
-    bottom: auto !important;
-    left: 0 !important;
-    right: 0 !important;
-    border-radius: 16px !important;
+    position: absolute;
+    top: calc(100% + 6px);
+    bottom: auto;
+    left: 0;
+    right: 0;
+    border-radius: 16px;
     max-height: 55vh;
     overflow-y: auto;
-    z-index: 99999 !important;
+    z-index: 99999;
   }
 
   /* Section headers */
@@ -4052,105 +4052,105 @@ textarea:focus {
     margin-bottom: 2rem;
   }
   .section-header p {
-    font-size: 1rem !important;
+    font-size: 1rem;
   }
 
   /* Section header row (Tours section) — stack vertically */
   .section-header-row {
-    flex-direction: column !important;
-    align-items: flex-start !important;
-    gap: 1rem !important;
-    margin-bottom: 2rem !important;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1rem;
+    margin-bottom: 2rem;
   }
 
   /* Destinations — badge must not touch hero */
   .top-destinations {
-    padding: 2.5rem 0 1.5rem !important;
-    margin-top: 0 !important;
+    padding: 2.5rem 0 1.5rem;
+    margin-top: 0;
   }
   .top-destinations .section-header {
-    margin-bottom: 1.25rem !important;
-    padding-top: 0.5rem !important;
+    margin-bottom: 1.25rem;
+    padding-top: 0.5rem;
   }
   /* Badge — clear visual separation from hero */
   .top-destinations .section-header .badge {
-    margin-bottom: 0.75rem !important;
-    display: inline-block !important;
+    margin-bottom: 0.75rem;
+    display: inline-block;
   }
   .dest-card {
-    flex: 0 0 210px !important;
+    flex: 0 0 210px;
   }
   .dest-nav-btn {
-    display: none !important;
+    display: none;
   }
   .dest-overlay h3 {
-    font-size: 0.92rem !important;
+    font-size: 0.92rem;
   }
   .dest-overlay span {
-    font-size: 0.76rem !important;
+    font-size: 0.76rem;
   }
 
   /* Tour grid — single column */
   .tour-grid {
-    grid-template-columns: 1fr !important;
-    gap: 0 !important;
-    margin-bottom: 1rem !important;
+    grid-template-columns: 1fr;
+    gap: 0;
+    margin-bottom: 1rem;
   }
   .tour-title {
-    font-size: 1.1rem !important;
-    height: auto !important;
+    font-size: 1.1rem;
+    height: auto;
   }
   .tour-price h4 {
-    font-size: 1.5rem !important;
+    font-size: 1.5rem;
   }
 
   /* Full-bleed cards on mobile — GYG style */
   .gyg-card {
-    border-radius: 0 !important;
-    border-bottom: 1px solid #f1f5f9 !important;
+    border-radius: 0;
+    border-bottom: 1px solid #f1f5f9;
     padding-bottom: 1rem;
     margin: 0 -1.25rem;
     width: calc(100% + 2.5rem);
   }
   .gyg-card .tour-img {
-    border-radius: 0 !important;
-    aspect-ratio: 16 / 9 !important;
+    border-radius: 0;
+    aspect-ratio: 16 / 9;
   }
   /* Add horizontal padding to card text content */
   .gyg-card > div:last-child {
-    padding-left: 1.25rem !important;
-    padding-right: 1.25rem !important;
+    padding-left: 1.25rem;
+    padding-right: 1.25rem;
   }
   .gyg-card:hover {
-    transform: none !important;
-    box-shadow: none !important;
+    transform: none;
+    box-shadow: none;
   }
   .gyg-card:hover .tour-img::after {
-    transform: scaleX(0) !important;
+    transform: scaleX(0);
   }
 
   /* Reviews section */
   .review-card {
-    flex: 0 0 280px !important;
+    flex: 0 0 280px;
   }
   .featured-reviews-section {
-    padding: 3rem 0 !important;
+    padding: 3rem 0;
   }
 
   /* Why Choose Us — 2 columns */
   .choose-card:nth-child(even) .choose-icon-wrapper {
-    margin-top: 0 !important;
+    margin-top: 0;
   }
   .choose-card:nth-child(odd) .choose-icon-wrapper {
-    margin-bottom: 1.25rem !important;
+    margin-bottom: 1.25rem;
   }
   .choose-icon-wrapper {
-    width: 60px !important;
-    height: 60px !important;
-    border-radius: 14px !important;
+    width: 60px;
+    height: 60px;
+    border-radius: 14px;
   }
   .choose-card h4 {
-    font-size: 1rem !important;
+    font-size: 1rem;
   }
   /* why-choose-us legacy — removed */
   .wave-bg {
@@ -4162,30 +4162,30 @@ textarea:focus {
     padding: 3rem 0 2rem;
   }
   .footer-grid {
-    grid-template-columns: 1fr !important;
-    gap: 2.5rem !important;
+    grid-template-columns: 1fr;
+    gap: 2.5rem;
   }
   /* Footer sections need proper left padding on mobile */
   .footer .container {
-    padding: 0 1.5rem !important;
+    padding: 0 1.5rem;
   }
   .footer h4 {
-    font-size: 0.8rem !important;
-    margin-bottom: 1rem !important;
-    letter-spacing: 1.5px !important;
+    font-size: 0.8rem;
+    margin-bottom: 1rem;
+    letter-spacing: 1.5px;
   }
   .footer li {
-    margin-bottom: 0.9rem !important;
-    padding-left: 0 !important;
+    margin-bottom: 0.9rem;
+    padding-left: 0;
   }
   .footer a {
-    font-size: 0.95rem !important;
-    padding-left: 0 !important;
+    font-size: 0.95rem;
+    padding-left: 0;
   }
   /* Footer links — add subtle left indicator */
   .footer-links ul {
-    padding-left: 0 !important;
-    list-style: none !important;
+    padding-left: 0;
+    list-style: none;
   }
   .footer-links li::before {
     content: '›';
@@ -4195,28 +4195,28 @@ textarea:focus {
     font-size: 1rem;
   }
   .footer-links-container {
-    flex-direction: column !important;
-    gap: 2rem !important;
+    flex-direction: column;
+    gap: 2rem;
   }
   .footer-social-block {
     margin-bottom: 0;
   }
   .footer-social-icons {
-    display: flex !important;
-    gap: 12px !important;
+    display: flex;
+    gap: 12px;
     flex-wrap: wrap;
     margin-top: 1rem;
   }
   .footer-social-icons a {
-    width: 44px !important;
-    height: 44px !important;
-    background: rgba(255, 255, 255, 0.1) !important;
-    border-radius: 12px !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    color: white !important;
-    transition: background 0.2s !important;
+    width: 44px;
+    height: 44px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    transition: background 0.2s;
   }
   .footer-social-icons a:hover {
     background: var(--primary);
@@ -4230,31 +4230,31 @@ textarea:focus {
     line-height: 1.6;
   }
   .footer-bottom {
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: center !important;
-    gap: 1rem !important;
-    text-align: center !important;
-    border-top: 1px solid rgba(255, 255, 255, 0.1) !important;
-    padding-top: 1.5rem !important;
-    margin-top: 1.5rem !important;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+    text-align: center;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    padding-top: 1.5rem;
+    margin-top: 1.5rem;
   }
   .footer-bottom img {
-    max-width: 100% !important;
-    height: auto !important;
+    max-width: 100%;
+    height: auto;
   }
 
   /* Misc */
   .badge {
-    font-size: 0.7rem !important;
-    padding: 0.4rem 1rem !important;
+    font-size: 0.7rem;
+    padding: 0.4rem 1rem;
   }
 }
 
 /* ── Smaller phones ── */
 @media (max-width: 480px) {
   .container {
-    padding: 0 0.75rem !important;
+    padding: 0 0.75rem;
   }
   .mob-topbar {
     padding: 9px 12px;
@@ -4263,7 +4263,7 @@ textarea:focus {
     font-size: 0.82rem;
   }
   .hero-content h1 {
-    font-size: 1.85rem !important;
+    font-size: 1.85rem;
   }
   .hero {
     min-height: 400px;
@@ -4272,20 +4272,20 @@ textarea:focus {
   }
 
   .dest-card {
-    flex: 0 0 175px !important;
+    flex: 0 0 175px;
   }
   .why-choose-grid {
-    grid-template-columns: 1fr !important;
+    grid-template-columns: 1fr;
   }
   .footer-social-icons a {
-    width: 40px !important;
-    height: 40px !important;
+    width: 40px;
+    height: 40px;
   }
 
   /* Adjust full-bleed cards for 0.75rem container */
   .gyg-card {
-    margin: 0 -0.75rem !important;
-    width: calc(100% + 1.5rem) !important;
+    margin: 0 -0.75rem;
+    width: calc(100% + 1.5rem);
   }
 }
 
@@ -4449,13 +4449,13 @@ textarea:focus {
 @media (max-width: 768px) {
   /* ── Collapse main grid to single column ── */
   .tour-detail-grid {
-    grid-template-columns: 1fr !important;
-    gap: 1.5rem !important;
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
   }
 
   /* ── Right sidebar: show ABOVE left content on mobile ── */
   .tour-detail-sidebar {
-    position: static !important;
+    position: static;
     order: -1;
     width: 100%;
   }
@@ -4480,18 +4480,18 @@ textarea:focus {
 
   /* ── Title sizing ── */
   .tour-detail-grid h1 {
-    font-size: clamp(1.4rem, 6vw, 2rem) !important;
-    line-height: 1.2 !important;
+    font-size: clamp(1.4rem, 6vw, 2rem);
+    line-height: 1.2;
   }
 
   /* ── Itinerary: single column, hide map ── */
   .itinerary-grid {
-    grid-template-columns: 1fr !important;
-    gap: 0 !important;
+    grid-template-columns: 1fr;
+    gap: 0;
   }
 
   .itinerary-grid > div:last-child {
-    display: none !important; /* hide map on mobile */
+    display: none; /* hide map on mobile */
   }
 
   /* ── Sticky mobile book bar ── */
@@ -4513,20 +4513,20 @@ textarea:focus {
 
   /* ── Push page content above sticky bars ── */
   .tour-detail-grid {
-    padding-bottom: calc(80px + env(safe-area-inset-bottom)) !important;
+    padding-bottom: calc(80px + env(safe-area-inset-bottom));
   }
 
   /* ── Quick facts 2x2 grid ── */
   .quick-facts-grid {
-    display: grid !important;
-    grid-template-columns: 1fr 1fr !important;
-    gap: 0.6rem !important;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.6rem;
   }
 
   /* ── Booking sidebar on mobile — no sticky ── */
   .tour-detail-sidebar {
-    position: static !important;
-    top: auto !important;
+    position: static;
+    top: auto;
   }
 }
 
@@ -4543,31 +4543,31 @@ textarea:focus {
 @media (max-width: 768px) {
   /* Contain gallery wrapper — prevent horizontal page overflow */
   .tour-gallery-wrapper {
-    overflow: hidden !important;
-    width: 100% !important;
+    overflow: hidden;
+    width: 100%;
   }
 
   /* Mobile swipeable strip — scrolls inside wrapper, never outside */
   .tour-gallery-mobile {
-    display: flex !important;
-    overflow-x: auto !important;
-    overflow-y: hidden !important;
-    scroll-snap-type: x mandatory !important;
-    -webkit-overflow-scrolling: touch !important;
-    scrollbar-width: none !important;
-    gap: 0.5rem !important;
-    width: 100% !important;
-    border-radius: 14px !important;
+    display: flex;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 0.5rem;
+    width: 100%;
+    border-radius: 14px;
   }
 
   /* Hide desktop mosaic on mobile */
   .tour-mosaic {
-    display: none !important;
+    display: none;
   }
 
   /* Hide View All Photos button on mobile */
   .tour-gallery-wrapper > button {
-    display: none !important;
+    display: none;
   }
 }
 .quick-facts-grid {
@@ -4668,7 +4668,7 @@ textarea:focus {
 }
 
 .post-hero-bg {
-  position: absolute !important;
+  position: absolute;
   inset: 0;
   object-fit: cover;
   transition:
@@ -4770,12 +4770,12 @@ textarea:focus {
 
 .gallery-img-wrapper img,
 .gallery-img-wrapper > span > img {
-  transition: transform 0.4s ease !important;
+  transition: transform 0.4s ease;
 }
 
 .gallery-img-wrapper:hover img,
 .gallery-img-wrapper:hover > span > img {
-  transform: scale(1.03) !important;
+  transform: scale(1.03);
 }
 
 .gallery-img-wrapper:first-child {
@@ -6273,8 +6273,8 @@ textarea:focus {
 }
 
 .dp-placeholder {
-  color: #94a3b8 !important;
-  font-weight: 500 !important;
+  color: #94a3b8;
+  font-weight: 500;
 }
 
 .dp-chevron {
@@ -6302,13 +6302,13 @@ textarea:focus {
 }
 /* Inline calendar — no absolute positioning, no shadow (sits inside popup card) */
 .dp-calendar--inline {
-  position: static !important;
-  box-shadow: none !important;
-  border: none !important;
-  border-radius: 0 !important;
-  animation: none !important;
-  padding: 0.75rem !important;
-  z-index: auto !important;
+  position: static;
+  box-shadow: none;
+  border: none;
+  border-radius: 0;
+  animation: none;
+  padding: 0.75rem;
+  z-index: auto;
 }
 
 @keyframes dpFadeIn {
@@ -9740,13 +9740,13 @@ button.co-terms-link {
 
 /* Dropdown section wrapper — clips padding-bottom when open so panel connects to pill */
 .bw-dropdown-section {
-  padding: 0.85rem 1.5rem !important;
+  padding: 0.85rem 1.5rem;
   /* Remove border-bottom when panel is open (handled per-state in JS) */
 }
 /* When any inline panel is visible, collapse the section's bottom padding */
 .bw-dropdown-section:has(.bw-inline-panel) {
-  padding-bottom: 0 !important;
-  border-bottom: none !important;
+  padding-bottom: 0;
+  border-bottom: none;
 }
 
 /* The collapsed pill trigger button */
@@ -9818,12 +9818,12 @@ button.co-terms-link {
 
 /* Guest rows inside inline panel — override base bw-guest-row spacing */
 .bw-inline-panel .bw-guest-row {
-  padding: 0.75rem 0 !important;
-  border-bottom: 1px solid #f1f5f9 !important;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid #f1f5f9;
 }
 .bw-inline-panel .bw-guest-row:last-of-type {
-  border-bottom: none !important;
-  padding-bottom: 0 !important;
+  border-bottom: none;
+  padding-bottom: 0;
 }
 
 /* ── Booking Widget: Popup Portal / Backdrop / Card ─── */
@@ -9863,18 +9863,18 @@ button.co-terms-link {
 
 /* Circle stepper buttons — GYG style */
 .bw-step-btn--circle {
-  width: 30px !important;
-  height: 30px !important;
-  border-radius: 50% !important;
-  border: 1.5px solid #cbd5e1 !important;
-  background: white !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1.5px solid #cbd5e1;
+  background: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   transition:
     border-color 0.15s,
-    color 0.15s !important;
-  padding: 0 !important;
+    color 0.15s;
+  padding: 0;
   color: #64748b;
 }
 .bw-step-btn--circle:not(:disabled):hover {
@@ -9882,7 +9882,7 @@ button.co-terms-link {
   color: var(--primary);
 }
 .bw-step-btn--circle:disabled {
-  opacity: 0.3 !important;
+  opacity: 0.3;
 }
 
 /* Continue button inside guest panel */
@@ -9932,16 +9932,16 @@ button.co-terms-link {
    Overrides any inline style={{ padding: '...' }} on the body div         */
 .tour-card > div:last-child,
 .gyg-card > div:last-child {
-  padding: 0.65rem 0.75rem 0.75rem !important;
-  display: flex !important;
-  flex-direction: column !important;
-  flex: 1 !important;
+  padding: 0.65rem 0.75rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
 }
 
 /* Trust badges — hidden everywhere */
 .tour-card-trust,
 .tour-trust-badge {
-  display: none !important;
+  display: none;
 }
 
 /* ── Feature #8 — Desktop Sticky Booking Bar ── */
@@ -10095,58 +10095,6 @@ button.co-terms-link {
       so they share one visual language.
 */
 
-/* ═══════════════════════════════════════
-   SECTION 1 — EXPANDED TOKEN SET
-   ═══════════════════════════════════════ */
-:root {
-  /* ── Colors already defined above; adding missing semantic aliases ── */
-
-  /* Page background — the ONE grey we use for page surfaces */
-  --bg-page: #f8fafc; /* replaces #F9FAFB, #fafafa, #f5f7fa, #fafbfc */
-
-  /* Card / panel surfaces */
-  --bg-card: #ffffff;
-  --bg-subtle: #f8fafc; /* replaces #fdfdfd, #f8f8f8, #fcfcfc, #fafbfc */
-  --bg-recessed: #f1f5f9; /* replaces #f5f7fa inside cards */
-
-  /* Border colors */
-  --border-default: #e2e8f0; /* replaces #eee, #ddd, #ccc, #e5e7eb, #e8edf2 */
-  --border-subtle: #f1f5f9; /* replaces #eef2f6, #eef2f7, #f0f0f0 */
-  --border-strong: #cbd5e1; /* for inputs, active states */
-
-  /* Semantic status backgrounds (keep existing ones, just name them) */
-  --bg-success: #f0fdf4;
-  --bg-warning: #fffbeb;
-  --bg-error: #fef2f2;
-  --bg-info: #f0f9ff;
-
-  /* ── Supplemental shadow tokens (not in tokens.css) ── */
-  --shadow-focus: 0 0 0 3px rgba(48, 156, 199, 0.18);
-  --shadow-primary-sm: 0 4px 14px rgba(48, 156, 199, 0.32);
-  --shadow-primary-md: 0 8px 24px rgba(48, 156, 199, 0.38);
-
-  /* ── Border-radius scale — 5 steps + pill ── */
-  --radius-sm: 8px; /* chips, tags, time slots */
-  --radius-md: 12px; /* inputs, small cards, buttons */
-  --radius-lg: 16px; /* content cards, sidebar cards */
-  --radius-xl: 20px; /* booking widget, major sections */
-  --radius-2xl: 24px; /* hero elements, tour gallery */
-  --radius-pill: 9999px; /* all fully-rounded pills */
-
-  /* Section vertical rhythm */
-  --section-py: 4rem; /* 64px — top/bottom padding for main sections */
-  --section-py-sm: 2.5rem; /* 40px — compact sections */
-  --card-p: 1.5rem; /* 24px — standard card interior padding */
-  --card-p-sm: 1rem; /* 16px — compact card padding */
-
-  /* ── Text colors (supplement existing vars) ── */
-  --text-heading: #111827; /* GYG-style dark headings on white bg */
-  --text-body: #4b5563; /* already defined above; here for reference */
-  --text-muted: #6b7280; /* a step lighter than --text-body */
-  --text-faint: #9ca3af; /* metadata, captions */
-  --text-link: #309cc7; /* = var(--primary) */
-  --text-invert: #ffffff;
-}
 
 /* ═══════════════════════════════════════
    SECTION 2 — SHADOW NORMALIZATION
@@ -10746,7 +10694,7 @@ textarea:focus,
 /* ── 8h: About page ── */
 /* Value cards on hover use brand shadow */
 .ab-value-card:hover {
-  box-shadow: 0 12px 32px rgba(48, 156, 199, 0.12) !important;
+  box-shadow: 0 12px 32px rgba(48, 156, 199, 0.12);
 }
 
 /* ═══════════════════════════════════════
@@ -10780,7 +10728,7 @@ textarea:focus,
 /* ── 9e: Mobile tab bar — match border treatment ── */
 .mob-tab-bar {
   border-top: 1px solid var(--border-subtle);
-  box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.05) !important;
+  box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.05);
 }
 
 /* ── 9f: Skeleton cards — use bg-page token ── */
@@ -10800,7 +10748,7 @@ textarea:focus,
 }
 .bl-cat.active {
   background: var(--primary);
-  color: white !important;
+  color: white;
   border-color: var(--primary);
 }
 
@@ -10825,8 +10773,8 @@ textarea:focus,
 /* ── 9l: Profile / checkout confirmation card top accent ── */
 .co-confirm-header::before,
 .co-confirmed-header::before {
-  background: linear-gradient(90deg, var(--primary), #22c55e) !important;
-  border-radius: 0 !important;
+  background: linear-gradient(90deg, var(--primary), #22c55e);
+  border-radius: 0;
 }
 
 /* ── 9m: Consistent empty-state illustrations ── */
@@ -10839,7 +10787,7 @@ textarea:focus,
 /* ── 9n: Itinerary dot uses primary token ── */
 .itinerary-dot {
   background: var(--primary);
-  box-shadow: 0 0 0 3px rgba(48, 156, 199, 0.15) !important;
+  box-shadow: 0 0 0 3px rgba(48, 156, 199, 0.15);
 }
 .itinerary-line {
   background: var(--border-default);
@@ -10850,7 +10798,7 @@ textarea:focus,
   background: var(--primary);
 }
 .bk-tl-step.current .bk-tl-dot {
-  background: var(--secondary) !important;
+  background: var(--secondary);
 }
 .bk-tl-line.done {
   background: var(--primary);
@@ -10858,7 +10806,7 @@ textarea:focus,
 
 /* ── 9p: WhatsApp float — consistent across mobile breakpoints ── */
 .float-whatsapp {
-  box-shadow: 0 4px 20px rgba(37, 211, 102, 0.4) !important;
+  box-shadow: 0 4px 20px rgba(37, 211, 102, 0.4);
 }
 
 /* ═══════════════════════════════════════
@@ -10872,50 +10820,50 @@ textarea:focus,
   .co-page,
   .cart-page,
   .prof-page {
-    padding-top: 0 !important; /* mobile navbar is sticky, not fixed */
+    padding-top: 0; /* mobile navbar is sticky, not fixed */
   }
 
   /* Cart page inner: single-column, no sticky sidebar */
   .cart-page-inner {
-    grid-template-columns: 1fr !important;
+    grid-template-columns: 1fr;
   }
   .cart-sidebar {
-    position: static !important;
+    position: static;
     order: -1;
   }
 
   /* Profile: nav becomes horizontal scroll row */
   .prof-nav {
-    flex-direction: row !important;
-    overflow-x: auto !important;
-    scrollbar-width: none !important;
-    padding: 0.5rem !important;
-    gap: 0.35rem !important;
+    flex-direction: row;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 0.5rem;
+    gap: 0.35rem;
   }
   .prof-nav::-webkit-scrollbar {
     display: none;
   }
   .prof-nav-item {
-    flex: 0 0 auto !important;
-    font-size: 0.82rem !important;
-    padding: 0.5rem 0.9rem !important;
+    flex: 0 0 auto;
+    font-size: 0.82rem;
+    padding: 0.5rem 0.9rem;
   }
 
   /* Blog grid: 1 column on small screens */
   .bl-grid {
-    grid-template-columns: 1fr !important;
-    gap: 1rem !important;
+    grid-template-columns: 1fr;
+    gap: 1rem;
   }
 
   /* About values: 2 columns on tablet, 1 on small mobile */
   .ab-values-grid {
-    grid-template-columns: repeat(2, 1fr) !important;
+    grid-template-columns: repeat(2, 1fr);
   }
 }
 
 @media (max-width: 480px) {
   .ab-values-grid {
-    grid-template-columns: 1fr !important;
+    grid-template-columns: 1fr;
   }
 }
 
@@ -11022,18 +10970,18 @@ textarea:focus,
 
 /* Gallery layout: mobile strip hidden on desktop, mosaic hidden on mobile */
 .gallery-mobile-strip {
-  display: none !important;
+  display: none;
 }
 .gallery-desktop-mosaic {
-  display: block !important;
+  display: block;
 }
 
 @media (max-width: 768px) {
   .gallery-mobile-strip {
-    display: block !important;
+    display: block;
   }
   .gallery-desktop-mosaic {
-    display: none !important;
+    display: none;
   }
 }
 
