@@ -7,6 +7,8 @@
    ═══════════════════════════════════════════════════════════ */
 
 :root {
+    /* Brand navy token for legacy usage (do not collide with shadcn bridge) */
+    --sl-navy-brand: #1e3a5f;
   /* ── Brand Colors ────────────────────────────────────── */
   --sl-navy: #0f2a4a; /* Deep navy — primary dark surface */
   --sl-navy-mid: #1e3a5f; /* Original secondary — headings, sidebar */
@@ -40,9 +42,10 @@
   --primary: var(--sl-teal);
   --primary-dark: var(--sl-marine);
   --primary-light: var(--sl-teal-pale);
-  /* --secondary and --accent removed: tailwind.css sets these as shadcn HSL
-     bridge vars (--secondary: 36 27% 93%, --accent: 18 79% 60%) and overriding
-     them here with hex values would break hsl(var(--secondary)) expressions. */
+    /* --secondary and --accent removed: tailwind.css sets these as shadcn HSL
+      bridge vars (--secondary: 36 27% 93%, --accent: 18 79% 60%) and overriding
+      them here with hex values would break hsl(var(--secondary)) expressions.
+      For legacy direct usage, use --sl-navy-brand or --text-heading instead of --secondary. */
   --accent-warm: var(--sl-sunset);
 
   /* ── Neutral Palette ─────────────────────────────────── */
@@ -127,9 +130,10 @@
   --section-gap: var(--space-10);
 
   /* ── Typography Scale ────────────────────────────────── */
-  --font-body: var(--font-admin), 'Inter', sans-serif;
-  --font-heading: var(--font-admin), 'Inter', sans-serif;
-  --font-ui: var(--font-admin), 'Inter', sans-serif;
+  --font-brand: var(--font-admin), 'Inter', sans-serif;
+  --font-body: var(--font-brand);
+  --font-heading: var(--font-brand);
+  --font-ui: var(--font-brand);
 
   /* Display — hero headlines */
   --text-display: clamp(2.5rem, 5.5vw, 4rem);

@@ -175,3 +175,11 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
 }
+/* --- SeaLand override: disable Tailwind's built-in .container utility --- */
+@layer utilities {
+  .container {
+    max-width: unset !important;
+    padding-left: unset !important;
+    padding-right: unset !important;
+  }
+}

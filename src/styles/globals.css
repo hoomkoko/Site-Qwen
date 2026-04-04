@@ -7,10 +7,13 @@
 body {
   --font-body: var(--font-admin), 'Inter', sans-serif;
   --font-heading: var(--font-admin), 'Inter', sans-serif;
-  --font-ui: var(--font-admin), 'Inter', sans-serif;
+/* All tokens are defined in tokens.css — only gradient kept here
+   because it references token vars. */
+/* Space variables for consistent spacing throughout the site */
+:root {
+  --space-4: 1rem; /* 16px */
+  --space-8: 2rem; /* 32px */
 }
-
-/* ── Font role assignments ──────────────────────────
    Inter             → headings, body, tour details, reviews, cards
    Inter             → UI labels, badges, pills, inputs, nav
    Inter             → unified brand typography across the site
@@ -213,7 +216,7 @@ p {
   font-size: 0.88rem;
   font-weight: 700;
   letter-spacing: -0.1px;
-  color: var(--secondary);
+  color: var(--sl-navy-brand);
 }
 
 /* ── Form typography ── */
@@ -330,12 +333,6 @@ html {
   overflow-x: hidden;
 }
 
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-  font-family: var(--font-body);
-}
 
 ::selection {
   background: rgba(48, 156, 199, 0.2);
@@ -601,9 +598,9 @@ textarea:focus {
 
 /* Active page indicator on Discover button */
 .navbar.scrolled .discover-active {
-  background: rgba(48, 156, 199, 0.1) !important;
-  border-color: rgba(48, 156, 199, 0.4) !important;
-  color: var(--primary) !important;
+  background: rgba(48, 156, 199, 0.1);
+  border-color: rgba(48, 156, 199, 0.4);
+  color: var(--sl-navy-brand);
 }
 
 .navbar.scrolled .discover-toggle-btn {
@@ -613,33 +610,32 @@ textarea:focus {
 
 /* White navbar overrides (non-home pages) */
 .navbar.scrolled .discover-toggle-btn {
-  background: rgba(30, 58, 95, 0.06) !important;
-  border-color: rgba(30, 58, 95, 0.15) !important;
-  color: var(--secondary) !important;
+  background: rgba(30, 58, 95, 0.06);
+  border-color: rgba(30, 58, 95, 0.15);
+  color: var(--sl-navy-brand);
 }
 .navbar.scrolled .discover-toggle-btn:hover {
-  background: rgba(30, 58, 95, 0.12) !important;
+  background: rgba(30, 58, 95, 0.12);
 }
 .navbar.scrolled .dropdown-trigger {
-  background: rgba(30, 58, 95, 0.06) !important;
-  border-color: rgba(30, 58, 95, 0.15) !important;
-  color: var(--secondary) !important;
+  background: rgba(30, 58, 95, 0.06);
+  border-color: rgba(30, 58, 95, 0.15);
+  color: var(--sl-navy-brand);
 }
 .navbar.scrolled .nav-icon-btn {
-  color: var(--secondary) !important;
+  color: var(--sl-navy-brand);
 }
 .navbar.scrolled .login-btn {
-  background: transparent !important;
-  border-color: rgba(30, 58, 95, 0.3) !important;
-  color: var(--secondary) !important;
+  background: transparent;
+  border-color: rgba(30, 58, 95, 0.3);
+  color: var(--sl-navy-brand);
 }
 .navbar.scrolled .signup-btn {
-  background: var(--primary) !important;
-  color: white !important;
+  background: var(--primary);
+  color: white;
 }
 .navbar.scrolled .profile-toggle,
-.navbar.scrolled .user-name-text {
-  color: var(--secondary) !important;
+  color: var(--sl-navy-brand);
 }
 
 /* --- MEGA MENU (VIATOR STYLE) --- */
@@ -1056,12 +1052,12 @@ textarea:focus {
 /* Mega Blog Premium Styles - Compact Version */
 .blog-layout {
   display: none;
-  grid-template-columns: 1fr !important;
-  padding: 1rem 2rem !important;
+  grid-template-columns: 1fr;
+  padding: 1rem 2rem;
 }
 
 .blog-layout.active {
-  display: block !important;
+  display: block;
 }
 
 .blog-categories ul {
@@ -3124,9 +3120,9 @@ textarea:focus {
 
 /* Image sits flush at top — card border-radius handles corners */
 .gyg-card .tour-img,
-.tour-card .tour-img {
-  border-radius: 0 !important;
-  overflow: hidden;
+  .tour-card .tour-img {
+    border-radius: 0;
+    overflow: hidden;
 }
 
 /* --- SKELETON LOADING --- */

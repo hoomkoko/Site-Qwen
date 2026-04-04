@@ -54,9 +54,9 @@ export function HeroDiscoverySection({
       {/* Gradient overlay */}
       <div className="absolute inset-0 -z-2 bg-gradient-to-b from-[rgba(8,27,48,0.18)] via-[rgba(8,27,48,0.52)] to-[rgba(8,27,48,0.65)]" />
 
-      <div className="container mx-auto flex w-full flex-col items-center px-8 pt-[clamp(5rem,12vw,8rem)] pb-[clamp(4rem,10vw,7rem)] text-center max-[480px]:px-4 max-md:px-5">
+      <div className="container mx-auto flex w-full flex-col items-center px-8 pt-[clamp(5rem,12vw,8rem)] pb-[clamp(4rem,10vw,7rem)] text-center max-[480px]:px-4 max-md:px-5 max-md:pt-10 max-md:pb-8">
         <h1
-          className="mt-4 mb-0 max-w-[22ch] text-[clamp(2.1rem,6vw,4rem)] leading-[1.06] text-white [&_.accent-text]:bg-gradient-to-br [&_.accent-text]:from-white [&_.accent-text]:to-[#2e94be] [&_.accent-text]:bg-clip-text [&_.accent-text]:[-webkit-text-fill-color:transparent]"
+          className="mt-4 mb-0 max-w-[22ch] text-[clamp(2.1rem,6vw,4rem)] leading-[1.06] text-white [&_.accent-text]:bg-gradient-to-br [&_.accent-text]:from-white [&_.accent-text]:to-[#2e94be] [&_.accent-text]:bg-clip-text [&_.accent-text]:[-webkit-background-clip:text] [&_.accent-text]:[-webkit-text-fill-color:transparent]"
           dangerouslySetInnerHTML={{ __html: heading }}
         />
 

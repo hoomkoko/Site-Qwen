@@ -1,10 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import Link from 'next/link';
 import { Compass, ShieldCheck, Sparkles, Star, TicketCheck } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import {
   Accordion,
   AccordionContent,
@@ -13,6 +10,7 @@ import {
 } from '@/components/ui/accordion';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Card, CardContent } from '@/components/ui/card';
+import Link from 'next/link';
 import type { HomeReview } from '../types';
 
 interface PremiumLandingBlocksProps {
@@ -79,11 +77,9 @@ export function PremiumLandingBlocks({
 
   return (
     <>
-      <section className="container mx-auto grid max-w-[1440px] gap-8 px-8 py-14 md:grid-cols-[1.1fr_1fr] md:items-center">
+      <section className="container mx-auto grid max-w-max gap-8 px-8 py-14 md:grid-cols-[1.1fr_1fr] md:items-center">
         <div className="space-y-5">
-          <Badge className="rounded-full bg-teal-100 px-4 py-1.5 text-teal-800 hover:bg-teal-100">
-            New Season Picks
-          </Badge>
+          <span className="inline-block rounded-full bg-teal-100 px-4 py-1.5 text-teal-800 font-semibold text-sm tracking-wide">New Season Picks</span>
           <h2 className="text-4xl leading-tight font-bold text-slate-900 md:text-5xl">
             Premium Istanbul experiences with a concierge-level booking flow.
           </h2>
@@ -92,12 +88,16 @@ export function PremiumLandingBlocks({
             one place.
           </p>
           <div className="flex flex-wrap items-center gap-3">
-            <Button asChild className="rounded-full px-6">
-              <Link href="/tours">Explore Experiences</Link>
-            </Button>
-            <Button asChild variant="outline" className="rounded-full px-6">
-              <Link href="/contact">Plan a Private Group</Link>
-            </Button>
+            <Link href="/tours" legacyBehavior>
+              <a className="inline-flex items-center rounded-full bg-teal-600 px-6 py-2 text-white font-semibold text-base shadow transition hover:bg-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-400">
+                Explore Experiences
+              </a>
+            </Link>
+            <Link href="/contact" legacyBehavior>
+              <a className="inline-flex items-center rounded-full border border-teal-600 px-6 py-2 text-teal-700 font-semibold text-base bg-white shadow transition hover:bg-teal-50 focus:outline-none focus:ring-2 focus:ring-teal-400">
+                Plan a Private Group
+              </a>
+            </Link>
           </div>
           <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm text-slate-700 shadow-sm">
             <Star className="size-4 fill-amber-400 text-amber-400" />
@@ -108,9 +108,9 @@ export function PremiumLandingBlocks({
           </div>
         </div>
 
-        <Card className="overflow-hidden rounded-3xl border-slate-200 bg-white/90 shadow-xl">
-          <CardContent className="p-3">
-            <div className="relative aspect-[4/3] overflow-hidden rounded-2xl">
+        <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white/90 shadow-xl">
+          <div className="p-3">
+            <div className="relative aspect-4/3 overflow-hidden rounded-2xl">
               <Image
                 src={heroImage}
                 alt="SeaLand featured experience"
@@ -118,19 +118,12 @@ export function PremiumLandingBlocks({
                 className="object-cover"
                 unoptimized
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-slate-900/50 via-transparent to-transparent" />
-              <div className="absolute bottom-4 left-4 rounded-xl bg-white/90 px-3 py-2 backdrop-blur">
-                <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
-                  SeaLand Signature
-                </p>
-                <p className="text-sm font-bold text-slate-900">Sunset Bosphorus Collection</p>
-              </div>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       </section>
 
-      <section className="container mx-auto max-w-[1440px] px-8 py-6">
+      <section className="container mx-auto max-w-max px-8 py-6">
         <div className="mb-6 flex items-center gap-2">
           <Sparkles className="size-5 text-teal-600" />
           <h3 className="text-2xl font-bold text-slate-900">Why travelers book with SeaLand</h3>
@@ -150,7 +143,7 @@ export function PremiumLandingBlocks({
         </div>
       </section>
 
-      <section className="container mx-auto max-w-[1440px] px-8 py-10">
+      <section className="container mx-auto max-w-max px-8 py-10">
         <h3 className="mb-6 text-2xl font-bold text-slate-900">Traveler feedback</h3>
         <div className="grid gap-4 md:grid-cols-3">
           {reviews.map((review) => (
@@ -183,7 +176,7 @@ export function PremiumLandingBlocks({
         </div>
       </section>
 
-      <section className="container mx-auto max-w-[980px] px-8 py-10">
+      <section className="container mx-auto max-w-245 px-8 py-10">
         <h3 className="mb-4 text-center text-2xl font-bold text-slate-900">
           Frequently asked questions
         </h3>
