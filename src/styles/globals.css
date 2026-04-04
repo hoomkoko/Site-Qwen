@@ -10095,58 +10095,6 @@ button.co-terms-link {
       so they share one visual language.
 */
 
-/* ═══════════════════════════════════════
-   SECTION 1 — EXPANDED TOKEN SET
-   ═══════════════════════════════════════ */
-:root {
-  /* ── Colors already defined above; adding missing semantic aliases ── */
-
-  /* Page background — the ONE grey we use for page surfaces */
-  --bg-page: #f8fafc; /* replaces #F9FAFB, #fafafa, #f5f7fa, #fafbfc */
-
-  /* Card / panel surfaces */
-  --bg-card: #ffffff;
-  --bg-subtle: #f8fafc; /* replaces #fdfdfd, #f8f8f8, #fcfcfc, #fafbfc */
-  --bg-recessed: #f1f5f9; /* replaces #f5f7fa inside cards */
-
-  /* Border colors */
-  --border-default: #e2e8f0; /* replaces #eee, #ddd, #ccc, #e5e7eb, #e8edf2 */
-  --border-subtle: #f1f5f9; /* replaces #eef2f6, #eef2f7, #f0f0f0 */
-  --border-strong: #cbd5e1; /* for inputs, active states */
-
-  /* Semantic status backgrounds (keep existing ones, just name them) */
-  --bg-success: #f0fdf4;
-  --bg-warning: #fffbeb;
-  --bg-error: #fef2f2;
-  --bg-info: #f0f9ff;
-
-  /* ── Supplemental shadow tokens (not in tokens.css) ── */
-  --shadow-focus: 0 0 0 3px rgba(48, 156, 199, 0.18);
-  --shadow-primary-sm: 0 4px 14px rgba(48, 156, 199, 0.32);
-  --shadow-primary-md: 0 8px 24px rgba(48, 156, 199, 0.38);
-
-  /* ── Border-radius scale — 5 steps + pill ── */
-  --radius-sm: 8px; /* chips, tags, time slots */
-  --radius-md: 12px; /* inputs, small cards, buttons */
-  --radius-lg: 16px; /* content cards, sidebar cards */
-  --radius-xl: 20px; /* booking widget, major sections */
-  --radius-2xl: 24px; /* hero elements, tour gallery */
-  --radius-pill: 9999px; /* all fully-rounded pills */
-
-  /* Section vertical rhythm */
-  --section-py: 4rem; /* 64px — top/bottom padding for main sections */
-  --section-py-sm: 2.5rem; /* 40px — compact sections */
-  --card-p: 1.5rem; /* 24px — standard card interior padding */
-  --card-p-sm: 1rem; /* 16px — compact card padding */
-
-  /* ── Text colors (supplement existing vars) ── */
-  --text-heading: #111827; /* GYG-style dark headings on white bg */
-  --text-body: #4b5563; /* already defined above; here for reference */
-  --text-muted: #6b7280; /* a step lighter than --text-body */
-  --text-faint: #9ca3af; /* metadata, captions */
-  --text-link: #309cc7; /* = var(--primary) */
-  --text-invert: #ffffff;
-}
 
 /* ═══════════════════════════════════════
    SECTION 2 — SHADOW NORMALIZATION

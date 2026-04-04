@@ -74,7 +74,7 @@
   color: var(--text-heading);
 }
 .sl-section-header__subtitle {
-  font-size: var(--text-body-lg);
+  font-size: var(--text-size-body-lg);
   line-height: 1.6;
   color: var(--text-muted);
   margin-top: var(--space-3);
@@ -89,7 +89,7 @@
   gap: var(--space-2);
   font-family: var(--font-ui);
   font-weight: 700;
-  font-size: var(--text-body-sm);
+  font-size: var(--text-size-body-sm);
   letter-spacing: 0.01em;
   border: 1.5px solid transparent;
   border-radius: var(--border-radius-md);
@@ -113,12 +113,12 @@
 /* Sizes */
 .sl-btn--lg {
   padding: 0.9rem 2rem;
-  font-size: var(--text-body);
+  font-size: var(--text-size-body);
   border-radius: var(--border-radius-lg);
 }
 .sl-btn--md {
   padding: 0.7rem 1.5rem;
-  font-size: var(--text-body-sm);
+  font-size: var(--text-size-body-sm);
 }
 .sl-btn--sm {
   padding: 0.5rem 1rem;
@@ -535,7 +535,7 @@
   color: var(--text-heading);
 }
 .sl-empty__desc {
-  font-size: var(--text-body-sm);
+  font-size: var(--text-size-body-sm);
   color: var(--text-muted);
   line-height: 1.6;
 }
