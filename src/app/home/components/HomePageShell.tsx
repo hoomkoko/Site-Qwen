@@ -10,6 +10,7 @@ import { useHomepageData } from '../hooks/useHomepageData';
 import { useHomepageSearch } from '../hooks/useHomepageSearch';
 import { useFeaturedReviews } from '../hooks/useFeaturedReviews';
 import { useResponsiveHomepageLayout } from '../hooks/useResponsiveHomepageLayout';
+import { useScrollReveal } from '../hooks/useScrollReveal';
 import { HeroDiscoverySection } from './HeroDiscoverySection';
 import { DestinationsRail } from './DestinationsRail';
 import { BestSellersSection } from './BestSellersSection';
@@ -32,6 +33,15 @@ export function HomePageShell({ data }: HomePageShellProps) {
   const search = useHomepageSearch({ tours: data.tours, destinations });
   const responsive = useResponsiveHomepageLayout();
 
+  // Scroll-reveal refs — one per section
+  const whyRef = useScrollReveal<HTMLDivElement>();
+  const destinationsRef = useScrollReveal<HTMLDivElement>();
+  const bestSellersRef = useScrollReveal<HTMLDivElement>();
+  const premiumRef = useScrollReveal<HTMLDivElement>();
+  const socialRef = useScrollReveal<HTMLDivElement>();
+
+  void responsive; // used by sub-components via context
+
   const heroHeading = safeTranslate(
     t('hero_title'),
     'hero_title',
@@ -39,9 +49,8 @@ export function HomePageShell({ data }: HomePageShellProps) {
   );
 
   return (
-    <main
-      className={`bg-gray-50 bg-[radial-gradient(1200px_420px_at_15%_-10%,rgba(48,156,199,0.14),transparent_60%),radial-gradient(900px_360px_at_85%_10%,rgba(232,115,74,0.1),transparent_62%)]`}
-    >
+    <main className="bg-white">
+      {/* 1. Hero — dark gradient (own styles) */}
       <HeroDiscoverySection
         images={heroImages}
         currentSlide={slider.current}
@@ -60,20 +69,39 @@ export function HomePageShell({ data }: HomePageShellProps) {
         onPick={search.pickSuggestion}
       />
 
-      <WhyBookSeaLand />
-      <DestinationsRail destinations={destinations} />
-      <BestSellersSection tours={bestSellerTours} formatPrice={formatPrice} />
-      <PremiumLandingBlocks
-        heroImages={heroImages}
-        avgRating={socialStats.avgRating}
-        reviewsTotal={socialStats.reviewsTotal}
-      />
-      <SocialProofSection
-        avgRating={socialStats.avgRating}
-        reviewsTotal={socialStats.reviewsTotal}
-        experiencesTotal={socialStats.experiencesTotal}
-        reviews={featuredReviews}
-      />
+      {/* 2. Why Book — white surface */}
+      <div ref={whyRef} className="reveal home-surface-white">
+        <WhyBookSeaLand />
+      </div>
+
+      {/* 3. Destinations Rail — sand surface */}
+      <div ref={destinationsRef} className="reveal">
+        <DestinationsRail destinations={destinations} />
+      </div>
+
+      {/* 4. Best Sellers — white surface */}
+      <div ref={bestSellersRef} className="reveal home-surface-white">
+        <BestSellersSection tours={bestSellerTours} formatPrice={formatPrice} />
+      </div>
+
+      {/* 5. Premium Blocks — white/neutral (own styles) */}
+      <div ref={premiumRef} className="reveal">
+        <PremiumLandingBlocks
+          heroImages={heroImages}
+          avgRating={socialStats.avgRating}
+          reviewsTotal={socialStats.reviewsTotal}
+        />
+      </div>
+
+      {/* 6. Social Proof — brand navy surface */}
+      <div ref={socialRef} className="reveal">
+        <SocialProofSection
+          avgRating={socialStats.avgRating}
+          reviewsTotal={socialStats.reviewsTotal}
+          experiencesTotal={socialStats.experiencesTotal}
+          reviews={featuredReviews}
+        />
+      </div>
     </main>
   );
 }

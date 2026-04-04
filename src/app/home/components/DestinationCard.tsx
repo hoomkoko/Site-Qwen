@@ -10,7 +10,7 @@ export function DestinationCard({ destination }: DestinationCardProps) {
   return (
     <Link
       href={`/tours?location=${encodeURIComponent(destination.name)}`}
-      className="group relative aspect-4/5 snap-start overflow-hidden rounded-3xl text-white no-underline"
+      className="destination-card group relative aspect-4/5 snap-start overflow-hidden rounded-3xl text-white no-underline"
     >
       <div className="absolute inset-0 overflow-hidden">
         <Image
@@ -18,7 +18,7 @@ export function DestinationCard({ destination }: DestinationCardProps) {
           alt={destination.name}
           fill
           sizes="(max-width: 768px) 70vw, (max-width: 1280px) 33vw, 22vw"
-          className="object-cover transition-transform duration-700 group-hover:scale-110"
+          className="destination-card-image object-cover"
         />
       </div>
       <div className="absolute inset-0 z-1 flex flex-col justify-end bg-linear-to-t from-black/80 via-transparent to-transparent p-6">
