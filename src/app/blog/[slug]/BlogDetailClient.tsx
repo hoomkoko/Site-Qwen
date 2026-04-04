@@ -212,25 +212,50 @@ export default function BlogDetailClient() {
     const slugStr = params.slug as string;
     Promise.all([postsApi.get(slugStr), toursApi.list({ limit: '4' })])
       .then(([foundPost, toursRes]) => {
-        if (!foundPost) {
+        const postRecord =
+          typeof foundPost === 'object' && foundPost !== null && 'post' in foundPost
+            ? foundPost.post
+            : foundPost;
+        if (!postRecord) {
           router.push('/blog');
           return;
         }
-        setPost(foundPost);
+        const normalizedPost: Post = {
+          id: postRecord.id || slugStr,
+          slug: postRecord.slug || slugStr,
+          title: postRecord.title || '',
+          image: postRecord.image || undefined,
+          categories: postRecord.categories || [],
+          author:
+            typeof postRecord.author === 'string'
+              ? postRecord.author
+              : postRecord.author?.name || undefined,
+          date: postRecord.date || '',
+          content: typeof postRecord.content === 'string' ? postRecord.content : '',
+          status: postRecord.status,
+        };
+        setPost(normalizedPost);
 
         // Parse blocks
-        if (foundPost.content && foundPost.content.startsWith('[')) {
+        if (normalizedPost.content && normalizedPost.content.startsWith('[')) {
           try {
-            setBlocks(JSON.parse(foundPost.content));
+            setBlocks(JSON.parse(normalizedPost.content));
           } catch {
-            setBlocks([{ type: 'text', value: foundPost.content }]);
+            setBlocks([{ type: 'text', value: normalizedPost.content }]);
           }
         } else {
-          setBlocks([{ type: 'text', value: foundPost.content || t('no_content') }]);
+          setBlocks([{ type: 'text', value: normalizedPost.content || t('no_content') }]);
         }
 
         // Trending tours
-        setTours((toursRes.tours || []).slice(0, 4));
+        const trendingTours: Tour[] = (toursRes.tours || []).slice(0, 4).map((tour) => ({
+          id: tour.id,
+          slug: tour.slug || undefined,
+          title: tour.title,
+          image: tour.image || tour.mainImage || '',
+          price: Number(tour.price || tour.basePrice || 0),
+        }));
+        setTours(trendingTours);
 
         // Activate hero
         setTimeout(() => setHeroActive(true), 100);

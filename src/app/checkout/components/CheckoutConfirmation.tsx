@@ -5,7 +5,7 @@ import { Check, Calendar, MapPin, MessageCircle, Download, Gift } from 'lucide-r
 import { QRCodeDisplay } from './QRCodeDisplay';
 import styles from '../checkout.module.css';
 
-interface ConfirmedBooking {
+export interface ConfirmedBooking {
   orderId: string;
   customer?: { name: string; email: string };
   email: string;
@@ -16,6 +16,8 @@ interface ConfirmedBooking {
     time?: string;
     adultCount?: number;
     childCount?: number;
+    language?: string;
+    option?: { id?: string; label?: string } | null;
   }>;
   subtotal: number;
   promoCode: string | null;
@@ -96,7 +98,7 @@ export function CheckoutConfirmation({ booking, formatPrice, isGuest }: Checkout
                 </span>
                 <span>
                   {item.adultCount} Adult{item.adultCount !== 1 ? 's' : ''}
-                  {item.childCount > 0 ? ` \u00B7 ${item.childCount}C` : ''}
+                  {(item.childCount ?? 0) > 0 ? ` \u00B7 ${item.childCount}C` : ''}
                 </span>
                 {item.language && <span>\uD83C\uDF10 {item.language}</span>}
                 {item.option && <span>\uD83D\uDCE6 {item.option.label}</span>}

@@ -61,7 +61,10 @@ export default function WishlistPage() {
       wishlistApi.list().catch(() => ({ wishlist: [] })),
     ]).then(([toursRes, wlRes]) => {
       const allTours = toursRes.tours || [];
-      const wl = (wlRes.wishlist || wlRes || ([] as RawWishlistEntry[])).map(
+      const wishlistRows = Array.isArray(wlRes)
+        ? wlRes
+        : (wlRes as { wishlist?: RawWishlistEntry[] }).wishlist || [];
+      const wl = (wishlistRows || ([] as RawWishlistEntry[])).map(
         (w: RawWishlistEntry) => w.tourId || w.id || w
       );
       const filtered = (allTours as RawTour[])

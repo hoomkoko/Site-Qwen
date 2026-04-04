@@ -3,13 +3,11 @@
 import React, { useState, useRef } from 'react';
 import Image from 'next/image';
 import { Star, X, Gift } from 'lucide-react';
-import { ApiError, reviewsApi } from '@/lib/api-client';
+import { ApiError, reviewsApi, ApiBooking } from '@/lib/api-client';
 import { toast } from '@/components/Toast';
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
-
 interface ReviewModalProps {
-  booking: any;
+  booking: ApiBooking;
   onClose: () => void;
   onSuccess: () => void;
 }

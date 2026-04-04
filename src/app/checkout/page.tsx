@@ -3,7 +3,7 @@
 import { useEffect, useState, useRef, useMemo } from 'react';
 import styles from './checkout.module.css';
 import { useRouter } from 'next/navigation';
-import { bookingsApi, toursApi, getCsrfToken } from '@/lib/api-client';
+import { bookingsApi, toursApi, getCsrfToken, ApiBookingQuestion } from '@/lib/api-client';
 import { isValidEmail } from '@/lib/security';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
@@ -12,7 +12,7 @@ import { useI18n } from '@/context/I18nContext';
 import { toast } from '@/components/Toast';
 import { CheckoutCartItem, normalizeCheckoutCartItem } from '@/lib/checkout';
 import { calculateCheckoutQuote } from '@/lib/pricing';
-import { CheckoutConfirmation } from './components/CheckoutConfirmation';
+import { CheckoutConfirmation, ConfirmedBooking } from './components/CheckoutConfirmation';
 import { OrderSummary } from './components/OrderSummary';
 import { TermsAndConditionsModal } from './components/TermsAndConditionsModal';
 import { CreditCard, Banknote, ShieldCheck, Check, ChevronRight } from 'lucide-react';
@@ -63,7 +63,7 @@ export default function CheckoutPage() {
   const [cartExpiresAt] = useState(() => Date.now() + 60 * 60 * 1000);
 
   // Confirmed booking for step 4
-  const [confirmedBooking, setConfirmedBooking] = useState<any>(null);
+  const [confirmedBooking, setConfirmedBooking] = useState<ConfirmedBooking | null>(null);
 
   const cartItems: CartItem[] = (cart || []).map((item, index) =>
     normalizeCheckoutCartItem(item, `checkout-${index}`)
@@ -189,7 +189,11 @@ export default function CheckoutPage() {
 
   // Booking questions: fetch tour details for items
   const [allTours, setAllTours] = useState<
-    Array<{ id: string; bookingQuestions?: unknown[]; itinerary?: Array<{ desc?: string }> }>
+    Array<{
+      id: string;
+      bookingQuestions?: ApiBookingQuestion[];
+      itinerary?: Array<{ desc?: string }>;
+    }>
   >([]);
   useEffect(() => {
     toursApi
@@ -204,7 +208,10 @@ export default function CheckoutPage() {
     () =>
       cartItems.filter((item) => {
         const tour = allTours.find((t2) => t2.id === item.tourId);
-        return (tour?.bookingQuestions?.length || 0) > 0;
+        const questions = (tour?.bookingQuestions || [])
+          .map((q) => (typeof q === 'string' ? q : q.question || ''))
+          .filter(Boolean);
+        return questions.length > 0;
       }),
     [cartItems, allTours]
   );
@@ -230,7 +237,10 @@ export default function CheckoutPage() {
   const handleS2 = () => {
     for (const item of itemsWithQ) {
       const tour = getItemTour(item);
-      for (const q of tour?.bookingQuestions || []) {
+      const questions = (tour?.bookingQuestions || [])
+        .map((q) => (typeof q === 'string' ? q : q.question || ''))
+        .filter(Boolean);
+      for (const q of questions) {
         if (!questionAnswers[String(item.cartId)]?.[q]?.trim()) {
           toast(`Please answer: "${q}"`, 'warning');
           return;
@@ -509,7 +519,9 @@ export default function CheckoutPage() {
               <p className="co-card-sub">A few details to prepare your experience</p>
               {itemsWithQ.map((item) => {
                 const tour = getItemTour(item);
-                const qs: string[] = tour?.bookingQuestions || [];
+                const qs = (tour?.bookingQuestions || [])
+                  .map((q) => (typeof q === 'string' ? q : q.question || ''))
+                  .filter(Boolean);
                 const key = String(item.cartId);
                 return (
                   <div key={key} className="co-bq-block">

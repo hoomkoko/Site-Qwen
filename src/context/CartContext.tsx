@@ -9,7 +9,7 @@ import React, {
   useRef,
   ReactNode,
 } from 'react';
-import { wishlistApi, cartApi } from '@/lib/api-client';
+import { wishlistApi, cartApi, ApiCartItem, ApiWishlistItem } from '@/lib/api-client';
 import { useAuth } from './AuthContext';
 import { CheckoutCartItem, CheckoutCartItemInput, normalizeCheckoutCartItem } from '@/lib/checkout';
 import { calculateBookingPrice } from '@/lib/pricing';
@@ -44,39 +44,45 @@ function saveLocalCart(cart: CheckoutCartItem[]) {
   localStorage.setItem(CART_KEY, JSON.stringify(cart));
 }
 
-function mapDbCartItem(item: Record<string, unknown>): CheckoutCartItem {
-  const tour = (item.tour as Record<string, unknown> | undefined) ?? {};
+function mapDbCartItem(item: ApiCartItem): CheckoutCartItem {
+  const tour = item.tour ?? { id: item.tourId, title: '', price: 0 };
   return normalizeCheckoutCartItem(
     {
-      id: item.id as string,
-      cartId: item.id as string,
-      tourId: (item.tourId as string) ?? (tour.id as string),
-      title: (tour.title as string) ?? '',
-      image: (tour.mainImage as string) ?? '',
-      slug: tour.slug as string | undefined,
-      price: Number((tour.price as number | undefined) ?? 0),
+      id: item.id,
+      cartId: item.id,
+      tourId: item.tourId ?? tour.id,
+      title: tour.title ?? '',
+      image: tour.mainImage ?? '',
+      slug: typeof tour.slug === 'string' ? tour.slug : undefined,
+      price: Number(tour.price ?? 0),
       total: calculateBookingPrice(
         {
-          price: Number((tour.price as number | undefined) ?? 0),
-          pricingType: (tour.pricingType as string | null | undefined) ?? 'PER_PERSON',
-          adultPrice: (tour.adultPrice as number | null | undefined) ?? null,
-          childPrice: (tour.childPrice as number | null | undefined) ?? null,
+          price: Number(tour.price ?? 0),
+          pricingType: tour.pricingType ?? 'PER_PERSON',
+          adultPrice: tour.adultPrice ?? null,
+          childPrice: tour.childPrice ?? null,
         },
-        Number(item.adultCount ?? 1),
-        Number(item.childCount ?? 0)
+        Number(item.adultCount || 1),
+        Number(item.childCount || 0)
       ),
-      date: (item.date as string | null | undefined) ?? '',
-      time: (item.time as string | null | undefined) ?? undefined,
-      language: (item.language as string | null | undefined) ?? undefined,
-      option: (item.option as { id?: string; label?: string } | null | undefined) ?? undefined,
-      addons: (item.addons as string[] | null | undefined) ?? [],
-      bookingAnswers: (item.bookingAnswers as Record<string, string> | null | undefined) ?? {},
-      adultCount: Number(item.adultCount ?? 1),
-      childCount: Number(item.childCount ?? 0),
-      infantCount: Number(item.infantCount ?? 0),
+      date: item.date ?? '',
+      time: item.time ?? undefined,
+      language: item.language ?? undefined,
+      option: item.option ?? undefined,
+      addons: item.addons ?? [],
+      bookingAnswers: item.bookingAnswers ?? {},
+      adultCount: Number(item.adultCount || 1),
+      childCount: Number(item.childCount || 0),
+      infantCount: Number(item.infantCount || 0),
     },
-    String(item.id)
+    item.id
   );
+}
+
+function extractWishlistItems(
+  input: ApiWishlistItem[] | { wishlist: ApiWishlistItem[] }
+): ApiWishlistItem[] {
+  return Array.isArray(input) ? input : input.wishlist || [];
 }
 
 export function CartProvider({ children }: { children: ReactNode }) {
@@ -90,8 +96,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
       const localItems = loadLocalCart();
       cartApi
         .list()
-        .then(async (res: { items?: Record<string, unknown>[] }) => {
-          let dbItems: Record<string, unknown>[] = res.items || [];
+        .then(async (res) => {
+          let dbItems: ApiCartItem[] = res.items || [];
           if (localItems.length > 0) {
             try {
               const mergeResult = await cartApi.merge(
@@ -108,7 +114,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
                   bookingAnswers: local.bookingAnswers,
                 }))
               );
-              dbItems = (mergeResult as { items?: Record<string, unknown>[] }).items || dbItems;
+              dbItems = mergeResult.items || dbItems;
             } catch {
               // Merge failed; fall back to server cart as-is
             }
@@ -132,9 +138,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
     wishlistApi
       .list()
-      .then((items: { tourId?: string; tour?: { id?: string } }[]) =>
-        setWishlist(items.map((item) => item.tourId || item.tour?.id || '').filter(Boolean))
-      )
+      .then((items) => {
+        const normalized = extractWishlistItems(items);
+        setWishlist(normalized.map((item) => item.tourId || item.tour?.id || '').filter(Boolean));
+      })
       .catch(() => setWishlist([]));
   }, [user]);
 
@@ -155,9 +162,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
             addons: normalized.addons,
             bookingAnswers: normalized.bookingAnswers,
           })
-          .then((res: { item?: Record<string, unknown> }) => {
+          .then((res) => {
             if (!res.item) return;
-            setCart((prev) => [...prev, mapDbCartItem(res.item as Record<string, unknown>)]);
+            setCart((prev) => [...prev, mapDbCartItem(res.item)]);
           })
           .catch(() => {
             toast('Sepete eklenemedi', 'error');

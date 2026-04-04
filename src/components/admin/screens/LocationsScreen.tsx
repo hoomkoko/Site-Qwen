@@ -3,15 +3,13 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import { Edit3, Trash2, ImageIcon, X as XIcon } from 'lucide-react';
-import { locationsApi, galleryApi } from '@/lib/api-client';
+import { locationsApi, galleryApi, ApiLocation, ApiGalleryImage } from '@/lib/api-client';
 import { toast } from '@/components/Toast';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
-
 interface LocationsScreenProps {
-  locations: any[];
+  locations: ApiLocation[];
   onReload: () => void;
   askConfirm: (title: string, msg: string, fn: () => void) => void;
 }
@@ -21,7 +19,7 @@ export default function LocationsScreen({ locations, onReload, askConfirm }: Loc
   const [name, setName] = useState('');
   const [image, setImage] = useState('');
   const [galleryOpen, setGalleryOpen] = useState(false);
-  const [gallery, setGallery] = useState<any[]>([]);
+  const [gallery, setGallery] = useState<ApiGalleryImage[]>([]);
 
   const openGallery = async () => {
     try {
@@ -54,12 +52,12 @@ export default function LocationsScreen({ locations, onReload, askConfirm }: Loc
       setName('');
       setImage('');
       onReload();
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast(err.message || 'Failed to save location', 'error');
     }
   };
 
-  const startEdit = (loc: any) => {
+  const startEdit = (loc: ApiLocation) => {
     setEditId(loc.id);
     setName(loc.name);
     setImage(loc.image || '');
@@ -109,7 +107,7 @@ export default function LocationsScreen({ locations, onReload, askConfirm }: Loc
                   </tr>
                 </thead>
                 <tbody>
-                  {locations.map((loc: any) => (
+                  {locations.map((loc) => (
                     <tr key={loc.id} className="border-b last:border-0 hover:bg-slate-50">
                       <td className="px-4 py-3 text-xs text-slate-400">#{loc.id}</td>
                       <td className="px-4 py-3">
@@ -252,7 +250,7 @@ export default function LocationsScreen({ locations, onReload, askConfirm }: Loc
                 </div>
               ) : (
                 <div className="grid grid-cols-[repeat(auto-fill,minmax(130px,1fr))] gap-4">
-                  {gallery.map((img: any) => (
+                  {gallery.map((img) => (
                     <div
                       key={img.id}
                       onClick={() => {

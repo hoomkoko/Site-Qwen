@@ -1,21 +1,26 @@
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
-import { contactApi } from '@/lib/api-client';
+import { contactApi, ApiContactMessage } from '@/lib/api-client';
 import { toast } from '@/components/Toast';
 import ConfirmModal from '@/components/admin/ConfirmModal';
 import {
-  Inbox, Mail, MailOpen, Trash2, X as XIcon,
-  ExternalLink, Clock, ChevronLeft, ChevronRight,
+  Inbox,
+  Mail,
+  MailOpen,
+  Trash2,
+  X as XIcon,
+  ExternalLink,
+  Clock,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
-
-/* eslint-disable @typescript-eslint/no-explicit-any */
 
 type Tab = 'all' | 'unread';
 
 export default function MessagesInbox() {
   const [tab, setTab] = useState<Tab>('all');
-  const [messages, setMessages] = useState<any[]>([]);
+  const [messages, setMessages] = useState<ApiContactMessage[]>([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -49,7 +54,9 @@ export default function MessagesInbox() {
     try {
       const data = await contactApi.list({ unread: 'true', limit: '1' });
       setUnreadCount(data.pagination?.total || 0);
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
   }, []);
 
   useEffect(() => {
@@ -66,29 +73,31 @@ export default function MessagesInbox() {
     setSelected(null);
   };
 
-  const selectMessage = async (msg: any) => {
+  const selectMessage = async (msg: ApiContactMessage) => {
     setSelected(msg);
     if (!msg.isRead) {
       try {
         await contactApi.markRead(msg.id, true);
-        setMessages(prev => prev.map(m => m.id === msg.id ? { ...m, isRead: true } : m));
-        setUnreadCount(prev => Math.max(0, prev - 1));
-      } catch { /* ignore */ }
+        setMessages((prev) => prev.map((m) => (m.id === msg.id ? { ...m, isRead: true } : m)));
+        setUnreadCount((prev) => Math.max(0, prev - 1));
+      } catch {
+        /* ignore */
+      }
     }
   };
 
-  const markUnread = async (msg: any) => {
+  const markUnread = async (msg: ApiContactMessage) => {
     try {
       await contactApi.markRead(msg.id, false);
-      setMessages(prev => prev.map(m => m.id === msg.id ? { ...m, isRead: false } : m));
-      setUnreadCount(prev => prev + 1);
+      setMessages((prev) => prev.map((m) => (m.id === msg.id ? { ...m, isRead: false } : m)));
+      setUnreadCount((prev) => prev + 1);
       toast('Marked as unread', 'success');
     } catch {
       toast('Failed to update message', 'error');
     }
   };
 
-  const askDelete = (msg: any) => {
+  const askDelete = (msg: ApiContactMessage) => {
     setDeleteTarget(msg);
     setConfirmOpen(true);
   };
@@ -99,7 +108,7 @@ export default function MessagesInbox() {
       await contactApi.delete(deleteTarget.id);
       toast('Message deleted', 'success');
       if (selected?.id === deleteTarget.id) setSelected(null);
-      if (!deleteTarget.isRead) setUnreadCount(prev => Math.max(0, prev - 1));
+      if (!deleteTarget.isRead) setUnreadCount((prev) => Math.max(0, prev - 1));
       loadMessages();
     } catch {
       toast('Failed to delete message', 'error');
@@ -121,8 +130,11 @@ export default function MessagesInbox() {
 
   const formatDateFull = (d: string) =>
     new Date(d).toLocaleString([], {
-      year: 'numeric', month: 'long', day: 'numeric',
-      hour: '2-digit', minute: '2-digit',
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
     });
 
   const tabStyle = (active: boolean): React.CSSProperties => ({
@@ -154,7 +166,10 @@ export default function MessagesInbox() {
       <div className="screen-header row" style={{ marginBottom: '1.5rem' }}>
         <div>
           <h1>Contact Messages</h1>
-          <p>{total} message{total !== 1 ? 's' : ''}{unreadCount > 0 ? ` \u2022 ${unreadCount} unread` : ''}</p>
+          <p>
+            {total} message{total !== 1 ? 's' : ''}
+            {unreadCount > 0 ? ` \u2022 ${unreadCount} unread` : ''}
+          </p>
         </div>
       </div>
 
@@ -170,7 +185,14 @@ export default function MessagesInbox() {
       </div>
 
       {/* Content: table + detail panel */}
-      <div style={{ display: 'grid', gridTemplateColumns: selected ? '1fr 420px' : '1fr', gap: '1.5rem', alignItems: 'start' }}>
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: selected ? '1fr 420px' : '1fr',
+          gap: '1.5rem',
+          alignItems: 'start',
+        }}
+      >
         {/* Messages table */}
         <div className="data-card">
           <div className="table-wrapper">
@@ -187,42 +209,84 @@ export default function MessagesInbox() {
               </thead>
               <tbody>
                 {loading ? (
-                  <tr><td colSpan={6} style={{ textAlign: 'center', padding: '2rem', color: '#94a3b8' }}>Loading...</td></tr>
+                  <tr>
+                    <td
+                      colSpan={6}
+                      style={{ textAlign: 'center', padding: '2rem', color: '#94a3b8' }}
+                    >
+                      Loading...
+                    </td>
+                  </tr>
                 ) : messages.length === 0 ? (
-                  <tr><td colSpan={6} style={{ textAlign: 'center', padding: '2rem', color: '#94a3b8' }}>
-                    {tab === 'unread' ? 'No unread messages.' : 'No messages yet.'}
-                  </td></tr>
+                  <tr>
+                    <td
+                      colSpan={6}
+                      style={{ textAlign: 'center', padding: '2rem', color: '#94a3b8' }}
+                    >
+                      {tab === 'unread' ? 'No unread messages.' : 'No messages yet.'}
+                    </td>
+                  </tr>
                 ) : (
-                  messages.map((msg: any) => (
+                  messages.map((msg) => (
                     <tr
                       key={msg.id}
                       onClick={() => selectMessage(msg)}
                       style={{
                         cursor: 'pointer',
-                        background: selected?.id === msg.id ? '#f0f9ff' : !msg.isRead ? '#fafbff' : undefined,
+                        background:
+                          selected?.id === msg.id ? '#f0f9ff' : !msg.isRead ? '#fafbff' : undefined,
                         fontWeight: msg.isRead ? 400 : 600,
                       }}
                     >
                       <td style={{ textAlign: 'center' }}>
                         {!msg.isRead && (
-                          <span style={{
-                            display: 'inline-block',
-                            width: 8,
-                            height: 8,
-                            borderRadius: '50%',
-                            background: 'var(--primary)',
-                          }} />
+                          <span
+                            style={{
+                              display: 'inline-block',
+                              width: 8,
+                              height: 8,
+                              borderRadius: '50%',
+                              background: 'var(--primary)',
+                            }}
+                          />
                         )}
                       </td>
-                      <td style={{ whiteSpace: 'nowrap', maxWidth: 140, overflow: 'hidden', textOverflow: 'ellipsis' }}>{msg.name}</td>
-                      <td style={{ fontSize: '0.85rem', color: '#64748b', maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis' }}>{msg.email}</td>
-                      <td style={{ maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis' }}>{msg.subject}</td>
+                      <td
+                        style={{
+                          whiteSpace: 'nowrap',
+                          maxWidth: 140,
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                        }}
+                      >
+                        {msg.name}
+                      </td>
+                      <td
+                        style={{
+                          fontSize: '0.85rem',
+                          color: '#64748b',
+                          maxWidth: 180,
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                        }}
+                      >
+                        {msg.email}
+                      </td>
+                      <td style={{ maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        {msg.subject}
+                      </td>
                       <td style={{ whiteSpace: 'nowrap', fontSize: '0.8rem', color: '#94a3b8' }}>
                         {formatDate(msg.createdAt)}
                       </td>
                       <td>
-                        <div className="action-btns" onClick={e => e.stopPropagation()}>
-                          <button className="btn-icon delete" onClick={() => askDelete(msg)} title="Delete"><Trash2 size={16} /></button>
+                        <div className="action-btns" onClick={(e) => e.stopPropagation()}>
+                          <button
+                            className="btn-icon delete"
+                            onClick={() => askDelete(msg)}
+                            title="Delete"
+                          >
+                            <Trash2 size={16} />
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -234,11 +298,19 @@ export default function MessagesInbox() {
 
           {/* Pagination */}
           {totalPages > 1 && (
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.75rem', padding: '1rem 0' }}>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '0.75rem',
+                padding: '1rem 0',
+              }}
+            >
               <button
                 className="btn-icon"
                 disabled={page <= 1}
-                onClick={() => setPage(p => p - 1)}
+                onClick={() => setPage((p) => p - 1)}
                 style={{ opacity: page <= 1 ? 0.3 : 1 }}
               >
                 <ChevronLeft size={18} />
@@ -249,7 +321,7 @@ export default function MessagesInbox() {
               <button
                 className="btn-icon"
                 disabled={page >= totalPages}
-                onClick={() => setPage(p => p + 1)}
+                onClick={() => setPage((p) => p + 1)}
                 style={{ opacity: page >= totalPages ? 0.3 : 1 }}
               >
                 <ChevronRight size={18} />
@@ -260,10 +332,33 @@ export default function MessagesInbox() {
 
         {/* Slide-out detail panel */}
         {selected && (
-          <div className="data-card" style={{ position: 'sticky', top: 100, maxHeight: 'calc(100vh - 140px)', overflowY: 'auto' }}>
+          <div
+            className="data-card"
+            style={{
+              position: 'sticky',
+              top: 100,
+              maxHeight: 'calc(100vh - 140px)',
+              overflowY: 'auto',
+            }}
+          >
             {/* Header */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1rem' }}>
-              <h3 style={{ fontSize: '1.05rem', color: 'var(--secondary)', margin: 0, flex: 1, marginRight: '0.5rem' }}>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'flex-start',
+                marginBottom: '1rem',
+              }}
+            >
+              <h3
+                style={{
+                  fontSize: '1.05rem',
+                  color: 'var(--secondary)',
+                  margin: 0,
+                  flex: 1,
+                  marginRight: '0.5rem',
+                }}
+              >
                 {selected.subject}
               </h3>
               <button
@@ -277,10 +372,27 @@ export default function MessagesInbox() {
             </div>
 
             {/* Meta */}
-            <div style={{ fontSize: '0.85rem', color: '#64748b', marginBottom: '1rem', display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-              <div><strong>From:</strong> {selected.name}</div>
-              <div><strong>Email:</strong> {selected.email}</div>
-              {selected.phone && <div><strong>Phone:</strong> {selected.phone}</div>}
+            <div
+              style={{
+                fontSize: '0.85rem',
+                color: '#64748b',
+                marginBottom: '1rem',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '0.35rem',
+              }}
+            >
+              <div>
+                <strong>From:</strong> {selected.name}
+              </div>
+              <div>
+                <strong>Email:</strong> {selected.email}
+              </div>
+              {selected.phone && (
+                <div>
+                  <strong>Phone:</strong> {selected.phone}
+                </div>
+              )}
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                 <Clock size={13} />
                 {formatDateFull(selected.createdAt)}
@@ -290,14 +402,16 @@ export default function MessagesInbox() {
             <hr style={{ border: 'none', borderTop: '1px solid #e2e8f0', margin: '1rem 0' }} />
 
             {/* Message body */}
-            <div style={{
-              fontSize: '0.9rem',
-              lineHeight: 1.7,
-              color: '#334155',
-              whiteSpace: 'pre-wrap',
-              wordBreak: 'break-word',
-              marginBottom: '1.5rem',
-            }}>
+            <div
+              style={{
+                fontSize: '0.9rem',
+                lineHeight: 1.7,
+                color: '#334155',
+                whiteSpace: 'pre-wrap',
+                wordBreak: 'break-word',
+                marginBottom: '1.5rem',
+              }}
+            >
               {selected.message}
             </div>
 
@@ -323,7 +437,10 @@ export default function MessagesInbox() {
               </a>
               {selected.isRead ? (
                 <button
-                  onClick={() => { markUnread(selected); setSelected({ ...selected, isRead: false }); }}
+                  onClick={() => {
+                    markUnread(selected);
+                    setSelected({ ...selected, isRead: false });
+                  }}
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
@@ -343,7 +460,9 @@ export default function MessagesInbox() {
                 </button>
               ) : (
                 <button
-                  onClick={() => { selectMessage(selected); }}
+                  onClick={() => {
+                    selectMessage(selected);
+                  }}
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
@@ -390,8 +509,14 @@ export default function MessagesInbox() {
         open={confirmOpen}
         title="Delete Message?"
         message={`Delete the message from "${deleteTarget?.name || ''}"? This cannot be undone.`}
-        onConfirm={() => { doDelete(); setConfirmOpen(false); }}
-        onClose={() => { setConfirmOpen(false); setDeleteTarget(null); }}
+        onConfirm={() => {
+          doDelete();
+          setConfirmOpen(false);
+        }}
+        onClose={() => {
+          setConfirmOpen(false);
+          setDeleteTarget(null);
+        }}
       />
     </section>
   );

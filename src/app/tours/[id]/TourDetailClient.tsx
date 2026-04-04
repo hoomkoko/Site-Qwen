@@ -826,8 +826,8 @@ export default function TourDetailClient() {
       await reviewsApi.update(reviewId, { adminReply: inlineReplyText });
       // Reload reviews
       const res = await toursApi.get(paramId);
-      const t = res.tour || res;
-      setReviews(t.reviews || []);
+      const t = typeof res === 'object' && res !== null && 'tour' in res ? res.tour : res;
+      setReviews(t?.reviews || []);
       setInlineReplyId(null);
       setInlineReplyText('');
       toast('Reply posted successfully!', 'success');
@@ -901,8 +901,8 @@ export default function TourDetailClient() {
       });
       // Reload reviews
       const res = await toursApi.get(paramId);
-      const tourData = res.tour || res;
-      setReviews(tourData.reviews || []);
+      const tourData = typeof res === 'object' && res !== null && 'tour' in res ? res.tour : res;
+      setReviews(tourData?.reviews || []);
       setReviewForm({ rating: 5, text: '', images: [] });
       toast(uiText('review_submitted', 'Review submitted successfully!'), 'success');
     } catch (err: any) {

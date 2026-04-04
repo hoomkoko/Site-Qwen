@@ -5,7 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Plus, Edit3, Trash2, Copy, ChevronLeft, ChevronRight } from 'lucide-react';
 import { matchesSearch } from './AdminScreenUtils';
-import { postsApi } from '@/lib/api-client';
+import { postsApi, ApiPost } from '@/lib/api-client';
 import { toast } from '@/components/Toast';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -20,7 +20,12 @@ interface PostsScreenProps {
 
 async function duplicatePost(slug: string) {
   const original = await postsApi.get(slug);
-  const post = original.post || original;
+  const post = (
+    typeof original === 'object' && original !== null && 'post' in original
+      ? original.post
+      : original
+  ) as ApiPost | undefined;
+  if (!post || !post.slug) throw new Error('Post not found');
   const { id: _id, createdAt: _c, updatedAt: _u, ...rest } = post;
   await postsApi.create({ ...rest, title: post.title + ' (Copy)', slug: post.slug + '-copy' });
 }

@@ -4,10 +4,10 @@ import React from 'react';
 import Image from 'next/image';
 import { Ticket, Download, Share2, X } from 'lucide-react';
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
+import type { ApiBooking } from '@/lib/api-client';
 
 interface VoucherModalProps {
-  booking: any;
+  booking: ApiBooking;
   onClose: () => void;
 }
 

@@ -7,10 +7,10 @@ import { resolveImage } from './pdpUtils';
 import { useCurrency } from '@/context/CurrencyContext';
 import { useCart } from '@/context/CartContext';
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
+import type { ApiTour } from '@/lib/api-client';
 
 interface Props {
-  allTours: any[];
+  allTours: ApiTour[];
   currentId: string | number;
   currentCategory: string;
   currentLocation: string;
@@ -34,7 +34,7 @@ export function SimilarToursSection({
   };
 
   const similar = allTours
-    .filter((tour: any) => {
+    .filter((tour) => {
       if (tour.id === currentId) return false;
       const cat = tour.category?.name || (typeof tour.category === 'string' ? tour.category : '');
       const loc = tour.location?.name || (typeof tour.location === 'string' ? tour.location : '');
@@ -82,7 +82,7 @@ export function SimilarToursSection({
           ref={scrollRef}
           className="scrollbar-none grid auto-cols-[minmax(250px,300px)] grid-flow-col gap-4 overflow-x-auto md:grid-flow-row md:grid-cols-4"
         >
-          {similar.map((st: any) => {
+          {similar.map((st) => {
             const dp =
               st.adultDiscount > 0
                 ? (st.adultPrice || st.price) * (1 - st.adultDiscount / 100)

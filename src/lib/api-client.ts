@@ -46,35 +46,453 @@ export class ApiError extends Error {
   }
 }
 
+export interface ApiPagination {
+  page?: number;
+  limit?: number;
+  total?: number;
+  totalPages?: number;
+  nextCursor?: string | null;
+  hasMore?: boolean;
+}
+
+export interface ApiMessageResponse {
+  message?: string;
+}
+
+export interface ApiAuthUser {
+  id: string;
+  name: string | null;
+  email: string | null;
+  image: string | null;
+  phone: string | null;
+  address: string | null;
+  role: string;
+  referralCode?: string | null;
+  emailVerified?: string | null;
+  isGuest?: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface AuthResponse {
+  user: ApiAuthUser;
+  token?: string;
+}
+
+export type AuthMeResponse = { user: ApiAuthUser } | ApiAuthUser;
+
+export interface ProfileResponse extends ApiAuthUser {
+  stats?: {
+    bookingCount: number;
+    reviewCount: number;
+    wishlistCount: number;
+  };
+}
+
+export interface ApiCategory {
+  id: string;
+  name: string;
+  slug: string;
+  description?: string | null;
+  _count?: { tours: number };
+}
+
+export interface ApiLocation {
+  id: string;
+  name: string;
+  slug: string;
+  image?: string | null;
+  country?: string | null;
+  _count?: { tours: number };
+}
+
+export type LocationsListResponse = ApiLocation[] | { locations: ApiLocation[] };
+
+export interface ApiDestination {
+  id: string;
+  name: string;
+  image?: string | null;
+  orderIndex?: number;
+  tourCount?: number | null;
+  langKey?: string | null;
+}
+
+export interface DestinationsListResponse {
+  destinations: ApiDestination[];
+  pagination?: ApiPagination;
+}
+
+export interface ApiTourRef {
+  id: string;
+  name?: string;
+  slug?: string;
+}
+
+export interface ApiTourOption {
+  id?: string | number;
+  label?: string;
+  title?: string;
+  price?: number;
+  childPrice?: number;
+  languages?: string[];
+  timeSlots?: string[];
+  pricingType?: string;
+}
+
+export type ApiBookingQuestion = string | { question: string; required?: boolean };
+
+export interface ApiTour {
+  id: string;
+  title: string;
+  slug?: string | null;
+  subtitle?: string | null;
+  description?: string | null;
+  fullDesc?: string | null;
+  mainImage?: string | null;
+  image?: string | null;
+  gallery?: string[];
+  price?: number;
+  basePrice?: number;
+  rating?: number;
+  reviewCount?: number;
+  reviews_count?: number;
+  reviews?: ApiReview[];
+  location?: ApiLocation | string | null;
+  category?: ApiCategory | string | null;
+  duration?: string | null;
+  durationText?: string | null;
+  pricingType?: string | null;
+  adultPrice?: number | null;
+  adultDiscount?: number | null;
+  childPrice?: number | null;
+  childDiscount?: number | null;
+  infantPrice?: number | null;
+  infantDiscount?: number | null;
+  basePriceDiscount?: number | null;
+  status?: string;
+  isFeatured?: boolean;
+  customTag?: string | null;
+  otaPrice?: number | null;
+  highlights?: string[];
+  inclusions?: string[];
+  exclusions?: string[];
+  includes?: string[];
+  excludes?: string[];
+  itinerary?: Array<{ desc?: string; [key: string]: unknown }>;
+  bookingQuestions?: ApiBookingQuestion[];
+  addons?: Array<{ id?: string; label?: string; price?: number; perPerson?: boolean }>;
+  options?: ApiTourOption[];
+  tourOptions?: ApiTourOption[];
+  videoUrl?: string | null;
+  verticalVideo?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+  meetingInfo?: {
+    meetingType?: string;
+    pickupDetails?: string;
+    meetingPoints?: Array<{ address: string; instructions?: string; lat?: number; lng?: number }>;
+  };
+  guideInfo?: {
+    hasGuides?: boolean;
+    inPersonType?: string;
+    supportedLangs?: Array<{
+      language: string;
+      inPerson?: boolean;
+      audio?: boolean;
+      written?: boolean;
+    }>;
+  };
+}
+
+export interface ToursListResponse {
+  tours: ApiTour[];
+  pagination?: ApiPagination;
+}
+
+export type TourGetResponse = { tour?: ApiTour } & Partial<ApiTour>;
+export type TourMutationResponse = { tour?: ApiTour } & Partial<ApiTour>;
+
+export interface ApiPostAuthor {
+  id: string;
+  name: string | null;
+  image?: string | null;
+}
+
+export interface ApiPost {
+  id: string;
+  slug: string;
+  title: string;
+  status?: string;
+  image?: string | null;
+  date?: string | null;
+  categories?: string[];
+  metaDescription?: string | null;
+  focusKeyphrase?: string | null;
+  seoScore?: string | null;
+  readability?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+  author?: ApiPostAuthor | string | null;
+  content?: string;
+}
+
+export interface PostsListResponse {
+  posts: ApiPost[];
+  pagination?: ApiPagination;
+}
+
+export type PostGetResponse = { post?: ApiPost } & Partial<ApiPost>;
+export type PostMutationResponse = { post?: ApiPost } & Partial<ApiPost>;
+
+export interface ApiReview {
+  id: string;
+  tourId?: string;
+  userId?: string;
+  overallRating?: number;
+  rating?: number;
+  title?: string;
+  comment?: string;
+  content?: string;
+  status?: string;
+  verified?: boolean;
+  createdAt?: string;
+  user?: {
+    id?: string;
+    name?: string | null;
+    image?: string | null;
+  };
+  tour?: {
+    id?: string;
+    title?: string;
+    slug?: string;
+    mainImage?: string | null;
+  };
+  photos?: Array<{ url?: string } | string>;
+}
+
+export interface ReviewsListResponse {
+  reviews: ApiReview[];
+  pagination?: ApiPagination;
+}
+
+export interface ApiCartTour {
+  id: string;
+  title: string;
+  slug?: string | null;
+  price: number;
+  mainImage?: string | null;
+  pricingType?: string | null;
+  adultPrice?: number | null;
+  childPrice?: number | null;
+  infantPrice?: number | null;
+  durationText?: string | null;
+  currency?: string | null;
+}
+
+export interface ApiCartItem {
+  id: string;
+  userId?: string;
+  tourId: string;
+  tour?: ApiCartTour;
+  adultCount: number;
+  childCount: number;
+  infantCount?: number;
+  date?: string | null;
+  time?: string | null;
+  language?: string | null;
+  option?: { id?: string; label: string } | null;
+  addons?: string[];
+  bookingAnswers?: Record<string, string>;
+}
+
+export interface CartListResponse {
+  items: ApiCartItem[];
+}
+
+export interface CartItemResponse {
+  item: ApiCartItem;
+}
+
+export interface ApiWishlistItem {
+  id?: string;
+  tourId: string;
+  tour?: ApiTour;
+}
+
+export type WishlistListResponse = ApiWishlistItem[] | { wishlist: ApiWishlistItem[] };
+
+export interface WishlistToggleResponse extends ApiMessageResponse {
+  added: boolean;
+}
+
+export interface ApiBooking {
+  id: string;
+  tourId: string;
+  userId?: string;
+  tour?: ApiTour;
+  user?: { id: string; name?: string | null; email?: string | null; phone?: string | null };
+  adultCount: number;
+  childCount: number;
+  infantCount?: number;
+  subtotalPrice?: number;
+  promoCode?: string | null;
+  promoDiscount?: number;
+  taxAmount?: number;
+  totalPrice: number;
+  bookingDate?: string | null;
+  bookingTime?: string | null;
+  bookingLanguage?: string | null;
+  bookingOption?: { id?: string; label: string } | null;
+  bookingAddons?: string[];
+  bookingAnswers?: Record<string, string>;
+  status: string;
+  paymentStatus?: string | null;
+  createdAt: string;
+}
+
+export interface BookingsListResponse {
+  bookings: ApiBooking[];
+  pagination?: ApiPagination;
+}
+
+export interface BookingQuoteResponse {
+  subtotal: number;
+  promoDiscount: number;
+  tax: number;
+  total: number;
+}
+
+export interface BookingCreateResponse {
+  bookings: ApiBooking[];
+  quote: BookingQuoteResponse;
+}
+
+export type BookingMutationResponse =
+  | ApiBooking
+  | {
+      booking?: { id: string; status: string };
+      refund?: {
+        eligiblePercent?: number;
+        eligibleAmount?: number;
+        note?: string;
+      };
+    };
+
+export interface ApiGalleryImage {
+  id: string;
+  url: string;
+  alt?: string | null;
+  category?: string | null;
+  orderIndex?: number;
+  author?: string | null;
+}
+
+export interface GalleryListResponse {
+  images: ApiGalleryImage[];
+  pagination?: ApiPagination;
+}
+
+export interface NewsletterListResponse {
+  subscribers: Array<{
+    id: string;
+    email: string;
+    subscribedAt: string;
+  }>;
+  pagination?: ApiPagination;
+}
+
+export interface ApiContactMessage {
+  id: string;
+  name: string;
+  email: string;
+  phone?: string | null;
+  subject: string;
+  message: string;
+  isRead: boolean;
+  createdAt: string;
+}
+
+export interface ContactListResponse {
+  messages: ApiContactMessage[];
+  pagination?: ApiPagination;
+}
+
+export interface ContactSendResponse extends ApiMessageResponse {
+  id: string;
+}
+
+export interface AdminUsersResponse {
+  users: Array<{
+    id: string;
+    name: string | null;
+    email: string | null;
+    role: string;
+    phone?: string | null;
+    image?: string | null;
+    createdAt?: string;
+    _count?: { bookings?: number; reviews?: number };
+  }>;
+  pagination?: ApiPagination;
+}
+
+export interface AdminStatsResponse {
+  users?: number | { total?: number };
+  tours?: number | { total?: number };
+  bookings?: {
+    total?: number;
+    pending?: number;
+    lastWeek?: number;
+  };
+  revenue?: number;
+  reviews?: {
+    total?: number;
+    pending?: number;
+  };
+  posts?: number;
+  subscribers?: number | { total?: number };
+  unreadMessages?: number;
+  monthlyRevenue?: Array<{ month: string; revenue: number }>;
+  dailyBookings?: Array<{ date: string; count: number }>;
+  topBookedTours?: Array<{ tourId: string; title: string; count: number }>;
+  topWishlistedTours?: Array<{ tourId: string; title: string; count: number }>;
+}
+
+export interface AdminSettingsResponse {
+  settings: Record<string, string>;
+}
+
 // ─── AUTH ────────────────────────────────────────────────────
 
 export const authApi = {
   login: (email: string, password: string) =>
-    request('/api/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) }),
+    request<AuthResponse>('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email, password }),
+    }),
 
   register: (email: string, password: string, name: string, captchaToken?: string) =>
-    request('/api/auth/register', {
+    request<AuthResponse>('/api/auth/register', {
       method: 'POST',
       body: JSON.stringify({ email, password, name, captchaToken }),
     }),
 
-  logout: () => request('/api/auth/logout', { method: 'POST' }),
+  logout: () => request<ApiMessageResponse>('/api/auth/logout', { method: 'POST' }),
 
-  me: () => request('/api/auth/me'),
+  me: () => request<AuthMeResponse>('/api/auth/me'),
 };
 
 // ─── PROFILE ────────────────────────────────────────────────
 
 export const profileApi = {
-  get: () => request('/api/profile'),
+  get: () => request<ProfileResponse>('/api/profile'),
 
   update: (data: {
     name?: string;
     email?: string;
-    phone?: string;
-    address?: string;
-    image?: string;
-  }) => request('/api/profile', { method: 'PUT', body: JSON.stringify(data) }),
+    phone?: string | null;
+    address?: string | null;
+    image?: string | null;
+  }) => request<ProfileResponse>('/api/profile', { method: 'PUT', body: JSON.stringify(data) }),
 };
 
 // ─── TOURS ──────────────────────────────────────────────────
@@ -82,18 +500,21 @@ export const profileApi = {
 export const toursApi = {
   list: (params?: Record<string, string>) => {
     const qs = params ? '?' + new URLSearchParams(params).toString() : '';
-    return request(`/api/tours${qs}`);
+    return request<ToursListResponse>(`/api/tours${qs}`);
   },
 
-  get: (idOrSlug: string) => request(`/api/tours/${encodeURIComponent(idOrSlug)}`),
+  get: (idOrSlug: string) => request<TourGetResponse>(`/api/tours/${encodeURIComponent(idOrSlug)}`),
 
   create: (data: Record<string, unknown>) =>
-    request('/api/tours', { method: 'POST', body: JSON.stringify(data) }),
+    request<TourMutationResponse>('/api/tours', { method: 'POST', body: JSON.stringify(data) }),
 
   update: (id: string, data: Record<string, unknown>) =>
-    request(`/api/tours/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+    request<TourMutationResponse>(`/api/tours/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }),
 
-  delete: (id: string) => request(`/api/tours/${id}`, { method: 'DELETE' }),
+  delete: (id: string) => request<ApiMessageResponse>(`/api/tours/${id}`, { method: 'DELETE' }),
 };
 
 // ─── BOOKINGS ───────────────────────────────────────────────
@@ -101,10 +522,10 @@ export const toursApi = {
 export const bookingsApi = {
   list: (params?: Record<string, string>) => {
     const qs = params ? '?' + new URLSearchParams(params).toString() : '';
-    return request(`/api/bookings${qs}`);
+    return request<BookingsListResponse>(`/api/bookings${qs}`);
   },
 
-  get: (id: string) => request(`/api/bookings/${id}`),
+  get: (id: string) => request<ApiBooking>(`/api/bookings/${id}`),
 
   create: (data: {
     cartItems: Array<{
@@ -125,21 +546,28 @@ export const bookingsApi = {
     email: string;
     phone: string;
     promoCode?: string;
-  }) => request('/api/bookings', { method: 'POST', body: JSON.stringify(data) }),
+  }) =>
+    request<BookingCreateResponse>('/api/bookings', { method: 'POST', body: JSON.stringify(data) }),
 
   updateStatus: (id: string, status: string) =>
-    request(`/api/bookings/${id}`, { method: 'PUT', body: JSON.stringify({ status }) }),
+    request<BookingMutationResponse>(`/api/bookings/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify({ status }),
+    }),
 
   updatePayment: (id: string, paymentStatus: string) =>
-    request(`/api/bookings/${id}`, { method: 'PUT', body: JSON.stringify({ paymentStatus }) }),
+    request<BookingMutationResponse>(`/api/bookings/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify({ paymentStatus }),
+    }),
 
   reschedule: (id: string, newDate: string) =>
-    request(`/api/bookings/${id}`, {
+    request<BookingMutationResponse>(`/api/bookings/${id}`, {
       method: 'PUT',
       body: JSON.stringify({ rescheduleDate: newDate }),
     }),
 
-  delete: (id: string) => request(`/api/bookings/${id}`, { method: 'DELETE' }),
+  delete: (id: string) => request<ApiMessageResponse>(`/api/bookings/${id}`, { method: 'DELETE' }),
 };
 
 // ─── REVIEWS ────────────────────────────────────────────────
@@ -147,10 +575,10 @@ export const bookingsApi = {
 export const reviewsApi = {
   list: (params?: Record<string, string>) => {
     const qs = params ? '?' + new URLSearchParams(params).toString() : '';
-    return request(`/api/reviews${qs}`);
+    return request<ReviewsListResponse>(`/api/reviews${qs}`);
   },
 
-  get: (id: string) => request(`/api/reviews/${id}`),
+  get: (id: string) => request<ApiReview>(`/api/reviews/${id}`),
 
   create: (data: {
     tourId: string;
@@ -162,12 +590,12 @@ export const reviewsApi = {
     categoryRatings?: Partial<
       Record<'QUALITY' | 'VALUE' | 'GUIDE' | 'MEETING_POINT' | 'ITINERARY' | 'DIFFICULTY', number>
     >;
-  }) => request('/api/reviews', { method: 'POST', body: JSON.stringify(data) }),
+  }) => request<ApiReview>('/api/reviews', { method: 'POST', body: JSON.stringify(data) }),
 
   update: (id: string, data: Record<string, unknown>) =>
-    request(`/api/reviews/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+    request<ApiReview>(`/api/reviews/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
 
-  delete: (id: string) => request(`/api/reviews/${id}`, { method: 'DELETE' }),
+  delete: (id: string) => request<ApiMessageResponse>(`/api/reviews/${id}`, { method: 'DELETE' }),
 };
 
 // ─── POSTS ──────────────────────────────────────────────────
@@ -175,36 +603,40 @@ export const reviewsApi = {
 export const postsApi = {
   list: (params?: Record<string, string>) => {
     const qs = params ? '?' + new URLSearchParams(params).toString() : '';
-    return request(`/api/posts${qs}`);
+    return request<PostsListResponse>(`/api/posts${qs}`);
   },
 
-  get: (slug: string) => request(`/api/posts/${encodeURIComponent(slug)}`),
+  get: (slug: string) => request<PostGetResponse>(`/api/posts/${encodeURIComponent(slug)}`),
 
   create: (data: Record<string, unknown>) =>
-    request('/api/posts', { method: 'POST', body: JSON.stringify(data) }),
+    request<PostMutationResponse>('/api/posts', { method: 'POST', body: JSON.stringify(data) }),
 
   update: (slug: string, data: Record<string, unknown>) =>
-    request(`/api/posts/${encodeURIComponent(slug)}`, {
+    request<PostMutationResponse>(`/api/posts/${encodeURIComponent(slug)}`, {
       method: 'PUT',
       body: JSON.stringify(data),
     }),
 
-  delete: (slug: string) => request(`/api/posts/${encodeURIComponent(slug)}`, { method: 'DELETE' }),
+  delete: (slug: string) =>
+    request<ApiMessageResponse>(`/api/posts/${encodeURIComponent(slug)}`, { method: 'DELETE' }),
 };
 
 // ─── WISHLIST ───────────────────────────────────────────────
 
 export const wishlistApi = {
-  list: () => request('/api/wishlist'),
+  list: () => request<WishlistListResponse>('/api/wishlist'),
 
   toggle: (tourId: string) =>
-    request('/api/wishlist', { method: 'POST', body: JSON.stringify({ tourId }) }),
+    request<WishlistToggleResponse>('/api/wishlist', {
+      method: 'POST',
+      body: JSON.stringify({ tourId }),
+    }),
 };
 
 // ─── CART (DB-BACKED) ───────────────────────────────────────
 
 export const cartApi = {
-  list: () => request('/api/cart'),
+  list: () => request<CartListResponse>('/api/cart'),
 
   add: (data: {
     tourId: string;
@@ -217,14 +649,18 @@ export const cartApi = {
     option?: { id?: string; label: string } | null;
     addons?: string[];
     bookingAnswers?: Record<string, string>;
-  }) => request('/api/cart', { method: 'POST', body: JSON.stringify(data) }),
+  }) => request<CartItemResponse>('/api/cart', { method: 'POST', body: JSON.stringify(data) }),
 
-  remove: (id: string) => request(`/api/cart?id=${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  remove: (id: string) =>
+    request<ApiMessageResponse>(`/api/cart?id=${encodeURIComponent(id)}`, { method: 'DELETE' }),
 
   update: (id: string, data: { adultCount?: number; childCount?: number }) =>
-    request('/api/cart', { method: 'PUT', body: JSON.stringify({ id, ...data }) }),
+    request<CartItemResponse>('/api/cart', {
+      method: 'PUT',
+      body: JSON.stringify({ id, ...data }),
+    }),
 
-  clear: () => request('/api/cart?all=true', { method: 'DELETE' }),
+  clear: () => request<ApiMessageResponse>('/api/cart?all=true', { method: 'DELETE' }),
 
   merge: (
     items: Array<{
@@ -239,39 +675,48 @@ export const cartApi = {
       addons?: string[];
       bookingAnswers?: Record<string, string>;
     }>
-  ) => request('/api/cart/merge', { method: 'POST', body: JSON.stringify({ items }) }),
+  ) =>
+    request<CartListResponse>('/api/cart/merge', {
+      method: 'POST',
+      body: JSON.stringify({ items }),
+    }),
 };
 
 // ─── CATEGORIES & LOCATIONS ─────────────────────────────────
 
 export const categoriesApi = {
-  list: () => request('/api/categories'),
+  list: () => request<ApiCategory[]>('/api/categories'),
   create: (data: { name: string; slug?: string; description?: string }) =>
-    request('/api/categories', { method: 'POST', body: JSON.stringify(data) }),
+    request<ApiCategory>('/api/categories', { method: 'POST', body: JSON.stringify(data) }),
   update: (id: string, data: { name?: string; slug?: string; description?: string }) =>
-    request(`/api/categories/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
-  delete: (id: string) => request(`/api/categories/${id}`, { method: 'DELETE' }),
+    request<ApiCategory>(`/api/categories/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
+  delete: (id: string) =>
+    request<ApiMessageResponse>(`/api/categories/${id}`, { method: 'DELETE' }),
 };
 
 export const locationsApi = {
-  list: () => request('/api/locations'),
+  list: () => request<LocationsListResponse>('/api/locations'),
   create: (data: { name: string; slug?: string; image?: string; country?: string }) =>
-    request('/api/locations', { method: 'POST', body: JSON.stringify(data) }),
+    request<ApiLocation>('/api/locations', { method: 'POST', body: JSON.stringify(data) }),
   update: (id: string, data: { name?: string; slug?: string; image?: string; country?: string }) =>
-    request(`/api/locations/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
-  delete: (id: string) => request(`/api/locations/${id}`, { method: 'DELETE' }),
+    request<ApiLocation>(`/api/locations/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  delete: (id: string) => request<ApiMessageResponse>(`/api/locations/${id}`, { method: 'DELETE' }),
 };
 
 export const destinationsApi = {
   list: (params?: Record<string, string>) => {
     const qs = params ? '?' + new URLSearchParams(params).toString() : '';
-    return request(`/api/destinations${qs}`);
+    return request<DestinationsListResponse>(`/api/destinations${qs}`);
   },
   create: (data: Record<string, unknown>) =>
-    request('/api/destinations', { method: 'POST', body: JSON.stringify(data) }),
+    request<ApiDestination>('/api/destinations', { method: 'POST', body: JSON.stringify(data) }),
   update: (id: string, data: Record<string, unknown>) =>
-    request(`/api/destinations/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
-  delete: (id: string) => request(`/api/destinations/${id}`, { method: 'DELETE' }),
+    request<ApiDestination>(`/api/destinations/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }),
+  delete: (id: string) =>
+    request<ApiMessageResponse>(`/api/destinations/${id}`, { method: 'DELETE' }),
 };
 
 // ─── GALLERY ────────────────────────────────────────────────
@@ -279,7 +724,7 @@ export const destinationsApi = {
 export const galleryApi = {
   list: (params?: Record<string, string>) => {
     const qs = params ? '?' + new URLSearchParams(params).toString() : '';
-    return request(`/api/gallery${qs}`);
+    return request<GalleryListResponse>(`/api/gallery${qs}`);
   },
 
   create: (data: {
@@ -288,12 +733,12 @@ export const galleryApi = {
     category?: string;
     orderIndex?: number;
     author?: string;
-  }) => request('/api/gallery', { method: 'POST', body: JSON.stringify(data) }),
+  }) => request<ApiGalleryImage>('/api/gallery', { method: 'POST', body: JSON.stringify(data) }),
 
   update: (id: string, data: Record<string, unknown>) =>
-    request(`/api/gallery/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+    request<ApiGalleryImage>(`/api/gallery/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
 
-  delete: (id: string) => request(`/api/gallery/${id}`, { method: 'DELETE' }),
+  delete: (id: string) => request<ApiMessageResponse>(`/api/gallery/${id}`, { method: 'DELETE' }),
 };
 
 // ─── NEWSLETTER ─────────────────────────────────────────────
@@ -301,14 +746,19 @@ export const galleryApi = {
 export const newsletterApi = {
   list: (params?: Record<string, string>) => {
     const qs = params ? '?' + new URLSearchParams(params).toString() : '';
-    return request(`/api/newsletter${qs}`);
+    return request<NewsletterListResponse>(`/api/newsletter${qs}`);
   },
 
   subscribe: (email: string) =>
-    request('/api/newsletter', { method: 'POST', body: JSON.stringify({ email }) }),
+    request<ApiMessageResponse>('/api/newsletter', {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    }),
 
   unsubscribe: (email: string) =>
-    request(`/api/newsletter?email=${encodeURIComponent(email)}`, { method: 'DELETE' }),
+    request<ApiMessageResponse>(`/api/newsletter?email=${encodeURIComponent(email)}`, {
+      method: 'DELETE',
+    }),
 };
 
 // ─── CONTACT ────────────────────────────────────────────────
@@ -316,7 +766,7 @@ export const newsletterApi = {
 export const contactApi = {
   list: (params?: Record<string, string>) => {
     const qs = params ? '?' + new URLSearchParams(params).toString() : '';
-    return request(`/api/contact${qs}`);
+    return request<ContactListResponse>(`/api/contact${qs}`);
   },
 
   send: (data: {
@@ -326,31 +776,41 @@ export const contactApi = {
     subject: string;
     message: string;
     captchaToken?: string;
-  }) => request('/api/contact', { method: 'POST', body: JSON.stringify(data) }),
+  }) =>
+    request<ContactSendResponse>('/api/contact', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
 
   markRead: (id: string, isRead = true) =>
-    request(`/api/contact/${id}`, { method: 'PUT', body: JSON.stringify({ isRead }) }),
+    request<ApiContactMessage>(`/api/contact/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify({ isRead }),
+    }),
 
-  delete: (id: string) => request(`/api/contact/${id}`, { method: 'DELETE' }),
+  delete: (id: string) => request<ApiMessageResponse>(`/api/contact/${id}`, { method: 'DELETE' }),
 };
 
 // ─── ADMIN ──────────────────────────────────────────────────
 
 export const adminApi = {
-  stats: () => request('/api/admin/stats'),
+  stats: () => request<AdminStatsResponse>('/api/admin/stats'),
 
   users: (params?: Record<string, string>) => {
     const qs = params ? '?' + new URLSearchParams(params).toString() : '';
-    return request(`/api/admin/users${qs}`);
+    return request<AdminUsersResponse>(`/api/admin/users${qs}`);
   },
 
   updateUserRole: (id: string, role: string) =>
-    request(`/api/admin/users/${id}`, { method: 'PUT', body: JSON.stringify({ role }) }),
+    request<AdminUsersResponse['users'][number]>(`/api/admin/users/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify({ role }),
+    }),
 
-  getSettings: () => request<{ settings: Record<string, string> }>('/api/admin/settings'),
+  getSettings: () => request<AdminSettingsResponse>('/api/admin/settings'),
 
   updateSettings: (data: Record<string, string>) =>
-    request<{ settings: Record<string, string> }>('/api/admin/settings', {
+    request<AdminSettingsResponse>('/api/admin/settings', {
       method: 'PATCH',
       body: JSON.stringify(data),
     }),

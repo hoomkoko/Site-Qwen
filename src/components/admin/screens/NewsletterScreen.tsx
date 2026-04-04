@@ -2,15 +2,15 @@
 
 import { Copy, Download, Trash2 } from 'lucide-react';
 import { PaginationBar, exportCSV } from './AdminScreenUtils';
-import { newsletterApi } from '@/lib/api-client';
+import { newsletterApi, NewsletterListResponse } from '@/lib/api-client';
 import { toast } from '@/components/Toast';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
+type Subscriber = NewsletterListResponse['subscribers'][number];
 
 interface NewsletterScreenProps {
-  subscribers: any[];
+  subscribers: Subscriber[];
   subscriberPage: number;
   subscriberTotal: number;
   setSubscriberPage: (p: number) => void;
@@ -27,9 +27,7 @@ export default function NewsletterScreen({
   askConfirm,
 }: NewsletterScreenProps) {
   const sorted = [...subscribers].sort(
-    (a: any, b: any) =>
-      new Date(b.createdAt || b.date || 0).getTime() -
-      new Date(a.createdAt || a.date || 0).getTime()
+    (a, b) => new Date(b.subscribedAt || 0).getTime() - new Date(a.subscribedAt || 0).getTime()
   );
 
   return (
@@ -44,7 +42,7 @@ export default function NewsletterScreen({
             size="sm"
             variant="outline"
             onClick={() => {
-              navigator.clipboard.writeText(subscribers.map((s: any) => s.email).join(', '));
+              navigator.clipboard.writeText(subscribers.map((s) => s.email).join(', '));
               toast('All emails copied!', 'success');
             }}
           >
@@ -57,10 +55,7 @@ export default function NewsletterScreen({
               exportCSV(
                 'subscribers.csv',
                 ['Email', 'Date'],
-                subscribers.map((s: any) => [
-                  s.email,
-                  new Date(s.createdAt || s.date).toLocaleDateString(),
-                ])
+                subscribers.map((s) => [s.email, new Date(s.subscribedAt).toLocaleDateString()])
               );
             }}
           >
@@ -85,7 +80,7 @@ export default function NewsletterScreen({
                 </tr>
               </thead>
               <tbody>
-                {sorted.map((sub: any) => (
+                {sorted.map((sub) => (
                   <tr
                     key={sub.id || sub.email}
                     className="border-b last:border-0 hover:bg-slate-50"

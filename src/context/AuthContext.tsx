@@ -8,7 +8,14 @@ import React, {
   useCallback,
   ReactNode,
 } from 'react';
-import { authApi, profileApi, ApiError, getCsrfToken } from '@/lib/api-client';
+import {
+  authApi,
+  profileApi,
+  ApiError,
+  getCsrfToken,
+  ApiAuthUser,
+  AuthMeResponse,
+} from '@/lib/api-client';
 
 export interface AuthUser {
   id: string;
@@ -19,11 +26,12 @@ export interface AuthUser {
   address: string | null;
   role: string;
   referralCode: string | null;
-  emailVerified: Date | null;
+  emailVerified: string | null;
   isGuest: boolean;
   country?: string | null;
-  createdAt?: Date;
-  updatedAt?: Date;
+  createdAt?: string;
+  updatedAt?: string;
+  [key: string]: unknown;
 }
 
 type UpdateUserData = Partial<Pick<AuthUser, 'name' | 'email' | 'phone' | 'address' | 'image'>>;
@@ -53,6 +61,28 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
+function extractAuthUser(payload: AuthMeResponse | { user: ApiAuthUser }): ApiAuthUser {
+  if (typeof payload === 'object' && payload !== null && 'user' in payload && payload.user) {
+    return payload.user as ApiAuthUser;
+  }
+  return payload as ApiAuthUser;
+}
+
+function normalizeAuthUser(user: ApiAuthUser): AuthUser {
+  return {
+    ...user,
+    name: user.name ?? null,
+    email: user.email ?? null,
+    image: user.image ?? null,
+    phone: user.phone ?? null,
+    address: user.address ?? null,
+    referralCode: user.referralCode ?? null,
+    emailVerified: user.emailVerified ?? null,
+    isGuest: Boolean(user.isGuest),
+    role: user.role || 'USER',
+  };
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
@@ -60,7 +90,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const refreshUser = useCallback(async () => {
     try {
       const data = await authApi.me();
-      setUser(data.user ?? data);
+      setUser(normalizeAuthUser(extractAuthUser(data)));
     } catch {
       setUser(null);
     } finally {
@@ -75,8 +105,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(async (email: string, password: string) => {
     try {
       const data = await authApi.login(email, password);
-      setUser(data.user);
-      return { success: true, user: data.user };
+      const normalizedUser = normalizeAuthUser(data.user);
+      setUser(normalizedUser);
+      return { success: true, user: normalizedUser };
     } catch (err) {
       const message = err instanceof ApiError ? err.message : 'Login failed';
       return { success: false, message };
@@ -87,7 +118,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (email: string, password: string, name: string, captchaToken?: string) => {
       try {
         const data = await authApi.register(email, password, name, captchaToken);
-        setUser(data.user);
+        setUser(normalizeAuthUser(data.user));
         return { success: true };
       } catch (err) {
         const message = err instanceof ApiError ? err.message : 'Registration failed';
@@ -108,8 +139,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const updateUser = useCallback(async (data: UpdateUserData) => {
     try {
-      const updated = await profileApi.update(data);
-      setUser(updated);
+      const payload: {
+        name?: string;
+        email?: string;
+        phone?: string | null;
+        address?: string | null;
+        image?: string | null;
+      } = {};
+      if (typeof data.name === 'string') payload.name = data.name;
+      if (typeof data.email === 'string') payload.email = data.email;
+      if (data.phone !== undefined) payload.phone = data.phone ?? null;
+      if (data.address !== undefined) payload.address = data.address ?? null;
+      if (data.image !== undefined) payload.image = data.image ?? null;
+
+      const updated = await profileApi.update(payload);
+      setUser(normalizeAuthUser(updated));
       return true;
     } catch {
       return false;

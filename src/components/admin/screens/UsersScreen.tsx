@@ -2,15 +2,15 @@
 
 import { Download } from 'lucide-react';
 import { PaginationBar, exportCSV, matchesSearch } from './AdminScreenUtils';
-import { adminApi } from '@/lib/api-client';
+import { adminApi, AdminUsersResponse } from '@/lib/api-client';
 import { toast } from '@/components/Toast';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
+type AdminUser = AdminUsersResponse['users'][number];
 
 interface UsersScreenProps {
-  users: any[];
+  users: AdminUser[];
   userPage: number;
   userTotal: number;
   setUserPage: (p: number) => void;
@@ -37,7 +37,7 @@ export default function UsersScreen({
           size="sm"
           variant="outline"
           onClick={() => {
-            const rows = users.map((u: any) => [
+            const rows = users.map((u) => [
               u.name || '',
               u.email || '',
               u.role || 'CUSTOMER',
@@ -70,8 +70,8 @@ export default function UsersScreen({
               </thead>
               <tbody>
                 {users
-                  .filter((u: any) => matchesSearch(u.name + u.email, searchQuery))
-                  .map((u: any) => {
+                  .filter((u) => matchesSearch(u.name + u.email, searchQuery))
+                  .map((u) => {
                     const role = u.role || 'User';
                     return (
                       <tr key={u.id} className="border-b last:border-0 hover:bg-slate-50">
