@@ -188,7 +188,9 @@ export default function CheckoutPage() {
   const total = quote.total;
 
   // Booking questions: fetch tour details for items
-  const [allTours, setAllTours] = useState<any[]>([]);
+  const [allTours, setAllTours] = useState<
+    Array<{ id: string; bookingQuestions?: unknown[]; itinerary?: Array<{ desc?: string }> }>
+  >([]);
   useEffect(() => {
     toursApi
       .list({ limit: '50' })
@@ -201,13 +203,13 @@ export default function CheckoutPage() {
   const itemsWithQ = useMemo(
     () =>
       cartItems.filter((item) => {
-        const tour = allTours.find((t2: any) => t2.id === item.tourId);
+        const tour = allTours.find((t2) => t2.id === item.tourId);
         return (tour?.bookingQuestions?.length || 0) > 0;
       }),
     [cartItems, allTours]
   );
 
-  const getItemTour = (item: CartItem) => allTours.find((t2: any) => t2.id === item.tourId);
+  const getItemTour = (item: CartItem) => allTours.find((t2) => t2.id === item.tourId);
 
   const hasQ = itemsWithQ.length > 0;
 

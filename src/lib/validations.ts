@@ -101,30 +101,48 @@ export const createTourSchema = z.object({
   includes: z.array(z.string()).optional(),
   excludes: z.array(z.string()).optional(),
   importantInfo: z.array(z.string()).optional(),
-  itinerary: z.any().optional().refine(
-    (val) => val === undefined || val === null || JSON.stringify(val).length < 100_000,
-    'Itinerary JSON too large (max 100KB)'
-  ),
-  bookingQuestions: z.any().optional().refine(
-    (val) => val === undefined || val === null || JSON.stringify(val).length < 50_000,
-    'Booking questions JSON too large (max 50KB)'
-  ),
-  guideInfo: z.any().optional().refine(
-    (val) => val === undefined || val === null || JSON.stringify(val).length < 50_000,
-    'Guide info JSON too large (max 50KB)'
-  ),
-  meetingInfo: z.any().optional().refine(
-    (val) => val === undefined || val === null || JSON.stringify(val).length < 50_000,
-    'Meeting info JSON too large (max 50KB)'
-  ),
-  tourContent: z.any().optional().refine(
-    (val) => val === undefined || val === null || JSON.stringify(val).length < 100_000,
-    'Tour content JSON too large (max 100KB)'
-  ),
-  durationParams: z.any().optional().refine(
-    (val) => val === undefined || val === null || JSON.stringify(val).length < 10_000,
-    'Duration params JSON too large (max 10KB)'
-  ),
+  itinerary: z
+    .unknown()
+    .optional()
+    .refine(
+      (val) => val === undefined || val === null || JSON.stringify(val).length < 100_000,
+      'Itinerary JSON too large (max 100KB)'
+    ),
+  bookingQuestions: z
+    .unknown()
+    .optional()
+    .refine(
+      (val) => val === undefined || val === null || JSON.stringify(val).length < 50_000,
+      'Booking questions JSON too large (max 50KB)'
+    ),
+  guideInfo: z
+    .unknown()
+    .optional()
+    .refine(
+      (val) => val === undefined || val === null || JSON.stringify(val).length < 50_000,
+      'Guide info JSON too large (max 50KB)'
+    ),
+  meetingInfo: z
+    .unknown()
+    .optional()
+    .refine(
+      (val) => val === undefined || val === null || JSON.stringify(val).length < 50_000,
+      'Meeting info JSON too large (max 50KB)'
+    ),
+  tourContent: z
+    .unknown()
+    .optional()
+    .refine(
+      (val) => val === undefined || val === null || JSON.stringify(val).length < 100_000,
+      'Tour content JSON too large (max 100KB)'
+    ),
+  durationParams: z
+    .unknown()
+    .optional()
+    .refine(
+      (val) => val === undefined || val === null || JSON.stringify(val).length < 10_000,
+      'Duration params JSON too large (max 10KB)'
+    ),
   pricingType: z.string().default('PER_PERSON'),
   adultPrice: z.number().nonnegative().optional().nullable(),
   adultDiscount: z.number().nonnegative().optional().nullable(),
@@ -215,10 +233,13 @@ export const updateReviewSchema = z.object({
 export const createPostSchema = z.object({
   title: z.string().min(3, 'Title must be at least 3 characters').max(300),
   slug: z.string().max(300).optional(),
-  content: z.any().optional().refine(
-    (val) => val === undefined || val === null || JSON.stringify(val).length < 500_000,
-    'Post content JSON too large (max 500KB)'
-  ),
+  content: z
+    .unknown()
+    .optional()
+    .refine(
+      (val) => val === undefined || val === null || JSON.stringify(val).length < 500_000,
+      'Post content JSON too large (max 500KB)'
+    ),
   status: z.enum(['draft', 'published']).default('draft'),
   image: z.string().optional().nullable(),
   date: z.string().optional(),

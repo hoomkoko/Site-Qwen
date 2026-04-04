@@ -9,25 +9,36 @@ import { ArrowRight } from 'lucide-react';
 
 export default function BlogPage() {
   const { t } = useI18n();
-  const [allPosts, setAllPosts] = useState<any[]>([]);
+  interface BlogPost {
+    id: string;
+    title: string;
+    slug: string;
+    status?: string;
+    image?: string | null;
+    date?: string | null;
+    categories?: string[];
+    metaDescription?: string | null;
+  }
+
+  const [allPosts, setAllPosts] = useState<BlogPost[]>([]);
 
   useEffect(() => {
     postsApi
       .list({ limit: '1000' })
       .then((res) => {
-        setAllPosts((res.posts || []).filter((p: any) => p.status === 'published'));
+        setAllPosts((res.posts || []).filter((p: BlogPost) => p.status === 'published'));
       })
       .catch(() => setAllPosts([]));
   }, []);
 
   const categories = useMemo(
-    () => [...new Set(allPosts.flatMap((p: any) => p.categories || []))],
+    () => [...new Set(allPosts.flatMap((p) => p.categories || []))],
     [allPosts]
   );
   const [activeCat, setActiveCat] = useState('all');
 
   const filtered =
-    activeCat === 'all' ? allPosts : allPosts.filter((p: any) => p.categories?.includes(activeCat));
+    activeCat === 'all' ? allPosts : allPosts.filter((p) => p.categories?.includes(activeCat));
 
   return (
     <>
@@ -89,7 +100,7 @@ export default function BlogPage() {
           </p>
         ) : (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '3rem' }}>
-            {filtered.map((post: any) => (
+            {filtered.map((post) => (
               <article
                 key={post.id}
                 style={{

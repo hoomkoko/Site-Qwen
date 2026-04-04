@@ -6,8 +6,26 @@ import { X } from 'lucide-react';
 import { useI18n } from '@/context/I18nContext';
 import { useAuth } from '@/context/AuthContext';
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const HCaptcha = dynamic(() => import('@hcaptcha/react-hcaptcha'), { ssr: false }) as any;
+type HCaptchaHandle = {
+  resetCaptcha: () => void;
+};
+
+type HCaptchaProps = {
+  sitekey: string;
+  onVerify: (token: string) => void;
+  onExpire: () => void;
+};
+
+const HCaptcha = dynamic<HCaptchaProps & React.RefAttributes<HCaptchaHandle>>(
+  () =>
+    import('@hcaptcha/react-hcaptcha').then(
+      (mod) =>
+        mod.default as unknown as React.ComponentType<
+          HCaptchaProps & React.RefAttributes<HCaptchaHandle>
+        >
+    ),
+  { ssr: false }
+);
 const HCAPTCHA_SITE_KEY = process.env.NEXT_PUBLIC_HCAPTCHA_SITE_KEY;
 
 interface AuthModalProps {
@@ -22,7 +40,7 @@ export function AuthModal({ type, onClose, onSwitch }: AuthModalProps) {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
-  const captchaRef = useRef<any>(null);
+  const captchaRef = useRef<HCaptchaHandle | null>(null);
 
   const onCaptchaVerify = useCallback((token: string) => setCaptchaToken(token), []);
   const onCaptchaExpire = useCallback(() => setCaptchaToken(null), []);
@@ -132,7 +150,7 @@ export function AuthModal({ type, onClose, onSwitch }: AuthModalProps) {
                   sitekey={HCAPTCHA_SITE_KEY}
                   onVerify={onCaptchaVerify}
                   onExpire={onCaptchaExpire}
-                  ref={captchaRef as any}
+                  ref={captchaRef}
                 />
               </div>
             )}

@@ -20,7 +20,7 @@ export function CartSidebar({ open, onClose }: CartSidebarProps) {
 
   if (!open) return null;
 
-  const total = cart.reduce((sum: number, item: any) => sum + (item.total || 0), 0);
+  const total = cart.reduce((sum, item) => sum + (item.total || 0), 0);
 
   return (
     <>
@@ -41,7 +41,7 @@ export function CartSidebar({ open, onClose }: CartSidebarProps) {
               {t('empty_cart')}
             </p>
           ) : (
-            cart.map((item: any) => (
+            cart.map((item) => (
               <div key={item.cartId} className="flex items-center gap-4">
                 <Image
                   src={item.image || '/images/1.jpg'}

@@ -10,7 +10,13 @@ interface ConfirmedBooking {
   customer?: { name: string; email: string };
   email: string;
   phone: string;
-  items: any[];
+  items: Array<{
+    title?: string;
+    date?: string;
+    time?: string;
+    adultCount?: number;
+    childCount?: number;
+  }>;
   subtotal: number;
   promoCode: string | null;
   promoDiscount: number;
@@ -81,7 +87,7 @@ export function CheckoutConfirmation({ booking, formatPrice, isGuest }: Checkout
           <div className={styles.qrInfo}>
             <p className={styles.qrLabel}>E-TICKET</p>
             <p className={styles.qrRefSm}>{booking.orderId}</p>
-            {booking.items?.map((item: any, i: number) => (
+            {booking.items?.map((item, i) => (
               <div key={i} className={styles.qrItem}>
                 <strong>{item.title}</strong>
                 <span>
