@@ -53,7 +53,7 @@ export default function LocationsScreen({ locations, onReload, askConfirm }: Loc
       setImage('');
       onReload();
     } catch (err: unknown) {
-      toast(err.message || 'Failed to save location', 'error');
+      toast(err instanceof Error ? err.message : 'Failed to save location', 'error');
     }
   };
 

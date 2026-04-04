@@ -36,8 +36,8 @@ export function SimilarToursSection({
   const similar = allTours
     .filter((tour) => {
       if (tour.id === currentId) return false;
-      const cat = tour.category?.name || (typeof tour.category === 'string' ? tour.category : '');
-      const loc = tour.location?.name || (typeof tour.location === 'string' ? tour.location : '');
+      const cat = typeof tour.category === 'string' ? tour.category : (tour.category?.name ?? '');
+      const loc = typeof tour.location === 'string' ? tour.location : (tour.location?.name ?? '');
       return cat === currentCategory || loc === currentLocation;
     })
     .slice(0, 8);
@@ -84,10 +84,10 @@ export function SimilarToursSection({
         >
           {similar.map((st) => {
             const dp =
-              st.adultDiscount > 0
-                ? (st.adultPrice || st.price) * (1 - st.adultDiscount / 100)
+              (st.adultDiscount ?? 0) > 0
+                ? (st.adultPrice || st.price || 0) * (1 - (st.adultDiscount ?? 0) / 100)
                 : null;
-            const cat = st.category?.name || (typeof st.category === 'string' ? st.category : '');
+            const cat = typeof st.category === 'string' ? st.category : (st.category?.name ?? '');
             const wishlisted = isInWishlist(st.id);
             const topRated = Number(st.rating || 0) >= 4.8;
 
@@ -173,14 +173,14 @@ export function SimilarToursSection({
                       {dp ? (
                         <>
                           <span className="text-muted-foreground mr-1 text-xs line-through">
-                            {formatPrice(st.adultPrice || st.price)}
+                            {formatPrice(st.adultPrice || st.price || 0)}
                           </span>
                           <span className="text-marine font-bold">{formatPrice(dp)}</span>
                         </>
                       ) : (
                         <span className="text-marine font-bold">
                           {uiText('from', 'From')}{' '}
-                          {formatPrice(st.adultPrice || st.price || st.basePrice)}
+                          {formatPrice(st.adultPrice || st.price || st.basePrice || 0)}
                         </span>
                       )}
                     </div>

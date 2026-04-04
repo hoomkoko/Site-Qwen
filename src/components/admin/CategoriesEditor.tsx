@@ -67,7 +67,7 @@ export default function CategoriesEditor() {
       resetForm();
       loadCategories();
     } catch (err: unknown) {
-      toast(err.message || 'Failed to save category', 'error');
+      toast(err instanceof Error ? err.message : 'Failed to save category', 'error');
     } finally {
       setSaving(false);
     }
@@ -90,7 +90,7 @@ export default function CategoriesEditor() {
         toast('Category deleted', 'success');
         loadCategories();
       } catch (err: unknown) {
-        toast(err.message || 'Failed to delete category', 'error');
+        toast(err instanceof Error ? err.message : 'Failed to delete category', 'error');
       }
     });
     setConfirmOpen(true);

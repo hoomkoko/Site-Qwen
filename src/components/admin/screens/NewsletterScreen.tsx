@@ -87,7 +87,7 @@ export default function NewsletterScreen({
                   >
                     <td className="px-4 py-3 font-semibold text-slate-800">{sub.email}</td>
                     <td className="px-4 py-3 text-slate-500">
-                      {new Date(sub.createdAt || sub.date).toLocaleDateString()}
+                      {new Date(sub.subscribedAt).toLocaleDateString()}
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex gap-1">

@@ -21,7 +21,7 @@ export default function ReviewModal({ booking, onClose, onSuccess }: ReviewModal
   const fileRef = useRef<HTMLInputElement>(null);
 
   const tourTitle = booking.tour?.title || 'Tour';
-  const tourId = booking.tourId || booking.tour?.id;
+  const tourId = booking.tourId || booking.tour?.id || '';
 
   const handlePhoto = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);

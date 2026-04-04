@@ -10,6 +10,11 @@ interface AuditLog {
   entityType?: string;
   entityId?: string;
   userId?: string;
+  userName?: string;
+  userEmail?: string;
+  targetType?: string;
+  targetId?: string;
+  ipAddress?: string;
   details?: string;
   createdAt?: string;
 }
@@ -106,10 +111,10 @@ export default function AuditScreen({
                     <tr key={log.id} className="border-b last:border-0 hover:bg-slate-50">
                       <td className="px-4 py-3 whitespace-nowrap">
                         <span className="block text-xs text-slate-700">
-                          {new Date(log.createdAt).toLocaleDateString()}
+                          {new Date(log.createdAt ?? '').toLocaleDateString()}
                         </span>
                         <span className="block text-xs text-slate-400">
-                          {new Date(log.createdAt).toLocaleTimeString()}
+                          {new Date(log.createdAt ?? '').toLocaleTimeString()}
                         </span>
                       </td>
                       <td className="px-4 py-3">
