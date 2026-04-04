@@ -7,7 +7,9 @@
 body {
   --font-body: var(--font-admin), 'Inter', sans-serif;
   --font-heading: var(--font-admin), 'Inter', sans-serif;
-   Inter             → headings, body, tour details, reviews, cards
+}
+
+/* Inter             → headings, body, tour details, reviews, cards
    Inter             → UI labels, badges, pills, inputs, nav
    Inter             → unified brand typography across the site
 ─────────────────────────────────────────────────── */
@@ -628,6 +630,7 @@ textarea:focus {
   color: white;
 }
 .navbar.scrolled .profile-toggle,
+.navbar.scrolled .user-name-text {
   color: var(--sl-navy-brand);
 }
 
