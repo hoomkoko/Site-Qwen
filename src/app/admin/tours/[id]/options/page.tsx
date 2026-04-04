@@ -112,7 +112,7 @@ export default function TourOptionsPage() {
       setDraft(emptyOption());
       await fetchOptions();
     } catch (err: unknown) {
-      toast(err.message || 'Failed to create', 'error');
+      toast(err instanceof Error ? err.message : 'Failed to create', 'error');
     } finally {
       setSaving(false);
     }
@@ -130,7 +130,7 @@ export default function TourOptionsPage() {
       setEditingId(null);
       await fetchOptions();
     } catch (err: unknown) {
-      toast(err.message || 'Failed to update', 'error');
+      toast(err instanceof Error ? err.message : 'Failed to update', 'error');
     } finally {
       setSaving(false);
     }
@@ -143,7 +143,7 @@ export default function TourOptionsPage() {
       toast('Option deleted', 'success');
       await fetchOptions();
     } catch (err: unknown) {
-      toast(err.message || 'Failed to delete', 'error');
+      toast(err instanceof Error ? err.message : 'Failed to delete', 'error');
     }
   };
 
