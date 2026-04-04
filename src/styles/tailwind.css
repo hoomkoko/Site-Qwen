@@ -175,11 +175,13 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
 }
-/* --- SeaLand override: disable Tailwind's built-in .container utility --- */
+/* --- SeaLand override: disable Tailwind's built-in .container utility ---
+     No !important here — unlayered globals.css .container (normal) beats
+     this @layer utilities (normal) via the CSS cascade layer order.        */
 @layer utilities {
   .container {
-    max-width: unset !important;
-    padding-left: unset !important;
-    padding-right: unset !important;
+    max-width: unset;
+    padding-left: unset;
+    padding-right: unset;
   }
 }
