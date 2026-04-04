@@ -144,7 +144,7 @@ function AddPostPageContent() {
 
     locationsApi
       .list()
-      .then((res) => setLocationsList(Array.isArray(res) ? res : res.locations || []))
+      .then((res: any) => setLocationsList(Array.isArray(res) ? res : res.locations || []))
       .catch(() => setLocationsList([]));
 
     const editId = params.get('id');
