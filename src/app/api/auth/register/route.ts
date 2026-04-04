@@ -35,7 +35,7 @@ export async function POST(req: NextRequest) {
       const valid = await verifyCaptcha(captchaToken);
       if (!valid) return errorResponse("CAPTCHA verification failed", 400);
     } else if (process.env.HCAPTCHA_SECRET_KEY) {
-      return errorResponse("CAPTCHA token is required", 428);
+      return errorResponse("CAPTCHA token is required", 408);
     }
 
     const existing = await prisma.user.findUnique({ where: { email } });

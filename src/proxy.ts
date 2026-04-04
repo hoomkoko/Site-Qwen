@@ -41,7 +41,7 @@ const RATE_LIMIT_PATHS = [
   "/api/payments/initialize", // payment spam prevention
   "/api/bookings",            // booking spam prevention
 ];
-const RATE_LIMIT = 10;
+const RATE_LIMIT = 20;
 const WINDOW_MS = 60 * 1000;
 
 const MAX_MAP_SIZE = 10_000;
@@ -54,17 +54,17 @@ function pruneExpiredEntries() {
   }
 }
 
-function isRateLimited(ip: string): boolean {
+function isRateLimited(key: string): boolean {
   const now = Date.now();
 
   if (rateLimitMap.size > MAX_MAP_SIZE) {
     pruneExpiredEntries();
   }
 
-  const entry = rateLimitMap.get(ip);
+  const entry = rateLimitMap.get(key);
 
   if (!entry || now > entry.resetAt) {
-    rateLimitMap.set(ip, { count: 1, resetAt: now + WINDOW_MS });
+    rateLimitMap.set(key, { count: 1, resetAt: now + WINDOW_MS });
     return false;
   }
 
@@ -82,7 +82,7 @@ export async function proxy(req: NextRequest) {
       req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
       req.headers.get("x-real-ip") ||
       "unknown";
-    if (isRateLimited(ip)) {
+    if (isRateLimited(`${ip}:${pathname}`)) {
       console.warn(
         JSON.stringify({
           timestamp: new Date().toISOString(),
