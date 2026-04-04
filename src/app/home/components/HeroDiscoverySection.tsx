@@ -56,7 +56,7 @@ export function HeroDiscoverySection({
 
       <div className="container mx-auto flex w-full flex-col items-center px-8 pt-0 pb-[clamp(4rem,10vw,7rem)] text-center max-[480px]:px-4 max-md:px-5 max-md:pb-8 md:pt-[clamp(5rem,12vw,8rem)]">
         <h1
-          className="mt-4 mb-0 max-w-[22ch] text-[clamp(2.1rem,6vw,4rem)] leading-[1.06] text-white [&_.accent-text]:bg-gradient-to-br [&_.accent-text]:from-white [&_.accent-text]:to-[#2e94be] [&_.accent-text]:bg-clip-text [&_.accent-text]:[-webkit-background-clip:text] [&_.accent-text]:[-webkit-text-fill-color:transparent]"
+          className="mt-4 mb-0 max-w-[22ch] text-[clamp(2.1rem,6vw,4rem)] leading-[1.06] text-white! [&_.accent-text]:bg-linear-to-br [&_.accent-text]:from-white [&_.accent-text]:to-[#2e94be] [&_.accent-text]:bg-clip-text [&_.accent-text]:[-webkit-background-clip:text] [&_.accent-text]:[-webkit-text-fill-color:transparent]"
           dangerouslySetInnerHTML={{ __html: heading }}
         />
 

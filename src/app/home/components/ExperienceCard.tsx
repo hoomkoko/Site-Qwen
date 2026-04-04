@@ -62,7 +62,7 @@ export function ExperienceCard({ tour, formatPrice }: ExperienceCardProps) {
         <span className="font-sans text-[0.625rem] font-black tracking-[0.15em] text-gray-400 uppercase">
           {tour.category?.name || 'Experience'}
         </span>
-        <h3 className="mt-1.5 mb-0 line-clamp-2 text-base leading-snug">{tour.title}</h3>
+        <h3 className="mt-1.5 mb-0 line-clamp-2 text-base! leading-snug!">{tour.title}</h3>
         <p className="mt-2 mb-0 inline-flex items-center gap-1 text-[0.8rem] text-gray-500">
           <Clock size={13} />
           {normalizeDuration(tour)}
