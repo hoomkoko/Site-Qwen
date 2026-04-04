@@ -425,7 +425,7 @@ function ProfilePageContent() {
             </div>
             <h3 className="profile-name">{user.name}</h3>
             <p className="profile-email">{user.email}</p>
-            {(user?.loyaltyPoints as number | undefined) > 0 && (
+            {((user?.loyaltyPoints as number | undefined) ?? 0) > 0 && (
               <div
                 style={{
                   display: 'inline-flex',

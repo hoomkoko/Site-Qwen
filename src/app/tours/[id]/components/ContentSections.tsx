@@ -668,9 +668,9 @@ export function MeetingPointSection({ meetingInfo, meetingMapRef, t }: MeetingPr
         {meetingInfo.pickupDetails && (
           <p className="text-muted-foreground text-sm">{meetingInfo.pickupDetails}</p>
         )}
-        {meetingInfo.meetingPoints?.length > 0 && (
+        {(meetingInfo.meetingPoints?.length ?? 0) > 0 && (
           <div>
-            {meetingInfo.meetingPoints.map((mp, i) => (
+            {(meetingInfo.meetingPoints ?? []).map((mp, i) => (
               <div key={i} className="mt-3">
                 <div className="text-foreground font-semibold">{mp.address}</div>
                 {mp.instructions && (
@@ -678,7 +678,7 @@ export function MeetingPointSection({ meetingInfo, meetingMapRef, t }: MeetingPr
                 )}
               </div>
             ))}
-            {meetingInfo.meetingPoints.some((mp) => mp.lat && mp.lng) && (
+            {(meetingInfo.meetingPoints ?? []).some((mp) => mp.lat && mp.lng) && (
               <div className="mt-4 h-[280px] overflow-hidden rounded-xl" ref={meetingMapRef} />
             )}
           </div>
@@ -757,9 +757,9 @@ export function AudioGuideSection({ audioGuide, t }: AudioGuideProps) {
         {audioGuide.description && (
           <p className="text-muted-foreground text-sm">{audioGuide.description}</p>
         )}
-        {audioGuide.languages?.length > 0 && (
+        {(audioGuide.languages?.length ?? 0) > 0 && (
           <div className="mt-3 flex flex-wrap gap-2">
-            {audioGuide.languages.map((lang: string, i: number) => (
+            {(audioGuide.languages ?? []).map((lang: string, i: number) => (
               <span
                 key={i}
                 className="bg-marine/10 text-marine rounded-full px-3 py-1 text-xs font-semibold"

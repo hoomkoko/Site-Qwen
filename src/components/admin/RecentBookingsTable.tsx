@@ -48,15 +48,13 @@ export default function RecentBookingsTable({
               {bookings.slice(0, 5).map((b) => (
                 <tr key={b.id} className="border-b last:border-0 hover:bg-slate-50">
                   <td className="px-4 py-3">
-                    <span className="font-semibold">
-                      {b.orderId || `#${String(b.id).slice(-6)}`}
-                    </span>
+                    <span className="font-semibold">{`#${String(b.id).slice(-6)}`}</span>
                     <br />
                     <span className="text-xs text-slate-500">{b.user?.name || 'Guest'}</span>
                   </td>
                   <td className="px-4 py-3">{b.tour?.title || 'Unknown'}</td>
                   <td className="px-4 py-3">
-                    {b.date ? new Date(b.date).toLocaleDateString() : 'N/A'}
+                    {b.bookingDate ? new Date(b.bookingDate).toLocaleDateString() : 'N/A'}
                   </td>
                   <td className="px-4 py-3 font-semibold">{formatPrice(b.totalPrice || 0)}</td>
                   <td className="px-4 py-3">

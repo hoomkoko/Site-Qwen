@@ -42,7 +42,7 @@ export default function UsersScreen({
               u.email || '',
               u.role || 'CUSTOMER',
               u.createdAt ? new Date(u.createdAt).toLocaleDateString() : '',
-              u._count?.bookings || 0,
+              String(u._count?.bookings || 0),
             ]);
             exportCSV('users.csv', ['Name', 'Email', 'Role', 'Joined', 'Bookings'], rows);
           }}
@@ -70,7 +70,7 @@ export default function UsersScreen({
               </thead>
               <tbody>
                 {users
-                  .filter((u) => matchesSearch(u.name + u.email, searchQuery))
+                  .filter((u) => matchesSearch((u.name ?? '') + (u.email ?? ''), searchQuery))
                   .map((u) => {
                     const role = u.role || 'User';
                     return (
