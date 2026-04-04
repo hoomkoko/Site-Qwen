@@ -465,10 +465,10 @@ function AddTourPageContent() {
   const loadGalleryMeta = useCallback(async () => {
     try {
       const res = await galleryApi.list({ limit: '1000' });
-      const raw = res.images || res || [];
+      const raw = res.images || [];
       const meta: Record<string, { id: string; alt: string }> = {};
       for (const img of raw) {
-        const url = img.url || img.path || '';
+        const url = img.url || '';
         if (url) meta[url] = { id: img.id, alt: img.alt || '' };
       }
       setGalleryMeta(meta);
@@ -601,7 +601,11 @@ function AddTourPageContent() {
         await toursApi.update(String(p.id), tourData);
       } else {
         const created = await toursApi.create(tourData);
-        savedId = (created.tour || created)?.id || null;
+        const createdTour =
+          typeof created === 'object' && created !== null && 'tour' in created
+            ? created.tour
+            : created;
+        savedId = createdTour?.id || null;
       }
       toast(
         `Tour ${finalStatus === 'active' ? 'published' : 'saved as draft'} successfully!`,

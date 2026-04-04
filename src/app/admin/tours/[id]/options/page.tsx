@@ -111,7 +111,7 @@ export default function TourOptionsPage() {
       setShowNew(false);
       setDraft(emptyOption());
       await fetchOptions();
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast(err.message || 'Failed to create', 'error');
     } finally {
       setSaving(false);
@@ -129,7 +129,7 @@ export default function TourOptionsPage() {
       toast('Option updated', 'success');
       setEditingId(null);
       await fetchOptions();
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast(err.message || 'Failed to update', 'error');
     } finally {
       setSaving(false);
@@ -142,7 +142,7 @@ export default function TourOptionsPage() {
       await apiFetch(`/api/admin/tours/${tourId}/options/${optionId}`, { method: 'DELETE' });
       toast('Option deleted', 'success');
       await fetchOptions();
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast(err.message || 'Failed to delete', 'error');
     }
   };
@@ -358,12 +358,13 @@ function OptionForm({
   onCancel: () => void;
 }) {
   const [form, setForm] = useState({ ...data });
-  const set = (k: string, v: any) => setForm((prev) => ({ ...prev, [k]: v }));
+  const set = (k: string, v: unknown) => setForm((prev) => ({ ...prev, [k]: v }));
 
   const submit = () => {
     const { ...rest } = form;
     // strip id/tourId if present
-    const out: any = { ...rest };
+    const out = { ...rest } as Omit<TourOption, 'id' | 'tourId'> &
+      Partial<Pick<TourOption, 'id' | 'tourId'>>;
     delete out.id;
     delete out.tourId;
     onSave(out);

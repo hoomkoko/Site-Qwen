@@ -176,7 +176,7 @@ export default function BlogPage() {
                       overflow: 'hidden',
                     }}
                   >
-                    {post.meta_description || ''}
+                    {post.metaDescription || ''}
                   </p>
                   <Link
                     href={`/blog/${post.slug}`}

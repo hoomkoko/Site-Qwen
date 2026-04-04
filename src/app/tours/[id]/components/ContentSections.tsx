@@ -631,8 +631,19 @@ export function ItinerarySection({ steps, mapRef, itineraryRef, mapLoaded, t }: 
 }
 
 /* ==== MEETING POINT ==== */
+interface MeetingPoint {
+  address: string;
+  instructions?: string;
+  lat?: number;
+  lng?: number;
+}
+interface MeetingInfo {
+  meetingType?: string;
+  pickupDetails?: string;
+  meetingPoints?: MeetingPoint[];
+}
 interface MeetingProps {
-  meetingInfo: any;
+  meetingInfo: MeetingInfo | null | undefined;
   meetingMapRef: React.RefObject<HTMLDivElement | null>;
   t: (key: string) => string;
 }
@@ -659,7 +670,7 @@ export function MeetingPointSection({ meetingInfo, meetingMapRef, t }: MeetingPr
         )}
         {meetingInfo.meetingPoints?.length > 0 && (
           <div>
-            {meetingInfo.meetingPoints.map((mp: any, i: number) => (
+            {meetingInfo.meetingPoints.map((mp, i) => (
               <div key={i} className="mt-3">
                 <div className="text-foreground font-semibold">{mp.address}</div>
                 {mp.instructions && (
@@ -667,7 +678,7 @@ export function MeetingPointSection({ meetingInfo, meetingMapRef, t }: MeetingPr
                 )}
               </div>
             ))}
-            {meetingInfo.meetingPoints.some((mp: any) => mp.lat && mp.lng) && (
+            {meetingInfo.meetingPoints.some((mp) => mp.lat && mp.lng) && (
               <div className="mt-4 h-[280px] overflow-hidden rounded-xl" ref={meetingMapRef} />
             )}
           </div>
@@ -721,8 +732,13 @@ export function GuestPhotosSection({ photos, onOpen, t }: GuestPhotosProps) {
 }
 
 /* ==== AUDIO GUIDE ==== */
+interface AudioGuide {
+  enabled?: boolean;
+  languages?: string[];
+  description?: string;
+}
 interface AudioGuideProps {
-  audioGuide: any;
+  audioGuide: AudioGuide | null | undefined;
   t: (key: string) => string;
 }
 

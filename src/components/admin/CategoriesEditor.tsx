@@ -1,15 +1,13 @@
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
-import { categoriesApi } from '@/lib/api-client';
+import { categoriesApi, ApiCategory } from '@/lib/api-client';
 import { toast } from '@/components/Toast';
 import { Edit3, Trash2, Plus, Tag } from 'lucide-react';
 import ConfirmModal from '@/components/admin/ConfirmModal';
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
-
 export default function CategoriesEditor() {
-  const [categories, setCategories] = useState<any[]>([]);
+  const [categories, setCategories] = useState<ApiCategory[]>([]);
   const [loading, setLoading] = useState(true);
 
   // Form state
@@ -54,25 +52,34 @@ export default function CategoriesEditor() {
     setSaving(true);
     try {
       if (editId) {
-        await categoriesApi.update(editId, { name: catName.trim(), description: catDescription.trim() || undefined });
+        await categoriesApi.update(editId, {
+          name: catName.trim(),
+          description: catDescription.trim() || undefined,
+        });
         toast('Category updated!', 'success');
       } else {
-        await categoriesApi.create({ name: catName.trim(), description: catDescription.trim() || undefined });
+        await categoriesApi.create({
+          name: catName.trim(),
+          description: catDescription.trim() || undefined,
+        });
         toast('Category added!', 'success');
       }
       resetForm();
       loadCategories();
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast(err.message || 'Failed to save category', 'error');
     } finally {
       setSaving(false);
     }
   };
 
-  const askDelete = (cat: any) => {
+  const askDelete = (cat: ApiCategory) => {
     const tourCount = cat._count?.tours || 0;
     if (tourCount > 0) {
-      toast(`${tourCount} tour${tourCount > 1 ? 's' : ''} use this category \u2014 reassign before deleting.`, 'warning');
+      toast(
+        `${tourCount} tour${tourCount > 1 ? 's' : ''} use this category \u2014 reassign before deleting.`,
+        'warning'
+      );
       return;
     }
     setConfirmTitle('Delete Category?');
@@ -82,14 +89,14 @@ export default function CategoriesEditor() {
         await categoriesApi.delete(cat.id);
         toast('Category deleted', 'success');
         loadCategories();
-      } catch (err: any) {
+      } catch (err: unknown) {
         toast(err.message || 'Failed to delete category', 'error');
       }
     });
     setConfirmOpen(true);
   };
 
-  const startEdit = (cat: any) => {
+  const startEdit = (cat: ApiCategory) => {
     setEditId(cat.id);
     setCatName(cat.name);
     setCatDescription(cat.description || '');
@@ -121,7 +128,14 @@ export default function CategoriesEditor() {
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 300px', gap: '2rem', alignItems: 'start' }}>
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: '1fr 300px',
+          gap: '2rem',
+          alignItems: 'start',
+        }}
+      >
         {/* Table */}
         <div className="data-card">
           <div className="table-wrapper">
@@ -136,11 +150,25 @@ export default function CategoriesEditor() {
               </thead>
               <tbody>
                 {loading ? (
-                  <tr><td colSpan={4} style={{ textAlign: 'center', padding: '2rem', color: '#94a3b8' }}>Loading...</td></tr>
+                  <tr>
+                    <td
+                      colSpan={4}
+                      style={{ textAlign: 'center', padding: '2rem', color: '#94a3b8' }}
+                    >
+                      Loading...
+                    </td>
+                  </tr>
                 ) : categories.length === 0 ? (
-                  <tr><td colSpan={4} style={{ textAlign: 'center', padding: '2rem', color: '#94a3b8' }}>No categories found.</td></tr>
+                  <tr>
+                    <td
+                      colSpan={4}
+                      style={{ textAlign: 'center', padding: '2rem', color: '#94a3b8' }}
+                    >
+                      No categories found.
+                    </td>
+                  </tr>
                 ) : (
-                  categories.map((cat: any) => (
+                  categories.map((cat) => (
                     <tr key={cat.id}>
                       <td>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
@@ -148,28 +176,42 @@ export default function CategoriesEditor() {
                           <strong>{cat.name}</strong>
                         </div>
                         {cat.description && (
-                          <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: 2 }}>{cat.description}</div>
+                          <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: 2 }}>
+                            {cat.description}
+                          </div>
                         )}
                       </td>
-                      <td><span style={{ fontSize: '0.85rem', color: '#64748b' }}>{cat.slug}</span></td>
                       <td>
-                        <span style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          padding: '0.15rem 0.5rem',
-                          borderRadius: '9999px',
-                          fontSize: '0.75rem',
-                          fontWeight: 600,
-                          background: (cat._count?.tours || 0) > 0 ? '#dbeafe' : '#f1f5f9',
-                          color: (cat._count?.tours || 0) > 0 ? '#2563eb' : '#94a3b8',
-                        }}>
+                        <span style={{ fontSize: '0.85rem', color: '#64748b' }}>{cat.slug}</span>
+                      </td>
+                      <td>
+                        <span
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            padding: '0.15rem 0.5rem',
+                            borderRadius: '9999px',
+                            fontSize: '0.75rem',
+                            fontWeight: 600,
+                            background: (cat._count?.tours || 0) > 0 ? '#dbeafe' : '#f1f5f9',
+                            color: (cat._count?.tours || 0) > 0 ? '#2563eb' : '#94a3b8',
+                          }}
+                        >
                           {cat._count?.tours || 0}
                         </span>
                       </td>
                       <td>
                         <div className="action-btns">
-                          <button className="btn-icon" onClick={() => startEdit(cat)} title="Edit"><Edit3 size={16} /></button>
-                          <button className="btn-icon delete" onClick={() => askDelete(cat)} title="Delete"><Trash2 size={16} /></button>
+                          <button className="btn-icon" onClick={() => startEdit(cat)} title="Edit">
+                            <Edit3 size={16} />
+                          </button>
+                          <button
+                            className="btn-icon delete"
+                            onClick={() => askDelete(cat)}
+                            title="Delete"
+                          >
+                            <Trash2 size={16} />
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -193,7 +235,7 @@ export default function CategoriesEditor() {
               style={inputStyle}
               placeholder="e.g. Private Yachts"
               value={catName}
-              onChange={e => setCatName(e.target.value)}
+              onChange={(e) => setCatName(e.target.value)}
             />
           </div>
 
@@ -203,7 +245,7 @@ export default function CategoriesEditor() {
               style={{ ...inputStyle, minHeight: 80, resize: 'vertical', fontFamily: 'inherit' }}
               placeholder="Short description of this category"
               value={catDescription}
-              onChange={e => setCatDescription(e.target.value)}
+              onChange={(e) => setCatDescription(e.target.value)}
             />
           </div>
 
@@ -264,7 +306,10 @@ export default function CategoriesEditor() {
           open={confirmOpen}
           title={confirmTitle}
           message={confirmMsg}
-          onConfirm={async () => { await confirmAction(); setConfirmOpen(false); }}
+          onConfirm={async () => {
+            await confirmAction();
+            setConfirmOpen(false);
+          }}
           onClose={() => setConfirmOpen(false)}
         />
       )}

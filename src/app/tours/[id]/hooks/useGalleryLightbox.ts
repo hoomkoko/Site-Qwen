@@ -2,7 +2,10 @@
 import { useState, useCallback, useMemo } from 'react';
 import { useEffect } from 'react';
 
-export interface LightboxItem { src: string; type: 'image' | 'video'; }
+export interface LightboxItem {
+  src: string;
+  type: 'image' | 'video';
+}
 
 export interface UseGalleryLightboxResult {
   lightboxOpen: boolean;
@@ -22,20 +25,28 @@ export interface UseGalleryLightboxResult {
 
 import React from 'react';
 
-export function useGalleryLightbox(tour: any | null): UseGalleryLightboxResult {
-  const [lightboxOpen,     setLightboxOpen]     = useState(false);
-  const [lightboxIdx,      setLightboxIdx]      = useState(0);
+interface TourForGallery {
+  mainImage?: string | null;
+  gallery?: string[];
+  videoUrl?: string | null;
+  videos?: string[];
+}
+
+export function useGalleryLightbox(tour: TourForGallery | null): UseGalleryLightboxResult {
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [lightboxIdx, setLightboxIdx] = useState(0);
   const [lightboxGridView, setLightboxGridView] = useState(false);
-  const [videoModalOpen,   setVideoModalOpen]   = useState(false);
-  const [shareModalOpen,   setShareModalOpen]   = useState(false);
-  const [copied,           setCopied]           = useState(false);
+  const [videoModalOpen, setVideoModalOpen] = useState(false);
+  const [shareModalOpen, setShareModalOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   const items: LightboxItem[] = useMemo(() => {
     if (!tour) return [];
     const galleryImgs = [tour.mainImage, ...(tour.gallery || [])].filter(Boolean) as string[];
-    const out: LightboxItem[] = galleryImgs.map(src => ({ src, type: 'image' }));
+    const out: LightboxItem[] = galleryImgs.map((src) => ({ src, type: 'image' }));
     if (tour.videoUrl) out.push({ src: tour.videoUrl, type: 'video' });
-    if (tour.videos?.length) (tour.videos as string[]).forEach(v => out.push({ src: v, type: 'video' }));
+    if (tour.videos?.length)
+      (tour.videos as string[]).forEach((v) => out.push({ src: v, type: 'video' }));
     return out;
   }, [tour]);
 
@@ -43,10 +54,14 @@ export function useGalleryLightbox(tour: any | null): UseGalleryLightboxResult {
   useEffect(() => {
     if (!lightboxOpen) return;
     const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { setLightboxOpen(false); setLightboxGridView(false); }
-      if (e.key === 'ArrowLeft')  setLightboxIdx(i => (i - 1 + (items.length || 1)) % (items.length || 1));
-      if (e.key === 'ArrowRight') setLightboxIdx(i => (i + 1) % (items.length || 1));
-      if (e.key === 'g' || e.key === 'G') setLightboxGridView(v => !v);
+      if (e.key === 'Escape') {
+        setLightboxOpen(false);
+        setLightboxGridView(false);
+      }
+      if (e.key === 'ArrowLeft')
+        setLightboxIdx((i) => (i - 1 + (items.length || 1)) % (items.length || 1));
+      if (e.key === 'ArrowRight') setLightboxIdx((i) => (i + 1) % (items.length || 1));
+      if (e.key === 'g' || e.key === 'G') setLightboxGridView((v) => !v);
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
@@ -58,10 +73,18 @@ export function useGalleryLightbox(tour: any | null): UseGalleryLightboxResult {
   }, []);
 
   return {
-    lightboxOpen, lightboxIdx, lightboxGridView,
-    videoModalOpen, shareModalOpen, copied,
-    setLightboxOpen: closeLightbox, setLightboxIdx,
-    setLightboxGridView, setVideoModalOpen, setShareModalOpen, setCopied,
+    lightboxOpen,
+    lightboxIdx,
+    lightboxGridView,
+    videoModalOpen,
+    shareModalOpen,
+    copied,
+    setLightboxOpen: closeLightbox,
+    setLightboxIdx,
+    setLightboxGridView,
+    setVideoModalOpen,
+    setShareModalOpen,
+    setCopied,
     items,
   };
 }

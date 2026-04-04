@@ -2,7 +2,19 @@
 
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { toursApi, bookingsApi, reviewsApi, postsApi, destinationsApi, locationsApi, galleryApi, newsletterApi, adminApi, getCsrfToken } from '@/lib/api-client';
+import {
+  toursApi,
+  bookingsApi,
+  reviewsApi,
+  postsApi,
+  destinationsApi,
+  locationsApi,
+  galleryApi,
+  newsletterApi,
+  adminApi,
+  getCsrfToken,
+  ApiTour,
+} from '@/lib/api-client';
 import { useAuth } from '@/context/AuthContext';
 import { useCurrency } from '@/context/CurrencyContext';
 import { toast } from '@/components/Toast';
@@ -75,8 +87,16 @@ export default function AdminContent({ initialScreen }: AdminContentProps) {
   const [dailyBookings, setDailyBookings] = useState<{ date: string; count: number }[]>([]);
 
   // Confirm delete modal
-  const [confirmModal, setConfirmModal] = useState<{ open: boolean; title: string; message: string; onConfirm: () => void }>({
-    open: false, title: '', message: '', onConfirm: () => { }
+  const [confirmModal, setConfirmModal] = useState<{
+    open: boolean;
+    title: string;
+    message: string;
+    onConfirm: () => void;
+  }>({
+    open: false,
+    title: '',
+    message: '',
+    onConfirm: () => {},
   });
 
   const [syncingRates, setSyncingRates] = useState(false);
@@ -90,10 +110,16 @@ export default function AdminContent({ initialScreen }: AdminContentProps) {
         headers: csrfToken ? { 'x-csrf-token': csrfToken } : {},
       });
       const data = await res.json();
-      if (res.ok) { toast('Exchange rates synced successfully!', 'success'); }
-      else { toast(data.error || 'Failed to sync rates', 'error'); }
-    } catch { toast('Failed to sync rates', 'error'); }
-    finally { setSyncingRates(false); }
+      if (res.ok) {
+        toast('Exchange rates synced successfully!', 'success');
+      } else {
+        toast(data.error || 'Failed to sync rates', 'error');
+      }
+    } catch {
+      toast('Failed to sync rates', 'error');
+    } finally {
+      setSyncingRates(false);
+    }
   };
 
   useEffect(() => {
@@ -102,16 +128,36 @@ export default function AdminContent({ initialScreen }: AdminContentProps) {
 
   const loadData = useCallback(async () => {
     try {
-      const [toursRes, bookingsRes, usersRes, reviewsRes, postsRes, destsRes, locsRes, galleryRes, subsRes] = await Promise.all([
-        toursApi.list({ limit: '20', page: String(tourPage) }).catch(() => ({ tours: [], pagination: { total: 0 } })),
-        bookingsApi.list({ limit: '25', page: String(bookingPage) }).catch(() => ({ bookings: [], pagination: { total: 0 } })),
-        adminApi.users({ limit: '20', page: String(userPage) }).catch(() => ({ users: [], pagination: { total: 0 } })),
-        reviewsApi.list({ limit: '20', page: String(reviewPage) }).catch(() => ({ reviews: [], pagination: { total: 0 } })),
+      const [
+        toursRes,
+        bookingsRes,
+        usersRes,
+        reviewsRes,
+        postsRes,
+        destsRes,
+        locsRes,
+        galleryRes,
+        subsRes,
+      ] = await Promise.all([
+        toursApi
+          .list({ limit: '20', page: String(tourPage) })
+          .catch(() => ({ tours: [], pagination: { total: 0 } })),
+        bookingsApi
+          .list({ limit: '25', page: String(bookingPage) })
+          .catch(() => ({ bookings: [], pagination: { total: 0 } })),
+        adminApi
+          .users({ limit: '20', page: String(userPage) })
+          .catch(() => ({ users: [], pagination: { total: 0 } })),
+        reviewsApi
+          .list({ limit: '20', page: String(reviewPage) })
+          .catch(() => ({ reviews: [], pagination: { total: 0 } })),
         postsApi.list({ limit: '200' }).catch(() => ({ posts: [], pagination: { total: 0 } })),
         destinationsApi.list({ limit: '1000' }).catch(() => ({ destinations: [] })),
         locationsApi.list().catch(() => []),
         galleryApi.list({ limit: '1000' }).catch(() => ({ images: [] })),
-        newsletterApi.list({ limit: '50', page: String(subscriberPage) }).catch(() => ({ subscribers: [], pagination: { total: 0 } })),
+        newsletterApi
+          .list({ limit: '50', page: String(subscriberPage) })
+          .catch(() => ({ subscribers: [], pagination: { total: 0 } })),
       ]);
       setTours(toursRes.tours || toursRes || []);
       setTourTotal(toursRes.pagination?.total ?? 0);
@@ -138,19 +184,27 @@ export default function AdminContent({ initialScreen }: AdminContentProps) {
       if (auditActionFilter) params.action = auditActionFilter;
       if (auditTypeFilter) params.targetType = auditTypeFilter;
       const qs = '?' + new URLSearchParams(params).toString();
-      const res = await fetch(`/api/admin/audit-logs${qs}`, { credentials: 'include' }).then(r => r.json());
+      const res = await fetch(`/api/admin/audit-logs${qs}`, { credentials: 'include' }).then((r) =>
+        r.json()
+      );
       setAuditLogs(res.data || []);
       setAuditTotal(res.pagination?.total ?? 0);
-    } catch { console.error('Failed to load audit logs'); }
+    } catch {
+      console.error('Failed to load audit logs');
+    }
   }, [auditPage, auditActionFilter, auditTypeFilter]);
 
   useEffect(() => {
     if (user && isAdmin) {
       loadData();
       fetch('/api/admin/stats', { credentials: 'include' })
-        .then(r => r.json())
-        .then(data => { if (data.data) setDailyBookings(data.data.dailyBookings || []); })
-        .catch(() => { toast('İstatistikler yüklenemedi', 'error'); });
+        .then((r) => r.json())
+        .then((data) => {
+          if (data.data) setDailyBookings(data.data.dailyBookings || []);
+        })
+        .catch(() => {
+          toast('İstatistikler yüklenemedi', 'error');
+        });
     }
   }, [user, isAdmin, loadData]);
 
@@ -164,12 +218,32 @@ export default function AdminContent({ initialScreen }: AdminContentProps) {
   }, [user, isAdmin, loading, router]);
 
   // Keep activeScreen in sync with initialScreen when navigating
-  useEffect(() => { setActiveScreen(initialScreen); }, [initialScreen]);
+  useEffect(() => {
+    setActiveScreen(initialScreen);
+  }, [initialScreen]);
 
   if (loading || !user || !isAdmin) {
     return (
-      <div style={{ minHeight: '80vh', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: '1rem' }}>
-        <div style={{ width: 48, height: 48, border: '3px solid #fee2e2', borderTopColor: '#309cc7', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
+      <div
+        style={{
+          minHeight: '80vh',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          flexDirection: 'column',
+          gap: '1rem',
+        }}
+      >
+        <div
+          style={{
+            width: 48,
+            height: 48,
+            border: '3px solid #fee2e2',
+            borderTopColor: '#309cc7',
+            borderRadius: '50%',
+            animation: 'spin 0.8s linear infinite',
+          }}
+        />
         <p style={{ color: '#666' }}>Loading...</p>
         <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
       </div>
@@ -182,7 +256,12 @@ export default function AdminContent({ initialScreen }: AdminContentProps) {
   const cloneTour = async (id: string) => {
     try {
       const original = await toursApi.get(id);
-      const tour = original.tour || original;
+      const tour = (
+        typeof original === 'object' && original !== null && 'tour' in original
+          ? original.tour
+          : original
+      ) as ApiTour | undefined;
+      if (!tour || !tour.id) throw new Error('Tour not found');
       const { id: _id, createdAt: _c, updatedAt: _u, slug: _s, ...rest } = tour;
       await toursApi.create({ ...rest, title: tour.title + ' (Copy)' });
       toast('Tour cloned!', 'success');
@@ -209,19 +288,15 @@ export default function AdminContent({ initialScreen }: AdminContentProps) {
   };
 
   const deleteReview = (id: string, name: string) => {
-    askConfirm(
-      'Delete Review',
-      `Delete this review by ${name}?`,
-      async () => {
-        try {
-          await reviewsApi.delete(id);
-          toast('Review deleted', 'success');
-          loadData();
-        } catch {
-          toast('Failed to delete review', 'error');
-        }
+    askConfirm('Delete Review', `Delete this review by ${name}?`, async () => {
+      try {
+        await reviewsApi.delete(id);
+        toast('Review deleted', 'success');
+        loadData();
+      } catch {
+        toast('Failed to delete review', 'error');
       }
-    );
+    });
   };
 
   const changeBookingStatus = async (id: string, newStatus: string) => {
@@ -229,7 +304,9 @@ export default function AdminContent({ initialScreen }: AdminContentProps) {
       await bookingsApi.updateStatus(id, newStatus);
       toast(`Booking status → ${newStatus}`, 'success');
       loadData();
-    } catch { toast('Failed to update status', 'error'); }
+    } catch {
+      toast('Failed to update status', 'error');
+    }
   };
 
   return (
@@ -321,27 +398,15 @@ export default function AdminContent({ initialScreen }: AdminContentProps) {
       )}
 
       {activeScreen === 'locations' && (
-        <LocationsScreen
-          locations={locations}
-          onReload={loadData}
-          askConfirm={askConfirm}
-        />
+        <LocationsScreen locations={locations} onReload={loadData} askConfirm={askConfirm} />
       )}
 
       {activeScreen === 'gallery' && (
-        <GalleryScreen
-          gallery={gallery}
-          onReload={loadData}
-          askConfirm={askConfirm}
-        />
+        <GalleryScreen gallery={gallery} onReload={loadData} askConfirm={askConfirm} />
       )}
 
       {activeScreen === 'posts' && (
-        <PostsScreen
-          posts={posts}
-          searchQuery={searchQuery}
-          onReload={loadData}
-        />
+        <PostsScreen posts={posts} searchQuery={searchQuery} onReload={loadData} />
       )}
 
       {activeScreen === 'audit' && (
@@ -368,7 +433,7 @@ export default function AdminContent({ initialScreen }: AdminContentProps) {
         title={confirmModal.title}
         message={confirmModal.message}
         onConfirm={confirmModal.onConfirm}
-        onClose={() => setConfirmModal(m => ({ ...m, open: false }))}
+        onClose={() => setConfirmModal((m) => ({ ...m, open: false }))}
       />
     </>
   );

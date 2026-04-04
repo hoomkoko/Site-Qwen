@@ -4,10 +4,18 @@ import { Filter } from 'lucide-react';
 import { PaginationBar } from './AdminScreenUtils';
 import { Card, CardContent } from '@/components/ui/card';
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
+interface AuditLog {
+  id: string;
+  action: string;
+  entityType?: string;
+  entityId?: string;
+  userId?: string;
+  details?: string;
+  createdAt?: string;
+}
 
 interface AuditScreenProps {
-  auditLogs: any[];
+  auditLogs: AuditLog[];
   auditPage: number;
   auditTotal: number;
   setAuditPage: (p: number) => void;
@@ -89,7 +97,7 @@ export default function AuditScreen({
                 </tr>
               </thead>
               <tbody>
-                {auditLogs.map((log: any) => {
+                {auditLogs.map((log) => {
                   const actionStyle = ACTION_COLORS[log.action] || {
                     bg: '#f8fafc',
                     color: '#64748b',

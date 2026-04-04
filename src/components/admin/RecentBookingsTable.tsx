@@ -1,9 +1,8 @@
 'use client';
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
-
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import type { ApiBooking } from '@/lib/api-client';
 
 const STATUS_SELECT_CLS: Record<string, string> = {
   pending: 'bg-amber-50 text-amber-700 border-amber-200',
@@ -13,7 +12,7 @@ const STATUS_SELECT_CLS: Record<string, string> = {
 };
 
 interface RecentBookingsTableProps {
-  bookings: any[];
+  bookings: ApiBooking[];
   formatPrice: (price: number) => string;
   onStatusChange: (id: string, status: string) => void;
   onViewAll: () => void;
@@ -46,7 +45,7 @@ export default function RecentBookingsTable({
               </tr>
             </thead>
             <tbody>
-              {bookings.slice(0, 5).map((b: any) => (
+              {bookings.slice(0, 5).map((b) => (
                 <tr key={b.id} className="border-b last:border-0 hover:bg-slate-50">
                   <td className="px-4 py-3">
                     <span className="font-semibold">

@@ -2,7 +2,14 @@
 
 import { useEffect, useState, Suspense, useRef } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { bookingsApi, wishlistApi, getCsrfToken } from '@/lib/api-client';
+import {
+  bookingsApi,
+  wishlistApi,
+  getCsrfToken,
+  ApiBooking,
+  ApiWishlistItem,
+  WishlistListResponse,
+} from '@/lib/api-client';
 import { useAuth } from '@/context/AuthContext';
 import { useCurrency } from '@/context/CurrencyContext';
 import { useI18n } from '@/context/I18nContext';
@@ -136,6 +143,58 @@ function ProfilePageContent() {
   const [reviewBooking, setReviewBooking] = useState<Booking | null>(null);
   const [rescheduleBooking, setRescheduleBooking] = useState<Booking | null>(null);
 
+  const normalizeBookings = (items: ApiBooking[]): Booking[] =>
+    items.map((booking) => ({
+      id: booking.id,
+      tourId: booking.tourId,
+      tour: {
+        id: booking.tour?.id || booking.tourId,
+        title: booking.tour?.title || 'Tour',
+        slug: booking.tour?.slug || booking.tourId,
+        mainImage: booking.tour?.mainImage || booking.tour?.image || '',
+        price: booking.tour?.price,
+      },
+      adultCount: booking.adultCount ?? 0,
+      childCount: booking.childCount ?? 0,
+      totalPrice: booking.totalPrice ?? 0,
+      bookingDate: booking.bookingDate ?? null,
+      status: booking.status || 'PENDING',
+      paymentStatus: booking.paymentStatus ?? null,
+      createdAt: booking.createdAt || new Date().toISOString(),
+    }));
+
+  const normalizeWishlist = (input: WishlistListResponse): WishlistItem[] => {
+    const items: ApiWishlistItem[] = Array.isArray(input) ? input : input.wishlist || [];
+    return items
+      .filter(
+        (
+          item
+        ): item is ApiWishlistItem & { id: string; tour: NonNullable<ApiWishlistItem['tour']> } =>
+          Boolean(item.id && item.tour)
+      )
+      .map((item) => ({
+        id: item.id,
+        tourId: item.tourId,
+        tour: {
+          id: item.tour.id,
+          title: item.tour.title || 'Tour',
+          slug: item.tour.slug || item.tour.id,
+          mainImage: item.tour.mainImage || item.tour.image || '',
+          price: item.tour.price || 0,
+          rating: item.tour.rating || 0,
+          durationText: item.tour.durationText || item.tour.duration || '',
+          category:
+            typeof item.tour.category === 'object' && item.tour.category
+              ? { name: item.tour.category.name || '' }
+              : undefined,
+          location:
+            typeof item.tour.location === 'object' && item.tour.location
+              ? { name: item.tour.location.name || '' }
+              : undefined,
+        },
+      }));
+  };
+
   useEffect(() => {
     if (loading) return;
     if (!user) {
@@ -151,7 +210,7 @@ function ProfilePageContent() {
     bookingsApi
       .list({ limit: '100' })
       .then((res) => {
-        setBookings(res.bookings || []);
+        setBookings(normalizeBookings(res.bookings || []));
       })
       .catch(() => setBookings([]));
     fetch('/api/profile/reviews')
@@ -163,12 +222,14 @@ function ProfilePageContent() {
     wishlistApi
       .list()
       .then((data) => {
-        setWishlistItems(data || []);
+        setWishlistItems(normalizeWishlist(data));
       })
       .catch(() => setWishlistItems([]));
     fetch('/api/referral', { credentials: 'include' })
       .then((r) => r.json())
-      .then((d) => { if (d.data) setReferral(d.data); })
+      .then((d) => {
+        if (d.data) setReferral(d.data);
+      })
       .catch(() => {});
   }, [user, loading, searchParams, router]);
 
@@ -207,7 +268,7 @@ function ProfilePageContent() {
   const refreshBookings = async () => {
     try {
       const res = await bookingsApi.list({ limit: '100' });
-      setBookings(res.bookings || []);
+      setBookings(normalizeBookings(res.bookings || []));
     } catch {
       toast('Rezervasyonlar yüklenemedi', 'error');
     }
@@ -218,7 +279,7 @@ function ProfilePageContent() {
       try {
         await bookingsApi.updateStatus(String(id), 'CANCELLED');
         const res = await bookingsApi.list({ limit: '100' });
-        setBookings(res.bookings || []);
+        setBookings(normalizeBookings(res.bookings || []));
       } catch {
         toast('Failed to cancel booking', 'error');
       }
@@ -364,7 +425,7 @@ function ProfilePageContent() {
             </div>
             <h3 className="profile-name">{user.name}</h3>
             <p className="profile-email">{user.email}</p>
-            {(user as any).loyaltyPoints > 0 && (
+            {(user?.loyaltyPoints as number | undefined) > 0 && (
               <div
                 style={{
                   display: 'inline-flex',
@@ -379,7 +440,7 @@ function ProfilePageContent() {
                   color: '#92400e',
                 }}
               >
-                ⭐ {(user as any).loyaltyPoints.toLocaleString()} Loyalty Points
+                ⭐ {(user?.loyaltyPoints as number).toLocaleString()} Loyalty Points
               </div>
             )}
 
@@ -710,17 +771,40 @@ function ProfilePageContent() {
               <div className="content-card">
                 <h2>Refer & Earn</h2>
                 <p style={{ color: '#64748b', marginBottom: '1.5rem', fontSize: '0.95rem' }}>
-                  Share your referral code and earn rewards when friends complete their first booking.
+                  Share your referral code and earn rewards when friends complete their first
+                  booking.
                 </p>
 
                 {/* Your referral code */}
                 {referral?.code && (
                   <div style={{ marginBottom: '2rem' }}>
-                    <p style={{ fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '0.5rem' }}>
+                    <p
+                      style={{
+                        fontSize: '0.8rem',
+                        fontWeight: 700,
+                        color: '#94a3b8',
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.08em',
+                        marginBottom: '0.5rem',
+                      }}
+                    >
                       Your Referral Code
                     </p>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                      <div style={{ flex: 1, background: '#f8fafc', border: '2px dashed #e2e8f0', borderRadius: 12, padding: '0.9rem 1.25rem', fontSize: '1.4rem', fontWeight: 800, letterSpacing: '0.12em', color: 'var(--primary)', fontFamily: 'monospace' }}>
+                      <div
+                        style={{
+                          flex: 1,
+                          background: '#f8fafc',
+                          border: '2px dashed #e2e8f0',
+                          borderRadius: 12,
+                          padding: '0.9rem 1.25rem',
+                          fontSize: '1.4rem',
+                          fontWeight: 800,
+                          letterSpacing: '0.12em',
+                          color: 'var(--primary)',
+                          fontFamily: 'monospace',
+                        }}
+                      >
                         {referral.code}
                       </div>
                       <button
@@ -730,9 +814,31 @@ function ProfilePageContent() {
                           setReferralCopied(true);
                           setTimeout(() => setReferralCopied(false), 2000);
                         }}
-                        style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '0.75rem 1.25rem', borderRadius: 12, background: referralCopied ? '#dcfce7' : 'var(--primary)', color: referralCopied ? '#166534' : 'white', border: 'none', cursor: 'pointer', fontWeight: 700, fontSize: '0.875rem', transition: 'all 0.2s', whiteSpace: 'nowrap' }}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 6,
+                          padding: '0.75rem 1.25rem',
+                          borderRadius: 12,
+                          background: referralCopied ? '#dcfce7' : 'var(--primary)',
+                          color: referralCopied ? '#166534' : 'white',
+                          border: 'none',
+                          cursor: 'pointer',
+                          fontWeight: 700,
+                          fontSize: '0.875rem',
+                          transition: 'all 0.2s',
+                          whiteSpace: 'nowrap',
+                        }}
                       >
-                        {referralCopied ? <><Check size={15} /> Copied!</> : <><Copy size={15} /> Copy Code</>}
+                        {referralCopied ? (
+                          <>
+                            <Check size={15} /> Copied!
+                          </>
+                        ) : (
+                          <>
+                            <Copy size={15} /> Copy Code
+                          </>
+                        )}
                       </button>
                     </div>
                   </div>
@@ -740,24 +846,61 @@ function ProfilePageContent() {
 
                 {/* Stats */}
                 {referral?.stats && (
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1rem', marginBottom: '2rem' }}>
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(3, 1fr)',
+                      gap: '1rem',
+                      marginBottom: '2rem',
+                    }}
+                  >
                     {[
                       { label: 'Friends Invited', value: referral.stats.invited, icon: '👥' },
                       { label: 'Completed', value: referral.stats.completed, icon: '✅' },
                       { label: 'Rewards Earned', value: `$${referral.stats.earned}`, icon: '💰' },
                     ].map((stat) => (
-                      <div key={stat.label} style={{ background: '#f8fafc', borderRadius: 16, padding: '1.25rem', textAlign: 'center', border: '1px solid #e2e8f0' }}>
+                      <div
+                        key={stat.label}
+                        style={{
+                          background: '#f8fafc',
+                          borderRadius: 16,
+                          padding: '1.25rem',
+                          textAlign: 'center',
+                          border: '1px solid #e2e8f0',
+                        }}
+                      >
                         <div style={{ fontSize: '1.75rem', marginBottom: 4 }}>{stat.icon}</div>
-                        <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#1e293b' }}>{stat.value}</div>
-                        <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: 2 }}>{stat.label}</div>
+                        <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#1e293b' }}>
+                          {stat.value}
+                        </div>
+                        <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: 2 }}>
+                          {stat.label}
+                        </div>
                       </div>
                     ))}
                   </div>
                 )}
 
                 {/* Apply a referral code */}
-                <div style={{ background: '#f0f9ff', borderRadius: 16, padding: '1.25rem 1.5rem', marginBottom: '2rem', border: '1px solid #bae6fd' }}>
-                  <p style={{ fontWeight: 700, marginBottom: '0.75rem', fontSize: '0.9rem', color: '#0c4a6e' }}>Have a referral code from a friend?</p>
+                <div
+                  style={{
+                    background: '#f0f9ff',
+                    borderRadius: 16,
+                    padding: '1.25rem 1.5rem',
+                    marginBottom: '2rem',
+                    border: '1px solid #bae6fd',
+                  }}
+                >
+                  <p
+                    style={{
+                      fontWeight: 700,
+                      marginBottom: '0.75rem',
+                      fontSize: '0.9rem',
+                      color: '#0c4a6e',
+                    }}
+                  >
+                    Have a referral code from a friend?
+                  </p>
                   <form
                     onSubmit={async (e) => {
                       e.preventDefault();
@@ -790,7 +933,16 @@ function ProfilePageContent() {
                       placeholder="Enter referral code"
                       value={referralCodeInput}
                       onChange={(e) => setReferralCodeInput(e.target.value.toUpperCase())}
-                      style={{ flex: 1, padding: '0.65rem 1rem', borderRadius: 10, border: '1px solid #bae6fd', background: 'white', fontSize: '0.9rem', fontFamily: 'monospace', letterSpacing: '0.05em' }}
+                      style={{
+                        flex: 1,
+                        padding: '0.65rem 1rem',
+                        borderRadius: 10,
+                        border: '1px solid #bae6fd',
+                        background: 'white',
+                        fontSize: '0.9rem',
+                        fontFamily: 'monospace',
+                        letterSpacing: '0.05em',
+                      }}
                     />
                     <button
                       type="submit"
@@ -805,22 +957,52 @@ function ProfilePageContent() {
                 {/* History */}
                 {referral?.history && referral.history.length > 0 && (
                   <div>
-                    <p style={{ fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '0.75rem' }}>
+                    <p
+                      style={{
+                        fontSize: '0.8rem',
+                        fontWeight: 700,
+                        color: '#94a3b8',
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.08em',
+                        marginBottom: '0.75rem',
+                      }}
+                    >
                       Referral History
                     </p>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                       {referral.history.map((r) => (
-                        <div key={r.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.75rem 1rem', borderRadius: 10, background: '#f8fafc', border: '1px solid #e2e8f0', fontSize: '0.875rem' }}>
-                          <span style={{ color: '#475569' }}>{new Date(r.createdAt).toLocaleDateString()}</span>
-                          <span style={{
-                            padding: '0.2rem 0.75rem', borderRadius: 20, fontWeight: 700, fontSize: '0.75rem',
-                            background: r.status === 'COMPLETED' ? '#dcfce7' : '#fef3c7',
-                            color: r.status === 'COMPLETED' ? '#166534' : '#92400e',
-                          }}>
+                        <div
+                          key={r.id}
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            padding: '0.75rem 1rem',
+                            borderRadius: 10,
+                            background: '#f8fafc',
+                            border: '1px solid #e2e8f0',
+                            fontSize: '0.875rem',
+                          }}
+                        >
+                          <span style={{ color: '#475569' }}>
+                            {new Date(r.createdAt).toLocaleDateString()}
+                          </span>
+                          <span
+                            style={{
+                              padding: '0.2rem 0.75rem',
+                              borderRadius: 20,
+                              fontWeight: 700,
+                              fontSize: '0.75rem',
+                              background: r.status === 'COMPLETED' ? '#dcfce7' : '#fef3c7',
+                              color: r.status === 'COMPLETED' ? '#166534' : '#92400e',
+                            }}
+                          >
                             {r.status}
                           </span>
                           {r.status === 'COMPLETED' && (
-                            <span style={{ fontWeight: 700, color: '#166534' }}>+${r.rewardAmount}</span>
+                            <span style={{ fontWeight: 700, color: '#166534' }}>
+                              +${r.rewardAmount}
+                            </span>
                           )}
                         </div>
                       ))}
