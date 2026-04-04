@@ -13,6 +13,28 @@ import styles from './wishlist.module.css';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+interface RawWishlistEntry {
+  tourId?: string;
+  id?: string;
+}
+
+interface RawTour {
+  id: string;
+  slug?: string;
+  title: string;
+  image?: string;
+  mainImage?: string;
+  price?: number;
+  rating?: number;
+  reviews?: number | { length: number };
+  reviewCount?: number;
+  duration?: string;
+  durationText?: string;
+  location?: string | { name?: string };
+  category?: string | { name?: string };
+  bookingQuestions?: unknown[];
+}
+
 interface Tour {
   id: string | number;
   slug?: string;
@@ -39,21 +61,28 @@ export default function WishlistPage() {
       wishlistApi.list().catch(() => ({ wishlist: [] })),
     ]).then(([toursRes, wlRes]) => {
       const allTours = toursRes.tours || [];
-      const wl = (wlRes.wishlist || wlRes || []).map((w: any) => w.tourId || w.id || w);
-      const filtered = allTours
-        .filter((tour: any) => wl.includes(tour.id))
-        .map((tour: any): Tour => ({
-          id: tour.id,
-          slug: tour.slug,
-          title: tour.title,
-          image: tour.image || tour.mainImage || '',
-          price: tour.price ?? 0,
-          rating: tour.rating ?? 0,
-          reviews: typeof tour.reviews === 'number' ? tour.reviews : (tour.reviewCount ?? tour.reviews?.length ?? 0),
-          duration: tour.duration || tour.durationText || '',
-          location: typeof tour.location === 'string' ? tour.location : (tour.location?.name || ''),
-          category: typeof tour.category === 'string' ? tour.category : (tour.category?.name || ''),
-        }));
+      const wl = (wlRes.wishlist || wlRes || ([] as RawWishlistEntry[])).map(
+        (w: RawWishlistEntry) => w.tourId || w.id || w
+      );
+      const filtered = (allTours as RawTour[])
+        .filter((tour) => wl.includes(tour.id))
+        .map(
+          (tour): Tour => ({
+            id: tour.id,
+            slug: tour.slug,
+            title: tour.title,
+            image: tour.image || tour.mainImage || '',
+            price: tour.price ?? 0,
+            rating: tour.rating ?? 0,
+            reviews:
+              typeof tour.reviews === 'number'
+                ? tour.reviews
+                : (tour.reviewCount ?? tour.reviews?.length ?? 0),
+            duration: tour.duration || tour.durationText || '',
+            location: typeof tour.location === 'string' ? tour.location : tour.location?.name || '',
+            category: typeof tour.category === 'string' ? tour.category : tour.category?.name || '',
+          })
+        );
       setTours(filtered);
     });
   }, [wishlist]);
@@ -96,9 +125,13 @@ export default function WishlistPage() {
       <div className={styles.shell}>
         {tours.length === 0 ? (
           <div className={styles.emptyWrap}>
-            <div className={styles.emptyIcon}><Heart size={30} /></div>
+            <div className={styles.emptyIcon}>
+              <Heart size={30} />
+            </div>
             <h2 className={styles.emptyTitle}>{t('empty_wishlist') || 'Your wishlist is empty'}</h2>
-            <p className={styles.emptyDesc}>{t('empty_wishlist_desc') || 'Browse our tours and save your favorites!'}</p>
+            <p className={styles.emptyDesc}>
+              {t('empty_wishlist_desc') || 'Browse our tours and save your favorites!'}
+            </p>
             <Link href="/tours" className={styles.primaryBtn}>
               <Compass size={16} />
               {t('explore_tours') || 'Explore Tours'}
@@ -126,9 +159,7 @@ export default function WishlistPage() {
                   >
                     <Heart size={16} fill="white" />
                   </button>
-                  {tour.category && (
-                    <span className={styles.categoryBadge}>{tour.category}</span>
-                  )}
+                  {tour.category && <span className={styles.categoryBadge}>{tour.category}</span>}
                 </div>
 
                 <div className={styles.cardBody}>
@@ -136,7 +167,9 @@ export default function WishlistPage() {
                     <div className={styles.cardRating}>
                       <Star size={13} fill="#f59e0b" color="#f59e0b" />
                       <span>{tour.rating}</span>
-                      {tour.reviews > 0 && <span className={styles.reviewCount}>({tour.reviews})</span>}
+                      {tour.reviews > 0 && (
+                        <span className={styles.reviewCount}>({tour.reviews})</span>
+                      )}
                     </div>
                   )}
 
@@ -145,8 +178,16 @@ export default function WishlistPage() {
                   </Link>
 
                   <div className={styles.cardMeta}>
-                    {tour.duration && <span className={styles.cardMetaItem}><Clock size={13} /> {tour.duration}</span>}
-                    {tour.location && <span className={styles.cardMetaItem}><MapPin size={13} /> {tour.location}</span>}
+                    {tour.duration && (
+                      <span className={styles.cardMetaItem}>
+                        <Clock size={13} /> {tour.duration}
+                      </span>
+                    )}
+                    {tour.location && (
+                      <span className={styles.cardMetaItem}>
+                        <MapPin size={13} /> {tour.location}
+                      </span>
+                    )}
                   </div>
 
                   <div className={styles.cardFooter}>

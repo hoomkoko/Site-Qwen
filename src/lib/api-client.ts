@@ -1,5 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-
 const BASE = '';
 
 /** Read the csrf_token cookie value (set by middleware on every response) */
@@ -9,7 +7,7 @@ export function getCsrfToken(): string | undefined {
   return match?.[1] || undefined;
 }
 
-async function request<T = any>(url: string, options?: RequestInit): Promise<T> {
+async function request<T = unknown>(url: string, options?: RequestInit): Promise<T> {
   let res: Response;
   try {
     const csrfToken = getCsrfToken();
@@ -40,8 +38,8 @@ async function request<T = any>(url: string, options?: RequestInit): Promise<T> 
 
 export class ApiError extends Error {
   status: number;
-  data: any;
-  constructor(message: string, status: number, data?: any) {
+  data: unknown;
+  constructor(message: string, status: number, data?: unknown) {
     super(message);
     this.status = status;
     this.data = data;
@@ -89,9 +87,10 @@ export const toursApi = {
 
   get: (idOrSlug: string) => request(`/api/tours/${encodeURIComponent(idOrSlug)}`),
 
-  create: (data: any) => request('/api/tours', { method: 'POST', body: JSON.stringify(data) }),
+  create: (data: Record<string, unknown>) =>
+    request('/api/tours', { method: 'POST', body: JSON.stringify(data) }),
 
-  update: (id: string, data: any) =>
+  update: (id: string, data: Record<string, unknown>) =>
     request(`/api/tours/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
 
   delete: (id: string) => request(`/api/tours/${id}`, { method: 'DELETE' }),
@@ -165,7 +164,7 @@ export const reviewsApi = {
     >;
   }) => request('/api/reviews', { method: 'POST', body: JSON.stringify(data) }),
 
-  update: (id: string, data: any) =>
+  update: (id: string, data: Record<string, unknown>) =>
     request(`/api/reviews/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
 
   delete: (id: string) => request(`/api/reviews/${id}`, { method: 'DELETE' }),
@@ -181,9 +180,10 @@ export const postsApi = {
 
   get: (slug: string) => request(`/api/posts/${encodeURIComponent(slug)}`),
 
-  create: (data: any) => request('/api/posts', { method: 'POST', body: JSON.stringify(data) }),
+  create: (data: Record<string, unknown>) =>
+    request('/api/posts', { method: 'POST', body: JSON.stringify(data) }),
 
-  update: (slug: string, data: any) =>
+  update: (slug: string, data: Record<string, unknown>) =>
     request(`/api/posts/${encodeURIComponent(slug)}`, {
       method: 'PUT',
       body: JSON.stringify(data),
@@ -267,9 +267,9 @@ export const destinationsApi = {
     const qs = params ? '?' + new URLSearchParams(params).toString() : '';
     return request(`/api/destinations${qs}`);
   },
-  create: (data: any) =>
+  create: (data: Record<string, unknown>) =>
     request('/api/destinations', { method: 'POST', body: JSON.stringify(data) }),
-  update: (id: string, data: any) =>
+  update: (id: string, data: Record<string, unknown>) =>
     request(`/api/destinations/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
   delete: (id: string) => request(`/api/destinations/${id}`, { method: 'DELETE' }),
 };
@@ -290,7 +290,7 @@ export const galleryApi = {
     author?: string;
   }) => request('/api/gallery', { method: 'POST', body: JSON.stringify(data) }),
 
-  update: (id: string, data: any) =>
+  update: (id: string, data: Record<string, unknown>) =>
     request(`/api/gallery/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
 
   delete: (id: string) => request(`/api/gallery/${id}`, { method: 'DELETE' }),

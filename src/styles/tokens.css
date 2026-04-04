@@ -7,8 +7,8 @@
    ═══════════════════════════════════════════════════════════ */
 
 :root {
-    /* Brand navy token for legacy usage (do not collide with shadcn bridge) */
-    --sl-navy-brand: #1e3a5f;
+  /* Brand navy token for legacy usage (do not collide with shadcn bridge) */
+  --sl-navy-brand: #1e3a5f;
   /* ── Brand Colors ────────────────────────────────────── */
   --sl-navy: #0f2a4a; /* Deep navy — primary dark surface */
   --sl-navy-mid: #1e3a5f; /* Original secondary — headings, sidebar */
@@ -42,7 +42,7 @@
   --primary: var(--sl-teal);
   --primary-dark: var(--sl-marine);
   --primary-light: var(--sl-teal-pale);
-    /* --secondary and --accent removed: tailwind.css sets these as shadcn HSL
+  /* --secondary and --accent removed: tailwind.css sets these as shadcn HSL
       bridge vars (--secondary: 36 27% 93%, --accent: 18 79% 60%) and overriding
       them here with hex values would break hsl(var(--secondary)) expressions.
       For legacy direct usage, use --sl-navy-brand or --text-heading instead of --secondary. */
@@ -78,21 +78,22 @@
   --bg-light: var(--gray-50);
   --bg-card: #ffffff;
   --bg-elevated: #ffffff;
+  --bg-surface-lowest: #fafbfc; /* lowest surface — barely-off-white for section backgrounds */
   --bg-sand: var(--sl-sand);
   --bg-navy: var(--sl-navy);
   --bg-overlay: rgba(15, 42, 74, 0.6);
   /* ── Section backgrounds — use these two only ─────────── */
-  --bg-section: var(--gray-50);   /* #f9fafb — default section bg */
-  --bg-section-alt: #ffffff;      /* pure white — for contrast sections */
+  --bg-section: var(--gray-50); /* #f9fafb — default section bg */
+  --bg-section-alt: #ffffff; /* pure white — for contrast sections */
   /* ── Supplemental surface aliases ───────────────────── */
-  --bg-page:     #f8fafc; /* page-level background */
-  --bg-subtle:   #f8fafc; /* recessed/inset surfaces */
+  --bg-page: #f8fafc; /* page-level background */
+  --bg-subtle: #f8fafc; /* recessed/inset surfaces */
   --bg-recessed: #f1f5f9; /* deeply recessed (inside cards) */
   /* ── Status surface colors ───────────────────────────── */
   --bg-success: #f0fdf4;
   --bg-warning: #fffbeb;
-  --bg-error:   #fef2f2;
-  --bg-info:    #f0f9ff;
+  --bg-error: #fef2f2;
+  --bg-info: #f0f9ff;
 
   /* ── Border & Divider ────────────────────────────────── */
   --border-light: var(--gray-100); /* Subtle dividers */
@@ -108,12 +109,12 @@
   --border-radius-2xl: 24px;
   --border-radius-pill: 100px;
   /* Short aliases — used by normalization CSS and Tailwind utilities */
-  --radius-xs:   6px;
-  --radius-sm:   8px;
-  --radius-md:   12px;
-  --radius-lg:   16px;
-  --radius-xl:   20px;
-  --radius-2xl:  24px;
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-2xl: 24px;
   --radius-pill: 9999px;
 
   /* ── Elevation (Shadow System) ───────────────────────── */
@@ -131,7 +132,7 @@
   --shadow-sticky: 0 2px 12px rgba(15, 42, 74, 0.08);
   --shadow-nav: 0 1px 0 rgba(15, 42, 74, 0.04), 0 4px 20px rgba(15, 42, 74, 0.04);
   /* Focus & primary-coloured shadows */
-  --shadow-focus:      0 0 0 3px rgba(48, 156, 199, 0.18);
+  --shadow-focus: 0 0 0 3px rgba(48, 156, 199, 0.18);
   --shadow-primary-sm: 0 4px 14px rgba(48, 156, 199, 0.32);
   --shadow-primary-md: 0 8px 24px rgba(48, 156, 199, 0.38);
   /* Legacy compat */
@@ -157,8 +158,8 @@
   --section-py-sm: 2.5rem; /* compact sections */
   --section-gap: var(--space-10);
   /* Card interior padding */
-  --card-p:    1.5rem; /* 24px — standard */
-  --card-p-sm: 1rem;   /* 16px — compact */
+  --card-p: 1.5rem; /* 24px — standard */
+  --card-p-sm: 1rem; /* 16px — compact */
 
   /* ── Typography Scale ────────────────────────────────── */
   --font-brand: var(--font-admin), 'Inter', sans-serif;
@@ -192,8 +193,8 @@
   /* Body sizes — NOTE: --text-body as a COLOR is defined in "Text Colors" above.
      These three are FONT-SIZE tokens only. Named --text-size-* to avoid collision. */
   --text-size-body-lg: 1.0625rem; /* 17px */
-  --text-size-body:    1rem;       /* 16px */
-  --text-size-body-sm: 0.875rem;  /* 14px */
+  --text-size-body: 1rem; /* 16px */
+  --text-size-body-sm: 0.875rem; /* 14px */
 
   /* UI sizes */
   --text-ui: 0.8125rem; /* 13px */

@@ -148,7 +148,9 @@ export default function Navbar() {
       .list({ limit: '3', status: 'published' })
       .then((res) => {
         const posts = res.posts || res || [];
-        setRecentPosts(posts.filter((p: any) => p.status === 'published').slice(0, 3));
+        setRecentPosts(
+          posts.filter((p: { status?: string }) => p.status === 'published').slice(0, 3)
+        );
       })
       .catch(() => {});
   }, []);
@@ -206,13 +208,13 @@ export default function Navbar() {
             >
               <ShoppingCart size={20} color="white" />
               {cartCount > 0 && (
-                <span className={`mob-badge${cartPulse ? ' pulse' : ''}`} aria-live="polite">
+                <span className={`mob-badge${cartPulse ? 'pulse' : ''}`} aria-live="polite">
                   {cartCount}
                 </span>
               )}
             </button>
             <button
-              className={`mob-burger${mobOpen ? ' open' : ''}`}
+              className={`mob-burger${mobOpen ? 'open' : ''}`}
               onClick={() => setMobOpen((o) => !o)}
               aria-label={mobOpen ? 'Close navigation menu' : 'Open navigation menu'}
               aria-expanded={mobOpen}
@@ -343,7 +345,7 @@ export default function Navbar() {
                 <ShoppingCart size={20} />
                 {cartCount > 0 && (
                   <span
-                    className={`cart-badge${cartPulse ? ' pulse' : ''}`}
+                    className={`cart-badge${cartPulse ? 'pulse' : ''}`}
                     aria-live="polite"
                     aria-atomic="true"
                   >
@@ -370,7 +372,7 @@ export default function Navbar() {
                     {user.name?.charAt(0)?.toUpperCase() || 'U'}
                   </div>
                   <span className="user-name-text">{user.name}</span>
-                  <ChevronDown size={14} className={`sel-chevron${profileOpen ? ' open' : ''}`} />
+                  <ChevronDown size={14} className={`sel-chevron${profileOpen ? 'open' : ''}`} />
                 </button>
                 {profileOpen && (
                   <div className="profile-dropdown" role="menu">
@@ -494,7 +496,7 @@ export default function Navbar() {
             <Link
               key={tab.href}
               href={tab.href}
-              className={`mob-tab-item${isActive ? ' mob-tab-active' : ''}`}
+              className={`mob-tab-item${isActive ? 'mob-tab-active' : ''}`}
               onClick={(e) => {
                 if (tab.onClick) {
                   e.preventDefault();
