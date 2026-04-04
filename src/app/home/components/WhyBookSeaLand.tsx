@@ -5,25 +5,25 @@ import { useEffect, useRef, useState } from 'react';
 
 const whyBookItems = [
   {
-    icon: <Clock size={24} />,
+    icon: <Clock size={18} />,
     title: '24/7 Customer Support',
     description: 'No matter the time zone, our team is always here to help.',
     iconColor: 'bg-blue-100 text-blue-600 group-hover:bg-blue-600 group-hover:text-white',
   },
   {
-    icon: <Shield size={24} />,
+    icon: <Shield size={18} />,
     title: 'Local Experts',
     description: 'Access hidden bays and exclusive experiences known only to native captains.',
     iconColor: 'bg-green-100 text-green-600 group-hover:bg-green-600 group-hover:text-white',
   },
   {
-    icon: <Star size={24} />,
+    icon: <Star size={18} />,
     title: 'Verified Reviews',
     description: 'Plan and book with confidence using authentic reviews from real travelers.',
     iconColor: 'bg-amber-100 text-amber-600 group-hover:bg-amber-600 group-hover:text-white',
   },
   {
-    icon: <Calendar size={24} />,
+    icon: <Calendar size={18} />,
     title: 'Flexible Booking',
     description: 'Free cancellation and reserve-now-pay-later options on most experiences.',
     iconColor: 'bg-purple-100 text-purple-600 group-hover:bg-purple-600 group-hover:text-white',
@@ -46,24 +46,24 @@ export function WhyBookSeaLand() {
   }, []);
 
   return (
-    <section className="bg-(--bg-section-alt) py-(--section-py)" aria-label="Why book with SeaLand">
+    <section className="bg-(--bg-section-alt) py-8" aria-label="Why book with SeaLand">
       <div className="container px-8 max-[480px]:px-4 max-md:px-5">
-        <h2 className="mb-10 text-center text-[clamp(1.45rem,2.9vw,2rem)]">
+        <h2 className="mb-6 text-center text-[clamp(1.1rem,2vw,1.4rem)]">
           Why Book with SeaLand?
         </h2>
         <div
-          className="grid grid-cols-4 gap-8 max-md:snap-x max-md:snap-mandatory max-md:grid-cols-[repeat(4,75vw)] max-md:gap-4 max-md:overflow-x-auto max-md:scroll-smooth"
+          className="grid grid-cols-4 gap-6 max-md:snap-x max-md:snap-mandatory max-md:grid-cols-[repeat(4,75vw)] max-md:gap-4 max-md:overflow-x-auto max-md:scroll-smooth"
           ref={gridRef}
         >
           {whyBookItems.map((item) => (
             <article key={item.title} className="group flex flex-col items-center text-center">
               <span
-                className={`mb-4 inline-flex size-16 shrink-0 items-center justify-center rounded-full transition-[transform,background,color] duration-300 group-hover:scale-110 ${item.iconColor}`}
+                className={`mb-3 inline-flex size-11 shrink-0 items-center justify-center rounded-full transition-[transform,background,color] duration-300 group-hover:scale-110 ${item.iconColor}`}
               >
                 {item.icon}
               </span>
-              <h3 className="mb-2 text-base font-bold">{item.title}</h3>
-              <p className="m-0 max-w-[22ch] text-sm leading-relaxed text-gray-500">
+              <h3 className="mb-1.5 text-sm! font-bold">{item.title}</h3>
+              <p className="m-0 max-w-[22ch] text-xs leading-relaxed text-gray-500">
                 {item.description}
               </p>
             </article>

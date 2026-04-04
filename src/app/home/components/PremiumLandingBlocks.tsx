@@ -18,7 +18,7 @@ export function PremiumLandingBlocks({
   const heroImage = heroImages[0] || '/images/1.jpg';
 
   return (
-    <section className="container mx-auto grid max-w-max gap-8 px-8 py-14 md:grid-cols-[1.1fr_1fr] md:items-center">
+    <section className="container mx-auto grid max-w-max gap-8 px-8 pt-12 pb-6 md:grid-cols-[1.1fr_1fr] md:items-center">
       <div className="space-y-5">
         <span className="inline-block rounded-full bg-teal-100 px-4 py-1.5 text-teal-800 font-semibold text-sm tracking-wide">New Season Picks</span>
         <h2 className="text-4xl leading-tight font-bold text-slate-900 md:text-5xl">

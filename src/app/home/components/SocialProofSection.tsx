@@ -12,7 +12,7 @@ interface SocialProofSectionProps {
 export function SocialProofSection({ avgRating, reviewsTotal, reviews }: SocialProofSectionProps) {
   return (
     <section
-      className="bg-gray-900 py-[var(--section-py-lg)] text-white"
+      className="bg-gray-900 pt-10 pb-(--section-py-lg) text-white"
       aria-label="Loved by travelers"
     >
       <div className="container px-8 max-[480px]:px-4 max-md:px-5">
