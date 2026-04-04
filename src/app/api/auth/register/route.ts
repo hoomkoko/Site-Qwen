@@ -30,12 +30,12 @@ export async function POST(req: NextRequest) {
 
     const { name, email, password, captchaToken, referralCode: appliedReferralCode } = validation.data;
 
-    // Verify CAPTCHA — production'da zorunlu, development'ta opsiyonel
+    // Verify CAPTCHA — only enforce when hCaptcha secret is configured
     if (captchaToken) {
       const valid = await verifyCaptcha(captchaToken);
       if (!valid) return errorResponse("CAPTCHA verification failed", 400);
-    } else if (process.env.NODE_ENV === "production") {
-      return errorResponse("CAPTCHA token is required", 400);
+    } else if (process.env.HCAPTCHA_SECRET_KEY) {
+      return errorResponse("CAPTCHA token is required", 428);
     }
 
     const existing = await prisma.user.findUnique({ where: { email } });

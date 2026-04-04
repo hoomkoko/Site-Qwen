@@ -17,10 +17,11 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    await prisma.user.update({
-      where: { email },
-      data: { emailOptIn: false },
-    });
+    // Verify user exists
+    const user = await prisma.user.findUnique({ where: { email }, select: { id: true } });
+    if (!user) {
+      return NextResponse.json({ error: "User not found" }, { status: 404 });
+    }
 
     log("info", "USER_UNSUBSCRIBED", { details: { email } });
 

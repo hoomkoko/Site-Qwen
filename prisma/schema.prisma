@@ -39,7 +39,6 @@ model User {
   referredBy        Referral?  @relation("Referred")
   purchasedGiftCards GiftCard[] @relation("PurchasedGiftCards")
   redeemedGiftCards  GiftCard[] @relation("RedeemedGiftCards")
-  emailOptIn        Boolean   @default(true)
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
 }
