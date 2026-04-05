@@ -431,6 +431,16 @@ export default function TourDetailClient() {
     return photos.slice(0, 8);
   }, [reviews]);
 
+  /* Normalised coordinates for Google Maps — must be BEFORE conditional returns (Rules of Hooks) */
+  const normalizedStops = useMemo(
+    () => normalizeItinerary(tour?.itinerary),
+    [tour?.itinerary],
+  );
+  const normalizedMeetingPts = useMemo(
+    () => normalizeMeetingPoints((tour as any)?.meetingInfo?.meetingPoints),
+    [(tour as any)?.meetingInfo?.meetingPoints],
+  );
+
   if (loading)
     return (
       <div className="flex min-h-[50vh] flex-col items-center justify-center gap-4">
@@ -485,13 +495,6 @@ export default function TourDetailClient() {
       item?.coords ||
       (item?.lat !== undefined && item?.lng !== undefined ? [item.lat, item.lng] : null),
   }));
-
-  /* Normalised coordinates for Google Maps */
-  const normalizedStops = useMemo(() => normalizeItinerary(data.itinerary), [data.itinerary]);
-  const normalizedMeetingPts = useMemo(
-    () => normalizeMeetingPoints(data.meetingInfo?.meetingPoints),
-    [data.meetingInfo?.meetingPoints],
-  );
 
   const aboutActivity = {
     cancellation: String(data.tourContent?.aboutActivity?.cancellation || 'Free cancellation'),
