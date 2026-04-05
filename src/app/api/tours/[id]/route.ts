@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 import { NextRequest } from "next/server";
+import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@/generated/prisma";
 import { requireAdmin } from "@/lib/auth";
@@ -204,6 +205,11 @@ export async function PUT(req: NextRequest, { params }: Params) {
     });
     log("info", "ADMIN_ACTION", { userId: admin.id, ip: getClientIp(req), details: { action: "UPDATE_TOUR", targetId: id } });
 
+    // Invalidate ISR cache so homepage & tour pages reflect changes immediately
+    revalidatePath("/");
+    revalidatePath("/tours");
+    revalidatePath(`/tours/${tour.slug}`);
+
     return successResponse(tour);
   } catch (err: unknown) {
     const uniqueErr = handlePrismaUniqueError(err);
@@ -237,6 +243,9 @@ export async function DELETE(req: NextRequest, { params }: Params) {
       ip: getClientIp(req),
     });
     log("info", "ADMIN_ACTION", { userId: admin.id, ip: getClientIp(req), details: { action: "DELETE_TOUR", targetId: id, title: existing.title } });
+
+    revalidatePath("/");
+    revalidatePath("/tours");
 
     return successResponse({ message: "Tour deleted" });
   } catch (err: unknown) {
