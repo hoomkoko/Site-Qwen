@@ -55,6 +55,7 @@ model TourCategory {
   id          String   @id @default(cuid())
   name        String   @unique
   slug        String   @unique
+  color       String?
   description String?
   tours       Tour[]
   createdAt   DateTime @default(now())

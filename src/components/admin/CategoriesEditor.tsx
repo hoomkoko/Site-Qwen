@@ -3,8 +3,10 @@
 import { useEffect, useState, useCallback } from 'react';
 import { categoriesApi, ApiCategory } from '@/lib/api-client';
 import { toast } from '@/components/Toast';
-import { Edit3, Trash2, Plus, Tag } from 'lucide-react';
+import { Edit3, Trash2, Plus } from 'lucide-react';
 import ConfirmModal from '@/components/admin/ConfirmModal';
+
+const DEFAULT_CATEGORY_COLOR = '#64748b';
 
 export default function CategoriesEditor() {
   const [categories, setCategories] = useState<ApiCategory[]>([]);
@@ -13,6 +15,7 @@ export default function CategoriesEditor() {
   // Form state
   const [editId, setEditId] = useState<string | null>(null);
   const [catName, setCatName] = useState('');
+  const [catColor, setCatColor] = useState(DEFAULT_CATEGORY_COLOR);
   const [catDescription, setCatDescription] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -41,6 +44,7 @@ export default function CategoriesEditor() {
   const resetForm = () => {
     setEditId(null);
     setCatName('');
+    setCatColor(DEFAULT_CATEGORY_COLOR);
     setCatDescription('');
   };
 
@@ -54,12 +58,14 @@ export default function CategoriesEditor() {
       if (editId) {
         await categoriesApi.update(editId, {
           name: catName.trim(),
+          color: catColor,
           description: catDescription.trim() || undefined,
         });
         toast('Category updated!', 'success');
       } else {
         await categoriesApi.create({
           name: catName.trim(),
+          color: catColor,
           description: catDescription.trim() || undefined,
         });
         toast('Category added!', 'success');
@@ -99,6 +105,7 @@ export default function CategoriesEditor() {
   const startEdit = (cat: ApiCategory) => {
     setEditId(cat.id);
     setCatName(cat.name);
+    setCatColor(cat.color || DEFAULT_CATEGORY_COLOR);
     setCatDescription(cat.description || '');
   };
 
@@ -144,6 +151,7 @@ export default function CategoriesEditor() {
                 <tr>
                   <th>Name</th>
                   <th>Slug</th>
+                  <th>Color</th>
                   <th>Tours</th>
                   <th>Actions</th>
                 </tr>
@@ -152,7 +160,7 @@ export default function CategoriesEditor() {
                 {loading ? (
                   <tr>
                     <td
-                      colSpan={4}
+                      colSpan={5}
                       style={{ textAlign: 'center', padding: '2rem', color: '#94a3b8' }}
                     >
                       Loading...
@@ -161,7 +169,7 @@ export default function CategoriesEditor() {
                 ) : categories.length === 0 ? (
                   <tr>
                     <td
-                      colSpan={4}
+                      colSpan={5}
                       style={{ textAlign: 'center', padding: '2rem', color: '#94a3b8' }}
                     >
                       No categories found.
@@ -172,7 +180,17 @@ export default function CategoriesEditor() {
                     <tr key={cat.id}>
                       <td>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                          <Tag size={14} style={{ color: 'var(--primary)', flexShrink: 0 }} />
+                          <span
+                            aria-hidden="true"
+                            style={{
+                              width: 12,
+                              height: 12,
+                              borderRadius: '9999px',
+                              flexShrink: 0,
+                              background: cat.color || DEFAULT_CATEGORY_COLOR,
+                              boxShadow: '0 0 0 1px rgba(148, 163, 184, 0.35)',
+                            }}
+                          />
                           <strong>{cat.name}</strong>
                         </div>
                         {cat.description && (
@@ -183,6 +201,25 @@ export default function CategoriesEditor() {
                       </td>
                       <td>
                         <span style={{ fontSize: '0.85rem', color: '#64748b' }}>{cat.slug}</span>
+                      </td>
+                      <td>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
+                          <span
+                            aria-hidden="true"
+                            style={{
+                              width: 16,
+                              height: 16,
+                              borderRadius: 6,
+                              flexShrink: 0,
+                              background: cat.color || DEFAULT_CATEGORY_COLOR,
+                              boxShadow:
+                                'inset 0 0 0 1px rgba(255,255,255,0.4), 0 0 0 1px rgba(148, 163, 184, 0.35)',
+                            }}
+                          />
+                          <code style={{ fontSize: '0.78rem', color: '#64748b' }}>
+                            {(cat.color || DEFAULT_CATEGORY_COLOR).toUpperCase()}
+                          </code>
+                        </div>
                       </td>
                       <td>
                         <span
@@ -237,6 +274,51 @@ export default function CategoriesEditor() {
               value={catName}
               onChange={(e) => setCatName(e.target.value)}
             />
+          </div>
+
+          <div style={{ marginBottom: '1.5rem' }}>
+            <label style={labelStyle}>Category Color</label>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+              <input
+                type="color"
+                value={catColor}
+                onChange={(e) => setCatColor(e.target.value)}
+                aria-label="Category color"
+                style={{
+                  width: 52,
+                  height: 48,
+                  padding: 4,
+                  borderRadius: 12,
+                  border: '1px solid #eef2f6',
+                  background: 'white',
+                  cursor: 'pointer',
+                }}
+              />
+              <div
+                style={{
+                  ...inputStyle,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  background: 'white',
+                }}
+              >
+                <span style={{ fontFamily: 'monospace', letterSpacing: '0.04em' }}>
+                  {catColor.toUpperCase()}
+                </span>
+                <span
+                  aria-hidden="true"
+                  style={{
+                    width: 18,
+                    height: 18,
+                    borderRadius: 6,
+                    background: catColor,
+                    boxShadow:
+                      'inset 0 0 0 1px rgba(255,255,255,0.45), 0 0 0 1px rgba(148, 163, 184, 0.35)',
+                  }}
+                />
+              </div>
+            </div>
           </div>
 
           <div style={{ marginBottom: '1.5rem' }}>

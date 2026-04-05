@@ -1,22 +1,29 @@
-export const dynamic = "force-dynamic";
-import { NextRequest } from "next/server";
-import { prisma } from "@/lib/prisma";
-import { requireAdmin, AuthError } from "@/lib/auth";
-import { errorResponse, successResponse, slugify, safeJsonParse, handlePrismaUniqueError } from "@/lib/api-utils";
-import { createLocationSchema, validateBody } from "@/lib/validations";
-import { log } from "@/lib/logger";
+export const dynamic = 'force-dynamic';
+import { NextRequest } from 'next/server';
+import { revalidateTag } from 'next/cache';
+import { prisma } from '@/lib/prisma';
+import { requireAdmin, AuthError } from '@/lib/auth';
+import {
+  errorResponse,
+  successResponse,
+  slugify,
+  safeJsonParse,
+  handlePrismaUniqueError,
+} from '@/lib/api-utils';
+import { createLocationSchema, validateBody } from '@/lib/validations';
+import { log } from '@/lib/logger';
 
 // GET /api/locations — public list
 export async function GET() {
   try {
     const locations = await prisma.tourLocation.findMany({
       include: { _count: { select: { tours: true } } },
-      orderBy: { name: "asc" },
+      orderBy: { name: 'asc' },
     });
     return successResponse(locations);
   } catch (err: unknown) {
-    log("error", "LOCATIONS_ERROR", { details: { error: String(err) } });
-    return errorResponse("Internal server error", 500);
+    log('error', 'LOCATIONS_ERROR', { details: { error: String(err) } });
+    return errorResponse('Internal server error', 500);
   }
 }
 
@@ -25,7 +32,7 @@ export async function POST(req: NextRequest) {
   try {
     await requireAdmin();
     const body = await safeJsonParse(req);
-    if (!body) return errorResponse("Invalid JSON body", 400);
+    if (!body) return errorResponse('Invalid JSON body', 400);
 
     const validation = validateBody(createLocationSchema, body);
     if (!validation.success) return validation.response;
@@ -42,11 +49,13 @@ export async function POST(req: NextRequest) {
       },
     });
 
+    revalidateTag('tour-facets', 'max');
+
     return successResponse(location, 201);
   } catch (err: unknown) {
     if (err instanceof AuthError) return errorResponse(err.message, err.status);
     const uniqueErr = handlePrismaUniqueError(err);
     if (uniqueErr) return uniqueErr;
-    return errorResponse("Internal server error", 500);
+    return errorResponse('Internal server error', 500);
   }
 }
