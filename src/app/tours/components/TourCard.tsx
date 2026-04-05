@@ -103,7 +103,7 @@ export function TourCard({ tour, formatPrice, onVideoClick }: TourCardProps) {
 
   return (
     <article className="sl-card sl-card--bordered sl-listing-card group focus-within:ring-ring h-full focus-within:ring-2 focus-within:ring-offset-4">
-      <div className="sl-card__image sl-card__image--wide border-border/60 bg-muted relative border-b">
+      <div className="sl-card__image border-border/60 bg-muted relative border-b">
         <Link
           href={href}
           aria-label={`View details for ${tour.title}`}
@@ -116,7 +116,7 @@ export function TourCard({ tour, formatPrice, onVideoClick }: TourCardProps) {
                 src={src}
                 alt={`${tour.title} ${index + 1}`}
                 fill
-                sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 33vw"
+                sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, (max-width: 1536px) 33vw, 25vw"
                 className={cn(
                   'object-cover transition-opacity duration-500 ease-out motion-reduce:transition-none',
                   carouselIndex === index ? 'opacity-100' : 'opacity-0'
