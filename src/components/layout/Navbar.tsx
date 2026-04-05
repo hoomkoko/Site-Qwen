@@ -298,7 +298,6 @@ export default function Navbar() {
               className="nav-lang-currency-btn"
               aria-label="Change language or currency"
               style={{
-                display: 'none',
                 alignItems: 'center',
                 gap: '0.375rem',
                 padding: '0.5rem 0.75rem',

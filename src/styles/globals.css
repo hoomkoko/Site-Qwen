@@ -1966,13 +1966,15 @@ textarea:focus {
   position: relative;
   display: inline-block;
 
-  background: linear-gradient(135deg, #fefeff, #309cc6);
+  background-image: linear-gradient(135deg, #fefeff, #309cc6);
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
 
   -webkit-background-clip: text;
   background-clip: text;
 
-  -webkit-text-fill-color: transparent;
-  color: transparent;
+  -webkit-text-fill-color: transparent !important;
+  color: transparent !important;
 }
 
 
