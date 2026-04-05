@@ -15,7 +15,7 @@ function FilterChipSkeleton({ width }: { width: string }) {
 function TourCardSkeleton() {
   return (
     <div className="border-border/70 bg-card overflow-hidden rounded-[24px] border shadow-sm">
-      <Skeleton className="border-border/60 h-[220px] rounded-none border-b" />
+      <Skeleton className="border-border/60 aspect-[4/3] rounded-none border-b" />
       <div className="flex flex-col gap-3 px-4 pt-4 pb-5">
         <div className="flex items-center gap-2">
           <Skeleton className="bg-muted h-2.5 w-2.5 rounded-full" />
@@ -50,7 +50,7 @@ export default function ToursLoading() {
       <div className="h-[var(--site-header-offset)]" />
 
       <div className="border-border/60 bg-background/88 sticky top-[var(--site-header-offset)] z-[200] border-b py-3 backdrop-blur-xl">
-        <div className="container">
+        <div className="sl-container sl-container--catalog">
           <div className="flex flex-wrap items-center gap-2.5">
             {FILTER_WIDTHS.map((width) => (
               <FilterChipSkeleton key={width} width={width} />
@@ -62,7 +62,7 @@ export default function ToursLoading() {
         </div>
       </div>
 
-      <section className="container pt-5 pb-20 md:pb-24">
+      <section className="sl-container sl-container--catalog pt-5 pb-20 md:pb-24">
         <div className="mb-6 flex flex-col gap-4">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div className="flex flex-col gap-2">
@@ -106,7 +106,7 @@ export default function ToursLoading() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {Array.from({ length: 6 }, (_, index) => (
             <TourCardSkeleton key={index} />
           ))}
