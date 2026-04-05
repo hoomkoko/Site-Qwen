@@ -186,7 +186,7 @@ export function FilterToolbar({
   const priceFilterActive = maxPrice < maxAvailablePrice;
 
   return (
-    <div className="border-border/60 bg-background/88 sticky top-[70px] z-[200] border-b py-3 backdrop-blur-xl">
+    <div className="border-border/60 bg-background/88 sticky top-[var(--site-header-offset)] z-[200] border-b py-3 backdrop-blur-xl">
       <div className="container">
         <div className="flex flex-col gap-3">
           <div className="hidden items-center justify-between gap-4 lg:flex">
@@ -231,7 +231,7 @@ export function FilterToolbar({
                     {categories.map((category) => (
                       <CheckItem
                         key={category.id}
-                        label={`${category.name} (${category.count})`}
+                        label={category.name}
                         checked={selectedCategories.includes(category.slug)}
                         onChange={() =>
                           setSelectedCategories((current) => toggleValue(current, category.slug))
@@ -313,7 +313,7 @@ export function FilterToolbar({
                     {locations.map((location) => (
                       <CheckItem
                         key={location.id}
-                        label={`${location.name} (${location.count})`}
+                        label={location.name}
                         checked={selectedLocations.includes(location.slug)}
                         onChange={() =>
                           setSelectedLocations((current) => toggleValue(current, location.slug))
@@ -483,7 +483,7 @@ export function FilterToolbar({
                         {categories.map((category) => (
                           <CheckItem
                             key={category.id}
-                            label={`${category.name} (${category.count})`}
+                            label={category.name}
                             checked={selectedCategories.includes(category.slug)}
                             onChange={() =>
                               setSelectedCategories((current) =>
@@ -521,7 +521,7 @@ export function FilterToolbar({
                         {locations.map((location) => (
                           <CheckItem
                             key={location.id}
-                            label={`${location.name} (${location.count})`}
+                            label={location.name}
                             checked={selectedLocations.includes(location.slug)}
                             onChange={() =>
                               setSelectedLocations((current) => toggleValue(current, location.slug))

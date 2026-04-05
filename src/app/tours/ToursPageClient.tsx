@@ -13,14 +13,12 @@ export type ListingCategory = {
   id: string;
   name: string;
   slug: string;
-  count: number;
 };
 
 export type ListingLocation = {
   id: string;
   name: string;
   slug: string;
-  count: number;
 };
 
 export type ListingTour = {
@@ -226,7 +224,7 @@ export default function ToursPageClient({
 
   return (
     <>
-      <div className="h-[70px]" />
+      <div className="h-[var(--site-header-offset)]" />
 
       <FilterToolbar
         resultCount={initialTours.length}
