@@ -27,11 +27,7 @@ export function HomePageShell({ data }: HomePageShellProps) {
 
   // Sanitize admin-editable hero heading to prevent XSS
   const heroHeading = sanitizeHtml(
-    safeTranslate(
-      data.heroTitle ?? '',
-      'hero_title',
-      'Find unforgettable experiences across Istanbul and Turkey'
-    )
+    safeTranslate(data.heroTitle ?? '', 'hero_title', 'Experience the Magic of Turkiye')
   );
 
   return (
