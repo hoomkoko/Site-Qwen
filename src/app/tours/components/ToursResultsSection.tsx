@@ -55,9 +55,20 @@ export function ToursResultsSection({
 }: ToursResultsSectionProps) {
   const showActiveFilterStrip = hasActiveFilters && activeFilterPills.length > 0;
   const xlRemainder = tours.length % 3;
+  const twoXlRemainder = tours.length % 4;
 
   const getGridItemClassName = (index: number) => {
-    if (xlRemainder === 1 && index === tours.length - 1) {
+    const isLastItem = index === tours.length - 1;
+
+    if (!isLastItem) {
+      return '';
+    }
+
+    if (twoXlRemainder === 1) {
+      return 'xl:col-span-3 xl:mx-auto xl:w-full xl:max-w-[23rem] 2xl:col-span-2 2xl:col-start-2 2xl:mx-auto 2xl:w-full 2xl:max-w-[20rem]';
+    }
+
+    if (xlRemainder === 1) {
       return 'xl:col-span-3 xl:mx-auto xl:w-full xl:max-w-[23rem]';
     }
 
@@ -217,7 +228,7 @@ export function ToursResultsSection({
               </div>
             </Card>
 
-            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
               {tours.map((tour, index) => (
                 <div key={tour.id} className={getGridItemClassName(index)}>
                   <TourCard tour={tour} formatPrice={formatPrice} onVideoClick={onVideoClick} />
