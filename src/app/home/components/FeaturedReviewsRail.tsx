@@ -1,6 +1,9 @@
+'use client';
+
 import Link from 'next/link';
 import Image from 'next/image';
 import { BadgeCheck, Star } from 'lucide-react';
+import { useI18n } from '@/context/I18nContext';
 import type { HomeReview } from '../types';
 
 interface FeaturedReviewsRailProps {
@@ -8,6 +11,8 @@ interface FeaturedReviewsRailProps {
 }
 
 export function FeaturedReviewsRail({ reviews }: FeaturedReviewsRailProps) {
+  const { t } = useI18n();
+
   if (!reviews.length) return null;
 
   return (
@@ -41,7 +46,7 @@ export function FeaturedReviewsRail({ reviews }: FeaturedReviewsRailProps) {
                 {review.verified ? (
                   <>
                     {' '}
-                    · <BadgeCheck size={12} className="inline align-text-bottom" /> Verified booking
+                    · <BadgeCheck size={12} className="inline align-text-bottom" /> {t('social_verified_booking')}
                   </>
                 ) : null}
               </p>
@@ -56,7 +61,7 @@ export function FeaturedReviewsRail({ reviews }: FeaturedReviewsRailProps) {
             ))}
           </div>
           <p className="mt-2 line-clamp-4 text-[0.88rem] text-white/75 italic">
-            {review.comment || 'Great experience and smooth booking flow.'}
+            {review.comment || t('review_great_exp')}
           </p>
           <Link
             href={`/tours/${review.tourSlug || review.tourId}`}

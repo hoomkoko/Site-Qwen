@@ -94,12 +94,12 @@ export default function Footer() {
           </div>
 
           <div className="footer-col">
-            <h4 className="footer-heading">Start planning</h4>
+            <h4 className="footer-heading">{t('footer_start_planning')}</h4>
             <ul className="footer-links">
-              <li><Link href="/tours?sort=rating">Top-rated experiences</Link></li>
-              <li><Link href="/tours?category=Private%20Yachts">Private yachts</Link></li>
-              <li><Link href="/tours?q=sunset">Sunset cruises</Link></li>
-              <li><Link href="/tours">Search all experiences</Link></li>
+              <li><Link href="/tours?sort=rating">{t('footer_top_rated')}</Link></li>
+              <li><Link href="/tours?category=Private%20Yachts">{t('footer_private_yachts')}</Link></li>
+              <li><Link href="/tours?q=sunset">{t('footer_sunset_cruises')}</Link></li>
+              <li><Link href="/tours">{t('footer_search_all')}</Link></li>
             </ul>
           </div>
 

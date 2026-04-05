@@ -4,6 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Clock, Heart, Star } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
+import { useI18n } from '@/context/I18nContext';
 import { useRecentlyViewed } from '@/stores/recentlyViewed';
 import { normalizeDuration } from '../homeUtils';
 import type { HomeTour } from '../types';
@@ -16,6 +17,7 @@ interface ExperienceCardProps {
 export function ExperienceCard({ tour, formatPrice }: ExperienceCardProps) {
   const { toggleWishlist, isInWishlist } = useCart();
   const { trackViewed } = useRecentlyViewed();
+  const { t } = useI18n();
   const inWishlist = isInWishlist(tour.id);
 
   return (
@@ -63,7 +65,7 @@ export function ExperienceCard({ tour, formatPrice }: ExperienceCardProps) {
 
       <div className="p-4">
         <span className="font-sans text-[0.625rem] font-black tracking-[0.15em] text-gray-400 uppercase">
-          {tour.category?.name || 'Experience'}
+          {tour.category?.name || t('experience_label')}
         </span>
         <h3 className="mt-1.5 mb-0 line-clamp-2 text-base! leading-snug!">{tour.title}</h3>
         <p className="mt-2 mb-0 inline-flex items-center gap-1 text-[0.8rem] text-gray-500">

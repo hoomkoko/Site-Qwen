@@ -2,37 +2,39 @@
 
 import { Clock, Shield, Star, Calendar } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-
-const whyBookItems = [
-  {
-    icon: <Clock size={18} />,
-    title: '24/7 Customer Support',
-    description: 'No matter the time zone, our team is always here to help.',
-    iconColor: 'bg-blue-100 text-blue-600 group-hover:bg-blue-600 group-hover:text-white',
-  },
-  {
-    icon: <Shield size={18} />,
-    title: 'Local Experts',
-    description: 'Access hidden bays and exclusive experiences known only to native captains.',
-    iconColor: 'bg-green-100 text-green-600 group-hover:bg-green-600 group-hover:text-white',
-  },
-  {
-    icon: <Star size={18} />,
-    title: 'Verified Reviews',
-    description: 'Plan and book with confidence using authentic reviews from real travelers.',
-    iconColor: 'bg-amber-100 text-amber-600 group-hover:bg-amber-600 group-hover:text-white',
-  },
-  {
-    icon: <Calendar size={18} />,
-    title: 'Flexible Booking',
-    description: 'Free cancellation and reserve-now-pay-later options on most experiences.',
-    iconColor: 'bg-purple-100 text-purple-600 group-hover:bg-purple-600 group-hover:text-white',
-  },
-];
+import { useI18n } from '@/context/I18nContext';
 
 export function WhyBookSeaLand() {
+  const { t } = useI18n();
   const gridRef = useRef<HTMLDivElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
+
+  const whyBookItems = [
+    {
+      icon: <Clock size={18} />,
+      title: t('why_book_support_title'),
+      description: t('why_book_support_desc'),
+      iconColor: 'bg-blue-100 text-blue-600 group-hover:bg-blue-600 group-hover:text-white',
+    },
+    {
+      icon: <Shield size={18} />,
+      title: t('why_book_experts_title'),
+      description: t('why_book_experts_desc'),
+      iconColor: 'bg-green-100 text-green-600 group-hover:bg-green-600 group-hover:text-white',
+    },
+    {
+      icon: <Star size={18} />,
+      title: t('why_book_reviews_title'),
+      description: t('why_book_reviews_desc'),
+      iconColor: 'bg-amber-100 text-amber-600 group-hover:bg-amber-600 group-hover:text-white',
+    },
+    {
+      icon: <Calendar size={18} />,
+      title: t('why_book_flexible_title'),
+      description: t('why_book_flexible_desc'),
+      iconColor: 'bg-purple-100 text-purple-600 group-hover:bg-purple-600 group-hover:text-white',
+    },
+  ];
 
   useEffect(() => {
     const grid = gridRef.current;
@@ -55,9 +57,9 @@ export function WhyBookSeaLand() {
   }, []);
 
   return (
-    <section className="bg-(--bg-section-alt) py-8" aria-label="Why book with SeaLand">
+    <section className="bg-(--bg-section-alt) py-8" aria-label={t('why_book_title')}>
       <div className="container px-8 max-[480px]:px-4 max-md:px-5">
-        <h2 className="mb-6 text-center text-[clamp(1.1rem,2vw,1.4rem)]">Why Book with SeaLand?</h2>
+        <h2 className="mb-6 text-center text-[clamp(1.1rem,2vw,1.4rem)]">{t('why_book_title')}</h2>
         <div
           className="grid grid-cols-4 gap-6 max-md:snap-x max-md:snap-mandatory max-md:grid-cols-[repeat(4,75vw)] max-md:gap-4 max-md:overflow-x-auto max-md:scroll-smooth"
           ref={gridRef}

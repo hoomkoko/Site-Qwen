@@ -3,6 +3,7 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useRef } from 'react';
 import { useScrollableRail } from '../hooks/useScrollableRail';
+import { useI18n } from '@/context/I18nContext';
 import type { HomeDestination } from '../types';
 import { DestinationCard } from './DestinationCard';
 
@@ -13,18 +14,19 @@ interface DestinationsRailProps {
 export function DestinationsRail({ destinations }: DestinationsRailProps) {
   const railRef = useRef<HTMLDivElement | null>(null);
   const { scrollPrev, scrollNext } = useScrollableRail(railRef, 320);
+  const { t } = useI18n();
 
   if (!destinations.length) return null;
 
   return (
-    <section className="home-surface-sand py-(--section-py)" aria-label="Top destinations">
+    <section className="home-surface-sand py-(--section-py)" aria-label={t('destinations_title')}>
       <div className="container px-8 max-[480px]:px-4 max-md:px-5">
         <div className="mb-8 flex items-end justify-between gap-4">
           <div>
             <span className="bg-teal-wash text-marine inline-flex items-center rounded-full px-3 py-1 font-sans text-[0.7rem] font-bold tracking-[0.06em] uppercase">
-              Explore
+              {t('destinations_badge')}
             </span>
-            <h2 className="mt-2 mb-0 text-[clamp(1.45rem,2.9vw,2.35rem)]">Top Destinations</h2>
+            <h2 className="mt-2 mb-0 text-[clamp(1.45rem,2.9vw,2.35rem)]">{t('destinations_title')}</h2>
           </div>
           <div className="inline-flex gap-2" aria-label="Destination rail controls">
             <button

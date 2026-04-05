@@ -28,7 +28,7 @@ interface LangCurrencyModalProps {
 }
 
 export function LangCurrencyModal({ open, onClose }: LangCurrencyModalProps) {
-  const { lang, setLang } = useI18n();
+  const { lang, setLang, t } = useI18n();
   const { currency, setCurrency } = useCurrency();
   const [tab, setTab] = useState<Tab>('language');
 
@@ -110,7 +110,7 @@ export function LangCurrencyModal({ open, onClose }: LangCurrencyModalProps) {
             }}
           >
             <Globe size={16} />
-            Language
+            {t('language_label')}
           </button>
           <button
             onClick={() => setTab('currency')}
@@ -131,7 +131,7 @@ export function LangCurrencyModal({ open, onClose }: LangCurrencyModalProps) {
             }}
           >
             <Coins size={16} />
-            Currency
+            {t('currency_label')}
           </button>
           <div style={{ flex: 1 }} />
           <button

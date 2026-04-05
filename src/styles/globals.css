@@ -1966,15 +1966,20 @@ textarea:focus {
   position: relative;
   display: inline-block;
 
-  background-image: linear-gradient(135deg, #fefeff, #309cc6);
+  /*
+   * Gradient text fill.
+   * globals.css is unlayered — unlayered normal declarations always beat
+   * Tailwind's @layer utilities rules regardless of specificity.
+   * Do NOT use !important here: for !important declarations the order
+   * reverses (@layer important > unlayered important), which would break things.
+   */
+  background-image: linear-gradient(135deg, #fefeff 0%, #309cc6 100%);
   background-repeat: no-repeat;
   background-size: 100% 100%;
-
   -webkit-background-clip: text;
   background-clip: text;
-
-  -webkit-text-fill-color: transparent !important;
-  color: transparent !important;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
 }
 
 

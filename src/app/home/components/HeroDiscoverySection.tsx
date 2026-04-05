@@ -4,6 +4,7 @@ import { RefObject } from 'react';
 import { MapPin, Search } from 'lucide-react';
 import { HeroMediaSlider } from './HeroMediaSlider';
 import { SearchAutocomplete } from './SearchAutocomplete';
+import { useI18n } from '@/context/I18nContext';
 import type { HomeSearchSuggestion } from '../types';
 
 interface HeroDiscoverySectionProps {
@@ -41,6 +42,8 @@ export function HeroDiscoverySection({
   setActiveIndex,
   onPick,
 }: HeroDiscoverySectionProps) {
+  const { t } = useI18n();
+
   return (
     <section
       className="relative isolate flex min-h-[80vh] items-center text-white"
@@ -56,7 +59,7 @@ export function HeroDiscoverySection({
 
       <div className="container mx-auto flex w-full flex-col items-center px-8 pt-0 pb-[clamp(4rem,10vw,7rem)] text-center max-[480px]:px-4 max-md:px-5 max-md:pb-8 md:pt-[clamp(5rem,12vw,8rem)]">
         <h1
-          className="mt-4 mb-0 max-w-[22ch] text-[clamp(2.1rem,6vw,4rem)] leading-[1.06] text-white! [&_.accent-text]:bg-linear-to-br [&_.accent-text]:from-white [&_.accent-text]:to-[#2e94be] [&_.accent-text]:bg-clip-text [&_.accent-text]:[-webkit-background-clip:text] [&_.accent-text]:[-webkit-text-fill-color:transparent]"
+          className="mt-4 mb-0 max-w-[22ch] text-[clamp(2.1rem,6vw,4rem)] leading-[1.06] text-white! [&_.accent-text]:[background-image:linear-gradient(135deg,#fefeff_0%,#309cc6_100%)] [&_.accent-text]:[-webkit-background-clip:text] [&_.accent-text]:[background-clip:text] [&_.accent-text]:[-webkit-text-fill-color:transparent] [&_.accent-text]:[color:transparent]"
           dangerouslySetInnerHTML={{ __html: heading }}
         />
 
@@ -68,7 +71,7 @@ export function HeroDiscoverySection({
               <input
                 type="text"
                 className="flex-1 border-none bg-transparent text-[0.95rem] text-gray-800 outline-none placeholder:text-gray-400"
-                placeholder="Where to?"
+                placeholder={t('hero_search_placeholder')}
                 value={query}
                 onChange={(e) => {
                   setQuery(e.target.value);
@@ -79,7 +82,7 @@ export function HeroDiscoverySection({
                   if (query.trim().length >= 2) setOpen(true);
                 }}
                 onKeyDown={onInputKeyDown}
-                aria-label="Search destinations and tours"
+                aria-label={t('hero_search_btn')}
                 aria-haspopup="listbox"
                 aria-autocomplete="list"
               />
@@ -88,10 +91,10 @@ export function HeroDiscoverySection({
               type="button"
               className="from-teal to-marine my-1 mr-1.5 inline-flex cursor-pointer items-center gap-1.5 rounded-full border-none bg-gradient-to-br px-5 py-2 font-sans text-sm font-bold whitespace-nowrap text-white transition-opacity duration-150 hover:opacity-90"
               onClick={onSubmitSearch}
-              aria-label="Search"
+              aria-label={t('hero_search_btn')}
             >
               <Search size={16} />
-              Search
+              {t('hero_search_btn')}
             </button>
           </div>
 

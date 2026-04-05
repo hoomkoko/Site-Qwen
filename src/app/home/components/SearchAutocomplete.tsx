@@ -2,6 +2,7 @@
 
 import Image from 'next/image';
 import { ArrowRight, MapPin, Ticket } from 'lucide-react';
+import { useI18n } from '@/context/I18nContext';
 import type { HomeSearchSuggestion } from '../types';
 
 interface SearchAutocompleteProps {
@@ -36,6 +37,8 @@ export function SearchAutocomplete({
   onPick,
   onSearchAll,
 }: SearchAutocompleteProps) {
+  const { t } = useI18n();
+
   if (!suggestions.length) {
     return (
       <div
@@ -44,7 +47,7 @@ export function SearchAutocomplete({
         aria-label="No suggestions"
       >
         <div className="px-4 py-5 text-center text-sm text-gray-500">
-          No matches found. Try another keyword.
+          {t('search_no_matches')}
         </div>
       </div>
     );
@@ -57,7 +60,7 @@ export function SearchAutocomplete({
       aria-label="Search suggestions"
     >
       <div className="px-4 pt-3 pb-1.5 font-sans text-[0.68rem] font-bold tracking-[0.1em] text-gray-500 uppercase">
-        Suggestions
+        {t('search_suggestions')}
       </div>
       {suggestions.map((suggestion, index) => (
         <button
@@ -109,7 +112,7 @@ export function SearchAutocomplete({
         onClick={onSearchAll}
       >
         <ArrowRight size={14} />
-        View all results for &ldquo;{query}&rdquo;
+        {t('search_view_all')} &ldquo;{query}&rdquo;
       </button>
     </div>
   );
