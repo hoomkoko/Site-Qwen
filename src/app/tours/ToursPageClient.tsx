@@ -91,6 +91,7 @@ export default function ToursPageClient({
   const [maxPrice, setMaxPrice] = useState(initialFilters.maxPrice);
   const [sortBy, setSortBy] = useState(initialFilters.sortBy);
   const [activeVideo, setActiveVideo] = useState<string | null>(null);
+  const [activeVideoTitle, setActiveVideoTitle] = useState<string | null>(null);
 
   useEffect(() => {
     setSearchQuery(initialFilters.searchQuery);
@@ -231,7 +232,7 @@ export default function ToursPageClient({
         categories={categories}
         locations={locations}
         durationOptions={DURATION_OPTIONS}
-        searchPlaceholder={normalizeEllipsis(t('search_placeholder') || 'Search tours…')}
+        searchPlaceholder={normalizeEllipsis(t('search_placeholder') || 'Search tours...')}
         selectedCategories={selectedCategories}
         setSelectedCategories={setSelectedCategories}
         selectedLocations={selectedLocations}
@@ -258,11 +259,21 @@ export default function ToursPageClient({
         sortBy={sortBy}
         setSortBy={setSortBy}
         formatPrice={formatPrice}
-        onVideoClick={setActiveVideo}
+        onVideoClick={(url, title) => {
+          setActiveVideo(url);
+          setActiveVideoTitle(title);
+        }}
       />
 
       {activeVideo && (
-        <ToursVideoModal videoUrl={activeVideo} onClose={() => setActiveVideo(null)} />
+        <ToursVideoModal
+          videoUrl={activeVideo}
+          videoTitle={activeVideoTitle}
+          onClose={() => {
+            setActiveVideo(null);
+            setActiveVideoTitle(null);
+          }}
+        />
       )}
     </>
   );

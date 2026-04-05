@@ -38,7 +38,7 @@ type ToursResultsSectionProps = {
   sortBy: string;
   setSortBy: (value: string) => void;
   formatPrice: (price: number) => string;
-  onVideoClick: (url: string) => void;
+  onVideoClick: (url: string, title: string) => void;
 };
 
 export function ToursResultsSection({

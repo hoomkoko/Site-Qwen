@@ -1,9 +1,17 @@
 'use client';
 
 import { useId, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
-import { ChevronDown, Search, SlidersHorizontal, X } from 'lucide-react';
+import { Check, ChevronDown, Search, SlidersHorizontal, X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from '@/components/ui/command';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -51,6 +59,11 @@ type FilterToolbarProps = {
 
 type DesktopFilterKey = 'category' | 'duration' | 'location' | 'price';
 
+type FacetOption = {
+  value: string;
+  label: string;
+};
+
 type FilterPanelProps = {
   title: string;
   description: string;
@@ -70,6 +83,97 @@ function FilterPanel({ title, description, onReset, onApply, children }: FilterP
       <ScrollArea className="max-h-72">
         <div className="flex flex-col gap-3 p-3">{children}</div>
       </ScrollArea>
+      <Separator />
+      <div className="flex items-center justify-between gap-3 px-4 py-3">
+        <Button
+          type="button"
+          onClick={onReset}
+          variant="ghost"
+          size="sm"
+          pill
+          className="text-muted-foreground hover:text-foreground px-0 text-sm font-semibold hover:bg-transparent"
+        >
+          Reset
+        </Button>
+        <Button type="button" onClick={onApply} size="sm" pill className="px-4">
+          Apply filters
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+type FacetCommandPanelProps = {
+  title: string;
+  description: string;
+  options: FacetOption[];
+  selectedValues: string[];
+  onToggle: (value: string) => void;
+  onReset: () => void;
+  onApply: () => void;
+  emptyText: string;
+  searchPlaceholder?: string;
+};
+
+function FacetCommandPanel({
+  title,
+  description,
+  options,
+  selectedValues,
+  onToggle,
+  onReset,
+  onApply,
+  emptyText,
+  searchPlaceholder,
+}: FacetCommandPanelProps) {
+  return (
+    <div className="flex flex-col">
+      <div className="px-4 pt-4 pb-3">
+        <h3 className="text-foreground text-sm font-semibold">{title}</h3>
+        <p className="text-muted-foreground mt-1 text-xs leading-5">{description}</p>
+      </div>
+      <Separator />
+      <Command className="bg-transparent">
+        {searchPlaceholder ? <CommandInput placeholder={searchPlaceholder} /> : null}
+        <CommandList className="max-h-72 px-2 py-2">
+          <CommandEmpty className="text-muted-foreground py-8 text-sm">{emptyText}</CommandEmpty>
+          <CommandGroup className="p-0">
+            {options.map((option) => {
+              const selected = selectedValues.includes(option.value);
+
+              return (
+                <CommandItem
+                  key={option.value}
+                  value={`${option.label} ${option.value}`}
+                  onSelect={() => onToggle(option.value)}
+                  className="min-h-11 cursor-pointer rounded-2xl px-3 py-2.5"
+                >
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      'border-border/70 bg-background flex size-4 shrink-0 items-center justify-center rounded-[5px] border',
+                      selected && 'border-primary bg-primary text-primary-foreground'
+                    )}
+                  >
+                    <Check
+                      aria-hidden="true"
+                      className={cn('size-3', selected ? 'opacity-100' : 'opacity-0')}
+                    />
+                  </span>
+                  <span
+                    className={cn(
+                      'min-w-0 flex-1 text-sm leading-5 break-words',
+                      selected ? 'text-foreground font-semibold' : 'text-foreground font-medium'
+                    )}
+                  >
+                    {option.label}
+                  </span>
+                </CommandItem>
+              );
+            })}
+          </CommandGroup>
+        </CommandList>
+      </Command>
       <Separator />
       <div className="flex items-center justify-between gap-3 px-4 py-3">
         <Button
@@ -131,6 +235,18 @@ export function FilterToolbar({
   const [openDesktopFilter, setOpenDesktopFilter] = useState<DesktopFilterKey | null>(null);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const searchFieldId = useId();
+  const categoryOptions = categories.map((category) => ({
+    value: category.slug,
+    label: category.name,
+  }));
+  const locationOptions = locations.map((location) => ({
+    value: location.slug,
+    label: location.name,
+  }));
+  const durationFacetOptions = durationOptions.map((option) => ({
+    value: option.value,
+    label: option.label,
+  }));
 
   const totalAppliedFilters =
     selectedCategories.length +
@@ -216,23 +332,19 @@ export function FilterToolbar({
                   sideOffset={10}
                   className="border-border/70 bg-popover/95 shadow-dropdown w-[320px] rounded-[28px] p-0 backdrop-blur-xl"
                 >
-                  <FilterPanel
+                  <FacetCommandPanel
                     title="Category"
                     description="Choose the experience types you want to browse."
+                    options={categoryOptions}
+                    selectedValues={selectedCategories}
+                    onToggle={(value) =>
+                      setSelectedCategories((current) => toggleValue(current, value))
+                    }
                     onReset={() => setSelectedCategories([])}
                     onApply={() => setOpenDesktopFilter(null)}
-                  >
-                    {categories.map((category) => (
-                      <CheckItem
-                        key={category.id}
-                        label={category.name}
-                        checked={selectedCategories.includes(category.slug)}
-                        onChange={() =>
-                          setSelectedCategories((current) => toggleValue(current, category.slug))
-                        }
-                      />
-                    ))}
-                  </FilterPanel>
+                    searchPlaceholder="Search categories"
+                    emptyText="No categories match your search."
+                  />
                 </PopoverContent>
               </Popover>
 
@@ -257,23 +369,18 @@ export function FilterToolbar({
                   sideOffset={10}
                   className="border-border/70 bg-popover/95 shadow-dropdown w-[320px] rounded-[28px] p-0 backdrop-blur-xl"
                 >
-                  <FilterPanel
+                  <FacetCommandPanel
                     title="Duration"
                     description="Filter for quick outings, half days, or longer itineraries."
+                    options={durationFacetOptions}
+                    selectedValues={selectedDurations}
+                    onToggle={(value) =>
+                      setSelectedDurations((current) => toggleValue(current, value))
+                    }
                     onReset={() => setSelectedDurations([])}
                     onApply={() => setOpenDesktopFilter(null)}
-                  >
-                    {durationOptions.map((option) => (
-                      <CheckItem
-                        key={option.value}
-                        label={option.label}
-                        checked={selectedDurations.includes(option.value)}
-                        onChange={() =>
-                          setSelectedDurations((current) => toggleValue(current, option.value))
-                        }
-                      />
-                    ))}
-                  </FilterPanel>
+                    emptyText="No duration filters are available."
+                  />
                 </PopoverContent>
               </Popover>
 
@@ -298,23 +405,19 @@ export function FilterToolbar({
                   sideOffset={10}
                   className="border-border/70 bg-popover/95 shadow-dropdown w-[320px] rounded-[28px] p-0 backdrop-blur-xl"
                 >
-                  <FilterPanel
+                  <FacetCommandPanel
                     title="Location"
                     description="Narrow the catalog to the area that fits your route."
+                    options={locationOptions}
+                    selectedValues={selectedLocations}
+                    onToggle={(value) =>
+                      setSelectedLocations((current) => toggleValue(current, value))
+                    }
                     onReset={() => setSelectedLocations([])}
                     onApply={() => setOpenDesktopFilter(null)}
-                  >
-                    {locations.map((location) => (
-                      <CheckItem
-                        key={location.id}
-                        label={location.name}
-                        checked={selectedLocations.includes(location.slug)}
-                        onChange={() =>
-                          setSelectedLocations((current) => toggleValue(current, location.slug))
-                        }
-                      />
-                    ))}
-                  </FilterPanel>
+                    searchPlaceholder="Search locations"
+                    emptyText="No locations match your search."
+                  />
                 </PopoverContent>
               </Popover>
 
