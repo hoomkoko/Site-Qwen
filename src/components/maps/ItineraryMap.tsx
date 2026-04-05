@@ -7,13 +7,13 @@ import { DEFAULT_CENTER, type NormalizedItineraryStop } from '@/lib/map-utils';
 
 const containerStyle: React.CSSProperties = { width: '100%', height: '100%' };
 
-const polylineOptions: google.maps.PolylineOptions = {
+const polylineOptions = {
   strokeColor: '#c56161',
   strokeOpacity: 0.8,
   strokeWeight: 4,
 };
 
-const polylineBgOptions: google.maps.PolylineOptions = {
+const polylineBgOptions = {
   strokeColor: '#c56161',
   strokeOpacity: 0.1,
   strokeWeight: 10,
