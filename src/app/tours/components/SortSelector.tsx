@@ -1,3 +1,13 @@
+import { ArrowUpDown } from 'lucide-react';
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+
 type SortOption = {
   value: string;
   label: string;
@@ -11,18 +21,27 @@ type SortSelectorProps = {
 
 export function SortSelector({ value, onChange, options }: SortSelectorProps) {
   return (
-    <select
-      aria-label="Sort tours"
-      name="tour-sort"
-      value={value}
-      onChange={(event) => onChange(event.target.value)}
-      className="focus-visible:ring-teal/60 ml-auto cursor-pointer rounded-full border border-[#e0e0e0] bg-[#fafafa] px-4 py-[0.55rem] text-[0.85rem] font-semibold text-slate-700 transition-colors hover:border-gray-400 hover:bg-white focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
-    >
-      {options.map((option) => (
-        <option key={option.value} value={option.value}>
-          {option.label}
-        </option>
-      ))}
-    </select>
+    <div className="max-w-full min-w-[220px]">
+      <Select value={value} onValueChange={onChange}>
+        <SelectTrigger
+          aria-label="Sort tours"
+          className="border-border/70 bg-background/80 h-11 rounded-full px-4 text-sm font-medium shadow-none"
+        >
+          <div className="flex min-w-0 items-center gap-2">
+            <ArrowUpDown aria-hidden="true" className="shrink-0 opacity-60" />
+            <SelectValue placeholder="Sort by" />
+          </div>
+        </SelectTrigger>
+        <SelectContent className="border-border/70 bg-popover/95 shadow-dropdown rounded-3xl backdrop-blur-xl">
+          <SelectGroup>
+            {options.map((option) => (
+              <SelectItem key={option.value} value={option.value} className="rounded-2xl">
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectGroup>
+        </SelectContent>
+      </Select>
+    </div>
   );
 }
