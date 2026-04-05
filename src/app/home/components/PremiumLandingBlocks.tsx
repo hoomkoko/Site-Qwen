@@ -20,24 +20,28 @@ export function PremiumLandingBlocks({
   return (
     <section className="container mx-auto grid max-w-max gap-8 px-8 pt-12 pb-6 md:grid-cols-[1.1fr_1fr] md:items-center">
       <div className="space-y-5">
-        <span className="inline-block rounded-full bg-teal-100 px-4 py-1.5 text-teal-800 font-semibold text-sm tracking-wide">New Season Picks</span>
+        <span className="inline-block rounded-full bg-teal-100 px-4 py-1.5 text-sm font-semibold tracking-wide text-teal-800">
+          New Season Picks
+        </span>
         <h2 className="text-4xl leading-tight font-bold text-slate-900 md:text-5xl">
           Premium Istanbul experiences with a concierge-level booking flow.
         </h2>
         <p className="max-w-xl text-base leading-relaxed text-slate-600">
-          Discover curated Bosphorus cruises, guided city stories, and seamless trip planning in
-          one place.
+          Discover curated Bosphorus cruises, guided city stories, and seamless trip planning in one
+          place.
         </p>
         <div className="flex flex-wrap items-center gap-3">
-          <Link href="/tours" legacyBehavior>
-            <a className="inline-flex items-center rounded-full bg-teal-600 px-6 py-2 text-white font-semibold text-base shadow transition hover:bg-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-400">
-              Explore Experiences
-            </a>
+          <Link
+            href="/tours"
+            className="inline-flex items-center rounded-full bg-teal-600 px-6 py-2 text-base font-semibold text-white shadow transition hover:bg-teal-700 focus:ring-2 focus:ring-teal-400 focus:outline-none"
+          >
+            Explore Experiences
           </Link>
-          <Link href="/contact" legacyBehavior>
-            <a className="inline-flex items-center rounded-full border border-teal-600 px-6 py-2 text-teal-700 font-semibold text-base bg-white shadow transition hover:bg-teal-50 focus:outline-none focus:ring-2 focus:ring-teal-400">
-              Plan a Private Group
-            </a>
+          <Link
+            href="/contact"
+            className="inline-flex items-center rounded-full border border-teal-600 bg-white px-6 py-2 text-base font-semibold text-teal-700 shadow transition hover:bg-teal-50 focus:ring-2 focus:ring-teal-400 focus:outline-none"
+          >
+            Plan a Private Group
           </Link>
         </div>
         <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm text-slate-700 shadow-sm">

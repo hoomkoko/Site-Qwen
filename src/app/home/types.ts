@@ -95,5 +95,6 @@ export interface HomePageData {
   curatedCollections: HomeCuratedCollection[];
   featuredReviews: HomeReview[];
   verifiedReviewCount: number;
+  totalTourCount: number;
   posts: HomePost[];
 }

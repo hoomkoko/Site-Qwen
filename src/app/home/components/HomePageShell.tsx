@@ -1,107 +1,82 @@
-'use client';
+// No "use client" — this is a Server Component.
+// Only HeroClient and RevealWrapper are client islands.
 
-import React from 'react';
-import { useI18n } from '@/context/I18nContext';
-import { useCurrency } from '@/context/CurrencyContext';
 import type { HomePageData } from '../types';
-import { safeTranslate } from '../homeUtils';
-import { useHeroSlider } from '../hooks/useHeroSlider';
-import { useHomepageData } from '../hooks/useHomepageData';
-import { useHomepageSearch } from '../hooks/useHomepageSearch';
-import { useFeaturedReviews } from '../hooks/useFeaturedReviews';
-import { useResponsiveHomepageLayout } from '../hooks/useResponsiveHomepageLayout';
-import { useScrollReveal } from '../hooks/useScrollReveal';
-import { HeroDiscoverySection } from './HeroDiscoverySection';
+import { averageRating, totalReviewCount, safeTranslate } from '../homeUtils';
+import { sanitizeHtml } from '@/lib/security';
+import { HeroClient } from './HeroClient';
+import { WhyBookSeaLand } from './WhyBookSeaLand';
 import { DestinationsRail } from './DestinationsRail';
 import { BestSellersSection } from './BestSellersSection';
 import { SocialProofSection } from './SocialProofSection';
-import { WhyBookSeaLand } from './WhyBookSeaLand';
 import { PremiumLandingBlocks } from './PremiumLandingBlocks';
+import { RevealWrapper } from './RevealWrapper';
 
 interface HomePageShellProps {
   data: HomePageData;
 }
 
 export function HomePageShell({ data }: HomePageShellProps) {
-  const { t, lang } = useI18n();
-  const { formatPrice } = useCurrency();
+  // Compute social stats on the server — no hook needed
+  const tours = data.tours ?? [];
+  const socialStats = {
+    avgRating: averageRating(tours),
+    reviewsTotal: data.verifiedReviewCount || totalReviewCount(tours),
+    experiencesTotal: data.totalTourCount ?? tours.length,
+  };
 
-  const { heroImages, destinations, bestSellerTours, socialStats } = useHomepageData(data);
-  const featuredReviews = useFeaturedReviews(data.featuredReviews, lang);
-
-  const slider = useHeroSlider(heroImages, 7000);
-  const search = useHomepageSearch({ tours: data.tours, destinations });
-  const responsive = useResponsiveHomepageLayout();
-
-  // Scroll-reveal refs — one per section
-  const whyRef = useScrollReveal<HTMLDivElement>();
-  const destinationsRef = useScrollReveal<HTMLDivElement>();
-  const bestSellersRef = useScrollReveal<HTMLDivElement>();
-  const premiumRef = useScrollReveal<HTMLDivElement>();
-  const socialRef = useScrollReveal<HTMLDivElement>();
-
-  void responsive; // used by sub-components via context
-
-  const heroHeading = safeTranslate(
-    t('hero_title'),
-    'hero_title',
-    'Find unforgettable experiences across Istanbul and Turkey'
+  // Sanitize admin-editable hero heading to prevent XSS
+  const heroHeading = sanitizeHtml(
+    safeTranslate(
+      data.heroTitle ?? '',
+      'hero_title',
+      'Find unforgettable experiences across Istanbul and Turkey'
+    )
   );
 
   return (
     <main className="bg-white">
-      {/* 1. Hero — dark gradient (own styles) */}
-      <HeroDiscoverySection
-        images={heroImages}
-        currentSlide={slider.current}
-        visibleIndexes={slider.visibleIndexes}
-        query={search.query}
-        setQuery={search.setQuery}
-        onSubmitSearch={() => search.submitSearch()}
-        onInputKeyDown={search.onInputKeyDown}
+      {/* 1. Hero — client island (slider + search state) */}
+      <HeroClient
+        images={data.heroImages}
+        tours={data.tours}
+        destinations={data.destinations}
         heading={heroHeading}
-        searchRef={search.searchRef}
-        open={search.open}
-        setOpen={search.setOpen}
-        suggestions={search.suggestions}
-        activeIndex={search.activeIndex}
-        setActiveIndex={search.setActiveIndex}
-        onPick={search.pickSuggestion}
       />
 
-      {/* 2. Why Book — white surface */}
-      <div ref={whyRef} className="reveal home-surface-white">
+      {/* 2. Why Book — white surface, server-rendered */}
+      <RevealWrapper className="home-surface-white">
         <WhyBookSeaLand />
-      </div>
+      </RevealWrapper>
 
-      {/* 3. Destinations Rail — sand surface */}
-      <div ref={destinationsRef} className="reveal">
-        <DestinationsRail destinations={destinations} />
-      </div>
+      {/* 3. Destinations Rail — sand surface, server-rendered */}
+      <RevealWrapper>
+        <DestinationsRail destinations={data.destinations} />
+      </RevealWrapper>
 
-      {/* 4. Best Sellers — white surface */}
-      <div ref={bestSellersRef} className="reveal home-surface-white">
-        <BestSellersSection tours={bestSellerTours} formatPrice={formatPrice} />
-      </div>
+      {/* 4. Best Sellers — white surface, client (wishlist + currency) */}
+      <RevealWrapper className="home-surface-white">
+        <BestSellersSection tours={data.bestSellers} />
+      </RevealWrapper>
 
-      {/* 5. Premium Blocks — white/neutral (own styles) */}
-      <div ref={premiumRef} className="reveal">
+      {/* 5. Premium Blocks — neutral surface */}
+      <RevealWrapper>
         <PremiumLandingBlocks
-          heroImages={heroImages}
+          heroImages={data.heroImages}
           avgRating={socialStats.avgRating}
           reviewsTotal={socialStats.reviewsTotal}
         />
-      </div>
+      </RevealWrapper>
 
-      {/* 6. Social Proof — brand navy surface */}
-      <div ref={socialRef} className="reveal">
+      {/* 6. Social Proof — brand navy, server-rendered */}
+      <RevealWrapper>
         <SocialProofSection
           avgRating={socialStats.avgRating}
           reviewsTotal={socialStats.reviewsTotal}
           experiencesTotal={socialStats.experiencesTotal}
-          reviews={featuredReviews}
+          reviews={data.featuredReviews}
         />
-      </div>
+      </RevealWrapper>
     </main>
   );
 }

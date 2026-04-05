@@ -1,14 +1,18 @@
+'use client';
+
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
+import { useCurrency } from '@/context/CurrencyContext';
 import type { HomeTour } from '../types';
 import { ExperienceCard } from './ExperienceCard';
 
 interface BestSellersSectionProps {
   tours: HomeTour[];
-  formatPrice: (price: number) => string;
 }
 
-export function BestSellersSection({ tours, formatPrice }: BestSellersSectionProps) {
+export function BestSellersSection({ tours }: BestSellersSectionProps) {
+  const { formatPrice } = useCurrency();
+
   if (!tours.length) return null;
 
   return (
