@@ -24,7 +24,6 @@ type ToursResultsSectionProps = {
 
 export function ToursResultsSection({
   tours,
-  resultLabel,
   hasActiveFilters,
   activeFilterPills,
   onClearAll,
@@ -32,14 +31,23 @@ export function ToursResultsSection({
   onVideoClick,
 }: ToursResultsSectionProps) {
   const showActiveFilterStrip = hasActiveFilters && activeFilterPills.length > 0;
+  const xlRemainder = tours.length % 4;
+
+  const getGridItemClassName = (index: number) => {
+    if (xlRemainder === 1 && index === tours.length - 1) {
+      return 'xl:col-span-4 xl:mx-auto xl:w-full xl:max-w-sm';
+    }
+
+    if (xlRemainder === 2 && index >= tours.length - 2) {
+      return 'xl:col-span-2';
+    }
+
+    return '';
+  };
 
   return (
     <section>
-      <div className="container pt-6 pb-8">
-        <p aria-live="polite" className="text-muted-foreground mb-4 text-sm font-medium">
-          <span className="text-foreground font-semibold">{tours.length}</span> {resultLabel}
-        </p>
-
+      <div className="container pt-4 pb-14 md:pb-16">
         {tours.length > 0 && showActiveFilterStrip ? (
           <div className="border-border/70 mb-6 flex flex-col gap-3 border-y py-3 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex flex-1 flex-wrap items-center gap-2">
@@ -87,27 +95,30 @@ export function ToursResultsSection({
           </div>
         ) : (
           <>
-            <div className="bg-navy relative mb-6 overflow-hidden rounded-[28px] px-5 py-5 text-white shadow-lg sm:px-6">
-              <div className="absolute inset-y-0 right-0 w-1/2 bg-[radial-gradient(circle_at_top_right,rgba(92,186,217,0.46),transparent_55%)]" />
+            <div className="relative mb-8 overflow-hidden rounded-[30px] border border-white/10 bg-[linear-gradient(135deg,#102846_0%,#17385a_52%,#275e80_100%)] px-5 py-5 text-white shadow-[0_20px_48px_rgba(15,42,74,0.18)] sm:px-6">
+              <div className="absolute inset-y-0 right-0 w-[42%] bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.1),transparent_62%)]" />
               <div className="relative grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
-                <div className="max-w-2xl">
-                  <Badge variant="dark" className="mb-2 w-fit border border-white/10 px-3 py-1">
+                <div className="max-w-xl">
+                  <Badge
+                    variant="secondary"
+                    className="mb-3 w-fit rounded-full border border-white/15 bg-white/8 px-3 py-1 text-[0.66rem] tracking-[0.16em] text-white/88 uppercase backdrop-blur-sm"
+                  >
                     SeaLand Club Exclusive
                   </Badge>
-                  <h2 className="text-xl font-semibold tracking-[-0.03em] text-balance sm:text-[1.45rem]">
-                    Bundle your Istanbul highlights into one smarter itinerary.
+                  <h2 className="max-w-lg text-[1.15rem] font-semibold tracking-[-0.03em] text-balance text-white sm:text-[1.4rem]">
+                    Build an Istanbul itinerary that feels private, polished, and easy to book.
                   </h2>
-                  <p className="mt-2 max-w-xl text-sm leading-6 text-white/78">
-                    Pair a cruise, city stop, and private transfer with fewer booking decisions and
-                    better package value.
+                  <p className="mt-2 max-w-lg text-sm leading-6 text-white/72">
+                    Pair cruises, city moments, and transfers into one cleaner package with better
+                    value and less planning friction.
                   </p>
-                  <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-white/72">
+                  <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-[0.82rem] text-white/78">
                     <span className="inline-flex items-center gap-2">
-                      <Sparkles aria-hidden="true" className="text-teal-light size-4" />
+                      <Sparkles aria-hidden="true" className="size-3.5 text-white/90" />
                       Flexible bundles
                     </span>
                     <span className="inline-flex items-center gap-2">
-                      <Sparkles aria-hidden="true" className="text-sunset size-4" />
+                      <Sparkles aria-hidden="true" className="text-sunset size-3.5" />
                       Better combined pricing
                     </span>
                   </div>
@@ -118,7 +129,7 @@ export function ToursResultsSection({
                   variant="secondary"
                   size="default"
                   pill
-                  className="text-navy-mid shrink-0 bg-white hover:bg-white/92"
+                  className="text-navy-mid shrink-0 bg-white px-5 shadow-[0_10px_24px_rgba(255,255,255,0.14)] hover:bg-white/94"
                 >
                   <Link href="/packages">
                     Build Package
@@ -129,13 +140,10 @@ export function ToursResultsSection({
             </div>
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {tours.map((tour) => (
-                <TourCard
-                  key={tour.id}
-                  tour={tour}
-                  formatPrice={formatPrice}
-                  onVideoClick={onVideoClick}
-                />
+              {tours.map((tour, index) => (
+                <div key={tour.id} className={getGridItemClassName(index)}>
+                  <TourCard tour={tour} formatPrice={formatPrice} onVideoClick={onVideoClick} />
+                </div>
               ))}
             </div>
           </>
