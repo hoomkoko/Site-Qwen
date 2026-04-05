@@ -1963,9 +1963,16 @@ textarea:focus {
 }
 
 .accent-text {
-  color: var(--primary);
   position: relative;
   display: inline-block;
+
+  background: linear-gradient(135deg, #f59e0b, #e87d4a);
+
+  -webkit-background-clip: text;
+  background-clip: text;
+
+  -webkit-text-fill-color: transparent;
+  color: transparent;
 }
 
 
