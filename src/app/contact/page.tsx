@@ -4,6 +4,8 @@ import React, { useState, useRef, useCallback } from 'react';
 import dynamicImport from 'next/dynamic';
 import { useI18n } from '@/context/I18nContext';
 import { contactApi } from '@/lib/api-client';
+import { GoogleMapsProvider } from '@/components/maps/GoogleMapWrapper';
+import ContactMap from '@/components/maps/ContactMap';
 import { MapPin, Phone, Mail, Clock, ArrowRight, MessageCircle } from 'lucide-react';
 
 type HCaptchaHandle = {
@@ -66,7 +68,7 @@ export default function ContactPage() {
   };
 
   return (
-    <>
+    <GoogleMapsProvider>
       <style jsx>{`
         .contact-layout {
           display: flex;
@@ -238,15 +240,7 @@ export default function ContactPage() {
 
       <main className="container">
         <div className="map-section">
-          <iframe
-            src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3010.370360879326!2d28.97495!3d41.0129!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x14cab9eb26477163%3A0xa6ddac045055b1a6!2sHobyar%2C%20Ca%C4%9Falo%C4%9Flu%20Yk%C5%9F.%2034112%20Fatih%2F%C4%B0stanbul!5e0!3m2!1sen!2str!4v1700000000000!5m2!1sen!2str"
-            width="100%"
-            height="100%"
-            style={{ border: 0 }}
-            allowFullScreen
-            loading="lazy"
-            referrerPolicy="no-referrer-when-downgrade"
-          ></iframe>
+          <ContactMap />
         </div>
 
         <div className="contact-layout">
@@ -377,6 +371,6 @@ export default function ContactPage() {
           </div>
         </div>
       </main>
-    </>
+    </GoogleMapsProvider>
   );
 }
