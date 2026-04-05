@@ -1,10 +1,11 @@
 'use client';
 
-import { useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
+import { useId, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { ChevronDown, Search, SlidersHorizontal, X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
@@ -143,6 +144,9 @@ export function FilterToolbar({
 }: FilterToolbarProps) {
   const [openDesktopFilter, setOpenDesktopFilter] = useState<DesktopFilterKey | null>(null);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const searchFieldId = useId();
+  const sortFieldId = useId();
+  const sortLabelId = useId();
 
   const totalAppliedFilters =
     selectedCategories.length +
@@ -377,25 +381,70 @@ export function FilterToolbar({
 
             <Separator orientation="vertical" className="hidden h-8 lg:block" />
 
-            <div className="relative min-w-[220px] flex-1">
-              <Search
-                size={15}
-                aria-hidden="true"
-                className="text-muted-foreground absolute top-1/2 left-4 -translate-y-1/2"
-              />
-              <Input
-                type="text"
-                aria-label="Search tours"
-                name="tour-search"
-                autoComplete="off"
-                placeholder={searchPlaceholder}
-                value={searchQuery}
-                onChange={(event) => setSearchQuery(event.target.value)}
-                className="border-border/70 bg-background/80 h-11 rounded-full pr-4 pl-10 text-sm shadow-none"
-              />
-            </div>
+            <div
+              role="toolbar"
+              aria-label="Search, sort, and quick actions"
+              className="flex flex-col gap-2.5 sm:flex-row sm:items-end lg:shrink-0"
+            >
+              <div className="flex min-w-[220px] flex-1 flex-col gap-1.5 lg:min-w-[320px]">
+                <Label
+                  htmlFor={searchFieldId}
+                  className="text-muted-foreground sr-only text-[0.68rem] font-semibold tracking-[0.18em] uppercase lg:not-sr-only"
+                >
+                  Search
+                </Label>
+                <div className="relative">
+                  <Search
+                    size={15}
+                    aria-hidden="true"
+                    className="text-muted-foreground absolute top-1/2 left-4 -translate-y-1/2"
+                  />
+                  <Input
+                    id={searchFieldId}
+                    type="search"
+                    name="tour-search"
+                    inputMode="search"
+                    autoComplete="off"
+                    placeholder={searchPlaceholder}
+                    value={searchQuery}
+                    onChange={(event) => setSearchQuery(event.target.value)}
+                    className="border-border/70 bg-background/80 h-11 rounded-full pr-4 pl-10 text-sm shadow-none"
+                  />
+                </div>
+              </div>
 
-            <div className="flex items-center gap-2.5 lg:shrink-0">
+              <div className="flex items-center gap-2.5 sm:shrink-0">
+                <div className="flex min-w-[220px] flex-col gap-1.5">
+                  <Label
+                    id={sortLabelId}
+                    htmlFor={sortFieldId}
+                    className="text-muted-foreground sr-only text-[0.68rem] font-semibold tracking-[0.18em] uppercase lg:not-sr-only"
+                  >
+                    Sort
+                  </Label>
+                  <SortSelector
+                    value={sortBy}
+                    onChange={setSortBy}
+                    options={sortOptions}
+                    triggerId={sortFieldId}
+                    labelledBy={sortLabelId}
+                  />
+                </div>
+
+                {hasActiveFilters ? (
+                  <Button
+                    type="button"
+                    onClick={onClearAll}
+                    variant="ghost"
+                    pill
+                    className="text-muted-foreground hover:bg-muted/80 hover:text-foreground h-11 shrink-0 border border-transparent px-4 text-sm font-semibold whitespace-nowrap"
+                  >
+                    <X size={13} aria-hidden="true" />
+                    Clear all
+                  </Button>
+                ) : null}
+              </div>
+
               <Sheet open={mobileFiltersOpen} onOpenChange={setMobileFiltersOpen}>
                 <SheetTrigger asChild>
                   <Button
@@ -524,21 +573,6 @@ export function FilterToolbar({
                   </div>
                 </SheetContent>
               </Sheet>
-
-              <SortSelector value={sortBy} onChange={setSortBy} options={sortOptions} />
-
-              {hasActiveFilters ? (
-                <Button
-                  type="button"
-                  onClick={onClearAll}
-                  variant="ghost"
-                  pill
-                  className="text-muted-foreground hover:bg-muted/80 hover:text-foreground h-11 shrink-0 border border-transparent px-4 text-sm font-semibold whitespace-nowrap"
-                >
-                  <X size={13} aria-hidden="true" />
-                  Clear all
-                </Button>
-              ) : null}
             </div>
           </div>
         </div>

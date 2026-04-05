@@ -17,14 +17,24 @@ type SortSelectorProps = {
   value: string;
   onChange: (value: string) => void;
   options: SortOption[];
+  triggerId?: string;
+  labelledBy?: string;
 };
 
-export function SortSelector({ value, onChange, options }: SortSelectorProps) {
+export function SortSelector({
+  value,
+  onChange,
+  options,
+  triggerId,
+  labelledBy,
+}: SortSelectorProps) {
   return (
     <div className="max-w-full min-w-[220px]">
       <Select value={value} onValueChange={onChange}>
         <SelectTrigger
-          aria-label="Sort tours"
+          id={triggerId}
+          aria-label={labelledBy ? undefined : 'Sort tours'}
+          aria-labelledby={labelledBy}
           className="border-border/70 bg-background/80 h-11 rounded-full px-4 text-sm font-medium shadow-none"
         >
           <div className="flex min-w-0 items-center gap-2">
