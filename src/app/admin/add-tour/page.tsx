@@ -374,6 +374,7 @@ function AddTourPageContent() {
           title: `Stop ${prev.itinerary.length + 1}`,
           type: 'Sightseeing',
           description: '',
+          info: '',
           duration: '15 min',
           lat,
           lng,
@@ -1450,38 +1451,50 @@ function AddTourPageContent() {
                     <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-sm font-bold text-teal-600">
                       {i + 1}
                     </div>
-                    <div className="flex flex-1 gap-4">
+                    <div className="flex flex-1 flex-col gap-3">
+                      <div className="flex gap-4">
+                        <input
+                          className="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-teal-400"
+                          value={stop.title}
+                          placeholder="Stop name"
+                          onChange={(e) => {
+                            const it = [...product.itinerary];
+                            it[i] = { ...it[i], title: e.target.value };
+                            update('itinerary', it);
+                          }}
+                        />
+                        <select
+                          className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm outline-none focus:border-teal-400"
+                          value={stop.type}
+                          onChange={(e) => {
+                            const it = [...product.itinerary];
+                            it[i] = { ...it[i], type: e.target.value };
+                            update('itinerary', it);
+                          }}
+                        >
+                          <option>Sightseeing</option>
+                          <option>Stop</option>
+                          <option>Photo Stop</option>
+                          <option>Activity</option>
+                        </select>
+                        <input
+                          className="w-28 rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm outline-none focus:border-teal-400"
+                          value={stop.duration}
+                          placeholder="Duration"
+                          onChange={(e) => {
+                            const it = [...product.itinerary];
+                            it[i] = { ...it[i], duration: e.target.value };
+                            update('itinerary', it);
+                          }}
+                        />
+                      </div>
                       <input
-                        className="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-teal-400"
-                        value={stop.title}
-                        placeholder="Stop name"
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-teal-400"
+                        value={stop.info || ''}
+                        placeholder="Location info (e.g. address) — shown to visitors on map click"
                         onChange={(e) => {
                           const it = [...product.itinerary];
-                          it[i] = { ...it[i], title: e.target.value };
-                          update('itinerary', it);
-                        }}
-                      />
-                      <select
-                        className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm outline-none focus:border-teal-400"
-                        value={stop.type}
-                        onChange={(e) => {
-                          const it = [...product.itinerary];
-                          it[i] = { ...it[i], type: e.target.value };
-                          update('itinerary', it);
-                        }}
-                      >
-                        <option>Sightseeing</option>
-                        <option>Stop</option>
-                        <option>Photo Stop</option>
-                        <option>Activity</option>
-                      </select>
-                      <input
-                        className="w-28 rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm outline-none focus:border-teal-400"
-                        value={stop.duration}
-                        placeholder="Duration"
-                        onChange={(e) => {
-                          const it = [...product.itinerary];
-                          it[i] = { ...it[i], duration: e.target.value };
+                          it[i] = { ...it[i], info: e.target.value };
                           update('itinerary', it);
                         }}
                       />

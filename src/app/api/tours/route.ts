@@ -346,6 +346,7 @@ export async function POST(req: NextRequest) {
         infantDiscount: data.infantDiscount ?? null,
         basePriceDiscount: data.basePriceDiscount ?? null,
         isGroupPackage: data.isGroupPackage,
+        isFeatured: data.isFeatured ?? false,
         packageTourIds: data.packageTourIds || [],
         comboDiscount: data.comboDiscount ?? null,
         otaPrice: data.otaPrice ?? null,

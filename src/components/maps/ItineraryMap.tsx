@@ -1,7 +1,7 @@
 'use client';
 
-import { GoogleMap, Marker, Polyline } from '@react-google-maps/api';
-import { useMemo } from 'react';
+import { GoogleMap, Marker, Polyline, InfoWindow } from '@react-google-maps/api';
+import { useMemo, useState } from 'react';
 import { useGoogleMaps } from './GoogleMapWrapper';
 import { DEFAULT_CENTER, type NormalizedItineraryStop } from '@/lib/map-utils';
 
@@ -26,6 +26,7 @@ interface Props {
 
 export default function ItineraryMap({ stops, onLoad }: Props) {
   const { isLoaded } = useGoogleMaps();
+  const [activeIdx, setActiveIdx] = useState<number | null>(null);
 
   /* Build unique coords — shift duplicates slightly so markers don't overlap */
   const adjustedStops = useMemo(() => {
@@ -94,7 +95,17 @@ export default function ItineraryMap({ stops, onLoad }: Props) {
               strokeWeight: 3,
             }}
             title={`${idx + 1}. ${stop.title}`}
-          />
+            onClick={() => setActiveIdx(idx)}
+          >
+            {activeIdx === idx && stop.info && (
+              <InfoWindow onCloseClick={() => setActiveIdx(null)}>
+                <div style={{ maxWidth: 220, padding: '2px 0' }}>
+                  <strong style={{ fontSize: 13, color: '#1e293b' }}>{stop.title}</strong>
+                  <p style={{ fontSize: 12, color: '#475569', margin: '4px 0 0' }}>{stop.info}</p>
+                </div>
+              </InfoWindow>
+            )}
+          </Marker>
         );
       })}
 
