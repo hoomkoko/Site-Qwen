@@ -1966,7 +1966,7 @@ textarea:focus {
   position: relative;
   display: inline-block;
 
-  background: linear-gradient(135deg, #f59e0b, #e87d4a);
+  background: linear-gradient(135deg, #fefeff, #309cc6);
 
   -webkit-background-clip: text;
   background-clip: text;
