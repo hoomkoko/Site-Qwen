@@ -1,7 +1,19 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
-import { formatPrice as fp, fetchLiveRates, getSupportedCurrencies } from '@/lib/currency';
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useCallback,
+  ReactNode,
+} from 'react';
+import {
+  formatPrice as fp,
+  fetchLiveRates,
+  getClientLocale,
+  getSupportedCurrencies,
+} from '@/lib/currency';
 
 const CURRENCY_KEY = 'sealand_currency';
 
@@ -15,12 +27,13 @@ interface CurrencyContextType {
 const CurrencyContext = createContext<CurrencyContextType | null>(null);
 
 export function CurrencyProvider({ children }: { children: ReactNode }) {
-  const [currency, setCurrencyState] = useState('EUR');
+  const [currency, setCurrencyState] = useState(() => {
+    if (typeof window === 'undefined') return 'EUR';
+    return localStorage.getItem(CURRENCY_KEY) || 'EUR';
+  });
 
   useEffect(() => {
-    const saved = localStorage.getItem(CURRENCY_KEY);
-    if (saved) setCurrencyState(saved);
-    fetchLiveRates();
+    void fetchLiveRates();
   }, []);
 
   const setCurrency = useCallback((c: string) => {
@@ -28,10 +41,15 @@ export function CurrencyProvider({ children }: { children: ReactNode }) {
     setCurrencyState(c);
   }, []);
 
-  const formatPrice = useCallback((eurAmount: number) => fp(eurAmount, currency), [currency]);
+  const formatPrice = useCallback(
+    (eurAmount: number) => fp(eurAmount, currency, getClientLocale()),
+    [currency]
+  );
 
   return (
-    <CurrencyContext.Provider value={{ currency, setCurrency, formatPrice, currencies: getSupportedCurrencies() }}>
+    <CurrencyContext.Provider
+      value={{ currency, setCurrency, formatPrice, currencies: getSupportedCurrencies() }}
+    >
       {children}
     </CurrencyContext.Provider>
   );

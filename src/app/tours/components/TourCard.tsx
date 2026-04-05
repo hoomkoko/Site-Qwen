@@ -27,6 +27,12 @@ import { useCart } from '@/context/CartContext';
 import { useI18n } from '@/context/I18nContext';
 import { cn } from '@/lib/utils';
 import type { ListingTour } from '../ToursPageClient';
+import {
+  formatLocalizedNumber,
+  formatTourDuration,
+  formatTourReviewSummary,
+  getListingNewLabel,
+} from '../tourUtils';
 
 type TourCardProps = {
   tour: ListingTour;
@@ -64,7 +70,7 @@ function getHeroBadge(label: string | null, isSellOut: boolean) {
 
 export function TourCard({ tour, formatPrice, onVideoClick }: TourCardProps) {
   const { toggleWishlist, isInWishlist } = useCart();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [carouselIndex, setCarouselIndex] = useState(0);
   const wishlisted = isInWishlist(tour.id);
 
@@ -82,16 +88,19 @@ export function TourCard({ tour, formatPrice, onVideoClick }: TourCardProps) {
   const discountPercent = tour.adultDiscount ?? tour.basePriceDiscount ?? 0;
   const displayPrice = hasDiscount ? rawPrice * (1 - discountPercent / 100) : rawPrice;
   const likelyToSellOut = tour.reviewCount >= 500 && tour.rating >= 4.7;
-  const durationLabel =
-    tour.durationHours !== null && tour.durationHours !== undefined
-      ? tour.durationHours < 1
-        ? `${Math.round(tour.durationHours * 60)} minutes`
-        : `${tour.durationHours} hour${tour.durationHours > 1 ? 's' : ''}`
-      : tour.durationText;
+  const durationLabel = formatTourDuration(tour.durationHours, tour.durationText, lang);
   const localizedBadge = tour.badge ? t(tour.badge.toLowerCase().replace(/ /g, '_')) : null;
   const heroBadge = getHeroBadge(localizedBadge || tour.customTag, likelyToSellOut);
   const categoryBadgeVariant = getCategoryBadgeVariant(tour.category?.slug);
   const hasImageControls = images.length > 1;
+  const ratingLabel =
+    tour.rating > 0
+      ? formatLocalizedNumber(tour.rating, lang, {
+          minimumFractionDigits: 1,
+          maximumFractionDigits: 1,
+        })
+      : getListingNewLabel(lang);
+  const reviewSummary = formatTourReviewSummary(tour.reviewCount, lang);
 
   const goToPreviousImage = () => {
     setCarouselIndex((current) => (current === 0 ? images.length - 1 : current - 1));
@@ -255,15 +264,9 @@ export function TourCard({ tour, formatPrice, onVideoClick }: TourCardProps) {
             <div className="flex flex-wrap items-center gap-2.5">
               <div className="bg-sunset-light text-navy-mid inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[0.82rem] font-semibold">
                 <Star aria-hidden="true" className="fill-sunset text-sunset size-3.5" />
-                <span className="tabular-nums">
-                  {tour.rating > 0 ? tour.rating.toFixed(1) : 'New'}
-                </span>
+                <span className="tabular-nums">{ratingLabel}</span>
               </div>
-              <span className="text-muted-foreground text-[0.8rem]">
-                {tour.reviewCount > 0
-                  ? `${tour.reviewCount.toLocaleString()} reviews`
-                  : 'Freshly added to the catalog'}
-              </span>
+              <span className="text-muted-foreground text-[0.8rem]">{reviewSummary}</span>
             </div>
           </CardContent>
         </Link>

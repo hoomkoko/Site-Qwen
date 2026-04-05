@@ -5,7 +5,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { FilterToolbar } from './components/FilterToolbar';
 import { ToursResultsSection } from './components/ToursResultsSection';
 import { ToursVideoModal } from './components/ToursVideoModal';
-import { buildQueryString, type ToursPageFilters } from './tourUtils';
+import { buildQueryString, normalizeEllipsis, type ToursPageFilters } from './tourUtils';
 import { useCurrency } from '@/context/CurrencyContext';
 import { useI18n } from '@/context/I18nContext';
 
@@ -234,7 +234,7 @@ export default function ToursPageClient({
         locations={locations}
         durationOptions={DURATION_OPTIONS}
         sortOptions={sortOptions}
-        searchPlaceholder={t('search_placeholder') || 'Search tours...'}
+        searchPlaceholder={normalizeEllipsis(t('search_placeholder') || 'Search tours…')}
         selectedCategories={selectedCategories}
         setSelectedCategories={setSelectedCategories}
         selectedLocations={selectedLocations}
