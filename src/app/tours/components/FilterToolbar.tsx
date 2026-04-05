@@ -35,7 +35,6 @@ type SortOption = {
 };
 
 type FilterToolbarProps = {
-  resultCount: number;
   categories: ListingCategory[];
   locations: ListingLocation[];
   durationOptions: DurationOption[];
@@ -119,7 +118,6 @@ function MobileFilterSection({ title, description, children }: MobileFilterSecti
 }
 
 export function FilterToolbar({
-  resultCount,
   categories,
   locations,
   durationOptions,
@@ -192,11 +190,21 @@ export function FilterToolbar({
           <div className="hidden items-center justify-between gap-4 lg:flex">
             <div className="text-muted-foreground inline-flex items-center gap-2 text-xs font-semibold tracking-[0.16em] uppercase">
               <SlidersHorizontal aria-hidden="true" className="size-3.5" />
-              Refine your route
+              Refine the catalog
             </div>
-            <p className="text-muted-foreground text-sm">
-              <span className="text-foreground font-semibold">{resultCount}</span> experiences live
-            </p>
+            {hasActiveFilters ? (
+              <Badge
+                variant="secondary"
+                className="border-border/70 bg-background/88 rounded-full border px-3 py-1 text-[0.68rem] font-semibold tracking-[0.16em] uppercase"
+              >
+                <span className="tabular-nums">{totalAppliedFilters}</span> filter
+                {totalAppliedFilters === 1 ? '' : 's'} active
+              </Badge>
+            ) : (
+              <p className="text-muted-foreground text-sm">
+                Search, sort, and narrow the catalog without leaving the page.
+              </p>
+            )}
           </div>
 
           <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center">
@@ -439,7 +447,7 @@ export function FilterToolbar({
                     pill
                     className="text-muted-foreground hover:bg-muted/80 hover:text-foreground h-11 shrink-0 border border-transparent px-4 text-sm font-semibold whitespace-nowrap"
                   >
-                    <X size={13} aria-hidden="true" />
+                    <X aria-hidden="true" data-icon="inline-start" />
                     Clear all
                   </Button>
                 ) : null}
@@ -453,7 +461,7 @@ export function FilterToolbar({
                     pill
                     className="border-border/70 bg-background/80 h-11 px-4 text-sm font-semibold lg:hidden"
                   >
-                    <SlidersHorizontal aria-hidden="true" className="size-4" />
+                    <SlidersHorizontal aria-hidden="true" data-icon="inline-start" />
                     Filters
                     {totalAppliedFilters > 0 ? (
                       <Badge className="bg-primary text-primary-foreground rounded-full border-0 px-1.5 py-0 text-[0.7rem]">

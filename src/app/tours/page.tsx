@@ -183,6 +183,7 @@ export default async function ToursPage({ searchParams }: PageProps) {
       select: {
         id: true,
         title: true,
+        description: true,
         slug: true,
         price: true,
         mainImage: true,

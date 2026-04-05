@@ -24,6 +24,7 @@ export type ListingLocation = {
 export type ListingTour = {
   id: string;
   title: string;
+  description: string | null;
   slug: string | null;
   price: number;
   mainImage: string | null;
@@ -227,7 +228,6 @@ export default function ToursPageClient({
       <div className="h-[var(--site-header-offset)]" />
 
       <FilterToolbar
-        resultCount={initialTours.length}
         categories={categories}
         locations={locations}
         durationOptions={DURATION_OPTIONS}
@@ -253,7 +253,6 @@ export default function ToursPageClient({
 
       <ToursResultsSection
         tours={initialTours}
-        resultLabel={t('tours_found') || 'tours found'}
         hasActiveFilters={hasActiveFilters}
         activeFilterPills={activeFilterPills}
         onClearAll={clearAll}
