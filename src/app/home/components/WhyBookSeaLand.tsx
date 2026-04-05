@@ -37,20 +37,27 @@ export function WhyBookSeaLand() {
   useEffect(() => {
     const grid = gridRef.current;
     if (!grid) return;
-    const handler = () => {
-      const itemWidth = grid.scrollWidth / whyBookItems.length;
-      setActiveIndex(Math.round(grid.scrollLeft / itemWidth));
-    };
-    grid.addEventListener('scroll', handler, { passive: true });
-    return () => grid.removeEventListener('scroll', handler);
+
+    const items = Array.from(grid.children) as HTMLElement[];
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            setActiveIndex(items.indexOf(entry.target as HTMLElement));
+          }
+        });
+      },
+      { root: grid, threshold: 0.6 }
+    );
+
+    items.forEach((item) => observer.observe(item));
+    return () => observer.disconnect();
   }, []);
 
   return (
     <section className="bg-(--bg-section-alt) py-8" aria-label="Why book with SeaLand">
       <div className="container px-8 max-[480px]:px-4 max-md:px-5">
-        <h2 className="mb-6 text-center text-[clamp(1.1rem,2vw,1.4rem)]">
-          Why Book with SeaLand?
-        </h2>
+        <h2 className="mb-6 text-center text-[clamp(1.1rem,2vw,1.4rem)]">Why Book with SeaLand?</h2>
         <div
           className="grid grid-cols-4 gap-6 max-md:snap-x max-md:snap-mandatory max-md:grid-cols-[repeat(4,75vw)] max-md:gap-4 max-md:overflow-x-auto max-md:scroll-smooth"
           ref={gridRef}

@@ -47,7 +47,10 @@ export function ExperienceCard({ tour, formatPrice }: ExperienceCardProps) {
           className={`absolute top-2.5 right-2.5 inline-flex size-[34px] cursor-pointer items-center justify-center rounded-full border border-white/50 transition-[transform,background] duration-200 hover:scale-110 hover:bg-white ${
             inWishlist ? 'bg-red-100 text-red-700' : 'bg-white/90 text-red-700'
           }`}
-          aria-label="Toggle wishlist"
+          aria-label={
+            inWishlist ? `Remove ${tour.title} from wishlist` : `Add ${tour.title} to wishlist`
+          }
+          aria-pressed={inWishlist}
           onClick={(event) => {
             event.preventDefault();
             event.stopPropagation();
@@ -73,7 +76,7 @@ export function ExperienceCard({ tour, formatPrice }: ExperienceCardProps) {
             {(tour.rating ?? 0).toFixed(1)}
             <em className="font-medium text-gray-500 not-italic">({tour.reviewCount ?? 0})</em>
           </span>
-          <span className="text-(--accent-warm) font-sans text-[0.98rem] font-bold">
+          <span className="font-sans text-[0.98rem] font-bold text-(--accent-warm)">
             {formatPrice(tour.price)}
           </span>
         </div>

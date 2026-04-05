@@ -1,6 +1,32 @@
 import { prisma } from '@/lib/prisma';
+import type { Prisma } from '@/generated/prisma';
 import { estimateReadingTime, HOME_HERO_FALLBACK } from './homeUtils';
-import type { HomeCategory, HomeCuratedCollection, HomeDestination, HomePageData, HomePost, HomeReview, HomeTour } from './types';
+import type {
+  HomeCategory,
+  HomeCuratedCollection,
+  HomeDestination,
+  HomePageData,
+  HomePost,
+  HomeReview,
+  HomeTour,
+} from './types';
+
+// Shared select — keeps queries DRY and avoids over-fetching
+const tourSelectFields = {
+  id: true,
+  slug: true,
+  title: true,
+  price: true,
+  rating: true,
+  reviewCount: true,
+  status: true,
+  mainImage: true,
+  durationText: true,
+  durationHours: true,
+  durationParams: true,
+  category: { select: { id: true, name: true, slug: true } },
+  location: { select: { id: true, name: true, slug: true, country: true } },
+} satisfies Prisma.TourSelect;
 
 function parseDestinationCount(value: string | null | undefined): number {
   if (!value) return 0;
@@ -18,16 +44,20 @@ const EMPTY_HOMEPAGE_DATA: HomePageData = {
   curatedCollections: [],
   featuredReviews: [],
   verifiedReviewCount: 0,
+  totalTourCount: 0,
   posts: [],
 };
 
 function buildCuratedCollections(tours: HomeTour[]): HomeCuratedCollection[] {
-  const collections: Array<Omit<HomeCuratedCollection, 'tours'> & { match: (tour: HomeTour) => boolean }> = [
+  const collections: Array<
+    Omit<HomeCuratedCollection, 'tours'> & { match: (tour: HomeTour) => boolean }
+  > = [
     {
       id: 'luxury-private',
       badge: 'Luxury Edit',
       title: 'Private yachts and premium escapes',
-      description: 'For travelers who want privacy, polish, and Bosphorus moments worth planning around.',
+      description:
+        'For travelers who want privacy, polish, and Bosphorus moments worth planning around.',
       href: '/tours?category=Private%20Yachts',
       match: (tour) =>
         tour.category?.name.toLowerCase().includes('private') ||
@@ -38,7 +68,8 @@ function buildCuratedCollections(tours: HomeTour[]): HomeCuratedCollection[] {
       id: 'sunset-tonight',
       badge: 'Most Loved',
       title: 'Sunset and dinner experiences travelers save first',
-      description: 'High-intent evening picks with strong ratings and dependable booking confidence.',
+      description:
+        'High-intent evening picks with strong ratings and dependable booking confidence.',
       href: '/tours?q=sunset',
       match: (tour) => {
         const categoryName = tour.category?.name.toLowerCase() || '';
@@ -89,7 +120,11 @@ async function fetchHomepageData(): Promise<HomePageData> {
     if (!raw) return [];
     try {
       const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) ? parsed.filter((value): value is string => typeof value === 'string' && value.trim().length > 0) : [];
+      return Array.isArray(parsed)
+        ? parsed.filter(
+            (value): value is string => typeof value === 'string' && value.trim().length > 0
+          )
+        : [];
     } catch {
       return [];
     }
@@ -97,27 +132,46 @@ async function fetchHomepageData(): Promise<HomePageData> {
 
   // Load hero settings first — heroCategory is needed for the gallery query below.
   const heroSettings = await prisma.siteSetting.findMany({
-    where: { key: { in: ['hero_gallery_category', 'hero_title', 'hero_subtitle', 'hero_image_mode', 'hero_image_urls'] } },
+    where: {
+      key: {
+        in: [
+          'hero_gallery_category',
+          'hero_title',
+          'hero_subtitle',
+          'hero_image_mode',
+          'hero_image_urls',
+        ],
+      },
+    },
   });
-  const heroSettingsMap = Object.fromEntries(heroSettings.map(s => [s.key, s.value]));
+  const heroSettingsMap = Object.fromEntries(heroSettings.map((s) => [s.key, s.value]));
   const heroCategory = heroSettingsMap['hero_gallery_category'] || 'fotolar';
   const heroImageMode = heroSettingsMap['hero_image_mode'] || 'category';
   const customHeroImages = parseHeroImageUrls(heroSettingsMap['hero_image_urls']);
 
-  // Run all remaining DB queries in parallel (featuredTours included — it does
-  // not depend on heroCategory, so there is no reason to run it sequentially).
-  const [featuredTours, galleryImages, destinationsRaw, locationsRaw, categoriesRaw, toursRaw, reviewsRaw, verifiedReviewCount, postsRaw] = await Promise.all([
+  // Run all remaining DB queries in parallel.
+  // toursRaw is now capped at 20 (search autocomplete only).
+  // Curated collections use targeted DB queries instead of JS filtering 80 rows.
+  const [
+    featuredTours,
+    galleryImages,
+    destinationsRaw,
+    locationsRaw,
+    categoriesRaw,
+    toursRaw,
+    reviewsRaw,
+    verifiedReviewCount,
+    postsRaw,
+    totalTourCount,
+    luxuryTours,
+    sunsetTours,
+    topRatedTours,
+  ] = await Promise.all([
     prisma.tour.findMany({
       where: { status: 'active', isFeatured: true },
       orderBy: [{ rating: 'desc' }, { reviewCount: 'desc' }],
       take: 8,
-      select: {
-        id: true, slug: true, title: true, price: true, rating: true,
-        reviewCount: true, status: true, mainImage: true,
-        durationText: true, durationHours: true, durationParams: true,
-        category: { select: { id: true, name: true, slug: true } },
-        location: { select: { id: true, name: true, slug: true, country: true } },
-      },
+      select: tourSelectFields,
     }),
     prisma.galleryImage.findMany({
       where: { category: heroCategory },
@@ -139,25 +193,12 @@ async function fetchHomepageData(): Promise<HomePageData> {
       orderBy: { name: 'asc' },
       select: { id: true, name: true, slug: true },
     }),
+    // Reduced from 80 → 20: only used for search autocomplete now
     prisma.tour.findMany({
       where: { status: 'active' },
-      orderBy: [{ rating: 'desc' }, { reviewCount: 'desc' }, { createdAt: 'desc' }],
-      take: 80,
-      select: {
-        id: true,
-        slug: true,
-        title: true,
-        price: true,
-        rating: true,
-        reviewCount: true,
-        status: true,
-        mainImage: true,
-        durationText: true,
-        durationHours: true,
-        durationParams: true,
-        category: { select: { id: true, name: true, slug: true } },
-        location: { select: { id: true, name: true, slug: true, country: true } },
-      },
+      orderBy: [{ rating: 'desc' }, { reviewCount: 'desc' }],
+      take: 20,
+      select: tourSelectFields,
     }),
     prisma.review.findMany({
       where: { status: 'approved', isFeatured: true },
@@ -198,6 +239,40 @@ async function fetchHomepageData(): Promise<HomePageData> {
         content: true,
       },
     }),
+    // Total active tour count — cheaper than fetching rows
+    prisma.tour.count({ where: { status: 'active' } }),
+    // Targeted curated collection queries — replaces JS filtering of 80 rows
+    prisma.tour.findMany({
+      where: {
+        status: 'active',
+        OR: [
+          { title: { contains: 'private', mode: 'insensitive' } },
+          { title: { contains: 'yacht', mode: 'insensitive' } },
+          { category: { name: { contains: 'private', mode: 'insensitive' } } },
+        ],
+      },
+      orderBy: { rating: 'desc' },
+      take: 4,
+      select: tourSelectFields,
+    }),
+    prisma.tour.findMany({
+      where: {
+        status: 'active',
+        OR: [
+          { title: { contains: 'sunset', mode: 'insensitive' } },
+          { title: { contains: 'dinner', mode: 'insensitive' } },
+        ],
+      },
+      orderBy: { rating: 'desc' },
+      take: 4,
+      select: tourSelectFields,
+    }),
+    prisma.tour.findMany({
+      where: { status: 'active', rating: { gte: 4.5 }, reviewCount: { gte: 10 } },
+      orderBy: [{ rating: 'desc' }, { reviewCount: 'desc' }],
+      take: 4,
+      select: tourSelectFields,
+    }),
   ]);
 
   const tours: HomeTour[] = toursRaw.map((tour) => ({
@@ -214,18 +289,9 @@ async function fetchHomepageData(): Promise<HomePageData> {
     rating: Number(tour.rating || 0),
     reviewCount: Number(tour.reviewCount || 0),
   }));
-  const featuredIds = new Set(featuredMapped.map(t => t.id));
-  const bestSellers = featuredMapped.length > 0
-    ? featuredMapped
-    : tours.slice(0, 8);
+  const bestSellers = featuredMapped.length > 0 ? featuredMapped : tours.slice(0, 8);
 
-  const locationCounts = tours.reduce<Record<string, number>>((acc, tour) => {
-    const name = tour.location?.name;
-    if (!name) return acc;
-    acc[name] = (acc[name] || 0) + 1;
-    return acc;
-  }, {});
-
+  // Category counts from the smaller search-tours array (close enough for ordering)
   const categoryCounts = tours.reduce<Record<string, number>>((acc, tour) => {
     const name = tour.category?.name;
     if (!name) return acc;
@@ -233,10 +299,49 @@ async function fetchHomepageData(): Promise<HomePageData> {
     return acc;
   }, {});
 
+  // Build curated collections from targeted DB results (no JS filtering of 80 rows)
+  const mapTours = (raw: typeof luxuryTours): HomeTour[] =>
+    raw.map((t) => ({
+      ...t,
+      price: Number(t.price || 0),
+      rating: Number(t.rating || 0),
+      reviewCount: Number(t.reviewCount || 0),
+    }));
+
+  const curatedCollections: HomeCuratedCollection[] = [
+    {
+      id: 'luxury-private',
+      badge: 'Luxury Edit',
+      title: 'Private yachts and premium escapes',
+      description:
+        'For travelers who want privacy, polish, and Bosphorus moments worth planning around.',
+      href: '/tours?category=Private%20Yachts',
+      tours: mapTours(luxuryTours),
+    },
+    {
+      id: 'sunset-tonight',
+      badge: 'Most Loved',
+      title: 'Sunset and dinner experiences travelers save first',
+      description:
+        'High-intent evening picks with strong ratings and dependable booking confidence.',
+      href: '/tours?q=sunset',
+      tours: mapTours(sunsetTours),
+    },
+    {
+      id: 'top-rated-city',
+      badge: 'Trip Planner',
+      title: 'Easy first choices for Istanbul first-timers',
+      description: 'Balanced, top-rated experiences that make itinerary building much easier.',
+      href: '/tours?sort=rating',
+      tours: mapTours(topRatedTours),
+    },
+  ].filter((c) => c.tours.length > 0);
+
   const galleryHeroImages = galleryImages.map((image) => image.url).filter(Boolean);
-  const heroImages = heroImageMode === 'custom' && customHeroImages.length > 0
-    ? customHeroImages
-    : galleryHeroImages;
+  const heroImages =
+    heroImageMode === 'custom' && customHeroImages.length > 0
+      ? customHeroImages
+      : galleryHeroImages;
 
   let destinations: HomeDestination[] = destinationsRaw.map((destination) => ({
     id: destination.id,
@@ -247,6 +352,13 @@ async function fetchHomepageData(): Promise<HomePageData> {
   }));
 
   if (!destinations.length) {
+    // Fall back to location rows — use tour counts from search-tours array
+    const locationCounts = tours.reduce<Record<string, number>>((acc, tour) => {
+      const name = tour.location?.name;
+      if (!name) return acc;
+      acc[name] = (acc[name] || 0) + 1;
+      return acc;
+    }, {});
     destinations = locationsRaw.map((location) => ({
       id: location.id,
       name: location.name,
@@ -256,13 +368,7 @@ async function fetchHomepageData(): Promise<HomePageData> {
     }));
   }
 
-  destinations = destinations
-    .map((destination) => ({
-      ...destination,
-      experienceCount: destination.experienceCount || locationCounts[destination.name] || 0,
-    }))
-    .sort((a, b) => b.experienceCount - a.experienceCount)
-    .slice(0, 12);
+  destinations = destinations.sort((a, b) => b.experienceCount - a.experienceCount).slice(0, 12);
 
   const categories: HomeCategory[] = categoriesRaw
     .map((category) => ({
@@ -306,10 +412,11 @@ async function fetchHomepageData(): Promise<HomePageData> {
     destinations,
     categories,
     tours,
-    bestSellers: bestSellers,
-    curatedCollections: buildCuratedCollections(tours),
+    bestSellers,
+    curatedCollections,
     featuredReviews,
     verifiedReviewCount,
+    totalTourCount,
     posts,
   };
 }
