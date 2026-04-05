@@ -9,6 +9,7 @@ export interface NormalizedItineraryStop {
   title: string;
   type?: string;
   description?: string;
+  info?: string;
   duration?: string;
   lat: number;
   lng: number;
@@ -49,6 +50,7 @@ export function normalizeItinerary(raw: unknown): NormalizedItineraryStop[] {
         title: String(item.title ?? item.name ?? 'Stop'),
         type: item.type != null ? String(item.type) : undefined,
         description: String(item.description ?? item.desc ?? ''),
+        info: item.info != null ? String(item.info) : undefined,
         duration: item.duration != null ? String(item.duration) : undefined,
         lat,
         lng,
