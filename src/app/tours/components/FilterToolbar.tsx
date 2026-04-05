@@ -171,7 +171,7 @@ export function FilterToolbar({
 
   return (
     <div className="border-border/60 bg-background/88 sticky top-[var(--site-header-offset)] z-[200] border-b py-3 backdrop-blur-xl">
-      <div className="container">
+      <div className="sl-container sl-container--catalog">
         <div className="flex flex-col gap-3">
           <div className="hidden items-center justify-between gap-4 lg:flex">
             <div className="text-muted-foreground inline-flex items-center gap-2 text-xs font-semibold tracking-[0.16em] uppercase">

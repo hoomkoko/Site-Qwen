@@ -31,8 +31,16 @@
   margin: 0 auto;
   padding: 0 var(--space-8);
 }
+.sl-container--catalog {
+  max-width: var(--container-max);
+}
 .sl-container--narrow {
   max-width: var(--container-narrow);
+}
+@media (min-width: 1536px) {
+  .sl-container--catalog {
+    max-width: 1360px;
+  }
 }
 @media (max-width: 768px) {
   .sl-container {

@@ -77,7 +77,7 @@ export function ToursResultsSection({
 
   return (
     <section>
-      <div className="container pt-5 pb-20 md:pb-24">
+      <div className="sl-container sl-container--catalog pt-5 pb-20 md:pb-24">
         <div className="mb-6 flex flex-col gap-4">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div className="sl-section-header mb-0 max-w-[42rem]">
