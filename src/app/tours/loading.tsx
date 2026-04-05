@@ -57,24 +57,37 @@ export default function ToursLoading() {
             ))}
             <Skeleton className="bg-border h-7 w-px shrink-0 rounded-none" />
             <Skeleton className="border-border/70 bg-card h-[2.35rem] min-w-[16rem] flex-1 rounded-full border" />
-            <Skeleton className="border-border/70 bg-card ml-auto h-[2.35rem] w-[8.25rem] rounded-full border" />
+            <Skeleton className="border-border/70 bg-card h-[2.35rem] w-28 rounded-full border" />
           </div>
         </div>
       </div>
 
       <section className="container pt-5 pb-20 md:pb-24">
-        <div className="border-border/70 bg-card/96 mb-6 flex flex-col gap-4 rounded-[28px] border p-4 shadow-sm sm:p-5">
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="mb-6 flex flex-col gap-4">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div className="flex flex-col gap-2">
-              <Skeleton className="bg-muted h-5 w-28 rounded-full" />
-              <Skeleton className="bg-muted/70 h-4 w-60 rounded-full" />
+              <Skeleton className="bg-muted h-5 w-44 rounded-full" />
+              <Skeleton className="bg-muted h-8 w-56 rounded-full" />
+              <Skeleton className="bg-muted/70 h-4 w-72 rounded-full" />
             </div>
-            <Skeleton className="bg-muted h-10 w-28 rounded-full" />
+            <div className="w-full sm:max-w-[250px]">
+              <Skeleton className="bg-muted/70 mb-2 h-4 w-12 rounded-full" />
+              <Skeleton className="border-border/70 bg-card h-11 rounded-full border" />
+            </div>
           </div>
-          <div className="flex flex-wrap gap-2">
-            {ACTIVE_FILTER_WIDTHS.map((width) => (
-              <FilterChipSkeleton key={width} width={width} />
-            ))}
+          <div className="border-border/70 bg-card/96 flex flex-col gap-4 rounded-[28px] border p-4 shadow-sm sm:p-5">
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+              <div className="flex flex-col gap-2">
+                <Skeleton className="bg-muted h-5 w-28 rounded-full" />
+                <Skeleton className="bg-muted/70 h-4 w-60 rounded-full" />
+              </div>
+              <Skeleton className="bg-muted h-10 w-28 rounded-full" />
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {ACTIVE_FILTER_WIDTHS.map((width) => (
+                <FilterChipSkeleton key={width} width={width} />
+              ))}
+            </div>
           </div>
         </div>
 

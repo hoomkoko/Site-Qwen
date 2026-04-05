@@ -31,7 +31,7 @@ export function CheckItem({ label, checked, onChange }: CheckItemProps) {
       />
       <span
         className={cn(
-          'cursor-pointer text-sm leading-none',
+          'min-w-0 flex-1 cursor-pointer text-sm leading-5 break-words',
           checked ? 'text-foreground font-semibold' : 'font-medium text-inherit'
         )}
       >

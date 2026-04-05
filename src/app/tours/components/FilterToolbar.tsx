@@ -22,14 +22,8 @@ import { cn } from '@/lib/utils';
 import type { ListingCategory, ListingLocation } from '../ToursPageClient';
 import { toggleValue } from '../tourUtils';
 import { CheckItem } from './CheckItem';
-import { SortSelector } from './SortSelector';
 
 type DurationOption = {
-  value: string;
-  label: string;
-};
-
-type SortOption = {
   value: string;
   label: string;
 };
@@ -38,7 +32,6 @@ type FilterToolbarProps = {
   categories: ListingCategory[];
   locations: ListingLocation[];
   durationOptions: DurationOption[];
-  sortOptions: SortOption[];
   searchPlaceholder: string;
   selectedCategories: string[];
   setSelectedCategories: Dispatch<SetStateAction<string[]>>;
@@ -52,8 +45,6 @@ type FilterToolbarProps = {
   formatPrice: (price: number) => string;
   searchQuery: string;
   setSearchQuery: Dispatch<SetStateAction<string>>;
-  sortBy: string;
-  setSortBy: Dispatch<SetStateAction<string>>;
   hasActiveFilters: boolean;
   onClearAll: () => void;
 };
@@ -121,7 +112,6 @@ export function FilterToolbar({
   categories,
   locations,
   durationOptions,
-  sortOptions,
   searchPlaceholder,
   selectedCategories,
   setSelectedCategories,
@@ -135,16 +125,12 @@ export function FilterToolbar({
   formatPrice,
   searchQuery,
   setSearchQuery,
-  sortBy,
-  setSortBy,
   hasActiveFilters,
   onClearAll,
 }: FilterToolbarProps) {
   const [openDesktopFilter, setOpenDesktopFilter] = useState<DesktopFilterKey | null>(null);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const searchFieldId = useId();
-  const sortFieldId = useId();
-  const sortLabelId = useId();
 
   const totalAppliedFilters =
     selectedCategories.length +
@@ -202,7 +188,7 @@ export function FilterToolbar({
               </Badge>
             ) : (
               <p className="text-muted-foreground text-sm">
-                Search, sort, and narrow the catalog without leaving the page.
+                Search and narrow the catalog without leaving the page.
               </p>
             )}
           </div>
@@ -390,9 +376,9 @@ export function FilterToolbar({
             <Separator orientation="vertical" className="hidden h-8 lg:block" />
 
             <div
-              role="toolbar"
-              aria-label="Search, sort, and quick actions"
-              className="flex flex-col gap-2.5 sm:flex-row sm:items-end lg:shrink-0"
+              role="search"
+              aria-label="Tour search and quick actions"
+              className="flex flex-col gap-2.5 sm:flex-row sm:items-end lg:min-w-[min(26rem,100%)] lg:flex-1 lg:justify-end"
             >
               <div className="flex min-w-[220px] flex-1 flex-col gap-1.5 lg:min-w-[320px]">
                 <Label
@@ -421,37 +407,18 @@ export function FilterToolbar({
                 </div>
               </div>
 
-              <div className="flex items-center gap-2.5 sm:shrink-0">
-                <div className="flex min-w-[220px] flex-col gap-1.5">
-                  <Label
-                    id={sortLabelId}
-                    htmlFor={sortFieldId}
-                    className="text-muted-foreground sr-only text-[0.68rem] font-semibold tracking-[0.18em] uppercase lg:not-sr-only"
-                  >
-                    Sort
-                  </Label>
-                  <SortSelector
-                    value={sortBy}
-                    onChange={setSortBy}
-                    options={sortOptions}
-                    triggerId={sortFieldId}
-                    labelledBy={sortLabelId}
-                  />
-                </div>
-
-                {hasActiveFilters ? (
-                  <Button
-                    type="button"
-                    onClick={onClearAll}
-                    variant="ghost"
-                    pill
-                    className="text-muted-foreground hover:bg-muted/80 hover:text-foreground h-11 shrink-0 border border-transparent px-4 text-sm font-semibold whitespace-nowrap"
-                  >
-                    <X aria-hidden="true" data-icon="inline-start" />
-                    Clear all
-                  </Button>
-                ) : null}
-              </div>
+              {hasActiveFilters ? (
+                <Button
+                  type="button"
+                  onClick={onClearAll}
+                  variant="ghost"
+                  pill
+                  className="text-muted-foreground hover:bg-muted/80 hover:text-foreground h-11 shrink-0 border border-transparent px-4 text-sm font-semibold whitespace-nowrap"
+                >
+                  <X aria-hidden="true" data-icon="inline-start" />
+                  Clear all
+                </Button>
+              ) : null}
 
               <Sheet open={mobileFiltersOpen} onOpenChange={setMobileFiltersOpen}>
                 <SheetTrigger asChild>

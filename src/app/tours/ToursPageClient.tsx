@@ -231,7 +231,6 @@ export default function ToursPageClient({
         categories={categories}
         locations={locations}
         durationOptions={DURATION_OPTIONS}
-        sortOptions={sortOptions}
         searchPlaceholder={normalizeEllipsis(t('search_placeholder') || 'Search tours…')}
         selectedCategories={selectedCategories}
         setSelectedCategories={setSelectedCategories}
@@ -245,17 +244,19 @@ export default function ToursPageClient({
         formatPrice={formatPrice}
         searchQuery={searchQuery}
         setSearchQuery={setSearchQuery}
-        sortBy={sortBy}
-        setSortBy={setSortBy}
         hasActiveFilters={hasActiveFilters}
         onClearAll={clearAll}
       />
 
       <ToursResultsSection
         tours={initialTours}
+        resultLabel={t('tours_found') || 'tours found'}
         hasActiveFilters={hasActiveFilters}
         activeFilterPills={activeFilterPills}
         onClearAll={clearAll}
+        sortOptions={sortOptions}
+        sortBy={sortBy}
+        setSortBy={setSortBy}
         formatPrice={formatPrice}
         onVideoClick={setActiveVideo}
       />

@@ -10,8 +10,11 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import type { ListingTour } from '../ToursPageClient';
 import { FilterPill } from './FilterPill';
+import { SortSelector } from './SortSelector';
 import { TourCard } from './TourCard';
 
 type ActiveFilterPill = {
@@ -20,20 +23,33 @@ type ActiveFilterPill = {
   onRemove: () => void;
 };
 
+type SortOption = {
+  value: string;
+  label: string;
+};
+
 type ToursResultsSectionProps = {
   tours: ListingTour[];
+  resultLabel: string;
   hasActiveFilters: boolean;
   activeFilterPills: ActiveFilterPill[];
   onClearAll: () => void;
+  sortOptions: SortOption[];
+  sortBy: string;
+  setSortBy: (value: string) => void;
   formatPrice: (price: number) => string;
   onVideoClick: (url: string) => void;
 };
 
 export function ToursResultsSection({
   tours,
+  resultLabel,
   hasActiveFilters,
   activeFilterPills,
   onClearAll,
+  sortOptions,
+  sortBy,
+  setSortBy,
   formatPrice,
   onVideoClick,
 }: ToursResultsSectionProps) {
@@ -51,41 +67,79 @@ export function ToursResultsSection({
   return (
     <section>
       <div className="container pt-5 pb-20 md:pb-24">
-        {tours.length > 0 && showActiveFilterStrip ? (
-          <Card className="border-border/70 bg-card/96 shadow-card mb-6 rounded-[28px]">
-            <CardContent className="flex flex-col gap-4 p-4 sm:p-5">
-              <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-                <div className="flex flex-col gap-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge
-                      variant="secondary"
-                      className="rounded-full px-3 py-1 text-[0.66rem] tracking-[0.16em] uppercase"
-                    >
-                      Filtered View
-                    </Badge>
-                    <p className="text-muted-foreground text-sm">
-                      Remove individual edits or reset the catalog in one click.
-                    </p>
+        <div className="mb-6 flex flex-col gap-4">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+            <div className="flex flex-col gap-2">
+              <Badge
+                variant="secondary"
+                className="w-fit rounded-full px-3 py-1 text-[0.66rem] tracking-[0.16em] uppercase"
+              >
+                Curated Istanbul Catalog
+              </Badge>
+              <h2 className="text-foreground text-[1.45rem] font-semibold tracking-[-0.03em] text-balance sm:text-[1.72rem]">
+                <span className="tabular-nums">{tours.length}</span> {resultLabel}
+              </h2>
+              <p className="text-muted-foreground max-w-[40rem] text-sm leading-6 text-pretty">
+                Compare routes, timing, and pricing in a calmer editorial catalog designed for quick
+                shortlist decisions.
+              </p>
+            </div>
+
+            <div className="w-full sm:max-w-[250px]">
+              <Label className="text-muted-foreground mb-1.5 block text-[0.68rem] font-semibold tracking-[0.18em] uppercase">
+                Sort
+              </Label>
+              <SortSelector value={sortBy} onChange={setSortBy} options={sortOptions} />
+            </div>
+          </div>
+
+          {showActiveFilterStrip ? (
+            <Card className="border-border/70 bg-card/96 shadow-card rounded-[28px]">
+              <CardContent className="flex flex-col gap-4 p-4 sm:p-5">
+                <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                  <div className="flex flex-col gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge
+                        variant="secondary"
+                        className="rounded-full px-3 py-1 text-[0.66rem] tracking-[0.16em] uppercase"
+                      >
+                        Filtered View
+                      </Badge>
+                      <p className="text-muted-foreground text-sm">
+                        Remove individual edits or reset the catalog in one click.
+                      </p>
+                    </div>
                   </div>
+                  <Button
+                    type="button"
+                    onClick={onClearAll}
+                    variant="ghost"
+                    pill
+                    className="w-fit text-sm font-semibold"
+                  >
+                    Clear all filters
+                  </Button>
                 </div>
-                <Button
-                  type="button"
-                  onClick={onClearAll}
-                  variant="ghost"
-                  pill
-                  className="w-fit text-sm font-semibold"
-                >
-                  Clear all filters
-                </Button>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                {activeFilterPills.map((pill) => (
-                  <FilterPill key={pill.key} label={pill.label} onRemove={pill.onRemove} />
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        ) : null}
+
+                <div className="sm:hidden">
+                  <ScrollArea className="w-full whitespace-nowrap">
+                    <div className="flex w-max gap-2 pr-4 pb-1">
+                      {activeFilterPills.map((pill) => (
+                        <FilterPill key={pill.key} label={pill.label} onRemove={pill.onRemove} />
+                      ))}
+                    </div>
+                  </ScrollArea>
+                </div>
+
+                <div className="hidden flex-wrap items-center gap-2 sm:flex">
+                  {activeFilterPills.map((pill) => (
+                    <FilterPill key={pill.key} label={pill.label} onRemove={pill.onRemove} />
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          ) : null}
+        </div>
 
         {tours.length === 0 ? (
           <Card className="border-border/70 bg-card/96 shadow-card rounded-[32px] text-center">
@@ -109,13 +163,6 @@ export function ToursResultsSection({
                 </CardDescription>
               </div>
             </CardHeader>
-            {showActiveFilterStrip ? (
-              <CardContent className="flex flex-wrap justify-center gap-2 px-6 pb-0 sm:px-10">
-                {activeFilterPills.map((pill) => (
-                  <FilterPill key={pill.key} label={pill.label} onRemove={pill.onRemove} />
-                ))}
-              </CardContent>
-            ) : null}
             <CardFooter className="justify-center px-6 py-10 sm:px-10">
               <Button type="button" onClick={onClearAll} pill className="px-5">
                 Clear all filters
