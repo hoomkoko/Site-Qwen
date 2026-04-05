@@ -63,6 +63,7 @@ interface ProductState {
     title: string;
     type: string;
     description: string;
+    info?: string;
     duration: string;
     lat: number;
     lng: number;
