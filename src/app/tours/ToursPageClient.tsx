@@ -1,6 +1,6 @@
 'use client';
 
-import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { startTransition, useCallback, useEffect, useMemo, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { FilterToolbar } from './components/FilterToolbar';
 import { ToursResultsSection } from './components/ToursResultsSection';
@@ -92,8 +92,6 @@ export default function ToursPageClient({
   const [maxPrice, setMaxPrice] = useState(initialFilters.maxPrice);
   const [sortBy, setSortBy] = useState(initialFilters.sortBy);
   const [activeVideo, setActiveVideo] = useState<string | null>(null);
-  const [openDropdown, setOpenDropdown] = useState<string | null>(null);
-  const filterBarRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setSearchQuery(initialFilters.searchQuery);
@@ -109,17 +107,6 @@ export default function ToursPageClient({
     const timeoutId = window.setTimeout(() => setDebouncedQuery(searchQuery), 250);
     return () => window.clearTimeout(timeoutId);
   }, [searchQuery]);
-
-  useEffect(() => {
-    const handler = (event: MouseEvent) => {
-      if (filterBarRef.current && !filterBarRef.current.contains(event.target as Node)) {
-        setOpenDropdown(null);
-      }
-    };
-
-    document.addEventListener('click', handler);
-    return () => document.removeEventListener('click', handler);
-  }, []);
 
   useEffect(() => {
     const nextQuery = buildQueryString(
@@ -242,15 +229,12 @@ export default function ToursPageClient({
       <div className="h-[70px]" />
 
       <FilterToolbar
-        filterBarRef={filterBarRef}
         resultCount={initialTours.length}
         categories={categories}
         locations={locations}
         durationOptions={DURATION_OPTIONS}
         sortOptions={sortOptions}
         searchPlaceholder={t('search_placeholder') || 'Search tours...'}
-        openDropdown={openDropdown}
-        setOpenDropdown={setOpenDropdown}
         selectedCategories={selectedCategories}
         setSelectedCategories={setSelectedCategories}
         selectedLocations={selectedLocations}
