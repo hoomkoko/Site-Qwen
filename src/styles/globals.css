@@ -2,6 +2,8 @@
    because it references token vars. */
 :root {
   --primary-grad: linear-gradient(135deg, var(--sl-teal) 0%, var(--sl-marine) 100%);
+  --site-header-height: 70px;
+  --site-header-offset: var(--site-header-height);
 }
 
 body {
@@ -327,7 +329,6 @@ html {
   scroll-behavior: smooth;
   overflow-x: hidden;
 }
-
 
 ::selection {
   background: rgba(48, 156, 199, 0.2);
@@ -1968,7 +1969,6 @@ textarea:focus {
   display: inline-block;
 }
 
-
 .hero-content p {
   font-size: clamp(1.05rem, 2vw, 1.4rem);
   margin-bottom: 2rem;
@@ -3022,9 +3022,9 @@ textarea:focus {
 
 /* Image sits flush at top — card border-radius handles corners */
 .gyg-card .tour-img,
-  .tour-card .tour-img {
-    border-radius: 0;
-    overflow: hidden;
+.tour-card .tour-img {
+  border-radius: 0;
+  overflow: hidden;
 }
 
 /* --- SKELETON LOADING --- */
@@ -3493,6 +3493,10 @@ textarea:focus {
 
 /* ── Mobile: hide desktop navbar ── */
 @media (max-width: 768px) {
+  :root {
+    --site-header-offset: 0px;
+  }
+
   .navbar {
     display: none !important;
   }
@@ -10094,7 +10098,6 @@ button.co-terms-link {
       (public tour pages, checkout, cart, profile, admin, blog/post)
       so they share one visual language.
 */
-
 
 /* ═══════════════════════════════════════
    SECTION 2 — SHADOW NORMALIZATION
