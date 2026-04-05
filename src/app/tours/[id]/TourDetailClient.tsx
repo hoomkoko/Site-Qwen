@@ -11,6 +11,10 @@ import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
 import { toursApi, reviewsApi } from '@/lib/api-client';
 import { sanitizeHtml } from '@/lib/security';
+import { normalizeItinerary, normalizeMeetingPoints } from '@/lib/map-utils';
+import { GoogleMapsProvider } from '@/components/maps/GoogleMapWrapper';
+import ItineraryMap from '@/components/maps/ItineraryMap';
+import MeetingPointMap from '@/components/maps/MeetingPointMap';
 import { toast } from '@/components/Toast';
 import { TourOptionsSection } from './components/TourOptionsSection';
 import { SimilarToursSection } from './components/SimilarToursSection';
@@ -160,8 +164,6 @@ export default function TourDetailClient() {
   const [inlineReplyText, setInlineReplyText] = useState('');
 
   /* Maps */
-  const mapRef = useRef<HTMLDivElement>(null);
-  const meetingMapRef = useRef<HTMLDivElement>(null);
   const [mapLoaded, setMapLoaded] = useState(false);
 
   /* Itinerary animation refs */
@@ -355,138 +357,6 @@ export default function TourDetailClient() {
     steps.forEach((s) => observer.observe(s));
     return () => observer.disconnect();
   }, [tour]);
-  useEffect(() => {
-    if (!mapRef.current || typeof window === 'undefined' || !tour) return;
-    let mapInstance: any = null;
-    let meetingMapInstance: any = null;
-    const itinerary: any[] =
-      (tour as any).itinerary?.length > 0
-        ? (tour as any).itinerary
-        : [
-            {
-              title: 'Meeting point',
-              desc: 'Kabatas Iskelesi',
-              icon: 'map-pin',
-              type: 'pin-start',
-              duration: '15 min before',
-              coords: [41.0337, 28.9921],
-            },
-            {
-              title: 'Tour Experience',
-              desc: 'Enjoy the beautiful sights of Istanbul',
-              icon: 'ship',
-              duration: '2 hours',
-              coords: [41.045, 29.015],
-            },
-            {
-              title: 'Return',
-              desc: 'Back to original meeting point',
-              icon: 'anchor',
-              type: 'pin-start',
-              duration: 'End of tour',
-              coords: [41.0337, 28.9921],
-            },
-          ];
-    const loadMap = async () => {
-      const L = (await import('leaflet')).default;
-      // @ts-expect-error -- CSS import for leaflet styles
-      await import('leaflet/dist/leaflet.css');
-      if (!mapRef.current) return;
-      const points = itinerary.filter((i: any) => i.coords).map((i: any) => i.coords);
-      if (points.length === 0) return;
-      mapInstance = L.map(mapRef.current as HTMLElement, {
-        scrollWheelZoom: false,
-        zoomControl: true,
-        attributionControl: false,
-      });
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png').addTo(
-        mapInstance
-      );
-      const bounds = L.latLngBounds(points);
-      const usedCoords: Record<string, number> = {};
-      itinerary.forEach((item: any, idx: number) => {
-        if (!item.coords) return;
-        let lat = item.coords[0],
-          lng = item.coords[1];
-        const key = `${lat.toFixed(6)},${lng.toFixed(6)}`;
-        if (usedCoords[key]) {
-          lat += 0.00015 * usedCoords[key];
-          lng += 0.00015 * usedCoords[key];
-          usedCoords[key]++;
-        } else {
-          usedCoords[key] = 1;
-        }
-        const isStart = item.type === 'pin-start' || idx === 0;
-        const color = isStart ? '#ff5a5f' : '#c56161';
-        const icon = L.divIcon({
-          className: 'custom-map-marker',
-          html: `<div style="background:${color}; width:32px; height:32px; border-radius:50%; border:3px solid white; box-shadow:0 10px 20px rgba(0,0,0,0.15); display:flex; align-items:center; justify-content:center; color:white; font-weight:700; font-size:13px;">${idx + 1}</div>`,
-          iconSize: [32, 32],
-          iconAnchor: [16, 16],
-        });
-        L.marker([lat, lng], { icon })
-          .addTo(mapInstance)
-          .bindPopup(
-            `<strong>${idx + 1}. ${item.title || 'Stop'}</strong><br><span style="color:#666">${item.desc || ''}</span>`
-          );
-      });
-      L.polyline(points, { color: '#c56161', weight: 10, opacity: 0.1, lineCap: 'round' }).addTo(
-        mapInstance
-      );
-      L.polyline(points, {
-        color: '#c56161',
-        weight: 4,
-        opacity: 0.8,
-        lineCap: 'round',
-        lineJoin: 'round',
-      }).addTo(mapInstance);
-      mapInstance.fitBounds(bounds, { padding: [50, 50] });
-      setMapLoaded(true);
-    };
-    const loadMeetingMap = async () => {
-      const L = (await import('leaflet')).default;
-      if (!meetingMapRef.current) return;
-      const meetingPoints = (tour as any).meetingInfo?.meetingPoints || [];
-      if (meetingPoints.length === 0) return;
-      const mPoints = meetingPoints.filter((mp: any) => mp.lat && mp.lng);
-      if (mPoints.length === 0) return;
-      if (meetingMapInstance) return;
-      meetingMapInstance = L.map(meetingMapRef.current as HTMLElement, {
-        scrollWheelZoom: false,
-        zoomControl: true,
-        attributionControl: false,
-      });
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png').addTo(
-        meetingMapInstance
-      );
-      const mBounds = L.latLngBounds(mPoints.map((mp: any) => [mp.lat, mp.lng]));
-      mPoints.forEach((mp: any, idx: number) => {
-        void idx;
-        const icon = L.divIcon({
-          className: 'custom-map-marker',
-          html: `<div style="background:#0f766e; width:32px; height:32px; border-radius:50%; border:3px solid white; box-shadow:0 10px 20px rgba(0,0,0,0.15); display:flex; align-items:center; justify-content:center; color:white; font-weight:700; font-size:13px;"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg></div>`,
-          iconSize: [32, 32],
-          iconAnchor: [16, 16],
-        });
-        L.marker([mp.lat, mp.lng], { icon })
-          .addTo(meetingMapInstance)
-          .bindPopup(`<strong>${mp.address || 'Meeting Point'}</strong>`);
-      });
-      meetingMapInstance.fitBounds(mBounds, { padding: [50, 50], maxZoom: 15 });
-    };
-    loadMap();
-    loadMeetingMap();
-    return () => {
-      if (mapInstance) {
-        mapInstance.remove();
-        mapInstance = null;
-      }
-      if (meetingMapInstance) {
-        meetingMapInstance.remove();
-        meetingMapInstance = null;
-      }
-    };
-  }, [tour]);
   // === END OF HOOKS ===
 
   /* Lightbox items  must be before conditional returns (Rules of Hooks) */
@@ -602,34 +472,7 @@ export default function TourDetailClient() {
     exclusions: tour.exclusions || tour.excludes || [],
     highlights: tour.highlights || ['Premium Experience', 'Expert Local Guide', 'Bosphorus Views'],
     tourContent: tour.tourContent || {},
-    itinerary:
-      tour.itinerary?.length > 0
-        ? tour.itinerary
-        : [
-            {
-              title: 'Meeting point',
-              desc: 'Kabatas Iskelesi',
-              icon: 'map-pin',
-              type: 'pin-start',
-              duration: '15 min before',
-              coords: [41.0337, 28.9921],
-            },
-            {
-              title: 'Tour Experience',
-              desc: 'Enjoy the beautiful sights of Istanbul',
-              icon: 'ship',
-              duration: '2 hours',
-              coords: [41.045, 29.015],
-            },
-            {
-              title: 'Return',
-              desc: 'Back to original meeting point',
-              icon: 'anchor',
-              type: 'pin-start',
-              duration: 'End of tour',
-              coords: [41.0337, 28.9921],
-            },
-          ],
+    itinerary: tour.itinerary?.length > 0 ? tour.itinerary : [],
   };
 
   const shortDescription = String(data.shortDescription || '').trim();
@@ -642,6 +485,13 @@ export default function TourDetailClient() {
       item?.coords ||
       (item?.lat !== undefined && item?.lng !== undefined ? [item.lat, item.lng] : null),
   }));
+
+  /* Normalised coordinates for Google Maps */
+  const normalizedStops = useMemo(() => normalizeItinerary(data.itinerary), [data.itinerary]);
+  const normalizedMeetingPts = useMemo(
+    () => normalizeMeetingPoints(data.meetingInfo?.meetingPoints),
+    [data.meetingInfo?.meetingPoints],
+  );
 
   const aboutActivity = {
     cancellation: String(data.tourContent?.aboutActivity?.cancellation || 'Free cancellation'),
@@ -942,6 +792,7 @@ export default function TourDetailClient() {
   ];
 
   return (
+    <GoogleMapsProvider>
     <div className="mx-auto max-w-[1280px] px-4 py-6 sm:px-6">
       {/*  Breadcrumbs  */}
       <nav className="text-muted-foreground mb-4 flex flex-wrap items-center gap-1 text-sm">
@@ -1238,9 +1089,13 @@ export default function TourDetailClient() {
           {/*  Itinerary  */}
           <ItinerarySection
             steps={itineraryItems}
-            mapRef={mapRef}
+            mapNode={
+              normalizedStops.length > 0 ? (
+                <ItineraryMap stops={normalizedStops} onLoad={() => setMapLoaded(true)} />
+              ) : null
+            }
             itineraryRef={itineraryRef}
-            mapLoaded={mapLoaded}
+            mapLoaded={normalizedStops.length > 0}
             t={t}
           />
 
@@ -1312,10 +1167,9 @@ export default function TourDetailClient() {
                       </div>
                     ))}
                     {data.meetingInfo.meetingPoints.some((mp: any) => mp.lat && mp.lng) && (
-                      <div
-                        className="mt-4 h-[280px] overflow-hidden rounded-xl"
-                        ref={meetingMapRef}
-                      />
+                      <div className="mt-4 h-[280px] overflow-hidden rounded-xl">
+                        <MeetingPointMap points={normalizedMeetingPts} />
+                      </div>
                     )}
                   </div>
                 )}
@@ -2259,5 +2113,6 @@ export default function TourDetailClient() {
         </svg>
       </a>
     </div>
+    </GoogleMapsProvider>
   );
 }

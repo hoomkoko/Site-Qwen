@@ -8,6 +8,9 @@ import { toursApi, galleryApi, destinationsApi, locationsApi } from '@/lib/api-c
 import { useAuth } from '@/context/AuthContext';
 import { toast } from '@/components/Toast';
 import { useI18n } from '@/context/I18nContext';
+import { GoogleMapsProvider } from '@/components/maps/GoogleMapWrapper';
+import AdminItineraryMap from '@/components/maps/AdminItineraryMap';
+import AdminMeetingMap from '@/components/maps/AdminMeetingMap';
 import {
   ArrowLeft,
   Save,
@@ -268,12 +271,6 @@ function AddTourPageContent() {
   const [editingGalleryAlt, setEditingGalleryAlt] = useState<string | null>(null);
   const [editingGalleryAltValue, setEditingGalleryAltValue] = useState('');
 
-  const mapRef = useRef<any>(null);
-  const mapContainerRef = useRef<HTMLDivElement>(null);
-
-  const meetingMapRef = useRef<any>(null);
-  const meetingMapContainerRef = useRef<HTMLDivElement>(null);
-
   const [availableTours, setAvailableTours] = useState<any[]>([]);
   const [destinations, setDestinations] = useState<any[]>([]);
   const [locationsList, setLocationsList] = useState<any[]>([]);
@@ -367,75 +364,45 @@ function AddTourPageContent() {
     }
   }, [user, isAdmin, router, params]);
 
-  // Init leaflet map
-  useEffect(() => {
-    if (activeSection !== 'itinerary' || !mapContainerRef.current || mapRef.current) return;
-    import('leaflet').then((L) => {
-      const map = L.map(mapContainerRef.current!, { scrollWheelZoom: true }).setView(
-        [41.0337, 28.9921],
-        12
-      );
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-        attribution: '&copy; OSM &copy; CARTO',
-      }).addTo(map);
-      map.on('click', (e: any) => {
-        setProduct((prev) => ({
-          ...prev,
-          itinerary: [
-            ...prev.itinerary,
+  /* Google Maps click handlers for admin */
+  const handleItineraryMapClick = useCallback((lat: number, lng: number) => {
+    setProduct((prev) => ({
+      ...prev,
+      itinerary: [
+        ...prev.itinerary,
+        {
+          title: `Stop ${prev.itinerary.length + 1}`,
+          type: 'Sightseeing',
+          description: '',
+          duration: '15 min',
+          lat,
+          lng,
+        },
+      ],
+    }));
+  }, []);
+
+  const handleMeetingMapClick = useCallback((lat: number, lng: number) => {
+    setProduct((prev) => {
+      const mp = prev.meetingInfo?.meetingPoints || [];
+      return {
+        ...prev,
+        meetingInfo: {
+          ...(prev.meetingInfo || defaultState().meetingInfo!),
+          meetingPoints: [
+            ...mp,
             {
-              title: `Stop ${prev.itinerary.length + 1}`,
-              type: 'Sightseeing',
-              description: '',
-              duration: '15 min',
-              lat: e.latlng.lat,
-              lng: e.latlng.lng,
+              address: `Meeting Point ${mp.length + 1}`,
+              instructions: '',
+              lat,
+              lng,
+              mapUrl: '',
             },
           ],
-        }));
-      });
-      mapRef.current = map;
-      setTimeout(() => map.invalidateSize(), 200);
+        },
+      };
     });
-  }, [activeSection]);
-
-  // Init leaflet map for Meeting Points
-  useEffect(() => {
-    if (activeSection !== 'meeting' || !meetingMapContainerRef.current || meetingMapRef.current)
-      return;
-    import('leaflet').then((L) => {
-      const map = L.map(meetingMapContainerRef.current!, { scrollWheelZoom: true }).setView(
-        [41.0337, 28.9921],
-        12
-      );
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-        attribution: '&copy; OSM &copy; CARTO',
-      }).addTo(map);
-      map.on('click', (e: any) => {
-        setProduct((prev) => {
-          const mp = prev.meetingInfo?.meetingPoints || [];
-          return {
-            ...prev,
-            meetingInfo: {
-              ...(prev.meetingInfo || defaultState().meetingInfo!),
-              meetingPoints: [
-                ...mp,
-                {
-                  address: `Meeting Point ${mp.length + 1}`,
-                  instructions: '',
-                  lat: e.latlng.lat,
-                  lng: e.latlng.lng,
-                  mapUrl: '',
-                },
-              ],
-            },
-          };
-        });
-      });
-      meetingMapRef.current = map;
-      setTimeout(() => map.invalidateSize(), 200);
-    });
-  }, [activeSection]);
+  }, []);
 
   // Load available gallery items when needed
   const openGalleryModal = async (mode: 'main' | 'gallery') => {
@@ -641,6 +608,7 @@ function AddTourPageContent() {
   if (!user || !isAdmin) return null;
 
   return (
+    <GoogleMapsProvider>
     <div className="min-h-screen bg-slate-50 text-slate-700">
       {/* Sticky Header */}
       <header className="sticky top-0 z-[100] flex items-center justify-between gap-4 border-b border-slate-100 bg-white/90 px-8 py-5 backdrop-blur-md">
@@ -1460,14 +1428,19 @@ function AddTourPageContent() {
           {activeSection === 'itinerary' && (
             <Section title="Route & Itinerary" desc="Click on the map to add stops.">
               <div
-                ref={mapContainerRef}
                 style={{
                   height: 400,
                   borderRadius: 16,
                   marginBottom: '1.5rem',
                   border: '2px solid #eef2f6',
+                  overflow: 'hidden',
                 }}
-              />
+              >
+                <AdminItineraryMap
+                  stops={product.itinerary}
+                  onMapClick={handleItineraryMapClick}
+                />
+              </div>
               <div className="flex flex-col gap-5">
                 {product.itinerary.map((stop, i) => (
                   <div
@@ -2334,14 +2307,19 @@ function AddTourPageContent() {
                       Click anywhere on the map to instantly drop a new meeting point.
                     </p>
                     <div
-                      ref={meetingMapContainerRef}
                       style={{
                         height: 350,
                         borderRadius: 16,
                         border: '2px solid #eef2f6',
                         background: '#f8fafc',
+                        overflow: 'hidden',
                       }}
-                    />
+                    >
+                      <AdminMeetingMap
+                        points={product.meetingInfo?.meetingPoints || []}
+                        onMapClick={handleMeetingMapClick}
+                      />
+                    </div>
                   </div>
 
                   <div style={{ marginTop: '2rem', marginBottom: '1.5rem' }}>
@@ -2642,6 +2620,7 @@ function AddTourPageContent() {
         </div>
       )}
     </div>
+    </GoogleMapsProvider>
   );
 }
 

@@ -455,7 +455,7 @@ interface ItineraryStep {
 }
 interface ItineraryProps {
   steps: ItineraryStep[];
-  mapRef: React.RefObject<HTMLDivElement | null>;
+  mapNode: React.ReactNode;
   itineraryRef: React.RefObject<HTMLDivElement | null>;
   mapLoaded: boolean;
   t: (key: string) => string;
@@ -463,7 +463,7 @@ interface ItineraryProps {
 
 import React from 'react';
 
-export function ItinerarySection({ steps, mapRef, itineraryRef, mapLoaded, t }: ItineraryProps) {
+export function ItinerarySection({ steps, mapNode, itineraryRef, mapLoaded, t }: ItineraryProps) {
   const uiText = (key: string, fallback: string) => {
     const r = t(key);
     return !r || r === key ? fallback : r;
@@ -577,7 +577,7 @@ export function ItinerarySection({ steps, mapRef, itineraryRef, mapLoaded, t }: 
             border: '1px solid #e2e8f0',
           }}
         >
-          <div ref={mapRef} style={{ width: '100%', height: '100%' }} />
+          {mapLoaded ? mapNode : null}
           {!mapLoaded && (
             <div
               style={{
@@ -644,11 +644,11 @@ interface MeetingInfo {
 }
 interface MeetingProps {
   meetingInfo: MeetingInfo | null | undefined;
-  meetingMapRef: React.RefObject<HTMLDivElement | null>;
+  meetingMapNode: React.ReactNode;
   t: (key: string) => string;
 }
 
-export function MeetingPointSection({ meetingInfo, meetingMapRef, t }: MeetingProps) {
+export function MeetingPointSection({ meetingInfo, meetingMapNode, t }: MeetingProps) {
   const uiText = (key: string, fallback: string) => {
     const r = t(key);
     return !r || r === key ? fallback : r;
@@ -679,7 +679,9 @@ export function MeetingPointSection({ meetingInfo, meetingMapRef, t }: MeetingPr
               </div>
             ))}
             {(meetingInfo.meetingPoints ?? []).some((mp) => mp.lat && mp.lng) && (
-              <div className="mt-4 h-[280px] overflow-hidden rounded-xl" ref={meetingMapRef} />
+              <div className="mt-4 h-[280px] overflow-hidden rounded-xl">
+                {meetingMapNode}
+              </div>
             )}
           </div>
         )}
