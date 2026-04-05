@@ -38,7 +38,7 @@ function getHeroBadge(label: string | null, isSellOut: boolean) {
     return {
       label,
       variant: 'dark' as const,
-      className: 'border border-white/10 px-3 py-1 text-[0.64rem]',
+      className: 'border border-white/10 px-2.5 py-1 text-[0.6rem]',
     };
   }
 
@@ -46,7 +46,7 @@ function getHeroBadge(label: string | null, isSellOut: boolean) {
     return {
       label: 'Likely to sell out',
       variant: 'coral' as const,
-      className: 'border-0 px-3 py-1 text-[0.64rem]',
+      className: 'border-0 px-2.5 py-1 text-[0.6rem]',
     };
   }
 
@@ -87,9 +87,9 @@ export function TourCard({ tour, formatPrice, onVideoClick }: TourCardProps) {
       href={`/tours/${tour.slug || tour.id}`}
       className="group block h-full text-inherit no-underline focus-visible:outline-none"
     >
-      <Card className="border-border/70 bg-card/96 shadow-card group-hover:border-primary/15 group-hover:shadow-card-hover group-focus-visible:ring-ring h-full overflow-hidden rounded-[28px] transition-[transform,box-shadow,border-color] duration-300 group-hover:-translate-y-1 group-focus-visible:ring-2 group-focus-visible:ring-offset-4">
+      <Card className="border-border/70 bg-card/96 shadow-card group-hover:border-primary/15 group-hover:shadow-card-hover group-focus-visible:ring-ring h-full overflow-hidden rounded-[24px] transition-[transform,box-shadow,border-color] duration-300 group-hover:-translate-y-1 group-focus-visible:ring-2 group-focus-visible:ring-offset-4">
         <div
-          className="border-border/60 bg-muted relative aspect-[4/3] overflow-hidden border-b"
+          className="border-border/60 bg-muted relative aspect-[16/11] overflow-hidden border-b"
           onMouseLeave={() => setCarouselIndex(0)}
         >
           {images.map((src, index) => (
@@ -120,20 +120,20 @@ export function TourCard({ tour, formatPrice, onVideoClick }: TourCardProps) {
             </div>
           ) : null}
 
-          <div className="absolute top-4 left-4 z-20 flex max-w-[60%] flex-wrap gap-2">
+          <div className="absolute top-3 left-3 z-20 flex max-w-[68%] flex-wrap gap-1.5">
             {heroBadge ? (
               <Badge variant={heroBadge.variant} className={heroBadge.className}>
                 {heroBadge.label}
               </Badge>
             ) : null}
             {tour.category?.name ? (
-              <Badge variant={categoryBadgeVariant} className="px-3 py-1 text-[0.64rem]">
+              <Badge variant={categoryBadgeVariant} className="px-2.5 py-1 text-[0.62rem]">
                 {tour.category.name}
               </Badge>
             ) : null}
           </div>
 
-          <div className="absolute top-4 right-4 z-20 flex items-center gap-2">
+          <div className="absolute top-3 right-3 z-20 flex items-center gap-1.5">
             {tour.videoUrl ? (
               <Button
                 type="button"
@@ -141,7 +141,7 @@ export function TourCard({ tour, formatPrice, onVideoClick }: TourCardProps) {
                 variant="on-dark"
                 size="icon-sm"
                 pill
-                className="size-9"
+                className="size-8"
                 onClick={(event) => {
                   event.preventDefault();
                   event.stopPropagation();
@@ -162,7 +162,7 @@ export function TourCard({ tour, formatPrice, onVideoClick }: TourCardProps) {
               size="icon"
               pill
               className={cn(
-                'size-9',
+                'size-8',
                 wishlisted &&
                   'border-transparent bg-white text-rose-500 hover:bg-white hover:text-rose-500'
               )}
@@ -177,7 +177,7 @@ export function TourCard({ tour, formatPrice, onVideoClick }: TourCardProps) {
           </div>
 
           {images.length > 1 ? (
-            <div className="absolute right-4 bottom-4 left-4 z-20 flex items-center justify-center gap-1.5">
+            <div className="absolute right-3 bottom-3 left-3 z-20 flex items-center justify-center gap-1.5">
               {images.map((_, index) => (
                 <span
                   key={index}
@@ -191,11 +191,11 @@ export function TourCard({ tour, formatPrice, onVideoClick }: TourCardProps) {
           ) : null}
         </div>
 
-        <CardHeader className="gap-3 p-5 pb-3">
-          <CardTitle className="text-foreground line-clamp-2 text-[1.45rem] leading-[1.15] tracking-[-0.03em]">
+        <CardHeader className="gap-2.5 p-4 pb-2.5">
+          <CardTitle className="text-foreground line-clamp-2 text-[1.18rem] leading-[1.18] tracking-[-0.025em]">
             {tour.title}
           </CardTitle>
-          <CardDescription className="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+          <CardDescription className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[0.82rem]">
             {durationLabel ? (
               <span className="inline-flex items-center gap-2">
                 <Clock3 aria-hidden="true" className="text-primary size-4" />
@@ -211,15 +211,15 @@ export function TourCard({ tour, formatPrice, onVideoClick }: TourCardProps) {
           </CardDescription>
         </CardHeader>
 
-        <CardContent className="flex flex-col gap-4 px-5 pt-0 pb-4">
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="bg-sunset-light text-navy-mid inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-semibold">
-              <Star aria-hidden="true" className="fill-sunset text-sunset size-4" />
+        <CardContent className="flex flex-col gap-3 px-4 pt-0 pb-3">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="bg-sunset-light text-navy-mid inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[0.82rem] font-semibold">
+              <Star aria-hidden="true" className="fill-sunset text-sunset size-3.5" />
               <span className="tabular-nums">
                 {tour.rating > 0 ? tour.rating.toFixed(1) : 'New'}
               </span>
             </div>
-            <span className="text-muted-foreground text-sm">
+            <span className="text-muted-foreground text-[0.8rem]">
               {tour.reviewCount > 0
                 ? `${tour.reviewCount.toLocaleString()} reviews`
                 : 'Freshly added to the catalog'}
@@ -227,20 +227,20 @@ export function TourCard({ tour, formatPrice, onVideoClick }: TourCardProps) {
           </div>
         </CardContent>
 
-        <CardFooter className="border-border/60 items-end justify-between gap-4 border-t px-5 pt-4 pb-5">
+        <CardFooter className="border-border/60 items-end justify-between gap-3 border-t px-4 pt-3 pb-4">
           <div className="flex flex-col gap-1">
             <span className="text-muted-foreground text-[0.68rem] font-semibold tracking-[0.18em] uppercase">
               {t('from') || 'From'}
             </span>
             <div className="flex flex-wrap items-end gap-2">
               {hasDiscount ? (
-                <span className="text-muted-foreground text-sm font-medium line-through">
+                <span className="text-muted-foreground text-[0.78rem] font-medium line-through">
                   {formatPrice(rawPrice)}
                 </span>
               ) : null}
               <span
                 className={cn(
-                  'text-[1.45rem] font-semibold tracking-[-0.03em] tabular-nums',
+                  'text-[1.18rem] font-semibold tracking-[-0.025em] tabular-nums',
                   hasDiscount ? 'text-destructive' : 'text-foreground'
                 )}
               >
@@ -248,11 +248,13 @@ export function TourCard({ tour, formatPrice, onVideoClick }: TourCardProps) {
               </span>
             </div>
             {hasDiscount ? (
-              <span className="text-success text-sm font-medium">Save {discountPercent}%</span>
+              <span className="text-success text-[0.78rem] font-medium">
+                Save {discountPercent}%
+              </span>
             ) : null}
           </div>
 
-          <span className="text-primary inline-flex items-center gap-2 text-sm font-semibold">
+          <span className="text-primary inline-flex items-center gap-1.5 text-[0.82rem] font-semibold">
             View details
             <ArrowUpRight
               aria-hidden="true"
