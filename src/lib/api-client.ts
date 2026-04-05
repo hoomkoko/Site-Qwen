@@ -93,6 +93,7 @@ export interface ApiCategory {
   id: string;
   name: string;
   slug: string;
+  color?: string | null;
   description?: string | null;
   _count?: { tours: number };
 }
@@ -686,9 +687,12 @@ export const cartApi = {
 
 export const categoriesApi = {
   list: () => request<ApiCategory[]>('/api/categories'),
-  create: (data: { name: string; slug?: string; description?: string }) =>
+  create: (data: { name: string; slug?: string; color?: string | null; description?: string }) =>
     request<ApiCategory>('/api/categories', { method: 'POST', body: JSON.stringify(data) }),
-  update: (id: string, data: { name?: string; slug?: string; description?: string }) =>
+  update: (
+    id: string,
+    data: { name?: string; slug?: string; color?: string | null; description?: string }
+  ) =>
     request<ApiCategory>(`/api/categories/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
   delete: (id: string) =>
     request<ApiMessageResponse>(`/api/categories/${id}`, { method: 'DELETE' }),

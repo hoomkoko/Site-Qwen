@@ -265,9 +265,14 @@ export const wishlistSchema = z.object({
 
 // ─── Category Schema ────────────────────────────────────────
 
+const categoryColorSchema = z
+  .string()
+  .regex(/^#[0-9A-Fa-f]{6}$/, 'Color must be a valid hex value');
+
 export const createCategorySchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters').max(100),
   slug: z.string().max(100).optional(),
+  color: categoryColorSchema.optional().nullable(),
   description: z.string().max(500).optional().nullable(),
 });
 
