@@ -69,17 +69,12 @@ export function ToursResultsSection({
       <div className="container pt-5 pb-20 md:pb-24">
         <div className="mb-6 flex flex-col gap-4">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-            <div className="flex flex-col gap-2">
-              <Badge
-                variant="secondary"
-                className="w-fit rounded-full px-3 py-1 text-[0.66rem] tracking-[0.16em] uppercase"
-              >
-                Curated Istanbul Catalog
-              </Badge>
-              <h2 className="text-foreground text-[1.45rem] font-semibold tracking-[-0.03em] text-balance sm:text-[1.72rem]">
+            <div className="sl-section-header mb-0 max-w-[42rem]">
+              <span className="sl-section-header__eyebrow">Curated Istanbul Catalog</span>
+              <h2 className="sl-section-header__title text-[1.45rem] text-balance sm:text-[1.72rem]">
                 <span className="tabular-nums">{tours.length}</span> {resultLabel}
               </h2>
-              <p className="text-muted-foreground max-w-[40rem] text-sm leading-6 text-pretty">
+              <p className="sl-section-header__subtitle max-w-[40rem] text-sm leading-6 text-pretty sm:text-base">
                 Compare routes, timing, and pricing in a calmer editorial catalog designed for quick
                 shortlist decisions.
               </p>

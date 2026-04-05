@@ -13,16 +13,7 @@ import {
   Play,
   Star,
 } from 'lucide-react';
-import { Badge, type BadgeProps } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
 import { useCart } from '@/context/CartContext';
 import { useI18n } from '@/context/I18nContext';
 import { cn } from '@/lib/utils';
@@ -40,12 +31,14 @@ type TourCardProps = {
   onVideoClick: (url: string) => void;
 };
 
-function getCategoryBadgeVariant(slug: string | undefined): BadgeProps['variant'] {
-  if (!slug) return 'teal';
+type PrimitiveBadgeVariant = 'primary' | 'coral' | 'sunset' | 'dark';
+
+function getCategoryBadgeVariant(slug: string | undefined): PrimitiveBadgeVariant {
+  if (!slug) return 'primary';
   if (slug.includes('sunset')) return 'sunset';
   if (slug.includes('dinner') || slug.includes('night')) return 'coral';
   if (slug.includes('private') || slug.includes('premium')) return 'dark';
-  return 'teal';
+  return 'primary';
 }
 
 function getHeroBadge(label: string | null, isSellOut: boolean) {
@@ -53,7 +46,6 @@ function getHeroBadge(label: string | null, isSellOut: boolean) {
     return {
       label,
       variant: 'dark' as const,
-      className: 'border border-white/10 px-2.5 py-1 text-[0.6rem]',
     };
   }
 
@@ -61,7 +53,6 @@ function getHeroBadge(label: string | null, isSellOut: boolean) {
     return {
       label: 'Likely to sell out',
       variant: 'coral' as const,
-      className: 'border-0 px-2.5 py-1 text-[0.6rem]',
     };
   }
 
@@ -111,12 +102,12 @@ export function TourCard({ tour, formatPrice, onVideoClick }: TourCardProps) {
   };
 
   return (
-    <Card className="border-border/70 bg-card/96 shadow-card group hover:border-primary/15 hover:shadow-card-hover focus-within:ring-ring h-full overflow-hidden rounded-[24px] transition-[transform,box-shadow,border-color] duration-300 focus-within:ring-2 focus-within:ring-offset-4 hover:-translate-y-1">
-      <div className="border-border/60 bg-muted relative aspect-[16/11] overflow-hidden border-b">
+    <article className="sl-card sl-card--bordered sl-listing-card group focus-within:ring-ring h-full focus-within:ring-2 focus-within:ring-offset-4">
+      <div className="sl-card__image sl-card__image--wide border-border/60 bg-muted relative border-b">
         <Link
           href={href}
           aria-label={`View details for ${tour.title}`}
-          className="block h-full focus-visible:outline-none"
+          className="block h-full touch-manipulation focus-visible:outline-none"
         >
           <div className="relative h-full">
             {images.map((src, index) => (
@@ -127,24 +118,31 @@ export function TourCard({ tour, formatPrice, onVideoClick }: TourCardProps) {
                 fill
                 sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 33vw"
                 className={cn(
-                  'object-cover transition-[opacity,transform] duration-500 ease-out motion-safe:group-hover:scale-[1.04] motion-reduce:transform-none motion-reduce:transition-none',
+                  'object-cover transition-opacity duration-500 ease-out motion-reduce:transition-none',
                   carouselIndex === index ? 'opacity-100' : 'opacity-0'
                 )}
                 loading="lazy"
               />
             ))}
             <div className="from-navy/52 via-navy/10 pointer-events-none absolute inset-0 bg-gradient-to-t to-white/5" />
+            <span aria-hidden="true" className="sl-card__highlight-bar" />
 
-            <div className="absolute top-3 left-3 z-20 flex max-w-[68%] flex-wrap gap-1.5">
+            <div className="absolute top-3 left-3 z-20 flex max-w-[70%] flex-wrap gap-1.5">
               {heroBadge ? (
-                <Badge variant={heroBadge.variant} className={heroBadge.className}>
+                <span
+                  className={cn(
+                    'sl-badge',
+                    `sl-badge--${heroBadge.variant}`,
+                    heroBadge.variant === 'dark' && 'border border-white/10'
+                  )}
+                >
                   {heroBadge.label}
-                </Badge>
+                </span>
               ) : null}
               {tour.category?.name ? (
-                <Badge variant={categoryBadgeVariant} className="px-2.5 py-1 text-[0.62rem]">
+                <span className={cn('sl-badge', `sl-badge--${categoryBadgeVariant}`)}>
                   {tour.category.name}
-                </Badge>
+                </span>
               ) : null}
             </div>
           </div>
@@ -158,7 +156,7 @@ export function TourCard({ tour, formatPrice, onVideoClick }: TourCardProps) {
               variant="on-dark"
               size="icon-sm"
               pill
-              className="size-8"
+              className="size-8 touch-manipulation"
               onClick={() => onVideoClick(tour.videoUrl!)}
             >
               <Play aria-hidden="true" fill="currentColor" />
@@ -175,7 +173,7 @@ export function TourCard({ tour, formatPrice, onVideoClick }: TourCardProps) {
             size="icon"
             pill
             className={cn(
-              'size-8',
+              'size-8 touch-manipulation',
               wishlisted &&
                 'border-transparent bg-white text-rose-500 hover:bg-white hover:text-rose-500'
             )}
@@ -196,7 +194,7 @@ export function TourCard({ tour, formatPrice, onVideoClick }: TourCardProps) {
                 variant="on-dark"
                 size="icon"
                 pill
-                className="size-10 bg-white/12 hover:bg-white/22"
+                className="size-10 touch-manipulation bg-white/12 hover:bg-white/22"
                 onClick={goToPreviousImage}
               >
                 <ChevronLeft aria-hidden="true" />
@@ -207,7 +205,7 @@ export function TourCard({ tour, formatPrice, onVideoClick }: TourCardProps) {
                 variant="on-dark"
                 size="icon"
                 pill
-                className="size-10 bg-white/12 hover:bg-white/22"
+                className="size-10 touch-manipulation bg-white/12 hover:bg-white/22"
                 onClick={goToNextImage}
               >
                 <ChevronRight aria-hidden="true" />
@@ -226,7 +224,7 @@ export function TourCard({ tour, formatPrice, onVideoClick }: TourCardProps) {
                   aria-pressed={carouselIndex === index}
                   onClick={() => setCarouselIndex(index)}
                   className={cn(
-                    'rounded-full border border-white/20 bg-white/55 transition-[width,background-color,opacity] duration-200 focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-transparent focus-visible:outline-none',
+                    'touch-manipulation rounded-full border border-white/20 bg-white/55 transition-[width,background-color,opacity] duration-200 focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-transparent focus-visible:outline-none',
                     carouselIndex === index
                       ? 'h-2 w-7 bg-white opacity-100'
                       : 'size-3 bg-white/60 opacity-78 hover:bg-white/80'
@@ -238,61 +236,64 @@ export function TourCard({ tour, formatPrice, onVideoClick }: TourCardProps) {
         ) : null}
       </div>
 
-      <div className="flex flex-1 flex-col">
-        <Link href={href} className="block focus-visible:outline-none">
-          <CardHeader className="gap-2.5 p-4 pb-2.5">
-            <CardTitle className="text-foreground group-hover:text-primary line-clamp-2 text-[1.18rem] leading-[1.18] tracking-[-0.025em] transition-colors duration-200">
+      <div className="sl-listing-card__body">
+        <Link
+          href={href}
+          className="sl-listing-card__title-link sl-listing-card__content focus-visible:outline-none"
+        >
+          <div className="flex flex-col gap-2.5">
+            <h3 className="sl-card__title line-clamp-2 text-[1.18rem] leading-[1.18]">
               {tour.title}
-            </CardTitle>
-            <CardDescription className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[0.82rem]">
+            </h3>
+            <div className="sl-listing-card__meta">
               {durationLabel ? (
-                <span className="inline-flex items-center gap-2">
-                  <Clock3 aria-hidden="true" className="text-primary size-4" />
+                <span className="sl-listing-card__meta-item">
+                  <Clock3 aria-hidden="true" className="size-4" />
                   <span className="tabular-nums">{durationLabel}</span>
                 </span>
               ) : null}
               {tour.location?.name ? (
-                <span className="inline-flex items-center gap-2">
-                  <MapPin aria-hidden="true" className="text-primary size-4" />
+                <span className="sl-listing-card__meta-item">
+                  <MapPin aria-hidden="true" className="size-4" />
                   <span>{tour.location.name}</span>
                 </span>
               ) : null}
-            </CardDescription>
-          </CardHeader>
-
-          <CardContent className="flex flex-col gap-3 px-4 pt-0 pb-3">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <Badge
-                variant="secondary"
-                className="bg-sunset-light text-navy-mid rounded-full border-0 px-2.5 py-1 text-[0.82rem] font-semibold"
-              >
-                <Star aria-hidden="true" className="fill-sunset text-sunset size-3.5" />
-                <span className="tabular-nums">{ratingLabel}</span>
-              </Badge>
-              <span className="text-muted-foreground text-[0.8rem]">{reviewSummary}</span>
             </div>
+          </div>
+
+          <div className="flex min-w-0 flex-col gap-2.5">
+            {tour.rating > 0 ? (
+              <div className="sl-rating">
+                <span className="sl-rating__stars">
+                  <Star aria-hidden="true" className="size-3.5 fill-current" />
+                </span>
+                <span className="sl-rating__score tabular-nums">{ratingLabel}</span>
+                <span className="sl-rating__count">{reviewSummary}</span>
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="sl-badge sl-badge--sunset">{ratingLabel}</span>
+                <span className="text-muted-foreground text-[0.8rem]">{reviewSummary}</span>
+              </div>
+            )}
             {tour.description ? (
-              <p className="text-muted-foreground line-clamp-2 text-sm leading-6 text-pretty">
+              <p className="sl-listing-card__description line-clamp-2 text-pretty">
                 {tour.description}
               </p>
             ) : null}
-          </CardContent>
+          </div>
         </Link>
 
-        <CardFooter className="border-border/60 mt-auto items-end justify-between gap-3 border-t px-4 pt-3 pb-4">
-          <div className="flex flex-col gap-1">
-            <span className="text-muted-foreground text-[0.68rem] font-semibold tracking-[0.18em] uppercase">
-              {t('from') || 'From'}
-            </span>
-            <div className="flex flex-wrap items-end gap-2">
+        <div className="sl-listing-card__footer">
+          <div className="sl-listing-card__price-stack">
+            <span className="sl-price__from">{t('from') || 'From'}</span>
+            <div className="sl-price flex-wrap gap-2">
               {hasDiscount ? (
-                <span className="text-muted-foreground text-[0.78rem] font-medium line-through">
-                  {formatPrice(rawPrice)}
-                </span>
+                <span className="sl-price__original tabular-nums">{formatPrice(rawPrice)}</span>
               ) : null}
               <span
                 className={cn(
-                  'text-[1.18rem] font-semibold tracking-[-0.025em] tabular-nums',
+                  'sl-price__amount sl-price__amount--md tabular-nums',
                   hasDiscount ? 'text-destructive' : 'text-foreground'
                 )}
               >
@@ -300,30 +301,23 @@ export function TourCard({ tour, formatPrice, onVideoClick }: TourCardProps) {
               </span>
             </div>
             {hasDiscount ? (
-              <span className="text-success text-[0.78rem] font-medium">
-                Save {discountPercent}%
-              </span>
+              <span className="sl-listing-card__saving">Save {discountPercent}%</span>
             ) : null}
           </div>
 
-          <Button
-            asChild
-            variant="ghost"
-            size="sm"
-            pill
-            className="text-primary hover:text-primary min-h-10 px-0 text-[0.82rem] font-semibold hover:bg-transparent sm:px-3"
+          <Link
+            href={href}
+            className="sl-btn sl-btn--ghost sl-btn--pill sl-btn--sm focus-visible:ring-ring text-primary hover:text-primary inline-flex min-h-10 shrink-0 touch-manipulation px-0 text-[0.82rem] hover:bg-transparent focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none sm:px-3"
           >
-            <Link href={href}>
-              View details
-              <ArrowUpRight
-                aria-hidden="true"
-                data-icon="inline-end"
-                className="transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-              />
-            </Link>
-          </Button>
-        </CardFooter>
+            View details
+            <ArrowUpRight
+              aria-hidden="true"
+              data-icon="inline-end"
+              className="transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+            />
+          </Link>
+        </div>
       </div>
-    </Card>
+    </article>
   );
 }
