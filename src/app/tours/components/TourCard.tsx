@@ -67,6 +67,7 @@ export function TourCard({ tour, formatPrice, onVideoClick }: TourCardProps) {
     return uniqueImages.length > 0 ? uniqueImages : ['/images/1.jpg'];
   }, [tour.gallery, tour.mainImage, tour.sideImages]);
 
+  const href = `/tours/${tour.slug || tour.id}`;
   const hasDiscount = (tour.adultDiscount ?? 0) > 0 || (tour.basePriceDiscount ?? 0) > 0;
   const rawPrice = tour.adultPrice ?? tour.price;
   const discountPercent = tour.adultDiscount ?? tour.basePriceDiscount ?? 0;
@@ -83,151 +84,156 @@ export function TourCard({ tour, formatPrice, onVideoClick }: TourCardProps) {
   const categoryBadgeVariant = getCategoryBadgeVariant(tour.category?.slug);
 
   return (
-    <Link
-      href={`/tours/${tour.slug || tour.id}`}
-      className="group block h-full text-inherit no-underline focus-visible:outline-none"
-    >
-      <Card className="border-border/70 bg-card/96 shadow-card group-hover:border-primary/15 group-hover:shadow-card-hover group-focus-visible:ring-ring h-full overflow-hidden rounded-[24px] transition-[transform,box-shadow,border-color] duration-300 group-hover:-translate-y-1 group-focus-visible:ring-2 group-focus-visible:ring-offset-4">
-        <div
-          className="border-border/60 bg-muted relative aspect-[16/11] overflow-hidden border-b"
-          onMouseLeave={() => setCarouselIndex(0)}
+    <Card className="border-border/70 bg-card/96 shadow-card group hover:border-primary/15 hover:shadow-card-hover focus-within:ring-ring h-full overflow-hidden rounded-[24px] transition-[transform,box-shadow,border-color] duration-300 focus-within:ring-2 focus-within:ring-offset-4 hover:-translate-y-1">
+      <div
+        className="border-border/60 bg-muted relative aspect-[16/11] overflow-hidden border-b"
+        onMouseLeave={() => setCarouselIndex(0)}
+      >
+        <Link
+          href={href}
+          aria-label={`View details for ${tour.title}`}
+          className="block h-full focus-visible:outline-none"
         >
-          {images.map((src, index) => (
-            <Image
-              key={src + index}
-              src={src}
-              alt={`${tour.title} ${index + 1}`}
-              fill
-              sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 33vw"
-              className={cn(
-                'object-cover transition-[opacity,transform] duration-500 ease-out motion-safe:group-hover:scale-[1.04]',
-                carouselIndex === index ? 'opacity-100' : 'opacity-0'
-              )}
-              loading="lazy"
-            />
-          ))}
-          <div className="from-navy/52 via-navy/10 pointer-events-none absolute inset-0 bg-gradient-to-t to-white/5" />
+          <div className="relative h-full">
+            {images.map((src, index) => (
+              <Image
+                key={src + index}
+                src={src}
+                alt={`${tour.title} ${index + 1}`}
+                fill
+                sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 33vw"
+                className={cn(
+                  'object-cover transition-[opacity,transform] duration-500 ease-out motion-safe:group-hover:scale-[1.04]',
+                  carouselIndex === index ? 'opacity-100' : 'opacity-0'
+                )}
+                loading="lazy"
+              />
+            ))}
+            <div className="from-navy/52 via-navy/10 pointer-events-none absolute inset-0 bg-gradient-to-t to-white/5" />
 
-          {images.length > 1 ? (
-            <div className="absolute inset-0 z-10 flex" onClick={(event) => event.preventDefault()}>
-              {images.map((_, index) => (
-                <div
-                  key={index}
-                  className="h-full flex-1"
-                  onMouseEnter={() => setCarouselIndex(index)}
-                />
-              ))}
-            </div>
-          ) : null}
-
-          <div className="absolute top-3 left-3 z-20 flex max-w-[68%] flex-wrap gap-1.5">
-            {heroBadge ? (
-              <Badge variant={heroBadge.variant} className={heroBadge.className}>
-                {heroBadge.label}
-              </Badge>
+            {images.length > 1 ? (
+              <div className="absolute inset-0 z-10 flex">
+                {images.map((_, index) => (
+                  <div
+                    key={index}
+                    className="h-full flex-1"
+                    onMouseEnter={() => setCarouselIndex(index)}
+                  />
+                ))}
+              </div>
             ) : null}
-            {tour.category?.name ? (
-              <Badge variant={categoryBadgeVariant} className="px-2.5 py-1 text-[0.62rem]">
-                {tour.category.name}
-              </Badge>
+
+            <div className="absolute top-3 left-3 z-20 flex max-w-[68%] flex-wrap gap-1.5">
+              {heroBadge ? (
+                <Badge variant={heroBadge.variant} className={heroBadge.className}>
+                  {heroBadge.label}
+                </Badge>
+              ) : null}
+              {tour.category?.name ? (
+                <Badge variant={categoryBadgeVariant} className="px-2.5 py-1 text-[0.62rem]">
+                  {tour.category.name}
+                </Badge>
+              ) : null}
+            </div>
+
+            {images.length > 1 ? (
+              <div className="absolute right-3 bottom-3 left-3 z-20 flex items-center justify-center gap-1.5">
+                {images.map((_, index) => (
+                  <span
+                    key={index}
+                    className={cn(
+                      'h-1.5 rounded-full bg-white/90 transition-[width,opacity] duration-300',
+                      carouselIndex === index ? 'w-6 opacity-100' : 'w-1.5 opacity-60'
+                    )}
+                  />
+                ))}
+              </div>
             ) : null}
           </div>
+        </Link>
 
-          <div className="absolute top-3 right-3 z-20 flex items-center gap-1.5">
-            {tour.videoUrl ? (
-              <Button
-                type="button"
-                aria-label={`Play video preview for ${tour.title}`}
-                variant="on-dark"
-                size="icon-sm"
-                pill
-                className="size-8"
-                onClick={(event) => {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  onVideoClick(tour.videoUrl!);
-                }}
-              >
-                <Play aria-hidden="true" fill="currentColor" />
-              </Button>
-            ) : null}
-
+        <div className="absolute top-3 right-3 z-30 flex items-center gap-1.5">
+          {tour.videoUrl ? (
             <Button
               type="button"
-              aria-label={
-                wishlisted ? `Remove ${tour.title} from wishlist` : `Add ${tour.title} to wishlist`
-              }
-              aria-pressed={wishlisted}
+              aria-label={`Play video preview for ${tour.title}`}
               variant="on-dark"
-              size="icon"
+              size="icon-sm"
               pill
-              className={cn(
-                'size-8',
-                wishlisted &&
-                  'border-transparent bg-white text-rose-500 hover:bg-white hover:text-rose-500'
-              )}
+              className="size-8"
               onClick={(event) => {
-                event.preventDefault();
                 event.stopPropagation();
-                void toggleWishlist(tour.id);
+                onVideoClick(tour.videoUrl!);
               }}
             >
-              <Heart aria-hidden="true" className={cn(wishlisted && 'fill-current')} />
+              <Play aria-hidden="true" fill="currentColor" />
             </Button>
-          </div>
-
-          {images.length > 1 ? (
-            <div className="absolute right-3 bottom-3 left-3 z-20 flex items-center justify-center gap-1.5">
-              {images.map((_, index) => (
-                <span
-                  key={index}
-                  className={cn(
-                    'h-1.5 rounded-full bg-white/90 transition-[width,opacity] duration-300',
-                    carouselIndex === index ? 'w-6 opacity-100' : 'w-1.5 opacity-60'
-                  )}
-                />
-              ))}
-            </div>
           ) : null}
+
+          <Button
+            type="button"
+            aria-label={
+              wishlisted ? `Remove ${tour.title} from wishlist` : `Add ${tour.title} to wishlist`
+            }
+            aria-pressed={wishlisted}
+            variant="on-dark"
+            size="icon"
+            pill
+            className={cn(
+              'size-8',
+              wishlisted &&
+                'border-transparent bg-white text-rose-500 hover:bg-white hover:text-rose-500'
+            )}
+            onClick={(event) => {
+              event.stopPropagation();
+              void toggleWishlist(tour.id);
+            }}
+          >
+            <Heart aria-hidden="true" className={cn(wishlisted && 'fill-current')} />
+          </Button>
         </div>
+      </div>
 
-        <CardHeader className="gap-2.5 p-4 pb-2.5">
-          <CardTitle className="text-foreground line-clamp-2 text-[1.18rem] leading-[1.18] tracking-[-0.025em]">
-            {tour.title}
-          </CardTitle>
-          <CardDescription className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[0.82rem]">
-            {durationLabel ? (
-              <span className="inline-flex items-center gap-2">
-                <Clock3 aria-hidden="true" className="text-primary size-4" />
-                <span className="tabular-nums">{durationLabel}</span>
-              </span>
-            ) : null}
-            {tour.location?.name ? (
-              <span className="inline-flex items-center gap-2">
-                <MapPin aria-hidden="true" className="text-primary size-4" />
-                <span>{tour.location.name}</span>
-              </span>
-            ) : null}
-          </CardDescription>
-        </CardHeader>
+      <div className="flex flex-1 flex-col">
+        <Link href={href} className="block focus-visible:outline-none">
+          <CardHeader className="gap-2.5 p-4 pb-2.5">
+            <CardTitle className="text-foreground group-hover:text-primary line-clamp-2 text-[1.18rem] leading-[1.18] tracking-[-0.025em] transition-colors duration-200">
+              {tour.title}
+            </CardTitle>
+            <CardDescription className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[0.82rem]">
+              {durationLabel ? (
+                <span className="inline-flex items-center gap-2">
+                  <Clock3 aria-hidden="true" className="text-primary size-4" />
+                  <span className="tabular-nums">{durationLabel}</span>
+                </span>
+              ) : null}
+              {tour.location?.name ? (
+                <span className="inline-flex items-center gap-2">
+                  <MapPin aria-hidden="true" className="text-primary size-4" />
+                  <span>{tour.location.name}</span>
+                </span>
+              ) : null}
+            </CardDescription>
+          </CardHeader>
 
-        <CardContent className="flex flex-col gap-3 px-4 pt-0 pb-3">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <div className="bg-sunset-light text-navy-mid inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[0.82rem] font-semibold">
-              <Star aria-hidden="true" className="fill-sunset text-sunset size-3.5" />
-              <span className="tabular-nums">
-                {tour.rating > 0 ? tour.rating.toFixed(1) : 'New'}
+          <CardContent className="flex flex-col gap-3 px-4 pt-0 pb-3">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <div className="bg-sunset-light text-navy-mid inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[0.82rem] font-semibold">
+                <Star aria-hidden="true" className="fill-sunset text-sunset size-3.5" />
+                <span className="tabular-nums">
+                  {tour.rating > 0 ? tour.rating.toFixed(1) : 'New'}
+                </span>
+              </div>
+              <span className="text-muted-foreground text-[0.8rem]">
+                {tour.reviewCount > 0
+                  ? `${tour.reviewCount.toLocaleString()} reviews`
+                  : 'Freshly added to the catalog'}
               </span>
             </div>
-            <span className="text-muted-foreground text-[0.8rem]">
-              {tour.reviewCount > 0
-                ? `${tour.reviewCount.toLocaleString()} reviews`
-                : 'Freshly added to the catalog'}
-            </span>
-          </div>
-        </CardContent>
+          </CardContent>
+        </Link>
 
-        <CardFooter className="border-border/60 items-end justify-between gap-3 border-t px-4 pt-3 pb-4">
+        <CardFooter className="border-border/60 mt-auto items-end justify-between gap-3 border-t px-4 pt-3 pb-4">
           <div className="flex flex-col gap-1">
             <span className="text-muted-foreground text-[0.68rem] font-semibold tracking-[0.18em] uppercase">
               {t('from') || 'From'}
@@ -254,15 +260,18 @@ export function TourCard({ tour, formatPrice, onVideoClick }: TourCardProps) {
             ) : null}
           </div>
 
-          <span className="text-primary inline-flex items-center gap-1.5 text-[0.82rem] font-semibold">
+          <Link
+            href={href}
+            className="text-primary hover:text-primary/80 inline-flex items-center gap-1.5 text-[0.82rem] font-semibold transition-colors duration-200 focus-visible:outline-none"
+          >
             View details
             <ArrowUpRight
               aria-hidden="true"
               className="size-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
             />
-          </span>
+          </Link>
         </CardFooter>
-      </Card>
-    </Link>
+      </div>
+    </Card>
   );
 }
