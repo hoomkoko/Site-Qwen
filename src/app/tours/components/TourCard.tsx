@@ -262,12 +262,20 @@ export function TourCard({ tour, formatPrice, onVideoClick }: TourCardProps) {
 
           <CardContent className="flex flex-col gap-3 px-4 pt-0 pb-3">
             <div className="flex flex-wrap items-center gap-2.5">
-              <div className="bg-sunset-light text-navy-mid inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[0.82rem] font-semibold">
+              <Badge
+                variant="secondary"
+                className="bg-sunset-light text-navy-mid rounded-full border-0 px-2.5 py-1 text-[0.82rem] font-semibold"
+              >
                 <Star aria-hidden="true" className="fill-sunset text-sunset size-3.5" />
                 <span className="tabular-nums">{ratingLabel}</span>
-              </div>
+              </Badge>
               <span className="text-muted-foreground text-[0.8rem]">{reviewSummary}</span>
             </div>
+            {tour.description ? (
+              <p className="text-muted-foreground line-clamp-2 text-sm leading-6 text-pretty">
+                {tour.description}
+              </p>
+            ) : null}
           </CardContent>
         </Link>
 
@@ -298,16 +306,22 @@ export function TourCard({ tour, formatPrice, onVideoClick }: TourCardProps) {
             ) : null}
           </div>
 
-          <Link
-            href={href}
-            className="text-primary hover:text-primary/80 inline-flex items-center gap-1.5 text-[0.82rem] font-semibold transition-colors duration-200 focus-visible:outline-none"
+          <Button
+            asChild
+            variant="ghost"
+            size="sm"
+            pill
+            className="text-primary hover:text-primary min-h-10 px-0 text-[0.82rem] font-semibold hover:bg-transparent sm:px-3"
           >
-            View details
-            <ArrowUpRight
-              aria-hidden="true"
-              className="size-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-            />
-          </Link>
+            <Link href={href}>
+              View details
+              <ArrowUpRight
+                aria-hidden="true"
+                data-icon="inline-end"
+                className="transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+              />
+            </Link>
+          </Button>
         </CardFooter>
       </div>
     </Card>

@@ -24,6 +24,7 @@ export type ListingLocation = {
 export type ListingTour = {
   id: string;
   title: string;
+  description: string | null;
   slug: string | null;
   price: number;
   mainImage: string | null;
@@ -227,11 +228,9 @@ export default function ToursPageClient({
       <div className="h-[var(--site-header-offset)]" />
 
       <FilterToolbar
-        resultCount={initialTours.length}
         categories={categories}
         locations={locations}
         durationOptions={DURATION_OPTIONS}
-        sortOptions={sortOptions}
         searchPlaceholder={normalizeEllipsis(t('search_placeholder') || 'Search tours…')}
         selectedCategories={selectedCategories}
         setSelectedCategories={setSelectedCategories}
@@ -245,8 +244,6 @@ export default function ToursPageClient({
         formatPrice={formatPrice}
         searchQuery={searchQuery}
         setSearchQuery={setSearchQuery}
-        sortBy={sortBy}
-        setSortBy={setSortBy}
         hasActiveFilters={hasActiveFilters}
         onClearAll={clearAll}
       />
@@ -257,6 +254,9 @@ export default function ToursPageClient({
         hasActiveFilters={hasActiveFilters}
         activeFilterPills={activeFilterPills}
         onClearAll={clearAll}
+        sortOptions={sortOptions}
+        sortBy={sortBy}
+        setSortBy={setSortBy}
         formatPrice={formatPrice}
         onVideoClick={setActiveVideo}
       />

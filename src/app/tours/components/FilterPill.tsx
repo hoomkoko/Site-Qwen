@@ -1,5 +1,6 @@
 import { X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 
 type FilterPillProps = {
   label: string;
@@ -8,16 +9,24 @@ type FilterPillProps = {
 
 export function FilterPill({ label, onRemove }: FilterPillProps) {
   return (
-    <Badge className="border-border/70 bg-background text-foreground hover:bg-background h-9 gap-1 rounded-full border px-3 text-sm font-medium shadow-xs">
-      {label}
-      <button
+    <div className="border-border/70 bg-background/96 inline-flex max-w-full items-center gap-1 rounded-full border p-1 shadow-xs">
+      <Badge
+        variant="secondary"
+        className="text-foreground max-w-[15rem] rounded-full border-0 bg-transparent px-2.5 py-1 text-sm font-medium shadow-none"
+      >
+        <span className="truncate">{label}</span>
+      </Badge>
+      <Button
         type="button"
         aria-label={`Remove ${label} filter`}
         onClick={onRemove}
-        className="text-muted-foreground hover:text-foreground focus-visible:ring-ring flex items-center rounded-full border-0 bg-transparent p-0 transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+        variant="ghost"
+        size="icon-sm"
+        pill
+        className="text-muted-foreground hover:text-foreground size-7 shrink-0"
       >
-        <X size={12} aria-hidden="true" />
-      </button>
-    </Badge>
+        <X aria-hidden="true" />
+      </Button>
+    </div>
   );
 }
