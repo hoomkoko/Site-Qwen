@@ -13,11 +13,11 @@ export function AdminErrorState({
 }) {
   return (
     <div className="flex min-h-[320px] items-center justify-center">
-      <div className="max-w-md space-y-4 rounded-2xl border bg-white p-8 text-center shadow-sm">
+      <div className="flex max-w-md flex-col gap-4 rounded-2xl border bg-white p-8 text-center shadow-sm">
         <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-amber-50 text-amber-600">
           <AlertTriangle className="size-5" />
         </div>
-        <div className="space-y-1.5">
+        <div className="flex flex-col gap-1.5">
           <h2 className="text-lg font-semibold text-slate-900">{title}</h2>
           <p className="text-sm text-slate-500">{message}</p>
         </div>

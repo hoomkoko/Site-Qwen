@@ -48,6 +48,10 @@ export const adminQueryKeys = {
     all: ['admin', 'posts'] as const,
     list: () => ['admin', 'posts', 'list'] as const,
   },
+  settings: {
+    all: ['admin', 'settings'] as const,
+    detail: () => ['admin', 'settings', 'detail'] as const,
+  },
   audit: {
     all: ['admin', 'audit'] as const,
     list: (page: number, action: string, targetType: string) =>
