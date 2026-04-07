@@ -4,7 +4,9 @@ import { useMemo } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowUpRight, Clock3, Heart, MapPin, Play, Star } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { useCart } from '@/context/CartContext';
 import { useI18n } from '@/context/I18nContext';
 import { cn } from '@/lib/utils';
@@ -22,14 +24,33 @@ type TourCardProps = {
   onVideoClick: (url: string, title: string) => void;
 };
 
-type PrimitiveBadgeVariant = 'primary' | 'coral' | 'sunset' | 'dark';
+type TourBadgeVariant = 'teal' | 'coral' | 'sunset' | 'dark';
 
-function getCategoryBadgeVariant(slug: string | undefined): PrimitiveBadgeVariant {
-  if (!slug) return 'primary';
+type TourBadgeProps = {
+  label: string;
+  variant: TourBadgeVariant;
+};
+
+function TourBadge({ label, variant }: TourBadgeProps) {
+  return (
+    <Badge
+      variant={variant}
+      className={cn(
+        'pointer-events-none rounded-full px-2.5 py-1 text-[0.68rem] tracking-[0.14em] uppercase shadow-sm',
+        variant === 'dark' && 'bg-navy/80 border-white/10 text-white'
+      )}
+    >
+      {label}
+    </Badge>
+  );
+}
+
+function getCategoryBadgeVariant(slug: string | undefined): TourBadgeVariant {
+  if (!slug) return 'teal';
   if (slug.includes('sunset')) return 'sunset';
   if (slug.includes('dinner') || slug.includes('night')) return 'coral';
   if (slug.includes('private') || slug.includes('premium')) return 'dark';
-  return 'primary';
+  return 'teal';
 }
 
 function getHeroBadge(label: string | null, isSellOut: boolean) {
@@ -83,7 +104,10 @@ export function TourCard({ tour, formatPrice, onVideoClick }: TourCardProps) {
   const reviewSummary = formatTourReviewSummary(tour.reviewCount, lang);
 
   return (
-    <article className="sl-card sl-card--bordered sl-listing-card group focus-within:ring-ring h-full focus-within:ring-2 focus-within:ring-offset-4">
+    <Card
+      role="article"
+      className="sl-card sl-card--bordered sl-listing-card group focus-within:ring-ring h-full overflow-hidden shadow-none focus-within:ring-2 focus-within:ring-offset-4"
+    >
       <div className="sl-card__image border-border/60 bg-muted relative border-b">
         <Link
           href={href}
@@ -103,21 +127,9 @@ export function TourCard({ tour, formatPrice, onVideoClick }: TourCardProps) {
             <span aria-hidden="true" className="sl-card__highlight-bar" />
 
             <div className="absolute top-3 left-3 z-20 flex max-w-[70%] flex-wrap gap-1.5">
-              {heroBadge ? (
-                <span
-                  className={cn(
-                    'sl-badge',
-                    `sl-badge--${heroBadge.variant}`,
-                    heroBadge.variant === 'dark' && 'border border-white/10'
-                  )}
-                >
-                  {heroBadge.label}
-                </span>
-              ) : null}
+              {heroBadge ? <TourBadge label={heroBadge.label} variant={heroBadge.variant} /> : null}
               {tour.category?.name ? (
-                <span className={cn('sl-badge', `sl-badge--${categoryBadgeVariant}`)}>
-                  {tour.category.name}
-                </span>
+                <TourBadge label={tour.category.name} variant={categoryBadgeVariant} />
               ) : null}
             </div>
           </div>
@@ -166,10 +178,10 @@ export function TourCard({ tour, formatPrice, onVideoClick }: TourCardProps) {
           href={href}
           className="sl-listing-card__title-link sl-listing-card__content focus-visible:outline-none"
         >
-          <div className="flex flex-col gap-2.5">
-            <h3 className="sl-card__title line-clamp-2 text-[1.18rem] leading-[1.18]">
+          <CardHeader className="gap-2.5 space-y-0 p-0">
+            <CardTitle className="sl-card__title line-clamp-2 text-[1.18rem] leading-[1.18]">
               {tour.title}
-            </h3>
+            </CardTitle>
             <div className="sl-listing-card__meta">
               {durationLabel ? (
                 <span className="sl-listing-card__meta-item">
@@ -184,7 +196,7 @@ export function TourCard({ tour, formatPrice, onVideoClick }: TourCardProps) {
                 </span>
               ) : null}
             </div>
-          </div>
+          </CardHeader>
 
           <div className="flex min-w-0 flex-col gap-2.5">
             {tour.rating > 0 ? (
@@ -197,19 +209,19 @@ export function TourCard({ tour, formatPrice, onVideoClick }: TourCardProps) {
               </div>
             ) : (
               <div className="flex flex-wrap items-center gap-2.5">
-                <span className="sl-badge sl-badge--sunset">{ratingLabel}</span>
+                <TourBadge label={ratingLabel} variant="sunset" />
                 <span className="text-muted-foreground text-[0.8rem]">{reviewSummary}</span>
               </div>
             )}
             {tour.description ? (
-              <p className="sl-listing-card__description line-clamp-2 text-pretty">
+              <CardDescription className="sl-listing-card__description line-clamp-2 text-pretty">
                 {tour.description}
-              </p>
+              </CardDescription>
             ) : null}
           </div>
         </Link>
 
-        <div className="sl-listing-card__footer">
+        <CardFooter className="sl-listing-card__footer">
           <div className="sl-listing-card__price-stack">
             <span className="sl-price__from">{t('from') || 'From'}</span>
             <div className="sl-price flex-wrap gap-2">
@@ -230,19 +242,23 @@ export function TourCard({ tour, formatPrice, onVideoClick }: TourCardProps) {
             ) : null}
           </div>
 
-          <Link
-            href={href}
-            className="sl-btn sl-btn--ghost sl-btn--pill sl-btn--sm focus-visible:ring-ring text-primary hover:text-primary inline-flex min-h-10 shrink-0 touch-manipulation px-0 text-[0.82rem] hover:bg-transparent focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none sm:px-3"
+          <Button
+            asChild
+            variant="ghost"
+            pill
+            className="text-primary hover:text-primary min-h-10 shrink-0 touch-manipulation px-0 text-[0.82rem] hover:bg-transparent sm:px-3"
           >
-            View details
-            <ArrowUpRight
-              aria-hidden="true"
-              data-icon="inline-end"
-              className="transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-            />
-          </Link>
-        </div>
+            <Link href={href}>
+              View details
+              <ArrowUpRight
+                aria-hidden="true"
+                data-icon="inline-end"
+                className="transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+              />
+            </Link>
+          </Button>
+        </CardFooter>
       </div>
-    </article>
+    </Card>
   );
 }
