@@ -12,7 +12,6 @@ import { DestinationsRail } from './DestinationsRail';
 import { BestSellersSection } from './BestSellersSection';
 import { FinalCtaSection } from './FinalCtaSection';
 import { SocialProofSection } from './SocialProofSection';
-import { PremiumLandingBlocks } from './PremiumLandingBlocks';
 import { RevealWrapper } from './RevealWrapper';
 
 interface HomePageShellProps {
@@ -53,14 +52,6 @@ export function HomePageShell({ data }: HomePageShellProps) {
 
       <RevealWrapper className="home-surface-white">
         <BrowseByNeedSection />
-      </RevealWrapper>
-
-      <RevealWrapper>
-        <PremiumLandingBlocks
-          heroImages={data.heroImages}
-          avgRating={socialStats.avgRating}
-          reviewsTotal={socialStats.reviewsTotal}
-        />
       </RevealWrapper>
 
       <RevealWrapper className="home-surface-white">
