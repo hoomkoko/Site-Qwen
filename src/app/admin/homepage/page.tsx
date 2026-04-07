@@ -1,7 +1,5 @@
-'use client';
-
-import AdminContent from '@/components/admin/AdminContent';
+import HomepagePage from '@/features/admin/homepage/components/HomepagePage';
 
 export default function AdminHomepagePage() {
-  return <AdminContent initialScreen="homepage" />;
+  return <HomepagePage />;
 }

@@ -1,7 +1,5 @@
-'use client';
-
-import AdminContent from '@/components/admin/AdminContent';
+import NewsletterPageClient from '@/features/admin/newsletter/components/NewsletterPageClient';
 
 export default function AdminNewsletterPage() {
-  return <AdminContent initialScreen="newsletter" />;
+  return <NewsletterPageClient />;
 }

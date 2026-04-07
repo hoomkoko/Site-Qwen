@@ -462,6 +462,24 @@ export interface AdminSettingsResponse {
   settings: Record<string, string>;
 }
 
+export interface AdminAuditLog {
+  id: string;
+  action: string;
+  targetType?: string | null;
+  targetId?: string | null;
+  userId?: string | null;
+  userName?: string | null;
+  userEmail?: string | null;
+  ipAddress?: string | null;
+  details?: unknown;
+  createdAt?: string;
+}
+
+export interface AdminAuditLogsResponse {
+  data: AdminAuditLog[];
+  pagination?: ApiPagination;
+}
+
 // ─── AUTH ────────────────────────────────────────────────────
 
 export const authApi = {
@@ -800,6 +818,13 @@ export const contactApi = {
 export const adminApi = {
   stats: () => request<AdminStatsResponse>('/api/admin/stats'),
 
+  syncRates: () => request<ApiMessageResponse>('/api/admin/sync-rates', { method: 'POST' }),
+
+  bookings: (params?: Record<string, string>) => {
+    const qs = params ? '?' + new URLSearchParams(params).toString() : '';
+    return request<BookingsListResponse>(`/api/admin/bookings${qs}`);
+  },
+
   users: (params?: Record<string, string>) => {
     const qs = params ? '?' + new URLSearchParams(params).toString() : '';
     return request<AdminUsersResponse>(`/api/admin/users${qs}`);
@@ -812,6 +837,11 @@ export const adminApi = {
     }),
 
   getSettings: () => request<AdminSettingsResponse>('/api/admin/settings'),
+
+  auditLogs: (params?: Record<string, string>) => {
+    const qs = params ? '?' + new URLSearchParams(params).toString() : '';
+    return request<AdminAuditLogsResponse>(`/api/admin/audit-logs${qs}`);
+  },
 
   updateSettings: (data: Record<string, string>) =>
     request<AdminSettingsResponse>('/api/admin/settings', {

@@ -1,7 +1,5 @@
-'use client';
-
-import AdminContent from '@/components/admin/AdminContent';
+import MessagesPage from '@/features/admin/messages/components/MessagesPage';
 
 export default function AdminMessagesPage() {
-  return <AdminContent initialScreen="messages" />;
+  return <MessagesPage />;
 }

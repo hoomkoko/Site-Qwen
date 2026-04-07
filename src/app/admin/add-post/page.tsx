@@ -137,10 +137,7 @@ function AddPostPageContent() {
 
   useEffect(() => {
     if (loading) return;
-    if (!user || !isAdmin) {
-      router.push('/');
-      return;
-    }
+    if (!user || !isAdmin) return;
 
     locationsApi
       .list()

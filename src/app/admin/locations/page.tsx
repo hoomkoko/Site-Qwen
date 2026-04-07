@@ -1,7 +1,5 @@
-'use client';
-
-import AdminContent from '@/components/admin/AdminContent';
+import LocationsPageClient from '@/features/admin/locations/components/LocationsPageClient';
 
 export default function AdminLocationsPage() {
-  return <AdminContent initialScreen="locations" />;
+  return <LocationsPageClient />;
 }

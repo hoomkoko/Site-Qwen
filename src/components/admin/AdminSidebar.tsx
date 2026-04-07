@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useQuery } from '@tanstack/react-query';
 import {
   LayoutDashboard,
   Home,
@@ -37,9 +37,17 @@ import {
   SidebarRail,
 } from '@/components/ui/sidebar';
 import { Separator } from '@/components/ui/separator';
+import { useAuth } from '@/context/AuthContext';
+import { adminApi } from '@/lib/api-client';
+import { adminQueryKeys } from '@/features/admin/shared/query/admin-query-keys';
+import {
+  hasAdminCapability,
+  type AdminCapability,
+} from '@/features/admin/shared/utils/permissions';
 
 interface AdminSidebarProps {
   unreadMessageCount: number;
+  adminRole?: string | null;
 }
 
 interface NavItem {
@@ -48,6 +56,7 @@ interface NavItem {
   icon: React.ComponentType<{ className?: string }>;
   exact?: boolean;
   badgeKey?: string;
+  capability: AdminCapability;
 }
 
 interface NavGroup {
@@ -58,49 +67,102 @@ interface NavGroup {
 const navGroups: NavGroup[] = [
   {
     label: 'Overview',
-    items: [{ href: '/admin', label: 'Dashboard', icon: LayoutDashboard, exact: true }],
+    items: [
+      {
+        href: '/admin',
+        label: 'Dashboard',
+        icon: LayoutDashboard,
+        exact: true,
+        capability: 'dashboard:view',
+      },
+    ],
   },
   {
     label: 'Content',
     items: [
-      { href: '/admin/homepage', label: 'Homepage', icon: Home },
-      { href: '/admin/tours', label: 'Tours', icon: Map },
-      { href: '/admin/categories', label: 'Categories', icon: Tag },
-      { href: '/admin/destinations', label: 'Destinations', icon: Globe },
-      { href: '/admin/locations', label: 'Locations', icon: MapPin },
-      { href: '/admin/gallery', label: 'Gallery', icon: ImageIcon },
-      { href: '/admin/posts', label: 'Blog', icon: FileText },
+      { href: '/admin/homepage', label: 'Homepage', icon: Home, capability: 'homepage:manage' },
+      { href: '/admin/tours', label: 'Tours', icon: Map, capability: 'tours:read' },
+      { href: '/admin/categories', label: 'Categories', icon: Tag, capability: 'taxonomy:manage' },
+      {
+        href: '/admin/destinations',
+        label: 'Destinations',
+        icon: Globe,
+        capability: 'taxonomy:manage',
+      },
+      {
+        href: '/admin/locations',
+        label: 'Locations',
+        icon: MapPin,
+        capability: 'taxonomy:manage',
+      },
+      {
+        href: '/admin/gallery',
+        label: 'Gallery',
+        icon: ImageIcon,
+        capability: 'gallery:manage',
+      },
+      { href: '/admin/posts', label: 'Blog', icon: FileText, capability: 'posts:manage' },
     ],
   },
   {
     label: 'Operations',
     items: [
-      { href: '/admin/bookings', label: 'Bookings', icon: CalendarCheck, badgeKey: 'bookings' },
-      { href: '/admin/reviews', label: 'Reviews', icon: MessageSquare },
-      { href: '/admin/messages', label: 'Messages', icon: Inbox, badgeKey: 'messages' },
-      { href: '/admin/newsletter', label: 'Subscribers', icon: Mail },
-      { href: '/admin/users', label: 'Users', icon: Users },
+      {
+        href: '/admin/bookings',
+        label: 'Bookings',
+        icon: CalendarCheck,
+        badgeKey: 'bookings',
+        capability: 'bookings:read',
+      },
+      {
+        href: '/admin/reviews',
+        label: 'Reviews',
+        icon: MessageSquare,
+        capability: 'reviews:moderate',
+      },
+      {
+        href: '/admin/messages',
+        label: 'Messages',
+        icon: Inbox,
+        badgeKey: 'messages',
+        capability: 'messages:manage',
+      },
+      {
+        href: '/admin/newsletter',
+        label: 'Subscribers',
+        icon: Mail,
+        capability: 'newsletter:read',
+      },
+      { href: '/admin/users', label: 'Users', icon: Users, capability: 'users:manage' },
     ],
   },
   {
     label: 'System',
     items: [
-      { href: '/admin/settings', label: 'Settings', icon: Settings },
-      { href: '/admin/audit', label: 'Audit Logs', icon: Shield },
+      { href: '/admin/settings', label: 'Settings', icon: Settings, capability: 'settings:manage' },
+      { href: '/admin/audit', label: 'Audit Logs', icon: Shield, capability: 'audit:read' },
     ],
   },
 ];
 
-export default function AdminSidebar({ unreadMessageCount }: AdminSidebarProps) {
+export default function AdminSidebar({ unreadMessageCount, adminRole }: AdminSidebarProps) {
   const pathname = usePathname();
-  const [pendingBookingCount, setPendingBookingCount] = useState(0);
+  const { user } = useAuth();
+  const effectiveRole = user?.role ?? adminRole;
 
-  useEffect(() => {
-    fetch('/api/admin/bookings?status=Pending&limit=1', { credentials: 'include' })
-      .then((r) => r.json())
-      .then((d) => setPendingBookingCount(d.pagination?.total ?? 0))
-      .catch(() => {});
-  }, []);
+  const pendingBookingsQuery = useQuery({
+    queryKey: adminQueryKeys.bookings.badge('PENDING'),
+    queryFn: () => adminApi.bookings({ status: 'PENDING', limit: '1' }),
+    staleTime: 60_000,
+  });
+
+  const pendingBookingCount = pendingBookingsQuery.data?.pagination?.total ?? 0;
+  const visibleNavGroups = navGroups
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => hasAdminCapability(effectiveRole, item.capability)),
+    }))
+    .filter((group) => group.items.length > 0);
 
   return (
     <Sidebar collapsible="icon">
@@ -134,7 +196,7 @@ export default function AdminSidebar({ unreadMessageCount }: AdminSidebarProps) 
       </SidebarHeader>
 
       <SidebarContent>
-        {navGroups.map((group) => (
+        {visibleNavGroups.map((group) => (
           <SidebarGroup key={group.label}>
             <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
             <SidebarGroupContent>
