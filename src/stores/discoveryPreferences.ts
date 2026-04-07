@@ -4,9 +4,11 @@ import { create } from 'zustand';
 
 const DISCOVERY_PREFERENCES_KEY = 'sealand_discovery_preferences';
 const MAX_INTENTS = 6;
+const MAX_RECENT_SEARCHES = 4;
 
 interface DiscoveryPreferencesState {
   lastSearch: string;
+  recentSearches: string[];
   preferredIntents: string[];
 }
 
@@ -20,6 +22,7 @@ interface DiscoveryPreferencesStore extends DiscoveryPreferencesState {
 
 const DEFAULT_STATE: DiscoveryPreferencesState = {
   lastSearch: '',
+  recentSearches: [],
   preferredIntents: [],
 };
 
@@ -32,6 +35,13 @@ function readStoredPreferences(): DiscoveryPreferencesState {
     if (!parsed) return DEFAULT_STATE;
     return {
       lastSearch: parsed.lastSearch || '',
+      recentSearches: Array.isArray(parsed.recentSearches)
+        ? parsed.recentSearches
+            .filter(
+              (entry): entry is string => typeof entry === 'string' && entry.trim().length > 0
+            )
+            .slice(0, MAX_RECENT_SEARCHES)
+        : [],
       preferredIntents: Array.isArray(parsed.preferredIntents)
         ? parsed.preferredIntents.slice(0, MAX_INTENTS)
         : [],
@@ -50,7 +60,18 @@ const useDiscoveryPreferencesStore = create<DiscoveryPreferencesStore>((set, get
   _hydrated: false,
   _hydrate: () => set({ ...readStoredPreferences(), _hydrated: true }),
   setLastSearch: (value) => {
-    const next = { lastSearch: value, preferredIntents: get().preferredIntents };
+    const normalized = value.trim();
+    const recentSearches = normalized
+      ? [normalized, ...get().recentSearches.filter((entry) => entry !== normalized)].slice(
+          0,
+          MAX_RECENT_SEARCHES
+        )
+      : get().recentSearches;
+    const next = {
+      lastSearch: normalized,
+      recentSearches,
+      preferredIntents: get().preferredIntents,
+    };
     persist(next);
     set(next);
   },
@@ -62,7 +83,11 @@ const useDiscoveryPreferencesStore = create<DiscoveryPreferencesStore>((set, get
     const preferredIntents = hasIntent
       ? current.filter((entry) => entry !== normalized)
       : [normalized, ...current.filter((entry) => entry !== normalized)].slice(0, MAX_INTENTS);
-    const next = { lastSearch: get().lastSearch, preferredIntents };
+    const next = {
+      lastSearch: get().lastSearch,
+      recentSearches: get().recentSearches,
+      preferredIntents,
+    };
     persist(next);
     set(next);
   },
@@ -80,6 +105,7 @@ export function useDiscoveryPreferences() {
   }
   return {
     lastSearch: store.lastSearch,
+    recentSearches: store.recentSearches,
     preferredIntents: store.preferredIntents,
     setLastSearch: store.setLastSearch,
     togglePreferredIntent: store.togglePreferredIntent,

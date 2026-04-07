@@ -5,21 +5,21 @@ import { useHomepageSearch } from '../hooks/useHomepageSearch';
 import { HeroDiscoverySection } from './HeroDiscoverySection';
 import { useI18n } from '@/context/I18nContext';
 import { sanitizeHtml } from '@/lib/security';
-import type { HomeDestination, HomeTour } from '../types';
+import type { HomeCategory, HomeDestination, HomeTour } from '../types';
 
 interface HeroClientProps {
   images: string[];
   tours: HomeTour[];
   destinations: HomeDestination[];
+  categories: HomeCategory[];
   heading: string;
 }
 
-export function HeroClient({ images, tours, destinations, heading }: HeroClientProps) {
+export function HeroClient({ images, tours, destinations, categories, heading }: HeroClientProps) {
   const slider = useHeroSlider(images, 7000);
-  const search = useHomepageSearch({ tours, destinations });
+  const search = useHomepageSearch({ tours, destinations, categories });
   const { t } = useI18n();
 
-  // Use client-side translation for hero heading so it responds to language changes
   const translatedHeading = sanitizeHtml(t('hero_title')) || heading;
 
   return (
@@ -36,6 +36,9 @@ export function HeroClient({ images, tours, destinations, heading }: HeroClientP
       open={search.open}
       setOpen={search.setOpen}
       suggestions={search.suggestions}
+      suggestionGroups={search.suggestionGroups}
+      showEmptyState={search.showEmptyState}
+      topSearchSuggestions={search.topSearchSuggestions}
       activeIndex={search.activeIndex}
       setActiveIndex={search.setActiveIndex}
       onPick={search.pickSuggestion}
