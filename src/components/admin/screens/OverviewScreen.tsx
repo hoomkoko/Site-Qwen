@@ -1,12 +1,27 @@
 'use client';
 
-import Link from 'next/link';
 import Image from 'next/image';
-import { DollarSign, Star } from 'lucide-react';
-import DashboardStats from '../DashboardStats';
+import Link from 'next/link';
+import {
+  CalendarDays,
+  DollarSign,
+  FileText,
+  Mail,
+  Plus,
+  RefreshCcw,
+  Star,
+  Users,
+} from 'lucide-react';
+
 import RecentBookingsTable from '../RecentBookingsTable';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  AdminActivityPanel,
+  AdminPageHeader,
+  AdminStatsStrip,
+} from '@/features/admin/shared/components';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -33,33 +48,37 @@ interface Props {
 }
 
 function BookingBarChart({ data }: { data: { date: string; count: number }[] }) {
-  if (!data.length) return null;
-  const max = Math.max(...data.map((d) => d.count), 1);
-  const BAR_H = 80;
+  if (!data.length) {
+    return null;
+  }
+
+  const max = Math.max(...data.map((entry) => entry.count), 1);
+  const barHeight = 80;
 
   return (
-    <div className="flex items-end gap-1.5" style={{ height: BAR_H + 32 }}>
-      {data.map((d, i) => {
-        const pct = d.count / max;
-        const barH = Math.max(pct * BAR_H, d.count > 0 ? 4 : 2);
-        const label = d.date.slice(5); // MM-DD
+    <div className="flex items-end gap-1.5" style={{ height: barHeight + 32 }}>
+      {data.map((entry) => {
+        const percentage = entry.count / max;
+        const columnHeight = Math.max(percentage * barHeight, entry.count > 0 ? 4 : 2);
+        const label = entry.date.slice(5);
+
         return (
           <div
-            key={i}
+            key={entry.date}
             className="group flex flex-1 flex-col items-center gap-1"
-            title={`${d.date}: ${d.count} booking${d.count !== 1 ? 's' : ''}`}
+            title={`${entry.date}: ${entry.count} booking${entry.count !== 1 ? 's' : ''}`}
           >
             <span className="invisible text-[0.6rem] font-bold text-slate-600 group-hover:visible">
-              {d.count}
+              {entry.count}
             </span>
             <div
               className="w-full rounded-t-sm transition-all duration-200 group-hover:opacity-80"
               style={{
-                height: barH,
+                height: columnHeight,
                 background:
-                  pct > 0.7
+                  percentage > 0.7
                     ? 'var(--admin-primary, #309cc7)'
-                    : pct > 0.3
+                    : percentage > 0.3
                       ? 'rgba(48,156,199,0.6)'
                       : 'rgba(48,156,199,0.25)',
               }}
@@ -87,55 +106,108 @@ export default function OverviewScreen({
   summary,
 }: Props) {
   const dashboardSummary = summary ?? {
-    totalRevenue: allBookings.reduce((s: number, b: any) => s + (b.totalPrice || 0), 0),
+    totalRevenue: allBookings.reduce(
+      (sum: number, booking: any) => sum + (booking.totalPrice || 0),
+      0
+    ),
     bookingsCount: allBookings.length,
     reviewsCount: reviews.length,
     usersCount: users.length,
-    publishedCount: posts.filter((p: any) => p.status === 'published').length,
+    publishedCount: posts.filter((post: any) => post.status === 'published').length,
     subscribersCount: subscribers.length,
   };
 
-  return (
-    <section>
-      <div className="mb-6 flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-800">Dashboard</h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Welcome back — here&apos;s what&apos;s happening with SeaLand today.
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <Button asChild>
-            <Link href="/admin/tours/new">+ New Tour</Link>
-          </Button>
-          <Button variant="outline" onClick={onSyncRates} disabled={syncingRates}>
-            <DollarSign size={16} /> {syncingRates ? 'Syncing...' : 'Sync Rates'}
-          </Button>
-        </div>
-      </div>
+  const latestReviews = [...reviews]
+    .sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+    .slice(0, 4);
 
-      <DashboardStats
-        totalRevenue={formatPrice(dashboardSummary.totalRevenue)}
-        bookingsCount={dashboardSummary.bookingsCount}
-        reviewsCount={dashboardSummary.reviewsCount}
-        usersCount={dashboardSummary.usersCount}
-        publishedCount={dashboardSummary.publishedCount}
-        subscribersCount={dashboardSummary.subscribersCount}
+  const topTours = [...tours]
+    .sort((a: any, b: any) => (b.reviewCount || 0) - (a.reviewCount || 0))
+    .slice(0, 5);
+
+  return (
+    <section className="flex flex-col gap-6">
+      <AdminPageHeader
+        title="Dashboard"
+        description="Track revenue, reservation flow, and customer sentiment from one operations cockpit."
+        meta={
+          <>
+            <Badge variant="secondary">{allBookings.length} recent bookings loaded</Badge>
+            <Badge variant="outline">{reviews.length} recent reviews loaded</Badge>
+            <Badge variant="outline">{tours.length} tours in focus</Badge>
+          </>
+        }
+        actions={
+          <>
+            <Button asChild>
+              <Link href="/admin/tours/new">
+                <Plus data-icon="inline-start" />
+                New Tour
+              </Link>
+            </Button>
+            <Button variant="outline" onClick={onSyncRates} disabled={syncingRates}>
+              <RefreshCcw data-icon="inline-start" />
+              {syncingRates ? 'Syncing...' : 'Sync Rates'}
+            </Button>
+          </>
+        }
       />
 
-      {dailyBookings.length > 0 && (
-        <Card className="mt-6">
+      <AdminStatsStrip
+        items={[
+          {
+            label: 'Revenue',
+            value: formatPrice(dashboardSummary.totalRevenue),
+            icon: DollarSign,
+            hint: 'All captured booking revenue',
+          },
+          {
+            label: 'Bookings',
+            value: dashboardSummary.bookingsCount,
+            icon: CalendarDays,
+            hint: 'Reservations tracked in admin',
+          },
+          {
+            label: 'Reviews',
+            value: dashboardSummary.reviewsCount,
+            icon: Star,
+            hint: 'Submitted customer reviews',
+          },
+          {
+            label: 'Users',
+            value: dashboardSummary.usersCount,
+            icon: Users,
+            hint: 'Registered customer accounts',
+          },
+          {
+            label: 'Published Posts',
+            value: dashboardSummary.publishedCount,
+            icon: FileText,
+            hint: 'Live editorial content',
+          },
+          {
+            label: 'Subscribers',
+            value: dashboardSummary.subscribersCount,
+            icon: Mail,
+            hint: 'Newsletter audience size',
+          },
+        ]}
+      />
+
+      {dailyBookings.length > 0 ? (
+        <Card>
+          <CardHeader className="flex flex-col gap-1.5 border-b border-slate-100">
+            <CardTitle className="text-base">Bookings: Last 7 days</CardTitle>
+            <CardDescription>
+              {dailyBookings.reduce((sum, day) => sum + day.count, 0)} total bookings across the
+              latest seven-day window.
+            </CardDescription>
+          </CardHeader>
           <CardContent className="pt-5">
-            <div className="mb-4">
-              <h3 className="text-sm font-bold text-slate-800">Bookings — Last 7 Days</h3>
-              <p className="mt-0.5 text-xs text-slate-500">
-                {dailyBookings.reduce((s, d) => s + d.count, 0)} total · hover a bar for details
-              </p>
-            </div>
             <BookingBarChart data={dailyBookings} />
           </CardContent>
         </Card>
-      )}
+      ) : null}
 
       <RecentBookingsTable
         bookings={allBookings}
@@ -146,79 +218,67 @@ export default function OverviewScreen({
         }}
       />
 
-      <div className="mt-6 grid gap-4 md:grid-cols-2">
+      <div className="grid gap-4 xl:grid-cols-[1.1fr_0.9fr]">
         <Card>
-          <CardHeader className="pb-2">
+          <CardHeader className="flex flex-col gap-1.5 border-b border-slate-100">
             <CardTitle className="text-base">Top Tours</CardTitle>
+            <CardDescription>Highest-reviewed tours currently driving the catalog.</CardDescription>
           </CardHeader>
           <CardContent className="p-0">
-            <div className="divide-y">
-              {[...tours]
-                .sort((a: any, b: any) => (b.reviewCount || 0) - (a.reviewCount || 0))
-                .slice(0, 5)
-                .map((t: any) => (
-                  <Link
-                    key={t.id}
-                    href={`/admin/add-tour?id=${t.id}`}
-                    className="flex items-center gap-3 px-4 py-2.5 hover:bg-slate-50"
-                  >
-                    <Image
-                      src={t.mainImage || '/images/1.jpg'}
-                      alt=""
-                      width={40}
-                      height={40}
-                      className="size-10 shrink-0 rounded-lg object-cover"
-                      unoptimized
-                    />
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-slate-800">{t.title}</p>
-                      <p className="text-xs text-slate-400">
-                        {t.reviewCount || 0} reviews · {t.rating} ★
-                      </p>
-                    </div>
-                  </Link>
-                ))}
+            <div className="divide-y divide-slate-100">
+              {topTours.map((tour: any) => (
+                <Link
+                  key={tour.id}
+                  href={`/admin/add-tour?id=${tour.id}`}
+                  className="flex items-center gap-3 px-5 py-3 transition-colors hover:bg-slate-50"
+                >
+                  <Image
+                    src={tour.mainImage || '/images/1.jpg'}
+                    alt=""
+                    width={44}
+                    height={44}
+                    className="size-11 shrink-0 rounded-xl object-cover"
+                    unoptimized
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-slate-900">{tour.title}</p>
+                    <p className="text-xs text-slate-500">
+                      {tour.reviewCount || 0} reviews - {tour.rating || 0} rating
+                    </p>
+                  </div>
+                  <Badge variant="outline">{formatPrice(tour.price || 0)}</Badge>
+                </Link>
+              ))}
+              {topTours.length === 0 ? (
+                <div className="px-5 py-8 text-sm text-slate-500">No tours available yet.</div>
+              ) : null}
             </div>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base">Latest Reviews</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {[...reviews]
-              .sort(
-                (a: any, b: any) =>
-                  new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-              )
-              .slice(0, 4)
-              .map((r: any) => (
-                <div key={r.id} className="rounded-lg border p-3">
-                  <div className="mb-1 flex items-center justify-between">
-                    <span className="text-sm font-semibold text-slate-700">
-                      {r.user?.name || 'Anonymous'}
-                    </span>
-                    <div className="flex gap-0.5">
-                      {Array.from({ length: 5 }).map((_, i) => (
-                        <Star
-                          key={i}
-                          size={11}
-                          fill={i < r.overallRating ? '#ffb800' : 'none'}
-                          color={i < r.overallRating ? '#ffb800' : '#cbd5e1'}
-                        />
-                      ))}
-                    </div>
-                  </div>
-                  <p className="text-xs text-slate-500 italic">
-                    &ldquo;{(r.content || '').slice(0, 90)}
-                    {(r.content || '').length > 90 ? '...' : ''}&rdquo;
-                  </p>
-                </div>
-              ))}
-            {reviews.length === 0 && <p className="text-sm text-slate-400">No reviews yet.</p>}
-          </CardContent>
-        </Card>
+        <AdminActivityPanel
+          title="Latest Reviews"
+          description="Fresh customer feedback requiring awareness or follow-up."
+          items={latestReviews.map((review: any) => ({
+            id: review.id,
+            title: review.user?.name || 'Anonymous reviewer',
+            description: (
+              <p>
+                &ldquo;{(review.content || '').slice(0, 110)}
+                {(review.content || '').length > 110 ? '...' : ''}&rdquo;
+              </p>
+            ),
+            meta: <span>{review.tour?.title || 'General tour feedback'}</span>,
+            timestamp: review.createdAt
+              ? new Date(review.createdAt).toLocaleDateString()
+              : 'Recent',
+            badge: (
+              <Badge className="border-amber-200 bg-amber-50 text-amber-700" variant="outline">
+                {review.overallRating || 0}/5
+              </Badge>
+            ),
+          }))}
+        />
       </div>
     </section>
   );

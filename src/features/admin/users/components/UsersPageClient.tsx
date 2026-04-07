@@ -11,17 +11,40 @@ import {
   matchesSearch,
 } from '@/components/admin/screens/AdminScreenUtils';
 import { toast } from '@/components/Toast';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { AdminDataTable } from '@/features/admin/shared/components/AdminDataTable';
 import { AdminErrorState } from '@/features/admin/shared/components/AdminErrorState';
 import { AdminLoadingState } from '@/features/admin/shared/components/AdminLoadingState';
-import { AdminDataTable } from '@/features/admin/shared/components/AdminDataTable';
+import { AdminPageHeader } from '@/features/admin/shared/components/AdminPageHeader';
 import { useAdminSearchQuery } from '@/features/admin/shared/hooks/use-admin-search-query';
 import { adminQueryKeys } from '@/features/admin/shared/query/admin-query-keys';
 import { useAdminUsersQuery } from '@/features/admin/users/queries';
 import { adminApi, type AdminUsersResponse } from '@/lib/api-client';
 
 type AdminUser = AdminUsersResponse['users'][number];
+
+const ROLE_OPTIONS = ['CUSTOMER', 'GUIDE', 'ADMIN'] as const;
+
+function roleTone(role: string) {
+  switch (role) {
+    case 'ADMIN':
+      return 'border-green-200 bg-green-50 text-green-700';
+    case 'GUIDE':
+      return 'border-sky-200 bg-sky-50 text-sky-700';
+    default:
+      return 'border-slate-200 bg-slate-100 text-slate-700';
+  }
+}
 
 export default function UsersPageClient() {
   const [page, setPage] = useState(1);
@@ -52,7 +75,7 @@ export default function UsersPageClient() {
 
   const users = usersQuery.data?.users ?? [];
   const filteredUsers = users.filter((user) =>
-    matchesSearch(`${user.name ?? ''}${user.email ?? ''}`, searchQuery)
+    matchesSearch(`${user.name ?? ''} ${user.email ?? ''}`, searchQuery)
   );
 
   const columns = useMemo<ColumnDef<AdminUser>[]>(
@@ -61,9 +84,11 @@ export default function UsersPageClient() {
         header: 'Name / Email',
         accessorKey: 'name',
         cell: ({ row }) => (
-          <div>
-            <span className="font-semibold text-slate-800">{row.original.name}</span>
-            <span className="block text-xs text-slate-400">{row.original.email}</span>
+          <div className="flex flex-col gap-1">
+            <span className="font-semibold text-slate-900">
+              {row.original.name || 'Unnamed user'}
+            </span>
+            <span className="text-xs text-slate-500">{row.original.email}</span>
           </div>
         ),
       },
@@ -74,32 +99,36 @@ export default function UsersPageClient() {
           const role = row.original.role || 'CUSTOMER';
 
           return (
-            <span
-              className={`rounded px-2 py-0.5 text-xs font-semibold ${
-                role === 'ADMIN' ? 'bg-green-50 text-green-700' : 'bg-slate-100 text-slate-600'
-              }`}
-            >
-              {role.toUpperCase()}
-            </span>
+            <Badge className={roleTone(role)} variant="outline">
+              {role}
+            </Badge>
           );
         },
       },
       {
         id: 'changeRole',
-        header: 'Change Role',
+        header: 'Change role',
         cell: ({ row }) => (
-          <select
-            defaultValue={row.original.role || 'CUSTOMER'}
+          <Select
+            value={row.original.role || 'CUSTOMER'}
             disabled={updatingId === row.original.id}
-            className="rounded border border-slate-200 px-2 py-1 text-xs"
-            onChange={(event) => {
-              void handleRoleChange(row.original.id, event.target.value);
+            onValueChange={(value) => {
+              void handleRoleChange(row.original.id, value);
             }}
           >
-            <option value="CUSTOMER">Customer</option>
-            <option value="GUIDE">Guide</option>
-            <option value="ADMIN">Admin</option>
-          </select>
+            <SelectTrigger className="h-8 min-w-[8.5rem]">
+              <SelectValue placeholder="Select role" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                {ROLE_OPTIONS.map((role) => (
+                  <SelectItem key={role} value={role}>
+                    {role.charAt(0) + role.slice(1).toLowerCase()}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
         ),
       },
       {
@@ -115,16 +144,16 @@ export default function UsersPageClient() {
         id: 'bookings',
         header: 'Bookings',
         cell: ({ row }) => (
-          <span className="text-slate-600">{row.original._count?.bookings || 0} Bookings</span>
+          <span className="text-slate-600">{row.original._count?.bookings || 0} bookings</span>
         ),
       },
       {
         id: 'status',
-        header: 'Status',
+        header: 'Account',
         cell: () => (
-          <span className="rounded bg-green-50 px-2 py-0.5 text-xs font-semibold text-green-700">
+          <Badge className="border-green-200 bg-green-50 text-green-700" variant="outline">
             Active
-          </span>
+          </Badge>
         ),
       },
     ],
@@ -148,30 +177,37 @@ export default function UsersPageClient() {
   }
 
   return (
-    <section>
-      <div className="mb-6 flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-800">User Management</h1>
-          <p className="mt-1 text-sm text-slate-500">Monitor registered accounts.</p>
-        </div>
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => {
-            const rows = users.map((user) => [
-              user.name || '',
-              user.email || '',
-              user.role || 'CUSTOMER',
-              user.createdAt ? new Date(user.createdAt).toLocaleDateString() : '',
-              String(user._count?.bookings || 0),
-            ]);
+    <section className="flex flex-col gap-6">
+      <AdminPageHeader
+        title="User Management"
+        description="Monitor registered accounts, permissions, and booking activity from a shared admin surface."
+        meta={
+          <>
+            <Badge variant="secondary">{usersQuery.data?.pagination?.total ?? 0} total users</Badge>
+            <Badge variant="outline">{filteredUsers.length} in current view</Badge>
+            {searchQuery ? <Badge variant="outline">Search: {searchQuery}</Badge> : null}
+          </>
+        }
+        actions={
+          <Button
+            variant="outline"
+            onClick={() => {
+              const rows = users.map((user) => [
+                user.name || '',
+                user.email || '',
+                user.role || 'CUSTOMER',
+                user.createdAt ? new Date(user.createdAt).toLocaleDateString() : '',
+                String(user._count?.bookings || 0),
+              ]);
 
-            exportCSV('users.csv', ['Name', 'Email', 'Role', 'Joined', 'Bookings'], rows);
-          }}
-        >
-          <Download size={14} /> Download CSV
-        </Button>
-      </div>
+              exportCSV('users.csv', ['Name', 'Email', 'Role', 'Joined', 'Bookings'], rows);
+            }}
+          >
+            <Download data-icon="inline-start" />
+            Download CSV
+          </Button>
+        }
+      />
 
       <Card>
         <CardContent className="p-0">

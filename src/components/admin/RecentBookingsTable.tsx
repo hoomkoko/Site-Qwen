@@ -1,15 +1,38 @@
 'use client';
 
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useMemo } from 'react';
+import { type ColumnDef } from '@tanstack/react-table';
+
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { AdminDataTable } from '@/features/admin/shared/components/AdminDataTable';
 import type { ApiBooking } from '@/lib/api-client';
 
-const STATUS_SELECT_CLS: Record<string, string> = {
-  pending: 'bg-amber-50 text-amber-700 border-amber-200',
-  confirmed: 'bg-green-50 text-green-700 border-green-200',
-  cancelled: 'bg-red-50 text-red-700 border-red-200',
-  rejected: 'bg-slate-50 text-slate-600 border-slate-200',
-};
+const BOOKING_STATUS_OPTIONS = ['PENDING', 'PAID', 'FAILED', 'CANCELLED'] as const;
+
+function formatEnumLabel(value: string) {
+  return value
+    .toLowerCase()
+    .split('_')
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ');
+}
+
+function withCurrentOption(options: readonly string[], currentValue?: string) {
+  if (!currentValue || options.includes(currentValue)) {
+    return [...options];
+  }
+
+  return [currentValue, ...options];
+}
 
 interface RecentBookingsTableProps {
   bookings: ApiBooking[];
@@ -24,63 +47,94 @@ export default function RecentBookingsTable({
   onStatusChange,
   onViewAll,
 }: RecentBookingsTableProps) {
+  const columns = useMemo<ColumnDef<ApiBooking>[]>(
+    () => [
+      {
+        header: 'Order / Customer',
+        accessorKey: 'id',
+        cell: ({ row }) => (
+          <div className="flex flex-col gap-1">
+            <span className="font-semibold text-slate-900">{`#${String(row.original.id).slice(-6)}`}</span>
+            <span className="text-xs text-slate-500">{row.original.user?.name || 'Guest'}</span>
+          </div>
+        ),
+      },
+      {
+        header: 'Tour',
+        accessorKey: 'tour',
+        cell: ({ row }) => (
+          <span className="font-medium text-slate-800">
+            {row.original.tour?.title || 'Unknown'}
+          </span>
+        ),
+      },
+      {
+        header: 'Date',
+        accessorKey: 'bookingDate',
+        cell: ({ row }) => (
+          <span className="text-slate-600">
+            {row.original.bookingDate
+              ? new Date(row.original.bookingDate).toLocaleDateString()
+              : 'N/A'}
+          </span>
+        ),
+      },
+      {
+        header: 'Total',
+        accessorKey: 'totalPrice',
+        cell: ({ row }) => (
+          <span className="font-semibold text-slate-900">
+            {formatPrice(row.original.totalPrice || 0)}
+          </span>
+        ),
+      },
+      {
+        header: 'Status',
+        accessorKey: 'status',
+        cell: ({ row }) => {
+          const currentValue = row.original.status || 'PENDING';
+
+          return (
+            <Select
+              value={currentValue}
+              onValueChange={(nextValue) => {
+                onStatusChange(row.original.id, nextValue);
+              }}
+            >
+              <SelectTrigger className="h-8 min-w-[9rem]">
+                <SelectValue placeholder="Update status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  {withCurrentOption(BOOKING_STATUS_OPTIONS, currentValue).map((option) => (
+                    <SelectItem key={option} value={option}>
+                      {formatEnumLabel(option)}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          );
+        },
+      },
+    ],
+    [formatPrice, onStatusChange]
+  );
+
   return (
-    <Card className="mt-8">
-      <CardHeader className="flex flex-row items-center justify-between pb-2">
+    <Card>
+      <CardHeader className="flex flex-row items-center justify-between gap-3 border-b border-slate-100">
         <CardTitle className="text-base">Recent Bookings</CardTitle>
         <Button variant="link" size="sm" className="h-auto p-0" onClick={onViewAll}>
-          View All
+          View all
         </Button>
       </CardHeader>
       <CardContent className="p-0">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b">
-                <th className="px-4 py-2 text-left font-medium text-slate-500">Order / Customer</th>
-                <th className="px-4 py-2 text-left font-medium text-slate-500">Tour</th>
-                <th className="px-4 py-2 text-left font-medium text-slate-500">Date</th>
-                <th className="px-4 py-2 text-left font-medium text-slate-500">Total</th>
-                <th className="px-4 py-2 text-left font-medium text-slate-500">Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {bookings.slice(0, 5).map((b) => (
-                <tr key={b.id} className="border-b last:border-0 hover:bg-slate-50">
-                  <td className="px-4 py-3">
-                    <span className="font-semibold">{`#${String(b.id).slice(-6)}`}</span>
-                    <br />
-                    <span className="text-xs text-slate-500">{b.user?.name || 'Guest'}</span>
-                  </td>
-                  <td className="px-4 py-3">{b.tour?.title || 'Unknown'}</td>
-                  <td className="px-4 py-3">
-                    {b.bookingDate ? new Date(b.bookingDate).toLocaleDateString() : 'N/A'}
-                  </td>
-                  <td className="px-4 py-3 font-semibold">{formatPrice(b.totalPrice || 0)}</td>
-                  <td className="px-4 py-3">
-                    <select
-                      className={`rounded border px-2 py-1 text-xs font-medium ${STATUS_SELECT_CLS[(b.status || '').toLowerCase()] ?? ''}`}
-                      value={b.status}
-                      onChange={(e) => onStatusChange(b.id, e.target.value)}
-                    >
-                      <option value="Pending">Pending</option>
-                      <option value="Confirmed">Confirmed</option>
-                      <option value="Cancelled">Cancelled</option>
-                      <option value="Rejected">Rejected</option>
-                    </select>
-                  </td>
-                </tr>
-              ))}
-              {bookings.length === 0 && (
-                <tr>
-                  <td colSpan={5} className="px-4 py-8 text-center text-slate-400">
-                    No bookings found
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+        <AdminDataTable
+          columns={columns}
+          data={bookings.slice(0, 5)}
+          emptyMessage="No bookings found."
+        />
       </CardContent>
     </Card>
   );
