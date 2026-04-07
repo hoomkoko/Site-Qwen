@@ -59,6 +59,7 @@ type FilterToolbarProps = {
   searchQuery: string;
   setSearchQuery: Dispatch<SetStateAction<string>>;
   hasActiveFilters: boolean;
+  isRefreshing: boolean;
   resultCount: number;
   sortOptions: SortOption[];
   sortBy: string;
@@ -71,6 +72,7 @@ type DesktopFilterKey = 'category' | 'duration' | 'location' | 'price';
 type FacetOption = {
   value: string;
   label: string;
+  count?: number;
 };
 
 type FilterPanelProps = {
@@ -192,6 +194,12 @@ function FacetCommandPanel({
                   >
                     {option.label}
                   </span>
+                  {typeof option.count === 'number' ? (
+                    <span className="text-muted-foreground shrink-0 text-xs font-semibold tabular-nums">
+                      {option.count}
+                      <span className="sr-only"> matching tours</span>
+                    </span>
+                  ) : null}
                 </CommandItem>
               );
             })}
@@ -238,6 +246,7 @@ export function FilterToolbar({
   searchQuery,
   setSearchQuery,
   hasActiveFilters,
+  isRefreshing,
   resultCount,
   sortOptions,
   sortBy,
@@ -248,14 +257,23 @@ export function FilterToolbar({
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [mobileSortOpen, setMobileSortOpen] = useState(false);
   const searchFieldId = useId();
-  const categoryOptions = categories.map((category) => ({
-    value: category.slug,
-    label: category.name,
-  }));
-  const locationOptions = locations.map((location) => ({
-    value: location.slug,
-    label: location.name,
-  }));
+  const categoryOptions = [...categories]
+    .sort((left, right) => right.count - left.count || left.name.localeCompare(right.name))
+    .map((category) => ({
+      value: category.slug,
+      label: category.name,
+      count: category.count,
+    }));
+  const locationOptions = [...locations]
+    .sort((left, right) => right.count - left.count || left.name.localeCompare(right.name))
+    .map((location) => ({
+      value: location.slug,
+      label:
+        location.country && location.country !== location.name
+          ? `${location.name}, ${location.country}`
+          : location.name,
+      count: location.count,
+    }));
   const durationFacetOptions = durationOptions.map((option) => ({
     value: option.value,
     label: option.label,
@@ -277,10 +295,14 @@ export function FilterToolbar({
           : 'border-border/70 bg-background/88 text-foreground hover:bg-muted/55'
     );
 
+  const getFilterTriggerAriaLabel = (label: string, activeCount: number) =>
+    activeCount > 0 ? `${label} filter, ${activeCount} selected` : `${label} filter`;
+
   const renderFilterCounter = (count: number, key: DesktopFilterKey) =>
     count > 0 ? (
       <Badge
         variant="secondary"
+        aria-hidden="true"
         className="min-w-5 rounded-full border-0 bg-current/10 px-1.5 py-0 text-[0.7rem] font-bold text-current"
       >
         {count}
@@ -409,11 +431,15 @@ export function FilterToolbar({
                 <Button
                   type="button"
                   aria-expanded={openDesktopFilter === 'category'}
+                  aria-label={getFilterTriggerAriaLabel('Category', selectedCategories.length)}
                   variant="outline"
                   pill
                   className={filterButtonClass('category', selectedCategories.length)}
                 >
                   <span>Category</span>
+                  {selectedCategories.length > 0 ? (
+                    <span className="sr-only">{selectedCategories.length} selected</span>
+                  ) : null}
                   {renderFilterCounter(selectedCategories.length, 'category')}
                 </Button>
               </PopoverTrigger>
@@ -445,11 +471,15 @@ export function FilterToolbar({
                 <Button
                   type="button"
                   aria-expanded={openDesktopFilter === 'location'}
+                  aria-label={getFilterTriggerAriaLabel('Location', selectedLocations.length)}
                   variant="outline"
                   pill
                   className={filterButtonClass('location', selectedLocations.length)}
                 >
                   <span>Location</span>
+                  {selectedLocations.length > 0 ? (
+                    <span className="sr-only">{selectedLocations.length} selected</span>
+                  ) : null}
                   {renderFilterCounter(selectedLocations.length, 'location')}
                 </Button>
               </PopoverTrigger>
@@ -481,11 +511,15 @@ export function FilterToolbar({
                 <Button
                   type="button"
                   aria-expanded={openDesktopFilter === 'duration'}
+                  aria-label={getFilterTriggerAriaLabel('Duration', selectedDurations.length)}
                   variant="outline"
                   pill
                   className={filterButtonClass('duration', selectedDurations.length)}
                 >
                   <span>Duration</span>
+                  {selectedDurations.length > 0 ? (
+                    <span className="sr-only">{selectedDurations.length} selected</span>
+                  ) : null}
                   {renderFilterCounter(selectedDurations.length, 'duration')}
                 </Button>
               </PopoverTrigger>
@@ -516,11 +550,19 @@ export function FilterToolbar({
                 <Button
                   type="button"
                   aria-expanded={openDesktopFilter === 'price'}
+                  aria-label={
+                    priceFilterActive
+                      ? `Price filter, maximum ${formatPrice(maxPrice)} selected`
+                      : 'Price filter'
+                  }
                   variant="outline"
                   pill
                   className={filterButtonClass('price', priceFilterActive ? 1 : 0)}
                 >
                   <span>Price</span>
+                  {priceFilterActive ? (
+                    <span className="sr-only">Maximum {formatPrice(maxPrice)} selected</span>
+                  ) : null}
                   {renderFilterCounter(priceFilterActive ? 1 : 0, 'price')}
                 </Button>
               </PopoverTrigger>
@@ -543,6 +585,7 @@ export function FilterToolbar({
                     </div>
                     <Slider
                       aria-label="Maximum price"
+                      aria-valuetext={`Maximum price ${formatPrice(maxPrice)}`}
                       min={0}
                       max={maxAvailablePrice}
                       step={5}
@@ -618,7 +661,11 @@ export function FilterToolbar({
             ) : null}
 
             <div className="grid grid-cols-[minmax(0,1fr),auto,auto] gap-2 lg:hidden">
-              <div className="border-border/70 bg-background/92 text-foreground flex h-10 items-center rounded-full border px-4 text-sm font-semibold shadow-none">
+              <div
+                role="status"
+                aria-live="polite"
+                className="border-border/70 bg-background/92 text-foreground flex h-10 items-center rounded-full border px-4 text-sm font-semibold shadow-none"
+              >
                 <span className="tabular-nums">{resultCount}</span>
                 <span className="ml-1 truncate">
                   {resultCountLabel.split(' ').slice(1).join(' ')}
@@ -688,9 +735,15 @@ export function FilterToolbar({
                     <SlidersHorizontal aria-hidden="true" data-icon="inline-start" />
                     Filters
                     {totalAppliedFilters > 0 ? (
-                      <Badge className="bg-primary text-primary-foreground rounded-full border-0 px-1.5 py-0 text-[0.7rem]">
+                      <Badge
+                        aria-hidden="true"
+                        className="bg-primary text-primary-foreground rounded-full border-0 px-1.5 py-0 text-[0.7rem]"
+                      >
                         {totalAppliedFilters}
                       </Badge>
+                    ) : null}
+                    {totalAppliedFilters > 0 ? (
+                      <span className="sr-only">{totalAppliedFilters} filters selected</span>
                     ) : null}
                   </Button>
                 </SheetTrigger>
@@ -712,14 +765,15 @@ export function FilterToolbar({
                         title="Category"
                         description="Choose the experience types you want to browse."
                       >
-                        {categories.map((category) => (
+                        {categoryOptions.map((category) => (
                           <CheckItem
-                            key={category.id}
-                            label={category.name}
-                            checked={selectedCategories.includes(category.slug)}
+                            key={category.value}
+                            label={category.label}
+                            count={category.count}
+                            checked={selectedCategories.includes(category.value)}
                             onChange={() =>
                               setSelectedCategories((current) =>
-                                toggleValue(current, category.slug)
+                                toggleValue(current, category.value)
                               )
                             }
                           />
@@ -750,13 +804,16 @@ export function FilterToolbar({
                         title="Location"
                         description="Narrow the catalog to the area that fits your route."
                       >
-                        {locations.map((location) => (
+                        {locationOptions.map((location) => (
                           <CheckItem
-                            key={location.id}
-                            label={location.name}
-                            checked={selectedLocations.includes(location.slug)}
+                            key={location.value}
+                            label={location.label}
+                            count={location.count}
+                            checked={selectedLocations.includes(location.value)}
                             onChange={() =>
-                              setSelectedLocations((current) => toggleValue(current, location.slug))
+                              setSelectedLocations((current) =>
+                                toggleValue(current, location.value)
+                              )
                             }
                           />
                         ))}
@@ -777,6 +834,7 @@ export function FilterToolbar({
                           </div>
                           <Slider
                             aria-label="Maximum price"
+                            aria-valuetext={`Maximum price ${formatPrice(maxPrice)}`}
                             min={0}
                             max={maxAvailablePrice}
                             step={5}
@@ -809,6 +867,14 @@ export function FilterToolbar({
 
             {quickChips.length > 0 ? (
               <>
+                {isRefreshing ? (
+                  <Badge
+                    variant="secondary"
+                    className="w-fit rounded-full px-3 py-1 text-[0.68rem] font-medium"
+                  >
+                    Updating results...
+                  </Badge>
+                ) : null}
                 <div className="hidden flex-wrap items-center gap-2 lg:flex">
                   {quickChips.map((chip) => (
                     <Button

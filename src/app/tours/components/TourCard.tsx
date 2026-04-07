@@ -40,6 +40,7 @@ type TourCardProps = {
   tour: ListingTour;
   formatPrice: (price: number) => string;
   onVideoClick: (url: string, title: string) => void;
+  imagePriority?: boolean;
 };
 
 type TourBadgeVariant = 'teal' | 'coral' | 'sunset' | 'dark';
@@ -241,7 +242,12 @@ function getTrustBadgeVariant(label: string | null): 'secondary' | 'outline' {
   return label.toLowerCase().includes('new') ? 'outline' : 'secondary';
 }
 
-export function TourCard({ tour, formatPrice, onVideoClick }: TourCardProps) {
+export function TourCard({
+  tour,
+  formatPrice,
+  onVideoClick,
+  imagePriority = false,
+}: TourCardProps) {
   const { toggleWishlist, isInWishlist } = useCart();
   const { t, lang } = useI18n();
   const wishlisted = isInWishlist(tour.id);
@@ -307,9 +313,10 @@ export function TourCard({ tour, formatPrice, onVideoClick }: TourCardProps) {
               src={heroImage}
               alt={tour.title}
               fill
+              priority={imagePriority}
               sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, (max-width: 1536px) 33vw, 25vw"
               className="sl-listing-card__media object-cover"
-              loading="lazy"
+              loading={imagePriority ? undefined : 'lazy'}
             />
             <div className="from-navy/52 via-navy/10 pointer-events-none absolute inset-0 bg-gradient-to-t to-white/5" />
             <span aria-hidden="true" className="sl-card__highlight-bar" />

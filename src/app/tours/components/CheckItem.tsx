@@ -7,9 +7,10 @@ type CheckItemProps = {
   label: string;
   checked: boolean;
   onChange: () => void;
+  count?: number;
 };
 
-export function CheckItem({ label, checked, onChange }: CheckItemProps) {
+export function CheckItem({ label, checked, onChange, count }: CheckItemProps) {
   const checkboxId = useId();
 
   return (
@@ -37,6 +38,12 @@ export function CheckItem({ label, checked, onChange }: CheckItemProps) {
       >
         {label}
       </span>
+      {typeof count === 'number' ? (
+        <span className="text-muted-foreground shrink-0 text-xs font-semibold tabular-nums">
+          {count}
+          <span className="sr-only"> matching tours</span>
+        </span>
+      ) : null}
     </Label>
   );
 }

@@ -2,6 +2,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 const FILTER_WIDTHS = ['7.5rem', '7rem', '7rem', '9rem'];
 const ACTIVE_FILTER_WIDTHS = ['7rem', '8.5rem', '6.75rem'];
+const QUICK_CHIP_WIDTHS = ['8.5rem', '8rem', '8.75rem', '7.75rem', '8rem'];
 
 function FilterChipSkeleton({ width }: { width: string }) {
   return (
@@ -49,15 +50,42 @@ export default function ToursLoading() {
 
       <div className="h-[var(--site-header-offset)]" />
 
+      <section className="border-border/50 border-b bg-[linear-gradient(180deg,rgba(250,246,241,0.7)_0%,rgba(255,255,255,0.96)_72%)]">
+        <div className="sl-container sl-container--catalog py-6 sm:py-7">
+          <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-2">
+              <Skeleton className="bg-muted/70 h-4 w-40 rounded-full" />
+              <Skeleton className="bg-muted h-9 w-[min(30rem,88%)] rounded-full" />
+              <Skeleton className="bg-muted/70 h-4 w-[min(36rem,92%)] rounded-full" />
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {Array.from({ length: 4 }, (_, index) => (
+                <Skeleton
+                  key={index}
+                  className="bg-card border-border/60 h-8 w-32 rounded-full border"
+                />
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
       <div className="border-border/60 bg-background/88 sticky top-[var(--site-header-offset)] z-[200] border-b py-3 backdrop-blur-xl">
         <div className="sl-container sl-container--catalog">
-          <div className="flex flex-wrap items-center gap-2.5">
-            {FILTER_WIDTHS.map((width) => (
-              <FilterChipSkeleton key={width} width={width} />
-            ))}
-            <Skeleton className="bg-border h-7 w-px shrink-0 rounded-none" />
-            <Skeleton className="border-border/70 bg-card h-[2.35rem] min-w-[16rem] flex-1 rounded-full border" />
-            <Skeleton className="border-border/70 bg-card h-[2.35rem] w-28 rounded-full border" />
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center gap-2.5">
+              {FILTER_WIDTHS.map((width) => (
+                <FilterChipSkeleton key={width} width={width} />
+              ))}
+              <Skeleton className="bg-border h-7 w-px shrink-0 rounded-none" />
+              <Skeleton className="border-border/70 bg-card h-[2.75rem] min-w-[16rem] flex-1 rounded-full border" />
+              <Skeleton className="border-border/70 bg-card h-[2.75rem] w-28 rounded-full border" />
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {QUICK_CHIP_WIDTHS.map((width) => (
+                <FilterChipSkeleton key={width} width={width} />
+              ))}
+            </div>
           </div>
         </div>
       </div>
@@ -91,22 +119,7 @@ export default function ToursLoading() {
           </div>
         </div>
 
-        <div className="mb-6 overflow-hidden rounded-[30px] border border-white/10 bg-[linear-gradient(135deg,#0f2742_0%,#163652_54%,#245674_100%)] px-6 py-6">
-          <div className="flex flex-col gap-3">
-            <Skeleton className="h-5 w-36 rounded-full bg-white/18" />
-            <Skeleton className="h-7 w-[min(28rem,85%)] rounded-full bg-white/24" />
-            <Skeleton className="h-4 w-[min(24rem,72%)] rounded-full bg-white/16" />
-          </div>
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
-            <div className="flex flex-wrap gap-2">
-              <Skeleton className="h-8 w-32 rounded-full bg-white/14" />
-              <Skeleton className="h-8 w-36 rounded-full bg-white/14" />
-            </div>
-            <Skeleton className="h-11 w-36 rounded-full bg-white/82" />
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-5 xl:grid-cols-3 2xl:grid-cols-4">
           {Array.from({ length: 6 }, (_, index) => (
             <TourCardSkeleton key={index} />
           ))}

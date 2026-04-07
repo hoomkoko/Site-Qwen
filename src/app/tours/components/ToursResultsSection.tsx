@@ -39,6 +39,10 @@ type ToursResultsSectionProps = {
   hasActiveFilters: boolean;
   activeFilterPills: ActiveFilterPill[];
   onClearAll: () => void;
+  onRemoveLastFilter: (() => void) | null;
+  onShowBestSellers: () => void;
+  onShowCruises: () => void;
+  isRefreshing: boolean;
   sortOptions: SortOption[];
   sortBy: string;
   setSortBy: (value: string) => void;
@@ -55,6 +59,10 @@ export function ToursResultsSection({
   hasActiveFilters,
   activeFilterPills,
   onClearAll,
+  onRemoveLastFilter,
+  onShowBestSellers,
+  onShowCruises,
+  isRefreshing,
   sortOptions,
   sortBy,
   setSortBy,
@@ -71,7 +79,7 @@ export function ToursResultsSection({
   const getGridItemClassName = (index: number) => {
     const isLastItem = index === tours.length - 1;
 
-    if (!isLastItem) {
+    if (!isLastItem || tours.length < 7) {
       return '';
     }
 
@@ -145,7 +153,7 @@ export function ToursResultsSection({
   );
 
   return (
-    <section>
+    <section aria-busy={isRefreshing}>
       <div className="sl-container sl-container--catalog pt-5 pb-20 md:pb-24">
         <div className="mb-6 flex flex-col gap-4">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
@@ -164,11 +172,22 @@ export function ToursResultsSection({
               </p>
             </div>
 
-            <div className="hidden w-full lg:block lg:max-w-[250px]">
-              <Label className="text-muted-foreground mb-1.5 block text-[0.68rem] font-semibold tracking-[0.18em] uppercase">
-                Sort
-              </Label>
-              <SortSelector value={sortBy} onChange={setSortBy} options={sortOptions} />
+            <div className="hidden w-full items-end gap-3 lg:flex lg:max-w-[360px] lg:justify-end">
+              {isRefreshing ? (
+                <Badge
+                  variant="secondary"
+                  className="rounded-full px-3 py-1 text-[0.68rem] font-medium"
+                >
+                  Refreshing catalog...
+                </Badge>
+              ) : null}
+
+              <div className="w-full max-w-[250px]">
+                <Label className="text-muted-foreground mb-1.5 block text-[0.68rem] font-semibold tracking-[0.18em] uppercase">
+                  Sort
+                </Label>
+                <SortSelector value={sortBy} onChange={setSortBy} options={sortOptions} />
+              </div>
             </div>
           </div>
 
@@ -184,7 +203,7 @@ export function ToursResultsSection({
                       Filtered View
                     </Badge>
                     <p className="text-muted-foreground text-sm">
-                      Remove individual edits or reset the catalog in one click.
+                      Refine your shortlist or remove filters individually.
                     </p>
                   </div>
                   <Button
@@ -232,27 +251,43 @@ export function ToursResultsSection({
                   No Matching Routes
                 </Badge>
                 <CardTitle className="text-foreground max-w-[28rem] text-[1.7rem] tracking-[-0.03em] text-balance">
-                  No tours match this edit.
+                  No tours match these filters right now.
                 </CardTitle>
                 <CardDescription className="text-muted-foreground max-w-[30rem] text-base leading-7 text-pretty">
-                  Relax one or two filters and the catalog will reopen with more cruises, city
-                  stops, and private charters.
+                  Clear your filters or jump back into best sellers and cruise-led experiences to
+                  reopen the catalog quickly.
                 </CardDescription>
               </div>
             </CardHeader>
-            <CardFooter className="justify-center px-6 py-10 sm:px-10">
+            <CardFooter className="flex flex-wrap justify-center gap-3 px-6 py-10 sm:px-10">
               <Button type="button" onClick={onClearAll} pill className="px-5">
                 Clear all filters
+              </Button>
+              {onRemoveLastFilter ? (
+                <Button type="button" onClick={onRemoveLastFilter} variant="outline" pill>
+                  Remove last filter
+                </Button>
+              ) : null}
+              <Button type="button" onClick={onShowBestSellers} variant="ghost" pill>
+                Show best sellers
+              </Button>
+              <Button type="button" onClick={onShowCruises} variant="ghost" pill>
+                Show all cruises
               </Button>
             </CardFooter>
           </Card>
         ) : (
           <div className="flex flex-col gap-6">
-            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-5 xl:grid-cols-3 2xl:grid-cols-4">
               {tours.map((tour, index) => (
                 <Fragment key={tour.id}>
                   <div className={getGridItemClassName(index)}>
-                    <TourCard tour={tour} formatPrice={formatPrice} onVideoClick={onVideoClick} />
+                    <TourCard
+                      tour={tour}
+                      formatPrice={formatPrice}
+                      onVideoClick={onVideoClick}
+                      imagePriority={index < 4}
+                    />
                   </div>
                   {showMobilePromo && index === 1 ? promoCard('md:col-span-2 xl:hidden') : null}
                   {showXlPromo && index === 2

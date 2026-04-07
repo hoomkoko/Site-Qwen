@@ -80,6 +80,11 @@ const getFilterFacets = unstable_cache(
           id: true,
           name: true,
           slug: true,
+          _count: {
+            select: {
+              tours: true,
+            },
+          },
         },
       }),
       prisma.tourLocation.findMany({
@@ -88,6 +93,12 @@ const getFilterFacets = unstable_cache(
           id: true,
           name: true,
           slug: true,
+          country: true,
+          _count: {
+            select: {
+              tours: true,
+            },
+          },
         },
       }),
     ]),
@@ -157,8 +168,12 @@ export default async function ToursPage({ searchParams }: PageProps) {
             {
               OR: [
                 { title: { contains: searchQuery, mode: 'insensitive' } },
+                { subtitle: { contains: searchQuery, mode: 'insensitive' } },
                 { description: { contains: searchQuery, mode: 'insensitive' } },
                 { slug: { contains: searchQuery, mode: 'insensitive' } },
+                { badge: { contains: searchQuery, mode: 'insensitive' } },
+                { customTag: { contains: searchQuery, mode: 'insensitive' } },
+                { highlights: { has: searchQuery } },
                 {
                   category: {
                     is: { name: { contains: searchQuery, mode: 'insensitive' } },
@@ -224,12 +239,15 @@ export default async function ToursPage({ searchParams }: PageProps) {
     id: category.id,
     name: category.name,
     slug: category.slug,
+    count: category._count.tours,
   }));
 
   const normalizedLocations: ListingLocation[] = locations.map((location) => ({
     id: location.id,
     name: location.name,
     slug: location.slug,
+    country: location.country,
+    count: location._count.tours,
   }));
 
   return (
