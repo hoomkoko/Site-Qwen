@@ -1,7 +1,5 @@
-'use client';
-
-import AdminContent from '@/components/admin/AdminContent';
+import BookingsPageClient from '@/features/admin/bookings/components/BookingsPageClient';
 
 export default function AdminBookingsPage() {
-  return <AdminContent initialScreen="bookings" />;
+  return <BookingsPageClient />;
 }

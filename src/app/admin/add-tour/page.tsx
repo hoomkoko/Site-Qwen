@@ -286,10 +286,7 @@ function AddTourPageContent() {
 
   useEffect(() => {
     if (loading) return;
-    if (!user || !isAdmin) {
-      router.push('/');
-      return;
-    }
+    if (!user || !isAdmin) return;
 
     // Load reference data
     Promise.all([

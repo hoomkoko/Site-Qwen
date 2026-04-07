@@ -1,17 +1,21 @@
-import { SignJWT, jwtVerify } from "jose";
-import { cookies } from "next/headers";
-import bcrypt from "bcryptjs";
-import { prisma } from "./prisma";
-import { log } from "./logger";
-import type { User } from "../generated/prisma";
+import { SignJWT, jwtVerify } from 'jose';
+import { cookies } from 'next/headers';
+import bcrypt from 'bcryptjs';
+import { prisma } from './prisma';
+import type { User } from '../generated/prisma';
+import {
+  hasAdminAccess,
+  hasAdminCapability,
+  type AdminCapability,
+} from '@/features/admin/shared/utils/permissions';
 
 function getJwtSecret(): Uint8Array {
   const secret = process.env.JWT_SECRET;
   if (!secret) {
-    throw new Error("FATAL: JWT_SECRET environment variable is not set.");
+    throw new Error('FATAL: JWT_SECRET environment variable is not set.');
   }
   if (secret.length < 32) {
-    throw new Error("FATAL: JWT_SECRET must be at least 32 characters long.");
+    throw new Error('FATAL: JWT_SECRET must be at least 32 characters long.');
   }
   return new TextEncoder().encode(secret);
 }
@@ -21,8 +25,8 @@ function resolveJwtSecret(): Uint8Array {
   if (!_jwtSecretCached) _jwtSecretCached = getJwtSecret();
   return _jwtSecretCached;
 }
-const COOKIE_NAME = "sealand_token";
-const TOKEN_EXPIRY = "7d";
+const COOKIE_NAME = 'sealand_token';
+const TOKEN_EXPIRY = '7d';
 
 // ─── PASSWORD ───────────────────────────────────────────────
 
@@ -30,10 +34,7 @@ export async function hashPassword(password: string): Promise<string> {
   return bcrypt.hash(password, 12);
 }
 
-export async function verifyPassword(
-  password: string,
-  hash: string
-): Promise<boolean> {
+export async function verifyPassword(password: string, hash: string): Promise<boolean> {
   return bcrypt.compare(password, hash);
 }
 
@@ -55,7 +56,7 @@ export async function createToken(user: {
     email: user.email,
     role: user.role,
   } satisfies JWTPayload)
-    .setProtectedHeader({ alg: "HS256" })
+    .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
     .setExpirationTime(TOKEN_EXPIRY)
     .sign(resolveJwtSecret());
@@ -76,20 +77,24 @@ export async function setSessionCookie(token: string) {
   const cookieStore = await cookies();
   cookieStore.set(COOKIE_NAME, token, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production" && process.env.NEXT_PUBLIC_BASE_URL?.startsWith("https"),
-    sameSite: "lax",
-    path: "/",
+    secure:
+      process.env.NODE_ENV === 'production' &&
+      process.env.NEXT_PUBLIC_BASE_URL?.startsWith('https'),
+    sameSite: 'lax',
+    path: '/',
     maxAge: 60 * 60 * 24 * 7, // 7 days
   });
 }
 
 export async function removeSessionCookie() {
   const cookieStore = await cookies();
-  cookieStore.set(COOKIE_NAME, "", {
+  cookieStore.set(COOKIE_NAME, '', {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production" && process.env.NEXT_PUBLIC_BASE_URL?.startsWith("https"),
-    sameSite: "lax",
-    path: "/",
+    secure:
+      process.env.NODE_ENV === 'production' &&
+      process.env.NEXT_PUBLIC_BASE_URL?.startsWith('https'),
+    sameSite: 'lax',
+    path: '/',
     maxAge: 0,
   });
 }
@@ -101,7 +106,7 @@ export async function getSessionToken(): Promise<string | null> {
 
 // ─── CURRENT USER ───────────────────────────────────────────
 
-export type SafeUser = Omit<User, "password">;
+export type SafeUser = Omit<User, 'password'>;
 
 export async function getCurrentUser(): Promise<SafeUser | null> {
   const token = await getSessionToken();
@@ -115,7 +120,8 @@ export async function getCurrentUser(): Promise<SafeUser | null> {
   });
   if (!user) return null;
 
-  const { password: _, ...safeUser } = user;
+  const safeUser = { ...user } as Omit<User, 'password'> & { password?: string };
+  delete safeUser.password;
   return safeUser;
 }
 
@@ -123,13 +129,19 @@ export async function getCurrentUser(): Promise<SafeUser | null> {
 
 export async function requireAuth(): Promise<SafeUser> {
   const user = await getCurrentUser();
-  if (!user) throw new AuthError("Unauthorized", 401);
+  if (!user) throw new AuthError('Unauthorized', 401);
   return user;
 }
 
 export async function requireAdmin(): Promise<SafeUser> {
   const user = await requireAuth();
-  if (user.role !== "ADMIN") throw new AuthError("Forbidden", 403);
+  if (!hasAdminAccess(user.role)) throw new AuthError('Forbidden', 403);
+  return user;
+}
+
+export async function requireAdminCapability(capability: AdminCapability): Promise<SafeUser> {
+  const user = await requireAdmin();
+  if (!hasAdminCapability(user.role, capability)) throw new AuthError('Forbidden', 403);
   return user;
 }
 

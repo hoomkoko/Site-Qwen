@@ -1,7 +1,5 @@
-'use client';
-
-import AdminContent from '@/components/admin/AdminContent';
+import AuditPageClient from '@/features/admin/audit/components/AuditPageClient';
 
 export default function AdminAuditPage() {
-  return <AdminContent initialScreen="audit" />;
+  return <AuditPageClient />;
 }

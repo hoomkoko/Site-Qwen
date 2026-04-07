@@ -1,7 +1,5 @@
-'use client';
-
-import AdminContent from '@/components/admin/AdminContent';
+import UsersPageClient from '@/features/admin/users/components/UsersPageClient';
 
 export default function AdminUsersPage() {
-  return <AdminContent initialScreen="users" />;
+  return <UsersPageClient />;
 }

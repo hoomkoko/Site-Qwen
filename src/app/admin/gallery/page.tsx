@@ -1,7 +1,5 @@
-'use client';
-
-import AdminContent from '@/components/admin/AdminContent';
+import GalleryPageClient from '@/features/admin/gallery/components/GalleryPageClient';
 
 export default function AdminGalleryPage() {
-  return <AdminContent initialScreen="gallery" />;
+  return <GalleryPageClient />;
 }

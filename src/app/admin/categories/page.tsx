@@ -1,7 +1,5 @@
-'use client';
-
-import AdminContent from '@/components/admin/AdminContent';
+import CategoriesPage from '@/features/admin/categories/components/CategoriesPage';
 
 export default function AdminCategoriesPage() {
-  return <AdminContent initialScreen="categories" />;
+  return <CategoriesPage />;
 }

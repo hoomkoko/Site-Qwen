@@ -22,6 +22,14 @@ interface Props {
   onStatusChange: (id: string, status: string) => void;
   onSyncRates: () => void;
   syncingRates: boolean;
+  summary?: {
+    totalRevenue: number;
+    bookingsCount: number;
+    reviewsCount: number;
+    usersCount: number;
+    publishedCount: number;
+    subscribersCount: number;
+  };
 }
 
 function BookingBarChart({ data }: { data: { date: string; count: number }[] }) {
@@ -36,7 +44,11 @@ function BookingBarChart({ data }: { data: { date: string; count: number }[] }) 
         const barH = Math.max(pct * BAR_H, d.count > 0 ? 4 : 2);
         const label = d.date.slice(5); // MM-DD
         return (
-          <div key={i} className="group flex flex-1 flex-col items-center gap-1" title={`${d.date}: ${d.count} booking${d.count !== 1 ? 's' : ''}`}>
+          <div
+            key={i}
+            className="group flex flex-1 flex-col items-center gap-1"
+            title={`${d.date}: ${d.count} booking${d.count !== 1 ? 's' : ''}`}
+          >
             <span className="invisible text-[0.6rem] font-bold text-slate-600 group-hover:visible">
               {d.count}
             </span>
@@ -44,11 +56,12 @@ function BookingBarChart({ data }: { data: { date: string; count: number }[] }) 
               className="w-full rounded-t-sm transition-all duration-200 group-hover:opacity-80"
               style={{
                 height: barH,
-                background: pct > 0.7
-                  ? 'var(--admin-primary, #309cc7)'
-                  : pct > 0.3
-                  ? 'rgba(48,156,199,0.6)'
-                  : 'rgba(48,156,199,0.25)',
+                background:
+                  pct > 0.7
+                    ? 'var(--admin-primary, #309cc7)'
+                    : pct > 0.3
+                      ? 'rgba(48,156,199,0.6)'
+                      : 'rgba(48,156,199,0.25)',
               }}
             />
             <span className="text-[0.6rem] text-slate-400">{label}</span>
@@ -71,8 +84,16 @@ export default function OverviewScreen({
   onStatusChange,
   onSyncRates,
   syncingRates,
+  summary,
 }: Props) {
-  const totalRevenue = allBookings.reduce((s: number, b: any) => s + (b.totalPrice || 0), 0);
+  const dashboardSummary = summary ?? {
+    totalRevenue: allBookings.reduce((s: number, b: any) => s + (b.totalPrice || 0), 0),
+    bookingsCount: allBookings.length,
+    reviewsCount: reviews.length,
+    usersCount: users.length,
+    publishedCount: posts.filter((p: any) => p.status === 'published').length,
+    subscribersCount: subscribers.length,
+  };
 
   return (
     <section>
@@ -94,12 +115,12 @@ export default function OverviewScreen({
       </div>
 
       <DashboardStats
-        totalRevenue={formatPrice(totalRevenue)}
-        bookingsCount={allBookings.length}
-        reviewsCount={reviews.length}
-        usersCount={users.length}
-        publishedCount={posts.filter((p: any) => p.status === 'published').length}
-        subscribersCount={subscribers.length}
+        totalRevenue={formatPrice(dashboardSummary.totalRevenue)}
+        bookingsCount={dashboardSummary.bookingsCount}
+        reviewsCount={dashboardSummary.reviewsCount}
+        usersCount={dashboardSummary.usersCount}
+        publishedCount={dashboardSummary.publishedCount}
+        subscribersCount={dashboardSummary.subscribersCount}
       />
 
       {dailyBookings.length > 0 && (

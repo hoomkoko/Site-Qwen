@@ -1,7 +1,5 @@
-'use client';
-
-import AdminContent from '@/components/admin/AdminContent';
+import DestinationsPageClient from '@/features/admin/destinations/components/DestinationsPageClient';
 
 export default function AdminDestinationsPage() {
-  return <AdminContent initialScreen="destinations" />;
+  return <DestinationsPageClient />;
 }

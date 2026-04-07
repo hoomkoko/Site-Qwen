@@ -1,7 +1,5 @@
-'use client';
-
-import AdminContent from '@/components/admin/AdminContent';
+import ReviewsPageClient from '@/features/admin/reviews/components/ReviewsPageClient';
 
 export default function AdminReviewsPage() {
-  return <AdminContent initialScreen="reviews" />;
+  return <ReviewsPageClient />;
 }

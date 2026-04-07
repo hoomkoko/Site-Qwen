@@ -1,7 +1,5 @@
-'use client';
-
-import AdminContent from '@/components/admin/AdminContent';
+import SettingsPage from '@/features/admin/settings/components/SettingsPage';
 
 export default function AdminSettingsPage() {
-  return <AdminContent initialScreen="settings" />;
+  return <SettingsPage />;
 }

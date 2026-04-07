@@ -16,6 +16,7 @@ import {
   ApiAuthUser,
   AuthMeResponse,
 } from '@/lib/api-client';
+import { hasAdminAccess } from '@/features/admin/shared/utils/permissions';
 
 export interface AuthUser {
   id: string;
@@ -179,7 +180,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const isAdmin = user?.role === 'ADMIN';
+  const isAdmin = hasAdminAccess(user?.role);
 
   return (
     <AuthContext.Provider
