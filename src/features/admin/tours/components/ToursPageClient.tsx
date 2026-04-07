@@ -1,43 +1,362 @@
 'use client';
 
-import { useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import Link from 'next/link';
+import { useCallback, useMemo, useState } from 'react';
+import { useQueryClient, useQueries } from '@tanstack/react-query';
+import { type ColumnDef } from '@tanstack/react-table';
+import { Copy, Download, Eye, RefreshCw, Sparkles, Star, Trash2, WandSparkles } from 'lucide-react';
 
-import ToursScreen from '@/components/admin/screens/ToursScreen';
+import { PaginationBar, exportCSV } from '@/components/admin/screens/AdminScreenUtils';
 import { toast } from '@/components/Toast';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Progress } from '@/components/ui/progress';
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { useCurrency } from '@/context/CurrencyContext';
-import { ApiTour, toursApi } from '@/lib/api-client';
-import { AdminErrorState } from '@/features/admin/shared/components/AdminErrorState';
-import { AdminLoadingState } from '@/features/admin/shared/components/AdminLoadingState';
 import { useAdminConfirmDialog } from '@/features/admin/shared/hooks/use-admin-confirm-dialog';
 import { useAdminSearchQuery } from '@/features/admin/shared/hooks/use-admin-search-query';
 import { adminQueryKeys } from '@/features/admin/shared/query/admin-query-keys';
-import { useToursQuery } from '@/features/admin/tours/queries';
+import {
+  AdminBulkActionsBar,
+  AdminDataTable,
+  AdminErrorState,
+  AdminFiltersBar,
+  AdminLoadingState,
+  AdminPageHeader,
+  AdminStatsStrip,
+} from '@/features/admin/shared/components';
+import { useToursQuery, type TourInventoryFilters } from '@/features/admin/tours/queries';
+import {
+  categoriesApi,
+  locationsApi,
+  toursApi,
+  type AdminTourRecord,
+  type ApiTour,
+} from '@/lib/api-client';
+
+function statusTone(status?: string | null) {
+  switch (status) {
+    case 'active':
+      return 'border-green-200 bg-green-50 text-green-700';
+    case 'draft':
+      return 'border-amber-200 bg-amber-50 text-amber-700';
+    case 'inactive':
+      return 'border-slate-200 bg-slate-100 text-slate-700';
+    default:
+      return 'border-slate-200 bg-slate-100 text-slate-700';
+  }
+}
 
 export default function ToursPageClient() {
   const [page, setPage] = useState(1);
+  const [status, setStatus] = useState('all');
+  const [categoryId, setCategoryId] = useState('all');
+  const [locationId, setLocationId] = useState('all');
+  const [featured, setFeatured] = useState('all');
+  const [pricingType, setPricingType] = useState('all');
+  const [sort, setSort] = useState('updated_desc');
+  const [hasMissingMedia, setHasMissingMedia] = useState(false);
+  const [missingHighlights, setMissingHighlights] = useState(false);
+  const [hasMissingContent, setHasMissingContent] = useState(false);
+  const [lowRated, setLowRated] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+
   const searchQuery = useAdminSearchQuery();
   const { formatPrice } = useCurrency();
   const queryClient = useQueryClient();
-  const toursQuery = useToursQuery(page);
   const { askConfirm, confirmDialog } = useAdminConfirmDialog();
 
-  const refreshTours = async () => {
+  const filters = useMemo<TourInventoryFilters>(
+    () => ({
+      page,
+      status,
+      categoryId,
+      locationId,
+      featured,
+      pricingType,
+      hasMissingMedia,
+      missingHighlights,
+      hasMissingContent,
+      lowRated,
+      q: searchQuery,
+      sort,
+    }),
+    [
+      categoryId,
+      featured,
+      hasMissingContent,
+      hasMissingMedia,
+      locationId,
+      lowRated,
+      missingHighlights,
+      page,
+      pricingType,
+      searchQuery,
+      sort,
+      status,
+    ]
+  );
+
+  const toursQuery = useToursQuery(filters);
+
+  const [categoriesQuery, locationsQuery] = useQueries({
+    queries: [
+      {
+        queryKey: adminQueryKeys.categories.list(),
+        queryFn: () => categoriesApi.list(),
+      },
+      {
+        queryKey: adminQueryKeys.locations.list(),
+        queryFn: () => locationsApi.list(),
+      },
+    ],
+  });
+
+  const refreshTours = useCallback(async () => {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.tours.all }),
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.dashboard.all }),
     ]);
-  };
+  }, [queryClient]);
 
-  if (toursQuery.isPending) {
-    return <AdminLoadingState label="Loading tours..." />;
+  const tours = useMemo(() => toursQuery.data?.tours ?? [], [toursQuery.data?.tours]);
+  const allSelectedOnPage =
+    tours.length > 0 && tours.every((tour) => selectedIds.includes(tour.id));
+  const selectedTours = tours.filter((tour) => selectedIds.includes(tour.id));
+  const averageCompleteness = tours.length
+    ? Math.round(
+        tours.reduce((sum, tour) => sum + (tour.completeness?.score ?? 0), 0) / tours.length
+      )
+    : 0;
+
+  const handleClone = useCallback(
+    async (id: string) => {
+      try {
+        const original = await toursApi.get(id);
+        const tour = (
+          typeof original === 'object' && original !== null && 'tour' in original
+            ? original.tour
+            : original
+        ) as ApiTour | undefined;
+
+        if (!tour?.id) {
+          throw new Error('Tour not found');
+        }
+
+        const nextTour = { ...tour } as Record<string, unknown>;
+        delete nextTour.id;
+        delete nextTour.createdAt;
+        delete nextTour.updatedAt;
+        delete nextTour.slug;
+        await toursApi.create({ ...nextTour, title: `${tour.title} (Copy)` });
+        toast('Tour duplicated.', 'success');
+        await refreshTours();
+      } catch {
+        toast('Failed to duplicate tour.', 'error');
+      }
+    },
+    [refreshTours]
+  );
+
+  const handleBulkUpdate = useCallback(
+    async (changes: Record<string, unknown>, successMessage: string) => {
+      try {
+        await Promise.all(selectedIds.map((id) => toursApi.update(id, changes)));
+        setSelectedIds([]);
+        toast(successMessage, 'success');
+        await refreshTours();
+      } catch {
+        toast('Bulk action failed.', 'error');
+      }
+    },
+    [refreshTours, selectedIds]
+  );
+
+  const columns = useMemo<ColumnDef<AdminTourRecord>[]>(
+    () => [
+      {
+        id: 'select',
+        header: () => (
+          <Checkbox
+            checked={allSelectedOnPage}
+            onCheckedChange={(value) => {
+              setSelectedIds(value ? tours.map((tour) => tour.id) : []);
+            }}
+          />
+        ),
+        cell: ({ row }) => (
+          <Checkbox
+            checked={selectedIds.includes(row.original.id)}
+            onCheckedChange={(value) => {
+              setSelectedIds((current) =>
+                value
+                  ? [...current, row.original.id]
+                  : current.filter((id) => id !== row.original.id)
+              );
+            }}
+          />
+        ),
+      },
+      {
+        header: 'Tour',
+        accessorKey: 'title',
+        cell: ({ row }) => (
+          <div className="flex min-w-[16rem] flex-col gap-1">
+            <span className="font-semibold text-slate-900">{row.original.title}</span>
+            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+              <span>{row.original.category?.name || 'No category'}</span>
+              <span>·</span>
+              <span>{row.original.location?.name || 'No location'}</span>
+              {row.original.slug ? (
+                <>
+                  <span>·</span>
+                  <span className="truncate">/{row.original.slug}</span>
+                </>
+              ) : null}
+            </div>
+          </div>
+        ),
+      },
+      {
+        header: 'Status',
+        accessorKey: 'status',
+        cell: ({ row }) => (
+          <div className="flex flex-col gap-2">
+            <Badge className={statusTone(row.original.status)} variant="outline">
+              {row.original.status || 'draft'}
+            </Badge>
+            {row.original.isFeatured ? <Badge variant="secondary">Featured</Badge> : null}
+          </div>
+        ),
+      },
+      {
+        header: 'Pricing',
+        id: 'pricing',
+        cell: ({ row }) => (
+          <div className="flex flex-col gap-1 text-sm">
+            <span className="font-medium text-slate-900">
+              {formatPrice(
+                row.original.basePrice ??
+                  row.original.price ??
+                  row.original.adultPrice ??
+                  row.original.otaPrice ??
+                  0
+              )}
+            </span>
+            <span className="text-slate-500">{row.original.pricingType || 'No pricing type'}</span>
+          </div>
+        ),
+      },
+      {
+        header: 'Reviews',
+        id: 'reviews',
+        cell: ({ row }) => (
+          <div className="flex flex-col gap-1 text-sm">
+            <span className="font-medium text-slate-900">{row.original.rating ?? 0}/5</span>
+            <span className="text-slate-500">{row.original._count?.reviews ?? 0} reviews</span>
+          </div>
+        ),
+      },
+      {
+        header: 'Completeness',
+        id: 'completeness',
+        cell: ({ row }) => (
+          <div className="min-w-[11rem] space-y-2">
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span className="font-medium text-slate-900">
+                {row.original.completeness?.score ?? 0}%
+              </span>
+              <span className="text-slate-500">
+                {row.original.completeness?.issues.length ?? 0} issues
+              </span>
+            </div>
+            <Progress value={row.original.completeness?.score ?? 0} className="h-2" />
+            <p className="line-clamp-2 text-xs text-slate-500">
+              {row.original.completeness?.issues.join(', ') || 'Ready for publishing'}
+            </p>
+          </div>
+        ),
+      },
+      {
+        header: 'Updated',
+        accessorKey: 'updatedAt',
+        cell: ({ row }) => (
+          <span className="text-sm text-slate-500">
+            {row.original.updatedAt ? new Date(row.original.updatedAt).toLocaleString() : 'N/A'}
+          </span>
+        ),
+      },
+      {
+        id: 'actions',
+        header: 'Actions',
+        cell: ({ row }) => (
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="outline" asChild>
+              <Link href={`/admin/add-tour?id=${row.original.id}`}>
+                <Eye data-icon="inline-start" />
+                Edit
+              </Link>
+            </Button>
+            <Button size="sm" variant="outline" asChild>
+              <Link href={`/admin/tours/${row.original.id}/options`}>Options</Link>
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                void handleClone(row.original.id);
+              }}
+            >
+              <Copy data-icon="inline-start" />
+              Clone
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() =>
+                askConfirm(
+                  'Delete tour',
+                  `Delete "${row.original.title}"? This action cannot be undone.`,
+                  async () => {
+                    try {
+                      await toursApi.delete(row.original.id);
+                      toast('Tour deleted.', 'success');
+                      await refreshTours();
+                    } catch {
+                      toast('Failed to delete tour.', 'error');
+                    }
+                  }
+                )
+              }
+            >
+              <Trash2 data-icon="inline-start" />
+              Delete
+            </Button>
+          </div>
+        ),
+      },
+    ],
+    [allSelectedOnPage, askConfirm, formatPrice, handleClone, refreshTours, selectedIds, tours]
+  );
+
+  if (toursQuery.isPending || categoriesQuery.isPending || locationsQuery.isPending) {
+    return <AdminLoadingState label="Loading tour inventory..." />;
   }
 
-  if (toursQuery.error) {
+  if (toursQuery.error || categoriesQuery.error || locationsQuery.error) {
     return (
       <AdminErrorState
-        title="Tours unavailable"
-        message="The tour inventory could not be loaded."
+        title="Tour inventory unavailable"
+        message="The main catalog table could not be loaded right now."
         onRetry={() => {
           void refreshTours();
         }}
@@ -45,59 +364,363 @@ export default function ToursPageClient() {
     );
   }
 
+  const locations = Array.isArray(locationsQuery.data)
+    ? locationsQuery.data
+    : (locationsQuery.data?.locations ?? []);
+
   return (
     <>
-      <ToursScreen
-        tours={toursQuery.data?.tours ?? []}
-        tourPage={page}
-        tourTotal={toursQuery.data?.pagination?.total ?? 0}
-        searchQuery={searchQuery}
-        formatPrice={formatPrice}
-        onPageChange={setPage}
-        onDelete={(id, title) =>
-          askConfirm(
-            'Delete Tour',
-            `Are you sure you want to delete "${title}"? This action cannot be undone.`,
-            async () => {
-              try {
-                await toursApi.delete(id);
-                toast('Tour deleted', 'success');
-                await refreshTours();
-              } catch {
-                toast('Failed to delete tour', 'error');
-              }
-            }
-          )
-        }
-        onClone={async (id) => {
-          try {
-            const original = await toursApi.get(id);
-            const tour = (
-              typeof original === 'object' && original !== null && 'tour' in original
-                ? original.tour
-                : original
-            ) as ApiTour | undefined;
-
-            if (!tour || !tour.id) {
-              throw new Error('Tour not found');
-            }
-
-            const nextTour = { ...tour } as Record<string, unknown>;
-            delete nextTour.id;
-            delete nextTour.createdAt;
-            delete nextTour.updatedAt;
-            delete nextTour.slug;
-            await toursApi.create({ ...nextTour, title: `${tour.title} (Copy)` });
-            toast('Tour cloned!', 'success');
-            await refreshTours();
-          } catch {
-            toast('Failed to clone tour', 'error');
+      <section className="flex flex-col gap-6">
+        <AdminPageHeader
+          title="Tour Inventory"
+          description="Operate the catalog with quality scoring, admin-only filters, and bulk actions for publishing and merchandising."
+          meta={
+            <>
+              <Badge variant="secondary">
+                {toursQuery.data?.pagination?.total ?? 0} total tours
+              </Badge>
+              <Badge variant="outline">{averageCompleteness}% avg completeness</Badge>
+              {searchQuery ? <Badge variant="outline">Search: {searchQuery}</Badge> : null}
+            </>
           }
-        }}
-        onReload={() => {
-          void refreshTours();
-        }}
-      />
+          actions={
+            <>
+              <Button asChild>
+                <Link href="/admin/add-tour">
+                  <WandSparkles data-icon="inline-start" />
+                  New tour
+                </Link>
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  exportCSV(
+                    'tour-inventory.csv',
+                    ['Title', 'Status', 'Category', 'Location', 'Price', 'Completeness'],
+                    tours.map((tour) => [
+                      tour.title,
+                      tour.status || '',
+                      tour.category?.name || '',
+                      tour.location?.name || '',
+                      String(tour.basePrice ?? tour.price ?? 0),
+                      String(tour.completeness?.score ?? 0),
+                    ])
+                  );
+                }}
+              >
+                <Download data-icon="inline-start" />
+                Export CSV
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  void refreshTours();
+                }}
+              >
+                <RefreshCw data-icon="inline-start" />
+                Refresh
+              </Button>
+            </>
+          }
+        />
+
+        <AdminStatsStrip
+          items={[
+            {
+              label: 'Featured in current view',
+              value: tours.filter((tour) => tour.isFeatured).length,
+              icon: Sparkles,
+              hint: 'Tours currently pushed onto discovery surfaces',
+            },
+            {
+              label: 'Low-rated tours',
+              value: tours.filter((tour) => (tour.rating ?? 0) > 0 && (tour.rating ?? 0) < 4)
+                .length,
+              icon: Star,
+              hint: 'Tours with ratings below 4.0 on the current page',
+            },
+            {
+              label: 'Content risk',
+              value: tours.filter((tour) => (tour.completeness?.issues.length ?? 0) > 0).length,
+              icon: Eye,
+              hint: 'Tours that still have missing media or content blocks',
+            },
+          ]}
+        />
+
+        <AdminFiltersBar
+          trailing={
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant={hasMissingMedia ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => {
+                  setPage(1);
+                  setHasMissingMedia((current) => !current);
+                }}
+              >
+                Missing media
+              </Button>
+              <Button
+                variant={missingHighlights ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => {
+                  setPage(1);
+                  setMissingHighlights((current) => !current);
+                }}
+              >
+                Missing highlights
+              </Button>
+              <Button
+                variant={hasMissingContent ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => {
+                  setPage(1);
+                  setHasMissingContent((current) => !current);
+                }}
+              >
+                Missing content
+              </Button>
+              <Button
+                variant={lowRated ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => {
+                  setPage(1);
+                  setLowRated((current) => !current);
+                }}
+              >
+                Low rated
+              </Button>
+            </div>
+          }
+        >
+          <Select
+            value={status}
+            onValueChange={(value) => {
+              setPage(1);
+              setStatus(value);
+            }}
+          >
+            <SelectTrigger className="w-[11rem]">
+              <SelectValue placeholder="Status" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectItem value="all">All statuses</SelectItem>
+                <SelectItem value="active">Active</SelectItem>
+                <SelectItem value="draft">Draft</SelectItem>
+                <SelectItem value="inactive">Paused</SelectItem>
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+
+          <Select
+            value={categoryId}
+            onValueChange={(value) => {
+              setPage(1);
+              setCategoryId(value);
+            }}
+          >
+            <SelectTrigger className="w-[12rem]">
+              <SelectValue placeholder="Category" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectItem value="all">All categories</SelectItem>
+                {(categoriesQuery.data ?? []).map((category) => (
+                  <SelectItem key={category.id} value={category.id}>
+                    {category.name}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+
+          <Select
+            value={locationId}
+            onValueChange={(value) => {
+              setPage(1);
+              setLocationId(value);
+            }}
+          >
+            <SelectTrigger className="w-[12rem]">
+              <SelectValue placeholder="Location" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectItem value="all">All locations</SelectItem>
+                {locations.map((location) => (
+                  <SelectItem key={location.id} value={location.id}>
+                    {location.name}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+
+          <Select
+            value={featured}
+            onValueChange={(value) => {
+              setPage(1);
+              setFeatured(value);
+            }}
+          >
+            <SelectTrigger className="w-[10rem]">
+              <SelectValue placeholder="Featured" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectItem value="all">All tours</SelectItem>
+                <SelectItem value="true">Featured</SelectItem>
+                <SelectItem value="false">Not featured</SelectItem>
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+
+          <Select
+            value={pricingType}
+            onValueChange={(value) => {
+              setPage(1);
+              setPricingType(value);
+            }}
+          >
+            <SelectTrigger className="w-[11rem]">
+              <SelectValue placeholder="Pricing type" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectItem value="all">All pricing</SelectItem>
+                <SelectItem value="PER_PERSON">Per person</SelectItem>
+                <SelectItem value="PER_GROUP">Per group</SelectItem>
+                <SelectItem value="PER_HOUR">Per hour</SelectItem>
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+
+          <Select
+            value={sort}
+            onValueChange={(value) => {
+              setPage(1);
+              setSort(value);
+            }}
+          >
+            <SelectTrigger className="w-[11rem]">
+              <SelectValue placeholder="Sort" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectItem value="updated_desc">Recently updated</SelectItem>
+                <SelectItem value="price_asc">Price low to high</SelectItem>
+                <SelectItem value="price_desc">Price high to low</SelectItem>
+                <SelectItem value="rating_desc">Highest rated</SelectItem>
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        </AdminFiltersBar>
+
+        <AdminBulkActionsBar
+          count={selectedIds.length}
+          label={`${selectedIds.length} tours selected`}
+          onClear={() => setSelectedIds([])}
+          actions={
+            <>
+              <Button
+                size="sm"
+                onClick={() => {
+                  void handleBulkUpdate({ status: 'active' }, 'Selected tours published.');
+                }}
+              >
+                Publish
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  void handleBulkUpdate({ status: 'inactive' }, 'Selected tours paused.');
+                }}
+              >
+                Pause
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  void handleBulkUpdate({ isFeatured: true }, 'Selected tours featured.');
+                }}
+              >
+                Feature
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  void handleBulkUpdate({ isFeatured: false }, 'Selected tours unfeatured.');
+                }}
+              >
+                Unfeature
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  exportCSV(
+                    'selected-tours.csv',
+                    ['Title', 'Status', 'Completeness'],
+                    selectedTours.map((tour) => [
+                      tour.title,
+                      tour.status || '',
+                      String(tour.completeness?.score ?? 0),
+                    ])
+                  );
+                }}
+              >
+                Export selected
+              </Button>
+              <Button
+                size="sm"
+                variant="destructive"
+                onClick={() =>
+                  askConfirm(
+                    'Delete selected tours',
+                    `Delete ${selectedIds.length} selected tours? This action cannot be undone.`,
+                    async () => {
+                      try {
+                        await Promise.all(selectedIds.map((id) => toursApi.delete(id)));
+                        setSelectedIds([]);
+                        toast('Selected tours deleted.', 'success');
+                        await refreshTours();
+                      } catch {
+                        toast('Failed to delete selected tours.', 'error');
+                      }
+                    }
+                  )
+                }
+              >
+                Delete selected
+              </Button>
+            </>
+          }
+        />
+
+        <Card>
+          <CardContent className="p-0">
+            <AdminDataTable
+              columns={columns}
+              data={tours}
+              emptyMessage="No tours match the current admin filters."
+            />
+            <PaginationBar
+              page={page}
+              total={toursQuery.data?.pagination?.total ?? 0}
+              perPage={20}
+              onPageChange={(nextPage) => {
+                setSelectedIds([]);
+                setPage(nextPage);
+              }}
+            />
+          </CardContent>
+        </Card>
+      </section>
       {confirmDialog}
     </>
   );

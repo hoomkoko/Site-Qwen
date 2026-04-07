@@ -2,11 +2,11 @@
 
 import { useQueries } from '@tanstack/react-query';
 
-import { adminApi, postsApi, reviewsApi, toursApi } from '@/lib/api-client';
+import { adminApi, reviewsApi } from '@/lib/api-client';
 import { adminQueryKeys } from '@/features/admin/shared/query/admin-query-keys';
 
 export function useDashboardQueries() {
-  const [statsQuery, bookingsQuery, reviewsQuery, postsQuery, toursQuery] = useQueries({
+  const [statsQuery, bookingsQuery, reviewsQuery] = useQueries({
     queries: [
       {
         queryKey: adminQueryKeys.dashboard.summary(),
@@ -20,14 +20,6 @@ export function useDashboardQueries() {
         queryKey: adminQueryKeys.dashboard.reviews(),
         queryFn: () => reviewsApi.list({ limit: '5', page: '1' }),
       },
-      {
-        queryKey: adminQueryKeys.dashboard.posts(),
-        queryFn: () => postsApi.list({ limit: '5', page: '1' }),
-      },
-      {
-        queryKey: adminQueryKeys.dashboard.tours(),
-        queryFn: () => toursApi.list({ limit: '5', page: '1' }),
-      },
     ],
   });
 
@@ -35,7 +27,5 @@ export function useDashboardQueries() {
     statsQuery,
     bookingsQuery,
     reviewsQuery,
-    postsQuery,
-    toursQuery,
   };
 }
