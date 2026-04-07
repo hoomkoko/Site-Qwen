@@ -3,6 +3,7 @@
 import { startTransition, useCallback, useEffect, useMemo, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { FilterToolbar } from './components/FilterToolbar';
+import { ToursDiscoveryHeader } from './components/ToursDiscoveryHeader';
 import { ToursResultsSection } from './components/ToursResultsSection';
 import { ToursVideoModal } from './components/ToursVideoModal';
 import { buildQueryString, normalizeEllipsis, type ToursPageFilters } from './tourUtils';
@@ -70,6 +71,57 @@ const SORT_OPTIONS = [
   { value: 'newest', label: 'Newest' },
 ];
 
+function formatContextLine(tokens: string[]) {
+  if (tokens.length === 0) return null;
+
+  const visibleTokens = tokens.slice(0, 3);
+  const remainder = tokens.length - visibleTokens.length;
+
+  return `Showing results for: ${visibleTokens.join(' + ')}${remainder > 0 ? ` +${remainder} more` : ''}`;
+}
+
+function buildResultsTitle(
+  resultCount: number,
+  searchTerm: string,
+  categoryLabels: string[],
+  locationLabels: string[]
+) {
+  const tourLabel = resultCount === 1 ? 'tour' : 'tours';
+
+  if (searchTerm) {
+    return `${resultCount} ${tourLabel} matching "${searchTerm}"`;
+  }
+
+  if (categoryLabels.length === 1) {
+    const categoryLabel = categoryLabels[0];
+    const normalizedCategory = categoryLabel.toLowerCase();
+
+    if (normalizedCategory.includes('private') && normalizedCategory.includes('yacht')) {
+      return `${resultCount} private yacht experiences`;
+    }
+
+    if (normalizedCategory.includes('sunset')) {
+      return `${resultCount} sunset cruises`;
+    }
+
+    if (normalizedCategory.includes('dinner')) {
+      return `${resultCount} dinner cruises`;
+    }
+
+    if (normalizedCategory.includes('city')) {
+      return `${resultCount} city tours`;
+    }
+
+    return `${resultCount} ${categoryLabel}`;
+  }
+
+  if (locationLabels.length === 1) {
+    return `${resultCount} ${locationLabels[0]} tours`;
+  }
+
+  return `${resultCount} Istanbul tours`;
+}
+
 export default function ToursPageClient({
   initialTours,
   categories,
@@ -82,6 +134,13 @@ export default function ToursPageClient({
   const searchParams = useSearchParams();
   const { t } = useI18n();
   const { formatPrice } = useCurrency();
+  const translateOrFallback = useCallback(
+    (key: string, fallback: string) => {
+      const translated = t(key);
+      return translated === key ? fallback : translated;
+    },
+    [t]
+  );
 
   const [searchQuery, setSearchQuery] = useState(initialFilters.searchQuery);
   const [debouncedQuery, setDebouncedQuery] = useState(initialFilters.searchQuery);
@@ -147,25 +206,100 @@ export default function ToursPageClient({
     selectedDurations.length +
     (maxPrice < maxAvailablePrice ? 1 : 0);
   const hasActiveFilters = totalActiveFilters > 0 || searchQuery.trim().length > 0;
+  const searchTerm = searchQuery.trim();
+
+  const searchPlaceholder = normalizeEllipsis(
+    translateOrFallback('search_placeholder', 'Search tours, cruises, sunsets, private yachts...')
+  );
 
   const sortOptions = useMemo(
     () => [
-      { value: 'recommended', label: t('recommended') || SORT_OPTIONS[0].label },
-      { value: 'price-low', label: t('price_low') || SORT_OPTIONS[1].label },
-      { value: 'price-high', label: t('price_high') || SORT_OPTIONS[2].label },
-      { value: 'rating', label: t('rating') || SORT_OPTIONS[3].label },
+      {
+        value: 'recommended',
+        label: translateOrFallback('recommended', SORT_OPTIONS[0].label),
+      },
+      { value: 'price-low', label: translateOrFallback('price_low', SORT_OPTIONS[1].label) },
+      { value: 'price-high', label: translateOrFallback('price_high', SORT_OPTIONS[2].label) },
+      { value: 'rating', label: translateOrFallback('rating', SORT_OPTIONS[3].label) },
       { value: 'newest', label: SORT_OPTIONS[4].label },
     ],
-    [t]
+    [translateOrFallback]
   );
+
+  const selectedCategoryLabels = useMemo(
+    () =>
+      selectedCategories.map(
+        (slug) => categories.find((category) => category.slug === slug)?.name ?? slug
+      ),
+    [categories, selectedCategories]
+  );
+
+  const selectedLocationLabels = useMemo(
+    () =>
+      selectedLocations.map(
+        (slug) => locations.find((location) => location.slug === slug)?.name ?? slug
+      ),
+    [locations, selectedLocations]
+  );
+
+  const selectedDurationLabels = useMemo(
+    () =>
+      selectedDurations.map(
+        (value) => DURATION_OPTIONS.find((option) => option.value === value)?.label ?? value
+      ),
+    [selectedDurations]
+  );
+
+  const resultsCopy = useMemo(() => {
+    const resultCount = initialTours.length;
+    const contextTokens = [
+      ...(searchTerm ? [`"${searchTerm}"`] : []),
+      ...selectedCategoryLabels,
+      ...selectedLocationLabels,
+      ...selectedDurationLabels,
+    ];
+
+    const contextLine = formatContextLine(contextTokens);
+    const title = buildResultsTitle(
+      resultCount,
+      searchTerm,
+      selectedCategoryLabels,
+      selectedLocationLabels
+    );
+
+    let subtitle =
+      'Compare routes, timing, and pricing in a calmer editorial catalog designed for quick shortlist decisions.';
+
+    if (searchTerm) {
+      subtitle = `Compare timing, routes, and booking flexibility across the strongest matches for "${searchTerm}".`;
+    } else if (selectedCategoryLabels.length === 1) {
+      subtitle = `Review timing, route, and trust signals before you shortlist your favorite ${selectedCategoryLabels[0].toLowerCase()} option.`;
+    } else if (selectedLocationLabels.length === 1) {
+      subtitle = `Compare the strongest options around ${selectedLocationLabels[0]} with clearer pricing and faster shortlist scanning.`;
+    }
+
+    return {
+      eyebrow: hasActiveFilters ? 'Filtered Istanbul Catalog' : 'Curated Istanbul Catalog',
+      contextLine,
+      title,
+      subtitle,
+    };
+  }, [
+    hasActiveFilters,
+    initialTours.length,
+    searchTerm,
+    selectedCategoryLabels,
+    selectedDurationLabels,
+    selectedLocationLabels,
+  ]);
 
   const activeFilterPills = useMemo(
     () => [
-      ...(searchQuery.trim().length > 0
+      ...(searchTerm.length > 0
         ? [
             {
               key: 'search',
-              label: `Search: ${searchQuery.trim()}`,
+              label: `Search: ${searchTerm}`,
               onRemove: () => {
                 setSearchQuery('');
                 setDebouncedQuery('');
@@ -207,7 +341,7 @@ export default function ToursPageClient({
       maxAvailablePrice,
       maxPrice,
       formatPrice,
-      searchQuery,
+      searchTerm,
       selectedCategories,
       selectedDurations,
       selectedLocations,
@@ -228,11 +362,13 @@ export default function ToursPageClient({
     <>
       <div className="h-[var(--site-header-offset)]" />
 
+      <ToursDiscoveryHeader />
+
       <FilterToolbar
         categories={categories}
         locations={locations}
         durationOptions={DURATION_OPTIONS}
-        searchPlaceholder={normalizeEllipsis(t('search_placeholder') || 'Search tours...')}
+        searchPlaceholder={searchPlaceholder}
         selectedCategories={selectedCategories}
         setSelectedCategories={setSelectedCategories}
         selectedLocations={selectedLocations}
@@ -246,12 +382,19 @@ export default function ToursPageClient({
         searchQuery={searchQuery}
         setSearchQuery={setSearchQuery}
         hasActiveFilters={hasActiveFilters}
+        resultCount={initialTours.length}
+        sortOptions={sortOptions}
+        sortBy={sortBy}
+        setSortBy={setSortBy}
         onClearAll={clearAll}
       />
 
       <ToursResultsSection
         tours={initialTours}
-        resultLabel={t('tours_found') || 'tours found'}
+        resultEyebrow={resultsCopy.eyebrow}
+        resultContextLine={resultsCopy.contextLine}
+        resultTitle={resultsCopy.title}
+        resultSubtitle={resultsCopy.subtitle}
         hasActiveFilters={hasActiveFilters}
         activeFilterPills={activeFilterPills}
         onClearAll={clearAll}
