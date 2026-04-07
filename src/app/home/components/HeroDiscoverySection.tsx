@@ -4,6 +4,7 @@ import { RefObject } from 'react';
 import { MapPin, Search } from 'lucide-react';
 import { HeroMediaSlider } from './HeroMediaSlider';
 import { SearchAutocomplete } from './SearchAutocomplete';
+import { QuickIntentChips } from './QuickIntentChips';
 import type { HomeSearchSuggestion } from '../types';
 
 interface HeroDiscoverySectionProps {
@@ -60,54 +61,58 @@ export function HeroDiscoverySection({
           dangerouslySetInnerHTML={{ __html: heading }}
         />
 
-        <div ref={searchRef} className="relative mt-6 w-full max-w-[42rem]">
-          {/* Pill search bar */}
-          <div className="flex w-full overflow-hidden rounded-full bg-white/97 shadow-[0_4px_24px_rgba(0,0,0,0.12)]">
-            <div className="flex flex-1 items-center gap-2 px-4 py-2.5">
-              <MapPin size={18} className="shrink-0 text-gray-500" />
-              <input
-                type="text"
-                className="flex-1 border-none bg-transparent text-[0.95rem] text-gray-800 outline-none placeholder:text-gray-400"
-                placeholder="Where to?"
-                value={query}
-                onChange={(e) => {
-                  setQuery(e.target.value);
-                  setOpen(true);
-                  setActiveIndex(-1);
-                }}
-                onFocus={() => {
-                  if (query.trim().length >= 2) setOpen(true);
-                }}
-                onKeyDown={onInputKeyDown}
-                aria-label="Search destinations and tours"
-                aria-haspopup="listbox"
-                aria-autocomplete="list"
-              />
+        <div ref={searchRef} className="mt-6 flex w-full max-w-[46rem] flex-col items-center">
+          <div className="relative w-full">
+            {/* Pill search bar */}
+            <div className="flex w-full overflow-hidden rounded-full bg-white/97 shadow-[0_4px_24px_rgba(0,0,0,0.12)]">
+              <div className="flex flex-1 items-center gap-2 px-4 py-2.5">
+                <MapPin size={18} className="shrink-0 text-gray-500" />
+                <input
+                  type="text"
+                  className="flex-1 border-none bg-transparent text-[0.95rem] text-gray-800 outline-none placeholder:text-gray-400"
+                  placeholder="Where to?"
+                  value={query}
+                  onChange={(e) => {
+                    setQuery(e.target.value);
+                    setOpen(true);
+                    setActiveIndex(-1);
+                  }}
+                  onFocus={() => {
+                    if (query.trim().length >= 2) setOpen(true);
+                  }}
+                  onKeyDown={onInputKeyDown}
+                  aria-label="Search destinations and tours"
+                  aria-haspopup="listbox"
+                  aria-autocomplete="list"
+                />
+              </div>
+              <button
+                type="button"
+                className="from-teal to-marine my-1 mr-1.5 inline-flex cursor-pointer items-center gap-1.5 rounded-full border-none bg-gradient-to-br px-5 py-2 font-sans text-sm font-bold whitespace-nowrap text-white transition-opacity duration-150 hover:opacity-90"
+                onClick={onSubmitSearch}
+                aria-label="Search"
+              >
+                <Search size={16} />
+                Search
+              </button>
             </div>
-            <button
-              type="button"
-              className="from-teal to-marine my-1 mr-1.5 inline-flex cursor-pointer items-center gap-1.5 rounded-full border-none bg-gradient-to-br px-5 py-2 font-sans text-sm font-bold whitespace-nowrap text-white transition-opacity duration-150 hover:opacity-90"
-              onClick={onSubmitSearch}
-              aria-label="Search"
-            >
-              <Search size={16} />
-              Search
-            </button>
+
+            {/* Autocomplete dropdown */}
+            {open && (
+              <div className="absolute top-[calc(100%+0.5rem)] right-0 left-0 z-50">
+                <SearchAutocomplete
+                  suggestions={suggestions}
+                  activeIndex={activeIndex}
+                  query={query}
+                  onHover={setActiveIndex}
+                  onPick={onPick}
+                  onSearchAll={onSubmitSearch}
+                />
+              </div>
+            )}
           </div>
 
-          {/* Autocomplete dropdown */}
-          {open && (
-            <div className="absolute top-[calc(100%+0.5rem)] right-0 left-0 z-50">
-              <SearchAutocomplete
-                suggestions={suggestions}
-                activeIndex={activeIndex}
-                query={query}
-                onHover={setActiveIndex}
-                onPick={onPick}
-                onSearchAll={onSubmitSearch}
-              />
-            </div>
-          )}
+          <QuickIntentChips tone="hero" className="mt-4 max-w-[44rem]" />
         </div>
       </div>
     </section>

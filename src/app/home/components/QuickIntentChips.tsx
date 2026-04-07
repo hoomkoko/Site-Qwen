@@ -1,10 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { Compass, Landmark, Mountain, Ship, Star, Sunset, Ticket, Utensils } from 'lucide-react';
+import { Crown, Landmark, Plane, Ship, Utensils, Users } from 'lucide-react';
 import { useDiscoveryPreferences } from '@/stores/discoveryPreferences';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 interface QuickIntentChip {
+  id: string;
   icon: React.ReactNode;
   label: string;
   href: string;
@@ -12,47 +15,95 @@ interface QuickIntentChip {
 
 interface QuickIntentChipsProps {
   chips?: QuickIntentChip[];
+  tone?: 'default' | 'hero';
+  className?: string;
 }
 
 const defaultChips: QuickIntentChip[] = [
-  { icon: <Ship size={16} />, label: 'Bosphorus Cruises', href: '/tours?q=bosphorus' },
-  { icon: <Sunset size={16} />, label: 'Sunset Tours', href: '/tours?q=sunset' },
-  { icon: <Utensils size={16} />, label: 'Dinner Cruises', href: '/tours?q=dinner cruise' },
-  { icon: <Compass size={16} />, label: 'Day Trips', href: '/tours?q=day trip' },
-  { icon: <Landmark size={16} />, label: 'Cultural Tours', href: '/tours?q=cultural' },
-  { icon: <Mountain size={16} />, label: 'Adventure', href: '/tours?q=adventure' },
-  { icon: <Star size={16} />, label: 'Top Rated', href: '/tours?sort=rating' },
-  { icon: <Ticket size={16} />, label: 'Packages', href: '/packages' },
+  {
+    id: 'bosphorus-cruises',
+    icon: <Ship size={16} />,
+    label: 'Bosphorus Cruises',
+    href: '/tours?q=bosphorus',
+  },
+  {
+    id: 'private-yacht',
+    icon: <Crown size={16} />,
+    label: 'Private Yacht',
+    href: '/tours?q=private yacht',
+  },
+  {
+    id: 'city-tours',
+    icon: <Landmark size={16} />,
+    label: 'City Tours',
+    href: '/tours?q=city tour',
+  },
+  {
+    id: 'airport-transfer',
+    icon: <Plane size={16} />,
+    label: 'Airport Transfer',
+    href: '/tours?q=airport transfer',
+  },
+  {
+    id: 'dinner-cruise',
+    icon: <Utensils size={16} />,
+    label: 'Dinner Cruise',
+    href: '/tours?q=dinner cruise',
+  },
+  {
+    id: 'group-booking',
+    icon: <Users size={16} />,
+    label: 'Group Booking',
+    href: '/tours?q=group booking',
+  },
 ];
 
-export function QuickIntentChips({ chips = defaultChips }: QuickIntentChipsProps) {
+export function QuickIntentChips({
+  chips = defaultChips,
+  tone = 'default',
+  className,
+}: QuickIntentChipsProps) {
   const { preferredIntents, togglePreferredIntent } = useDiscoveryPreferences();
 
   return (
-    <section className="bg-white py-4" id="home-intents" aria-label="Quick intent shortcuts">
-      <div className="container">
-        <div
-          className="scrollbar-none flex gap-2.5 overflow-x-auto pb-0.5"
-          role="navigation"
-          aria-label="Intent filters"
-        >
-          {chips.map((chip) => (
-            <Link
-              key={`${chip.label}-${chip.href}`}
-              href={chip.href}
-              className={`font-ui inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-[0.8rem] font-bold whitespace-nowrap no-underline transition-colors ${
-                preferredIntents.includes(chip.label)
-                  ? 'border-marine bg-marine text-white'
-                  : 'border-border text-foreground hover:bg-marine/5 hover:text-marine bg-white'
-              }`}
-              onClick={() => togglePreferredIntent(chip.label)}
-            >
+    <div
+      className={cn(
+        tone === 'hero'
+          ? 'flex flex-wrap items-center justify-center gap-2.5'
+          : 'scrollbar-none flex gap-2.5 overflow-x-auto pb-0.5',
+        className
+      )}
+      role="navigation"
+      aria-label="Intent filters"
+    >
+      {chips.map((chip) => {
+        const isActive = preferredIntents.includes(chip.id);
+
+        return (
+          <Button
+            key={chip.id}
+            asChild
+            variant={tone === 'hero' ? 'on-dark' : 'outline'}
+            size="sm"
+            pill
+            className={cn(
+              'font-ui h-10 gap-1.5 px-4 text-[0.8rem] font-bold whitespace-nowrap no-underline transition-[transform,background-color,border-color,color,box-shadow] duration-200 hover:-translate-y-0.5',
+              tone === 'hero'
+                ? 'border-white/18 bg-white/12 text-white shadow-[0_12px_34px_rgba(8,27,48,0.18)] backdrop-blur-md hover:border-white/30 hover:bg-white/18 hover:text-white'
+                : 'border-border text-foreground hover:bg-marine/5 hover:text-marine bg-white shadow-none',
+              isActive &&
+                (tone === 'hero'
+                  ? 'border-white bg-white text-slate-900 shadow-[0_16px_40px_rgba(8,27,48,0.24)] hover:bg-white hover:text-slate-900'
+                  : 'border-marine bg-marine hover:bg-marine text-white hover:text-white')
+            )}
+          >
+            <Link href={chip.href} onClick={() => togglePreferredIntent(chip.id)}>
               {chip.icon}
               <span>{chip.label}</span>
             </Link>
-          ))}
-        </div>
-      </div>
-    </section>
+          </Button>
+        );
+      })}
+    </div>
   );
 }
