@@ -4,7 +4,7 @@ import React, { useEffect, useState, useRef, useCallback, Suspense } from 'react
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
-import { toursApi, galleryApi, destinationsApi, locationsApi } from '@/lib/api-client';
+import { toursApi, galleryApi, locationsApi } from '@/lib/api-client';
 import { useAuth } from '@/context/AuthContext';
 import { toast } from '@/components/Toast';
 import { useI18n } from '@/context/I18nContext';
@@ -16,7 +16,6 @@ import {
   Plus,
   Trash2,
   X as XIcon,
-  Upload,
   GripVertical,
   MapPin,
   ChevronRight,
@@ -25,7 +24,6 @@ import {
   Edit3,
   Check,
 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -207,26 +205,30 @@ const categories = [
 ];
 
 const sectionGroups = [
-  { title: 'Content', items: ['basic', 'description', 'media'] },
-  { title: 'Listing Details', items: ['locations', 'highlights', 'content', 'rules'] },
-  { title: 'Visibility', items: ['visibility'] },
-  { title: 'Logistics', items: ['itinerary', 'logistics', 'meeting'] },
-  { title: 'Advanced', items: ['extras'] },
+  { title: 'Basics', items: ['basic'] },
+  { title: 'Media', items: ['media'] },
+  { title: 'Content', items: ['description', 'locations', 'highlights', 'content', 'rules'] },
+  { title: 'Itinerary', items: ['itinerary'] },
+  { title: 'Guides & Meeting', items: ['logistics', 'meeting'] },
+  { title: 'Booking Setup', items: ['booking'] },
+  { title: 'Operations / OTA', items: ['operations'] },
+  { title: 'SEO / Publish', items: ['visibility'] },
 ];
 
 const sectionLabels: Record<string, string> = {
-  basic: 'Basic Info',
+  basic: 'Basics & Pricing',
   description: 'Description',
   media: 'Media & Gallery',
   locations: 'Locations',
   highlights: 'Highlights & Lists',
   content: 'Tour Content',
   rules: 'Rules & Policies',
-  visibility: 'Homepage & SEO',
+  booking: 'Booking Setup',
+  operations: 'Operations / OTA',
+  visibility: 'SEO / Publish',
   itinerary: 'Route & Itinerary',
   logistics: 'Logistics',
   meeting: 'Meeting & Pickup',
-  extras: 'Advanced Settings',
 };
 
 export default function AddTourPage() {
@@ -275,7 +277,6 @@ function AddTourPageContent() {
   const meetingMapContainerRef = useRef<HTMLDivElement>(null);
 
   const [availableTours, setAvailableTours] = useState<any[]>([]);
-  const [destinations, setDestinations] = useState<any[]>([]);
   const [locationsList, setLocationsList] = useState<any[]>([]);
   const [tourOptionsCount, setTourOptionsCount] = useState(0);
 
@@ -291,11 +292,9 @@ function AddTourPageContent() {
     // Load reference data
     Promise.all([
       toursApi.list({ limit: '1000' }).catch(() => ({ tours: [] })),
-      destinationsApi.list({ limit: '1000' }).catch(() => ({ destinations: [] })),
       locationsApi.list().catch(() => []),
-    ]).then(([toursRes, destsRes, locsRes]) => {
+    ]).then(([toursRes, locsRes]) => {
       setAvailableTours(toursRes.tours || []);
-      setDestinations(destsRes.destinations || destsRes || []);
       setLocationsList(Array.isArray(locsRes) ? locsRes : locsRes.locations || []);
     });
 
@@ -362,7 +361,7 @@ function AddTourPageContent() {
           toast('Tour not found', 'error');
         });
     }
-  }, [user, isAdmin, router, params]);
+  }, [user, isAdmin, loading, params, loadGalleryMeta]);
 
   // Init leaflet map
   useEffect(() => {
@@ -2182,7 +2181,7 @@ function AddTourPageContent() {
                           marginBottom: 4,
                         }}
                       >
-                        This will be displayed on both the product page and travelers' tickets.
+                        This will be displayed on both the product page and travelers&apos; tickets.
                       </span>
                       <textarea
                         rows={4}
@@ -2391,7 +2390,10 @@ function AddTourPageContent() {
           )}
 
           {activeSection === 'visibility' && (
-            <Section title="Homepage & SEO" desc="Control where this tour appears.">
+            <Section
+              title="SEO / Publish"
+              desc="Control search readiness, preview state, and homepage visibility."
+            >
               <Field label="Feature on Homepage" full>
                 <label
                   style={{
@@ -2423,24 +2425,83 @@ function AddTourPageContent() {
                   placeholder="e.g. Most Popular, Best Value"
                 />
               </Field>
-              <Field label="OTA Reference Price (GetYourGuide)" full>
-                <input
-                  type="number"
-                  value={product.otaPrice || ''}
-                  onChange={(e) => update('otaPrice', parseFloat(e.target.value) || 0)}
-                  placeholder="e.g. 89.99 - shown as crossed-out reference price"
-                />
-              </Field>
+              <div className="mt-6 grid gap-4 md:grid-cols-2">
+                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5">
+                  <h4 className="text-sm font-bold text-slate-900">Slug preview</h4>
+                  <p className="mt-2 text-sm text-slate-600">
+                    /tours/{product.slug || product.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}
+                  </p>
+                </div>
+                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5">
+                  <h4 className="text-sm font-bold text-slate-900">Preview status</h4>
+                  <p className="mt-2 text-sm text-slate-600">
+                    {product.id
+                      ? 'This tour can be previewed from the sticky header.'
+                      : 'Save the tour once to unlock preview and linked option management.'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-6 grid gap-4 md:grid-cols-2">
+                {[
+                  { label: 'Title ready', ready: Boolean(product.title.trim()) },
+                  { label: 'Main image ready', ready: Boolean(product.mainImage) },
+                  {
+                    label: 'Highlights ready',
+                    ready: (product.highlights || []).some((item) => item.trim().length > 0),
+                  },
+                  { label: 'Meeting data ready', ready: Boolean(product.meetingInfo?.meetingType) },
+                ].map((item) => (
+                  <div
+                    key={item.label}
+                    className={`rounded-2xl border p-4 ${item.ready ? 'border-green-200 bg-green-50 text-green-700' : 'border-amber-200 bg-amber-50 text-amber-700'}`}
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="font-semibold">{item.label}</span>
+                      {item.ready ? <Check size={18} /> : <Edit3 size={18} />}
+                    </div>
+                    <p className="mt-2 text-sm">
+                      {item.ready
+                        ? 'Ready for publish checks.'
+                        : 'Still incomplete for a clean publish.'}
+                    </p>
+                  </div>
+                ))}
+              </div>
             </Section>
           )}
 
-          {activeSection === 'extras' && (
+          {activeSection === 'booking' && (
             <div className="mb-8 rounded-3xl border border-slate-200 bg-white p-10 shadow-sm">
               <h3 className="mb-2 text-[1.4rem] font-extrabold tracking-tight text-slate-900">
-                Extras & Addons
+                Booking Setup
               </h3>
 
-              {/* Important Info */}
+              <div className="mt-6 rounded-2xl border border-slate-200 bg-slate-50 p-5">
+                <div className="flex items-center justify-between gap-4">
+                  <div>
+                    <h4 className="text-base font-bold text-slate-900">Tour options</h4>
+                    <p className="mt-1 text-sm text-slate-600">
+                      {tourOptionsCount > 0
+                        ? `${tourOptionsCount} option${tourOptionsCount === 1 ? '' : 's'} configured for this tour.`
+                        : 'No option variants configured yet.'}
+                    </p>
+                  </div>
+                  {product.id ? (
+                    <Link
+                      className="inline-flex items-center gap-2 rounded-xl bg-teal-600 px-4 py-2 text-sm font-bold text-white hover:bg-teal-700"
+                      href={`/admin/tours/${product.id}/options`}
+                    >
+                      Manage options
+                    </Link>
+                  ) : (
+                    <span className="text-sm font-semibold text-slate-400">
+                      Save the tour first to manage options
+                    </span>
+                  )}
+                </div>
+              </div>
+
               <div className="mt-6">
                 <label className="mb-2 block text-sm font-bold text-slate-700">
                   Important Info (for travelers)
@@ -2484,7 +2545,6 @@ function AddTourPageContent() {
                 </button>
               </div>
 
-              {/* Booking Questions */}
               <div className="mt-6">
                 <label className="mb-2 block text-sm font-bold text-slate-700">
                   Booking Questions
@@ -2555,7 +2615,179 @@ function AddTourPageContent() {
                   <Plus size={14} /> Add Question
                 </button>
               </div>
+
+              <div className="mt-6">
+                <label className="mb-2 block text-sm font-bold text-slate-700">Add-ons</label>
+                {(product.addons || []).map((addon, i) => (
+                  <div
+                    key={i}
+                    style={{
+                      display: 'grid',
+                      gap: 8,
+                      marginBottom: 8,
+                      gridTemplateColumns: '1.6fr 0.6fr 0.9fr auto',
+                      alignItems: 'center',
+                    }}
+                  >
+                    <input
+                      className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:border-teal-400"
+                      value={addon.label}
+                      onChange={(e) => {
+                        const arr = [...(product.addons || [])];
+                        arr[i] = { ...arr[i], label: e.target.value };
+                        setProduct((p) => ({ ...p, addons: arr }));
+                      }}
+                      placeholder="e.g. Hotel pickup"
+                    />
+                    <input
+                      className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:border-teal-400"
+                      type="number"
+                      value={addon.price}
+                      onChange={(e) => {
+                        const arr = [...(product.addons || [])];
+                        arr[i] = { ...arr[i], price: Number(e.target.value) };
+                        setProduct((p) => ({ ...p, addons: arr }));
+                      }}
+                      placeholder="25"
+                    />
+                    <label
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 6,
+                        fontSize: '0.8rem',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={addon.perPerson}
+                        onChange={(e) => {
+                          const arr = [...(product.addons || [])];
+                          arr[i] = { ...arr[i], perPerson: e.target.checked };
+                          setProduct((p) => ({ ...p, addons: arr }));
+                        }}
+                      />
+                      Per person
+                    </label>
+                    <button
+                      type="button"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                      onClick={() =>
+                        setProduct((p) => ({
+                          ...p,
+                          addons: (p.addons || []).filter((_, j) => j !== i),
+                        }))
+                      }
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                ))}
+                <button
+                  type="button"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                  onClick={() =>
+                    setProduct((p) => ({
+                      ...p,
+                      addons: [...(p.addons || []), { label: '', price: 0, perPerson: false }],
+                    }))
+                  }
+                >
+                  <Plus size={14} /> Add add-on
+                </button>
+              </div>
             </div>
+          )}
+
+          {activeSection === 'operations' && (
+            <Section
+              title="Operations / OTA"
+              desc="Channel readiness, IDs, and internal commercial notes."
+            >
+              <FormRow>
+                <Field label="Viator ID">
+                  <input
+                    value={product.business.viatorId}
+                    onChange={(e) => update('business.viatorId', e.target.value)}
+                    placeholder="VIATOR-123"
+                  />
+                </Field>
+                <Field label="GetYourGuide ID">
+                  <input
+                    value={product.business.gygId}
+                    onChange={(e) => update('business.gygId', e.target.value)}
+                    placeholder="GYG-123"
+                  />
+                </Field>
+              </FormRow>
+
+              <FormRow>
+                <Field label="Season mode">
+                  <select
+                    value={product.business.seasonMode}
+                    onChange={(e) => update('business.seasonMode', e.target.value)}
+                  >
+                    <option value="year-round">Year-round</option>
+                    <option value="summer">Summer</option>
+                    <option value="winter">Winter</option>
+                    <option value="custom">Custom season logic</option>
+                  </select>
+                </Field>
+                <Field label="OTA reference price">
+                  <input
+                    type="number"
+                    value={product.otaPrice || ''}
+                    onChange={(e) => update('otaPrice', parseFloat(e.target.value) || 0)}
+                    placeholder="89.99"
+                  />
+                </Field>
+              </FormRow>
+
+              <FormRow>
+                <Field label="Commission note — Amir">
+                  <input
+                    value={product.business.commAmir}
+                    onChange={(e) => update('business.commAmir', e.target.value)}
+                    placeholder="e.g. 12% channel commission"
+                  />
+                </Field>
+                <Field label="Commission note — Aziz">
+                  <input
+                    value={product.business.commAziz}
+                    onChange={(e) => update('business.commAziz', e.target.value)}
+                    placeholder="e.g. 8% partner share"
+                  />
+                </Field>
+              </FormRow>
+
+              <div className="mt-8 grid gap-4 md:grid-cols-2">
+                {[
+                  { label: 'Slug ready', ready: Boolean(product.slug || product.title) },
+                  { label: 'Main image ready', ready: Boolean(product.mainImage) },
+                  {
+                    label: 'Highlights ready',
+                    ready: (product.highlights || []).some((item) => item.trim().length > 0),
+                  },
+                  { label: 'Options configured', ready: tourOptionsCount > 0 },
+                ].map((item) => (
+                  <div
+                    key={item.label}
+                    className={`rounded-2xl border p-4 ${item.ready ? 'border-green-200 bg-green-50 text-green-700' : 'border-amber-200 bg-amber-50 text-amber-700'}`}
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="font-semibold">{item.label}</span>
+                      {item.ready ? <Check size={18} /> : <Edit3 size={18} />}
+                    </div>
+                    <p className="mt-2 text-sm">
+                      {item.ready
+                        ? 'Ready for channel operations.'
+                        : 'Needs attention before broader distribution.'}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </Section>
           )}
         </main>
       </div>

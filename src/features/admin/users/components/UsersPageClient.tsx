@@ -1,19 +1,17 @@
 'use client';
 
+import Link from 'next/link';
 import { useCallback, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { type ColumnDef } from '@tanstack/react-table';
-import { Download } from 'lucide-react';
+import { Download, ShieldCheck, Star, Users } from 'lucide-react';
 
-import {
-  PaginationBar,
-  exportCSV,
-  matchesSearch,
-} from '@/components/admin/screens/AdminScreenUtils';
+import { PaginationBar, exportCSV } from '@/components/admin/screens/AdminScreenUtils';
 import { toast } from '@/components/Toast';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   Select,
   SelectContent,
@@ -22,10 +20,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { AdminDataTable } from '@/features/admin/shared/components/AdminDataTable';
-import { AdminErrorState } from '@/features/admin/shared/components/AdminErrorState';
-import { AdminLoadingState } from '@/features/admin/shared/components/AdminLoadingState';
-import { AdminPageHeader } from '@/features/admin/shared/components/AdminPageHeader';
+import {
+  AdminBulkActionsBar,
+  AdminDataTable,
+  AdminEntityDrawer,
+  AdminErrorState,
+  AdminFiltersBar,
+  AdminLoadingState,
+  AdminPageHeader,
+  AdminStatsStrip,
+} from '@/features/admin/shared/components';
 import { useAdminSearchQuery } from '@/features/admin/shared/hooks/use-admin-search-query';
 import { adminQueryKeys } from '@/features/admin/shared/query/admin-query-keys';
 import { useAdminUsersQuery } from '@/features/admin/users/queries';
@@ -46,8 +50,19 @@ function roleTone(role: string) {
   }
 }
 
+function formatDate(value?: string) {
+  return value ? new Date(value).toLocaleDateString() : 'N/A';
+}
+
 export default function UsersPageClient() {
   const [page, setPage] = useState(1);
+  const [roleFilter, setRoleFilter] = useState('all');
+  const [engagementFilter, setEngagementFilter] = useState<
+    'all' | 'with-bookings' | 'with-reviews' | 'active-customers'
+  >('all');
+  const [joinedFilter, setJoinedFilter] = useState<'all' | '30d' | '90d'>('all');
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const searchQuery = useAdminSearchQuery();
   const queryClient = useQueryClient();
@@ -62,10 +77,10 @@ export default function UsersPageClient() {
       try {
         setUpdatingId(userId);
         await adminApi.updateUserRole(userId, role);
-        toast('Role updated', 'success');
+        toast('Role updated.', 'success');
         await refreshUsers();
       } catch {
-        toast('Failed to update role', 'error');
+        toast('Failed to update role.', 'error');
       } finally {
         setUpdatingId(null);
       }
@@ -73,41 +88,126 @@ export default function UsersPageClient() {
     [refreshUsers]
   );
 
-  const users = usersQuery.data?.users ?? [];
-  const filteredUsers = users.filter((user) =>
-    matchesSearch(`${user.name ?? ''} ${user.email ?? ''}`, searchQuery)
+  const users = useMemo(() => usersQuery.data?.users ?? [], [usersQuery.data?.users]);
+  const filteredUsers = useMemo(() => {
+    const now = Date.now();
+
+    return users.filter((user) => {
+      if (roleFilter !== 'all' && user.role !== roleFilter) {
+        return false;
+      }
+
+      if (engagementFilter === 'with-bookings' && (user._count?.bookings ?? 0) === 0) {
+        return false;
+      }
+
+      if (engagementFilter === 'with-reviews' && (user._count?.reviews ?? 0) === 0) {
+        return false;
+      }
+
+      if (
+        engagementFilter === 'active-customers' &&
+        (user._count?.bookings ?? 0) === 0 &&
+        (user._count?.reviews ?? 0) === 0
+      ) {
+        return false;
+      }
+
+      const createdAt = user.createdAt ? new Date(user.createdAt).getTime() : 0;
+      if (joinedFilter === '30d' && now - createdAt > 30 * 24 * 60 * 60 * 1000) {
+        return false;
+      }
+
+      if (joinedFilter === '90d' && now - createdAt > 90 * 24 * 60 * 60 * 1000) {
+        return false;
+      }
+
+      if (!searchQuery) {
+        return true;
+      }
+
+      const loweredQuery = searchQuery.toLowerCase();
+      return [user.name, user.email, user.phone]
+        .filter(Boolean)
+        .some((value) => String(value).toLowerCase().includes(loweredQuery));
+    });
+  }, [engagementFilter, joinedFilter, roleFilter, searchQuery, users]);
+
+  const selectedUser = useMemo(
+    () => filteredUsers.find((user) => user.id === selectedUserId) ?? null,
+    [filteredUsers, selectedUserId]
   );
+
+  const allSelectedOnPage =
+    filteredUsers.length > 0 && filteredUsers.every((user) => selectedIds.includes(user.id));
 
   const columns = useMemo<ColumnDef<AdminUser>[]>(
     () => [
       {
+        id: 'select',
+        header: () => (
+          <Checkbox
+            checked={allSelectedOnPage}
+            onCheckedChange={(value) => {
+              setSelectedIds(value ? filteredUsers.map((user) => user.id) : []);
+            }}
+          />
+        ),
+        cell: ({ row }) => (
+          <Checkbox
+            checked={selectedIds.includes(row.original.id)}
+            onCheckedChange={(value) => {
+              setSelectedIds((current) =>
+                value
+                  ? Array.from(new Set([...current, row.original.id]))
+                  : current.filter((id) => id !== row.original.id)
+              );
+            }}
+          />
+        ),
+      },
+      {
         header: 'Name / Email',
         accessorKey: 'name',
         cell: ({ row }) => (
-          <div className="flex flex-col gap-1">
+          <div className="flex min-w-[16rem] flex-col gap-1">
             <span className="font-semibold text-slate-900">
               {row.original.name || 'Unnamed user'}
             </span>
-            <span className="text-xs text-slate-500">{row.original.email}</span>
+            <span className="text-xs text-slate-500">{row.original.email || 'No email'}</span>
+            <span className="text-xs text-slate-500">{row.original.phone || 'No phone'}</span>
           </div>
         ),
       },
       {
         header: 'Role',
         accessorKey: 'role',
-        cell: ({ row }) => {
-          const role = row.original.role || 'CUSTOMER';
-
-          return (
-            <Badge className={roleTone(role)} variant="outline">
-              {role}
-            </Badge>
-          );
-        },
+        cell: ({ row }) => (
+          <Badge className={roleTone(row.original.role || 'CUSTOMER')} variant="outline">
+            {row.original.role || 'CUSTOMER'}
+          </Badge>
+        ),
+      },
+      {
+        header: 'Joined',
+        accessorKey: 'createdAt',
+        cell: ({ row }) => (
+          <span className="text-slate-600">{formatDate(row.original.createdAt)}</span>
+        ),
+      },
+      {
+        header: 'Engagement',
+        id: 'engagement',
+        cell: ({ row }) => (
+          <div className="flex flex-col gap-1 text-sm text-slate-600">
+            <span>{row.original._count?.bookings ?? 0} bookings</span>
+            <span>{row.original._count?.reviews ?? 0} reviews</span>
+          </div>
+        ),
       },
       {
         id: 'changeRole',
-        header: 'Change role',
+        header: 'Role action',
         cell: ({ row }) => (
           <Select
             value={row.original.role || 'CUSTOMER'}
@@ -132,32 +232,16 @@ export default function UsersPageClient() {
         ),
       },
       {
-        header: 'Joined',
-        accessorKey: 'createdAt',
+        id: 'actions',
+        header: 'Actions',
         cell: ({ row }) => (
-          <span className="text-slate-600">
-            {row.original.createdAt ? new Date(row.original.createdAt).toLocaleDateString() : 'N/A'}
-          </span>
-        ),
-      },
-      {
-        id: 'bookings',
-        header: 'Bookings',
-        cell: ({ row }) => (
-          <span className="text-slate-600">{row.original._count?.bookings || 0} bookings</span>
-        ),
-      },
-      {
-        id: 'status',
-        header: 'Account',
-        cell: () => (
-          <Badge className="border-green-200 bg-green-50 text-green-700" variant="outline">
-            Active
-          </Badge>
+          <Button size="sm" variant="outline" onClick={() => setSelectedUserId(row.original.id)}>
+            Open
+          </Button>
         ),
       },
     ],
-    [handleRoleChange, updatingId]
+    [allSelectedOnPage, filteredUsers, handleRoleChange, selectedIds, updatingId]
   );
 
   if (usersQuery.isPending) {
@@ -168,7 +252,7 @@ export default function UsersPageClient() {
     return (
       <AdminErrorState
         title="Users unavailable"
-        message="The user management view could not be loaded."
+        message="The user operations view could not be loaded."
         onRetry={() => {
           void refreshUsers();
         }}
@@ -177,49 +261,255 @@ export default function UsersPageClient() {
   }
 
   return (
-    <section className="flex flex-col gap-6">
-      <AdminPageHeader
-        title="User Management"
-        description="Monitor registered accounts, permissions, and booking activity from a shared admin surface."
-        meta={
-          <>
-            <Badge variant="secondary">{usersQuery.data?.pagination?.total ?? 0} total users</Badge>
-            <Badge variant="outline">{filteredUsers.length} in current view</Badge>
-            {searchQuery ? <Badge variant="outline">Search: {searchQuery}</Badge> : null}
-          </>
-        }
-        actions={
-          <Button
-            variant="outline"
-            onClick={() => {
-              const rows = users.map((user) => [
-                user.name || '',
-                user.email || '',
-                user.role || 'CUSTOMER',
-                user.createdAt ? new Date(user.createdAt).toLocaleDateString() : '',
-                String(user._count?.bookings || 0),
-              ]);
+    <>
+      <section className="flex flex-col gap-6">
+        <AdminPageHeader
+          title="User Operations"
+          description="Monitor account health, role permissions, and customer engagement from a shared admin queue."
+          meta={
+            <>
+              <Badge variant="secondary">
+                {usersQuery.data?.pagination?.total ?? 0} total users
+              </Badge>
+              <Badge variant="outline">{filteredUsers.length} in current view</Badge>
+            </>
+          }
+          actions={
+            <Button
+              variant="outline"
+              onClick={() => {
+                exportCSV(
+                  'users.csv',
+                  ['Name', 'Email', 'Phone', 'Role', 'Joined', 'Bookings', 'Reviews'],
+                  filteredUsers.map((user) => [
+                    user.name || '',
+                    user.email || '',
+                    user.phone || '',
+                    user.role || 'CUSTOMER',
+                    formatDate(user.createdAt),
+                    String(user._count?.bookings ?? 0),
+                    String(user._count?.reviews ?? 0),
+                  ])
+                );
+              }}
+            >
+              <Download data-icon="inline-start" />
+              Export CSV
+            </Button>
+          }
+        />
 
-              exportCSV('users.csv', ['Name', 'Email', 'Role', 'Joined', 'Bookings'], rows);
-            }}
+        <AdminStatsStrip
+          items={[
+            {
+              label: 'Admins & guides',
+              value: users.filter((user) => user.role !== 'CUSTOMER').length,
+              icon: ShieldCheck,
+              hint: 'Operational accounts with elevated permissions',
+            },
+            {
+              label: 'Active customers',
+              value: users.filter((user) => (user._count?.bookings ?? 0) > 0).length,
+              icon: Users,
+              hint: 'Registered users with at least one booking',
+            },
+            {
+              label: 'Review authors',
+              value: users.filter((user) => (user._count?.reviews ?? 0) > 0).length,
+              icon: Star,
+              hint: 'Users who have left public social proof',
+            },
+          ]}
+          className="xl:grid-cols-3 2xl:grid-cols-3"
+        />
+
+        <AdminFiltersBar>
+          <Select value={roleFilter} onValueChange={setRoleFilter}>
+            <SelectTrigger className="w-[10rem]">
+              <SelectValue placeholder="Role" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectItem value="all">All roles</SelectItem>
+                {ROLE_OPTIONS.map((role) => (
+                  <SelectItem key={role} value={role}>
+                    {role}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+
+          <Select
+            value={engagementFilter}
+            onValueChange={(value: 'all' | 'with-bookings' | 'with-reviews' | 'active-customers') =>
+              setEngagementFilter(value)
+            }
           >
-            <Download data-icon="inline-start" />
-            Download CSV
-          </Button>
-        }
-      />
+            <SelectTrigger className="w-[13rem]">
+              <SelectValue placeholder="Engagement" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectItem value="all">All users</SelectItem>
+                <SelectItem value="with-bookings">With bookings</SelectItem>
+                <SelectItem value="with-reviews">With reviews</SelectItem>
+                <SelectItem value="active-customers">Active customers</SelectItem>
+              </SelectGroup>
+            </SelectContent>
+          </Select>
 
-      <Card>
-        <CardContent className="p-0">
-          <AdminDataTable columns={columns} data={filteredUsers} emptyMessage="No users yet." />
-          <PaginationBar
-            page={page}
-            total={usersQuery.data?.pagination?.total ?? 0}
-            perPage={20}
-            onPageChange={setPage}
-          />
-        </CardContent>
-      </Card>
-    </section>
+          <Select
+            value={joinedFilter}
+            onValueChange={(value: 'all' | '30d' | '90d') => setJoinedFilter(value)}
+          >
+            <SelectTrigger className="w-[11rem]">
+              <SelectValue placeholder="Joined" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectItem value="all">All time</SelectItem>
+                <SelectItem value="30d">Last 30 days</SelectItem>
+                <SelectItem value="90d">Last 90 days</SelectItem>
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        </AdminFiltersBar>
+
+        <AdminBulkActionsBar
+          count={selectedIds.length}
+          label={`${selectedIds.length} user${selectedIds.length === 1 ? '' : 's'} selected`}
+          onClear={() => setSelectedIds([])}
+          actions={
+            <>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  exportCSV(
+                    'selected-users.csv',
+                    ['Name', 'Email', 'Role'],
+                    filteredUsers
+                      .filter((user) => selectedIds.includes(user.id))
+                      .map((user) => [user.name || '', user.email || '', user.role || 'CUSTOMER'])
+                  );
+                }}
+              >
+                Export selected
+              </Button>
+            </>
+          }
+        />
+
+        <Card>
+          <CardContent className="p-0">
+            <AdminDataTable
+              columns={columns}
+              data={filteredUsers}
+              emptyMessage="No users match the current filters."
+            />
+            <PaginationBar
+              page={page}
+              total={usersQuery.data?.pagination?.total ?? 0}
+              perPage={20}
+              onPageChange={setPage}
+            />
+          </CardContent>
+        </Card>
+      </section>
+
+      <AdminEntityDrawer
+        open={Boolean(selectedUser)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setSelectedUserId(null);
+          }
+        }}
+        title={selectedUser?.name || 'User detail'}
+        description={selectedUser?.email || undefined}
+        footer={
+          selectedUser ? (
+            <div className="flex w-full items-center justify-between gap-3">
+              <Badge className={roleTone(selectedUser.role || 'CUSTOMER')} variant="outline">
+                {selectedUser.role || 'CUSTOMER'}
+              </Badge>
+              <Select
+                value={selectedUser.role || 'CUSTOMER'}
+                disabled={updatingId === selectedUser.id}
+                onValueChange={(value) => {
+                  void handleRoleChange(selectedUser.id, value);
+                }}
+              >
+                <SelectTrigger className="w-[10rem]">
+                  <SelectValue placeholder="Select role" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    {ROLE_OPTIONS.map((role) => (
+                      <SelectItem key={role} value={role}>
+                        {role}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </div>
+          ) : null
+        }
+      >
+        {selectedUser ? (
+          <div className="flex flex-col gap-6">
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                <h3 className="text-sm font-semibold text-slate-900">Profile</h3>
+                <div className="mt-3 flex flex-col gap-2 text-sm text-slate-600">
+                  <span>Name: {selectedUser.name || 'Unnamed user'}</span>
+                  <span>Email: {selectedUser.email || 'No email'}</span>
+                  <span>Phone: {selectedUser.phone || 'No phone on file'}</span>
+                  <span>Joined: {formatDate(selectedUser.createdAt)}</span>
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                <h3 className="text-sm font-semibold text-slate-900">Engagement summary</h3>
+                <div className="mt-3 flex flex-col gap-2 text-sm text-slate-600">
+                  <span>Bookings: {selectedUser._count?.bookings ?? 0}</span>
+                  <span>Reviews: {selectedUser._count?.reviews ?? 0}</span>
+                  <span>Loyalty: Ready for future loyalty drawer integration</span>
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                <h3 className="text-sm font-semibold text-slate-900">Operations</h3>
+                <p className="mt-3 text-sm text-slate-600">
+                  Use the role selector in this drawer to manage permissions, and jump to booking or
+                  review operations for deeper case work.
+                </p>
+              </div>
+
+              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                <h3 className="text-sm font-semibold text-slate-900">Future-ready profile areas</h3>
+                <p className="mt-3 text-sm text-slate-600">
+                  Loyalty, referral, notification, and gift-card detail can plug into this drawer as
+                  those admin surfaces expand.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" asChild>
+                <a href={`mailto:${selectedUser.email || ''}`}>Email user</a>
+              </Button>
+              <Button variant="outline" asChild>
+                <Link href="/admin/bookings">Open bookings</Link>
+              </Button>
+              <Button variant="outline" asChild>
+                <Link href="/admin/reviews">Open reviews</Link>
+              </Button>
+            </div>
+          </div>
+        ) : null}
+      </AdminEntityDrawer>
+    </>
   );
 }

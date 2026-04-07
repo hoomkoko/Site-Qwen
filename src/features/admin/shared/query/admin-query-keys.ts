@@ -46,7 +46,7 @@ export const adminQueryKeys = {
   },
   posts: {
     all: ['admin', 'posts'] as const,
-    list: () => ['admin', 'posts', 'list'] as const,
+    list: (params: Record<string, unknown>) => ['admin', 'posts', 'list', params] as const,
   },
   homepage: {
     all: ['admin', 'homepage'] as const,

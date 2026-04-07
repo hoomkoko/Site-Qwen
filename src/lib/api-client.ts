@@ -104,6 +104,8 @@ export interface ApiLocation {
   slug: string;
   image?: string | null;
   country?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
   _count?: { tours: number };
 }
 
@@ -114,8 +116,10 @@ export interface ApiDestination {
   name: string;
   image?: string | null;
   orderIndex?: number;
-  tourCount?: number | null;
+  tourCount?: string | number | null;
   langKey?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface DestinationsListResponse {
@@ -235,6 +239,9 @@ export interface ApiPost {
   updatedAt?: string;
   author?: ApiPostAuthor | string | null;
   content?: string;
+  views?: number;
+  outgoingLinks?: number;
+  incomingLinks?: number;
 }
 
 export interface PostsListResponse {
@@ -269,6 +276,11 @@ export interface ApiReview {
     mainImage?: string | null;
   };
   photos?: Array<{ url?: string } | string>;
+  images?: string[];
+  categoryRatings?: Record<string, number>;
+  adminReply?: string | null;
+  adminName?: string | null;
+  adminReplyDate?: string | null;
 }
 
 export interface ReviewsListResponse {
@@ -386,6 +398,8 @@ export interface ApiGalleryImage {
   category?: string | null;
   orderIndex?: number;
   author?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface GalleryListResponse {
@@ -557,8 +571,8 @@ export interface AdminAuditLog {
   userId?: string | null;
   userName?: string | null;
   userEmail?: string | null;
-  ipAddress?: string | null;
-  details?: unknown;
+  ip?: string | null;
+  metadata?: Record<string, unknown> | null;
   createdAt?: string;
 }
 
@@ -910,6 +924,11 @@ export const adminApi = {
   tours: (params?: Record<string, string>) => {
     const qs = params ? '?' + new URLSearchParams(params).toString() : '';
     return request<AdminToursResponse>(`/api/admin/tours${qs}`);
+  },
+
+  posts: (params?: Record<string, string>) => {
+    const qs = params ? '?' + new URLSearchParams(params).toString() : '';
+    return request<PostsListResponse>(`/api/admin/posts${qs}`);
   },
 
   bookings: (params?: Record<string, string>) => {

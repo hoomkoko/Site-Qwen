@@ -15,7 +15,6 @@ import {
   Trash2,
   ChevronUp,
   ChevronDown,
-  Upload,
   Type,
   ImageIcon,
   Quote,
@@ -114,7 +113,10 @@ function AddPostPageContent() {
   const [seoResults, setSeoResults] = useState<any[]>([]);
   const [readResults, setReadResults] = useState<any[]>([]);
   const [showBlockMenu, setShowBlockMenu] = useState(false);
-  const [activeTab, setActiveTab] = useState<'editor' | 'seo'>('editor');
+  const [activeTab, setActiveTab] = useState<'editor' | 'seo' | 'media' | 'metadata' | 'preview'>(
+    'editor'
+  );
+  const [originalSlug, setOriginalSlug] = useState('');
 
   // Gallery Modal State
   const [isGalleryModalOpen, setIsGalleryModalOpen] = useState(false);
@@ -144,13 +146,14 @@ function AddPostPageContent() {
       .then((res) => setLocationsList(Array.isArray(res) ? res : res.locations || []))
       .catch(() => setLocationsList([]));
 
-    const editId = params.get('id');
-    if (editId) {
+    const editSlug = params.get('slug') || params.get('id');
+    if (editSlug) {
       postsApi
-        .get(editId)
+        .get(editSlug)
         .then((res: any) => {
           const found = res.post || res;
           if (found) {
+            setOriginalSlug(found.slug || editSlug);
             setPost({
               ...defaultPost(),
               ...found,
@@ -173,7 +176,7 @@ function AddPostPageContent() {
           toast('Post not found', 'error');
         });
     }
-  }, [user, isAdmin, router, params]);
+  }, [user, isAdmin, loading, params]);
 
   const updatePost = useCallback((key: keyof PostData, value: any) => {
     setPost((prev) => {
@@ -263,17 +266,10 @@ function AddPostPageContent() {
   }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     runSEO(post, blocks);
     runReadability(blocks);
-  }, [
-    post.title,
-    post.slug,
-    post.meta_description,
-    post.focus_keyphrase,
-    blocks,
-    runSEO,
-    runReadability,
-  ]);
+  }, [blocks, post, runReadability, runSEO]);
 
   // ── Auto-save (B22) ──
   const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | 'unsaved'>('saved');
@@ -281,23 +277,45 @@ function AddPostPageContent() {
   const autoSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    if (!post.id || !post.slug) return; // only auto-save existing posts with slug
-    const snapshot = JSON.stringify({ title: post.title, blocks });
+    if (!post.id || !(originalSlug || post.slug)) return;
+    const snapshot = JSON.stringify({
+      title: post.title,
+      slug: post.slug,
+      blocks,
+      image: post.image,
+      status: post.status,
+      categories: post.categories,
+      metaDescription: post.meta_description,
+      focusKeyphrase: post.focus_keyphrase,
+      date: post.date,
+      isCornerstone: post.is_cornerstone,
+    });
     if (snapshot === lastSavedRef.current) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setSaveStatus('unsaved');
 
     if (autoSaveTimer.current) clearTimeout(autoSaveTimer.current);
     autoSaveTimer.current = setTimeout(async () => {
       setSaveStatus('saving');
       try {
-        await postsApi.update(post.slug, {
+        const response = await postsApi.update(originalSlug || post.slug, {
           title: post.title,
           slug: post.slug,
           content: JSON.stringify(blocks),
           image: post.image,
           status: 'draft',
           metaDescription: post.meta_description,
+          focusKeyphrase: post.focus_keyphrase,
+          seoScore: post.seo_score,
+          readability: post.readability_score,
+          categories: post.categories,
+          date: post.date,
+          isCornerstone: post.is_cornerstone,
         });
+        const saved = response.post || response;
+        if (saved?.slug) {
+          setOriginalSlug(saved.slug);
+        }
         lastSavedRef.current = snapshot;
         setSaveStatus('saved');
       } catch {
@@ -308,7 +326,22 @@ function AddPostPageContent() {
     return () => {
       if (autoSaveTimer.current) clearTimeout(autoSaveTimer.current);
     };
-  }, [post.title, post.slug, post.image, post.meta_description, post.id, blocks]);
+  }, [
+    blocks,
+    originalSlug,
+    post.categories,
+    post.date,
+    post.focus_keyphrase,
+    post.id,
+    post.image,
+    post.is_cornerstone,
+    post.meta_description,
+    post.seo_score,
+    post.readability_score,
+    post.slug,
+    post.status,
+    post.title,
+  ]);
 
   // ── Content Stats (B23) ──
   const contentStats = useMemo(() => {
@@ -358,46 +391,55 @@ function AddPostPageContent() {
     });
   };
 
-  const handleImageUpload = (file: File, callback: (src: string) => void) => {
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const img = new window.Image();
-      img.onload = () => {
-        const canvas = document.createElement('canvas');
-        const maxW = 1200;
-        const scale = img.width > maxW ? maxW / img.width : 1;
-        canvas.width = img.width * scale;
-        canvas.height = img.height * scale;
-        const ctx = canvas.getContext('2d')!;
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        callback(canvas.toDataURL('image/jpeg', 0.8));
-      };
-      img.src = e.target?.result as string;
-    };
-    reader.readAsDataURL(file);
-  };
-
-  const savePost = async (redirect: boolean) => {
+  const savePost = async (redirect: boolean, statusOverride?: string) => {
+    const normalizedSlug = post.slug || post.title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
     const postData = {
       title: post.title,
-      slug: post.slug || post.title.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+      slug: normalizedSlug,
       content: JSON.stringify(blocks),
       image: post.image,
-      status: post.status,
+      status: statusOverride || post.status,
+      categories: post.categories,
+      focusKeyphrase: post.focus_keyphrase,
+      seoScore: post.seo_score,
+      readability: post.readability_score,
+      isCornerstone: post.is_cornerstone,
+      date: post.date,
       metaDescription: post.meta_description,
     };
     try {
+      let savedSlug = normalizedSlug;
       if (post.id) {
-        await postsApi.update(post.id, postData);
+        const response = await postsApi.update(originalSlug || normalizedSlug, postData);
+        const saved = response.post || response;
+        savedSlug = saved?.slug || normalizedSlug;
+        setOriginalSlug(savedSlug);
+        setPost((prev) => ({
+          ...prev,
+          id: saved?.id || prev.id,
+          slug: savedSlug,
+          status: saved?.status || postData.status,
+        }));
       } else {
-        await postsApi.create(postData);
+        const response = await postsApi.create(postData);
+        const saved = response.post || response;
+        savedSlug = saved?.slug || normalizedSlug;
+        setOriginalSlug(savedSlug);
+        setPost((prev) => ({
+          ...prev,
+          id: saved?.id || prev.id,
+          slug: savedSlug,
+          status: saved?.status || postData.status,
+        }));
       }
       if (redirect) {
         toast('Post published successfully!', 'success');
         router.push('/admin/posts');
       }
+      return savedSlug;
     } catch {
       toast('Failed to save post', 'error');
+      return null;
     }
   };
 
@@ -431,6 +473,88 @@ function AddPostPageContent() {
     }
   };
 
+  const renderPreviewBlock = (block: Block, index: number) => {
+    if (block.type === 'heading') {
+      return (
+        <h2 key={index} className="text-2xl font-bold text-slate-900">
+          {block.value}
+        </h2>
+      );
+    }
+
+    if (block.type === 'text') {
+      return (
+        <p key={index} className="text-base leading-7 text-slate-700">
+          {block.value}
+        </p>
+      );
+    }
+
+    if (block.type === 'quote') {
+      return (
+        <blockquote
+          key={index}
+          className="border-l-4 border-teal-500 bg-teal-50/60 px-5 py-4 text-lg font-medium text-slate-800"
+        >
+          {block.value}
+        </blockquote>
+      );
+    }
+
+    if (block.type === 'list') {
+      return (
+        <ul key={index} className="list-disc space-y-2 pl-6 text-slate-700">
+          {String(block.value)
+            .split('\n')
+            .filter(Boolean)
+            .map((item, itemIndex) => (
+              <li key={`${index}-${itemIndex}`}>{item}</li>
+            ))}
+        </ul>
+      );
+    }
+
+    if (block.type === 'image' && block.value) {
+      return (
+        <div key={index} className="relative h-72 overflow-hidden rounded-3xl">
+          <Image
+            src={block.value as string}
+            alt=""
+            fill
+            style={{ objectFit: 'cover' }}
+            unoptimized
+          />
+        </div>
+      );
+    }
+
+    if ((block.type === 'gallery' || block.type === 'slider') && Array.isArray(block.value)) {
+      return (
+        <div key={index} className="grid grid-cols-2 gap-3">
+          {block.value.map((src: string, itemIndex: number) => (
+            <div
+              key={`${index}-${itemIndex}`}
+              className="relative h-40 overflow-hidden rounded-2xl"
+            >
+              <Image src={src} alt="" fill style={{ objectFit: 'cover' }} unoptimized />
+            </div>
+          ))}
+        </div>
+      );
+    }
+
+    if (block.type === 'faq') {
+      return (
+        <div key={index} className="rounded-2xl border border-slate-200 bg-slate-50 p-5">
+          <h3 className="text-base font-semibold text-slate-900">{block.value.q}</h3>
+          <p className="mt-2 text-sm leading-6 text-slate-700">{block.value.a}</p>
+        </div>
+      );
+    }
+
+    return null;
+  };
+
   if (!user || !isAdmin) return null;
 
   return (
@@ -461,8 +585,7 @@ function AddPostPageContent() {
           <button
             className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-600 transition-all hover:bg-slate-50"
             onClick={() => {
-              setPost((p) => ({ ...p, status: 'draft' }));
-              savePost(false);
+              void savePost(false, 'draft');
             }}
           >
             <Save size={16} /> Save Draft
@@ -470,8 +593,8 @@ function AddPostPageContent() {
           <button
             className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-600 transition-all hover:bg-slate-50"
             onClick={() => {
-              savePost(false).then(() => {
-                if (post.slug) window.open(`/blog/${post.slug}`, '_blank');
+              void savePost(false, 'draft').then((savedSlug) => {
+                if (savedSlug) window.open(`/blog/${savedSlug}`, '_blank');
               });
             }}
           >
@@ -485,12 +608,10 @@ function AddPostPageContent() {
                 post.readability_score === 'needs_improvement'
               ) {
                 if (confirm('SEO or Readability needs improvement. Publish anyway?')) {
-                  setPost((p) => ({ ...p, status: 'published' }));
-                  savePost(true);
+                  void savePost(true, 'published');
                 }
               } else {
-                setPost((p) => ({ ...p, status: 'published' }));
-                savePost(true);
+                void savePost(true, 'published');
               }
             }}
           >
@@ -514,8 +635,26 @@ function AddPostPageContent() {
               className={`pe-tab ${activeTab === 'seo' ? 'active' : ''}`}
               onClick={() => setActiveTab('seo')}
             >
-              SEO &amp; Readability
+              SEO
               <ScoreBadge score={post.seo_score} />
+            </button>
+            <button
+              className={`pe-tab ${activeTab === 'media' ? 'active' : ''}`}
+              onClick={() => setActiveTab('media')}
+            >
+              Media
+            </button>
+            <button
+              className={`pe-tab ${activeTab === 'metadata' ? 'active' : ''}`}
+              onClick={() => setActiveTab('metadata')}
+            >
+              Metadata
+            </button>
+            <button
+              className={`pe-tab ${activeTab === 'preview' ? 'active' : ''}`}
+              onClick={() => setActiveTab('preview')}
+            >
+              Preview
             </button>
           </div>
 
@@ -700,7 +839,46 @@ function AddPostPageContent() {
 
           {activeTab === 'seo' && (
             <div className="seo-panel">
-              {/* SEO Analysis */}
+              <div className="seo-card">
+                <h3>
+                  <Search size={16} /> SEO setup <ScoreBadge score={post.seo_score} />
+                </h3>
+                <div style={{ display: 'grid', gap: '1rem', marginTop: '1rem' }}>
+                  <div>
+                    <label className="mb-2 block text-sm font-semibold text-slate-700">
+                      Focus keyphrase
+                    </label>
+                    <input
+                      value={post.focus_keyphrase}
+                      onChange={(e) => updatePost('focus_keyphrase', e.target.value)}
+                      placeholder="e.g. bosphorus cruise"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-2 block text-sm font-semibold text-slate-700">
+                      Meta description
+                    </label>
+                    <textarea
+                      value={post.meta_description}
+                      onChange={(e) => updatePost('meta_description', e.target.value)}
+                      placeholder="120-160 characters recommended"
+                      rows={4}
+                    />
+                    <small
+                      style={{
+                        color:
+                          post.meta_description.length >= 120 && post.meta_description.length <= 160
+                            ? '#22c55e'
+                            : '#f97316',
+                        fontWeight: 700,
+                      }}
+                    >
+                      {post.meta_description.length}/160
+                    </small>
+                  </div>
+                </div>
+              </div>
+
               <div className="seo-card">
                 <h3>
                   <Search size={16} /> SEO Analysis <ScoreBadge score={post.seo_score} />
@@ -714,8 +892,8 @@ function AddPostPageContent() {
                           <span className="check-label">{check.label}</span>
                           {!check.pass && (
                             <p className="check-tip">
-                              Tip: Try to include your keyphrase "{post.focus_keyphrase}" naturally
-                              in this section.
+                              Tip: Try to include your keyphrase &quot;{post.focus_keyphrase}&quot;
+                              naturally in this section.
                             </p>
                           )}
                         </div>
@@ -732,7 +910,6 @@ function AddPostPageContent() {
                 )}
               </div>
 
-              {/* Readability */}
               <div className="seo-card">
                 <h3>
                   <AlertCircle size={16} /> Readability{' '}
@@ -745,6 +922,222 @@ function AddPostPageContent() {
                       <span>{check.label}</span>
                     </div>
                   ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'media' && (
+            <div className="seo-panel">
+              <div className="seo-card">
+                <h3>
+                  <ImageIcon size={16} /> Featured image
+                </h3>
+                {post.image ? (
+                  <div
+                    className="featured-preview"
+                    style={{ position: 'relative', marginTop: '1rem' }}
+                  >
+                    <Image
+                      src={post.image}
+                      alt=""
+                      fill
+                      style={{ objectFit: 'cover' }}
+                      unoptimized
+                    />
+                    <button onClick={() => updatePost('image', '')}>
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                ) : (
+                  <div
+                    className="upload-zone"
+                    style={{ marginTop: '1rem' }}
+                    onClick={() => openGalleryModal('featured')}
+                  >
+                    <ImageIconIcon size={28} />
+                    <span>Select from Gallery</span>
+                  </div>
+                )}
+              </div>
+
+              <div className="seo-card">
+                <h3>
+                  <Layers size={16} /> Media usage
+                </h3>
+                <div className="check-list">
+                  <div className="check-item pass">
+                    <CheckCircle size={16} />
+                    <span>
+                      {blocks.filter((block) => block.type === 'image').length} inline image blocks
+                    </span>
+                  </div>
+                  <div className="check-item pass">
+                    <CheckCircle size={16} />
+                    <span>
+                      {
+                        blocks.filter(
+                          (block) => block.type === 'gallery' || block.type === 'slider'
+                        ).length
+                      }{' '}
+                      gallery / slider blocks
+                    </span>
+                  </div>
+                  <div className={`check-item ${post.image ? 'pass' : 'fail'}`}>
+                    {post.image ? <CheckCircle size={16} /> : <AlertCircle size={16} />}
+                    <span>
+                      {post.image ? 'Featured image ready for publish' : 'Featured image missing'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'metadata' && (
+            <div className="seo-panel">
+              <div className="seo-card">
+                <h3>
+                  <Type size={16} /> Post metadata
+                </h3>
+                <div style={{ display: 'grid', gap: '1rem', marginTop: '1rem' }}>
+                  <div>
+                    <label className="mb-2 block text-sm font-semibold text-slate-700">
+                      Status
+                    </label>
+                    <select
+                      value={post.status}
+                      onChange={(e) => updatePost('status', e.target.value)}
+                    >
+                      <option value="draft">Draft</option>
+                      <option value="published">Published</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="mb-2 block text-sm font-semibold text-slate-700">Slug</label>
+                    <input
+                      value={post.slug}
+                      onChange={(e) => updatePost('slug', e.target.value)}
+                      placeholder="post-url-slug"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-2 block text-sm font-semibold text-slate-700">
+                      Categories
+                    </label>
+                    <input
+                      value={post.categories.join(', ')}
+                      onChange={(e) =>
+                        updatePost(
+                          'categories',
+                          e.target.value
+                            .split(',')
+                            .map((c) => c.trim())
+                            .filter(Boolean)
+                        )
+                      }
+                      placeholder="Travel, Istanbul, Tips"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-2 block text-sm font-semibold text-slate-700">
+                      Location
+                    </label>
+                    <select
+                      value={post.location}
+                      onChange={(e) => updatePost('location', e.target.value)}
+                    >
+                      <option value="">Select a Location</option>
+                      {locationsList.map((loc: any) => (
+                        <option key={loc.id} value={loc.name}>
+                          {loc.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="mb-2 block text-sm font-semibold text-slate-700">
+                      Author
+                    </label>
+                    <input
+                      value={post.author}
+                      onChange={(e) => updatePost('author', e.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-2 block text-sm font-semibold text-slate-700">
+                      Publish date
+                    </label>
+                    <input
+                      type="date"
+                      value={post.date}
+                      onChange={(e) => updatePost('date', e.target.value)}
+                    />
+                  </div>
+                  <label
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 8,
+                      cursor: 'pointer',
+                      fontWeight: 600,
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={post.is_cornerstone}
+                      onChange={(e) => updatePost('is_cornerstone', e.target.checked)}
+                    />
+                    Cornerstone content
+                  </label>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'preview' && (
+            <div className="seo-panel">
+              <div className="seo-card">
+                <h3>
+                  <Eye size={16} /> Article preview
+                </h3>
+                <div style={{ marginTop: '1.5rem', display: 'grid', gap: '1.5rem' }}>
+                  {post.image ? (
+                    <div
+                      className="featured-preview"
+                      style={{ position: 'relative', minHeight: 280 }}
+                    >
+                      <Image
+                        src={post.image}
+                        alt=""
+                        fill
+                        style={{ objectFit: 'cover' }}
+                        unoptimized
+                      />
+                    </div>
+                  ) : null}
+                  <div>
+                    <p className="text-sm font-semibold tracking-[0.2em] text-slate-400 uppercase">
+                      {post.categories[0] || 'Draft'}
+                    </p>
+                    <h2 className="mt-3 text-4xl font-bold text-slate-900">
+                      {post.title || 'Untitled post'}
+                    </h2>
+                    <p className="mt-4 text-lg leading-8 text-slate-600">
+                      {post.meta_description ||
+                        'Add a meta description to preview the editorial summary.'}
+                    </p>
+                  </div>
+                  <div style={{ display: 'grid', gap: '1.25rem' }}>
+                    {blocks.length > 0 ? (
+                      blocks.map((block, index) => renderPreviewBlock(block, index))
+                    ) : (
+                      <div className="empty-seo">
+                        <AlertCircle size={32} style={{ opacity: 0.2, marginBottom: '1rem' }} />
+                        <p className="hint">Add content blocks to preview the article layout.</p>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>

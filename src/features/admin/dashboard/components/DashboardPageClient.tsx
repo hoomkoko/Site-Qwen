@@ -109,7 +109,7 @@ export default function DashboardPageClient() {
       title: post.title,
       description: 'Post content updated',
       meta: (
-        <Link className="text-primary hover:underline" href={`/admin/add-post?id=${post.id}`}>
+        <Link className="text-primary hover:underline" href={`/admin/add-post?slug=${post.slug}`}>
           Open editor
         </Link>
       ),
