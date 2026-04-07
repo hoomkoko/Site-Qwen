@@ -52,11 +52,12 @@
 /*
   Homepage section rhythm:
   1. Hero          – dark gradient (own styles)
-  2. WhyBook       – white  (#ffffff)
-  3. Destinations  – sand   (--sl-sand)
-  4. BestSellers   – white  (#ffffff)
+  2. Trust strip   – floating white confidence ribbon
+  3. BestSellers   – white  (#ffffff)
+  4. Destinations  – sand   (--sl-sand)
   5. PremiumBlocks – white  (own neutral)
-  6. SocialProof   – navy   (--sl-navy)
+  6. WhyBook       – white  (#ffffff)
+  7. SocialProof   – navy   (--sl-navy)
 */
 .home-surface-white {
   background-color: #ffffff;
