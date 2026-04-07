@@ -24,9 +24,9 @@ import { useAdminConfirmDialog } from '@/features/admin/shared/hooks/use-admin-c
 import { useAdminSearchQuery } from '@/features/admin/shared/hooks/use-admin-search-query';
 import { adminQueryKeys } from '@/features/admin/shared/query/admin-query-keys';
 import { useNewsletterQuery } from '@/features/admin/newsletter/queries';
-import { newsletterApi, type NewsletterListResponse } from '@/lib/api-client';
+import { adminApi, type NewsletterSubscriber } from '@/lib/api-client';
 
-type SubscriberRow = NewsletterListResponse['subscribers'][number];
+type SubscriberRow = NewsletterSubscriber;
 
 function emailDomain(email: string) {
   return email.split('@')[1] || 'unknown';
@@ -38,7 +38,20 @@ export default function NewsletterPageClient() {
   const [recencyFilter, setRecencyFilter] = useState<'all' | '30d' | '90d'>('all');
   const searchQuery = useAdminSearchQuery();
   const queryClient = useQueryClient();
-  const newsletterQuery = useNewsletterQuery(page);
+  const newsletterParams = useMemo(() => {
+    const params: Record<string, string> = {
+      limit: '50',
+      page: String(page),
+      recency: recencyFilter,
+    };
+
+    if (searchQuery) {
+      params.q = searchQuery;
+    }
+
+    return params;
+  }, [page, recencyFilter, searchQuery]);
+  const newsletterQuery = useNewsletterQuery(newsletterParams);
   const { askConfirm, confirmDialog } = useAdminConfirmDialog();
 
   const refreshNewsletter = useCallback(async () => {
@@ -53,26 +66,7 @@ export default function NewsletterPageClient() {
     [newsletterQuery.data?.subscribers]
   );
 
-  const filteredSubscribers = useMemo(() => {
-    const now = Date.now();
-
-    return subscribers.filter((subscriber) => {
-      const subscribedAt = new Date(subscriber.subscribedAt).getTime();
-      if (recencyFilter === '30d' && now - subscribedAt > 30 * 24 * 60 * 60 * 1000) {
-        return false;
-      }
-
-      if (recencyFilter === '90d' && now - subscribedAt > 90 * 24 * 60 * 60 * 1000) {
-        return false;
-      }
-
-      if (!searchQuery) {
-        return true;
-      }
-
-      return subscriber.email.toLowerCase().includes(searchQuery.toLowerCase());
-    });
-  }, [recencyFilter, searchQuery, subscribers]);
+  const filteredSubscribers = subscribers;
 
   const allSelectedOnPage =
     filteredSubscribers.length > 0 &&
@@ -109,7 +103,9 @@ export default function NewsletterPageClient() {
         cell: ({ row }) => (
           <div className="flex min-w-[16rem] flex-col gap-1">
             <span className="font-semibold text-slate-900">{row.original.email}</span>
-            <span className="text-xs text-slate-500">{emailDomain(row.original.email)}</span>
+            <span className="text-xs text-slate-500">
+              {(row.original.domain || emailDomain(row.original.email)).toLowerCase()}
+            </span>
           </div>
         ),
       },
@@ -125,7 +121,13 @@ export default function NewsletterPageClient() {
       {
         header: 'State',
         id: 'state',
-        cell: () => <Badge variant="secondary">Subscribed</Badge>,
+        cell: ({ row }) => (
+          <div className="flex flex-wrap gap-2">
+            <Badge variant="secondary">{row.original.state || 'subscribed'}</Badge>
+            {row.original.source ? <Badge variant="outline">{row.original.source}</Badge> : null}
+            {row.original.segment ? <Badge variant="outline">{row.original.segment}</Badge> : null}
+          </div>
+        ),
       },
       {
         id: 'actions',
@@ -156,7 +158,10 @@ export default function NewsletterPageClient() {
                   `Remove ${row.original.email} from the newsletter list?`,
                   async () => {
                     try {
-                      await newsletterApi.unsubscribe(row.original.email);
+                      await adminApi.updateNewsletter({
+                        ids: [row.original.id],
+                        action: 'unsubscribe',
+                      });
                       toast('Subscriber removed.', 'success');
                       await refreshNewsletter();
                     } catch {
@@ -200,9 +205,12 @@ export default function NewsletterPageClient() {
           meta={
             <>
               <Badge variant="secondary">
-                {newsletterQuery.data?.pagination?.total ?? 0} subscribers
+                {newsletterQuery.data?.counts?.total ?? 0} subscribers
               </Badge>
               <Badge variant="outline">{filteredSubscribers.length} in current view</Badge>
+              <Badge variant="outline">
+                {newsletterQuery.data?.counts?.suppressed ?? 0} suppressed historically
+              </Badge>
             </>
           }
           actions={
@@ -211,10 +219,12 @@ export default function NewsletterPageClient() {
               onClick={() => {
                 exportCSV(
                   'newsletter-subscribers.csv',
-                  ['Email', 'Subscribed At'],
+                  ['Email', 'Subscribed At', 'Source', 'Segment'],
                   filteredSubscribers.map((subscriber) => [
                     subscriber.email,
                     new Date(subscriber.subscribedAt).toISOString(),
+                    subscriber.source || '',
+                    subscriber.segment || '',
                   ])
                 );
               }}
@@ -229,19 +239,21 @@ export default function NewsletterPageClient() {
           items={[
             {
               label: 'Total subscribers',
-              value: newsletterQuery.data?.pagination?.total ?? 0,
+              value: newsletterQuery.data?.counts?.total ?? 0,
               icon: Users,
               hint: 'The complete addressable newsletter audience',
             },
             {
               label: 'Recent signups',
-              value: subscribers.filter(
-                (subscriber) =>
-                  Date.now() - new Date(subscriber.subscribedAt).getTime() <=
-                  30 * 24 * 60 * 60 * 1000
-              ).length,
+              value: newsletterQuery.data?.counts?.recent30Days ?? 0,
               icon: Mail,
               hint: 'Subscribers added in the last 30 days',
+            },
+            {
+              label: 'Suppressed',
+              value: newsletterQuery.data?.counts?.suppressed ?? 0,
+              icon: Mail,
+              hint: 'Historical removals recorded in the admin audit trail',
             },
           ]}
         />
@@ -276,6 +288,7 @@ export default function NewsletterPageClient() {
 
         <AdminBulkActionsBar
           count={selectedIds.length}
+          label={`${selectedIds.length} subscriber${selectedIds.length === 1 ? '' : 's'} selected`}
           onClear={() => setSelectedIds([])}
           actions={
             <>
@@ -288,10 +301,12 @@ export default function NewsletterPageClient() {
                   );
                   exportCSV(
                     'selected-subscribers.csv',
-                    ['Email', 'Subscribed At'],
+                    ['Email', 'Subscribed At', 'Source', 'Segment'],
                     selectedRows.map((subscriber) => [
                       subscriber.email,
                       new Date(subscriber.subscribedAt).toISOString(),
+                      subscriber.source || '',
+                      subscriber.segment || '',
                     ])
                   );
                 }}
@@ -307,14 +322,10 @@ export default function NewsletterPageClient() {
                     `Remove ${selectedIds.length} selected subscribers from the list?`,
                     async () => {
                       try {
-                        const selectedRows = filteredSubscribers.filter((subscriber) =>
-                          selectedIds.includes(subscriber.id)
-                        );
-                        await Promise.all(
-                          selectedRows.map((subscriber) =>
-                            newsletterApi.unsubscribe(subscriber.email)
-                          )
-                        );
+                        await adminApi.updateNewsletter({
+                          ids: selectedIds,
+                          action: 'unsubscribe',
+                        });
                         setSelectedIds([]);
                         toast('Selected subscribers removed.', 'success');
                         await refreshNewsletter();
@@ -330,6 +341,19 @@ export default function NewsletterPageClient() {
             </>
           }
         />
+
+        <Card>
+          <CardContent className="flex flex-wrap gap-2 p-4">
+            {(newsletterQuery.data?.topDomains ?? []).slice(0, 8).map((domain) => (
+              <Badge key={domain.domain} variant="outline">
+                {domain.domain} · {domain.count}
+              </Badge>
+            ))}
+            {(newsletterQuery.data?.topDomains ?? []).length === 0 ? (
+              <span className="text-sm text-slate-500">No domain breakdown available yet.</span>
+            ) : null}
+          </CardContent>
+        </Card>
 
         <Card>
           <CardContent className="p-0">

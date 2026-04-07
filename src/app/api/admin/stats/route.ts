@@ -43,6 +43,16 @@ export async function GET() {
       bookingSourceRows,
       recentlyEditedTours,
       recentlyEditedPosts,
+      wishlistCount,
+      cartItemsLastThirtyDays,
+      bookingsCreatedLastThirtyDays,
+      paidBookingsLastThirtyDays,
+      pendingEmailQueue,
+      failedEmailQueue,
+      emailQueueNext24Hours,
+      externalReviewsTotal,
+      externalReviewsRecent,
+      externalReviewSources,
     ] = await Promise.all([
       prisma.user.count(),
       prisma.tour.count({ where: { status: 'active' } }),
@@ -103,6 +113,33 @@ export async function GET() {
         orderBy: { updatedAt: 'desc' },
         take: 5,
         select: { id: true, title: true, slug: true, updatedAt: true, status: true },
+      }),
+      prisma.wishlist.count(),
+      prisma.cartItem.count({ where: { createdAt: { gte: thirtyDaysAgo } } }),
+      prisma.booking.count({ where: { createdAt: { gte: thirtyDaysAgo } } }),
+      prisma.booking.count({
+        where: {
+          createdAt: { gte: thirtyDaysAgo },
+          paymentStatus: 'PAID',
+        },
+      }),
+      prisma.emailQueue.count({ where: { status: 'PENDING' } }),
+      prisma.emailQueue.count({ where: { status: 'FAILED' } }),
+      prisma.emailQueue.count({
+        where: {
+          status: 'PENDING',
+          scheduledFor: {
+            gte: now,
+            lt: new Date(now.getTime() + 24 * 60 * 60 * 1000),
+          },
+        },
+      }),
+      prisma.externalReview.count(),
+      prisma.externalReview.count({ where: { syncedAt: { gte: thirtyDaysAgo } } }),
+      prisma.externalReview.groupBy({
+        by: ['source'],
+        _count: { source: true },
+        orderBy: { _count: { source: 'desc' } },
       }),
     ]);
 
@@ -218,6 +255,52 @@ export async function GET() {
         title: nameMap.get(t.tourId) || 'Unknown',
         count: t._count.tourId,
       })),
+      conversionFunnel: [
+        {
+          label: 'Wishlists',
+          count: wishlistCount,
+          conversionRate: 100,
+        },
+        {
+          label: 'Cart starts',
+          count: cartItemsLastThirtyDays,
+          conversionRate:
+            wishlistCount > 0
+              ? Number(((cartItemsLastThirtyDays / wishlistCount) * 100).toFixed(1))
+              : null,
+        },
+        {
+          label: 'Bookings created',
+          count: bookingsCreatedLastThirtyDays,
+          conversionRate:
+            cartItemsLastThirtyDays > 0
+              ? Number(((bookingsCreatedLastThirtyDays / cartItemsLastThirtyDays) * 100).toFixed(1))
+              : null,
+        },
+        {
+          label: 'Paid bookings',
+          count: paidBookingsLastThirtyDays,
+          conversionRate:
+            bookingsCreatedLastThirtyDays > 0
+              ? Number(
+                  ((paidBookingsLastThirtyDays / bookingsCreatedLastThirtyDays) * 100).toFixed(1)
+                )
+              : null,
+        },
+      ],
+      emailQueue: {
+        pending: pendingEmailQueue,
+        failed: failedEmailQueue,
+        scheduledNext24Hours: emailQueueNext24Hours,
+      },
+      externalReviews: {
+        total: externalReviewsTotal,
+        recentSyncCount: externalReviewsRecent,
+        sources: externalReviewSources.map((entry) => ({
+          source: entry.source,
+          count: entry._count.source,
+        })),
+      },
       recentlyEditedContent: {
         tours: recentlyEditedTours,
         posts: recentlyEditedPosts,

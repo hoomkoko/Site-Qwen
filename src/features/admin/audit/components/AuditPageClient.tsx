@@ -104,38 +104,52 @@ export default function AuditPageClient() {
   const [actionFilter, setActionFilter] = useState('all');
   const [typeFilter, setTypeFilter] = useState('all');
   const [actorFilter, setActorFilter] = useState('');
-  const [dateWindow, setDateWindow] = useState<'all' | '7d' | '30d'>('all');
+  const [sourceFilter, setSourceFilter] = useState('all');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
   const [selectedLogId, setSelectedLogId] = useState<string | null>(null);
   const [nowTimestamp] = useState(() => Date.now());
   const queryClient = useQueryClient();
-  const auditQuery = useAuditLogsQuery(
-    page,
-    actionFilter === 'all' ? '' : actionFilter,
-    typeFilter === 'all' ? '' : typeFilter
-  );
+  const auditParams = useMemo(() => {
+    const params: Record<string, string> = {
+      page: String(page),
+      limit: '50',
+    };
+
+    if (actionFilter !== 'all') {
+      params.action = actionFilter;
+    }
+
+    if (typeFilter !== 'all') {
+      params.targetType = typeFilter;
+    }
+
+    if (actorFilter.trim()) {
+      params.actor = actorFilter.trim();
+    }
+
+    if (sourceFilter !== 'all') {
+      params.sourceTag = sourceFilter;
+    }
+
+    if (dateFrom) {
+      params.dateFrom = dateFrom;
+    }
+
+    if (dateTo) {
+      params.dateTo = dateTo;
+    }
+
+    return params;
+  }, [actionFilter, actorFilter, dateFrom, dateTo, page, sourceFilter, typeFilter]);
+  const auditQuery = useAuditLogsQuery(auditParams);
 
   const refreshAudit = async () => {
     await queryClient.invalidateQueries({ queryKey: adminQueryKeys.audit.all });
   };
 
   const logs = useMemo(() => auditQuery.data?.data ?? [], [auditQuery.data?.data]);
-  const filteredLogs = useMemo(() => {
-    return logs.filter((log) => {
-      if (actorFilter && !(log.userEmail || '').toLowerCase().includes(actorFilter.toLowerCase())) {
-        return false;
-      }
-
-      if (dateWindow !== 'all' && log.createdAt) {
-        const createdAt = new Date(log.createdAt).getTime();
-        const maxAge = dateWindow === '7d' ? 7 : 30;
-        if (nowTimestamp - createdAt > maxAge * 24 * 60 * 60 * 1000) {
-          return false;
-        }
-      }
-
-      return true;
-    });
-  }, [actorFilter, dateWindow, logs, nowTimestamp]);
+  const filteredLogs = logs;
 
   const selectedLog = useMemo(
     () => filteredLogs.find((log) => log.id === selectedLogId) ?? null,
@@ -155,6 +169,13 @@ export default function AuditPageClient() {
         new Set(
           logs.map((log) => log.targetType).filter((value): value is string => Boolean(value))
         )
+      ).sort((left, right) => left.localeCompare(right)),
+    [logs]
+  );
+  const sourceOptions = useMemo(
+    () =>
+      Array.from(
+        new Set(logs.map((log) => log.sourceTag).filter((value): value is string => Boolean(value)))
       ).sort((left, right) => left.localeCompare(right)),
     [logs]
   );
@@ -201,7 +222,8 @@ export default function AuditPageClient() {
         id: 'source',
         cell: ({ row }) => (
           <div className="flex flex-col gap-1 text-sm text-slate-600">
-            <span>{row.original.ip || 'No IP logged'}</span>
+            <span>{row.original.sourceTag || 'No source tag'}</span>
+            <span className="text-xs text-slate-500">{row.original.ip || 'No IP logged'}</span>
             <span className="text-xs text-slate-500">{formatDateTime(row.original.createdAt)}</span>
           </div>
         ),
@@ -346,32 +368,49 @@ export default function AuditPageClient() {
 
           <Input
             value={actorFilter}
-            onChange={(event) => setActorFilter(event.target.value)}
+            onChange={(event) => {
+              setPage(1);
+              setActorFilter(event.target.value);
+            }}
             placeholder="Filter by actor email"
             className="w-[14rem]"
           />
 
-          <Button
-            size="sm"
-            variant={dateWindow === 'all' ? 'default' : 'outline'}
-            onClick={() => setDateWindow('all')}
+          <select
+            className="border-input bg-background h-10 rounded-md border px-3 text-sm"
+            value={sourceFilter}
+            onChange={(event) => {
+              setPage(1);
+              setSourceFilter(event.target.value);
+            }}
           >
-            All time
-          </Button>
-          <Button
-            size="sm"
-            variant={dateWindow === '7d' ? 'default' : 'outline'}
-            onClick={() => setDateWindow('7d')}
-          >
-            Last 7 days
-          </Button>
-          <Button
-            size="sm"
-            variant={dateWindow === '30d' ? 'default' : 'outline'}
-            onClick={() => setDateWindow('30d')}
-          >
-            Last 30 days
-          </Button>
+            <option value="all">All sources</option>
+            {sourceOptions.map((source) => (
+              <option key={source} value={source}>
+                {source}
+              </option>
+            ))}
+          </select>
+
+          <Input
+            type="date"
+            value={dateFrom}
+            onChange={(event) => {
+              setPage(1);
+              setDateFrom(event.target.value);
+            }}
+            className="w-[11rem]"
+          />
+
+          <Input
+            type="date"
+            value={dateTo}
+            onChange={(event) => {
+              setPage(1);
+              setDateTo(event.target.value);
+            }}
+            className="w-[11rem]"
+          />
         </AdminFiltersBar>
 
         <Card>

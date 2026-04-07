@@ -92,6 +92,16 @@ export default function DestinationsPageClient() {
     () => homepageQuery.data?.destinations.map((destination) => destination.id) ?? [],
     [homepageQuery.data?.destinations]
   );
+  const homepageVisibilityMap = useMemo(
+    () =>
+      new Map(
+        (homepageQuery.data?.destinations ?? []).map((destination) => [
+          destination.id,
+          destination.isVisible !== false,
+        ])
+      ),
+    [homepageQuery.data?.destinations]
+  );
 
   const filteredDestinations = useMemo(() => {
     return destinations.filter((destination) => {
@@ -212,9 +222,14 @@ export default function DestinationsPageClient() {
         cell: ({ row }) => {
           const slot = getHomepageSlot(row.original.id, homepageDestinationIds);
           return slot ? (
-            <Badge className="border-green-200 bg-green-50 text-green-700" variant="outline">
-              Slot {slot}
-            </Badge>
+            <div className="flex flex-wrap gap-2">
+              <Badge className="border-green-200 bg-green-50 text-green-700" variant="outline">
+                Slot {slot}
+              </Badge>
+              <Badge variant="outline">
+                {homepageVisibilityMap.get(row.original.id) === false ? 'Hidden' : 'Visible'}
+              </Badge>
+            </div>
           ) : (
             <Badge variant="outline">Backlog</Badge>
           );
@@ -299,7 +314,7 @@ export default function DestinationsPageClient() {
         ),
       },
     ],
-    [askConfirm, homepageDestinationIds, refreshDestinations, updateOrder]
+    [askConfirm, homepageDestinationIds, homepageVisibilityMap, refreshDestinations, updateOrder]
   );
 
   if (destinationsQuery.isPending || homepageQuery.isPending) {
@@ -370,7 +385,9 @@ export default function DestinationsPageClient() {
           items={[
             {
               label: 'Homepage live',
-              value: homepageDestinationIds.length,
+              value:
+                homepageQuery.data?.insights?.visibleDestinationCount ??
+                homepageDestinationIds.length,
               icon: Globe2,
               hint: 'Destinations already merchandised on the homepage',
             },
@@ -381,10 +398,12 @@ export default function DestinationsPageClient() {
               hint: 'Destinations available for future campaigns',
             },
             {
-              label: 'With imagery',
-              value: destinations.filter((destination) => Boolean(destination.image)).length,
+              label: 'Hidden on homepage',
+              value: (homepageQuery.data?.destinations ?? []).filter(
+                (destination) => destination.isVisible === false
+              ).length,
               icon: MapPinned,
-              hint: 'Destinations ready for visual discovery modules',
+              hint: 'Destinations still ordered but toggled off in homepage discovery',
             },
           ]}
           className="xl:grid-cols-3 2xl:grid-cols-3"

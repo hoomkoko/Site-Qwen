@@ -371,9 +371,15 @@ export default function GalleryPageClient() {
           <div className="flex flex-col gap-2">
             <Badge variant="secondary">{row.original.category || 'Uncategorized'}</Badge>
             <span className="text-xs text-slate-500">
-              {row.original.author || 'Unknown source'} - uploaded{' '}
+              {row.original.author || row.original.uploadSource || 'Unknown source'} - uploaded{' '}
               {formatDate(row.original.createdAt)}
             </span>
+            {row.original.mimeType || row.original.fileSize ? (
+              <span className="text-xs text-slate-500">
+                {row.original.mimeType || 'Unknown type'}
+                {row.original.fileSize ? ` · ${Math.round(row.original.fileSize / 1024)} KB` : ''}
+              </span>
+            ) : null}
           </div>
         ),
       },
@@ -778,6 +784,26 @@ export default function GalleryPageClient() {
                     setDraft((current) => ({ ...current, orderIndex: event.target.value }))
                   }
                 />
+              </div>
+
+              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                <h3 className="text-sm font-semibold text-slate-900">File details</h3>
+                <div className="mt-3 flex flex-col gap-2 text-sm text-slate-600">
+                  <span>MIME type: {selectedImage.mimeType || 'Unknown'}</span>
+                  <span>
+                    Dimensions:{' '}
+                    {selectedImage.width && selectedImage.height
+                      ? `${selectedImage.width} × ${selectedImage.height}`
+                      : 'Unknown'}
+                  </span>
+                  <span>
+                    File size:{' '}
+                    {selectedImage.fileSize
+                      ? `${Math.round(selectedImage.fileSize / 1024)} KB`
+                      : 'Unknown'}
+                  </span>
+                  <span>Upload source: {selectedImage.uploadSource || 'Admin/library'}</span>
+                </div>
               </div>
 
               <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">

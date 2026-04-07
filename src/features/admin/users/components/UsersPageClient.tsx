@@ -57,6 +57,7 @@ function formatDate(value?: string) {
 export default function UsersPageClient() {
   const [page, setPage] = useState(1);
   const [roleFilter, setRoleFilter] = useState('all');
+  const [accountTypeFilter, setAccountTypeFilter] = useState<'all' | 'registered' | 'guest'>('all');
   const [engagementFilter, setEngagementFilter] = useState<
     'all' | 'with-bookings' | 'with-reviews' | 'active-customers'
   >('all');
@@ -66,7 +67,7 @@ export default function UsersPageClient() {
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const searchQuery = useAdminSearchQuery();
   const queryClient = useQueryClient();
-  const usersQuery = useAdminUsersQuery(page);
+  const usersQuery = useAdminUsersQuery({ limit: '20', page: String(page) });
 
   const refreshUsers = useCallback(async () => {
     await queryClient.invalidateQueries({ queryKey: adminQueryKeys.users.all });
@@ -94,6 +95,14 @@ export default function UsersPageClient() {
 
     return users.filter((user) => {
       if (roleFilter !== 'all' && user.role !== roleFilter) {
+        return false;
+      }
+
+      if (accountTypeFilter === 'guest' && !user.isGuest) {
+        return false;
+      }
+
+      if (accountTypeFilter === 'registered' && user.isGuest) {
         return false;
       }
 
@@ -131,7 +140,7 @@ export default function UsersPageClient() {
         .filter(Boolean)
         .some((value) => String(value).toLowerCase().includes(loweredQuery));
     });
-  }, [engagementFilter, joinedFilter, roleFilter, searchQuery, users]);
+  }, [accountTypeFilter, engagementFilter, joinedFilter, roleFilter, searchQuery, users]);
 
   const selectedUser = useMemo(
     () => filteredUsers.find((user) => user.id === selectedUserId) ?? null,
@@ -183,9 +192,12 @@ export default function UsersPageClient() {
         header: 'Role',
         accessorKey: 'role',
         cell: ({ row }) => (
-          <Badge className={roleTone(row.original.role || 'CUSTOMER')} variant="outline">
-            {row.original.role || 'CUSTOMER'}
-          </Badge>
+          <div className="flex flex-wrap gap-2">
+            <Badge className={roleTone(row.original.role || 'CUSTOMER')} variant="outline">
+              {row.original.role || 'CUSTOMER'}
+            </Badge>
+            <Badge variant="outline">{row.original.isGuest ? 'Guest' : 'Registered'}</Badge>
+          </div>
         ),
       },
       {
@@ -202,6 +214,14 @@ export default function UsersPageClient() {
           <div className="flex flex-col gap-1 text-sm text-slate-600">
             <span>{row.original._count?.bookings ?? 0} bookings</span>
             <span>{row.original._count?.reviews ?? 0} reviews</span>
+            {row.original.userLoyalty ? (
+              <span>
+                {row.original.userLoyalty.currentTier || 'BRONZE'} ·{' '}
+                {row.original.userLoyalty.totalPoints ?? 0} pts
+              </span>
+            ) : (
+              <span>No loyalty profile</span>
+            )}
           </div>
         ),
       },
@@ -314,10 +334,10 @@ export default function UsersPageClient() {
               hint: 'Registered users with at least one booking',
             },
             {
-              label: 'Review authors',
-              value: users.filter((user) => (user._count?.reviews ?? 0) > 0).length,
+              label: 'Guest accounts',
+              value: users.filter((user) => user.isGuest).length,
               icon: Star,
-              hint: 'Users who have left public social proof',
+              hint: 'Guest checkout profiles that can be separated from registered users',
             },
           ]}
           className="xl:grid-cols-3 2xl:grid-cols-3"
@@ -336,6 +356,22 @@ export default function UsersPageClient() {
                     {role}
                   </SelectItem>
                 ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+
+          <Select
+            value={accountTypeFilter}
+            onValueChange={(value: 'all' | 'registered' | 'guest') => setAccountTypeFilter(value)}
+          >
+            <SelectTrigger className="w-[11rem]">
+              <SelectValue placeholder="Account type" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectItem value="all">All accounts</SelectItem>
+                <SelectItem value="registered">Registered</SelectItem>
+                <SelectItem value="guest">Guest</SelectItem>
               </SelectGroup>
             </SelectContent>
           </Select>
@@ -475,24 +511,28 @@ export default function UsersPageClient() {
                 <div className="mt-3 flex flex-col gap-2 text-sm text-slate-600">
                   <span>Bookings: {selectedUser._count?.bookings ?? 0}</span>
                   <span>Reviews: {selectedUser._count?.reviews ?? 0}</span>
-                  <span>Loyalty: Ready for future loyalty drawer integration</span>
+                  <span>Notifications: {selectedUser._count?.notifications ?? 0}</span>
+                  <span>Referrals: {selectedUser._count?.referrals ?? 0}</span>
                 </div>
               </div>
 
               <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-                <h3 className="text-sm font-semibold text-slate-900">Operations</h3>
-                <p className="mt-3 text-sm text-slate-600">
-                  Use the role selector in this drawer to manage permissions, and jump to booking or
-                  review operations for deeper case work.
-                </p>
+                <h3 className="text-sm font-semibold text-slate-900">Loyalty & referrals</h3>
+                <div className="mt-3 flex flex-col gap-2 text-sm text-slate-600">
+                  <span>Tier: {selectedUser.userLoyalty?.currentTier || 'No tier yet'}</span>
+                  <span>Points: {selectedUser.userLoyalty?.totalPoints ?? 0}</span>
+                  <span>Total spent: {selectedUser.userLoyalty?.totalSpent ?? 0}</span>
+                  <span>Referral code: {selectedUser.referralCode || 'No referral code'}</span>
+                </div>
               </div>
 
               <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-                <h3 className="text-sm font-semibold text-slate-900">Future-ready profile areas</h3>
-                <p className="mt-3 text-sm text-slate-600">
-                  Loyalty, referral, notification, and gift-card detail can plug into this drawer as
-                  those admin surfaces expand.
-                </p>
+                <h3 className="text-sm font-semibold text-slate-900">Gift cards & account type</h3>
+                <div className="mt-3 flex flex-col gap-2 text-sm text-slate-600">
+                  <span>Purchased gift cards: {selectedUser._count?.purchasedGiftCards ?? 0}</span>
+                  <span>Redeemed gift cards: {selectedUser._count?.redeemedGiftCards ?? 0}</span>
+                  <span>Account type: {selectedUser.isGuest ? 'Guest' : 'Registered user'}</span>
+                </div>
               </div>
             </div>
 

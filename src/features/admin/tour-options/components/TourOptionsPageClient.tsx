@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowDown, ArrowLeft, ArrowUp, Copy, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowUp, Copy, ExternalLink, Plus, Trash2 } from 'lucide-react';
 
 import { toast } from '@/components/Toast';
 import { Badge } from '@/components/ui/badge';
@@ -79,6 +79,7 @@ export default function TourOptionsPageClient({ tourId }: { tourId: string }) {
   const { askConfirm, confirmDialog } = useAdminConfirmDialog();
   const [options, setOptions] = useState<TourOption[]>([]);
   const [tourTitle, setTourTitle] = useState('');
+  const [tourSlug, setTourSlug] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
   const [open, setOpen] = useState(false);
@@ -100,6 +101,7 @@ export default function TourOptionsPageClient({ tourId }: { tourId: string }) {
 
       setOptions(nextOptions);
       setTourTitle(resolvedTour?.title || 'Tour');
+      setTourSlug(resolvedTour?.slug || '');
     } catch {
       setHasError(true);
     } finally {
@@ -239,6 +241,14 @@ export default function TourOptionsPageClient({ tourId }: { tourId: string }) {
                   Back to editor
                 </Link>
               </Button>
+              {tourSlug ? (
+                <Button variant="outline" asChild>
+                  <Link href={`/tours/${tourSlug}`} target="_blank">
+                    <ExternalLink data-icon="inline-start" />
+                    Customer preview
+                  </Link>
+                </Button>
+              ) : null}
               <Button
                 onClick={() => {
                   setDraft({ ...emptyDraft(), sortOrder: options.length });
@@ -268,6 +278,11 @@ export default function TourOptionsPageClient({ tourId }: { tourId: string }) {
               label: 'Reserve now pay later',
               value: options.filter((option) => option.reserveNowPay).length,
               hint: 'Options currently supporting delayed payment',
+            },
+            {
+              label: 'Customer-ready copy',
+              value: options.filter((option) => Boolean(option.description?.trim())).length,
+              hint: 'Options with customer-facing descriptive copy filled in',
             },
           ]}
         />

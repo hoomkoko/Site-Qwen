@@ -281,6 +281,10 @@ export interface ApiReview {
   adminReply?: string | null;
   adminName?: string | null;
   adminReplyDate?: string | null;
+  isFeatured?: boolean;
+  sourceLabel?: string | null;
+  moderationState?: string | null;
+  photoCount?: number;
 }
 
 export interface ReviewsListResponse {
@@ -398,6 +402,13 @@ export interface ApiGalleryImage {
   category?: string | null;
   orderIndex?: number;
   author?: string | null;
+  width?: number | null;
+  height?: number | null;
+  fileSize?: number | null;
+  mimeType?: string | null;
+  uploadSource?: string | null;
+  usage?: string[];
+  isDeleted?: boolean;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -407,12 +418,18 @@ export interface GalleryListResponse {
   pagination?: ApiPagination;
 }
 
+export interface NewsletterSubscriber {
+  id: string;
+  email: string;
+  subscribedAt: string;
+  state?: 'subscribed' | 'suppressed';
+  source?: string | null;
+  segment?: string | null;
+  domain?: string;
+}
+
 export interface NewsletterListResponse {
-  subscribers: Array<{
-    id: string;
-    email: string;
-    subscribedAt: string;
-  }>;
+  subscribers: NewsletterSubscriber[];
   pagination?: ApiPagination;
 }
 
@@ -424,6 +441,13 @@ export interface ApiContactMessage {
   subject: string;
   message: string;
   isRead: boolean;
+  category?: string | null;
+  status?: string | null;
+  source?: string | null;
+  flagged?: boolean;
+  replied?: boolean;
+  assignedTo?: string | null;
+  tags?: string[];
   createdAt: string;
 }
 
@@ -444,8 +468,23 @@ export interface AdminUsersResponse {
     role: string;
     phone?: string | null;
     image?: string | null;
+    isGuest?: boolean;
+    referralCode?: string | null;
     createdAt?: string;
-    _count?: { bookings?: number; reviews?: number };
+    userLoyalty?: {
+      totalPoints?: number;
+      currentTier?: string;
+      bookingCount?: number;
+      totalSpent?: number;
+    } | null;
+    _count?: {
+      bookings?: number;
+      reviews?: number;
+      notifications?: number;
+      referrals?: number;
+      purchasedGiftCards?: number;
+      redeemedGiftCards?: number;
+    };
   }>;
   pagination?: ApiPagination;
 }
@@ -501,6 +540,21 @@ export interface AdminStatsResponse {
       status?: string | null;
     }>;
   };
+  conversionFunnel?: Array<{
+    label: string;
+    count: number;
+    conversionRate?: number | null;
+  }>;
+  emailQueue?: {
+    pending?: number;
+    failed?: number;
+    scheduledNext24Hours?: number;
+  };
+  externalReviews?: {
+    total?: number;
+    recentSyncCount?: number;
+    sources?: Array<{ source: string; count: number }>;
+  };
 }
 
 export interface AdminTourRecord extends ApiTour {
@@ -528,6 +582,9 @@ export interface AdminHomepageHeroConfig {
   imageMode: 'category' | 'custom';
   galleryCategory: string;
   imageUrls: string[];
+  metaTitle?: string;
+  metaDescription?: string;
+  previewState?: 'draft' | 'live';
 }
 
 export interface AdminHomepageResponse {
@@ -545,22 +602,37 @@ export interface AdminHomepageResponse {
     ApiReview & {
       user?: { id?: string; name?: string | null };
       tour?: { id?: string; title?: string; slug?: string };
+      sourceLabel?: string | null;
       ratings?: Array<{
         category?: string;
         score?: number;
       }>;
     }
   >;
-  destinations: ApiDestination[];
+  destinations: Array<ApiDestination & { isVisible?: boolean }>;
   insights?: {
     featuredTourCount?: number;
     featuredReviewCount?: number;
     destinationCount?: number;
+    visibleDestinationCount?: number;
   };
 }
 
 export interface AdminSettingsResponse {
   settings: Record<string, string>;
+  descriptors?: Record<
+    string,
+    {
+      label?: string;
+      isPublic?: boolean;
+      source?: 'database' | 'environment';
+      masked?: boolean;
+      envVar?: string | null;
+      description?: string;
+      updatedAt?: string;
+    }
+  >;
+  history?: AdminAuditLog[];
 }
 
 export interface AdminAuditLog {
@@ -572,6 +644,7 @@ export interface AdminAuditLog {
   userName?: string | null;
   userEmail?: string | null;
   ip?: string | null;
+  sourceTag?: string | null;
   metadata?: Record<string, unknown> | null;
   createdAt?: string;
 }
@@ -579,6 +652,87 @@ export interface AdminAuditLog {
 export interface AdminAuditLogsResponse {
   data: AdminAuditLog[];
   pagination?: ApiPagination;
+}
+
+export interface AdminBookingRecord extends ApiBooking {
+  sourceChannel?: string;
+  refundCount?: number;
+  fraudEventCount?: number;
+  communicationCount?: number;
+  isRisky?: boolean;
+}
+
+export interface AdminBookingsResponse {
+  bookings: AdminBookingRecord[];
+  pagination?: ApiPagination;
+  counts?: {
+    total?: number;
+    pending?: number;
+    paid?: number;
+    cancelled?: number;
+    refunded?: number;
+    today?: number;
+    tomorrow?: number;
+    failedPayments?: number;
+  };
+}
+
+export interface AdminReviewRecord extends ApiReview {
+  moderationState?: 'approved' | 'pending' | 'rejected' | 'hidden';
+}
+
+export interface AdminReviewsResponse {
+  reviews: AdminReviewRecord[];
+  pagination?: ApiPagination;
+  counts?: {
+    total?: number;
+    pending?: number;
+    approved?: number;
+    rejected?: number;
+    hidden?: number;
+    verified?: number;
+    lowScore?: number;
+  };
+}
+
+export interface AdminMessagesResponse {
+  messages: ApiContactMessage[];
+  pagination?: ApiPagination;
+  counts?: {
+    all?: number;
+    unread?: number;
+    replied?: number;
+    flagged?: number;
+  };
+}
+
+export interface AdminNewsletterResponse {
+  subscribers: NewsletterSubscriber[];
+  pagination?: ApiPagination;
+  counts?: {
+    total?: number;
+    recent30Days?: number;
+    suppressed?: number;
+  };
+  topDomains?: Array<{ domain: string; count: number }>;
+}
+
+export interface AdminProcessEmailsResponse {
+  scheduled: {
+    processed?: number;
+    failed?: number;
+  };
+  abandoned: {
+    sent?: number;
+    skipped?: number;
+    failed?: number;
+  };
+}
+
+export interface AdminSyncExternalReviewsResponse extends ApiMessageResponse {
+  total?: number;
+  recentSyncCount?: number;
+  sources?: Array<{ source: string; count: number }>;
 }
 
 // ─── AUTH ────────────────────────────────────────────────────
@@ -921,6 +1075,14 @@ export const adminApi = {
 
   syncRates: () => request<ApiMessageResponse>('/api/admin/sync-rates', { method: 'POST' }),
 
+  processEmails: () =>
+    request<AdminProcessEmailsResponse>('/api/admin/process-emails', { method: 'POST' }),
+
+  syncExternalReviews: () =>
+    request<AdminSyncExternalReviewsResponse>('/api/admin/sync-external-reviews', {
+      method: 'POST',
+    }),
+
   tours: (params?: Record<string, string>) => {
     const qs = params ? '?' + new URLSearchParams(params).toString() : '';
     return request<AdminToursResponse>(`/api/admin/tours${qs}`);
@@ -933,8 +1095,35 @@ export const adminApi = {
 
   bookings: (params?: Record<string, string>) => {
     const qs = params ? '?' + new URLSearchParams(params).toString() : '';
-    return request<BookingsListResponse>(`/api/admin/bookings${qs}`);
+    return request<AdminBookingsResponse>(`/api/admin/bookings${qs}`);
   },
+
+  reviews: (params?: Record<string, string>) => {
+    const qs = params ? '?' + new URLSearchParams(params).toString() : '';
+    return request<AdminReviewsResponse>(`/api/admin/reviews${qs}`);
+  },
+
+  messages: (params?: Record<string, string>) => {
+    const qs = params ? '?' + new URLSearchParams(params).toString() : '';
+    return request<AdminMessagesResponse>(`/api/admin/messages${qs}`);
+  },
+
+  updateMessages: (data: Record<string, unknown>) =>
+    request<ApiMessageResponse>('/api/admin/messages', {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    }),
+
+  newsletter: (params?: Record<string, string>) => {
+    const qs = params ? '?' + new URLSearchParams(params).toString() : '';
+    return request<AdminNewsletterResponse>(`/api/admin/newsletter${qs}`);
+  },
+
+  updateNewsletter: (data: Record<string, unknown>) =>
+    request<ApiMessageResponse>('/api/admin/newsletter', {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    }),
 
   users: (params?: Record<string, string>) => {
     const qs = params ? '?' + new URLSearchParams(params).toString() : '';
@@ -967,6 +1156,7 @@ export const adminApi = {
     featuredTourIds?: string[];
     featuredReviewIds?: string[];
     destinationOrderIds?: string[];
+    visibleDestinationIds?: string[];
   }) =>
     request<AdminHomepageResponse>('/api/admin/homepage', {
       method: 'PUT',

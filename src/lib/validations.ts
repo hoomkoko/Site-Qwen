@@ -173,7 +173,9 @@ export const createBookingSchema = z.object({
 });
 
 export const updateBookingSchema = z.object({
-  status: z.enum(['PENDING', 'PAID', 'FAILED', 'CANCELLED']).optional(),
+  status: z
+    .enum(['PENDING', 'PAID', 'FAILED', 'CANCELLED', 'REFUND_PENDING', 'REFUNDED'])
+    .optional(),
   paymentStatus: z.enum(['PENDING', 'PAID', 'REFUNDED', 'FAILED', 'EXPIRED']).optional(),
   rescheduleDate: z.string().optional(),
   iyzicoToken: z.string().optional(),
@@ -226,6 +228,7 @@ export const updateReviewSchema = z.object({
   isApproved: z.boolean().optional(),
   isFeatured: z.boolean().optional(),
   adminReply: z.string().max(5000).optional().nullable(),
+  moderationState: z.enum(['approved', 'pending', 'rejected', 'hidden']).optional(),
 });
 
 // ─── Post/Blog Schemas ──────────────────────────────────────

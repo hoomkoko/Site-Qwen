@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useMemo, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { type ColumnDef } from '@tanstack/react-table';
 import { CalendarDays, Download, Mail, ShieldAlert } from 'lucide-react';
 
@@ -11,6 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Card, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
 import {
   Select,
   SelectContent,
@@ -33,7 +34,7 @@ import {
 import { useAdminSearchQuery } from '@/features/admin/shared/hooks/use-admin-search-query';
 import { adminQueryKeys } from '@/features/admin/shared/query/admin-query-keys';
 import { useAdminBookingsQuery } from '@/features/admin/bookings/queries';
-import { bookingsApi, type ApiBooking } from '@/lib/api-client';
+import { bookingsApi, toursApi, type AdminBookingRecord, type ApiBooking } from '@/lib/api-client';
 
 function statusTone(status?: string | null) {
   switch (status) {
@@ -78,12 +79,73 @@ export default function BookingsPageClient() {
   const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState('all');
   const [paymentFilter, setPaymentFilter] = useState('all');
+  const [tourFilter, setTourFilter] = useState('all');
+  const [upcomingFilter, setUpcomingFilter] = useState<'all' | 'today' | 'tomorrow'>('all');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
+  const [bookingIdFilter, setBookingIdFilter] = useState('');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [selectedBookingId, setSelectedBookingId] = useState<string | null>(null);
   const { formatPrice } = useCurrency();
   const queryClient = useQueryClient();
   const searchQuery = useAdminSearchQuery();
-  const bookingsQuery = useAdminBookingsQuery(page, statusFilter, paymentFilter);
+
+  const bookingParams = useMemo(() => {
+    const params: Record<string, string> = {
+      limit: '25',
+      page: String(page),
+    };
+
+    if (statusFilter !== 'all') {
+      params.status = statusFilter;
+    }
+
+    if (paymentFilter !== 'all') {
+      params.paymentStatus = paymentFilter;
+    }
+
+    if (tourFilter !== 'all') {
+      params.tourId = tourFilter;
+    }
+
+    if (upcomingFilter !== 'all') {
+      params.upcoming = upcomingFilter;
+    }
+
+    if (dateFrom) {
+      params.dateFrom = dateFrom;
+    }
+
+    if (dateTo) {
+      params.dateTo = dateTo;
+    }
+
+    if (bookingIdFilter.trim()) {
+      params.bookingId = bookingIdFilter.trim();
+    }
+
+    if (searchQuery) {
+      params.q = searchQuery;
+    }
+
+    return params;
+  }, [
+    bookingIdFilter,
+    dateFrom,
+    dateTo,
+    page,
+    paymentFilter,
+    searchQuery,
+    statusFilter,
+    tourFilter,
+    upcomingFilter,
+  ]);
+
+  const bookingsQuery = useAdminBookingsQuery(bookingParams);
+  const toursQuery = useQuery({
+    queryKey: ['admin', 'bookings', 'tour-filter'],
+    queryFn: () => toursApi.list({ limit: '500', page: '1' }),
+  });
 
   const refreshBookings = useCallback(async () => {
     await Promise.all([
@@ -96,25 +158,8 @@ export default function BookingsPageClient() {
     () => bookingsQuery.data?.bookings ?? [],
     [bookingsQuery.data?.bookings]
   );
-
-  const filteredBookings = useMemo(() => {
-    if (!searchQuery) {
-      return bookings;
-    }
-
-    const loweredQuery = searchQuery.toLowerCase();
-    return bookings.filter((booking) =>
-      [
-        booking.id,
-        booking.user?.name,
-        booking.user?.email,
-        booking.user?.phone,
-        booking.tour?.title,
-      ]
-        .filter(Boolean)
-        .some((value) => String(value).toLowerCase().includes(loweredQuery))
-    );
-  }, [bookings, searchQuery]);
+  const filteredBookings = bookings;
+  const tourOptions = toursQuery.data?.tours ?? [];
 
   const selectedBooking = useMemo(
     () => filteredBookings.find((booking) => booking.id === selectedBookingId) ?? null,
@@ -145,7 +190,7 @@ export default function BookingsPageClient() {
     [refreshBookings, selectedIds]
   );
 
-  const columns = useMemo<ColumnDef<ApiBooking>[]>(
+  const columns = useMemo<ColumnDef<AdminBookingRecord>[]>(
     () => [
       {
         id: 'select',
@@ -179,6 +224,11 @@ export default function BookingsPageClient() {
             <span className="text-xs text-slate-500">
               {new Date(row.original.createdAt).toLocaleString()}
             </span>
+            {row.original.bookingDate ? (
+              <span className="text-xs text-slate-500">
+                Travel {new Date(row.original.bookingDate).toLocaleDateString()}
+              </span>
+            ) : null}
           </div>
         ),
       },
@@ -238,7 +288,9 @@ export default function BookingsPageClient() {
             <Badge className={statusTone(row.original.status)} variant="outline">
               {row.original.status}
             </Badge>
-            <Badge variant="outline">{inferSource(row.original)}</Badge>
+            <Badge variant="outline">
+              {row.original.sourceChannel || inferSource(row.original)}
+            </Badge>
           </div>
         ),
       },
@@ -247,7 +299,9 @@ export default function BookingsPageClient() {
         id: 'risk',
         cell: ({ row }) => {
           const risky =
-            row.original.paymentStatus === 'FAILED' || row.original.status === 'CANCELLED';
+            row.original.isRisky ||
+            row.original.paymentStatus === 'FAILED' ||
+            row.original.status === 'CANCELLED';
           return (
             <Badge
               variant="outline"
@@ -313,11 +367,11 @@ export default function BookingsPageClient() {
     [allSelectedOnPage, filteredBookings, formatPrice, refreshBookings, selectedIds]
   );
 
-  if (bookingsQuery.isPending) {
+  if (bookingsQuery.isPending || toursQuery.isPending) {
     return <AdminLoadingState label="Loading bookings..." />;
   }
 
-  if (bookingsQuery.error) {
+  if (bookingsQuery.error || toursQuery.error) {
     return (
       <AdminErrorState
         title="Bookings unavailable"
@@ -371,20 +425,19 @@ export default function BookingsPageClient() {
           items={[
             {
               label: 'Pending',
-              value: filteredBookings.filter((booking) => booking.status === 'PENDING').length,
+              value: bookingsQuery.data?.counts?.pending ?? 0,
               icon: CalendarDays,
               hint: 'Bookings still waiting for action',
             },
             {
               label: 'Paid',
-              value: filteredBookings.filter((booking) => booking.paymentStatus === 'PAID').length,
+              value: bookingsQuery.data?.counts?.paid ?? 0,
               icon: Mail,
               hint: 'Bookings with captured payment',
             },
             {
               label: 'Risk',
-              value: filteredBookings.filter((booking) => booking.paymentStatus === 'FAILED')
-                .length,
+              value: bookingsQuery.data?.counts?.failedPayments ?? 0,
               icon: ShieldAlert,
               hint: 'Failed payment records in current view',
             },
@@ -431,6 +484,77 @@ export default function BookingsPageClient() {
               </SelectGroup>
             </SelectContent>
           </Select>
+
+          <Select
+            value={tourFilter}
+            onValueChange={(value) => {
+              setPage(1);
+              setTourFilter(value);
+            }}
+          >
+            <SelectTrigger className="w-[14rem]">
+              <SelectValue placeholder="Tour" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectItem value="all">All tours</SelectItem>
+                {tourOptions.map((tour) => (
+                  <SelectItem key={tour.id} value={tour.id}>
+                    {tour.title}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+
+          <Select
+            value={upcomingFilter}
+            onValueChange={(value: 'all' | 'today' | 'tomorrow') => {
+              setPage(1);
+              setUpcomingFilter(value);
+            }}
+          >
+            <SelectTrigger className="w-[11rem]">
+              <SelectValue placeholder="Upcoming" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectItem value="all">All dates</SelectItem>
+                <SelectItem value="today">Today</SelectItem>
+                <SelectItem value="tomorrow">Tomorrow</SelectItem>
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+
+          <Input
+            type="date"
+            value={dateFrom}
+            onChange={(event) => {
+              setPage(1);
+              setDateFrom(event.target.value);
+            }}
+            className="w-[11rem]"
+          />
+
+          <Input
+            type="date"
+            value={dateTo}
+            onChange={(event) => {
+              setPage(1);
+              setDateTo(event.target.value);
+            }}
+            className="w-[11rem]"
+          />
+
+          <Input
+            value={bookingIdFilter}
+            onChange={(event) => {
+              setPage(1);
+              setBookingIdFilter(event.target.value);
+            }}
+            placeholder="Booking ID"
+            className="w-[12rem]"
+          />
         </AdminFiltersBar>
 
         <AdminBulkActionsBar
@@ -579,10 +703,53 @@ export default function BookingsPageClient() {
                   <Badge className={statusTone(selectedBooking.status)} variant="outline">
                     {selectedBooking.status}
                   </Badge>
-                  <Badge variant="outline">{inferSource(selectedBooking)}</Badge>
+                  <Badge variant="outline">
+                    {selectedBooking.sourceChannel || inferSource(selectedBooking)}
+                  </Badge>
+                  {selectedBooking.isRisky ? (
+                    <Badge className="border-rose-200 bg-rose-50 text-rose-700" variant="outline">
+                      Payment risk
+                    </Badge>
+                  ) : null}
                 </div>
               </div>
             </div>
+
+            <div className="grid gap-4 md:grid-cols-3">
+              <div className="rounded-2xl border border-slate-200 p-4">
+                <p className="text-xs tracking-wide text-slate-500 uppercase">Communications</p>
+                <p className="mt-2 text-sm text-slate-700">
+                  {selectedBooking.communicationCount ?? 0} queued or sent emails
+                </p>
+              </div>
+              <div className="rounded-2xl border border-slate-200 p-4">
+                <p className="text-xs tracking-wide text-slate-500 uppercase">Refund history</p>
+                <p className="mt-2 text-sm text-slate-700">
+                  {selectedBooking.refundCount ?? 0} refund event
+                  {(selectedBooking.refundCount ?? 0) === 1 ? '' : 's'}
+                </p>
+              </div>
+              <div className="rounded-2xl border border-slate-200 p-4">
+                <p className="text-xs tracking-wide text-slate-500 uppercase">Fraud watch</p>
+                <p className="mt-2 text-sm text-slate-700">
+                  {selectedBooking.fraudEventCount ?? 0} flagged fraud signals
+                </p>
+              </div>
+            </div>
+
+            {selectedBooking.bookingAnswers ? (
+              <div className="rounded-2xl border border-slate-200 p-4">
+                <p className="text-xs tracking-wide text-slate-500 uppercase">Booking answers</p>
+                <div className="mt-3 grid gap-2 text-sm text-slate-700">
+                  {Object.entries(selectedBooking.bookingAnswers).map(([key, value]) => (
+                    <div key={key} className="flex flex-wrap items-start justify-between gap-2">
+                      <span className="font-medium text-slate-900">{key}</span>
+                      <span className="text-right text-slate-600">{String(value)}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : null}
           </div>
         ) : null}
       </AdminEntityDrawer>

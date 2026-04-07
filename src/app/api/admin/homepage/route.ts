@@ -23,6 +23,23 @@ function parseStoredHeroImages(raw?: string | null) {
   }
 }
 
+function parseStoredIds(raw?: string | null) {
+  if (!raw) {
+    return [];
+  }
+
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? parsed.filter(
+          (value): value is string => typeof value === 'string' && value.trim().length > 0
+        )
+      : [];
+  } catch {
+    return [];
+  }
+}
+
 export async function GET() {
   try {
     await requireAdmin();
@@ -37,6 +54,10 @@ export async function GET() {
               'hero_gallery_category',
               'hero_image_mode',
               'hero_image_urls',
+              'homepage_meta_title',
+              'homepage_meta_description',
+              'homepage_preview_state',
+              'homepage_hidden_destination_ids',
             ],
           },
         },
@@ -75,6 +96,8 @@ export async function GET() {
 
     const settingsMap = Object.fromEntries(settings.map((setting) => [setting.key, setting.value]));
 
+    const hiddenDestinationIds = parseStoredIds(settingsMap.homepage_hidden_destination_ids);
+
     return successResponse({
       hero: {
         title: settingsMap.hero_title ?? '',
@@ -82,17 +105,27 @@ export async function GET() {
         imageMode: settingsMap.hero_image_mode === 'custom' ? 'custom' : 'category',
         galleryCategory: settingsMap.hero_gallery_category ?? 'fotolar',
         imageUrls: parseStoredHeroImages(settingsMap.hero_image_urls),
+        metaTitle: settingsMap.homepage_meta_title ?? '',
+        metaDescription: settingsMap.homepage_meta_description ?? '',
+        previewState: settingsMap.homepage_preview_state === 'draft' ? 'draft' : 'live',
       },
       featuredTours,
       featuredReviews: featuredReviews.map((review) => ({
         ...review,
         ratings: review.ratings,
+        sourceLabel: review.verified ? 'Verified booking' : 'Internal review',
       })),
-      destinations,
+      destinations: destinations.map((destination) => ({
+        ...destination,
+        isVisible: !hiddenDestinationIds.includes(destination.id),
+      })),
       insights: {
         featuredTourCount: featuredTours.length,
         featuredReviewCount: featuredReviews.length,
         destinationCount: destinations.length,
+        visibleDestinationCount: destinations.filter(
+          (destination) => !hiddenDestinationIds.includes(destination.id)
+        ).length,
       },
     });
   } catch (err: unknown) {
@@ -116,6 +149,9 @@ export async function PUT(req: NextRequest) {
           imageMode?: 'category' | 'custom';
           galleryCategory?: string;
           imageUrls?: string[];
+          metaTitle?: string;
+          metaDescription?: string;
+          previewState?: 'draft' | 'live';
         }
       | undefined;
     const featuredTourIds = Array.isArray(body?.featuredTourIds)
@@ -131,6 +167,11 @@ export async function PUT(req: NextRequest) {
           (value: unknown): value is string => typeof value === 'string'
         )
       : undefined;
+    const visibleDestinationIds = Array.isArray(body?.visibleDestinationIds)
+      ? body.visibleDestinationIds.filter(
+          (value: unknown): value is string => typeof value === 'string'
+        )
+      : undefined;
 
     await prisma.$transaction(async (tx) => {
       if (hero) {
@@ -140,6 +181,9 @@ export async function PUT(req: NextRequest) {
           ['hero_gallery_category', hero.galleryCategory ?? 'fotolar'],
           ['hero_image_mode', hero.imageMode ?? 'category'],
           ['hero_image_urls', JSON.stringify(hero.imageUrls ?? [])],
+          ['homepage_meta_title', hero.metaTitle ?? ''],
+          ['homepage_meta_description', hero.metaDescription ?? ''],
+          ['homepage_preview_state', hero.previewState ?? 'live'],
         ];
 
         await Promise.all(
@@ -186,6 +230,24 @@ export async function PUT(req: NextRequest) {
             })
           )
         );
+      }
+
+      if (visibleDestinationIds) {
+        const allDestinations = await tx.destination.findMany({
+          select: { id: true },
+        });
+        const hiddenDestinationIds = allDestinations
+          .map((destination) => destination.id)
+          .filter((id) => !visibleDestinationIds.includes(id));
+
+        await tx.siteSetting.upsert({
+          where: { key: 'homepage_hidden_destination_ids' },
+          update: { value: JSON.stringify(hiddenDestinationIds) },
+          create: {
+            key: 'homepage_hidden_destination_ids',
+            value: JSON.stringify(hiddenDestinationIds),
+          },
+        });
       }
     });
 
