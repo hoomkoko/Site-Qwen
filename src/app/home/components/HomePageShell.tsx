@@ -7,8 +7,10 @@ import { sanitizeHtml } from '@/lib/security';
 import { HeroClient } from './HeroClient';
 import { HeroTrustStrip } from './HeroTrustStrip';
 import { WhyBookSeaLand } from './WhyBookSeaLand';
+import { BrowseByNeedSection } from './BrowseByNeedSection';
 import { DestinationsRail } from './DestinationsRail';
 import { BestSellersSection } from './BestSellersSection';
+import { FinalCtaSection } from './FinalCtaSection';
 import { SocialProofSection } from './SocialProofSection';
 import { PremiumLandingBlocks } from './PremiumLandingBlocks';
 import { RevealWrapper } from './RevealWrapper';
@@ -49,6 +51,10 @@ export function HomePageShell({ data }: HomePageShellProps) {
         <DestinationsRail destinations={data.destinations} />
       </RevealWrapper>
 
+      <RevealWrapper className="home-surface-white">
+        <BrowseByNeedSection />
+      </RevealWrapper>
+
       <RevealWrapper>
         <PremiumLandingBlocks
           heroImages={data.heroImages}
@@ -68,6 +74,10 @@ export function HomePageShell({ data }: HomePageShellProps) {
           experiencesTotal={socialStats.experiencesTotal}
           reviews={data.featuredReviews}
         />
+      </RevealWrapper>
+
+      <RevealWrapper className="home-surface-white">
+        <FinalCtaSection />
       </RevealWrapper>
     </main>
   );
