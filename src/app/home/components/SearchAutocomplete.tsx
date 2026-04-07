@@ -33,7 +33,10 @@ function highlightText(label: string, query: string) {
     const active = part.toLowerCase() === query.toLowerCase();
     if (!active) return <span key={`${part}-${idx}`}>{part}</span>;
     return (
-      <mark key={`${part}-${idx}`} className="bg-teal-wash text-teal rounded-sm font-semibold">
+      <mark
+        key={`${part}-${idx}`}
+        className="text-marine rounded-sm bg-slate-100 px-0.5 font-semibold"
+      >
         {part}
       </mark>
     );
@@ -166,10 +169,9 @@ export function SearchAutocomplete({
                     onSelect={() => onPick(suggestion)}
                     onMouseMove={() => onHover(itemIndex)}
                     className={cn(
-                      'min-h-[3.65rem] cursor-pointer rounded-2xl border border-transparent px-3 py-2.5',
-                      selected
-                        ? 'border-teal/10 bg-teal-wash text-foreground'
-                        : 'hover:bg-teal-wash/70'
+                      'min-h-[3.65rem] cursor-pointer rounded-2xl border border-transparent px-3 py-2.5 transition-[background-color,border-color,color,box-shadow] duration-150',
+                      'hover:bg-slate-50/80',
+                      'data-[selected=true]:!text-foreground data-[selected=true]:!border-slate-200 data-[selected=true]:!bg-slate-50 data-[selected=true]:shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]'
                     )}
                   >
                     {suggestion.image ? (
@@ -185,12 +187,14 @@ export function SearchAutocomplete({
                     ) : (
                       <span
                         className={cn(
-                          'inline-flex size-10 shrink-0 items-center justify-center rounded-xl',
-                          suggestion.type === 'destination'
-                            ? 'bg-teal-pale text-marine'
-                            : suggestion.type === 'top-search'
-                              ? 'bg-amber-50 text-amber-700'
-                              : 'bg-teal-wash text-marine'
+                          'inline-flex size-10 shrink-0 items-center justify-center rounded-xl transition-colors duration-150',
+                          selected
+                            ? 'text-marine bg-white shadow-sm ring-1 ring-slate-200'
+                            : suggestion.type === 'destination'
+                              ? 'bg-teal-pale text-marine'
+                              : suggestion.type === 'top-search'
+                                ? 'text-marine bg-slate-100'
+                                : 'bg-teal-wash text-marine'
                         )}
                       >
                         {getSuggestionIcon(suggestion)}
@@ -204,7 +208,13 @@ export function SearchAutocomplete({
                         {suggestion.sublabel}
                       </span>
                     </span>
-                    <ArrowRight size={14} className="shrink-0 text-slate-400" />
+                    <ArrowRight
+                      size={14}
+                      className={cn(
+                        'shrink-0 transition-colors duration-150',
+                        selected ? 'text-marine' : 'text-slate-400'
+                      )}
+                    />
                   </CommandItem>
                 );
               })}
@@ -222,9 +232,9 @@ export function SearchAutocomplete({
                 key={suggestion.id}
                 value={`${suggestion.label} ${suggestion.sublabel}`}
                 onSelect={() => onPick(suggestion)}
-                className="hover:bg-teal-wash/70 min-h-[3.4rem] cursor-pointer rounded-2xl px-3 py-2.5"
+                className="min-h-[3.4rem] cursor-pointer rounded-2xl px-3 py-2.5 transition-[background-color,border-color,color,box-shadow] duration-150 hover:bg-slate-50/80 data-[selected=true]:!bg-slate-50"
               >
-                <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
+                <span className="text-marine inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-slate-100">
                   <Sparkles size={15} />
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5 text-left">

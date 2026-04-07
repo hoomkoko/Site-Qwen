@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Crown, Landmark, Plane, Ship, Utensils, Users } from 'lucide-react';
+import { Crown, Landmark, Ship, Users } from 'lucide-react';
 import { useDiscoveryPreferences } from '@/stores/discoveryPreferences';
 import { useI18n } from '@/context/I18nContext';
 import { Button } from '@/components/ui/button';
@@ -42,20 +42,6 @@ const defaultChips: QuickIntentChip[] = [
     label: 'City Tours',
     labelKey: 'chips_city_tours',
     href: '/tours?q=city tour',
-  },
-  {
-    id: 'airport-transfer',
-    icon: <Plane size={16} />,
-    label: 'Airport Transfer',
-    labelKey: 'chips_airport_transfer',
-    href: '/tours?q=airport transfer',
-  },
-  {
-    id: 'dinner-cruise',
-    icon: <Utensils size={16} />,
-    label: 'Dinner Cruise',
-    labelKey: 'chips_dinner_cruise',
-    href: '/tours?q=dinner cruise',
   },
   {
     id: 'group-booking',
