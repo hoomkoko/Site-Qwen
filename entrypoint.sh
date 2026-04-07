@@ -1,19 +1,26 @@
 #!/bin/sh
 set -e
 
+log() {
+  printf '[entrypoint] %s\n' "$1"
+}
+
 # Fix ownership of bind-mounted directories.
 # Coolify creates host directories as root; the app runs as nextjs (uid 1001).
 # This entrypoint runs as root, fixes permissions, then drops to nextjs.
+log "Fixing runtime directory ownership..."
 chown -R nextjs:nodejs /app/public/uploads /app/public/fotolar /app/public/logolar 2>/dev/null || true
 
 # Validate that DATABASE_URL is set before attempting anything.
 if [ -z "$DATABASE_URL" ]; then
-  echo "FATAL: DATABASE_URL environment variable is not set. Aborting." >&2
+  echo "FATAL: DATABASE_URL environment variable is not set at runtime. In Coolify, add DATABASE_URL under Environment Variables and keep it available at build time if needed." >&2
   exit 1
 fi
 
+log "Runtime environment validated (DATABASE_URL present)."
+
 # Wait for PostgreSQL to be ready before running migrations.
-echo "Waiting for database to be ready..."
+log "Waiting for database to be ready..."
 MAX_RETRIES=30
 RETRY=0
 until su-exec nextjs node -e "
@@ -26,10 +33,10 @@ until su-exec nextjs node -e "
     echo "ERROR: Database not reachable after ${MAX_RETRIES} attempts. Aborting." >&2
     exit 1
   fi
-  echo "  DB not ready, retrying in 2s... (${RETRY}/${MAX_RETRIES})"
+  log "Database not ready yet, retrying in 2s... (${RETRY}/${MAX_RETRIES})"
   sleep 2
 done
-echo "Database is ready."
+log "Database connection check passed."
 
 # Resolve any previously failed migrations so deploy can proceed.
 # This handles P3009 errors from partial migration failures.
@@ -42,14 +49,17 @@ FAILED_MIGRATION=$(su-exec nextjs node -e "
 " 2>/dev/null || true)
 
 if [ -n "$FAILED_MIGRATION" ]; then
-  echo "Found failed migration: $FAILED_MIGRATION — marking as rolled back..."
+  log "Found failed migration: $FAILED_MIGRATION. Marking it as rolled back before deploy."
   su-exec nextjs prisma migrate resolve --rolled-back "$FAILED_MIGRATION" || true
 fi
 
 # Run migrations then start server as nextjs user.
 # The cleanup cron uses cron.js (Node built-in http) - no curl/wget needed.
+log "Running prisma migrate deploy..."
 su-exec nextjs prisma migrate deploy
 
+log "Starting background cron loop..."
 su-exec nextjs sh -c '(while true; do sleep 1800; node /app/cron.js || true; done) &'
 
+log "Starting Next.js standalone server..."
 exec su-exec nextjs node server.js
