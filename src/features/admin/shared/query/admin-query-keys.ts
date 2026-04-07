@@ -14,22 +14,21 @@ export const adminQueryKeys = {
   },
   bookings: {
     all: ['admin', 'bookings'] as const,
-    list: (page: number, status?: string, paymentStatus?: string) =>
-      ['admin', 'bookings', 'list', { page, status, paymentStatus }] as const,
+    list: (params: Record<string, unknown>) => ['admin', 'bookings', 'list', params] as const,
     badge: (status: string) => ['admin', 'bookings', 'badge', { status }] as const,
   },
   users: {
     all: ['admin', 'users'] as const,
-    list: (page: number) => ['admin', 'users', 'list', { page }] as const,
+    list: (params: Record<string, unknown>) => ['admin', 'users', 'list', params] as const,
   },
   reviews: {
     all: ['admin', 'reviews'] as const,
-    list: (page: number) => ['admin', 'reviews', 'list', { page }] as const,
+    list: (params: Record<string, unknown>) => ['admin', 'reviews', 'list', params] as const,
     tours: () => ['admin', 'reviews', 'tours'] as const,
   },
   newsletter: {
     all: ['admin', 'newsletter'] as const,
-    list: (page: number) => ['admin', 'newsletter', 'list', { page }] as const,
+    list: (params: Record<string, unknown>) => ['admin', 'newsletter', 'list', params] as const,
   },
   destinations: {
     all: ['admin', 'destinations'] as const,
@@ -58,8 +57,7 @@ export const adminQueryKeys = {
   },
   messages: {
     all: ['admin', 'messages'] as const,
-    list: (page: number, unreadOnly: boolean) =>
-      ['admin', 'messages', 'list', { page, unreadOnly }] as const,
+    list: (params: Record<string, unknown>) => ['admin', 'messages', 'list', params] as const,
   },
   settings: {
     all: ['admin', 'settings'] as const,
@@ -67,7 +65,6 @@ export const adminQueryKeys = {
   },
   audit: {
     all: ['admin', 'audit'] as const,
-    list: (page: number, action: string, targetType: string) =>
-      ['admin', 'audit', 'list', { page, action, targetType }] as const,
+    list: (params: Record<string, unknown>) => ['admin', 'audit', 'list', params] as const,
   },
 } as const;

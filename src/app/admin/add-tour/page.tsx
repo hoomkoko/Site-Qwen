@@ -1,6 +1,6 @@
 ﻿'use client';
 
-import React, { useEffect, useState, useRef, useCallback, Suspense } from 'react';
+import React, { useEffect, useState, useRef, useCallback, useMemo, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -116,6 +116,10 @@ interface ProductState {
       knowBeforeYouGo: string[];
     };
   };
+}
+
+function serializeProductSnapshot(product: ProductState) {
+  return JSON.stringify(product);
 }
 
 const defaultState = (): ProductState => ({
@@ -279,6 +283,9 @@ function AddTourPageContent() {
   const [availableTours, setAvailableTours] = useState<any[]>([]);
   const [locationsList, setLocationsList] = useState<any[]>([]);
   const [tourOptionsCount, setTourOptionsCount] = useState(0);
+  const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | 'unsaved'>('saved');
+  const lastSavedSnapshotRef = useRef('');
+  const autosaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const currentSavedTour = availableTours.find((t: any) => t.id === product.id);
   const featuredCount =
@@ -299,6 +306,10 @@ function AddTourPageContent() {
     });
 
     const editId = params.get('id');
+    if (!editId && !lastSavedSnapshotRef.current) {
+      lastSavedSnapshotRef.current = serializeProductSnapshot(defaultState());
+      setSaveStatus('saved');
+    }
     if (editId) {
       fetch(`/api/admin/tours/${editId}/options`, { credentials: 'include' })
         .then((r) => r.json())
@@ -309,7 +320,7 @@ function AddTourPageContent() {
         .then((res: any) => {
           const found = res.tour || res;
           if (found) {
-            setProduct({
+            const nextProduct = {
               ...defaultState(),
               id: found.id,
               status: found.status || 'active',
@@ -352,7 +363,10 @@ function AddTourPageContent() {
               bookingQuestions: found.bookingQuestions || [],
               addons: found.addons || [],
               tourContent: found.tourContent || defaultState().tourContent,
-            });
+            };
+            setProduct(nextProduct);
+            lastSavedSnapshotRef.current = serializeProductSnapshot(nextProduct);
+            setSaveStatus('saved');
             // Preload gallery image metadata (alt text, names) for editing
             loadGalleryMeta();
           }
@@ -361,7 +375,7 @@ function AddTourPageContent() {
           toast('Tour not found', 'error');
         });
     }
-  }, [user, isAdmin, loading, params, loadGalleryMeta]);
+  }, [user, isAdmin, loading, params]);
 
   // Init leaflet map
   useEffect(() => {
@@ -458,7 +472,7 @@ function AddTourPageContent() {
   };
 
   /** Preload gallery metadata for images already on the tour (edit mode) */
-  const loadGalleryMeta = useCallback(async () => {
+  async function loadGalleryMeta() {
     try {
       const res = await galleryApi.list({ limit: '1000' });
       const raw = res.images || [];
@@ -471,7 +485,7 @@ function AddTourPageContent() {
     } catch {
       /* ignore */
     }
-  }, []);
+  }
 
   const saveGalleryAlt = async (url: string) => {
     const info = galleryMeta[url];
@@ -535,90 +549,171 @@ function AddTourPageContent() {
     });
   }, []);
 
-  const handleSave = async (forcedStatus?: string) => {
-    const p = product;
-    const finalStatus = forcedStatus || p.status;
+  const persistTour = useCallback(
+    async (
+      forcedStatus?: string,
+      options?: {
+        silent?: boolean;
+        stayOnPage?: boolean;
+      }
+    ) => {
+      const p = product;
+      const finalStatus = forcedStatus || p.status;
 
-    let computedBasePrice = p.basePrice;
-    if (p.pricingType === 'PER_PERSON') {
-      computedBasePrice = Math.max(0, p.adultPrice * (1 - (p.adultDiscount || 0) / 100));
-    } else {
-      computedBasePrice = Math.max(0, p.basePrice * (1 - (p.basePriceDiscount || 0) / 100));
+      let computedBasePrice = p.basePrice;
+      if (p.pricingType === 'PER_PERSON') {
+        computedBasePrice = Math.max(0, p.adultPrice * (1 - (p.adultDiscount || 0) / 100));
+      } else {
+        computedBasePrice = Math.max(0, p.basePrice * (1 - (p.basePriceDiscount || 0) / 100));
+      }
+
+      const computedSlug =
+        p.slug?.trim() ||
+        p.title
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/(^-|-$)+/g, '');
+
+      const tourData: any = {
+        status: finalStatus,
+        title: p.title,
+        slug: computedSlug,
+        subtitle: p.shortDesc,
+        description: p.fullDesc,
+        videoUrl: p.videoUrl,
+        verticalVideo: p.verticalVideo,
+        price: computedBasePrice || p.basePrice,
+        pricingType: p.pricingType,
+        badge: p.category ? null : undefined, // preserve badge from DB on edit
+        customTag: p.customTag || null,
+        isFeatured: p.isFeatured || false,
+        mainImage: p.mainImage,
+        gallery: p.gallery,
+        highlights: p.highlights.filter((h) => h.trim()),
+        includes: p.inclusions.filter((i) => i.trim()),
+        excludes: p.exclusions.filter((e) => e.trim()),
+        adultPrice: p.adultPrice,
+        adultDiscount: p.adultDiscount,
+        childPrice: p.childPrice,
+        childDiscount: p.childDiscount,
+        infantPrice: p.infantPrice,
+        infantDiscount: p.infantDiscount,
+        basePriceDiscount: p.basePriceDiscount,
+        durationText: p.duration,
+        itinerary: p.itinerary,
+        guideInfo: p.guideInfo,
+        meetingInfo: p.meetingInfo,
+        isGroupPackage: p.isGroupCombo || false,
+        packageTourIds: (p.comboTourIds || []).map(String),
+        comboDiscount: p.basePriceDiscount || null,
+        otaPrice: p.otaPrice || null,
+        importantInfo: (p.importantInfo || []).filter((i) => i.trim()),
+        bookingQuestions: p.bookingQuestions || [],
+        tourContent: p.tourContent,
+      };
+
+      try {
+        let savedId = p.id;
+        if (p.id) {
+          await toursApi.update(String(p.id), tourData);
+        } else {
+          const created = await toursApi.create(tourData);
+          const createdTour =
+            typeof created === 'object' && created !== null && 'tour' in created
+              ? created.tour
+              : created;
+          savedId = createdTour?.id || null;
+        }
+        lastSavedSnapshotRef.current = serializeProductSnapshot({ ...p, id: savedId || p.id });
+        setSaveStatus('saved');
+        if (!options?.silent) {
+          toast(
+            `Tour ${finalStatus === 'active' ? 'published' : 'saved as draft'} successfully!`,
+            'success'
+          );
+        }
+        if (options?.stayOnPage) {
+          return savedId;
+        }
+        if (finalStatus === 'draft') {
+          // Stay in editor so user can continue editing
+          if (!p.id && savedId) {
+            router.replace(`/admin/add-tour?id=${savedId}`);
+          }
+        } else {
+          router.push('/admin/tours');
+        }
+        return savedId;
+      } catch {
+        setSaveStatus('unsaved');
+        if (!options?.silent) {
+          toast('Failed to save tour', 'error');
+        }
+        return null;
+      }
+    },
+    [product, router]
+  );
+
+  const handleSave = useCallback(
+    async (forcedStatus?: string) => {
+      setSaveStatus('saving');
+      await persistTour(forcedStatus);
+    },
+    [persistTour]
+  );
+
+  const productSnapshot = useMemo(() => serializeProductSnapshot(product), [product]);
+
+  useEffect(() => {
+    if (!lastSavedSnapshotRef.current) {
+      return;
     }
 
-    const computedSlug =
-      p.slug?.trim() ||
-      p.title
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/(^-|-$)+/g, '');
+    if (productSnapshot !== lastSavedSnapshotRef.current) {
+      setSaveStatus((current) => (current === 'saving' ? current : 'unsaved'));
+      return;
+    }
 
-    const tourData: any = {
-      status: finalStatus,
-      title: p.title,
-      slug: computedSlug,
-      subtitle: p.shortDesc,
-      description: p.fullDesc,
-      videoUrl: p.videoUrl,
-      verticalVideo: p.verticalVideo,
-      price: computedBasePrice || p.basePrice,
-      pricingType: p.pricingType,
-      badge: p.category ? null : undefined, // preserve badge from DB on edit
-      customTag: p.customTag || null,
-      isFeatured: p.isFeatured || false,
-      mainImage: p.mainImage,
-      gallery: p.gallery,
-      highlights: p.highlights.filter((h) => h.trim()),
-      includes: p.inclusions.filter((i) => i.trim()),
-      excludes: p.exclusions.filter((e) => e.trim()),
-      adultPrice: p.adultPrice,
-      adultDiscount: p.adultDiscount,
-      childPrice: p.childPrice,
-      childDiscount: p.childDiscount,
-      infantPrice: p.infantPrice,
-      infantDiscount: p.infantDiscount,
-      basePriceDiscount: p.basePriceDiscount,
-      durationText: p.duration,
-      itinerary: p.itinerary,
-      guideInfo: p.guideInfo,
-      meetingInfo: p.meetingInfo,
-      isGroupPackage: p.isGroupCombo || false,
-      packageTourIds: (p.comboTourIds || []).map(String),
-      comboDiscount: p.basePriceDiscount || null,
-      otaPrice: p.otaPrice || null,
-      importantInfo: (p.importantInfo || []).filter((i) => i.trim()),
-      bookingQuestions: p.bookingQuestions || [],
-      tourContent: p.tourContent,
+    setSaveStatus((current) => (current === 'saving' ? current : 'saved'));
+  }, [productSnapshot]);
+
+  useEffect(() => {
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (saveStatus !== 'unsaved') {
+        return;
+      }
+
+      event.preventDefault();
+      event.returnValue = '';
     };
 
-    try {
-      let savedId = p.id;
-      if (p.id) {
-        await toursApi.update(String(p.id), tourData);
-      } else {
-        const created = await toursApi.create(tourData);
-        const createdTour =
-          typeof created === 'object' && created !== null && 'tour' in created
-            ? created.tour
-            : created;
-        savedId = createdTour?.id || null;
-      }
-      toast(
-        `Tour ${finalStatus === 'active' ? 'published' : 'saved as draft'} successfully!`,
-        'success'
-      );
-      if (finalStatus === 'draft') {
-        // Stay in editor so user can continue editing
-        if (!p.id && savedId) {
-          router.replace(`/admin/add-tour?id=${savedId}`);
-        }
-      } else {
-        router.push('/admin/tours');
-      }
-    } catch {
-      toast('Failed to save tour', 'error');
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+    };
+  }, [saveStatus]);
+
+  useEffect(() => {
+    if (!product.id || saveStatus !== 'unsaved') {
+      return;
     }
-  };
+
+    if (autosaveTimerRef.current) {
+      clearTimeout(autosaveTimerRef.current);
+    }
+
+    autosaveTimerRef.current = setTimeout(async () => {
+      setSaveStatus('saving');
+      await persistTour(undefined, { silent: true, stayOnPage: true });
+    }, 20000);
+
+    return () => {
+      if (autosaveTimerRef.current) {
+        clearTimeout(autosaveTimerRef.current);
+      }
+    };
+  }, [persistTour, product.id, saveStatus]);
 
   const handleClone = () => {
     setProduct((prev) => ({
@@ -648,6 +743,13 @@ function AddTourPageContent() {
             <ArrowLeft size={18} />
           </Link>
           <h1>{product.id ? 'Edit Tour' : 'Create New Tour'}</h1>
+          <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-500">
+            {saveStatus === 'saving'
+              ? 'Autosaving...'
+              : saveStatus === 'unsaved'
+                ? 'Unsaved changes'
+                : 'All changes saved'}
+          </span>
           <select
             value={product.status}
             onChange={(e) => update('status', e.target.value)}

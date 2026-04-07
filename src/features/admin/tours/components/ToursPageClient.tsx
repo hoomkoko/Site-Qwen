@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useQueryClient, useQueries } from '@tanstack/react-query';
 import { type ColumnDef } from '@tanstack/react-table';
 import { Copy, Download, Eye, RefreshCw, Sparkles, Star, Trash2, WandSparkles } from 'lucide-react';
@@ -56,6 +56,36 @@ function statusTone(status?: string | null) {
   }
 }
 
+const TOUR_VIEW_STORAGE_KEY = 'admin-tour-saved-views';
+const TOUR_COLUMN_STORAGE_KEY = 'admin-tour-columns';
+const DEFAULT_TOUR_COLUMNS: Record<string, boolean> = {
+  select: true,
+  tour: true,
+  status: true,
+  pricing: true,
+  reviews: true,
+  completeness: true,
+  updated: true,
+  actions: true,
+};
+
+type TourSavedView = {
+  name: string;
+  filters: {
+    status: string;
+    categoryId: string;
+    locationId: string;
+    featured: string;
+    pricingType: string;
+    sort: string;
+    hasMissingMedia: boolean;
+    missingHighlights: boolean;
+    hasMissingContent: boolean;
+    lowRated: boolean;
+  };
+  columns: Record<string, boolean>;
+};
+
 export default function ToursPageClient() {
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState('all');
@@ -69,11 +99,56 @@ export default function ToursPageClient() {
   const [hasMissingContent, setHasMissingContent] = useState(false);
   const [lowRated, setLowRated] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [savedViews, setSavedViews] = useState<TourSavedView[]>([]);
+  const [selectedView, setSelectedView] = useState('all');
+  const [columnVisibility, setColumnVisibility] =
+    useState<Record<string, boolean>>(DEFAULT_TOUR_COLUMNS);
 
   const searchQuery = useAdminSearchQuery();
   const { formatPrice } = useCurrency();
   const queryClient = useQueryClient();
   const { askConfirm, confirmDialog } = useAdminConfirmDialog();
+
+  useEffect(() => {
+    if (typeof window === 'undefined') {
+      return;
+    }
+
+    try {
+      const storedViews = window.localStorage.getItem(TOUR_VIEW_STORAGE_KEY);
+      const storedColumns = window.localStorage.getItem(TOUR_COLUMN_STORAGE_KEY);
+
+      if (storedViews) {
+        setSavedViews(JSON.parse(storedViews) as TourSavedView[]);
+      }
+
+      if (storedColumns) {
+        setColumnVisibility({
+          ...DEFAULT_TOUR_COLUMNS,
+          ...(JSON.parse(storedColumns) as Record<string, boolean>),
+        });
+      }
+    } catch {
+      setSavedViews([]);
+      setColumnVisibility(DEFAULT_TOUR_COLUMNS);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') {
+      return;
+    }
+
+    window.localStorage.setItem(TOUR_VIEW_STORAGE_KEY, JSON.stringify(savedViews));
+  }, [savedViews]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') {
+      return;
+    }
+
+    window.localStorage.setItem(TOUR_COLUMN_STORAGE_KEY, JSON.stringify(columnVisibility));
+  }, [columnVisibility]);
 
   const filters = useMemo<TourInventoryFilters>(
     () => ({
@@ -207,6 +282,7 @@ export default function ToursPageClient() {
         ),
       },
       {
+        id: 'tour',
         header: 'Tour',
         accessorKey: 'title',
         cell: ({ row }) => (
@@ -227,6 +303,7 @@ export default function ToursPageClient() {
         ),
       },
       {
+        id: 'status',
         header: 'Status',
         accessorKey: 'status',
         cell: ({ row }) => (
@@ -287,6 +364,7 @@ export default function ToursPageClient() {
         ),
       },
       {
+        id: 'updated',
         header: 'Updated',
         accessorKey: 'updatedAt',
         cell: ({ row }) => (
@@ -348,6 +426,99 @@ export default function ToursPageClient() {
     [allSelectedOnPage, askConfirm, formatPrice, handleClone, refreshTours, selectedIds, tours]
   );
 
+  const locations = Array.isArray(locationsQuery.data)
+    ? locationsQuery.data
+    : (locationsQuery.data?.locations ?? []);
+  const visibleColumns = columns.filter((column) => {
+    const key =
+      ('id' in column && column.id) ||
+      ('accessorKey' in column && typeof column.accessorKey === 'string'
+        ? column.accessorKey
+        : undefined);
+
+    if (!key) {
+      return true;
+    }
+
+    return columnVisibility[key] !== false;
+  });
+
+  const saveCurrentView = useCallback(() => {
+    if (typeof window === 'undefined') {
+      return;
+    }
+
+    const name = window.prompt('Saved view name');
+    if (!name?.trim()) {
+      return;
+    }
+
+    const nextView: TourSavedView = {
+      name: name.trim(),
+      filters: {
+        status,
+        categoryId,
+        locationId,
+        featured,
+        pricingType,
+        sort,
+        hasMissingMedia,
+        missingHighlights,
+        hasMissingContent,
+        lowRated,
+      },
+      columns: columnVisibility,
+    };
+
+    setSavedViews((current) => {
+      const remaining = current.filter((view) => view.name !== nextView.name);
+      return [...remaining, nextView];
+    });
+    setSelectedView(nextView.name);
+    toast('Current tour view saved.', 'success');
+  }, [
+    categoryId,
+    columnVisibility,
+    featured,
+    hasMissingContent,
+    hasMissingMedia,
+    locationId,
+    lowRated,
+    missingHighlights,
+    pricingType,
+    sort,
+    status,
+  ]);
+
+  const applySavedView = useCallback(
+    (value: string) => {
+      setSelectedView(value);
+      if (value === 'all') {
+        return;
+      }
+
+      const nextView = savedViews.find((view) => view.name === value);
+      if (!nextView) {
+        return;
+      }
+
+      setPage(1);
+      setStatus(nextView.filters.status);
+      setCategoryId(nextView.filters.categoryId);
+      setLocationId(nextView.filters.locationId);
+      setFeatured(nextView.filters.featured);
+      setPricingType(nextView.filters.pricingType);
+      setSort(nextView.filters.sort);
+      setHasMissingMedia(nextView.filters.hasMissingMedia);
+      setMissingHighlights(nextView.filters.missingHighlights);
+      setHasMissingContent(nextView.filters.hasMissingContent);
+      setLowRated(nextView.filters.lowRated);
+      setColumnVisibility({ ...DEFAULT_TOUR_COLUMNS, ...nextView.columns });
+      toast(`Applied saved view "${value}".`, 'success');
+    },
+    [savedViews]
+  );
+
   if (toursQuery.isPending || categoriesQuery.isPending || locationsQuery.isPending) {
     return <AdminLoadingState label="Loading tour inventory..." />;
   }
@@ -363,10 +534,6 @@ export default function ToursPageClient() {
       />
     );
   }
-
-  const locations = Array.isArray(locationsQuery.data)
-    ? locationsQuery.data
-    : (locationsQuery.data?.locations ?? []);
 
   return (
     <>
@@ -447,6 +614,61 @@ export default function ToursPageClient() {
             },
           ]}
         />
+
+        <Card>
+          <CardContent className="flex flex-col gap-4 p-4">
+            <div className="flex flex-wrap items-center gap-3">
+              <Select value={selectedView} onValueChange={applySavedView}>
+                <SelectTrigger className="w-[14rem]">
+                  <SelectValue placeholder="Saved views" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    <SelectItem value="all">Current custom view</SelectItem>
+                    {savedViews.map((view) => (
+                      <SelectItem key={view.name} value={view.name}>
+                        {view.name}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+
+              <Button variant="outline" size="sm" onClick={saveCurrentView}>
+                Save current view
+              </Button>
+
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setSelectedView('all');
+                  setSavedViews([]);
+                  toast('Saved tour views cleared.', 'info');
+                }}
+              >
+                Clear saved views
+              </Button>
+            </div>
+
+            <div className="flex flex-wrap gap-3">
+              {Object.keys(DEFAULT_TOUR_COLUMNS).map((key) => (
+                <label key={key} className="flex items-center gap-2 text-sm text-slate-600">
+                  <Checkbox
+                    checked={columnVisibility[key] !== false}
+                    onCheckedChange={(value) =>
+                      setColumnVisibility((current) => ({
+                        ...current,
+                        [key]: Boolean(value),
+                      }))
+                    }
+                  />
+                  <span className="capitalize">{key}</span>
+                </label>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
 
         <AdminFiltersBar
           trailing={
@@ -705,7 +927,7 @@ export default function ToursPageClient() {
         <Card>
           <CardContent className="p-0">
             <AdminDataTable
-              columns={columns}
+              columns={visibleColumns}
               data={tours}
               emptyMessage="No tours match the current admin filters."
             />

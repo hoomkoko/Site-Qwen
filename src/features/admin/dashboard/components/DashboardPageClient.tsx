@@ -81,6 +81,7 @@ export default function DashboardPageClient() {
   const recentReviews = reviewsQuery.data?.reviews ?? [];
   const attention = stats?.attentionQueue;
   const bookingSourceDistribution = stats?.bookingSourceDistribution ?? [];
+  const conversionFunnel = stats?.conversionFunnel ?? [];
   const bookingSourceMax = Math.max(1, ...bookingSourceDistribution.map((item) => item.count));
 
   const refreshDashboard = useCallback(async () => {
@@ -220,6 +221,40 @@ export default function DashboardPageClient() {
                 <FileText data-icon="inline-start" />
                 New post
               </Link>
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => {
+                void adminApi
+                  .processEmails()
+                  .then(async () => {
+                    toast('Email queue processed.', 'success');
+                    await refreshDashboard();
+                  })
+                  .catch(() => {
+                    toast('Failed to process the email queue.', 'error');
+                  });
+              }}
+            >
+              <Mail data-icon="inline-start" />
+              Process email queue
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => {
+                void adminApi
+                  .syncExternalReviews()
+                  .then(async () => {
+                    toast('External review snapshot refreshed.', 'success');
+                    await refreshDashboard();
+                  })
+                  .catch(() => {
+                    toast('Failed to refresh external review data.', 'error');
+                  });
+              }}
+            >
+              <Sparkles data-icon="inline-start" />
+              Sync external reviews
             </Button>
             <Button
               variant="outline"
@@ -466,6 +501,27 @@ export default function DashboardPageClient() {
                         {index + 1}. {tour.title}
                       </p>
                       <Badge variant="secondary">{compactNumber(tour.count)}</Badge>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <h3 className="text-sm font-semibold text-slate-900">Conversion funnel</h3>
+                <div className="mt-3 space-y-3">
+                  {conversionFunnel.map((step, index) => (
+                    <div key={step.label} className="rounded-xl border border-slate-200 p-3">
+                      <div className="flex items-center justify-between gap-3">
+                        <p className="text-sm font-medium text-slate-900">
+                          {index + 1}. {step.label}
+                        </p>
+                        <div className="flex items-center gap-2">
+                          <Badge variant="secondary">{compactNumber(step.count)}</Badge>
+                          {step.conversionRate !== null && step.conversionRate !== undefined ? (
+                            <Badge variant="outline">{step.conversionRate}%</Badge>
+                          ) : null}
+                        </div>
+                      </div>
                     </div>
                   ))}
                 </div>

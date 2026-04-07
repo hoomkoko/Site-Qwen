@@ -34,7 +34,7 @@ import { useAdminConfirmDialog } from '@/features/admin/shared/hooks/use-admin-c
 import { useAdminSearchQuery } from '@/features/admin/shared/hooks/use-admin-search-query';
 import { adminQueryKeys } from '@/features/admin/shared/query/admin-query-keys';
 import { useReviewsPageQueries } from '@/features/admin/reviews/queries';
-import { reviewsApi, type ApiReview } from '@/lib/api-client';
+import { reviewsApi, type AdminReviewRecord, type ApiReview } from '@/lib/api-client';
 
 function statusTone(status?: string | null) {
   switch (status) {
@@ -42,6 +42,10 @@ function statusTone(status?: string | null) {
       return 'border-green-200 bg-green-50 text-green-700';
     case 'pending':
       return 'border-amber-200 bg-amber-50 text-amber-700';
+    case 'rejected':
+      return 'border-rose-200 bg-rose-50 text-rose-700';
+    case 'hidden':
+      return 'border-slate-300 bg-slate-200 text-slate-700';
     default:
       return 'border-slate-200 bg-slate-100 text-slate-700';
   }
@@ -58,7 +62,35 @@ export default function ReviewsPageClient() {
   const [replyDraft, setReplyDraft] = useState('');
   const searchQuery = useAdminSearchQuery();
   const queryClient = useQueryClient();
-  const { reviewsQuery, toursQuery } = useReviewsPageQueries(page);
+  const reviewParams = useMemo(() => {
+    const params: Record<string, string> = {
+      limit: '20',
+      page: String(page),
+    };
+
+    if (statusFilter !== 'all') {
+      params.status = statusFilter;
+    }
+
+    if (tourFilter !== 'all') {
+      params.tourId = tourFilter;
+    }
+
+    if (onlyVerified) {
+      params.verified = 'true';
+    }
+
+    if (onlyLowScore) {
+      params.lowScore = 'true';
+    }
+
+    if (searchQuery) {
+      params.q = searchQuery;
+    }
+
+    return params;
+  }, [onlyLowScore, onlyVerified, page, searchQuery, statusFilter, tourFilter]);
+  const { reviewsQuery, toursQuery } = useReviewsPageQueries(reviewParams);
   const { askConfirm, confirmDialog } = useAdminConfirmDialog();
 
   const refreshReviews = useCallback(async () => {
@@ -71,35 +103,7 @@ export default function ReviewsPageClient() {
   const reviews = useMemo(() => reviewsQuery.data?.reviews ?? [], [reviewsQuery.data?.reviews]);
   const tours = useMemo(() => toursQuery.data?.tours ?? [], [toursQuery.data?.tours]);
 
-  const filteredReviews = useMemo(() => {
-    return reviews.filter((review) => {
-      if (statusFilter !== 'all' && review.status !== statusFilter) {
-        return false;
-      }
-
-      if (tourFilter !== 'all' && review.tour?.id !== tourFilter) {
-        return false;
-      }
-
-      if (onlyVerified && !review.verified) {
-        return false;
-      }
-
-      const rating = review.rating ?? review.overallRating ?? 0;
-      if (onlyLowScore && rating >= 4) {
-        return false;
-      }
-
-      if (!searchQuery) {
-        return true;
-      }
-
-      const loweredQuery = searchQuery.toLowerCase();
-      return [review.user?.name, review.comment, review.content, review.tour?.title]
-        .filter(Boolean)
-        .some((value) => String(value).toLowerCase().includes(loweredQuery));
-    });
-  }, [onlyLowScore, onlyVerified, reviews, searchQuery, statusFilter, tourFilter]);
+  const filteredReviews = reviews;
 
   const selectedReview = useMemo(
     () => filteredReviews.find((review) => review.id === selectedReviewId) ?? null,
@@ -123,7 +127,7 @@ export default function ReviewsPageClient() {
     [refreshReviews]
   );
 
-  const columns = useMemo<ColumnDef<ApiReview>[]>(
+  const columns = useMemo<ColumnDef<AdminReviewRecord>[]>(
     () => [
       {
         id: 'select',
@@ -172,8 +176,13 @@ export default function ReviewsPageClient() {
             </span>
             <div className="flex flex-wrap gap-2">
               {row.original.verified ? <Badge variant="secondary">Verified</Badge> : null}
-              {row.original.images?.length ? (
-                <Badge variant="outline">{row.original.images.length} photos</Badge>
+              {row.original.sourceLabel ? (
+                <Badge variant="outline">{row.original.sourceLabel}</Badge>
+              ) : null}
+              {(row.original.photoCount ?? row.original.images?.length ?? 0) > 0 ? (
+                <Badge variant="outline">
+                  {row.original.photoCount ?? row.original.images?.length ?? 0} photos
+                </Badge>
               ) : null}
             </div>
           </div>
@@ -185,7 +194,7 @@ export default function ReviewsPageClient() {
         cell: ({ row }) => (
           <div className="flex flex-col gap-2">
             <Badge className={statusTone(row.original.status)} variant="outline">
-              {row.original.status || 'pending'}
+              {row.original.status || row.original.moderationState || 'pending'}
             </Badge>
             {row.original.adminReply ? <Badge variant="outline">Replied</Badge> : null}
           </div>
@@ -216,10 +225,23 @@ export default function ReviewsPageClient() {
               size="sm"
               variant="outline"
               onClick={() => {
-                void updateReview(row.original.id, { isApproved: true }, 'Review approved.');
+                void updateReview(
+                  row.original.id,
+                  { moderationState: 'approved' },
+                  'Review approved.'
+                );
               }}
             >
               Approve
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                void updateReview(row.original.id, { moderationState: 'hidden' }, 'Review hidden.');
+              }}
+            >
+              Hide
             </Button>
             <Button
               size="sm"
@@ -298,21 +320,19 @@ export default function ReviewsPageClient() {
           items={[
             {
               label: 'Pending',
-              value: filteredReviews.filter((review) => review.status !== 'approved').length,
+              value: reviewsQuery.data?.counts?.pending ?? 0,
               icon: MessageSquareQuote,
               hint: 'Reviews waiting for moderation',
             },
             {
               label: 'Low score',
-              value: filteredReviews.filter(
-                (review) => (review.rating ?? review.overallRating ?? 0) < 4
-              ).length,
+              value: reviewsQuery.data?.counts?.lowScore ?? 0,
               icon: Star,
               hint: 'Potential service-recovery items',
             },
             {
               label: 'Verified',
-              value: filteredReviews.filter((review) => review.verified).length,
+              value: reviewsQuery.data?.counts?.verified ?? 0,
               icon: Star,
               hint: 'Reviews tied to a verified booking',
             },
@@ -354,6 +374,8 @@ export default function ReviewsPageClient() {
                 <SelectItem value="all">All statuses</SelectItem>
                 <SelectItem value="approved">Approved</SelectItem>
                 <SelectItem value="pending">Pending</SelectItem>
+                <SelectItem value="rejected">Rejected</SelectItem>
+                <SelectItem value="hidden">Hidden</SelectItem>
               </SelectGroup>
             </SelectContent>
           </Select>
@@ -390,7 +412,9 @@ export default function ReviewsPageClient() {
                 onClick={async () => {
                   try {
                     await Promise.all(
-                      selectedIds.map((id) => reviewsApi.update(id, { isApproved: true }))
+                      selectedIds.map((id) =>
+                        reviewsApi.update(id, { moderationState: 'approved' })
+                      )
                     );
                     setSelectedIds([]);
                     toast('Selected reviews approved.', 'success');
@@ -408,7 +432,7 @@ export default function ReviewsPageClient() {
                 onClick={async () => {
                   try {
                     await Promise.all(
-                      selectedIds.map((id) => reviewsApi.update(id, { isApproved: false }))
+                      selectedIds.map((id) => reviewsApi.update(id, { moderationState: 'pending' }))
                     );
                     setSelectedIds([]);
                     toast('Selected reviews moved back to pending.', 'success');
@@ -419,6 +443,26 @@ export default function ReviewsPageClient() {
                 }}
               >
                 Move to pending
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={async () => {
+                  try {
+                    await Promise.all(
+                      selectedIds.map((id) =>
+                        reviewsApi.update(id, { moderationState: 'rejected' })
+                      )
+                    );
+                    setSelectedIds([]);
+                    toast('Selected reviews rejected.', 'success');
+                    await refreshReviews();
+                  } catch {
+                    toast('Failed to reject selected reviews.', 'error');
+                  }
+                }}
+              >
+                Reject selected
               </Button>
             </>
           }
@@ -526,7 +570,11 @@ export default function ReviewsPageClient() {
               <Button
                 variant="outline"
                 onClick={() => {
-                  void updateReview(selectedReview.id, { isApproved: true }, 'Review approved.');
+                  void updateReview(
+                    selectedReview.id,
+                    { moderationState: 'approved' },
+                    'Review approved.'
+                  );
                 }}
               >
                 Approve
@@ -536,12 +584,36 @@ export default function ReviewsPageClient() {
                 onClick={() => {
                   void updateReview(
                     selectedReview.id,
-                    { isApproved: false },
+                    { moderationState: 'pending' },
                     'Review moved to pending.'
                   );
                 }}
               >
                 Move to pending
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  void updateReview(
+                    selectedReview.id,
+                    { moderationState: 'rejected' },
+                    'Review rejected.'
+                  );
+                }}
+              >
+                Reject
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  void updateReview(
+                    selectedReview.id,
+                    { moderationState: 'hidden' },
+                    'Review hidden.'
+                  );
+                }}
+              >
+                Hide
               </Button>
               <Button
                 variant="outline"

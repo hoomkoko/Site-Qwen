@@ -214,6 +214,18 @@ function toDiffLabel(value: string) {
     .join(' ');
 }
 
+function maskValue(value: string) {
+  if (!value) {
+    return 'Not set';
+  }
+
+  if (value.length <= 4) {
+    return '••••';
+  }
+
+  return `${value.slice(0, 2)}••••${value.slice(-2)}`;
+}
+
 export default function SiteSettingsEditor() {
   const settingsQuery = useAdminSettingsQuery();
   const saveSettingsMutation = useAdminSettingsMutation();
@@ -306,6 +318,8 @@ export default function SiteSettingsEditor() {
 
     return null;
   }, [lastSavedAt, settingsQuery.dataUpdatedAt]);
+
+  const settingsHistory = settingsQuery.data?.history ?? [];
 
   if (settingsQuery.isPending) {
     return <AdminLoadingState label="Loading site settings..." />;
@@ -406,34 +420,70 @@ export default function SiteSettingsEditor() {
                           key={fieldDefinition.key}
                           control={form.control}
                           name={fieldDefinition.key}
-                          render={({ field }) => (
-                            <FormItem
-                              className={
-                                fieldDefinition.input === 'textarea' ? 'md:col-span-2' : undefined
-                              }
-                            >
-                              <FormLabel>{fieldDefinition.label}</FormLabel>
-                              <FormControl>
-                                {fieldDefinition.input === 'textarea' ? (
-                                  <Textarea
-                                    {...field}
-                                    placeholder={fieldDefinition.placeholder}
-                                    className="min-h-[112px] resize-y"
-                                  />
-                                ) : (
-                                  <Input
-                                    {...field}
-                                    type={fieldDefinition.type ?? 'text'}
-                                    placeholder={fieldDefinition.placeholder}
-                                  />
-                                )}
-                              </FormControl>
-                              {fieldDefinition.description ? (
-                                <FormDescription>{fieldDefinition.description}</FormDescription>
-                              ) : null}
-                              <FormMessage />
-                            </FormItem>
-                          )}
+                          render={({ field }) =>
+                            (() => {
+                              const descriptor =
+                                settingsQuery.data?.descriptors?.[fieldDefinition.key];
+
+                              return (
+                                <FormItem
+                                  className={
+                                    fieldDefinition.input === 'textarea'
+                                      ? 'md:col-span-2'
+                                      : undefined
+                                  }
+                                >
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <FormLabel>{fieldDefinition.label}</FormLabel>
+                                    {descriptor?.isPublic ? (
+                                      <Badge variant="outline">Public</Badge>
+                                    ) : (
+                                      <Badge variant="secondary">Private</Badge>
+                                    )}
+                                    {descriptor?.source ? (
+                                      <Badge variant="outline">{descriptor.source}</Badge>
+                                    ) : null}
+                                    {descriptor?.masked ? (
+                                      <Badge variant="outline">Masked</Badge>
+                                    ) : null}
+                                  </div>
+                                  <FormControl>
+                                    {fieldDefinition.input === 'textarea' ? (
+                                      <Textarea
+                                        {...field}
+                                        placeholder={fieldDefinition.placeholder}
+                                        className="min-h-[112px] resize-y"
+                                      />
+                                    ) : (
+                                      <Input
+                                        {...field}
+                                        type={
+                                          descriptor?.masked
+                                            ? 'password'
+                                            : (fieldDefinition.type ?? 'text')
+                                        }
+                                        placeholder={fieldDefinition.placeholder}
+                                        autoComplete="off"
+                                      />
+                                    )}
+                                  </FormControl>
+                                  {fieldDefinition.description ? (
+                                    <FormDescription>{fieldDefinition.description}</FormDescription>
+                                  ) : null}
+                                  {descriptor ? (
+                                    <p className="text-xs text-slate-500">
+                                      {descriptor.description || 'Shared admin setting'}
+                                      {descriptor.envVar ? ` · Env var: ${descriptor.envVar}` : ''}
+                                      {descriptor.masked && field.value
+                                        ? ` · Preview: ${maskValue(String(field.value))}`
+                                        : ''}
+                                    </p>
+                                  ) : null}
+                                  <FormMessage />
+                                </FormItem>
+                              );
+                            })()
+                          }
                         />
                       ))}
                     </div>
@@ -442,6 +492,65 @@ export default function SiteSettingsEditor() {
               );
             })}
           </Tabs>
+
+          <AdminFormSection
+            title="Recent settings history"
+            description="Review the latest admin-side settings writes and the keys that changed."
+          >
+            <div className="grid gap-3">
+              {settingsHistory.length > 0 ? (
+                settingsHistory.map((entry) => {
+                  const metadata = (entry.metadata ?? {}) as Record<string, unknown>;
+                  const changedKeys = Array.isArray(metadata.keys)
+                    ? metadata.keys.map((value) => String(value))
+                    : [];
+
+                  return (
+                    <div
+                      key={entry.id}
+                      className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <p className="font-medium text-slate-900">
+                            {entry.userEmail || 'Unknown admin'}
+                          </p>
+                          <p className="text-xs text-slate-500">
+                            {entry.createdAt
+                              ? new Date(entry.createdAt).toLocaleString()
+                              : 'Unknown time'}
+                          </p>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          <Badge variant="secondary">{entry.action}</Badge>
+                          {entry.sourceTag ? (
+                            <Badge variant="outline">{entry.sourceTag}</Badge>
+                          ) : null}
+                        </div>
+                      </div>
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        {changedKeys.length > 0 ? (
+                          changedKeys.map((key) => (
+                            <Badge key={key} variant="outline">
+                              {toDiffLabel(key)}
+                            </Badge>
+                          ))
+                        ) : (
+                          <span className="text-sm text-slate-500">
+                            No field-level diff was stored for this change.
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })
+              ) : (
+                <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50/70 p-6 text-sm text-slate-500">
+                  No recent settings history has been recorded yet.
+                </div>
+              )}
+            </div>
+          </AdminFormSection>
 
           {dirtyKeys.length > 0 ? (
             <AdminDiffPreview

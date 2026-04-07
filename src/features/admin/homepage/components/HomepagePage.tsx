@@ -13,7 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
-import { adminApi, reviewsApi, toursApi, type AdminHomepageResponse } from '@/lib/api-client';
+import { adminApi, toursApi, type AdminHomepageResponse } from '@/lib/api-client';
 import {
   AdminDiffPreview,
   AdminErrorState,
@@ -31,6 +31,7 @@ type HomepageDraft = {
   featuredTourIds: string[];
   featuredReviewIds: string[];
   destinationOrderIds: string[];
+  visibleDestinationIds: string[];
 };
 
 function isDefined<T>(value: T | null | undefined): value is T {
@@ -43,6 +44,9 @@ function buildDraft(data: AdminHomepageResponse): HomepageDraft {
     featuredTourIds: data.featuredTours.map((tour) => tour.id),
     featuredReviewIds: data.featuredReviews.map((review) => review.id),
     destinationOrderIds: data.destinations.map((destination) => destination.id),
+    visibleDestinationIds: data.destinations
+      .filter((destination) => destination.isVisible !== false)
+      .map((destination) => destination.id),
   };
 }
 
@@ -80,12 +84,17 @@ function buildDiffSnapshot(
     heroMode: draft.hero.imageMode,
     heroCategory: draft.hero.galleryCategory,
     heroImageCount: draft.hero.imageUrls.length,
+    previewState: draft.hero.previewState || 'live',
+    metaTitle: draft.hero.metaTitle || '',
+    metaDescriptionLength: draft.hero.metaDescription?.length ?? 0,
     featuredTours: tourCount,
     featuredReviews: reviewCount,
     destinations: destinationCount,
+    visibleDestinations: draft.visibleDestinationIds.length,
     currentFeaturedTours: data?.featuredTours.length ?? 0,
     currentFeaturedReviews: data?.featuredReviews.length ?? 0,
     currentDestinations: data?.destinations.length ?? 0,
+    currentVisibleDestinations: data?.insights?.visibleDestinationCount ?? 0,
   };
 }
 
@@ -105,7 +114,7 @@ export default function HomepagePage() {
       },
       {
         queryKey: ['admin', 'homepage', 'review-pool'],
-        queryFn: () => reviewsApi.list({ limit: '100', page: '1' }),
+        queryFn: () => adminApi.reviews({ limit: '100', page: '1' }),
       },
     ],
   });
@@ -202,6 +211,7 @@ export default function HomepagePage() {
         featuredTourIds: draft.featuredTourIds,
         featuredReviewIds: draft.featuredReviewIds,
         destinationOrderIds: draft.destinationOrderIds,
+        visibleDestinationIds: draft.visibleDestinationIds,
       });
 
       setBaseline(draft);
@@ -246,6 +256,7 @@ export default function HomepagePage() {
             <Badge variant="outline">
               {homepageQuery.data?.insights?.destinationCount ?? 0} destinations
             </Badge>
+            <Badge variant="outline">{draft.hero.previewState || 'live'} preview state</Badge>
           </>
         }
         actions={
@@ -287,12 +298,19 @@ export default function HomepagePage() {
             icon: Star,
             hint: 'Featured reviews currently highlighted on the homepage',
           },
+          {
+            label: 'Visible destinations',
+            value: draft.visibleDestinationIds.length,
+            icon: Eye,
+            hint: 'Destinations still visible on discovery surfaces',
+          },
         ]}
       />
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col gap-4">
         <TabsList className="w-full justify-start overflow-x-auto">
           <TabsTrigger value="hero">Hero</TabsTrigger>
+          <TabsTrigger value="seo">SEO & Preview</TabsTrigger>
           <TabsTrigger value="featured-tours">Featured Tours</TabsTrigger>
           <TabsTrigger value="social-proof">Social Proof</TabsTrigger>
           <TabsTrigger value="destinations">Destinations</TabsTrigger>
@@ -416,6 +434,92 @@ export default function HomepagePage() {
                 placeholder="One URL per line"
                 disabled={draft.hero.imageMode !== 'custom'}
               />
+            </div>
+          </AdminFormSection>
+        </TabsContent>
+
+        <TabsContent value="seo" className="mt-0">
+          <AdminFormSection
+            title="Homepage SEO and preview state"
+            description="Keep the homepage metadata aligned with search intent while controlling whether the admin preview represents draft or live content."
+          >
+            <div className="grid gap-6 lg:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="hero-meta-title">Meta title</Label>
+                <Input
+                  id="hero-meta-title"
+                  value={draft.hero.metaTitle || ''}
+                  onChange={(event) =>
+                    setDraft((current) =>
+                      current
+                        ? {
+                            ...current,
+                            hero: { ...current.hero, metaTitle: event.target.value },
+                          }
+                        : current
+                    )
+                  }
+                  placeholder="Homepage SEO title"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label>Preview state</Label>
+                <div className="flex flex-wrap gap-3">
+                  <Button
+                    variant={draft.hero.previewState !== 'draft' ? 'default' : 'outline'}
+                    onClick={() =>
+                      setDraft((current) =>
+                        current
+                          ? {
+                              ...current,
+                              hero: { ...current.hero, previewState: 'live' },
+                            }
+                          : current
+                      )
+                    }
+                  >
+                    Live preview
+                  </Button>
+                  <Button
+                    variant={draft.hero.previewState === 'draft' ? 'default' : 'outline'}
+                    onClick={() =>
+                      setDraft((current) =>
+                        current
+                          ? {
+                              ...current,
+                              hero: { ...current.hero, previewState: 'draft' },
+                            }
+                          : current
+                      )
+                    }
+                  >
+                    Draft preview
+                  </Button>
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="hero-meta-description">Meta description</Label>
+              <Textarea
+                id="hero-meta-description"
+                value={draft.hero.metaDescription || ''}
+                onChange={(event) =>
+                  setDraft((current) =>
+                    current
+                      ? {
+                          ...current,
+                          hero: { ...current.hero, metaDescription: event.target.value },
+                        }
+                      : current
+                  )
+                }
+                placeholder="Short, search-friendly summary of the homepage"
+              />
+              <p className="text-xs text-slate-500">
+                {(draft.hero.metaDescription || '').length}/160 suggested characters
+              </p>
             </div>
           </AdminFormSection>
         </TabsContent>
@@ -566,6 +670,9 @@ export default function HomepagePage() {
                               {review.rating ?? review.overallRating ?? 0}/5
                             </Badge>
                             {review.verified ? <Badge variant="secondary">Verified</Badge> : null}
+                            {review.sourceLabel ? (
+                              <Badge variant="outline">{review.sourceLabel}</Badge>
+                            ) : null}
                           </div>
                           <p className="mt-1 truncate text-xs text-slate-500">
                             {review.tour?.title || 'Tour review'}
@@ -594,7 +701,7 @@ export default function HomepagePage() {
                           </p>
                           <p className="text-xs text-slate-500">
                             {review.tour?.title || 'Tour review'} -{' '}
-                            {review.verified ? 'Verified' : 'Unverified'}
+                            {review.sourceLabel || (review.verified ? 'Verified' : 'Unverified')}
                           </p>
                         </div>
                         <div className="flex gap-1">
@@ -667,6 +774,30 @@ export default function HomepagePage() {
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
+                    <Button
+                      size="sm"
+                      variant={
+                        draft.visibleDestinationIds.includes(destination.id) ? 'default' : 'outline'
+                      }
+                      onClick={() =>
+                        setDraft((current) =>
+                          current
+                            ? {
+                                ...current,
+                                visibleDestinationIds: current.visibleDestinationIds.includes(
+                                  destination.id
+                                )
+                                  ? current.visibleDestinationIds.filter(
+                                      (id) => id !== destination.id
+                                    )
+                                  : [...current.visibleDestinationIds, destination.id],
+                              }
+                            : current
+                        )
+                      }
+                    >
+                      {draft.visibleDestinationIds.includes(destination.id) ? 'Visible' : 'Hidden'}
+                    </Button>
                     <Badge variant="outline">
                       #{draft.destinationOrderIds.indexOf(destination.id) + 1}
                     </Badge>

@@ -5,10 +5,10 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { adminApi } from '@/lib/api-client';
 import { adminQueryKeys } from '@/features/admin/shared/query/admin-query-keys';
 
-export function useAdminUsersQuery(page: number) {
+export function useAdminUsersQuery(params: Record<string, string>) {
   return useQuery({
-    queryKey: adminQueryKeys.users.list(page),
-    queryFn: () => adminApi.users({ limit: '20', page: String(page) }),
+    queryKey: adminQueryKeys.users.list(params),
+    queryFn: () => adminApi.users(params),
     placeholderData: keepPreviousData,
   });
 }
