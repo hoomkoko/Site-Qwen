@@ -10,7 +10,7 @@ export const adminQueryKeys = {
   },
   tours: {
     all: ['admin', 'tours'] as const,
-    list: (page: number) => ['admin', 'tours', 'list', { page }] as const,
+    list: (params: Record<string, unknown>) => ['admin', 'tours', 'list', params] as const,
   },
   bookings: {
     all: ['admin', 'bookings'] as const,
@@ -46,7 +46,20 @@ export const adminQueryKeys = {
   },
   posts: {
     all: ['admin', 'posts'] as const,
-    list: () => ['admin', 'posts', 'list'] as const,
+    list: (params: Record<string, unknown>) => ['admin', 'posts', 'list', params] as const,
+  },
+  homepage: {
+    all: ['admin', 'homepage'] as const,
+    detail: () => ['admin', 'homepage', 'detail'] as const,
+  },
+  categories: {
+    all: ['admin', 'categories'] as const,
+    list: () => ['admin', 'categories', 'list'] as const,
+  },
+  messages: {
+    all: ['admin', 'messages'] as const,
+    list: (page: number, unreadOnly: boolean) =>
+      ['admin', 'messages', 'list', { page, unreadOnly }] as const,
   },
   settings: {
     all: ['admin', 'settings'] as const,

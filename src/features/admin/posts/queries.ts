@@ -2,12 +2,12 @@
 
 import { useQuery } from '@tanstack/react-query';
 
-import { postsApi } from '@/lib/api-client';
+import { adminApi } from '@/lib/api-client';
 import { adminQueryKeys } from '@/features/admin/shared/query/admin-query-keys';
 
-export function usePostsQuery() {
+export function usePostsQuery(params?: Record<string, string>) {
   return useQuery({
-    queryKey: adminQueryKeys.posts.list(),
-    queryFn: () => postsApi.list({ limit: '200' }),
+    queryKey: adminQueryKeys.posts.list(params ?? {}),
+    queryFn: () => adminApi.posts({ limit: '200', ...params }),
   });
 }

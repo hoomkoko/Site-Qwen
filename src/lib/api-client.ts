@@ -104,6 +104,8 @@ export interface ApiLocation {
   slug: string;
   image?: string | null;
   country?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
   _count?: { tours: number };
 }
 
@@ -114,8 +116,10 @@ export interface ApiDestination {
   name: string;
   image?: string | null;
   orderIndex?: number;
-  tourCount?: number | null;
+  tourCount?: string | number | null;
   langKey?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface DestinationsListResponse {
@@ -235,6 +239,9 @@ export interface ApiPost {
   updatedAt?: string;
   author?: ApiPostAuthor | string | null;
   content?: string;
+  views?: number;
+  outgoingLinks?: number;
+  incomingLinks?: number;
 }
 
 export interface PostsListResponse {
@@ -269,6 +276,11 @@ export interface ApiReview {
     mainImage?: string | null;
   };
   photos?: Array<{ url?: string } | string>;
+  images?: string[];
+  categoryRatings?: Record<string, number>;
+  adminReply?: string | null;
+  adminName?: string | null;
+  adminReplyDate?: string | null;
 }
 
 export interface ReviewsListResponse {
@@ -386,6 +398,8 @@ export interface ApiGalleryImage {
   category?: string | null;
   orderIndex?: number;
   author?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface GalleryListResponse {
@@ -438,24 +452,111 @@ export interface AdminUsersResponse {
 
 export interface AdminStatsResponse {
   users?: number | { total?: number };
-  tours?: number | { total?: number };
+  tours?: number | { total?: number; active?: number; draft?: number };
   bookings?: {
     total?: number;
     pending?: number;
+    today?: number;
     lastWeek?: number;
+    lastThirtyDays?: number;
   };
   revenue?: number;
   reviews?: {
     total?: number;
     pending?: number;
   };
-  posts?: number;
-  subscribers?: number | { total?: number };
+  posts?: number | { total?: number; published?: number; draft?: number };
+  subscribers?: number | { total?: number; growthLastThirtyDays?: number };
   unreadMessages?: number;
   monthlyRevenue?: Array<{ month: string; revenue: number }>;
   dailyBookings?: Array<{ date: string; count: number }>;
+  attentionQueue?: {
+    pendingBookings?: number;
+    unreadMessages?: number;
+    pendingReviews?: number;
+    failedPaymentCount?: number;
+    refundQueueCount?: number;
+    suspiciousPayments?: number;
+    toursMissingMedia?: number;
+    toursMissingSlug?: number;
+    toursMissingHighlights?: number;
+    draftPostsNeedingAttention?: number;
+  };
+  qualityChecks?: {
+    toursMissingMedia?: number;
+    toursMissingSlug?: number;
+    toursMissingHighlights?: number;
+  };
+  bookingSourceDistribution?: Array<{ channel: string; count: number }>;
   topBookedTours?: Array<{ tourId: string; title: string; count: number }>;
+  topRevenueTours?: Array<{ tourId: string; title: string; revenue: number }>;
   topWishlistedTours?: Array<{ tourId: string; title: string; count: number }>;
+  recentlyEditedContent?: {
+    tours?: Array<{ id: string; title: string; updatedAt: string; status?: string | null }>;
+    posts?: Array<{
+      id: string;
+      title: string;
+      slug?: string | null;
+      updatedAt: string;
+      status?: string | null;
+    }>;
+  };
+}
+
+export interface AdminTourRecord extends ApiTour {
+  category?: ApiCategory | null;
+  location?: ApiLocation | null;
+  _count?: {
+    bookings?: number;
+    reviews?: number;
+    wishlist?: number;
+  };
+  completeness?: {
+    score: number;
+    issues: string[];
+  };
+}
+
+export interface AdminToursResponse {
+  tours: AdminTourRecord[];
+  pagination?: ApiPagination;
+}
+
+export interface AdminHomepageHeroConfig {
+  title: string;
+  subtitle: string;
+  imageMode: 'category' | 'custom';
+  galleryCategory: string;
+  imageUrls: string[];
+}
+
+export interface AdminHomepageResponse {
+  hero: AdminHomepageHeroConfig;
+  featuredTours: Array<
+    Pick<
+      ApiTour,
+      'id' | 'title' | 'slug' | 'mainImage' | 'price' | 'rating' | 'reviewCount' | 'status'
+    > & {
+      category?: { id: string; name: string } | null;
+      location?: { id: string; name: string } | null;
+    }
+  >;
+  featuredReviews: Array<
+    ApiReview & {
+      user?: { id?: string; name?: string | null };
+      tour?: { id?: string; title?: string; slug?: string };
+      ratings?: Array<{
+        category?: string;
+        score?: number;
+      }>;
+    }
+  >;
+  destinations: ApiDestination[];
+  insights?: {
+    featuredTourCount?: number;
+    featuredReviewCount?: number;
+    destinationCount?: number;
+  };
 }
 
 export interface AdminSettingsResponse {
@@ -470,8 +571,8 @@ export interface AdminAuditLog {
   userId?: string | null;
   userName?: string | null;
   userEmail?: string | null;
-  ipAddress?: string | null;
-  details?: unknown;
+  ip?: string | null;
+  metadata?: Record<string, unknown> | null;
   createdAt?: string;
 }
 
@@ -820,6 +921,16 @@ export const adminApi = {
 
   syncRates: () => request<ApiMessageResponse>('/api/admin/sync-rates', { method: 'POST' }),
 
+  tours: (params?: Record<string, string>) => {
+    const qs = params ? '?' + new URLSearchParams(params).toString() : '';
+    return request<AdminToursResponse>(`/api/admin/tours${qs}`);
+  },
+
+  posts: (params?: Record<string, string>) => {
+    const qs = params ? '?' + new URLSearchParams(params).toString() : '';
+    return request<PostsListResponse>(`/api/admin/posts${qs}`);
+  },
+
   bookings: (params?: Record<string, string>) => {
     const qs = params ? '?' + new URLSearchParams(params).toString() : '';
     return request<BookingsListResponse>(`/api/admin/bookings${qs}`);
@@ -838,6 +949,8 @@ export const adminApi = {
 
   getSettings: () => request<AdminSettingsResponse>('/api/admin/settings'),
 
+  homepage: () => request<AdminHomepageResponse>('/api/admin/homepage'),
+
   auditLogs: (params?: Record<string, string>) => {
     const qs = params ? '?' + new URLSearchParams(params).toString() : '';
     return request<AdminAuditLogsResponse>(`/api/admin/audit-logs${qs}`);
@@ -846,6 +959,17 @@ export const adminApi = {
   updateSettings: (data: Record<string, string>) =>
     request<AdminSettingsResponse>('/api/admin/settings', {
       method: 'PATCH',
+      body: JSON.stringify(data),
+    }),
+
+  updateHomepage: (data: {
+    hero?: Partial<AdminHomepageHeroConfig>;
+    featuredTourIds?: string[];
+    featuredReviewIds?: string[];
+    destinationOrderIds?: string[];
+  }) =>
+    request<AdminHomepageResponse>('/api/admin/homepage', {
+      method: 'PUT',
       body: JSON.stringify(data),
     }),
 };

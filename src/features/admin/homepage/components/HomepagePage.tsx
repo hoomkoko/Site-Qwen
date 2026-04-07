@@ -1,7 +1,742 @@
 'use client';
 
-import HomepageEditor from '@/components/admin/HomepageEditor';
+import Link from 'next/link';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useQueries, useQueryClient } from '@tanstack/react-query';
+import { ArrowDown, ArrowUp, Eye, Save, Sparkles, Star, Trophy } from 'lucide-react';
+
+import { toast } from '@/components/Toast';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Textarea } from '@/components/ui/textarea';
+import { adminApi, reviewsApi, toursApi, type AdminHomepageResponse } from '@/lib/api-client';
+import {
+  AdminDiffPreview,
+  AdminErrorState,
+  AdminFormSection,
+  AdminLoadingState,
+  AdminPageHeader,
+  AdminStatsStrip,
+  AdminStickySaveBar,
+} from '@/features/admin/shared/components';
+import { adminQueryKeys } from '@/features/admin/shared/query/admin-query-keys';
+import { useHomepageQuery } from '@/features/admin/homepage/queries';
+
+type HomepageDraft = {
+  hero: AdminHomepageResponse['hero'];
+  featuredTourIds: string[];
+  featuredReviewIds: string[];
+  destinationOrderIds: string[];
+};
+
+function isDefined<T>(value: T | null | undefined): value is T {
+  return value !== null && value !== undefined;
+}
+
+function buildDraft(data: AdminHomepageResponse): HomepageDraft {
+  return {
+    hero: data.hero,
+    featuredTourIds: data.featuredTours.map((tour) => tour.id),
+    featuredReviewIds: data.featuredReviews.map((review) => review.id),
+    destinationOrderIds: data.destinations.map((destination) => destination.id),
+  };
+}
+
+function moveId(ids: string[], id: string, direction: -1 | 1) {
+  const index = ids.indexOf(id);
+  const nextIndex = index + direction;
+
+  if (index < 0 || nextIndex < 0 || nextIndex >= ids.length) {
+    return ids;
+  }
+
+  const nextIds = [...ids];
+  const [current] = nextIds.splice(index, 1);
+  nextIds.splice(nextIndex, 0, current);
+  return nextIds;
+}
+
+function getNamedEntityName(
+  value: { name?: string | null } | string | null | undefined,
+  fallback: string
+) {
+  return typeof value === 'object' && value ? value.name || fallback : fallback;
+}
+
+function buildDiffSnapshot(
+  draft: HomepageDraft,
+  data: AdminHomepageResponse | undefined,
+  tourCount: number,
+  reviewCount: number,
+  destinationCount: number
+) {
+  return {
+    heroTitle: draft.hero.title,
+    heroSubtitle: draft.hero.subtitle,
+    heroMode: draft.hero.imageMode,
+    heroCategory: draft.hero.galleryCategory,
+    heroImageCount: draft.hero.imageUrls.length,
+    featuredTours: tourCount,
+    featuredReviews: reviewCount,
+    destinations: destinationCount,
+    currentFeaturedTours: data?.featuredTours.length ?? 0,
+    currentFeaturedReviews: data?.featuredReviews.length ?? 0,
+    currentDestinations: data?.destinations.length ?? 0,
+  };
+}
 
 export default function HomepagePage() {
-  return <HomepageEditor />;
+  const queryClient = useQueryClient();
+  const homepageQuery = useHomepageQuery();
+  const [activeTab, setActiveTab] = useState('hero');
+  const [draft, setDraft] = useState<HomepageDraft | null>(null);
+  const [baseline, setBaseline] = useState<HomepageDraft | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+
+  const [toursQuery, reviewsQuery] = useQueries({
+    queries: [
+      {
+        queryKey: ['admin', 'homepage', 'tour-pool'],
+        queryFn: () => toursApi.list({ limit: '200', page: '1' }),
+      },
+      {
+        queryKey: ['admin', 'homepage', 'review-pool'],
+        queryFn: () => reviewsApi.list({ limit: '100', page: '1' }),
+      },
+    ],
+  });
+
+  useEffect(() => {
+    if (!homepageQuery.data) {
+      return;
+    }
+
+    const nextDraft = buildDraft(homepageQuery.data);
+    setDraft(nextDraft);
+    setBaseline(nextDraft);
+  }, [homepageQuery.data]);
+
+  const refreshHomepage = useCallback(async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.homepage.all }),
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.dashboard.all }),
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.tours.all }),
+    ]);
+  }, [queryClient]);
+
+  const allTours = useMemo(() => toursQuery.data?.tours ?? [], [toursQuery.data?.tours]);
+  const allReviews = useMemo(() => reviewsQuery.data?.reviews ?? [], [reviewsQuery.data?.reviews]);
+
+  const orderedFeaturedTours = useMemo(() => {
+    if (!draft) {
+      return [];
+    }
+
+    const tourMap = new Map(allTours.map((tour) => [tour.id, tour]));
+    return draft.featuredTourIds.map((id) => tourMap.get(id)).filter(isDefined);
+  }, [allTours, draft]);
+
+  const orderedFeaturedReviews = useMemo(() => {
+    if (!draft) {
+      return [];
+    }
+
+    const reviewMap = new Map(allReviews.map((review) => [review.id, review]));
+    return draft.featuredReviewIds.map((id) => reviewMap.get(id)).filter(isDefined);
+  }, [allReviews, draft]);
+
+  const orderedDestinations = useMemo(() => {
+    if (!draft || !homepageQuery.data) {
+      return [];
+    }
+
+    const destinationMap = new Map(
+      homepageQuery.data.destinations.map((destination) => [destination.id, destination])
+    );
+
+    return draft.destinationOrderIds.map((id) => destinationMap.get(id)).filter(isDefined);
+  }, [draft, homepageQuery.data]);
+
+  const isDirty = useMemo(() => {
+    if (!draft || !baseline) {
+      return false;
+    }
+
+    return JSON.stringify(draft) !== JSON.stringify(baseline);
+  }, [baseline, draft]);
+
+  const beforeSnapshot = baseline
+    ? buildDiffSnapshot(
+        baseline,
+        homepageQuery.data,
+        baseline.featuredTourIds.length,
+        baseline.featuredReviewIds.length,
+        baseline.destinationOrderIds.length
+      )
+    : undefined;
+
+  const afterSnapshot = draft
+    ? buildDiffSnapshot(
+        draft,
+        homepageQuery.data,
+        draft.featuredTourIds.length,
+        draft.featuredReviewIds.length,
+        draft.destinationOrderIds.length
+      )
+    : undefined;
+
+  const handleSave = useCallback(async () => {
+    if (!draft) {
+      return;
+    }
+
+    setIsSaving(true);
+
+    try {
+      await adminApi.updateHomepage({
+        hero: draft.hero,
+        featuredTourIds: draft.featuredTourIds,
+        featuredReviewIds: draft.featuredReviewIds,
+        destinationOrderIds: draft.destinationOrderIds,
+      });
+
+      setBaseline(draft);
+      toast('Homepage configuration saved.', 'success');
+      await refreshHomepage();
+    } catch {
+      toast('Failed to save homepage configuration.', 'error');
+    } finally {
+      setIsSaving(false);
+    }
+  }, [draft, refreshHomepage]);
+
+  if (homepageQuery.isPending || toursQuery.isPending || reviewsQuery.isPending || !draft) {
+    return <AdminLoadingState label="Loading homepage modules..." />;
+  }
+
+  if (homepageQuery.error || toursQuery.error || reviewsQuery.error) {
+    return (
+      <AdminErrorState
+        title="Homepage editor unavailable"
+        message="The homepage configuration could not be loaded right now."
+        onRetry={() => {
+          void refreshHomepage();
+        }}
+      />
+    );
+  }
+
+  return (
+    <section className="flex flex-col gap-6">
+      <AdminPageHeader
+        title="Homepage Modules"
+        description="Manage the hero, featured inventory, social proof, and destination ordering from one modular homepage workspace."
+        meta={
+          <>
+            <Badge variant="secondary">
+              {homepageQuery.data?.insights?.featuredTourCount ?? 0} featured tours
+            </Badge>
+            <Badge variant="outline">
+              {homepageQuery.data?.insights?.featuredReviewCount ?? 0} featured reviews
+            </Badge>
+            <Badge variant="outline">
+              {homepageQuery.data?.insights?.destinationCount ?? 0} destinations
+            </Badge>
+          </>
+        }
+        actions={
+          <>
+            <Button variant="outline" asChild>
+              <Link href="/">
+                <Eye data-icon="inline-start" />
+                Preview homepage
+              </Link>
+            </Button>
+            <Button onClick={() => void handleSave()} disabled={!isDirty || isSaving}>
+              <Save data-icon="inline-start" />
+              Save modules
+            </Button>
+          </>
+        }
+      />
+
+      <AdminStatsStrip
+        items={[
+          {
+            label: 'Hero mode',
+            value: draft.hero.imageMode === 'custom' ? 'Curated media' : 'Gallery category',
+            icon: Sparkles,
+            hint:
+              draft.hero.imageMode === 'custom'
+                ? `${draft.hero.imageUrls.length} custom media URLs`
+                : `Category: ${draft.hero.galleryCategory || 'fotolar'}`,
+          },
+          {
+            label: 'Featured tours',
+            value: draft.featuredTourIds.length,
+            icon: Trophy,
+            hint: 'Manual ordering is reflected on the homepage',
+          },
+          {
+            label: 'Social proof',
+            value: draft.featuredReviewIds.length,
+            icon: Star,
+            hint: 'Featured reviews currently highlighted on the homepage',
+          },
+        ]}
+      />
+
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col gap-4">
+        <TabsList className="w-full justify-start overflow-x-auto">
+          <TabsTrigger value="hero">Hero</TabsTrigger>
+          <TabsTrigger value="featured-tours">Featured Tours</TabsTrigger>
+          <TabsTrigger value="social-proof">Social Proof</TabsTrigger>
+          <TabsTrigger value="destinations">Destinations</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="hero" className="mt-0">
+          <AdminFormSection
+            title="Hero configuration"
+            description="Set the homepage headline, subtitle, and visual strategy for the first impression."
+          >
+            <div className="grid gap-6 lg:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="hero-title">Title</Label>
+                <Input
+                  id="hero-title"
+                  value={draft.hero.title}
+                  onChange={(event) =>
+                    setDraft((current) =>
+                      current
+                        ? {
+                            ...current,
+                            hero: { ...current.hero, title: event.target.value },
+                          }
+                        : current
+                    )
+                  }
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="hero-category">Gallery category</Label>
+                <Input
+                  id="hero-category"
+                  value={draft.hero.galleryCategory}
+                  onChange={(event) =>
+                    setDraft((current) =>
+                      current
+                        ? {
+                            ...current,
+                            hero: { ...current.hero, galleryCategory: event.target.value },
+                          }
+                        : current
+                    )
+                  }
+                  disabled={draft.hero.imageMode === 'custom'}
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="hero-subtitle">Subtitle</Label>
+              <Textarea
+                id="hero-subtitle"
+                value={draft.hero.subtitle}
+                onChange={(event) =>
+                  setDraft((current) =>
+                    current
+                      ? {
+                          ...current,
+                          hero: { ...current.hero, subtitle: event.target.value },
+                        }
+                      : current
+                  )
+                }
+              />
+            </div>
+
+            <div className="flex flex-wrap gap-3">
+              <Button
+                variant={draft.hero.imageMode === 'category' ? 'default' : 'outline'}
+                onClick={() =>
+                  setDraft((current) =>
+                    current
+                      ? {
+                          ...current,
+                          hero: { ...current.hero, imageMode: 'category' },
+                        }
+                      : current
+                  )
+                }
+              >
+                Auto by gallery category
+              </Button>
+              <Button
+                variant={draft.hero.imageMode === 'custom' ? 'default' : 'outline'}
+                onClick={() =>
+                  setDraft((current) =>
+                    current
+                      ? {
+                          ...current,
+                          hero: { ...current.hero, imageMode: 'custom' },
+                        }
+                      : current
+                  )
+                }
+              >
+                Curated custom images
+              </Button>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="hero-images">Custom image URLs</Label>
+              <Textarea
+                id="hero-images"
+                value={draft.hero.imageUrls.join('\n')}
+                onChange={(event) =>
+                  setDraft((current) =>
+                    current
+                      ? {
+                          ...current,
+                          hero: {
+                            ...current.hero,
+                            imageUrls: event.target.value
+                              .split('\n')
+                              .map((value) => value.trim())
+                              .filter(Boolean),
+                          },
+                        }
+                      : current
+                  )
+                }
+                placeholder="One URL per line"
+                disabled={draft.hero.imageMode !== 'custom'}
+              />
+            </div>
+          </AdminFormSection>
+        </TabsContent>
+
+        <TabsContent value="featured-tours" className="mt-0">
+          <AdminFormSection
+            title="Featured tours"
+            description="Select the tours to spotlight on the homepage and control their ranking."
+          >
+            <div className="grid gap-6 xl:grid-cols-[1.3fr_1fr]">
+              <div className="rounded-2xl border border-slate-200">
+                <div className="border-b border-slate-100 px-4 py-3">
+                  <h3 className="text-sm font-semibold text-slate-900">Available tours</h3>
+                </div>
+                <div className="max-h-[28rem] space-y-2 overflow-y-auto p-4">
+                  {allTours.map((tour) => {
+                    const checked = draft.featuredTourIds.includes(tour.id);
+                    return (
+                      <label
+                        key={tour.id}
+                        className="flex items-center gap-3 rounded-xl border border-slate-200 px-3 py-3"
+                      >
+                        <Checkbox
+                          checked={checked}
+                          onCheckedChange={(value) =>
+                            setDraft((current) =>
+                              current
+                                ? {
+                                    ...current,
+                                    featuredTourIds: value
+                                      ? [...current.featuredTourIds, tour.id]
+                                      : current.featuredTourIds.filter((id) => id !== tour.id),
+                                  }
+                                : current
+                            )
+                          }
+                        />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate font-medium text-slate-900">{tour.title}</p>
+                          <p className="text-xs text-slate-500">
+                            {getNamedEntityName(tour.category, 'Uncategorized')} -{' '}
+                            {getNamedEntityName(tour.location, 'No location')}
+                          </p>
+                        </div>
+                        <Badge variant="outline">{tour.status ?? 'draft'}</Badge>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-slate-200">
+                <div className="border-b border-slate-100 px-4 py-3">
+                  <h3 className="text-sm font-semibold text-slate-900">Homepage ranking</h3>
+                </div>
+                <div className="max-h-[28rem] space-y-3 overflow-y-auto p-4">
+                  {orderedFeaturedTours.map((tour) => (
+                    <div key={tour.id} className="rounded-xl border border-slate-200 p-4">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="truncate font-medium text-slate-900">{tour.title}</p>
+                          <p className="text-xs text-slate-500">
+                            {tour.rating ?? 0}/5 rating - {tour.reviewCount ?? 0} reviews
+                          </p>
+                        </div>
+                        <div className="flex gap-1">
+                          <Button
+                            size="icon-sm"
+                            variant="outline"
+                            onClick={() =>
+                              setDraft((current) =>
+                                current
+                                  ? {
+                                      ...current,
+                                      featuredTourIds: moveId(current.featuredTourIds, tour.id, -1),
+                                    }
+                                  : current
+                              )
+                            }
+                          >
+                            <ArrowUp />
+                          </Button>
+                          <Button
+                            size="icon-sm"
+                            variant="outline"
+                            onClick={() =>
+                              setDraft((current) =>
+                                current
+                                  ? {
+                                      ...current,
+                                      featuredTourIds: moveId(current.featuredTourIds, tour.id, 1),
+                                    }
+                                  : current
+                              )
+                            }
+                          >
+                            <ArrowDown />
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </AdminFormSection>
+        </TabsContent>
+
+        <TabsContent value="social-proof" className="mt-0">
+          <AdminFormSection
+            title="Featured reviews"
+            description="Curate the testimonials that carry the strongest social proof on the homepage."
+          >
+            <div className="grid gap-6 xl:grid-cols-[1.3fr_1fr]">
+              <div className="rounded-2xl border border-slate-200">
+                <div className="border-b border-slate-100 px-4 py-3">
+                  <h3 className="text-sm font-semibold text-slate-900">Review pool</h3>
+                </div>
+                <div className="max-h-[28rem] space-y-2 overflow-y-auto p-4">
+                  {allReviews.map((review) => {
+                    const checked = draft.featuredReviewIds.includes(review.id);
+                    return (
+                      <label
+                        key={review.id}
+                        className="flex items-start gap-3 rounded-xl border border-slate-200 px-3 py-3"
+                      >
+                        <Checkbox
+                          checked={checked}
+                          onCheckedChange={(value) =>
+                            setDraft((current) =>
+                              current
+                                ? {
+                                    ...current,
+                                    featuredReviewIds: value
+                                      ? [...current.featuredReviewIds, review.id]
+                                      : current.featuredReviewIds.filter((id) => id !== review.id),
+                                  }
+                                : current
+                            )
+                          }
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2">
+                            <p className="font-medium text-slate-900">
+                              {review.user?.name || 'Guest'}
+                            </p>
+                            <Badge variant="outline">
+                              {review.rating ?? review.overallRating ?? 0}/5
+                            </Badge>
+                            {review.verified ? <Badge variant="secondary">Verified</Badge> : null}
+                          </div>
+                          <p className="mt-1 truncate text-xs text-slate-500">
+                            {review.tour?.title || 'Tour review'}
+                          </p>
+                          <p className="mt-2 line-clamp-2 text-sm text-slate-600">
+                            {review.comment || review.content || 'No written feedback provided.'}
+                          </p>
+                        </div>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-slate-200">
+                <div className="border-b border-slate-100 px-4 py-3">
+                  <h3 className="text-sm font-semibold text-slate-900">Homepage review order</h3>
+                </div>
+                <div className="max-h-[28rem] space-y-3 overflow-y-auto p-4">
+                  {orderedFeaturedReviews.map((review) => (
+                    <div key={review.id} className="rounded-xl border border-slate-200 p-4">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="font-medium text-slate-900">
+                            {review.user?.name || 'Guest'}
+                          </p>
+                          <p className="text-xs text-slate-500">
+                            {review.tour?.title || 'Tour review'} -{' '}
+                            {review.verified ? 'Verified' : 'Unverified'}
+                          </p>
+                        </div>
+                        <div className="flex gap-1">
+                          <Button
+                            size="icon-sm"
+                            variant="outline"
+                            onClick={() =>
+                              setDraft((current) =>
+                                current
+                                  ? {
+                                      ...current,
+                                      featuredReviewIds: moveId(
+                                        current.featuredReviewIds,
+                                        review.id,
+                                        -1
+                                      ),
+                                    }
+                                  : current
+                              )
+                            }
+                          >
+                            <ArrowUp />
+                          </Button>
+                          <Button
+                            size="icon-sm"
+                            variant="outline"
+                            onClick={() =>
+                              setDraft((current) =>
+                                current
+                                  ? {
+                                      ...current,
+                                      featuredReviewIds: moveId(
+                                        current.featuredReviewIds,
+                                        review.id,
+                                        1
+                                      ),
+                                    }
+                                  : current
+                              )
+                            }
+                          >
+                            <ArrowDown />
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </AdminFormSection>
+        </TabsContent>
+
+        <TabsContent value="destinations" className="mt-0">
+          <AdminFormSection
+            title="Destination ordering"
+            description="Control how destinations appear in discovery modules and homepage exploration areas."
+          >
+            <div className="grid gap-3">
+              {orderedDestinations.map((destination) => (
+                <div
+                  key={destination.id}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-4"
+                >
+                  <div>
+                    <p className="font-medium text-slate-900">{destination.name}</p>
+                    <p className="text-xs text-slate-500">
+                      {destination.tourCount ?? 0} linked tours -{' '}
+                      {destination.langKey || 'default label'}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Badge variant="outline">
+                      #{draft.destinationOrderIds.indexOf(destination.id) + 1}
+                    </Badge>
+                    <Button
+                      size="icon-sm"
+                      variant="outline"
+                      onClick={() =>
+                        setDraft((current) =>
+                          current
+                            ? {
+                                ...current,
+                                destinationOrderIds: moveId(
+                                  current.destinationOrderIds,
+                                  destination.id,
+                                  -1
+                                ),
+                              }
+                            : current
+                        )
+                      }
+                    >
+                      <ArrowUp />
+                    </Button>
+                    <Button
+                      size="icon-sm"
+                      variant="outline"
+                      onClick={() =>
+                        setDraft((current) =>
+                          current
+                            ? {
+                                ...current,
+                                destinationOrderIds: moveId(
+                                  current.destinationOrderIds,
+                                  destination.id,
+                                  1
+                                ),
+                              }
+                            : current
+                        )
+                      }
+                    >
+                      <ArrowDown />
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </AdminFormSection>
+        </TabsContent>
+      </Tabs>
+
+      <AdminDiffPreview
+        before={beforeSnapshot}
+        after={afterSnapshot}
+        title="Homepage change preview"
+      />
+
+      <AdminStickySaveBar
+        isDirty={isDirty}
+        isSaving={isSaving}
+        onSave={() => {
+          void handleSave();
+        }}
+        onReset={() => {
+          if (baseline) {
+            setDraft(baseline);
+          }
+        }}
+        saveLabel="Save homepage"
+      />
+    </section>
+  );
 }
