@@ -73,7 +73,14 @@ export interface HomeCuratedCollection {
   tours: HomeTour[];
 }
 
-export type HomeSearchSuggestionType = 'destination' | 'tour';
+export type HomeSearchSuggestionType =
+  | 'destination'
+  | 'tour'
+  | 'category'
+  | 'recent'
+  | 'top-search';
+
+export type HomeSearchGroupId = 'recent' | 'top-searches' | 'destinations' | 'categories' | 'tours';
 
 export interface HomeSearchSuggestion {
   id: string;
@@ -82,6 +89,12 @@ export interface HomeSearchSuggestion {
   sublabel: string;
   href: string;
   image?: string | null;
+  searchValue?: string;
+}
+
+export interface HomeSearchSuggestionGroup {
+  id: HomeSearchGroupId;
+  items: HomeSearchSuggestion[];
 }
 
 export interface HomePageData {

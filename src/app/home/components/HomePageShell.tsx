@@ -37,6 +37,7 @@ export function HomePageShell({ data }: HomePageShellProps) {
         images={data.heroImages}
         tours={data.tours}
         destinations={data.destinations}
+        categories={data.categories}
         heading={heroHeading}
       />
 
