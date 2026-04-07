@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
-import { Check, ChevronDown, Search, SlidersHorizontal, X } from 'lucide-react';
+import { ArrowUpDown, Check, ChevronDown, Search, SlidersHorizontal, X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -36,6 +36,11 @@ type DurationOption = {
   label: string;
 };
 
+type SortOption = {
+  value: string;
+  label: string;
+};
+
 type FilterToolbarProps = {
   categories: ListingCategory[];
   locations: ListingLocation[];
@@ -54,6 +59,10 @@ type FilterToolbarProps = {
   searchQuery: string;
   setSearchQuery: Dispatch<SetStateAction<string>>;
   hasActiveFilters: boolean;
+  resultCount: number;
+  sortOptions: SortOption[];
+  sortBy: string;
+  setSortBy: Dispatch<SetStateAction<string>>;
   onClearAll: () => void;
 };
 
@@ -229,10 +238,15 @@ export function FilterToolbar({
   searchQuery,
   setSearchQuery,
   hasActiveFilters,
+  resultCount,
+  sortOptions,
+  sortBy,
+  setSortBy,
   onClearAll,
 }: FilterToolbarProps) {
   const [openDesktopFilter, setOpenDesktopFilter] = useState<DesktopFilterKey | null>(null);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [mobileSortOpen, setMobileSortOpen] = useState(false);
   const searchFieldId = useId();
   const categoryOptions = categories.map((category) => ({
     value: category.slug,
@@ -283,12 +297,110 @@ export function FilterToolbar({
     );
 
   const priceFilterActive = maxPrice < maxAvailablePrice;
+  const resultCountLabel = `${resultCount} ${resultCount === 1 ? 'tour' : 'tours'}`;
+
+  const findCategoryMatch = (...keywords: string[]) =>
+    categories.find((category) => {
+      const haystack = `${category.slug} ${category.name}`.toLowerCase();
+      return keywords.some((keyword) => haystack.includes(keyword));
+    });
+
+  const sunsetCategory = findCategoryMatch('sunset');
+  const privateYachtCategory = findCategoryMatch('private yacht', 'private', 'yacht');
+  const dinnerCategory = findCategoryMatch('dinner');
+  const cityToursCategory = findCategoryMatch('city');
+
+  const quickChipClassName = (active: boolean) =>
+    cn(
+      'h-9 rounded-full border px-3.5 text-sm font-medium shadow-none transition-colors',
+      active
+        ? 'border-primary/25 bg-primary/10 text-foreground hover:bg-primary/14'
+        : 'border-border/60 bg-background/90 text-muted-foreground hover:border-border hover:bg-muted/55 hover:text-foreground'
+    );
+
+  const quickChips = [
+    {
+      key: 'best-sellers',
+      label: 'Best Sellers',
+      active: sortBy === 'rating',
+      onSelect: () => setSortBy((current) => (current === 'rating' ? 'recommended' : 'rating')),
+    },
+    ...(sunsetCategory
+      ? [
+          {
+            key: 'sunset-cruises',
+            label: 'Sunset Cruises',
+            active: selectedCategories.includes(sunsetCategory.slug),
+            onSelect: () =>
+              setSelectedCategories((current) =>
+                current.length === 1 && current.includes(sunsetCategory.slug)
+                  ? []
+                  : [sunsetCategory.slug]
+              ),
+          },
+        ]
+      : []),
+    ...(privateYachtCategory
+      ? [
+          {
+            key: 'private-yachts',
+            label: 'Private Yachts',
+            active: selectedCategories.includes(privateYachtCategory.slug),
+            onSelect: () =>
+              setSelectedCategories((current) =>
+                current.length === 1 && current.includes(privateYachtCategory.slug)
+                  ? []
+                  : [privateYachtCategory.slug]
+              ),
+          },
+        ]
+      : []),
+    ...(dinnerCategory
+      ? [
+          {
+            key: 'dinner-cruises',
+            label: 'Dinner Cruises',
+            active: selectedCategories.includes(dinnerCategory.slug),
+            onSelect: () =>
+              setSelectedCategories((current) =>
+                current.length === 1 && current.includes(dinnerCategory.slug)
+                  ? []
+                  : [dinnerCategory.slug]
+              ),
+          },
+        ]
+      : []),
+    ...(cityToursCategory
+      ? [
+          {
+            key: 'city-tours',
+            label: 'City Tours',
+            active: selectedCategories.includes(cityToursCategory.slug),
+            onSelect: () =>
+              setSelectedCategories((current) =>
+                current.length === 1 && current.includes(cityToursCategory.slug)
+                  ? []
+                  : [cityToursCategory.slug]
+              ),
+          },
+        ]
+      : []),
+    {
+      key: 'under-3-hours',
+      label: 'Under 3 Hours',
+      active: selectedDurations.includes('short'),
+      onSelect: () =>
+        setSelectedDurations((current) =>
+          current.length === 1 && current.includes('short') ? [] : ['short']
+        ),
+    },
+  ];
 
   return (
     <div className="border-border/60 bg-background/88 sticky top-[var(--site-header-offset)] z-[200] border-b py-2.5 backdrop-blur-xl lg:py-2">
       <div className="sl-container sl-container--catalog">
-        <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
-          <div className="hidden flex-wrap items-center gap-2 lg:flex">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="order-2 hidden flex-wrap items-center gap-2 lg:flex">
             <Popover
               open={openDesktopFilter === 'category'}
               onOpenChange={(open) => setOpenDesktopFilter(open ? 'category' : null)}
@@ -326,41 +438,6 @@ export function FilterToolbar({
             </Popover>
 
             <Popover
-              open={openDesktopFilter === 'duration'}
-              onOpenChange={(open) => setOpenDesktopFilter(open ? 'duration' : null)}
-            >
-              <PopoverTrigger asChild>
-                <Button
-                  type="button"
-                  aria-expanded={openDesktopFilter === 'duration'}
-                  variant="outline"
-                  pill
-                  className={filterButtonClass('duration', selectedDurations.length)}
-                >
-                  <span>Duration</span>
-                  {renderFilterCounter(selectedDurations.length, 'duration')}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent
-                align="start"
-                sideOffset={8}
-                className="border-border/70 bg-popover/96 shadow-dropdown w-[300px] rounded-[24px] p-0 backdrop-blur-xl"
-              >
-                <FacetCommandPanel
-                  title="Duration"
-                  description="From quick outings to full-day itineraries."
-                  options={durationFacetOptions}
-                  selectedValues={selectedDurations}
-                  onToggle={(value) =>
-                    setSelectedDurations((current) => toggleValue(current, value))
-                  }
-                  onReset={() => setSelectedDurations([])}
-                  emptyText="No duration filters are available."
-                />
-              </PopoverContent>
-            </Popover>
-
-            <Popover
               open={openDesktopFilter === 'location'}
               onOpenChange={(open) => setOpenDesktopFilter(open ? 'location' : null)}
             >
@@ -392,6 +469,41 @@ export function FilterToolbar({
                   onReset={() => setSelectedLocations([])}
                   searchPlaceholder={'Search locations\u2026'}
                   emptyText="No locations match your search."
+                />
+              </PopoverContent>
+            </Popover>
+
+            <Popover
+              open={openDesktopFilter === 'duration'}
+              onOpenChange={(open) => setOpenDesktopFilter(open ? 'duration' : null)}
+            >
+              <PopoverTrigger asChild>
+                <Button
+                  type="button"
+                  aria-expanded={openDesktopFilter === 'duration'}
+                  variant="outline"
+                  pill
+                  className={filterButtonClass('duration', selectedDurations.length)}
+                >
+                  <span>Duration</span>
+                  {renderFilterCounter(selectedDurations.length, 'duration')}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent
+                align="start"
+                sideOffset={8}
+                className="border-border/70 bg-popover/96 shadow-dropdown w-[300px] rounded-[24px] p-0 backdrop-blur-xl"
+              >
+                <FacetCommandPanel
+                  title="Duration"
+                  description="From quick outings to full-day itineraries."
+                  options={durationFacetOptions}
+                  selectedValues={selectedDurations}
+                  onToggle={(value) =>
+                    setSelectedDurations((current) => toggleValue(current, value))
+                  }
+                  onReset={() => setSelectedDurations([])}
+                  emptyText="No duration filters are available."
                 />
               </PopoverContent>
             </Popover>
@@ -453,9 +565,9 @@ export function FilterToolbar({
           <div
             role="search"
             aria-label="Tour search and quick actions"
-            className="flex flex-col gap-2.5 sm:flex-row sm:items-center lg:ml-auto lg:w-auto lg:flex-none lg:justify-end"
+            className="order-1 flex flex-col gap-3 lg:ml-auto lg:w-auto lg:flex-none"
           >
-            <div className="flex min-w-0 flex-1 flex-col gap-1.5 sm:min-w-[220px] lg:w-[min(24rem,32vw)] lg:flex-none">
+            <div className="flex min-w-0 flex-1 flex-col gap-1.5 lg:w-[min(28rem,40vw)] lg:flex-none">
               <Label htmlFor={searchFieldId} className="sr-only">
                 Search
               </Label>
@@ -474,8 +586,21 @@ export function FilterToolbar({
                   placeholder={searchPlaceholder}
                   value={searchQuery}
                   onChange={(event) => setSearchQuery(event.target.value)}
-                  className="border-border/70 bg-background/88 h-10 rounded-full pr-4 pl-10 text-sm shadow-none"
+                  className="border-border/70 bg-background/92 h-11 rounded-full pr-12 pl-10 text-sm shadow-none"
                 />
+                {searchQuery.trim() ? (
+                  <Button
+                    type="button"
+                    aria-label="Clear search"
+                    variant="ghost"
+                    size="icon-sm"
+                    pill
+                    className="text-muted-foreground hover:text-foreground absolute top-1/2 right-2 size-7 -translate-y-1/2"
+                    onClick={() => setSearchQuery('')}
+                  >
+                    <X aria-hidden="true" />
+                  </Button>
+                ) : null}
               </div>
             </div>
 
@@ -485,139 +610,239 @@ export function FilterToolbar({
                 onClick={onClearAll}
                 variant="ghost"
                 pill
-                className="text-muted-foreground hover:bg-muted/70 hover:text-foreground h-10 shrink-0 border border-transparent px-4 text-sm font-semibold whitespace-nowrap"
+                className="text-muted-foreground hover:bg-muted/70 hover:text-foreground h-10 shrink-0 border border-transparent px-4 text-sm font-semibold whitespace-nowrap lg:hidden"
               >
                 <X aria-hidden="true" data-icon="inline-start" />
                 Clear all
               </Button>
             ) : null}
 
-            <Sheet open={mobileFiltersOpen} onOpenChange={setMobileFiltersOpen}>
-              <SheetTrigger asChild>
-                <Button
-                  type="button"
-                  variant="outline"
-                  pill
-                  className="border-border/70 bg-background/88 h-10 px-4 text-sm font-semibold lg:hidden"
+            <div className="grid grid-cols-[minmax(0,1fr),auto,auto] gap-2 lg:hidden">
+              <div className="border-border/70 bg-background/92 text-foreground flex h-10 items-center rounded-full border px-4 text-sm font-semibold shadow-none">
+                <span className="tabular-nums">{resultCount}</span>
+                <span className="ml-1 truncate">
+                  {resultCountLabel.split(' ').slice(1).join(' ')}
+                </span>
+              </div>
+
+              <Sheet open={mobileSortOpen} onOpenChange={setMobileSortOpen}>
+                <SheetTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    pill
+                    className="border-border/70 bg-background/92 h-10 px-4 text-sm font-semibold"
+                  >
+                    <ArrowUpDown aria-hidden="true" data-icon="inline-start" />
+                    Sort
+                  </Button>
+                </SheetTrigger>
+                <SheetContent
+                  side="bottom"
+                  className="border-border/70 flex h-[min(70dvh,520px)] flex-col gap-0 rounded-t-[28px] px-0 pb-0"
                 >
-                  <SlidersHorizontal aria-hidden="true" data-icon="inline-start" />
-                  Filters
-                  {totalAppliedFilters > 0 ? (
-                    <Badge className="bg-primary text-primary-foreground rounded-full border-0 px-1.5 py-0 text-[0.7rem]">
-                      {totalAppliedFilters}
-                    </Badge>
-                  ) : null}
-                </Button>
-              </SheetTrigger>
-              <SheetContent
-                side="bottom"
-                className="border-border/70 flex h-[min(88dvh,760px)] flex-col gap-0 rounded-t-[28px] px-0 pb-0"
-              >
-                <SheetHeader className="px-5 pt-5 pb-4 text-left">
-                  <SheetTitle>Filters</SheetTitle>
-                  <SheetDescription>
-                    Refine category, duration, location, and budget with a touch-friendly filter
-                    sheet.
-                  </SheetDescription>
-                </SheetHeader>
-                <Separator />
-                <ScrollArea className="flex-1">
-                  <div className="flex flex-col gap-6 px-5 py-5">
-                    <MobileFilterSection
-                      title="Category"
-                      description="Choose the experience types you want to browse."
-                    >
-                      {categories.map((category) => (
-                        <CheckItem
-                          key={category.id}
-                          label={category.name}
-                          checked={selectedCategories.includes(category.slug)}
-                          onChange={() =>
-                            setSelectedCategories((current) => toggleValue(current, category.slug))
-                          }
-                        />
-                      ))}
-                    </MobileFilterSection>
+                  <SheetHeader className="px-5 pt-5 pb-4 text-left">
+                    <SheetTitle>Sort tours</SheetTitle>
+                    <SheetDescription>Choose how the catalog is ordered.</SheetDescription>
+                  </SheetHeader>
+                  <Separator />
+                  <ScrollArea className="flex-1">
+                    <div className="flex flex-col gap-2 px-5 py-5">
+                      {sortOptions.map((option) => {
+                        const active = sortBy === option.value;
 
-                    <Separator />
+                        return (
+                          <Button
+                            key={option.value}
+                            type="button"
+                            variant="outline"
+                            onClick={() => {
+                              setSortBy(option.value);
+                              setMobileSortOpen(false);
+                            }}
+                            className={cn(
+                              'h-auto justify-between rounded-2xl px-4 py-3 text-left',
+                              active
+                                ? 'border-primary/20 bg-primary/8 text-foreground hover:bg-primary/12'
+                                : 'border-border/70 bg-background text-foreground hover:bg-muted/55'
+                            )}
+                          >
+                            <span className="truncate">{option.label}</span>
+                            {active ? <Check aria-hidden="true" data-icon="inline-end" /> : null}
+                          </Button>
+                        );
+                      })}
+                    </div>
+                  </ScrollArea>
+                </SheetContent>
+              </Sheet>
 
-                    <MobileFilterSection
-                      title="Duration"
-                      description="Filter for quick outings, half days, or longer itineraries."
-                    >
-                      {durationOptions.map((option) => (
-                        <CheckItem
-                          key={option.value}
-                          label={option.label}
-                          checked={selectedDurations.includes(option.value)}
-                          onChange={() =>
-                            setSelectedDurations((current) => toggleValue(current, option.value))
-                          }
-                        />
-                      ))}
-                    </MobileFilterSection>
+              <Sheet open={mobileFiltersOpen} onOpenChange={setMobileFiltersOpen}>
+                <SheetTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    pill
+                    className="border-border/70 bg-background/92 h-10 px-4 text-sm font-semibold"
+                  >
+                    <SlidersHorizontal aria-hidden="true" data-icon="inline-start" />
+                    Filters
+                    {totalAppliedFilters > 0 ? (
+                      <Badge className="bg-primary text-primary-foreground rounded-full border-0 px-1.5 py-0 text-[0.7rem]">
+                        {totalAppliedFilters}
+                      </Badge>
+                    ) : null}
+                  </Button>
+                </SheetTrigger>
+                <SheetContent
+                  side="bottom"
+                  className="border-border/70 flex h-[min(88dvh,760px)] flex-col gap-0 rounded-t-[28px] px-0 pb-0"
+                >
+                  <SheetHeader className="px-5 pt-5 pb-4 text-left">
+                    <SheetTitle>Filters</SheetTitle>
+                    <SheetDescription>
+                      Refine category, duration, location, and budget with a touch-friendly filter
+                      sheet.
+                    </SheetDescription>
+                  </SheetHeader>
+                  <Separator />
+                  <ScrollArea className="flex-1">
+                    <div className="flex flex-col gap-6 px-5 py-5">
+                      <MobileFilterSection
+                        title="Category"
+                        description="Choose the experience types you want to browse."
+                      >
+                        {categories.map((category) => (
+                          <CheckItem
+                            key={category.id}
+                            label={category.name}
+                            checked={selectedCategories.includes(category.slug)}
+                            onChange={() =>
+                              setSelectedCategories((current) =>
+                                toggleValue(current, category.slug)
+                              )
+                            }
+                          />
+                        ))}
+                      </MobileFilterSection>
 
-                    <Separator />
+                      <Separator />
 
-                    <MobileFilterSection
-                      title="Location"
-                      description="Narrow the catalog to the area that fits your route."
-                    >
-                      {locations.map((location) => (
-                        <CheckItem
-                          key={location.id}
-                          label={location.name}
-                          checked={selectedLocations.includes(location.slug)}
-                          onChange={() =>
-                            setSelectedLocations((current) => toggleValue(current, location.slug))
-                          }
-                        />
-                      ))}
-                    </MobileFilterSection>
+                      <MobileFilterSection
+                        title="Duration"
+                        description="Filter for quick outings, half days, or longer itineraries."
+                      >
+                        {durationOptions.map((option) => (
+                          <CheckItem
+                            key={option.value}
+                            label={option.label}
+                            checked={selectedDurations.includes(option.value)}
+                            onChange={() =>
+                              setSelectedDurations((current) => toggleValue(current, option.value))
+                            }
+                          />
+                        ))}
+                      </MobileFilterSection>
 
-                    <Separator />
+                      <Separator />
 
-                    <MobileFilterSection
-                      title="Price"
-                      description="Adjust the maximum price for the tours you want to compare."
-                    >
-                      <div className="border-border/70 bg-muted/30 rounded-2xl border p-4">
-                        <div className="mb-3 flex justify-between">
-                          <span className="text-muted-foreground text-sm">Up to</span>
-                          <span className="text-foreground text-sm font-extrabold">
-                            {formatPrice(maxPrice)}
-                          </span>
+                      <MobileFilterSection
+                        title="Location"
+                        description="Narrow the catalog to the area that fits your route."
+                      >
+                        {locations.map((location) => (
+                          <CheckItem
+                            key={location.id}
+                            label={location.name}
+                            checked={selectedLocations.includes(location.slug)}
+                            onChange={() =>
+                              setSelectedLocations((current) => toggleValue(current, location.slug))
+                            }
+                          />
+                        ))}
+                      </MobileFilterSection>
+
+                      <Separator />
+
+                      <MobileFilterSection
+                        title="Price"
+                        description="Adjust the maximum price for the tours you want to compare."
+                      >
+                        <div className="border-border/70 bg-muted/30 rounded-2xl border p-4">
+                          <div className="mb-3 flex justify-between">
+                            <span className="text-muted-foreground text-sm">Up to</span>
+                            <span className="text-foreground text-sm font-extrabold">
+                              {formatPrice(maxPrice)}
+                            </span>
+                          </div>
+                          <Slider
+                            aria-label="Maximum price"
+                            min={0}
+                            max={maxAvailablePrice}
+                            step={5}
+                            value={[maxPrice]}
+                            onValueChange={(value) => setMaxPrice(value[0] ?? maxPrice)}
+                            className="[&_[role=slider]]:border-primary [&_[role=slider]]:bg-background [&_[data-slot='slider-range']]:bg-primary [&_[data-slot='slider-track']]:bg-primary/12 [&_[role=slider]]:size-5 [&_[role=slider]]:shadow-sm [&_[role=slider]]:ring-offset-2"
+                          />
+                          <div className="mt-1.5 flex justify-between">
+                            <span className="text-muted-foreground text-xs">{formatPrice(0)}</span>
+                            <span className="text-muted-foreground text-xs">
+                              {formatPrice(maxAvailablePrice)}
+                            </span>
+                          </div>
                         </div>
-                        <Slider
-                          aria-label="Maximum price"
-                          min={0}
-                          max={maxAvailablePrice}
-                          step={5}
-                          value={[maxPrice]}
-                          onValueChange={(value) => setMaxPrice(value[0] ?? maxPrice)}
-                          className="[&_[role=slider]]:border-primary [&_[role=slider]]:bg-background [&_[data-slot='slider-range']]:bg-primary [&_[data-slot='slider-track']]:bg-primary/12 [&_[role=slider]]:size-5 [&_[role=slider]]:shadow-sm [&_[role=slider]]:ring-offset-2"
-                        />
-                        <div className="mt-1.5 flex justify-between">
-                          <span className="text-muted-foreground text-xs">{formatPrice(0)}</span>
-                          <span className="text-muted-foreground text-xs">
-                            {formatPrice(maxAvailablePrice)}
-                          </span>
-                        </div>
-                      </div>
-                    </MobileFilterSection>
+                      </MobileFilterSection>
+                    </div>
+                  </ScrollArea>
+                  <Separator />
+                  <div className="flex items-center justify-between gap-3 px-5 py-4">
+                    <Button type="button" variant="ghost" pill onClick={onClearAll}>
+                      Clear all
+                    </Button>
+                    <Button type="button" pill onClick={() => setMobileFiltersOpen(false)}>
+                      Apply filters
+                    </Button>
                   </div>
-                </ScrollArea>
-                <Separator />
-                <div className="flex items-center justify-between gap-3 px-5 py-4">
-                  <Button type="button" variant="ghost" pill onClick={onClearAll}>
-                    Clear all
-                  </Button>
-                  <Button type="button" pill onClick={() => setMobileFiltersOpen(false)}>
-                    Apply filters
-                  </Button>
+                </SheetContent>
+              </Sheet>
+            </div>
+
+            {quickChips.length > 0 ? (
+              <>
+                <div className="hidden flex-wrap items-center gap-2 lg:flex">
+                  {quickChips.map((chip) => (
+                    <Button
+                      key={chip.key}
+                      type="button"
+                      variant="outline"
+                      pill
+                      className={quickChipClassName(chip.active)}
+                      onClick={chip.onSelect}
+                    >
+                      {chip.label}
+                    </Button>
+                  ))}
                 </div>
-              </SheetContent>
-            </Sheet>
+                <div className="lg:hidden">
+                  <ScrollArea className="w-full whitespace-nowrap">
+                    <div className="flex w-max gap-2 pr-4 pb-1">
+                      {quickChips.map((chip) => (
+                        <Button
+                          key={chip.key}
+                          type="button"
+                          variant="outline"
+                          pill
+                          className={quickChipClassName(chip.active)}
+                          onClick={chip.onSelect}
+                        >
+                          {chip.label}
+                        </Button>
+                      ))}
+                    </div>
+                  </ScrollArea>
+                </div>
+              </>
+            ) : null}
           </div>
         </div>
       </div>

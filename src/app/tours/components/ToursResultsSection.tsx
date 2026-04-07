@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import Link from 'next/link';
 import { ArrowRight, SearchX, Sparkles } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -12,6 +13,7 @@ import {
 } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { cn } from '@/lib/utils';
 import type { ListingTour } from '../ToursPageClient';
 import { FilterPill } from './FilterPill';
 import { SortSelector } from './SortSelector';
@@ -30,7 +32,10 @@ type SortOption = {
 
 type ToursResultsSectionProps = {
   tours: ListingTour[];
-  resultLabel: string;
+  resultEyebrow: string;
+  resultContextLine: string | null;
+  resultTitle: string;
+  resultSubtitle: string;
   hasActiveFilters: boolean;
   activeFilterPills: ActiveFilterPill[];
   onClearAll: () => void;
@@ -43,7 +48,10 @@ type ToursResultsSectionProps = {
 
 export function ToursResultsSection({
   tours,
-  resultLabel,
+  resultEyebrow,
+  resultContextLine,
+  resultTitle,
+  resultSubtitle,
   hasActiveFilters,
   activeFilterPills,
   onClearAll,
@@ -56,6 +64,9 @@ export function ToursResultsSection({
   const showActiveFilterStrip = hasActiveFilters && activeFilterPills.length > 0;
   const xlRemainder = tours.length % 3;
   const twoXlRemainder = tours.length % 4;
+  const showMobilePromo = tours.length >= 2;
+  const showXlPromo = tours.length >= 3;
+  const showTwoXlPromo = tours.length >= 4;
 
   const getGridItemClassName = (index: number) => {
     const isLastItem = index === tours.length - 1;
@@ -75,23 +86,85 @@ export function ToursResultsSection({
     return '';
   };
 
+  const promoCard = (className?: string) => (
+    <Card
+      className={cn(
+        'relative overflow-hidden rounded-[28px] border-white/10 bg-[linear-gradient(135deg,#0f2742_0%,#173856_56%,#255e7c_100%)] text-white shadow-[0_16px_40px_rgba(15,42,74,0.14)]',
+        className
+      )}
+    >
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.14),transparent_42%)]" />
+      <div className="absolute inset-y-0 right-0 w-[34%] bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.08),transparent_62%)]" />
+      <div className="relative">
+        <CardHeader className="gap-2.5 px-5 pt-5 pb-0 sm:px-6">
+          <Badge
+            variant="secondary"
+            className="w-fit rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[0.66rem] tracking-[0.16em] text-white uppercase"
+          >
+            SeaLand Club Exclusive
+          </Badge>
+          <CardTitle className="max-w-[36rem] text-[1.24rem] leading-[1.15] tracking-[-0.03em] text-balance text-white sm:text-[1.5rem]">
+            Bundle your Istanbul highlights into one quieter itinerary.
+          </CardTitle>
+          <CardDescription className="max-w-[34rem] text-sm leading-6 text-pretty text-white/78">
+            Pair a cruise, city stop, and transfer in one polished package with less booking
+            friction and stronger combined value.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="px-5 pt-4 pb-0 sm:px-6">
+          <div className="flex flex-wrap gap-2">
+            <Badge className="rounded-full border border-white/12 bg-white/8 px-3 py-1 text-[0.72rem] font-medium text-white">
+              <Sparkles aria-hidden="true" className="size-3.5" />
+              Flexible bundles
+            </Badge>
+            <Badge className="rounded-full border border-white/12 bg-white/8 px-3 py-1 text-[0.72rem] font-medium text-white">
+              <Sparkles aria-hidden="true" className="size-3.5" />
+              Better combined pricing
+            </Badge>
+          </div>
+        </CardContent>
+        <CardFooter className="flex flex-col gap-4 px-5 py-5 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
+          <p className="text-sm leading-6 text-white/72">
+            Designed for travelers pairing cruises, city routes, and private charters in one
+            smoother day.
+          </p>
+          <Button
+            asChild
+            variant="secondary"
+            pill
+            className="text-navy-mid shrink-0 bg-white px-5 hover:bg-white/94"
+          >
+            <Link href="/packages">
+              Build Package
+              <ArrowRight aria-hidden="true" data-icon="inline-end" />
+            </Link>
+          </Button>
+        </CardFooter>
+      </div>
+    </Card>
+  );
+
   return (
     <section>
       <div className="sl-container sl-container--catalog pt-5 pb-20 md:pb-24">
         <div className="mb-6 flex flex-col gap-4">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-            <div className="sl-section-header mb-0 max-w-[42rem]">
-              <span className="sl-section-header__eyebrow">Curated Istanbul Catalog</span>
+            <div className="sl-section-header mb-0 max-w-[44rem]">
+              <span className="sl-section-header__eyebrow">{resultEyebrow}</span>
+              {resultContextLine ? (
+                <p className="text-muted-foreground mb-2 text-[0.78rem] font-medium tracking-[0.02em]">
+                  {resultContextLine}
+                </p>
+              ) : null}
               <h2 className="sl-section-header__title text-[1.45rem] text-balance sm:text-[1.72rem]">
-                <span className="tabular-nums">{tours.length}</span> {resultLabel}
+                {resultTitle}
               </h2>
               <p className="sl-section-header__subtitle max-w-[40rem] text-sm leading-6 text-pretty sm:text-base">
-                Compare routes, timing, and pricing in a calmer editorial catalog designed for quick
-                shortlist decisions.
+                {resultSubtitle}
               </p>
             </div>
 
-            <div className="w-full sm:max-w-[250px]">
+            <div className="hidden w-full lg:block lg:max-w-[250px]">
               <Label className="text-muted-foreground mb-1.5 block text-[0.68rem] font-semibold tracking-[0.18em] uppercase">
                 Sort
               </Label>
@@ -100,21 +173,19 @@ export function ToursResultsSection({
           </div>
 
           {showActiveFilterStrip ? (
-            <Card className="border-border/70 bg-card/96 shadow-card rounded-[28px]">
-              <CardContent className="flex flex-col gap-4 p-4 sm:p-5">
+            <Card className="border-border/70 bg-background/92 rounded-[24px] shadow-none">
+              <CardContent className="flex flex-col gap-3 p-3.5 sm:p-4">
                 <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-                  <div className="flex flex-col gap-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Badge
-                        variant="secondary"
-                        className="rounded-full px-3 py-1 text-[0.66rem] tracking-[0.16em] uppercase"
-                      >
-                        Filtered View
-                      </Badge>
-                      <p className="text-muted-foreground text-sm">
-                        Remove individual edits or reset the catalog in one click.
-                      </p>
-                    </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge
+                      variant="secondary"
+                      className="rounded-full px-3 py-1 text-[0.66rem] tracking-[0.16em] uppercase"
+                    >
+                      Filtered View
+                    </Badge>
+                    <p className="text-muted-foreground text-sm">
+                      Remove individual edits or reset the catalog in one click.
+                    </p>
                   </div>
                   <Button
                     type="button"
@@ -177,62 +248,20 @@ export function ToursResultsSection({
           </Card>
         ) : (
           <div className="flex flex-col gap-6">
-            <Card className="relative overflow-hidden rounded-[30px] border-white/10 bg-[linear-gradient(135deg,#0f2742_0%,#163652_54%,#245674_100%)] text-white shadow-[0_20px_48px_rgba(15,42,74,0.16)]">
-              <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.12),transparent_42%)]" />
-              <div className="absolute inset-y-0 right-0 w-[38%] bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.08),transparent_62%)]" />
-              <div className="relative">
-                <CardHeader className="gap-3 px-6 pt-6 pb-0 sm:px-7">
-                  <Badge
-                    variant="secondary"
-                    className="w-fit rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[0.66rem] tracking-[0.16em] text-white uppercase"
-                  >
-                    SeaLand Club Exclusive
-                  </Badge>
-                  <CardTitle className="max-w-[42rem] text-[1.38rem] leading-[1.15] tracking-[-0.03em] text-balance text-white sm:text-[1.72rem]">
-                    Bundle your Istanbul highlights into one quieter, better-priced itinerary.
-                  </CardTitle>
-                  <CardDescription className="max-w-[40rem] text-sm leading-6 text-pretty text-white/78">
-                    Pair a cruise, city stop, and transfer in one polished package with less booking
-                    friction and a more premium trip flow.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="px-6 pt-5 pb-0 sm:px-7">
-                  <div className="flex flex-wrap gap-2">
-                    <Badge className="rounded-full border border-white/12 bg-white/8 px-3 py-1 text-[0.72rem] font-medium text-white">
-                      <Sparkles aria-hidden="true" className="size-3.5" />
-                      Flexible bundles
-                    </Badge>
-                    <Badge className="rounded-full border border-white/12 bg-white/8 px-3 py-1 text-[0.72rem] font-medium text-white">
-                      <Sparkles aria-hidden="true" className="size-3.5" />
-                      Better combined pricing
-                    </Badge>
-                  </div>
-                </CardContent>
-                <CardFooter className="flex flex-col gap-4 px-6 py-6 sm:px-7 lg:flex-row lg:items-center lg:justify-between">
-                  <p className="text-sm leading-6 text-white/72">
-                    Designed for travelers pairing cruises, city routes, and private charters in one
-                    polished day.
-                  </p>
-                  <Button
-                    asChild
-                    variant="secondary"
-                    pill
-                    className="text-navy-mid shrink-0 bg-white px-5 hover:bg-white/94"
-                  >
-                    <Link href="/packages">
-                      Build Package
-                      <ArrowRight aria-hidden="true" data-icon="inline-end" />
-                    </Link>
-                  </Button>
-                </CardFooter>
-              </div>
-            </Card>
-
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
               {tours.map((tour, index) => (
-                <div key={tour.id} className={getGridItemClassName(index)}>
-                  <TourCard tour={tour} formatPrice={formatPrice} onVideoClick={onVideoClick} />
-                </div>
+                <Fragment key={tour.id}>
+                  <div className={getGridItemClassName(index)}>
+                    <TourCard tour={tour} formatPrice={formatPrice} onVideoClick={onVideoClick} />
+                  </div>
+                  {showMobilePromo && index === 1 ? promoCard('md:col-span-2 xl:hidden') : null}
+                  {showXlPromo && index === 2
+                    ? promoCard('hidden xl:block 2xl:hidden xl:col-span-3')
+                    : null}
+                  {showTwoXlPromo && index === 3
+                    ? promoCard('hidden 2xl:block 2xl:col-span-4')
+                    : null}
+                </Fragment>
               ))}
             </div>
           </div>
