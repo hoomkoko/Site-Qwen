@@ -42,15 +42,11 @@ export function HomePageShell({ data }: HomePageShellProps) {
       <HeroTrustStrip avgRating={socialStats.avgRating} reviewsTotal={socialStats.reviewsTotal} />
 
       <RevealWrapper className="home-surface-white">
-        <WhyBookSeaLand />
+        <BestSellersSection tours={data.bestSellers} />
       </RevealWrapper>
 
       <RevealWrapper>
         <DestinationsRail destinations={data.destinations} />
-      </RevealWrapper>
-
-      <RevealWrapper className="home-surface-white">
-        <BestSellersSection tours={data.bestSellers} />
       </RevealWrapper>
 
       <RevealWrapper>
@@ -59,6 +55,10 @@ export function HomePageShell({ data }: HomePageShellProps) {
           avgRating={socialStats.avgRating}
           reviewsTotal={socialStats.reviewsTotal}
         />
+      </RevealWrapper>
+
+      <RevealWrapper className="home-surface-white">
+        <WhyBookSeaLand />
       </RevealWrapper>
 
       <RevealWrapper>
