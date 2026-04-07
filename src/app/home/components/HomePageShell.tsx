@@ -1,10 +1,11 @@
-// No "use client" — this is a Server Component.
+// No "use client" â€” this is a Server Component.
 // Only HeroClient and RevealWrapper are client islands.
 
 import type { HomePageData } from '../types';
 import { averageRating, totalReviewCount, safeTranslate } from '../homeUtils';
 import { sanitizeHtml } from '@/lib/security';
 import { HeroClient } from './HeroClient';
+import { HeroTrustStrip } from './HeroTrustStrip';
 import { WhyBookSeaLand } from './WhyBookSeaLand';
 import { DestinationsRail } from './DestinationsRail';
 import { BestSellersSection } from './BestSellersSection';
@@ -17,7 +18,6 @@ interface HomePageShellProps {
 }
 
 export function HomePageShell({ data }: HomePageShellProps) {
-  // Compute social stats on the server — no hook needed
   const tours = data.tours ?? [];
   const socialStats = {
     avgRating: averageRating(tours),
@@ -25,14 +25,12 @@ export function HomePageShell({ data }: HomePageShellProps) {
     experiencesTotal: data.totalTourCount ?? tours.length,
   };
 
-  // Sanitize admin-editable hero heading to prevent XSS
   const heroHeading = sanitizeHtml(
     safeTranslate(data.heroTitle ?? '', 'hero_title', 'Experience the Magic of Turkiye')
   );
 
   return (
     <main className="bg-white">
-      {/* 1. Hero — client island (slider + search state) */}
       <HeroClient
         images={data.heroImages}
         tours={data.tours}
@@ -41,22 +39,20 @@ export function HomePageShell({ data }: HomePageShellProps) {
         heading={heroHeading}
       />
 
-      {/* 2. Why Book — white surface, server-rendered */}
+      <HeroTrustStrip avgRating={socialStats.avgRating} reviewsTotal={socialStats.reviewsTotal} />
+
       <RevealWrapper className="home-surface-white">
         <WhyBookSeaLand />
       </RevealWrapper>
 
-      {/* 3. Destinations Rail — sand surface, server-rendered */}
       <RevealWrapper>
         <DestinationsRail destinations={data.destinations} />
       </RevealWrapper>
 
-      {/* 4. Best Sellers — white surface, client (wishlist + currency) */}
       <RevealWrapper className="home-surface-white">
         <BestSellersSection tours={data.bestSellers} />
       </RevealWrapper>
 
-      {/* 5. Premium Blocks — neutral surface */}
       <RevealWrapper>
         <PremiumLandingBlocks
           heroImages={data.heroImages}
@@ -65,7 +61,6 @@ export function HomePageShell({ data }: HomePageShellProps) {
         />
       </RevealWrapper>
 
-      {/* 6. Social Proof — brand navy, server-rendered */}
       <RevealWrapper>
         <SocialProofSection
           avgRating={socialStats.avgRating}
