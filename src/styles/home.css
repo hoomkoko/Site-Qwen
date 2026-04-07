@@ -55,9 +55,11 @@
   2. Trust strip   – floating white confidence ribbon
   3. BestSellers   – white  (#ffffff)
   4. Destinations  – sand   (--sl-sand)
-  5. PremiumBlocks – white  (own neutral)
-  6. WhyBook       – white  (#ffffff)
-  7. SocialProof   – navy   (--sl-navy)
+  5. BrowseByNeed  – white  (#ffffff)
+  6. PremiumBlocks – white  (own neutral)
+  7. WhyBook       – white  (#ffffff)
+  8. SocialProof   – navy   (--sl-navy)
+  9. FinalCTA      – white  (#ffffff)
 */
 .home-surface-white {
   background-color: #ffffff;
