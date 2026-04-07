@@ -1,6 +1,6 @@
 'use client';
 
-import { startTransition, useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, useTransition } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { FilterToolbar } from './components/FilterToolbar';
 import { ToursDiscoveryHeader } from './components/ToursDiscoveryHeader';
@@ -14,12 +14,15 @@ export type ListingCategory = {
   id: string;
   name: string;
   slug: string;
+  count: number;
 };
 
 export type ListingLocation = {
   id: string;
   name: string;
   slug: string;
+  country: string | null;
+  count: number;
 };
 
 export type ListingTour = {
@@ -61,8 +64,8 @@ type Props = {
 };
 
 const DURATION_OPTIONS = [
-  { value: 'short', label: '0-3 hours' },
-  { value: 'medium', label: '3-6 hours' },
+  { value: 'short', label: 'Up to 3 hours' },
+  { value: 'medium', label: '3 to 6 hours' },
   { value: 'long', label: '6+ hours' },
 ];
 
@@ -135,6 +138,7 @@ export default function ToursPageClient({
   const pathname = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();
+  const [isPending, startTransition] = useTransition();
   const { t } = useI18n();
   const { formatPrice } = useCurrency();
   const translateOrFallback = useCallback(
@@ -253,6 +257,16 @@ export default function ToursPageClient({
     [selectedDurations]
   );
 
+  const cruiseCategorySlugs = useMemo(
+    () =>
+      categories
+        .filter((category) =>
+          /cruise|sunset|dinner|bosphorus/i.test(`${category.name} ${category.slug}`)
+        )
+        .map((category) => category.slug),
+    [categories]
+  );
+
   const resultsCopy = useMemo(() => {
     const resultCount = initialTours.length;
     const contextTokens = [
@@ -271,7 +285,7 @@ export default function ToursPageClient({
     );
 
     let subtitle =
-      'Compare routes, timing, and pricing in a calmer editorial catalog designed for quick shortlist decisions.';
+      'Compare the best Istanbul cruises, yacht experiences, and city tours in one calm catalog.';
 
     if (searchTerm) {
       subtitle = `Compare timing, routes, and booking flexibility across the strongest matches for "${searchTerm}".`;
@@ -361,8 +375,38 @@ export default function ToursPageClient({
     setSortBy('recommended');
   }, [maxAvailablePrice]);
 
+  const removeLastFilter = activeFilterPills[activeFilterPills.length - 1]?.onRemove ?? null;
+
+  const showBestSellers = useCallback(() => {
+    setSearchQuery('');
+    setDebouncedQuery('');
+    setSelectedCategories([]);
+    setSelectedLocations([]);
+    setSelectedDurations([]);
+    setMaxPrice(maxAvailablePrice);
+    setSortBy('rating');
+  }, [maxAvailablePrice]);
+
+  const showCruises = useCallback(() => {
+    setSearchQuery('');
+    setDebouncedQuery('');
+    setSelectedLocations([]);
+    setSelectedDurations([]);
+    setMaxPrice(maxAvailablePrice);
+    setSortBy('recommended');
+    setSelectedCategories(cruiseCategorySlugs);
+  }, [cruiseCategorySlugs, maxAvailablePrice]);
+
+  const liveCatalogMessage = isPending
+    ? 'Updating catalog results.'
+    : `${initialTours.length} ${initialTours.length === 1 ? 'tour is' : 'tours are'} ready to browse.`;
+
   return (
     <>
+      <p className="sr-only" role="status" aria-live="polite">
+        {liveCatalogMessage}
+      </p>
+
       <div className="h-[var(--site-header-offset)]" />
 
       <ToursDiscoveryHeader />
@@ -385,6 +429,7 @@ export default function ToursPageClient({
         searchQuery={searchQuery}
         setSearchQuery={setSearchQuery}
         hasActiveFilters={hasActiveFilters}
+        isRefreshing={isPending}
         resultCount={initialTours.length}
         sortOptions={sortOptions}
         sortBy={sortBy}
@@ -401,6 +446,10 @@ export default function ToursPageClient({
         hasActiveFilters={hasActiveFilters}
         activeFilterPills={activeFilterPills}
         onClearAll={clearAll}
+        onRemoveLastFilter={removeLastFilter}
+        onShowBestSellers={showBestSellers}
+        onShowCruises={showCruises}
+        isRefreshing={isPending}
         sortOptions={sortOptions}
         sortBy={sortBy}
         setSortBy={setSortBy}
