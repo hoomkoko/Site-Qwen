@@ -294,7 +294,7 @@ export function TourCard({ tour, formatPrice, onVideoClick }: TourCardProps) {
   return (
     <Card
       role="article"
-      className="sl-card sl-card--bordered sl-listing-card group focus-within:ring-ring h-full overflow-hidden shadow-none transition-shadow duration-300 focus-within:ring-2 focus-within:ring-offset-4 hover:shadow-[0_30px_72px_-42px_rgba(15,23,42,0.65)]"
+      className="sl-card sl-card--bordered sl-listing-card group focus-within:ring-ring h-full overflow-hidden shadow-none focus-within:ring-2 focus-within:ring-offset-4"
     >
       <div className="sl-card__image border-border/60 bg-muted relative border-b">
         <Link
@@ -308,7 +308,7 @@ export function TourCard({ tour, formatPrice, onVideoClick }: TourCardProps) {
               alt={tour.title}
               fill
               sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, (max-width: 1536px) 33vw, 25vw"
-              className="object-cover"
+              className="sl-listing-card__media object-cover"
               loading="lazy"
             />
             <div className="from-navy/52 via-navy/10 pointer-events-none absolute inset-0 bg-gradient-to-t to-white/5" />
@@ -367,7 +367,7 @@ export function TourCard({ tour, formatPrice, onVideoClick }: TourCardProps) {
         >
           <CardHeader className="p-0">
             <div className="flex flex-col gap-3">
-              <CardTitle className="sl-card__title group-hover:decoration-primary/45 line-clamp-2 text-[1.18rem] leading-[1.18] transition-colors duration-200 group-hover:underline group-hover:underline-offset-4">
+              <CardTitle className="sl-card__title sl-listing-card__title line-clamp-2 text-[1.18rem] leading-[1.18]">
                 {tour.title}
               </CardTitle>
 
@@ -451,7 +451,7 @@ export function TourCard({ tour, formatPrice, onVideoClick }: TourCardProps) {
               <ArrowUpRight
                 aria-hidden="true"
                 data-icon="inline-end"
-                className="transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                className="sl-listing-card__cta-icon"
               />
             </Link>
           </Button>
