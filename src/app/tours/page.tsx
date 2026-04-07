@@ -183,6 +183,7 @@ export default async function ToursPage({ searchParams }: PageProps) {
       select: {
         id: true,
         title: true,
+        subtitle: true,
         description: true,
         slug: true,
         price: true,
@@ -191,6 +192,7 @@ export default async function ToursPage({ searchParams }: PageProps) {
         sideImages: true,
         videoUrl: true,
         badge: true,
+        highlights: true,
         customTag: true,
         rating: true,
         reviewCount: true,
@@ -200,6 +202,7 @@ export default async function ToursPage({ searchParams }: PageProps) {
         adultDiscount: true,
         basePriceDiscount: true,
         isGroupPackage: true,
+        meetingInfo: true,
         currency: true,
         category: { select: { id: true, name: true, slug: true, color: true } },
         location: { select: { id: true, name: true, slug: true } },
