@@ -25,6 +25,7 @@ export type ListingLocation = {
 export type ListingTour = {
   id: string;
   title: string;
+  subtitle: string | null;
   description: string | null;
   slug: string | null;
   price: number;
@@ -33,6 +34,7 @@ export type ListingTour = {
   sideImages: string[];
   videoUrl: string | null;
   badge: string | null;
+  highlights: string[];
   customTag: string | null;
   rating: number;
   reviewCount: number;
@@ -42,6 +44,7 @@ export type ListingTour = {
   adultDiscount: number | null;
   basePriceDiscount: number | null;
   isGroupPackage: boolean;
+  meetingInfo: { meetingType?: string | null; pickupDetails?: string | null } | null;
   currency: string;
   category: { id: string; name: string; slug: string; color: string | null } | null;
   location: { id: string; name: string; slug: string } | null;

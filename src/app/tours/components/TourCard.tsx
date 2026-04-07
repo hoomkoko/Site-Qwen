@@ -3,10 +3,28 @@
 import { useMemo } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowUpRight, Clock3, Heart, MapPin, Play, Star } from 'lucide-react';
+import {
+  ArrowUpRight,
+  CarFront,
+  Clock3,
+  Heart,
+  MapPin,
+  Play,
+  Sparkles,
+  Star,
+  Users,
+  type LucideIcon,
+} from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
 import { useCart } from '@/context/CartContext';
 import { useI18n } from '@/context/I18nContext';
 import { cn } from '@/lib/utils';
@@ -31,6 +49,13 @@ type TourBadgeProps = {
   variant: TourBadgeVariant;
 };
 
+type Translator = (key: string) => string;
+
+type MetaFact = {
+  label: string;
+  icon: LucideIcon;
+};
+
 function TourBadge({ label, variant }: TourBadgeProps) {
   return (
     <Badge
@@ -53,22 +78,167 @@ function getCategoryBadgeVariant(slug: string | undefined): TourBadgeVariant {
   return 'teal';
 }
 
-function getHeroBadge(label: string | null, isSellOut: boolean) {
-  if (label) {
+function translateWithFallback(t: Translator, key: string, fallback: string) {
+  const translated = t(key);
+  return translated === key ? fallback : translated;
+}
+
+function normalizeCopy(value: string | null | undefined) {
+  if (!value) return null;
+
+  const normalized = value
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/[.!?]+$/, '');
+  return normalized.length > 0 ? normalized : null;
+}
+
+function truncateCopy(value: string, maxLength = 92) {
+  if (value.length <= maxLength) return value;
+  return `${value.slice(0, maxLength - 1).trimEnd()}...`;
+}
+
+function getDescriptionExcerpt(description: string | null) {
+  const normalized = normalizeCopy(description);
+  if (!normalized) return null;
+
+  const sentenceMatch = normalized.match(/^.*?[.!?](?:\s|$)/);
+  const firstSentence = sentenceMatch ? sentenceMatch[0].trim() : normalized;
+  return truncateCopy(firstSentence);
+}
+
+function getTranslatedBadgeLabel(t: Translator, label: string | null) {
+  if (!label) return null;
+  return translateWithFallback(t, label.toLowerCase().replace(/\s+/g, '_'), label);
+}
+
+function getMerchandisingBadgeVariant(label: string): TourBadgeVariant {
+  const normalized = label.toLowerCase();
+
+  if (normalized.includes('premium') || normalized.includes('vip')) return 'dark';
+  if (normalized.includes('popular') || normalized.includes('seller') || normalized.includes('top'))
+    return 'sunset';
+  if (normalized.includes('daily') || normalized.includes('inclusive')) return 'teal';
+
+  return 'dark';
+}
+
+function getMeetingFact(tour: ListingTour, t: Translator): MetaFact | null {
+  const meetingType = tour.meetingInfo?.meetingType?.toUpperCase() ?? null;
+  const hasPickupDetails = Boolean(normalizeCopy(tour.meetingInfo?.pickupDetails ?? null));
+
+  if (meetingType === 'PICKUP_ONLY') {
     return {
-      label,
-      variant: 'dark' as const,
+      label: translateWithFallback(t, 'pickup_included', 'Pickup included'),
+      icon: CarFront,
     };
   }
 
-  if (isSellOut) {
+  if (meetingType === 'MEET_OR_PICKUP') {
     return {
-      label: 'Likely to sell out',
-      variant: 'coral' as const,
+      label: translateWithFallback(t, 'meet_up_or_pickup', 'Meet-up or pickup'),
+      icon: CarFront,
+    };
+  }
+
+  if (meetingType === 'MEETING_POINT') {
+    return {
+      label: translateWithFallback(t, 'central_meet_up', 'Central meet-up'),
+      icon: MapPin,
+    };
+  }
+
+  if (meetingType === 'PRIVATE_TRANSFER') {
+    return {
+      label: translateWithFallback(t, 'private_transfer', 'Private transfer'),
+      icon: CarFront,
+    };
+  }
+
+  if (hasPickupDetails) {
+    return {
+      label: translateWithFallback(t, 'pickup_available', 'Pickup available'),
+      icon: CarFront,
+    };
+  }
+
+  if (tour.isGroupPackage || tour.category?.slug?.includes('private')) {
+    return {
+      label: translateWithFallback(t, 'private_group', 'Private group'),
+      icon: Users,
     };
   }
 
   return null;
+}
+
+function getPrimaryHighlight(tour: ListingTour, meetingFactLabel: string | null) {
+  const normalizedMeetingFact = normalizeCopy(meetingFactLabel)?.toLowerCase() ?? null;
+  const candidates = [tour.subtitle, ...tour.highlights, getDescriptionExcerpt(tour.description)];
+
+  for (const candidate of candidates) {
+    const normalized = normalizeCopy(candidate);
+    if (!normalized) continue;
+    if (normalizedMeetingFact && normalized.toLowerCase() === normalizedMeetingFact) continue;
+    return truncateCopy(normalized);
+  }
+
+  return null;
+}
+
+function getUrgencyBadgeLabel(likelyToSellOut: boolean, t: Translator) {
+  return likelyToSellOut
+    ? translateWithFallback(t, 'likely_to_sell_out', 'Likely to sell out')
+    : null;
+}
+
+function getTrustLabel(tour: ListingTour, t: Translator) {
+  if (tour.reviewCount <= 0 || tour.rating <= 0) {
+    return translateWithFallback(t, 'new_this_season', 'New this season');
+  }
+
+  if (tour.rating >= 4.8 && tour.reviewCount >= 150) {
+    return translateWithFallback(t, 'top_rated', 'Top rated');
+  }
+
+  return null;
+}
+
+function getTopBadges({
+  urgencyLabel,
+  merchandisingLabel,
+  categoryName,
+  categoryVariant,
+}: {
+  urgencyLabel: string | null;
+  merchandisingLabel: string | null;
+  categoryName: string | null;
+  categoryVariant: TourBadgeVariant;
+}) {
+  const badges: Array<{ label: string; variant: TourBadgeVariant }> = [];
+  const seen = new Set<string>();
+
+  const pushBadge = (label: string | null, variant: TourBadgeVariant) => {
+    const normalized = label?.toLowerCase().trim();
+    if (!normalized || seen.has(normalized)) return;
+
+    seen.add(normalized);
+    badges.push({ label: label!, variant });
+  };
+
+  pushBadge(urgencyLabel, 'coral');
+  pushBadge(
+    merchandisingLabel,
+    merchandisingLabel ? getMerchandisingBadgeVariant(merchandisingLabel) : 'dark'
+  );
+  pushBadge(categoryName, categoryVariant);
+
+  return badges.slice(0, 2);
+}
+
+function getTrustBadgeVariant(label: string | null): 'secondary' | 'outline' {
+  if (!label) return 'outline';
+  return label.toLowerCase().includes('new') ? 'outline' : 'secondary';
 }
 
 export function TourCard({ tour, formatPrice, onVideoClick }: TourCardProps) {
@@ -85,15 +255,30 @@ export function TourCard({ tour, formatPrice, onVideoClick }: TourCardProps) {
   }, [tour.gallery, tour.mainImage, tour.sideImages]);
 
   const href = `/tours/${tour.slug || tour.id}`;
-  const hasDiscount = (tour.adultDiscount ?? 0) > 0 || (tour.basePriceDiscount ?? 0) > 0;
   const rawPrice = tour.adultPrice ?? tour.price;
   const discountPercent = tour.adultDiscount ?? tour.basePriceDiscount ?? 0;
+  const hasDiscount = discountPercent > 0;
   const displayPrice = hasDiscount ? rawPrice * (1 - discountPercent / 100) : rawPrice;
-  const likelyToSellOut = tour.reviewCount >= 500 && tour.rating >= 4.7;
+  const likelyToSellOut = tour.reviewCount >= 1000 && tour.rating >= 4.7;
   const durationLabel = formatTourDuration(tour.durationHours, tour.durationText, lang);
-  const localizedBadge = tour.badge ? t(tour.badge.toLowerCase().replace(/ /g, '_')) : null;
-  const heroBadge = getHeroBadge(localizedBadge || tour.customTag, likelyToSellOut);
+  const merchandisingLabel =
+    normalizeCopy(tour.customTag) ?? getTranslatedBadgeLabel(t, normalizeCopy(tour.badge));
+  const urgencyLabel = getUrgencyBadgeLabel(likelyToSellOut, t);
   const categoryBadgeVariant = getCategoryBadgeVariant(tour.category?.slug);
+  const imageBadges = getTopBadges({
+    urgencyLabel,
+    merchandisingLabel,
+    categoryName: tour.category?.name ?? null,
+    categoryVariant: categoryBadgeVariant,
+  });
+  const trustLabel = getTrustLabel(tour, t);
+  const meetingFact = getMeetingFact(tour, t);
+  const metaFacts = [
+    durationLabel ? { label: durationLabel, icon: Clock3 } : null,
+    meetingFact,
+    tour.location?.name ? { label: tour.location.name, icon: MapPin } : null,
+  ].filter(Boolean) as MetaFact[];
+  const highlightLine = getPrimaryHighlight(tour, meetingFact?.label ?? null);
   const ratingLabel =
     tour.rating > 0
       ? formatLocalizedNumber(tour.rating, lang, {
@@ -102,11 +287,14 @@ export function TourCard({ tour, formatPrice, onVideoClick }: TourCardProps) {
         })
       : getListingNewLabel(lang);
   const reviewSummary = formatTourReviewSummary(tour.reviewCount, lang);
+  const fromLabel = translateWithFallback(t, 'from', 'From');
+  const saveLabel = translateWithFallback(t, 'save', 'Save');
+  const ctaLabel = translateWithFallback(t, 'check_availability', 'Check availability');
 
   return (
     <Card
       role="article"
-      className="sl-card sl-card--bordered sl-listing-card group focus-within:ring-ring h-full overflow-hidden shadow-none focus-within:ring-2 focus-within:ring-offset-4"
+      className="sl-card sl-card--bordered sl-listing-card group focus-within:ring-ring h-full overflow-hidden shadow-none transition-shadow duration-300 focus-within:ring-2 focus-within:ring-offset-4 hover:shadow-[0_30px_72px_-42px_rgba(15,23,42,0.65)]"
     >
       <div className="sl-card__image border-border/60 bg-muted relative border-b">
         <Link
@@ -126,11 +314,10 @@ export function TourCard({ tour, formatPrice, onVideoClick }: TourCardProps) {
             <div className="from-navy/52 via-navy/10 pointer-events-none absolute inset-0 bg-gradient-to-t to-white/5" />
             <span aria-hidden="true" className="sl-card__highlight-bar" />
 
-            <div className="absolute top-3 left-3 z-20 flex max-w-[70%] flex-wrap gap-1.5">
-              {heroBadge ? <TourBadge label={heroBadge.label} variant={heroBadge.variant} /> : null}
-              {tour.category?.name ? (
-                <TourBadge label={tour.category.name} variant={categoryBadgeVariant} />
-              ) : null}
+            <div className="absolute top-3 left-3 z-20 flex max-w-[72%] flex-wrap gap-1.5">
+              {imageBadges.map((badge) => (
+                <TourBadge key={badge.label} label={badge.label} variant={badge.variant} />
+              ))}
             </div>
           </div>
         </Link>
@@ -178,52 +365,61 @@ export function TourCard({ tour, formatPrice, onVideoClick }: TourCardProps) {
           href={href}
           className="sl-listing-card__title-link sl-listing-card__content focus-visible:outline-none"
         >
-          <CardHeader className="gap-2.5 space-y-0 p-0">
-            <CardTitle className="sl-card__title line-clamp-2 text-[1.18rem] leading-[1.18]">
-              {tour.title}
-            </CardTitle>
-            <div className="sl-listing-card__meta">
-              {durationLabel ? (
-                <span className="sl-listing-card__meta-item">
-                  <Clock3 aria-hidden="true" className="size-4" />
-                  <span className="tabular-nums">{durationLabel}</span>
-                </span>
-              ) : null}
-              {tour.location?.name ? (
-                <span className="sl-listing-card__meta-item">
-                  <MapPin aria-hidden="true" className="size-4" />
-                  <span>{tour.location.name}</span>
-                </span>
-              ) : null}
+          <CardHeader className="p-0">
+            <div className="flex flex-col gap-3">
+              <CardTitle className="sl-card__title group-hover:decoration-primary/45 line-clamp-2 text-[1.18rem] leading-[1.18] transition-colors duration-200 group-hover:underline group-hover:underline-offset-4">
+                {tour.title}
+              </CardTitle>
+
+              <div className="flex flex-wrap items-center gap-2.5">
+                {tour.rating > 0 ? (
+                  <div className="sl-rating gap-1.5 text-[0.84rem]">
+                    <span className="sl-rating__stars">
+                      <Star aria-hidden="true" className="size-3.5 fill-current" />
+                    </span>
+                    <span className="sl-rating__score tabular-nums">{ratingLabel}</span>
+                    <span className="sl-rating__count">({reviewSummary})</span>
+                  </div>
+                ) : (
+                  <span className="text-muted-foreground text-[0.8rem]">{reviewSummary}</span>
+                )}
+
+                {trustLabel ? (
+                  <Badge
+                    variant={getTrustBadgeVariant(trustLabel)}
+                    className="border-border/70 bg-background/80 text-foreground/80 px-2 py-0.5 text-[0.72rem] font-medium shadow-none"
+                  >
+                    {trustLabel}
+                  </Badge>
+                ) : null}
+              </div>
             </div>
           </CardHeader>
 
-          <div className="flex min-w-0 flex-col gap-2.5">
-            {tour.rating > 0 ? (
-              <div className="sl-rating">
-                <span className="sl-rating__stars">
-                  <Star aria-hidden="true" className="size-3.5 fill-current" />
-                </span>
-                <span className="sl-rating__score tabular-nums">{ratingLabel}</span>
-                <span className="sl-rating__count">{reviewSummary}</span>
+          <CardContent className="flex min-w-0 flex-1 flex-col gap-3 p-0">
+            {metaFacts.length > 0 ? (
+              <div className="sl-listing-card__meta">
+                {metaFacts.map(({ label, icon: Icon }) => (
+                  <span key={label} className="sl-listing-card__meta-item">
+                    <Icon aria-hidden="true" className="size-4" />
+                    <span>{label}</span>
+                  </span>
+                ))}
               </div>
-            ) : (
-              <div className="flex flex-wrap items-center gap-2.5">
-                <TourBadge label={ratingLabel} variant="sunset" />
-                <span className="text-muted-foreground text-[0.8rem]">{reviewSummary}</span>
-              </div>
-            )}
-            {tour.description ? (
-              <CardDescription className="sl-listing-card__description line-clamp-2 text-pretty">
-                {tour.description}
+            ) : null}
+
+            {highlightLine ? (
+              <CardDescription className="sl-listing-card__description text-foreground/85 flex items-start gap-2 text-[0.84rem] leading-6">
+                <Sparkles aria-hidden="true" className="text-primary mt-1 size-3.5 shrink-0" />
+                <span className="line-clamp-2 text-pretty">{highlightLine}</span>
               </CardDescription>
             ) : null}
-          </div>
+          </CardContent>
         </Link>
 
         <CardFooter className="sl-listing-card__footer">
           <div className="sl-listing-card__price-stack">
-            <span className="sl-price__from">{t('from') || 'From'}</span>
+            <span className="sl-price__from">{fromLabel}</span>
             <div className="sl-price flex-wrap gap-2">
               {hasDiscount ? (
                 <span className="sl-price__original tabular-nums">{formatPrice(rawPrice)}</span>
@@ -238,7 +434,9 @@ export function TourCard({ tour, formatPrice, onVideoClick }: TourCardProps) {
               </span>
             </div>
             {hasDiscount ? (
-              <span className="sl-listing-card__saving">Save {discountPercent}%</span>
+              <Badge variant="success" className="w-fit px-2 py-0.5 text-[0.64rem] shadow-none">
+                {saveLabel} {discountPercent}%
+              </Badge>
             ) : null}
           </div>
 
@@ -246,10 +444,10 @@ export function TourCard({ tour, formatPrice, onVideoClick }: TourCardProps) {
             asChild
             variant="ghost"
             pill
-            className="text-primary hover:text-primary min-h-10 shrink-0 touch-manipulation px-0 text-[0.82rem] hover:bg-transparent sm:px-3"
+            className="text-primary hover:text-primary min-h-10 shrink-0 touch-manipulation px-0 text-[0.84rem] font-semibold hover:bg-transparent"
           >
             <Link href={href}>
-              View details
+              {ctaLabel}
               <ArrowUpRight
                 aria-hidden="true"
                 data-icon="inline-end"
