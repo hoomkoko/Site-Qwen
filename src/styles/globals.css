@@ -19,6 +19,19 @@ body {
 /* Global UI-functional elements → Inter
    NOTE: .btn also appears below in the border-radius section (radius-pill).
    Both rules are additive — the font rule lives here, the shape rule lives there. */
+
+/* Bare element defaults → @layer base so Tailwind utilities can override */
+@layer base {
+  input,
+  select,
+  textarea,
+  label,
+  small {
+    font-family: var(--font-ui);
+  }
+}
+
+/* Site-component classes stay unlayered (override utilities on purpose) */
 .btn,
 .badge,
 .tour-badge,
@@ -47,17 +60,17 @@ body {
   font-family: var(--font-ui);
 }
 
-body:not([data-admin-surface='true']) :is(input, select, textarea, label, small) {
-  font-family: var(--font-ui);
-}
-
 /* ── Global heading defaults ── */
-body:not([data-admin-surface='true']) :is(h1, h2, h3) {
-  font-family: var(--font-heading);
-  font-weight: 700;
-  color: var(--text-heading);
-  font-style: normal;
-  text-wrap: balance;
+@layer base {
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-heading);
+    font-weight: 700;
+    color: var(--text-heading);
+    font-style: normal;
+    text-wrap: balance;
+  }
 }
 
 /* Dark-background contexts — headings must be white */
@@ -100,57 +113,59 @@ body:not([data-admin-surface='true']) :is(h1, h2, h3) {
   letter-spacing: inherit;
 }
 
-body:not([data-admin-surface='true']) h1 {
-  font-size: var(--text-display);
-  line-height: var(--lh-display);
-  letter-spacing: var(--ls-display);
-}
+@layer base {
+  h1 {
+    font-size: var(--text-display);
+    line-height: var(--lh-display);
+    letter-spacing: var(--ls-display);
+  }
 
-body:not([data-admin-surface='true']) h2 {
-  font-size: var(--text-h2);
-  line-height: var(--lh-h2);
-  letter-spacing: var(--ls-h2);
-}
+  h2 {
+    font-size: var(--text-h2);
+    line-height: var(--lh-h2);
+    letter-spacing: var(--ls-h2);
+  }
 
-body:not([data-admin-surface='true']) h3 {
-  font-size: var(--text-h3);
-  line-height: var(--lh-h3);
-  letter-spacing: var(--ls-h3);
-}
+  h3 {
+    font-size: var(--text-h3);
+    line-height: var(--lh-h3);
+    letter-spacing: var(--ls-h3);
+  }
 
-body:not([data-admin-surface='true']) h4 {
-  font-family: var(--font-ui);
-  font-size: var(--text-h4);
-  line-height: var(--lh-h4);
-  letter-spacing: var(--ls-h4);
-  font-weight: var(--fw-h4);
-  color: var(--text-heading);
-}
+  h4 {
+    font-family: var(--font-ui);
+    font-size: var(--text-h4);
+    line-height: var(--lh-h4);
+    letter-spacing: var(--ls-h4);
+    font-weight: var(--fw-h4);
+    color: var(--text-heading);
+  }
 
-body:not([data-admin-surface='true']) h5 {
-  font-family: var(--font-ui);
-  font-size: 1rem;
-  line-height: 1.4;
-  font-weight: 700;
-  color: var(--text-heading);
-}
+  h5 {
+    font-family: var(--font-ui);
+    font-size: 1rem;
+    line-height: 1.4;
+    font-weight: 700;
+    color: var(--text-heading);
+  }
 
-body:not([data-admin-surface='true']) h6 {
-  font-family: var(--font-ui);
-  font-size: 0.875rem;
-  line-height: 1.4;
-  font-weight: 700;
-  letter-spacing: 0.3px;
-  color: var(--text-heading);
-}
+  h6 {
+    font-family: var(--font-ui);
+    font-size: 0.875rem;
+    line-height: 1.4;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    color: var(--text-heading);
+  }
 
-/* ── Body text defaults ── */
-body:not([data-admin-surface='true']) p {
-  font-family: var(--font-body);
-  font-size: 1rem;
-  line-height: 1.72;
-  font-style: normal;
-  color: var(--text-body);
+  /* ── Body text defaults ── */
+  p {
+    font-family: var(--font-body);
+    font-size: 1rem;
+    line-height: 1.72;
+    font-style: normal;
+    color: var(--text-body);
+  }
 }
 
 /* Tour descriptions & review text — more breathing room */
@@ -214,34 +229,41 @@ body:not([data-admin-surface='true']) p {
 }
 
 /* ── Form typography ── */
-body:not([data-admin-surface='true']) label {
-  font-family: var(--font-ui);
-  font-size: 0.8rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  /* No color here — let context determine it */
+@layer base {
+  label {
+    font-family: var(--font-ui);
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    /* No color here — let context determine it */
+  }
 }
 
 /* Labels in light/form contexts get dark color */
-body:not([data-admin-surface='true']) form label,
+form label,
 .search-bar-container label,
 .booking-card label,
 .filter-section label,
+.admin-form label,
 .auth-modal label {
   color: var(--text-heading);
 }
 
-body:not([data-admin-surface='true']) :is(input, select, textarea) {
-  font-family: var(--font-ui);
-  font-size: 0.95rem;
-  font-weight: 400;
-  color: var(--text-heading);
-}
+@layer base {
+  input,
+  select,
+  textarea {
+    font-family: var(--font-ui);
+    font-size: 0.95rem;
+    font-weight: 400;
+    color: var(--text-heading);
+  }
 
-body:not([data-admin-surface='true']) input::placeholder,
-body:not([data-admin-surface='true']) textarea::placeholder {
-  color: var(--text-light-muted);
-  font-weight: 400;
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--text-light-muted);
+    font-weight: 400;
+  }
 }
 
 /* ── Category dot label ── */
@@ -256,7 +278,7 @@ body:not([data-admin-surface='true']) textarea::placeholder {
 
 /* ── Quote / testimonials (italic) ── */
 .review-quote,
-body:not([data-admin-surface='true']) blockquote {
+blockquote {
   font-family: var(--font-heading);
   font-style: italic;
   font-weight: 400;
@@ -295,10 +317,10 @@ body:not([data-admin-surface='true']) blockquote {
 
 /* ── Responsive fine-tuning ── */
 @media (max-width: 768px) {
-  body:not([data-admin-surface='true']) p {
+  p {
     font-size: 0.95rem;
   }
-  body:not([data-admin-surface='true']) h4 {
+  h4 {
     font-size: 1.1rem;
   }
   .section-header p {
@@ -307,14 +329,14 @@ body:not([data-admin-surface='true']) blockquote {
 }
 
 @media (max-width: 480px) {
-  body:not([data-admin-surface='true']) p {
+  p {
     font-size: 0.92rem;
     line-height: 1.55;
   }
-  body:not([data-admin-surface='true']) h4 {
+  h4 {
     font-size: 1rem;
   }
-  body:not([data-admin-surface='true']) label {
+  label {
     font-size: 0.75rem;
   }
 }
@@ -347,7 +369,7 @@ body {
 .hero p {
   color: white;
 }
-body:not([data-admin-surface='true']) main {
+main {
   animation: pageFadeIn 0.22s ease-out both;
 }
 
@@ -380,45 +402,53 @@ body:not([data-admin-surface='true']) main {
   background: rgba(15, 42, 74, 0.3);
 }
 
-/* Focus Visible */
-:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 2px;
-  border-radius: 4px;
-}
+/* Focus Visible — in @layer base so shadcn focus-visible utilities can override */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
 
-/* Global Form Elements */
-body:not([data-admin-surface='true']) :is(input, select, textarea) {
-  font-family: var(--font-ui);
-  outline: none;
-  transition:
-    border-color 0.2s ease,
-    box-shadow 0.2s ease;
-}
+  /* Global Form Elements */
+  input,
+  select,
+  textarea {
+    font-family: var(--font-ui);
+    outline: none;
+    transition:
+      border-color 0.2s ease,
+      box-shadow 0.2s ease;
+  }
 
-/* Universal focus state — consistent across all forms */
-body:not([data-admin-surface='true']) :is(input:focus, select:focus, textarea:focus) {
-  outline: none;
-  border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(48, 156, 199, 0.15) !important;
+  /* Universal focus state — consistent across all public forms.
+     No !important here: lives in @layer base so Tailwind utilities and
+     shadcn focus-visible rings (in @layer utilities) naturally win. */
+  input:focus,
+  select:focus,
+  textarea:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(48, 156, 199, 0.15);
+  }
 }
 
 /* SeaLand canonical container. This overrides Tailwind's built-in container
    utility (which loads in tailwind.css). Always use className="container" —
    never rely on Tailwind's container utility directly. */
-body:not([data-admin-surface='true']) .container {
+.container {
   max-width: var(--container-max);
   margin: 0 auto;
   padding: 0 var(--space-8);
 }
 
 @media (min-width: 768px) {
-  body:not([data-admin-surface='true']) .container {
+  .container {
     padding: 0 var(--space-12);
   }
 }
 @media (min-width: 1280px) {
-  body:not([data-admin-surface='true']) .container {
+  .container {
     padding: 0 var(--space-16);
   }
 }
@@ -10175,9 +10205,9 @@ button.co-terms-link {
 }
 
 /* Focus rings — universal 3px primary ring */
-body:not([data-admin-surface='true']) input:focus,
-body:not([data-admin-surface='true']) select:focus,
-body:not([data-admin-surface='true']) textarea:focus,
+input:focus,
+select:focus,
+textarea:focus,
 .dp-trigger.open,
 .bw-dropdown-pill--open {
   box-shadow: var(--shadow-focus);
@@ -10559,6 +10589,17 @@ body:not([data-admin-surface='true']) textarea:focus,
    These selectors target the specific heading patterns identified in
    the audit that bypass global h2/h3 defaults via inline style props. */
 
+/* Admin / DM Sans heading context */
+.admin-form h2,
+.admin-form h3,
+.admin-form h4,
+.admin-panel h2,
+.admin-panel h3 {
+  font-family: var(--font-ui);
+  font-weight: 700;
+  color: var(--text-heading);
+}
+
 /* ── Normalize label sizes across pages ── */
 .co-label,
 .ct-label,
@@ -10623,6 +10664,33 @@ body:not([data-admin-surface='true']) textarea:focus,
 .bl-card-title,
 .post-main-title {
   font-family: var(--font-heading);
+}
+
+/* ── 8e: Admin pages ── */
+/* Admin forms get the same input treatment as public checkout */
+.admin-form input,
+.admin-form select,
+.admin-form textarea {
+  border-color: var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  font-family: var(--font-ui);
+}
+.admin-form input:focus,
+.admin-form select:focus,
+.admin-form textarea:focus {
+  border-color: var(--primary);
+  box-shadow: var(--shadow-focus);
+  background: var(--bg-card);
+}
+
+/* Admin cards share co-card look */
+.admin-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: var(--card-p);
 }
 
 /* ── 8f: Public tour pages (detail + catalog) ── */
@@ -11600,12 +11668,28 @@ body:not([data-admin-surface='true']) textarea:focus,
 }
 
 /* ── Material Symbols icon font ── */
+/* IMPORTANT: must include font-family and font-feature-settings:'liga' or
+   this rule will override Google's own stylesheet and strip those properties,
+   causing icon ligatures (schedule, check, flash_on, etc.) to render as text. */
 .material-symbols-outlined {
+  font-family: 'Material Symbols Outlined';
+  font-weight: normal;
+  font-style: normal;
+  font-size: 24px;
+  display: inline-block;
+  line-height: 1;
+  text-transform: none;
+  letter-spacing: normal;
+  word-wrap: normal;
+  white-space: nowrap;
+  direction: ltr;
+  font-feature-settings: 'liga';
+  -webkit-font-feature-settings: 'liga';
+  -webkit-font-smoothing: antialiased;
   font-variation-settings:
     'FILL' 0,
     'wght' 400,
     'GRAD' 0,
     'opsz' 24;
   vertical-align: middle;
-  line-height: 1;
 }
