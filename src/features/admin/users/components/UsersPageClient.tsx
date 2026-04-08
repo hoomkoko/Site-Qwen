@@ -25,7 +25,6 @@ import {
   AdminBulkActionsBar,
   AdminDataTable,
   AdminEntityDrawer,
-  AdminErrorState,
   AdminFiltersBar,
   AdminLoadingState,
   AdminPageHeader,
@@ -70,6 +69,12 @@ export default function UsersPageClient() {
   const queryClient = useQueryClient();
   const usersQuery = useAdminUsersQuery({ limit: '20', page: String(page) });
   const isUsersDegraded = Boolean(usersQuery.data?.degraded);
+  const hasUsersError = Boolean(usersQuery.error);
+  const usersUnavailableMessage =
+    usersQuery.data?.degradedMessage ||
+    (usersQuery.error instanceof Error
+      ? usersQuery.error.message
+      : 'The user operations API could not be loaded right now. This usually means the database or admin backend is temporarily unavailable.');
 
   const refreshUsers = useCallback(async () => {
     await queryClient.invalidateQueries({ queryKey: adminQueryKeys.users.all });
@@ -270,18 +275,6 @@ export default function UsersPageClient() {
     return <AdminLoadingState label="Loading users..." />;
   }
 
-  if (usersQuery.error) {
-    return (
-      <AdminErrorState
-        title="Users unavailable"
-        message="The user operations view could not be loaded."
-        onRetry={() => {
-          void refreshUsers();
-        }}
-      />
-    );
-  }
-
   return (
     <>
       <section className="flex flex-col gap-6">
@@ -321,15 +314,12 @@ export default function UsersPageClient() {
           }
         />
 
-        {isUsersDegraded ? (
+        {isUsersDegraded || hasUsersError ? (
           <Alert className="border-amber-200 bg-amber-50/80 text-amber-950">
             <AlertTriangle className="size-4 text-amber-600" />
             <AlertTitle>Live user data is temporarily unavailable</AlertTitle>
             <AlertDescription className="flex flex-col gap-3">
-              <p>
-                {usersQuery.data?.degradedMessage ||
-                  'The user database could not be reached, so live account records are temporarily unavailable.'}
-              </p>
+              <p>{usersUnavailableMessage}</p>
               <div>
                 <Button variant="outline" size="sm" onClick={() => void refreshUsers()}>
                   <RefreshCw data-icon="inline-start" />
@@ -464,7 +454,7 @@ export default function UsersPageClient() {
               columns={columns}
               data={filteredUsers}
               emptyMessage={
-                isUsersDegraded
+                isUsersDegraded || hasUsersError
                   ? 'Live user data is unavailable right now. Retry when the database connection is restored.'
                   : 'No users match the current filters.'
               }
