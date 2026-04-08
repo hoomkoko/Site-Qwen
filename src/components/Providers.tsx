@@ -79,12 +79,15 @@ export default function Providers({ children }: { children: React.ReactNode }) {
 
     if (isAdmin) {
       document.body.setAttribute('data-admin-surface', 'true');
+      document.documentElement.setAttribute('data-admin-surface', 'true');
     } else {
       document.body.removeAttribute('data-admin-surface');
+      document.documentElement.removeAttribute('data-admin-surface');
     }
 
     return () => {
       document.body.removeAttribute('data-admin-surface');
+      document.documentElement.removeAttribute('data-admin-surface');
     };
   }, [isAdmin]);
 

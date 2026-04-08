@@ -21,6 +21,10 @@
   --sidebar-border: hsl(214 28% 89%);
   color: hsl(var(--foreground));
   font-family: var(--admin-font);
+  background:
+    radial-gradient(circle at top left, rgba(92, 186, 217, 0.14), transparent 26%),
+    radial-gradient(circle at top right, rgba(15, 42, 74, 0.08), transparent 20%),
+    linear-gradient(180deg, #f8fbfe 0%, #f4f8fb 52%, #edf3f7 100%);
 }
 
 [data-admin-shell] main {
@@ -39,4 +43,303 @@
   max-width: none;
   margin: 0;
   padding: 0;
+}
+
+[data-admin-shell] .admin-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  height: 4.5rem;
+  border-bottom: 1px solid rgba(203, 213, 225, 0.7);
+  background: rgba(255, 255, 255, 0.76);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.7),
+    0 14px 34px rgba(15, 42, 74, 0.05);
+  backdrop-filter: blur(18px);
+}
+
+[data-admin-shell] [data-sidebar='sidebar'] {
+  border: 1px solid rgba(203, 213, 225, 0.72);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(247, 250, 252, 0.95));
+  box-shadow:
+    0 26px 56px rgba(15, 42, 74, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(18px);
+}
+
+[data-admin-shell] [data-sidebar='header'] {
+  padding: 1rem 0.85rem 0.5rem;
+}
+
+[data-admin-shell] [data-sidebar='content'] {
+  padding-bottom: 0.4rem;
+}
+
+[data-admin-shell] [data-sidebar='group'] {
+  gap: 0.35rem;
+  padding: 0.45rem 0.75rem;
+}
+
+[data-admin-shell] [data-sidebar='group-label'] {
+  padding-left: 0.75rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: hsl(215 16% 46%);
+}
+
+[data-admin-shell] [data-sidebar='menu-button'] {
+  min-height: 2.75rem;
+  border-radius: 0.95rem;
+  color: hsl(214 35% 30%);
+  transition:
+    transform 160ms ease,
+    background-color 160ms ease,
+    box-shadow 160ms ease,
+    color 160ms ease;
+}
+
+[data-admin-shell] [data-sidebar='menu-button']:hover {
+  transform: translateX(2px);
+}
+
+[data-admin-shell] [data-sidebar='menu-button'][data-active='true'] {
+  background: linear-gradient(135deg, rgba(48, 156, 199, 0.16), rgba(224, 242, 254, 0.95));
+  box-shadow:
+    inset 0 0 0 1px rgba(48, 156, 199, 0.18),
+    0 10px 22px rgba(48, 156, 199, 0.12);
+  color: hsl(212 63% 17%);
+}
+
+[data-admin-shell] [data-sidebar='menu-badge'] {
+  border-radius: 999px;
+  background: rgba(15, 42, 74, 0.08);
+  color: hsl(212 63% 20%);
+}
+
+[data-admin-shell] [data-slot='card'] {
+  border-color: rgba(203, 213, 225, 0.78);
+  border-radius: 1.35rem;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(248, 251, 255, 0.95));
+  box-shadow:
+    0 16px 40px rgba(15, 42, 74, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.72);
+}
+
+[data-admin-shell] [data-slot='card-title'] {
+  color: hsl(212 63% 17%);
+}
+
+[data-admin-shell] [data-slot='input'],
+[data-admin-shell] [data-slot='select-trigger'] {
+  min-height: 2.75rem;
+  border-color: rgba(203, 213, 225, 0.78);
+  border-radius: 0.95rem;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.75),
+    0 1px 2px rgba(15, 42, 74, 0.04);
+}
+
+[data-admin-shell] [data-slot='input']:focus-visible,
+[data-admin-shell] [data-slot='select-trigger']:focus-visible {
+  border-color: rgba(48, 156, 199, 0.55);
+  box-shadow:
+    0 0 0 4px rgba(48, 156, 199, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8) !important;
+}
+
+[data-admin-shell] [data-slot='select-content'] {
+  border-color: rgba(203, 213, 225, 0.86);
+  border-radius: 1rem;
+  background: rgba(255, 255, 255, 0.98);
+  box-shadow: 0 24px 56px rgba(15, 42, 74, 0.12);
+  backdrop-filter: blur(18px);
+}
+
+[data-admin-shell] [data-slot='select-item'] {
+  border-radius: 0.75rem;
+}
+
+[data-admin-shell] [data-slot='button'] {
+  border-radius: 999px;
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(15, 42, 74, 0.05);
+  transition:
+    transform 160ms ease,
+    box-shadow 160ms ease,
+    background-color 160ms ease,
+    border-color 160ms ease;
+}
+
+[data-admin-shell] [data-slot='button']:hover {
+  transform: translateY(-1px);
+}
+
+[data-admin-shell] [data-slot='button'][data-variant='default'] {
+  background: linear-gradient(135deg, #278eb8, #309cc7);
+  box-shadow:
+    0 12px 24px rgba(48, 156, 199, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.15);
+}
+
+[data-admin-shell] [data-slot='button'][data-variant='outline'] {
+  border-color: rgba(203, 213, 225, 0.82);
+  background: rgba(255, 255, 255, 0.88);
+  color: hsl(214 35% 28%);
+}
+
+[data-admin-shell] [data-slot='button'][data-variant='ghost'] {
+  background: transparent;
+  box-shadow: none;
+}
+
+[data-admin-shell] [data-slot='badge'][data-variant='outline'] {
+  border-color: rgba(148, 163, 184, 0.35);
+  background: rgba(255, 255, 255, 0.88);
+  color: hsl(214 35% 28%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+[data-admin-shell] [data-slot='badge'][data-variant='secondary'] {
+  background: rgba(224, 242, 254, 0.8);
+  color: hsl(199 61% 38%);
+}
+
+[data-admin-shell] .admin-page-header {
+  position: relative;
+  margin-bottom: 0.5rem;
+  padding-bottom: 1.5rem;
+}
+
+[data-admin-shell] .admin-page-header::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    rgba(48, 156, 199, 0.28),
+    rgba(203, 213, 225, 0.78),
+    transparent
+  );
+}
+
+[data-admin-shell] .admin-page-header__title {
+  font-size: clamp(1.9rem, 2.4vw, 2.5rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: hsl(212 63% 17%);
+}
+
+[data-admin-shell] .admin-page-header__description {
+  color: hsl(215 16% 40%);
+}
+
+[data-admin-shell] .admin-stats-strip {
+  gap: 1rem;
+}
+
+[data-admin-shell] .admin-stat-card {
+  position: relative;
+  overflow: hidden;
+}
+
+[data-admin-shell] .admin-stat-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 1.25rem;
+  left: 1.25rem;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    rgba(48, 156, 199, 0.12),
+    rgba(48, 156, 199, 0.5),
+    rgba(232, 115, 74, 0.2)
+  );
+}
+
+[data-admin-shell] .admin-filters-bar,
+[data-admin-shell] .admin-bulk-actions-bar,
+[data-admin-shell] .admin-panel-card {
+  border-color: rgba(203, 213, 225, 0.78);
+  background: rgba(255, 255, 255, 0.84);
+  box-shadow:
+    0 14px 32px rgba(15, 42, 74, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(16px);
+}
+
+[data-admin-shell] .admin-bulk-actions-bar {
+  background: linear-gradient(180deg, rgba(240, 249, 255, 0.95), rgba(255, 255, 255, 0.92));
+}
+
+[data-admin-shell] .admin-data-table {
+  overflow: hidden;
+  border-radius: 1.4rem;
+  border: 1px solid rgba(203, 213, 225, 0.8);
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow:
+    0 16px 36px rgba(15, 42, 74, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.75);
+}
+
+[data-admin-shell] .admin-data-table table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+[data-admin-shell] .admin-data-table thead {
+  background: linear-gradient(180deg, rgba(247, 250, 252, 0.96), rgba(241, 245, 249, 0.96));
+}
+
+[data-admin-shell] .admin-data-table tbody tr:nth-child(even) {
+  background: rgba(248, 250, 252, 0.55);
+}
+
+[data-admin-shell] .admin-data-table tbody tr:hover {
+  background: rgba(240, 249, 255, 0.92);
+}
+
+[data-admin-shell] .admin-form label {
+  color: var(--text-heading);
+}
+
+[data-admin-shell] .admin-form h2,
+[data-admin-shell] .admin-form h3,
+[data-admin-shell] .admin-form h4,
+[data-admin-shell] .admin-panel h2,
+[data-admin-shell] .admin-panel h3 {
+  font-family: var(--admin-font);
+  font-weight: 700;
+  color: var(--text-heading);
+}
+
+[data-admin-shell] .admin-form input,
+[data-admin-shell] .admin-form select,
+[data-admin-shell] .admin-form textarea {
+  border-color: var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  font-family: var(--admin-font);
+}
+
+[data-admin-shell] .admin-form input:focus,
+[data-admin-shell] .admin-form select:focus,
+[data-admin-shell] .admin-form textarea:focus {
+  border-color: var(--primary);
+  box-shadow: var(--shadow-focus);
+  background: var(--bg-card);
+}
+
+[data-admin-shell] .admin-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: var(--card-p);
 }

@@ -20,9 +20,9 @@ export default function AdminLayoutShell({
   adminRoleLabel,
 }: AdminLayoutShellProps) {
   return (
-    <SidebarProvider data-admin-shell className="bg-slate-50/70">
+    <SidebarProvider data-admin-shell className="bg-transparent">
       <AdminSidebar unreadMessageCount={unreadMessageCount} adminRole={adminRole} />
-      <SidebarInset className="bg-slate-50/70">
+      <SidebarInset className="bg-transparent">
         <AdminTopbar fallbackUserName={adminName} fallbackRoleLabel={adminRoleLabel} />
         <div className="min-w-0 flex-1 overflow-x-hidden p-6 lg:p-8">
           <div className="mx-auto flex max-w-[1600px] min-w-0 flex-col gap-6">{children}</div>

@@ -50,6 +50,10 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     const Comp = asChild ? Slot : 'button';
     return (
       <Comp
+        data-slot="button"
+        data-variant={variant ?? 'default'}
+        data-size={size ?? 'default'}
+        data-pill={pill ? 'true' : undefined}
         className={cn(buttonVariants({ variant, size, pill, className }))}
         ref={ref}
         {...props}
