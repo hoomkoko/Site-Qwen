@@ -615,7 +615,7 @@ export default function ToursPageClient() {
           ]}
         />
 
-        <Card>
+        <Card className="admin-panel-card">
           <CardContent className="flex flex-col gap-4 p-4">
             <div className="flex flex-wrap items-center gap-3">
               <Select value={selectedView} onValueChange={applySavedView}>
@@ -653,7 +653,10 @@ export default function ToursPageClient() {
 
             <div className="flex flex-wrap gap-3">
               {Object.keys(DEFAULT_TOUR_COLUMNS).map((key) => (
-                <label key={key} className="flex items-center gap-2 text-sm text-slate-600">
+                <label
+                  key={key}
+                  className="flex items-center gap-2 rounded-full border border-slate-200/80 bg-white/85 px-3 py-1.5 text-sm text-slate-600"
+                >
                   <Checkbox
                     checked={columnVisibility[key] !== false}
                     onCheckedChange={(value) =>
@@ -924,7 +927,7 @@ export default function ToursPageClient() {
           }
         />
 
-        <Card>
+        <Card className="admin-panel-card">
           <CardContent className="p-0">
             <AdminDataTable
               columns={visibleColumns}

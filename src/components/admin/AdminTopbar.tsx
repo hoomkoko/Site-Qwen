@@ -57,7 +57,7 @@ export default function AdminTopbar({ fallbackUserName, fallbackRoleLabel }: Adm
   const roleLabel = user?.role ? getAdminRoleLabel(user.role) : (fallbackRoleLabel ?? 'Admin');
 
   return (
-    <header className="bg-background flex h-16 shrink-0 items-center gap-2 border-b px-4">
+    <header className="admin-topbar bg-background flex h-16 shrink-0 items-center gap-3 px-4 lg:px-6">
       <SidebarTrigger className="-ml-1" />
       <Separator orientation="vertical" className="mr-2 h-4" />
 
@@ -68,7 +68,7 @@ export default function AdminTopbar({ fallbackUserName, fallbackRoleLabel }: Adm
           value={searchValue}
           onChange={(event) => updateSearch(event.target.value)}
           placeholder="Search this admin page..."
-          className="pl-9"
+          className="pl-9 shadow-none"
           aria-label="Search the current admin page"
           data-pending={isPending}
         />

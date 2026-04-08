@@ -18,6 +18,12 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   return (
     <AdminProviders>
+      <script
+        dangerouslySetInnerHTML={{
+          __html:
+            "document.documentElement.setAttribute('data-admin-surface','true');document.body&&document.body.setAttribute('data-admin-surface','true');",
+        }}
+      />
       <AdminLayoutShell
         unreadMessageCount={unreadMessageCount}
         adminName={adminUser.name ?? adminUser.email ?? 'Admin'}

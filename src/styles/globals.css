@@ -227,7 +227,6 @@ body:not([data-admin-surface='true']) form label,
 .search-bar-container label,
 .booking-card label,
 .filter-section label,
-.admin-form label,
 .auth-modal label {
   color: var(--text-heading);
 }
@@ -10574,17 +10573,6 @@ body:not([data-admin-surface='true']) textarea:focus,
    These selectors target the specific heading patterns identified in
    the audit that bypass global h2/h3 defaults via inline style props. */
 
-/* Admin / DM Sans heading context */
-.admin-form h2,
-.admin-form h3,
-.admin-form h4,
-.admin-panel h2,
-.admin-panel h3 {
-  font-family: var(--font-ui);
-  font-weight: 700;
-  color: var(--text-heading);
-}
-
 /* ── Normalize label sizes across pages ── */
 .co-label,
 .ct-label,
@@ -10649,33 +10637,6 @@ body:not([data-admin-surface='true']) textarea:focus,
 .bl-card-title,
 .post-main-title {
   font-family: var(--font-heading);
-}
-
-/* ── 8e: Admin pages ── */
-/* Admin forms get the same input treatment as public checkout */
-.admin-form input,
-.admin-form select,
-.admin-form textarea {
-  border-color: var(--border-default);
-  border-radius: var(--radius-md);
-  background: var(--bg-subtle);
-  font-family: var(--font-ui);
-}
-.admin-form input:focus,
-.admin-form select:focus,
-.admin-form textarea:focus {
-  border-color: var(--primary);
-  box-shadow: var(--shadow-focus);
-  background: var(--bg-card);
-}
-
-/* Admin cards share co-card look */
-.admin-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
-  padding: var(--card-p);
 }
 
 /* ── 8f: Public tour pages (detail + catalog) ── */

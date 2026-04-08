@@ -165,7 +165,7 @@ export default function AdminSidebar({ unreadMessageCount, adminRole }: AdminSid
     .filter((group) => group.items.length > 0);
 
   return (
-    <Sidebar collapsible="icon">
+    <Sidebar variant="floating" collapsible="icon">
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
