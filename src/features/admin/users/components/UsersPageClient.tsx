@@ -4,10 +4,11 @@ import Link from 'next/link';
 import { useCallback, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { type ColumnDef } from '@tanstack/react-table';
-import { Download, ShieldCheck, Star, Users } from 'lucide-react';
+import { AlertTriangle, Download, RefreshCw, ShieldCheck, Star, Users } from 'lucide-react';
 
 import { PaginationBar, exportCSV } from '@/components/admin/screens/AdminScreenUtils';
 import { toast } from '@/components/Toast';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -68,6 +69,7 @@ export default function UsersPageClient() {
   const searchQuery = useAdminSearchQuery();
   const queryClient = useQueryClient();
   const usersQuery = useAdminUsersQuery({ limit: '20', page: String(page) });
+  const isUsersDegraded = Boolean(usersQuery.data?.degraded);
 
   const refreshUsers = useCallback(async () => {
     await queryClient.invalidateQueries({ queryKey: adminQueryKeys.users.all });
@@ -319,6 +321,25 @@ export default function UsersPageClient() {
           }
         />
 
+        {isUsersDegraded ? (
+          <Alert className="border-amber-200 bg-amber-50/80 text-amber-950">
+            <AlertTriangle className="size-4 text-amber-600" />
+            <AlertTitle>Live user data is temporarily unavailable</AlertTitle>
+            <AlertDescription className="flex flex-col gap-3">
+              <p>
+                {usersQuery.data?.degradedMessage ||
+                  'The user database could not be reached, so live account records are temporarily unavailable.'}
+              </p>
+              <div>
+                <Button variant="outline" size="sm" onClick={() => void refreshUsers()}>
+                  <RefreshCw data-icon="inline-start" />
+                  Retry user data
+                </Button>
+              </div>
+            </AlertDescription>
+          </Alert>
+        ) : null}
+
         <AdminStatsStrip
           items={[
             {
@@ -442,7 +463,11 @@ export default function UsersPageClient() {
             <AdminDataTable
               columns={columns}
               data={filteredUsers}
-              emptyMessage="No users match the current filters."
+              emptyMessage={
+                isUsersDegraded
+                  ? 'Live user data is unavailable right now. Retry when the database connection is restored.'
+                  : 'No users match the current filters.'
+              }
             />
             <PaginationBar
               page={page}

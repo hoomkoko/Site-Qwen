@@ -473,6 +473,9 @@ export interface ContactSendResponse extends ApiMessageResponse {
 }
 
 export interface AdminUsersResponse {
+  degraded?: boolean;
+  degradedReason?: string;
+  degradedMessage?: string;
   users: Array<{
     id: string;
     name: string | null;
@@ -502,6 +505,9 @@ export interface AdminUsersResponse {
 }
 
 export interface AdminStatsResponse {
+  degraded?: boolean;
+  degradedReason?: string;
+  degradedMessage?: string;
   users?: number | { total?: number };
   tours?: number | { total?: number; active?: number; draft?: number };
   bookings?: {

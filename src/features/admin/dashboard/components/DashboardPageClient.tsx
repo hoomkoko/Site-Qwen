@@ -76,11 +76,13 @@ export default function DashboardPageClient() {
   const queryClient = useQueryClient();
   const { formatPrice } = useCurrency();
   const { statsQuery, bookingsQuery, reviewsQuery } = useDashboardQueries();
+  const stats = statsQuery.data;
+  const isStatsDegraded = Boolean(stats?.degraded);
   const hasStatsError = Boolean(statsQuery.error);
   const hasBookingsError = Boolean(bookingsQuery.error);
   const hasReviewsError = Boolean(reviewsQuery.error);
   const failedPanels = [
-    hasStatsError ? 'overview metrics' : null,
+    hasStatsError || isStatsDegraded ? 'overview metrics' : null,
     hasBookingsError ? 'recent bookings' : null,
     hasReviewsError ? 'latest reviews' : null,
   ].filter((value): value is string => Boolean(value));
@@ -89,7 +91,6 @@ export default function DashboardPageClient() {
     !bookingsQuery.data &&
     !reviewsQuery.data &&
     (statsQuery.isPending || bookingsQuery.isPending || reviewsQuery.isPending);
-  const stats = statsQuery.data;
   const recentBookings = bookingsQuery.data?.bookings ?? [];
   const recentReviews = reviewsQuery.data?.reviews ?? [];
   const attention = stats?.attentionQueue;
@@ -290,12 +291,23 @@ export default function DashboardPageClient() {
           <AlertTitle>Live dashboard data is partially unavailable</AlertTitle>
           <AlertDescription className="flex flex-col gap-3">
             <p>
-              The overview is still available, but{' '}
-              {failedPanels.length === 1
-                ? failedPanels[0]
-                : `${failedPanels.slice(0, -1).join(', ')} and ${failedPanels.at(-1)}`}{' '}
-              could not be loaded. This usually points to a failing admin API or database
-              connection.
+              {stats?.degradedMessage
+                ? `${stats.degradedMessage} `
+                : 'The overview is still available, but '}
+              {!stats?.degradedMessage ? (
+                <>
+                  {failedPanels.length === 1
+                    ? failedPanels[0]
+                    : `${failedPanels.slice(0, -1).join(', ')} and ${failedPanels.at(-1)}`}{' '}
+                  could not be loaded. This usually points to a failing admin API or database
+                  connection.
+                </>
+              ) : failedPanels.length > 1 ? (
+                <>
+                  Additional panels are also unavailable:{' '}
+                  {failedPanels.filter((panel) => panel !== 'overview metrics').join(', ')}.
+                </>
+              ) : null}
             </p>
             <div>
               <Button variant="outline" size="sm" onClick={() => void refreshDashboard()}>
