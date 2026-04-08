@@ -1,63 +1,37 @@
 [data-admin-shell] {
   --admin-font: var(--font-admin), 'Inter', sans-serif;
+  --background: 210 33% 98%;
+  --foreground: 215 27% 17%;
+  --card: 0 0% 100%;
+  --card-foreground: 215 27% 17%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 215 27% 17%;
+  --secondary: 210 40% 96%;
+  --secondary-foreground: 215 25% 26%;
+  --muted: 210 40% 96%;
+  --muted-foreground: 215 16% 42%;
+  --border: 214 28% 89%;
+  --input: 214 28% 89%;
+  --sidebar: hsl(0 0% 100%);
+  --sidebar-foreground: hsl(215 27% 17%);
+  --sidebar-primary: hsl(199 61% 49%);
+  --sidebar-primary-foreground: hsl(0 0% 100%);
+  --sidebar-accent: hsl(198 100% 96%);
+  --sidebar-accent-foreground: hsl(199 61% 42%);
+  --sidebar-border: hsl(214 28% 89%);
+  color: hsl(var(--foreground));
+  font-family: var(--admin-font);
 }
 
 [data-admin-shell] main {
   animation: none;
 }
 
-[data-admin-shell]
-  :is(
-    h1,
-    h2,
-    h3,
-    h4,
-    h5,
-    h6,
-    p,
-    label,
-    small,
-    blockquote,
-    button,
-    input,
-    select,
-    textarea,
-    th,
-    td
-  ) {
+[data-admin-shell] :where(button, input, select, textarea, th, td) {
   font-family: var(--admin-font);
-  letter-spacing: normal;
-  text-transform: none;
 }
 
-[data-admin-shell] :is(h1, h2, h3, h4, h5, h6) {
-  color: inherit;
-  font-size: inherit;
-  font-weight: inherit;
-  line-height: inherit;
-  text-wrap: pretty;
-}
-
-[data-admin-shell] :is(p, label, small, blockquote, th, td) {
-  color: inherit;
-  font-size: inherit;
-  line-height: inherit;
-}
-
-[data-admin-shell] label {
-  font-weight: 500;
-}
-
-[data-admin-shell] blockquote {
-  font-style: normal;
-}
-
-[data-admin-shell] :is(input, select, textarea, button) {
-  font-size: inherit;
-  color: inherit;
-}
-
-[data-admin-shell] :is(input, select, textarea):focus {
+[data-admin-shell] :where(input, select, textarea):focus {
   box-shadow: none !important;
 }
 

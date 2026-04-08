@@ -73,11 +73,31 @@ export default function Providers({ children }: { children: React.ReactNode }) {
   const isAdmin = pathname?.startsWith('/admin');
 
   useEffect(() => {
-    setReady(true);
+    if (typeof document === 'undefined') {
+      return;
+    }
+
+    if (isAdmin) {
+      document.body.setAttribute('data-admin-surface', 'true');
+    } else {
+      document.body.removeAttribute('data-admin-surface');
+    }
+
+    return () => {
+      document.body.removeAttribute('data-admin-surface');
+    };
+  }, [isAdmin]);
+
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => setReady(true));
     // Ensure CSRF cookie exists for mutation protection
     if (typeof document !== 'undefined' && !document.cookie.includes('csrf_token=')) {
       fetch('/api/auth/csrf', { credentials: 'include' }).catch(() => {});
     }
+
+    return () => {
+      window.cancelAnimationFrame(frame);
+    };
   }, []);
 
   if (!ready) {
