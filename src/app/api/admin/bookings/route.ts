@@ -49,9 +49,14 @@ export async function GET(req: NextRequest) {
     }
 
     if (dateFrom || dateTo) {
+      const dateToValue = dateTo ? new Date(dateTo) : null;
+      if (dateToValue) {
+        dateToValue.setHours(23, 59, 59, 999);
+      }
+
       where.bookingDate = {
         ...(dateFrom ? { gte: new Date(dateFrom) } : {}),
-        ...(dateTo ? { lte: new Date(dateTo) } : {}),
+        ...(dateToValue ? { lte: dateToValue } : {}),
       };
     }
 
@@ -88,7 +93,12 @@ export async function GET(req: NextRequest) {
           refunds: {
             select: {
               id: true,
+              amount: true,
+              reason: true,
               status: true,
+              createdAt: true,
+              processedAt: true,
+              processedBy: true,
             },
           },
         },
@@ -108,18 +118,58 @@ export async function GET(req: NextRequest) {
     ]);
 
     const bookingIds = bookings.map((booking) => booking.id);
-    const communicationCounts =
-      bookingIds.length > 0
-        ? await prisma.emailQueue.groupBy({
-            by: ['bookingId'],
-            where: { bookingId: { in: bookingIds } },
-            _count: { bookingId: true },
-          })
-        : [];
+    const userIds = Array.from(new Set(bookings.map((booking) => booking.userId).filter(Boolean)));
 
-    const communicationMap = new Map(
-      communicationCounts.map((entry) => [entry.bookingId, entry._count.bookingId])
-    );
+    const [communications, fraudEvents] = await Promise.all([
+      bookingIds.length > 0
+        ? prisma.emailQueue.findMany({
+            where: { bookingId: { in: bookingIds } },
+            select: {
+              id: true,
+              bookingId: true,
+              template: true,
+              status: true,
+              scheduledFor: true,
+              sentAt: true,
+              failureReason: true,
+            },
+            orderBy: [{ scheduledFor: 'desc' }, { createdAt: 'desc' }],
+          })
+        : [],
+      userIds.length > 0
+        ? prisma.fraudEvent.findMany({
+            where: { userId: { in: userIds } },
+            select: {
+              id: true,
+              userId: true,
+              action: true,
+              riskScore: true,
+              reasons: true,
+              blocked: true,
+              createdAt: true,
+            },
+            orderBy: [{ createdAt: 'desc' }],
+          })
+        : [],
+    ]);
+
+    const communicationMap = new Map<string, typeof communications>();
+    communications.forEach((entry) => {
+      const existingEntries = communicationMap.get(entry.bookingId) ?? [];
+      existingEntries.push(entry);
+      communicationMap.set(entry.bookingId, existingEntries);
+    });
+
+    const fraudMap = new Map<string, typeof fraudEvents>();
+    fraudEvents.forEach((entry) => {
+      if (!entry.userId) {
+        return;
+      }
+
+      const existingEntries = fraudMap.get(entry.userId) ?? [];
+      existingEntries.push(entry);
+      fraudMap.set(entry.userId, existingEntries);
+    });
 
     return successResponse({
       bookings: bookings.map((booking) => {
@@ -131,20 +181,26 @@ export async function GET(req: NextRequest) {
               ? 'Guest'
               : 'Direct';
 
+        const bookingCommunications = communicationMap.get(booking.id) ?? [];
+        const bookingFraudEvents = fraudMap.get(booking.userId) ?? [];
         const refundCount = booking.refunds.length;
-        const communicationCount = communicationMap.get(booking.id) ?? 0;
+        const communicationCount = bookingCommunications.length;
         const isRisky =
           booking.paymentStatus === 'FAILED' ||
           booking.status === 'CANCELLED' ||
-          booking.refunds.some((refund) => refund.status === 'PENDING');
+          booking.refunds.some((refund) => refund.status === 'PENDING') ||
+          bookingFraudEvents.some((event) => event.riskScore >= 70 || event.blocked);
 
         return {
           ...booking,
           sourceChannel,
           refundCount,
           communicationCount,
-          fraudEventCount: 0,
+          fraudEventCount: bookingFraudEvents.length,
           isRisky,
+          refunds: booking.refunds,
+          communications: bookingCommunications,
+          fraudEvents: bookingFraudEvents.slice(0, 5),
         };
       }),
       pagination: {

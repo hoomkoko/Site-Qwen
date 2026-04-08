@@ -36,6 +36,9 @@ function emptyDraft() {
     slug: '',
     country: '',
     image: '',
+    latitude: '',
+    longitude: '',
+    timezone: '',
   };
 }
 
@@ -79,6 +82,15 @@ export default function LocationsPageClient() {
       slug: selectedLocation.slug,
       country: selectedLocation.country || '',
       image: selectedLocation.image || '',
+      latitude:
+        selectedLocation.latitude !== null && selectedLocation.latitude !== undefined
+          ? String(selectedLocation.latitude)
+          : '',
+      longitude:
+        selectedLocation.longitude !== null && selectedLocation.longitude !== undefined
+          ? String(selectedLocation.longitude)
+          : '',
+      timezone: selectedLocation.timezone || '',
     });
   }, [selectedLocation]);
 
@@ -127,6 +139,9 @@ export default function LocationsPageClient() {
         slug: draft.slug.trim(),
         country: draft.country.trim() || undefined,
         image: draft.image.trim() || undefined,
+        latitude: draft.latitude.trim() ? Number(draft.latitude) : undefined,
+        longitude: draft.longitude.trim() ? Number(draft.longitude) : undefined,
+        timezone: draft.timezone.trim() || undefined,
       };
 
       if (draft.id) {
@@ -179,9 +194,29 @@ export default function LocationsPageClient() {
             <span className="text-sm font-medium text-slate-900">
               {row.original.country || 'Not set'}
             </span>
-            <span className="text-xs text-slate-500">Public directory label</span>
+            <span className="text-xs text-slate-500">
+              {row.original.timezone || 'Timezone not set'}
+            </span>
           </div>
         ),
+      },
+      {
+        header: 'Map data',
+        id: 'map-data',
+        cell: ({ row }) =>
+          row.original.latitude !== null &&
+          row.original.latitude !== undefined &&
+          row.original.longitude !== null &&
+          row.original.longitude !== undefined ? (
+            <div className="flex flex-col gap-1 text-xs text-slate-500">
+              <span>
+                {row.original.latitude.toFixed(4)}, {row.original.longitude.toFixed(4)}
+              </span>
+              <Badge variant="outline">Coordinates ready</Badge>
+            </div>
+          ) : (
+            <Badge variant="outline">Needs coordinates</Badge>
+          ),
       },
       {
         header: 'Linked tours',
@@ -286,11 +321,27 @@ export default function LocationsPageClient() {
                 onClick={() => {
                   exportCSV(
                     'locations.csv',
-                    ['Name', 'Slug', 'Country', 'Linked Tours', 'Has Image'],
+                    [
+                      'Name',
+                      'Slug',
+                      'Country',
+                      'Timezone',
+                      'Latitude',
+                      'Longitude',
+                      'Linked Tours',
+                      'Has Image',
+                    ],
                     filteredLocations.map((location) => [
                       location.name,
                       location.slug,
                       location.country || '',
+                      location.timezone || '',
+                      location.latitude !== null && location.latitude !== undefined
+                        ? String(location.latitude)
+                        : '',
+                      location.longitude !== null && location.longitude !== undefined
+                        ? String(location.longitude)
+                        : '',
                       String(location._count?.tours ?? 0),
                       location.image ? 'Yes' : 'No',
                     ])
@@ -328,13 +379,28 @@ export default function LocationsPageClient() {
               hint: 'Locations with a hero image ready for admin use',
             },
             {
+              label: 'Map ready',
+              value: locations.filter(
+                (location) =>
+                  location.latitude !== null &&
+                  location.latitude !== undefined &&
+                  location.longitude !== null &&
+                  location.longitude !== undefined &&
+                  Boolean(location.timezone)
+              ).length,
+              icon: Globe,
+              hint: 'Locations with coordinates and timezone set',
+            },
+            {
               label: 'Needs attention',
-              value: locations.filter((location) => !location.image || !location.country).length,
+              value: locations.filter(
+                (location) => !location.image || !location.country || !location.timezone
+              ).length,
               icon: MapPinned,
-              hint: 'Locations still missing media or region context',
+              hint: 'Locations still missing media, region, or scheduling context',
             },
           ]}
-          className="xl:grid-cols-3 2xl:grid-cols-3"
+          className="xl:grid-cols-4 2xl:grid-cols-4"
         />
 
         <AdminFiltersBar>
@@ -393,7 +459,7 @@ export default function LocationsPageClient() {
           }
         }}
         title={draft.id && draft.id !== 'new' ? draft.name || 'Location detail' : 'New location'}
-        description="Keep public slugs clean, link tours correctly, and make sure each location has a usable hero asset."
+        description="Keep public slugs clean, capture map context, and make sure each location has a usable hero asset."
         footer={
           <div className="flex w-full items-center justify-between gap-3">
             <Button variant="outline" asChild>
@@ -472,9 +538,49 @@ export default function LocationsPageClient() {
                 placeholder="https://..."
               />
             </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="location-timezone">Timezone</Label>
+              <Input
+                id="location-timezone"
+                value={draft.timezone}
+                onChange={(event) =>
+                  setDraft((current) => ({ ...current, timezone: event.target.value }))
+                }
+                placeholder="Europe/Istanbul"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="location-latitude">Latitude</Label>
+              <Input
+                id="location-latitude"
+                type="number"
+                step="0.0001"
+                value={draft.latitude}
+                onChange={(event) =>
+                  setDraft((current) => ({ ...current, latitude: event.target.value }))
+                }
+                placeholder="41.0082"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="location-longitude">Longitude</Label>
+              <Input
+                id="location-longitude"
+                type="number"
+                step="0.0001"
+                value={draft.longitude}
+                onChange={(event) =>
+                  setDraft((current) => ({ ...current, longitude: event.target.value }))
+                }
+                placeholder="28.9784"
+              />
+            </div>
           </div>
 
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-4 md:grid-cols-3">
             <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
               <h3 className="text-sm font-semibold text-slate-900">Directory readiness</h3>
               <p className="mt-2 text-sm text-slate-600">
@@ -487,6 +593,14 @@ export default function LocationsPageClient() {
               <h3 className="text-sm font-semibold text-slate-900">Tour linkage</h3>
               <p className="mt-2 text-sm text-slate-600">
                 Linked tours in current record: {selectedLocation?._count?.tours ?? 0}
+              </p>
+            </div>
+            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+              <h3 className="text-sm font-semibold text-slate-900">Map readiness</h3>
+              <p className="mt-2 text-sm text-slate-600">
+                {draft.latitude && draft.longitude && draft.timezone
+                  ? `Coordinates and timezone are ready for scheduling and map previews.`
+                  : 'Add coordinates and timezone so this location can support map-driven experiences.'}
               </p>
             </div>
           </div>

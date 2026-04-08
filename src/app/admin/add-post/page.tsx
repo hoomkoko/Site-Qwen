@@ -46,6 +46,8 @@ interface PostData {
   categories: string[];
   meta_description: string;
   focus_keyphrase: string;
+  canonical_url: string;
+  og_image: string;
   seo_score: string;
   readability_score: string;
   is_cornerstone: boolean;
@@ -64,6 +66,8 @@ const defaultPost = (user?: { name: string }): PostData => ({
   categories: [],
   meta_description: '',
   focus_keyphrase: '',
+  canonical_url: '',
+  og_image: '',
   seo_score: 'needs_improvement',
   readability_score: 'needs_improvement',
   is_cornerstone: false,
@@ -82,6 +86,15 @@ const blockTypes = [
   { type: 'list', label: 'List', icon: List },
   { type: 'faq', label: 'FAQ', icon: HelpCircle },
 ];
+
+function slugifyPostTitle(value: string) {
+  return value
+    .toLowerCase()
+    .replace(/[^a-z0-9\s-]/g, '')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '');
+}
 
 export default function AddPostPage() {
   return (
@@ -117,6 +130,10 @@ function AddPostPageContent() {
     'editor'
   );
   const [originalSlug, setOriginalSlug] = useState('');
+  const [isSlugLocked, setIsSlugLocked] = useState(true);
+  const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | 'unsaved'>('saved');
+  const lastSavedRef = useRef<string>('');
+  const autoSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Gallery Modal State
   const [isGalleryModalOpen, setIsGalleryModalOpen] = useState(false);
@@ -154,9 +171,12 @@ function AddPostPageContent() {
           const found = res.post || res;
           if (found) {
             setOriginalSlug(found.slug || editSlug);
+            setIsSlugLocked(false);
             setPost({
               ...defaultPost(),
               ...found,
+              canonical_url: found.canonicalUrl || '',
+              og_image: found.ogImage || '',
               categories: Array.isArray(found.categories)
                 ? found.categories
                 : (found.categories || '')
@@ -178,19 +198,27 @@ function AddPostPageContent() {
     }
   }, [user, isAdmin, loading, params]);
 
-  const updatePost = useCallback((key: keyof PostData, value: any) => {
-    setPost((prev) => {
-      const updated = { ...prev, [key]: value };
-      if (key === 'title' && (!prev.id || !prev.slug)) {
-        updated.slug = value
-          .toLowerCase()
-          .replace(/[^a-z0-9\s-]/g, '')
-          .replace(/\s+/g, '-')
-          .replace(/-+/g, '-');
-      }
-      return updated;
-    });
-  }, []);
+  const updatePost = useCallback(
+    (key: keyof PostData, value: any) => {
+      setSaveStatus('unsaved');
+      setPost((prev) => {
+        const updated = { ...prev, [key]: value };
+        if (key === 'title' && isSlugLocked) {
+          updated.slug = slugifyPostTitle(String(value));
+        }
+        return updated;
+      });
+    },
+    [isSlugLocked]
+  );
+
+  const updateSlug = useCallback(
+    (value: string) => {
+      setIsSlugLocked(false);
+      updatePost('slug', value);
+    },
+    [updatePost]
+  );
 
   // SEO Analysis
   const runSEO = useCallback((postData: PostData, contentBlocks: Block[]) => {
@@ -271,11 +299,6 @@ function AddPostPageContent() {
     runReadability(blocks);
   }, [blocks, post, runReadability, runSEO]);
 
-  // ── Auto-save (B22) ──
-  const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | 'unsaved'>('saved');
-  const lastSavedRef = useRef<string>('');
-  const autoSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
   useEffect(() => {
     if (!post.id || !(originalSlug || post.slug)) return;
     const snapshot = JSON.stringify({
@@ -287,6 +310,8 @@ function AddPostPageContent() {
       categories: post.categories,
       metaDescription: post.meta_description,
       focusKeyphrase: post.focus_keyphrase,
+      canonicalUrl: post.canonical_url,
+      ogImage: post.og_image,
       date: post.date,
       isCornerstone: post.is_cornerstone,
     });
@@ -306,6 +331,8 @@ function AddPostPageContent() {
           status: 'draft',
           metaDescription: post.meta_description,
           focusKeyphrase: post.focus_keyphrase,
+          canonicalUrl: post.canonical_url,
+          ogImage: post.og_image,
           seoScore: post.seo_score,
           readability: post.readability_score,
           categories: post.categories,
@@ -332,6 +359,8 @@ function AddPostPageContent() {
     post.categories,
     post.date,
     post.focus_keyphrase,
+    post.canonical_url,
+    post.og_image,
     post.id,
     post.image,
     post.is_cornerstone,
@@ -369,21 +398,25 @@ function AddPostPageContent() {
       list: '',
       faq: { q: '', a: '' },
     };
+    setSaveStatus('unsaved');
     setBlocks((prev) => [...prev, { type, value: defaults[type] }]);
     setShowBlockMenu(false);
   };
 
   const updateBlock = (idx: number, value: any) => {
+    setSaveStatus('unsaved');
     setBlocks((prev) => prev.map((b, i) => (i === idx ? { ...b, value } : b)));
   };
 
   const removeBlock = (idx: number) => {
+    setSaveStatus('unsaved');
     setBlocks((prev) => prev.filter((_, i) => i !== idx));
   };
 
   const moveBlock = (idx: number, dir: -1 | 1) => {
     const newIdx = idx + dir;
     if (newIdx < 0 || newIdx >= blocks.length) return;
+    setSaveStatus('unsaved');
     setBlocks((prev) => {
       const copy = [...prev];
       [copy[idx], copy[newIdx]] = [copy[newIdx], copy[idx]];
@@ -391,57 +424,131 @@ function AddPostPageContent() {
     });
   };
 
-  const savePost = async (redirect: boolean, statusOverride?: string) => {
-    const normalizedSlug = post.slug || post.title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-    const postData = {
-      title: post.title,
-      slug: normalizedSlug,
-      content: JSON.stringify(blocks),
-      image: post.image,
-      status: statusOverride || post.status,
-      categories: post.categories,
-      focusKeyphrase: post.focus_keyphrase,
-      seoScore: post.seo_score,
-      readability: post.readability_score,
-      isCornerstone: post.is_cornerstone,
-      date: post.date,
-      metaDescription: post.meta_description,
+  const savePost = useCallback(
+    async (redirect: boolean, statusOverride?: string) => {
+      const normalizedSlug = post.slug || slugifyPostTitle(post.title);
+      const postData = {
+        title: post.title,
+        slug: normalizedSlug,
+        content: JSON.stringify(blocks),
+        image: post.image,
+        status: statusOverride || post.status,
+        categories: post.categories,
+        focusKeyphrase: post.focus_keyphrase,
+        canonicalUrl: post.canonical_url,
+        ogImage: post.og_image,
+        seoScore: post.seo_score,
+        readability: post.readability_score,
+        isCornerstone: post.is_cornerstone,
+        date: post.date,
+        metaDescription: post.meta_description,
+      };
+
+      setSaveStatus('saving');
+
+      try {
+        let savedSlug = normalizedSlug;
+        if (post.id) {
+          const response = await postsApi.update(originalSlug || normalizedSlug, postData);
+          const saved = response.post || response;
+          savedSlug = saved?.slug || normalizedSlug;
+          setOriginalSlug(savedSlug);
+          setPost((prev) => ({
+            ...prev,
+            id: saved?.id || prev.id,
+            slug: savedSlug,
+            status: saved?.status || postData.status,
+          }));
+        } else {
+          const response = await postsApi.create(postData);
+          const saved = response.post || response;
+          savedSlug = saved?.slug || normalizedSlug;
+          setOriginalSlug(savedSlug);
+          setIsSlugLocked(false);
+          setPost((prev) => ({
+            ...prev,
+            id: saved?.id || prev.id,
+            slug: savedSlug,
+            status: saved?.status || postData.status,
+          }));
+        }
+
+        lastSavedRef.current = JSON.stringify({
+          title: postData.title,
+          slug: savedSlug,
+          blocks,
+          image: postData.image,
+          status: postData.status,
+          categories: postData.categories,
+          metaDescription: postData.metaDescription,
+          focusKeyphrase: postData.focusKeyphrase,
+          canonicalUrl: postData.canonicalUrl,
+          ogImage: postData.ogImage,
+          date: postData.date,
+          isCornerstone: postData.isCornerstone,
+        });
+        setSaveStatus('saved');
+
+        if (redirect) {
+          toast('Post published successfully!', 'success');
+          router.push('/admin/posts');
+        } else {
+          toast('Post saved.', 'success');
+        }
+
+        return savedSlug;
+      } catch {
+        setSaveStatus('unsaved');
+        toast('Failed to save post', 'error');
+        return null;
+      }
+    },
+    [blocks, originalSlug, post, router]
+  );
+
+  useEffect(() => {
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (saveStatus === 'saved') {
+        return;
+      }
+
+      event.preventDefault();
+      event.returnValue = '';
     };
-    try {
-      let savedSlug = normalizedSlug;
-      if (post.id) {
-        const response = await postsApi.update(originalSlug || normalizedSlug, postData);
-        const saved = response.post || response;
-        savedSlug = saved?.slug || normalizedSlug;
-        setOriginalSlug(savedSlug);
-        setPost((prev) => ({
-          ...prev,
-          id: saved?.id || prev.id,
-          slug: savedSlug,
-          status: saved?.status || postData.status,
-        }));
-      } else {
-        const response = await postsApi.create(postData);
-        const saved = response.post || response;
-        savedSlug = saved?.slug || normalizedSlug;
-        setOriginalSlug(savedSlug);
-        setPost((prev) => ({
-          ...prev,
-          id: saved?.id || prev.id,
-          slug: savedSlug,
-          status: saved?.status || postData.status,
-        }));
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+    };
+  }, [saveStatus]);
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (!(event.metaKey || event.ctrlKey)) {
+        return;
       }
-      if (redirect) {
-        toast('Post published successfully!', 'success');
-        router.push('/admin/posts');
+
+      if (event.key.toLowerCase() === 's') {
+        event.preventDefault();
+        void savePost(false, 'draft');
+        return;
       }
-      return savedSlug;
-    } catch {
-      toast('Failed to save post', 'error');
-      return null;
-    }
-  };
+
+      if (event.shiftKey && event.key.toLowerCase() === 'p') {
+        event.preventDefault();
+        void savePost(false, 'draft').then((savedSlug) => {
+          if (savedSlug) {
+            window.open(`/blog/${savedSlug}?preview=1`, '_blank');
+          }
+        });
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [savePost]);
 
   const openGalleryModal = (
     mode: 'featured' | 'block' | 'gallery_block',
@@ -570,17 +677,14 @@ function AddPostPageContent() {
         <div className="pe-header-actions">
           <span style={{ fontSize: '0.8rem', opacity: 0.7, marginRight: 8 }}>
             {contentStats.words} words · ~{contentStats.readingTime} min read
-            {post.id && (
-              <>
-                {' '}
-                ·{' '}
-                {saveStatus === 'saving'
-                  ? '⏳ Saving...'
-                  : saveStatus === 'saved'
-                    ? '✅ Saved'
-                    : '● Unsaved'}
-              </>
-            )}
+            {' · '}
+            {saveStatus === 'saving'
+              ? '⏳ Saving...'
+              : saveStatus === 'saved'
+                ? '✅ Saved'
+                : '● Unsaved'}
+            {' · '}
+            Ctrl/Cmd+S
           </span>
           <button
             className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-600 transition-all hover:bg-slate-50"
@@ -594,7 +698,7 @@ function AddPostPageContent() {
             className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-600 transition-all hover:bg-slate-50"
             onClick={() => {
               void savePost(false, 'draft').then((savedSlug) => {
-                if (savedSlug) window.open(`/blog/${savedSlug}`, '_blank');
+                if (savedSlug) window.open(`/blog/${savedSlug}?preview=1`, '_blank');
               });
             }}
           >
@@ -1015,9 +1119,31 @@ function AddPostPageContent() {
                   </div>
                   <div>
                     <label className="mb-2 block text-sm font-semibold text-slate-700">Slug</label>
+                    <div className="mb-2 flex items-center justify-between gap-3 text-xs text-slate-500">
+                      <span>
+                        {isSlugLocked
+                          ? 'Slug stays synced with the title until you unlock it.'
+                          : 'Slug is now manual and will stay stable while you edit the title.'}
+                      </span>
+                      <button
+                        type="button"
+                        className="font-semibold text-teal-700"
+                        onClick={() => {
+                          setIsSlugLocked((current) => {
+                            const next = !current;
+                            if (next) {
+                              updatePost('slug', slugifyPostTitle(post.title));
+                            }
+                            return next;
+                          });
+                        }}
+                      >
+                        {isSlugLocked ? 'Unlock slug' : 'Lock to title'}
+                      </button>
+                    </div>
                     <input
                       value={post.slug}
-                      onChange={(e) => updatePost('slug', e.target.value)}
+                      onChange={(e) => updateSlug(e.target.value)}
                       placeholder="post-url-slug"
                     />
                   </div>
@@ -1038,6 +1164,33 @@ function AddPostPageContent() {
                       }
                       placeholder="Travel, Istanbul, Tips"
                     />
+                  </div>
+                  <div>
+                    <label className="mb-2 block text-sm font-semibold text-slate-700">
+                      Canonical URL
+                    </label>
+                    <input
+                      value={post.canonical_url}
+                      onChange={(e) => updatePost('canonical_url', e.target.value)}
+                      placeholder="https://sealandtrip.com/blog/..."
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-2 block text-sm font-semibold text-slate-700">
+                      OG image URL
+                    </label>
+                    <input
+                      value={post.og_image}
+                      onChange={(e) => updatePost('og_image', e.target.value)}
+                      placeholder="https://..."
+                    />
+                    <button
+                      type="button"
+                      className="mt-2 text-xs font-semibold text-teal-700"
+                      onClick={() => updatePost('og_image', post.image)}
+                    >
+                      Use featured image
+                    </button>
                   </div>
                   <div>
                     <label className="mb-2 block text-sm font-semibold text-slate-700">
@@ -1128,6 +1281,17 @@ function AddPostPageContent() {
                         'Add a meta description to preview the editorial summary.'}
                     </p>
                   </div>
+                  <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5">
+                    <p className="text-xs font-semibold tracking-[0.2em] text-slate-400 uppercase">
+                      Search / Social metadata
+                    </p>
+                    <div className="mt-3 grid gap-2 text-sm text-slate-600">
+                      <span>
+                        Canonical: {post.canonical_url || 'Defaults to the public blog URL'}
+                      </span>
+                      <span>OG image: {post.og_image || post.image || 'No OG image selected'}</span>
+                    </div>
+                  </div>
                   <div style={{ display: 'grid', gap: '1.25rem' }}>
                     {blocks.length > 0 ? (
                       blocks.map((block, index) => renderPreviewBlock(block, index))
@@ -1176,11 +1340,30 @@ function AddPostPageContent() {
           {/* Slug */}
           <div className="sidebar-card">
             <h3>Slug</h3>
+            <p style={{ marginBottom: '0.6rem', fontSize: '0.78rem', color: '#64748b' }}>
+              {isSlugLocked ? 'Auto-syncing with title' : 'Manual slug'}
+            </p>
             <input
               value={post.slug}
-              onChange={(e) => updatePost('slug', e.target.value)}
+              onChange={(e) => updateSlug(e.target.value)}
               placeholder="post-url-slug"
             />
+            <button
+              type="button"
+              className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600"
+              style={{ marginTop: '0.75rem' }}
+              onClick={() => {
+                setIsSlugLocked((current) => {
+                  const next = !current;
+                  if (next) {
+                    updatePost('slug', slugifyPostTitle(post.title));
+                  }
+                  return next;
+                });
+              }}
+            >
+              {isSlugLocked ? 'Unlock slug' : 'Lock slug to title'}
+            </button>
           </div>
 
           {/* Categories */}
@@ -1244,6 +1427,32 @@ function AddPostPageContent() {
             >
               {post.meta_description.length}/160
             </small>
+          </div>
+
+          <div className="sidebar-card">
+            <h3>Canonical URL</h3>
+            <input
+              value={post.canonical_url}
+              onChange={(e) => updatePost('canonical_url', e.target.value)}
+              placeholder="https://sealandtrip.com/blog/..."
+            />
+          </div>
+
+          <div className="sidebar-card">
+            <h3>OG Image</h3>
+            <input
+              value={post.og_image}
+              onChange={(e) => updatePost('og_image', e.target.value)}
+              placeholder="https://..."
+            />
+            <button
+              type="button"
+              className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600"
+              style={{ marginTop: '0.75rem' }}
+              onClick={() => updatePost('og_image', post.image)}
+            >
+              Use featured image
+            </button>
           </div>
 
           {/* Cornerstone */}

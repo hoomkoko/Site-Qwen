@@ -27,9 +27,14 @@ export async function PUT(req: NextRequest, { params }: Params) {
     if (validatedData.name !== undefined) {
       data.name = validatedData.name;
       data.slug = validatedData.slug || slugify(validatedData.name);
+    } else if (validatedData.slug !== undefined) {
+      data.slug = slugify(validatedData.slug);
     }
     if (validatedData.image !== undefined) data.image = validatedData.image || null;
     if (validatedData.country !== undefined) data.country = validatedData.country || null;
+    if (validatedData.latitude !== undefined) data.latitude = validatedData.latitude ?? null;
+    if (validatedData.longitude !== undefined) data.longitude = validatedData.longitude ?? null;
+    if (validatedData.timezone !== undefined) data.timezone = validatedData.timezone || null;
 
     const updated = await prisma.tourLocation.update({ where: { id }, data });
 

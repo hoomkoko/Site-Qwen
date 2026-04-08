@@ -36,7 +36,7 @@ export async function POST(req: NextRequest) {
 
     const validation = validateBody(createLocationSchema, body);
     if (!validation.success) return validation.response;
-    const { name, slug: bodySlug, image, country } = validation.data;
+    const { name, slug: bodySlug, image, country, latitude, longitude, timezone } = validation.data;
 
     const slug = bodySlug ? slugify(bodySlug) : slugify(name);
 
@@ -46,6 +46,9 @@ export async function POST(req: NextRequest) {
         slug,
         image: image || null,
         country: country || null,
+        latitude: latitude ?? null,
+        longitude: longitude ?? null,
+        timezone: timezone || null,
       },
     });
 

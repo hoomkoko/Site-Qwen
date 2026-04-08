@@ -1,26 +1,38 @@
-export const dynamic = "force-dynamic";
-import { NextRequest } from "next/server";
-import { prisma } from "@/lib/prisma";
-import { requireAdmin, AuthError } from "@/lib/auth";
-import { errorResponse, successResponse, parsePagination } from "@/lib/api-utils";
-import { createGallerySchema, validateBody } from "@/lib/validations";
-import { log } from "@/lib/logger";
+export const dynamic = 'force-dynamic';
+import { NextRequest } from 'next/server';
+import { prisma } from '@/lib/prisma';
+import { requireAdmin, AuthError } from '@/lib/auth';
+import { errorResponse, successResponse, parsePagination } from '@/lib/api-utils';
+import { createGallerySchema, validateBody } from '@/lib/validations';
+import { log } from '@/lib/logger';
 
 // GET /api/gallery — public list
 export async function GET(req: NextRequest) {
   try {
     const { page, limit, skip } = parsePagination(req.nextUrl.searchParams);
-    const rawCategory = req.nextUrl.searchParams.get("category");
+    const rawCategory = req.nextUrl.searchParams.get('category');
     const category = rawCategory?.trim();
+    const includeDeleted = req.nextUrl.searchParams.get('includeDeleted') === '1';
+    const deletedOnly = req.nextUrl.searchParams.get('deletedOnly') === '1';
 
-    const where = category
-      ? { category: { equals: category, mode: "insensitive" as const } }
-      : {};
+    if (includeDeleted || deletedOnly) {
+      await requireAdmin();
+    }
+
+    const where: Record<string, unknown> = deletedOnly
+      ? { isDeleted: true }
+      : includeDeleted
+        ? {}
+        : { isDeleted: false };
+
+    if (category) {
+      where.category = { equals: category, mode: 'insensitive' as const };
+    }
 
     const [images, total] = await Promise.all([
       prisma.galleryImage.findMany({
         where,
-        orderBy: { orderIndex: "asc" },
+        orderBy: { orderIndex: 'asc' },
         skip,
         take: limit,
       }),
@@ -32,8 +44,8 @@ export async function GET(req: NextRequest) {
       pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
     });
   } catch (err: unknown) {
-    log("error", "GALLERY_ERROR", { details: { error: String(err) } });
-    return errorResponse("Internal server error", 500);
+    log('error', 'GALLERY_ERROR', { details: { error: String(err) } });
+    return errorResponse('Internal server error', 500);
   }
 }
 
@@ -45,7 +57,18 @@ export async function POST(req: NextRequest) {
 
     const validation = validateBody(createGallerySchema, body);
     if (!validation.success) return validation.response;
-    const { url, alt, category, orderIndex, author } = validation.data;
+    const {
+      url,
+      alt,
+      category,
+      orderIndex,
+      author,
+      width,
+      height,
+      fileSize,
+      mimeType,
+      uploadSource,
+    } = validation.data;
 
     const image = await prisma.galleryImage.create({
       data: {
@@ -54,12 +77,17 @@ export async function POST(req: NextRequest) {
         category: category || null,
         orderIndex,
         author: author || null,
+        width: width ?? null,
+        height: height ?? null,
+        fileSize: fileSize ?? null,
+        mimeType: mimeType || null,
+        uploadSource: uploadSource || null,
       },
     });
 
     return successResponse(image, 201);
   } catch (err: unknown) {
     if (err instanceof AuthError) return errorResponse(err.message, err.status);
-    return errorResponse("Internal server error", 500);
+    return errorResponse('Internal server error', 500);
   }
 }

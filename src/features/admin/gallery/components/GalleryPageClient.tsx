@@ -39,7 +39,13 @@ import { usePostsQuery } from '@/features/admin/posts/queries';
 import { useAdminConfirmDialog } from '@/features/admin/shared/hooks/use-admin-confirm-dialog';
 import { useAdminSearchQuery } from '@/features/admin/shared/hooks/use-admin-search-query';
 import { adminQueryKeys } from '@/features/admin/shared/query/admin-query-keys';
-import { galleryApi, toursApi, type ApiGalleryImage, type ApiTour } from '@/lib/api-client';
+import {
+  ApiError,
+  galleryApi,
+  toursApi,
+  type ApiGalleryImage,
+  type ApiTour,
+} from '@/lib/api-client';
 
 type MediaDraft = {
   id: string;
@@ -63,6 +69,56 @@ function emptyDraft(): MediaDraft {
 
 function formatDate(value?: string) {
   return value ? new Date(value).toLocaleDateString() : 'N/A';
+}
+
+function getAspectBucket(image: ApiGalleryImage) {
+  if (!image.width || !image.height) {
+    return 'unknown' as const;
+  }
+
+  const ratio = image.width / image.height;
+  if (ratio > 1.05) {
+    return 'landscape' as const;
+  }
+
+  if (ratio < 0.95) {
+    return 'portrait' as const;
+  }
+
+  return 'square' as const;
+}
+
+function getAspectLabel(image: ApiGalleryImage) {
+  switch (getAspectBucket(image)) {
+    case 'landscape':
+      return 'Landscape';
+    case 'portrait':
+      return 'Portrait';
+    case 'square':
+      return 'Square';
+    default:
+      return 'Unknown ratio';
+  }
+}
+
+function matchesUploadWindow(image: ApiGalleryImage, filter: 'all' | '30d' | '90d' | '365d') {
+  if (filter === 'all') {
+    return true;
+  }
+
+  if (!image.createdAt) {
+    return false;
+  }
+
+  const createdAt = new Date(image.createdAt);
+  if (Number.isNaN(createdAt.getTime())) {
+    return false;
+  }
+
+  const windowDays = filter === '30d' ? 30 : filter === '90d' ? 90 : 365;
+  const earliestAllowed = new Date();
+  earliestAllowed.setDate(earliestAllowed.getDate() - windowDays);
+  return createdAt >= earliestAllowed;
 }
 
 function buildUsageMap(
@@ -105,8 +161,13 @@ function buildUsageMap(
 
 export default function GalleryPageClient() {
   const [categoryFilter, setCategoryFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState<'active' | 'archived' | 'all'>('active');
   const [usageFilter, setUsageFilter] = useState<'all' | 'used' | 'unused'>('all');
   const [altFilter, setAltFilter] = useState<'all' | 'missing-alt'>('all');
+  const [uploadDateFilter, setUploadDateFilter] = useState<'all' | '30d' | '90d' | '365d'>('all');
+  const [aspectFilter, setAspectFilter] = useState<
+    'all' | 'landscape' | 'portrait' | 'square' | 'unknown'
+  >('all');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [selectedImageId, setSelectedImageId] = useState<string | null>(null);
   const [draft, setDraft] = useState<MediaDraft>(emptyDraft());
@@ -159,6 +220,14 @@ export default function GalleryPageClient() {
         return false;
       }
 
+      if (statusFilter === 'active' && image.isDeleted) {
+        return false;
+      }
+
+      if (statusFilter === 'archived' && !image.isDeleted) {
+        return false;
+      }
+
       const usage = usageMap.get(image.url) ?? [];
       if (usageFilter === 'used' && usage.length === 0) {
         return false;
@@ -172,6 +241,14 @@ export default function GalleryPageClient() {
         return false;
       }
 
+      if (!matchesUploadWindow(image, uploadDateFilter)) {
+        return false;
+      }
+
+      if (aspectFilter !== 'all' && getAspectBucket(image) !== aspectFilter) {
+        return false;
+      }
+
       if (!searchQuery) {
         return true;
       }
@@ -181,7 +258,17 @@ export default function GalleryPageClient() {
         .filter(Boolean)
         .some((value) => String(value).toLowerCase().includes(loweredQuery));
     });
-  }, [altFilter, categoryFilter, images, searchQuery, usageFilter, usageMap]);
+  }, [
+    altFilter,
+    aspectFilter,
+    categoryFilter,
+    images,
+    searchQuery,
+    statusFilter,
+    uploadDateFilter,
+    usageFilter,
+    usageMap,
+  ]);
 
   const selectedImage = useMemo(
     () => images.find((image) => image.id === selectedImageId) ?? null,
@@ -206,6 +293,14 @@ export default function GalleryPageClient() {
 
   const allSelectedOnPage =
     filteredImages.length > 0 && filteredImages.every((image) => selectedIds.includes(image.id));
+  const selectedImages = useMemo(
+    () => images.filter((image) => selectedIds.includes(image.id)),
+    [images, selectedIds]
+  );
+  const selectedArchivedCount = useMemo(
+    () => selectedImages.filter((image) => image.isDeleted).length,
+    [selectedImages]
+  );
 
   const saveImage = useCallback(async () => {
     try {
@@ -227,26 +322,105 @@ export default function GalleryPageClient() {
     }
   }, [draft, refreshGallery]);
 
+  const restoreImage = useCallback(
+    async (image: ApiGalleryImage) => {
+      try {
+        await galleryApi.update(image.id, { isDeleted: false, deletedAt: null });
+        toast('Media item restored.', 'success');
+        await refreshGallery();
+      } catch {
+        toast('Failed to restore media item.', 'error');
+      }
+    },
+    [refreshGallery]
+  );
+
   const deleteImage = useCallback(
     async (image: ApiGalleryImage) => {
       const usage = usageMap.get(image.url) ?? [];
+      const performArchive = async () => {
+        await galleryApi.delete(image.id);
+        toast('Media item moved to archive.', 'success');
+        await refreshGallery();
+        setSelectedImageId((current) => (current === image.id ? null : current));
+      };
 
-      askConfirm(
-        'Delete media item',
-        usage.length > 0
-          ? `${image.url} is still referenced by ${usage.length} surface${usage.length === 1 ? '' : 's'}. Delete anyway?`
-          : 'Delete this media item from the library?',
-        async () => {
-          try {
-            await galleryApi.delete(image.id);
-            toast('Media item deleted.', 'success');
-            await refreshGallery();
-            setSelectedImageId((current) => (current === image.id ? null : current));
-          } catch {
-            toast('Failed to delete media item.', 'error');
+      const performPurge = async (force = false) => {
+        await galleryApi.delete(image.id, { force, hard: true });
+        toast('Media item permanently deleted.', 'success');
+        await refreshGallery();
+        setSelectedImageId((current) => (current === image.id ? null : current));
+      };
+
+      if (image.isDeleted) {
+        askConfirm(
+          'Permanently delete media item',
+          usage.length > 0
+            ? `${image.url} is still referenced by ${usage.length} surface${usage.length === 1 ? '' : 's'}. Purge it anyway?`
+            : 'Permanently remove this archived media item from storage?',
+          async () => {
+            try {
+              await performPurge(usage.length > 0);
+            } catch (error) {
+              const message =
+                error instanceof Error ? error.message : 'Failed to delete media item.';
+              toast(message, 'error');
+            }
           }
+        );
+        return;
+      }
+
+      if (usage.length > 0) {
+        askConfirm(
+          'Archive media item',
+          `${image.url} is still referenced by ${usage.length} surface${usage.length === 1 ? '' : 's'}. Archive it anyway?`,
+          async () => {
+            try {
+              await performArchive();
+            } catch (error) {
+              const message =
+                error instanceof Error ? error.message : 'Failed to delete media item.';
+              toast(message, 'error');
+            }
+          }
+        );
+        return;
+      }
+
+      try {
+        await performArchive();
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 409) {
+          const usageDetails =
+            error.data &&
+            typeof error.data === 'object' &&
+            'usage' in error.data &&
+            Array.isArray(error.data.usage)
+              ? error.data.usage.filter((value): value is string => typeof value === 'string')
+              : [];
+
+          askConfirm(
+            'Delete referenced media item',
+            usageDetails.length > 0
+              ? `This file is still used by ${usageDetails.join(', ')}. Purge it anyway?`
+              : 'This file is still referenced elsewhere. Purge it anyway?',
+            async () => {
+              try {
+                await performPurge(true);
+              } catch (forceError) {
+                const message =
+                  forceError instanceof Error ? forceError.message : 'Failed to delete media item.';
+                toast(message, 'error');
+              }
+            }
+          );
+          return;
         }
-      );
+
+        const message = error instanceof Error ? error.message : 'Failed to delete media item.';
+        toast(message, 'error');
+      }
     },
     [askConfirm, refreshGallery, usageMap]
   );
@@ -267,7 +441,14 @@ export default function GalleryPageClient() {
           throw new Error('Upload failed');
         }
 
-        const uploadResult = (await uploadResponse.json()) as { url?: string };
+        const uploadResult = (await uploadResponse.json()) as {
+          url?: string;
+          width?: number;
+          height?: number;
+          fileSize?: number;
+          mimeType?: string;
+          uploadSource?: string;
+        };
         if (!uploadResult.url) {
           throw new Error('Upload failed');
         }
@@ -277,6 +458,11 @@ export default function GalleryPageClient() {
           alt: '',
           category: 'uploads',
           author: 'Admin upload',
+          width: uploadResult.width ?? null,
+          height: uploadResult.height ?? null,
+          fileSize: uploadResult.fileSize ?? null,
+          mimeType: uploadResult.mimeType ?? null,
+          uploadSource: uploadResult.uploadSource ?? 'admin-upload',
         });
 
         toast('Image uploaded to the media library.', 'success');
@@ -370,6 +556,11 @@ export default function GalleryPageClient() {
         cell: ({ row }) => (
           <div className="flex flex-col gap-2">
             <Badge variant="secondary">{row.original.category || 'Uncategorized'}</Badge>
+            {row.original.isDeleted ? (
+              <Badge className="border-rose-200 bg-rose-50 text-rose-700" variant="outline">
+                Archived
+              </Badge>
+            ) : null}
             <span className="text-xs text-slate-500">
               {row.original.author || row.original.uploadSource || 'Unknown source'} - uploaded{' '}
               {formatDate(row.original.createdAt)}
@@ -380,6 +571,12 @@ export default function GalleryPageClient() {
                 {row.original.fileSize ? ` · ${Math.round(row.original.fileSize / 1024)} KB` : ''}
               </span>
             ) : null}
+            <span className="text-xs text-slate-500">
+              {row.original.width && row.original.height
+                ? `${row.original.width} x ${row.original.height}`
+                : 'Unknown dimensions'}{' '}
+              - {getAspectLabel(row.original)}
+            </span>
           </div>
         ),
       },
@@ -413,32 +610,57 @@ export default function GalleryPageClient() {
             <Button size="sm" variant="outline" onClick={() => setSelectedImageId(row.original.id)}>
               Open
             </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => {
-                void navigator.clipboard
-                  .writeText(row.original.url)
-                  .then(() => toast('Image URL copied.', 'success'))
-                  .catch(() => toast('Failed to copy image URL.', 'error'));
-              }}
-            >
-              Copy URL
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => {
-                void deleteImage(row.original);
-              }}
-            >
-              Delete
-            </Button>
+            {row.original.isDeleted ? (
+              <>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    void restoreImage(row.original);
+                  }}
+                >
+                  Restore
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    void deleteImage(row.original);
+                  }}
+                >
+                  Purge
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    void navigator.clipboard
+                      .writeText(row.original.url)
+                      .then(() => toast('Image URL copied.', 'success'))
+                      .catch(() => toast('Failed to copy image URL.', 'error'));
+                  }}
+                >
+                  Copy URL
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    void deleteImage(row.original);
+                  }}
+                >
+                  Archive
+                </Button>
+              </>
+            )}
           </div>
         ),
       },
     ],
-    [allSelectedOnPage, deleteImage, filteredImages, selectedIds, usageMap]
+    [allSelectedOnPage, deleteImage, filteredImages, restoreImage, selectedIds, usageMap]
   );
 
   if (
@@ -471,6 +693,10 @@ export default function GalleryPageClient() {
           meta={
             <>
               <Badge variant="secondary">{images.length} assets</Badge>
+              <Badge variant="outline">
+                {images.filter((image) => !image.isDeleted).length} active /{' '}
+                {images.filter((image) => image.isDeleted).length} archived
+              </Badge>
               {searchQuery ? <Badge variant="outline">Search: {searchQuery}</Badge> : null}
             </>
           }
@@ -536,6 +762,12 @@ export default function GalleryPageClient() {
               hint: 'Assets that still need accessibility metadata',
             },
             {
+              label: 'Archived assets',
+              value: images.filter((image) => image.isDeleted).length,
+              icon: Trash2,
+              hint: 'Assets kept in archive and ready to restore',
+            },
+            {
               label: 'Homepage referenced',
               value: images.filter((image) =>
                 (usageMap.get(image.url) ?? []).some((label) => label.startsWith('Homepage'))
@@ -544,7 +776,7 @@ export default function GalleryPageClient() {
               hint: 'Assets currently serving homepage modules',
             },
           ]}
-          className="xl:grid-cols-3 2xl:grid-cols-3"
+          className="xl:grid-cols-4 2xl:grid-cols-4"
         />
 
         <AdminFiltersBar
@@ -579,6 +811,57 @@ export default function GalleryPageClient() {
               </option>
             ))}
           </select>
+
+          <select
+            className="border-input bg-background h-10 rounded-md border px-3 text-sm"
+            value={uploadDateFilter}
+            onChange={(event) =>
+              setUploadDateFilter(event.target.value as 'all' | '30d' | '90d' | '365d')
+            }
+          >
+            <option value="all">All upload dates</option>
+            <option value="30d">Uploaded last 30 days</option>
+            <option value="90d">Uploaded last 90 days</option>
+            <option value="365d">Uploaded last year</option>
+          </select>
+
+          <select
+            className="border-input bg-background h-10 rounded-md border px-3 text-sm"
+            value={aspectFilter}
+            onChange={(event) =>
+              setAspectFilter(
+                event.target.value as 'all' | 'landscape' | 'portrait' | 'square' | 'unknown'
+              )
+            }
+          >
+            <option value="all">All aspect ratios</option>
+            <option value="landscape">Landscape</option>
+            <option value="portrait">Portrait</option>
+            <option value="square">Square</option>
+            <option value="unknown">Unknown ratio</option>
+          </select>
+
+          <Button
+            size="sm"
+            variant={statusFilter === 'active' ? 'default' : 'outline'}
+            onClick={() => setStatusFilter('active')}
+          >
+            Active
+          </Button>
+          <Button
+            size="sm"
+            variant={statusFilter === 'archived' ? 'default' : 'outline'}
+            onClick={() => setStatusFilter('archived')}
+          >
+            Archived
+          </Button>
+          <Button
+            size="sm"
+            variant={statusFilter === 'all' ? 'default' : 'outline'}
+            onClick={() => setStatusFilter('all')}
+          >
+            All states
+          </Button>
 
           <Button
             size="sm"
@@ -624,16 +907,43 @@ export default function GalleryPageClient() {
               <Button size="sm" variant="outline" onClick={() => void applyBulkMetadata()}>
                 Apply metadata
               </Button>
+              {selectedArchivedCount > 0 ? (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={async () => {
+                    try {
+                      await Promise.all(
+                        selectedImages
+                          .filter((image) => image.isDeleted)
+                          .map((image) =>
+                            galleryApi.update(image.id, { isDeleted: false, deletedAt: null })
+                          )
+                      );
+                      toast('Selected assets restored.', 'success');
+                      setSelectedIds([]);
+                      await refreshGallery();
+                    } catch {
+                      toast('Failed to restore selected assets.', 'error');
+                    }
+                  }}
+                >
+                  Restore selected
+                </Button>
+              ) : null}
               <Button
                 size="sm"
                 variant="outline"
                 onClick={() => {
                   exportCSV(
                     'selected-media.csv',
-                    ['URL', 'Alt', 'Category'],
-                    images
-                      .filter((image) => selectedIds.includes(image.id))
-                      .map((image) => [image.url, image.alt || '', image.category || ''])
+                    ['URL', 'Alt', 'Category', 'Status'],
+                    selectedImages.map((image) => [
+                      image.url,
+                      image.alt || '',
+                      image.category || '',
+                      image.isDeleted ? 'archived' : 'active',
+                    ])
                   );
                 }}
               >
@@ -644,27 +954,44 @@ export default function GalleryPageClient() {
                 variant="outline"
                 onClick={() =>
                   askConfirm(
-                    'Delete selected media',
-                    'Delete the selected assets from the media library?',
+                    selectedArchivedCount > 0 && selectedArchivedCount === selectedImages.length
+                      ? 'Purge selected media'
+                      : 'Archive selected media',
+                    selectedArchivedCount > 0 && selectedArchivedCount === selectedImages.length
+                      ? 'Permanently delete the selected archived assets from storage?'
+                      : 'Archive the selected assets from the media library?',
                     async () => {
                       try {
                         await Promise.all(
-                          images
-                            .filter((image) => selectedIds.includes(image.id))
-                            .map((image) => galleryApi.delete(image.id))
+                          selectedImages.map((image) =>
+                            image.isDeleted
+                              ? galleryApi.delete(image.id, {
+                                  force: (usageMap.get(image.url) ?? []).length > 0,
+                                  hard: true,
+                                })
+                              : galleryApi.delete(image.id)
+                          )
                         );
-                        toast('Selected assets deleted.', 'success');
+                        toast(
+                          selectedArchivedCount > 0 &&
+                            selectedArchivedCount === selectedImages.length
+                            ? 'Selected assets permanently deleted.'
+                            : 'Selected assets archived.',
+                          'success'
+                        );
                         setSelectedIds([]);
                         await refreshGallery();
                       } catch {
-                        toast('Failed to delete selected assets.', 'error');
+                        toast('Failed to update selected assets.', 'error');
                       }
                     }
                   )
                 }
               >
                 <Trash2 data-icon="inline-start" />
-                Delete selected
+                {selectedArchivedCount > 0 && selectedArchivedCount === selectedImages.length
+                  ? 'Purge selected'
+                  : 'Archive selected'}
               </Button>
             </div>
           }
@@ -703,10 +1030,23 @@ export default function GalleryPageClient() {
                 <Button
                   variant="outline"
                   onClick={() => {
-                    void deleteImage(selectedImage);
+                    void (selectedImage.isDeleted
+                      ? restoreImage(selectedImage)
+                      : deleteImage(selectedImage));
                   }}
                 >
-                  Delete
+                  {selectedImage.isDeleted ? 'Restore' : 'Archive'}
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    if (selectedImage.isDeleted) {
+                      void deleteImage(selectedImage);
+                    }
+                  }}
+                  disabled={!selectedImage.isDeleted}
+                >
+                  Purge
                 </Button>
                 <Button onClick={() => void saveImage()} disabled={isSaving}>
                   {isSaving ? 'Saving...' : 'Save metadata'}
@@ -790,12 +1130,14 @@ export default function GalleryPageClient() {
                 <h3 className="text-sm font-semibold text-slate-900">File details</h3>
                 <div className="mt-3 flex flex-col gap-2 text-sm text-slate-600">
                   <span>MIME type: {selectedImage.mimeType || 'Unknown'}</span>
+                  <span>Status: {selectedImage.isDeleted ? 'Archived' : 'Active'}</span>
                   <span>
                     Dimensions:{' '}
                     {selectedImage.width && selectedImage.height
                       ? `${selectedImage.width} × ${selectedImage.height}`
                       : 'Unknown'}
                   </span>
+                  <span>Aspect ratio: {getAspectLabel(selectedImage)}</span>
                   <span>
                     File size:{' '}
                     {selectedImage.fileSize
@@ -803,6 +1145,10 @@ export default function GalleryPageClient() {
                       : 'Unknown'}
                   </span>
                   <span>Upload source: {selectedImage.uploadSource || 'Admin/library'}</span>
+                  <span>
+                    Deleted at:{' '}
+                    {selectedImage.deletedAt ? formatDate(selectedImage.deletedAt) : 'Not archived'}
+                  </span>
                 </div>
               </div>
 

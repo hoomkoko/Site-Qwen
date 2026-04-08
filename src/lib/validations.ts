@@ -138,7 +138,7 @@ export const createBookingSchema = z.object({
 
 export const updateBookingSchema = z.object({
   status: z
-    .enum(['PENDING', 'PAID', 'FAILED', 'CANCELLED', 'REFUND_PENDING', 'REFUNDED'])
+    .enum(['PENDING', 'PAID', 'FAILED', 'EXPIRED', 'CANCELLED', 'REFUND_PENDING', 'REFUNDED'])
     .optional(),
   paymentStatus: z.enum(['PENDING', 'PAID', 'REFUNDED', 'FAILED', 'EXPIRED']).optional(),
   rescheduleDate: z.string().optional(),
@@ -208,6 +208,8 @@ export const createPostSchema = z.object({
   isCornerstone: z.boolean().default(false),
   metaDescription: z.string().max(500).optional().nullable(),
   focusKeyphrase: z.string().optional().nullable(),
+  canonicalUrl: z.string().url('Canonical URL must be a valid absolute URL').optional().nullable(),
+  ogImage: z.string().optional().nullable(),
   seoScore: z.string().optional().nullable(),
   readability: z.string().optional().nullable(),
 });
@@ -288,6 +290,9 @@ export const createLocationSchema = z.object({
   slug: z.string().max(100).optional(),
   image: z.string().optional().nullable(),
   country: z.string().max(100).optional().nullable(),
+  latitude: z.number().min(-90).max(90).optional().nullable(),
+  longitude: z.number().min(-180).max(180).optional().nullable(),
+  timezone: z.string().max(100).optional().nullable(),
 });
 
 export const updateLocationSchema = createLocationSchema.partial();
@@ -375,6 +380,13 @@ export const createGallerySchema = z.object({
   category: z.string().optional().nullable(),
   orderIndex: z.number().int().nonnegative().default(0),
   author: z.string().optional().nullable(),
+  width: z.number().int().positive().optional().nullable(),
+  height: z.number().int().positive().optional().nullable(),
+  fileSize: z.number().int().nonnegative().optional().nullable(),
+  mimeType: z.string().max(120).optional().nullable(),
+  uploadSource: z.string().max(120).optional().nullable(),
+  isDeleted: z.boolean().optional(),
+  deletedAt: z.string().optional().nullable(),
 });
 
 export const updateGallerySchema = createGallerySchema.partial();

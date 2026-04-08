@@ -21,7 +21,7 @@ import {
 } from '@/features/admin/shared/components';
 import { useAdminConfirmDialog } from '@/features/admin/shared/hooks/use-admin-confirm-dialog';
 import { adminQueryKeys } from '@/features/admin/shared/query/admin-query-keys';
-import { categoriesApi, type ApiCategory } from '@/lib/api-client';
+import { adminApi, categoriesApi, toursApi, type ApiCategory } from '@/lib/api-client';
 
 const DEFAULT_CATEGORY_COLOR = '#64748b';
 
@@ -44,15 +44,41 @@ export default function CategoriesPage() {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<CategoryDraft>(emptyDraft());
   const [isSaving, setIsSaving] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<ApiCategory | null>(null);
+  const [replacementCategoryId, setReplacementCategoryId] = useState('');
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const categoriesQuery = useQuery({
     queryKey: adminQueryKeys.categories.list(),
     queryFn: () => categoriesApi.list(),
   });
 
+  const reassignPreviewQuery = useQuery({
+    queryKey: adminQueryKeys.tours.list({
+      categoryId: deleteTarget?.id ?? 'none',
+      limit: 8,
+      page: 1,
+    }),
+    enabled: Boolean(deleteTarget?.id && (deleteTarget._count?.tours ?? 0) > 0),
+    queryFn: () =>
+      adminApi.tours({
+        categoryId: deleteTarget!.id,
+        limit: '8',
+        page: '1',
+      }),
+  });
+
   const refreshCategories = useCallback(async () => {
-    await queryClient.invalidateQueries({ queryKey: adminQueryKeys.categories.all });
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.categories.all }),
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.tours.all }),
+    ]);
   }, [queryClient]);
+
+  const closeDeleteFlow = useCallback(() => {
+    setDeleteTarget(null);
+    setReplacementCategoryId('');
+  }, []);
 
   const handleSave = useCallback(async () => {
     if (!draft.name.trim()) {
@@ -88,6 +114,58 @@ export default function CategoriesPage() {
       setIsSaving(false);
     }
   }, [draft, refreshCategories]);
+
+  const handleReassignAndDelete = useCallback(async () => {
+    if (!deleteTarget) {
+      return;
+    }
+
+    if (!replacementCategoryId) {
+      toast('Choose a replacement category before deleting this one.', 'warning');
+      return;
+    }
+
+    setIsDeleting(true);
+
+    try {
+      const reassignmentIds: string[] = [];
+      let page = 1;
+      let totalPages = 1;
+
+      do {
+        const response = await adminApi.tours({
+          categoryId: deleteTarget.id,
+          limit: '200',
+          page: String(page),
+        });
+
+        reassignmentIds.push(...response.tours.map((tour) => tour.id));
+        totalPages = response.pagination?.totalPages ?? 1;
+        page += 1;
+      } while (page <= totalPages);
+
+      await Promise.all(
+        reassignmentIds.map((tourId) =>
+          toursApi.update(tourId, { categoryId: replacementCategoryId })
+        )
+      );
+
+      await categoriesApi.delete(deleteTarget.id);
+      toast(
+        `${reassignmentIds.length} tour${reassignmentIds.length === 1 ? '' : 's'} reassigned and category deleted.`,
+        'success'
+      );
+      closeDeleteFlow();
+      await refreshCategories();
+    } catch (error) {
+      toast(
+        error instanceof Error ? error.message : 'Failed to reassign tours and delete category.',
+        'error'
+      );
+    } finally {
+      setIsDeleting(false);
+    }
+  }, [closeDeleteFlow, deleteTarget, refreshCategories, replacementCategoryId]);
 
   const columns = useMemo<ColumnDef<ApiCategory>[]>(
     () => [
@@ -147,10 +225,8 @@ export default function CategoriesPage() {
               onClick={() => {
                 const tourCount = row.original._count?.tours ?? 0;
                 if (tourCount > 0) {
-                  toast(
-                    `${tourCount} tour${tourCount === 1 ? '' : 's'} still use this category. Reassign them before deleting.`,
-                    'warning'
-                  );
+                  setDeleteTarget(row.original);
+                  setReplacementCategoryId('');
                   return;
                 }
 
@@ -199,6 +275,7 @@ export default function CategoriesPage() {
   }
 
   const categories = categoriesQuery.data ?? [];
+  const replacementCategories = categories.filter((category) => category.id !== deleteTarget?.id);
 
   return (
     <>
@@ -292,6 +369,104 @@ export default function CategoriesPage() {
             />
           </div>
         </AdminFormSection>
+      </AdminEntityDrawer>
+
+      <AdminEntityDrawer
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => {
+          if (!open) {
+            closeDeleteFlow();
+          }
+        }}
+        title={deleteTarget ? `Reassign tours from ${deleteTarget.name}` : 'Reassign tours'}
+        description="Move attached tours into another category before deleting this taxonomy entry."
+        footer={
+          <div className="flex w-full items-center justify-end gap-2">
+            <Button variant="outline" onClick={closeDeleteFlow}>
+              Cancel
+            </Button>
+            <Button
+              onClick={() => void handleReassignAndDelete()}
+              disabled={
+                isDeleting ||
+                replacementCategories.length === 0 ||
+                !replacementCategoryId ||
+                reassignPreviewQuery.isPending
+              }
+            >
+              {isDeleting ? 'Reassigning...' : 'Reassign tours and delete'}
+            </Button>
+          </div>
+        }
+      >
+        {deleteTarget ? (
+          <div className="flex flex-col gap-6">
+            <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+              <p className="font-semibold">
+                {deleteTarget._count?.tours ?? 0} tour
+                {(deleteTarget._count?.tours ?? 0) === 1 ? '' : 's'} still use this category.
+              </p>
+              <p className="mt-2">
+                Pick a replacement category and the admin will move every attached tour before the
+                delete runs.
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="replacement-category">Replacement category</Label>
+              <select
+                id="replacement-category"
+                className="border-input bg-background h-10 w-full rounded-md border px-3 text-sm"
+                value={replacementCategoryId}
+                onChange={(event) => setReplacementCategoryId(event.target.value)}
+              >
+                <option value="">Select a replacement category</option>
+                {replacementCategories.map((category) => (
+                  <option key={category.id} value={category.id}>
+                    {category.name}
+                  </option>
+                ))}
+              </select>
+              {replacementCategories.length === 0 ? (
+                <p className="text-sm text-slate-500">
+                  Create another category before deleting this one.
+                </p>
+              ) : null}
+            </div>
+
+            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+              <h3 className="text-sm font-semibold text-slate-900">Affected tours preview</h3>
+              {reassignPreviewQuery.isPending ? (
+                <p className="mt-3 text-sm text-slate-500">Loading tours in this category...</p>
+              ) : reassignPreviewQuery.data?.tours?.length ? (
+                <div className="mt-3 space-y-2">
+                  {reassignPreviewQuery.data.tours.map((tour) => (
+                    <div
+                      key={tour.id}
+                      className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3"
+                    >
+                      <div>
+                        <p className="font-medium text-slate-900">{tour.title}</p>
+                        <p className="text-xs text-slate-500">{tour.slug || tour.id}</p>
+                      </div>
+                      <Badge variant="outline">{tour.status || 'draft'}</Badge>
+                    </div>
+                  ))}
+                  {(deleteTarget._count?.tours ?? 0) > reassignPreviewQuery.data.tours.length ? (
+                    <p className="text-xs text-slate-500">
+                      Showing the first {reassignPreviewQuery.data.tours.length} tours in this
+                      category. The reassignment will still process every matching tour.
+                    </p>
+                  ) : null}
+                </div>
+              ) : (
+                <p className="mt-3 text-sm text-slate-500">
+                  No tours are currently attached to this category.
+                </p>
+              )}
+            </div>
+          </div>
+        ) : null}
       </AdminEntityDrawer>
       {confirmDialog}
     </>

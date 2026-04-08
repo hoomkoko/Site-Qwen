@@ -19,15 +19,24 @@ interface PostsScreenProps {
 }
 
 async function duplicatePost(slug: string) {
-  const original = await postsApi.get(slug);
+  const original = await postsApi.get(slug, { preview: '1' });
   const post = (
     typeof original === 'object' && original !== null && 'post' in original
       ? original.post
       : original
   ) as ApiPost | undefined;
   if (!post || !post.slug) throw new Error('Post not found');
-  const { id: _id, createdAt: _c, updatedAt: _u, ...rest } = post;
-  await postsApi.create({ ...rest, title: post.title + ' (Copy)', slug: post.slug + '-copy' });
+  const { id, createdAt, updatedAt, ...rest } = post;
+  void id;
+  void createdAt;
+  void updatedAt;
+  await postsApi.create({
+    ...rest,
+    canonicalUrl: null,
+    ogImage: post.ogImage || post.image || null,
+    title: post.title + ' (Copy)',
+    slug: post.slug + '-copy',
+  });
 }
 
 export default function PostsScreen({ posts, searchQuery, onReload }: PostsScreenProps) {

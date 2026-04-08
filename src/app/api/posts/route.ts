@@ -1,28 +1,36 @@
-export const dynamic = "force-dynamic";
-import { NextRequest } from "next/server";
-import { prisma } from "@/lib/prisma";
-import { Prisma } from "@/generated/prisma";
-import { requireAdmin, AuthError } from "@/lib/auth";
-import { errorResponse, successResponse, slugify, parsePagination, safeJsonParse, handlePrismaUniqueError } from "@/lib/api-utils";
-import { createPostSchema, validateBody } from "@/lib/validations";
-import { log } from "@/lib/logger";
+export const dynamic = 'force-dynamic';
+import { NextRequest } from 'next/server';
+import { prisma } from '@/lib/prisma';
+import { Prisma } from '@/generated/prisma';
+import { requireAdmin, AuthError } from '@/lib/auth';
+import {
+  errorResponse,
+  successResponse,
+  slugify,
+  parsePagination,
+  safeJsonParse,
+  handlePrismaUniqueError,
+} from '@/lib/api-utils';
+import { createPostSchema, validateBody } from '@/lib/validations';
+import { log } from '@/lib/logger';
 
 // GET /api/posts — public list
 export async function GET(req: NextRequest) {
   try {
     const { page, limit, skip } = parsePagination(req.nextUrl.searchParams);
-    const category = req.nextUrl.searchParams.get("category");
-    const search = req.nextUrl.searchParams.get("search");
+    const category = req.nextUrl.searchParams.get('category');
+    const search = req.nextUrl.searchParams.get('search');
 
-    const where: Record<string, unknown> = { status: "published" };
+    const where: Record<string, unknown> = {
+      status: 'published',
+      date: { lte: new Date() },
+    };
     if (category) where.categories = { has: category };
     if (search) {
-      where.OR = [
-        { title: { contains: search, mode: "insensitive" } },
-      ];
+      where.OR = [{ title: { contains: search, mode: 'insensitive' } }];
     }
 
-    const cursor = req.nextUrl.searchParams.get("cursor");
+    const cursor = req.nextUrl.searchParams.get('cursor');
     let paginationArgs: Record<string, unknown>;
     if (cursor) {
       paginationArgs = { take: limit, skip: 1, cursor: { id: cursor } };
@@ -36,7 +44,7 @@ export async function GET(req: NextRequest) {
         include: {
           author: { select: { id: true, name: true, image: true } },
         },
-        orderBy: { date: "desc" },
+        orderBy: { date: 'desc' },
         ...paginationArgs,
       }),
       prisma.post.count({ where }),
@@ -50,8 +58,8 @@ export async function GET(req: NextRequest) {
       pagination: { page, limit, total, totalPages: Math.ceil(total / limit), nextCursor, hasMore },
     });
   } catch (err: unknown) {
-    log("error", "POSTS_ERROR", { details: { error: String(err) } });
-    return errorResponse("Internal server error", 500);
+    log('error', 'POSTS_ERROR', { details: { error: String(err) } });
+    return errorResponse('Internal server error', 500);
   }
 }
 
@@ -60,7 +68,7 @@ export async function POST(req: NextRequest) {
   try {
     const user = await requireAdmin();
     const body = await safeJsonParse(req);
-    if (!body) return errorResponse("Invalid JSON body", 400);
+    if (!body) return errorResponse('Invalid JSON body', 400);
 
     const validation = validateBody(createPostSchema, body);
     if (!validation.success) return validation.response;
@@ -69,7 +77,7 @@ export async function POST(req: NextRequest) {
     const slug = data.slug ? slugify(data.slug) : slugify(data.title);
 
     const existing = await prisma.post.findUnique({ where: { slug } });
-    if (existing) return errorResponse("A post with this slug already exists", 409);
+    if (existing) return errorResponse('A post with this slug already exists', 409);
 
     const post = await prisma.post.create({
       data: {
@@ -84,6 +92,8 @@ export async function POST(req: NextRequest) {
         isCornerstone: data.isCornerstone,
         metaDescription: data.metaDescription || null,
         focusKeyphrase: data.focusKeyphrase || null,
+        canonicalUrl: data.canonicalUrl || null,
+        ogImage: data.ogImage || null,
         seoScore: data.seoScore || null,
         readability: data.readability || null,
       },
@@ -97,6 +107,6 @@ export async function POST(req: NextRequest) {
     if (err instanceof AuthError) return errorResponse(err.message, err.status);
     const uniqueErr = handlePrismaUniqueError(err);
     if (uniqueErr) return uniqueErr;
-    return errorResponse("Internal server error", 500);
+    return errorResponse('Internal server error', 500);
   }
 }
