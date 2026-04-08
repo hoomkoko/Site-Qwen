@@ -1,3 +1,4 @@
+import '@/styles/admin.css';
 import { prisma } from '@/lib/prisma';
 import AdminLayoutShell from '@/components/admin/AdminLayoutShell';
 import AdminProviders from '@/features/admin/shared/providers/AdminProviders';
