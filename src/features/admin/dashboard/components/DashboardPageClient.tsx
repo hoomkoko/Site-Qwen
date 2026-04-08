@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 
 import { toast } from '@/components/Toast';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -36,7 +37,6 @@ import { useCurrency } from '@/context/CurrencyContext';
 import { adminApi } from '@/lib/api-client';
 import {
   AdminActivityPanel,
-  AdminErrorState,
   AdminLoadingState,
   AdminPageHeader,
   AdminStatsStrip,
@@ -76,6 +76,19 @@ export default function DashboardPageClient() {
   const queryClient = useQueryClient();
   const { formatPrice } = useCurrency();
   const { statsQuery, bookingsQuery, reviewsQuery } = useDashboardQueries();
+  const hasStatsError = Boolean(statsQuery.error);
+  const hasBookingsError = Boolean(bookingsQuery.error);
+  const hasReviewsError = Boolean(reviewsQuery.error);
+  const failedPanels = [
+    hasStatsError ? 'overview metrics' : null,
+    hasBookingsError ? 'recent bookings' : null,
+    hasReviewsError ? 'latest reviews' : null,
+  ].filter((value): value is string => Boolean(value));
+  const isInitialLoading =
+    !statsQuery.data &&
+    !bookingsQuery.data &&
+    !reviewsQuery.data &&
+    (statsQuery.isPending || bookingsQuery.isPending || reviewsQuery.isPending);
   const stats = statsQuery.data;
   const recentBookings = bookingsQuery.data?.bookings ?? [];
   const recentReviews = reviewsQuery.data?.reviews ?? [];
@@ -180,20 +193,8 @@ export default function DashboardPageClient() {
     },
   ];
 
-  if (statsQuery.isPending || bookingsQuery.isPending || reviewsQuery.isPending) {
+  if (isInitialLoading) {
     return <AdminLoadingState label="Loading the operations cockpit..." />;
-  }
-
-  if (statsQuery.error || bookingsQuery.error || reviewsQuery.error) {
-    return (
-      <AdminErrorState
-        title="Dashboard unavailable"
-        message="The admin overview could not be loaded right now."
-        onRetry={() => {
-          void refreshDashboard();
-        }}
-      />
-    );
   }
 
   return (
@@ -282,6 +283,29 @@ export default function DashboardPageClient() {
           </>
         }
       />
+
+      {failedPanels.length > 0 ? (
+        <Alert className="border-amber-200 bg-amber-50/80 text-amber-950">
+          <AlertTriangle className="size-4 text-amber-600" />
+          <AlertTitle>Live dashboard data is partially unavailable</AlertTitle>
+          <AlertDescription className="flex flex-col gap-3">
+            <p>
+              The overview is still available, but{' '}
+              {failedPanels.length === 1
+                ? failedPanels[0]
+                : `${failedPanels.slice(0, -1).join(', ')} and ${failedPanels.at(-1)}`}{' '}
+              could not be loaded. This usually points to a failing admin API or database
+              connection.
+            </p>
+            <div>
+              <Button variant="outline" size="sm" onClick={() => void refreshDashboard()}>
+                <RefreshCw data-icon="inline-start" />
+                Retry dashboard data
+              </Button>
+            </div>
+          </AlertDescription>
+        </Alert>
+      ) : null}
 
       <AdminStatsStrip
         items={[
@@ -475,78 +499,102 @@ export default function DashboardPageClient() {
             <CardContent className="grid gap-5">
               <div>
                 <h3 className="text-sm font-semibold text-slate-900">Top tours by revenue</h3>
-                <div className="mt-3 space-y-3">
-                  {(stats?.topRevenueTours ?? []).map((tour, index) => (
-                    <div key={tour.tourId} className="flex items-center justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-medium text-slate-900">
-                          {index + 1}. {tour.title}
-                        </p>
-                        <p className="text-xs text-slate-500">Revenue leader</p>
+                {(stats?.topRevenueTours ?? []).length > 0 ? (
+                  <div className="mt-3 space-y-3">
+                    {(stats?.topRevenueTours ?? []).map((tour, index) => (
+                      <div key={tour.tourId} className="flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-medium text-slate-900">
+                            {index + 1}. {tour.title}
+                          </p>
+                          <p className="text-xs text-slate-500">Revenue leader</p>
+                        </div>
+                        <span className="text-sm font-semibold text-slate-900">
+                          {formatPrice(tour.revenue)}
+                        </span>
                       </div>
-                      <span className="text-sm font-semibold text-slate-900">
-                        {formatPrice(tour.revenue)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="mt-3 text-sm text-slate-500">
+                    Revenue data is unavailable right now.
+                  </p>
+                )}
               </div>
 
               <div>
                 <h3 className="text-sm font-semibold text-slate-900">Top tours by bookings</h3>
-                <div className="mt-3 space-y-3">
-                  {(stats?.topBookedTours ?? []).map((tour, index) => (
-                    <div key={tour.tourId} className="flex items-center justify-between gap-3">
-                      <p className="truncate text-sm font-medium text-slate-900">
-                        {index + 1}. {tour.title}
-                      </p>
-                      <Badge variant="secondary">{compactNumber(tour.count)}</Badge>
-                    </div>
-                  ))}
-                </div>
+                {(stats?.topBookedTours ?? []).length > 0 ? (
+                  <div className="mt-3 space-y-3">
+                    {(stats?.topBookedTours ?? []).map((tour, index) => (
+                      <div key={tour.tourId} className="flex items-center justify-between gap-3">
+                        <p className="truncate text-sm font-medium text-slate-900">
+                          {index + 1}. {tour.title}
+                        </p>
+                        <Badge variant="secondary">{compactNumber(tour.count)}</Badge>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="mt-3 text-sm text-slate-500">
+                    Booking leaderboard data is unavailable right now.
+                  </p>
+                )}
               </div>
 
               <div>
                 <h3 className="text-sm font-semibold text-slate-900">Conversion funnel</h3>
-                <div className="mt-3 space-y-3">
-                  {conversionFunnel.map((step, index) => (
-                    <div key={step.label} className="rounded-xl border border-slate-200 p-3">
-                      <div className="flex items-center justify-between gap-3">
-                        <p className="text-sm font-medium text-slate-900">
-                          {index + 1}. {step.label}
-                        </p>
-                        <div className="flex items-center gap-2">
-                          <Badge variant="secondary">{compactNumber(step.count)}</Badge>
-                          {step.conversionRate !== null && step.conversionRate !== undefined ? (
-                            <Badge variant="outline">{step.conversionRate}%</Badge>
-                          ) : null}
+                {conversionFunnel.length > 0 ? (
+                  <div className="mt-3 space-y-3">
+                    {conversionFunnel.map((step, index) => (
+                      <div key={step.label} className="rounded-xl border border-slate-200 p-3">
+                        <div className="flex items-center justify-between gap-3">
+                          <p className="text-sm font-medium text-slate-900">
+                            {index + 1}. {step.label}
+                          </p>
+                          <div className="flex items-center gap-2">
+                            <Badge variant="secondary">{compactNumber(step.count)}</Badge>
+                            {step.conversionRate !== null && step.conversionRate !== undefined ? (
+                              <Badge variant="outline">{step.conversionRate}%</Badge>
+                            ) : null}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="mt-3 text-sm text-slate-500">
+                    Funnel conversion data is unavailable right now.
+                  </p>
+                )}
               </div>
 
               <div>
                 <h3 className="text-sm font-semibold text-slate-900">Booking source mix</h3>
-                <div className="mt-3 space-y-3">
-                  {bookingSourceDistribution.map((source) => (
-                    <div key={source.channel} className="space-y-2">
-                      <div className="flex items-center justify-between gap-3 text-sm">
-                        <span className="font-medium text-slate-700">{source.channel}</span>
-                        <span className="text-slate-500">{source.count}</span>
+                {bookingSourceDistribution.length > 0 ? (
+                  <div className="mt-3 space-y-3">
+                    {bookingSourceDistribution.map((source) => (
+                      <div key={source.channel} className="space-y-2">
+                        <div className="flex items-center justify-between gap-3 text-sm">
+                          <span className="font-medium text-slate-700">{source.channel}</span>
+                          <span className="text-slate-500">{source.count}</span>
+                        </div>
+                        <div className="h-2 rounded-full bg-slate-100">
+                          <div
+                            className="bg-primary h-2 rounded-full"
+                            style={{
+                              width: `${Math.min(100, (source.count / bookingSourceMax) * 100)}%`,
+                            }}
+                          />
+                        </div>
                       </div>
-                      <div className="h-2 rounded-full bg-slate-100">
-                        <div
-                          className="bg-primary h-2 rounded-full"
-                          style={{
-                            width: `${Math.min(100, (source.count / bookingSourceMax) * 100)}%`,
-                          }}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="mt-3 text-sm text-slate-500">
+                    Booking source data is unavailable right now.
+                  </p>
+                )}
               </div>
             </CardContent>
           </Card>

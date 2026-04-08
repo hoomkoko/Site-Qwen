@@ -1,0 +1,68 @@
+[data-admin-shell] {
+  --admin-font: var(--font-admin), 'Inter', sans-serif;
+}
+
+[data-admin-shell] main {
+  animation: none;
+}
+
+[data-admin-shell]
+  :is(
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6,
+    p,
+    label,
+    small,
+    blockquote,
+    button,
+    input,
+    select,
+    textarea,
+    th,
+    td
+  ) {
+  font-family: var(--admin-font);
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+[data-admin-shell] :is(h1, h2, h3, h4, h5, h6) {
+  color: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  text-wrap: pretty;
+}
+
+[data-admin-shell] :is(p, label, small, blockquote, th, td) {
+  color: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+[data-admin-shell] label {
+  font-weight: 500;
+}
+
+[data-admin-shell] blockquote {
+  font-style: normal;
+}
+
+[data-admin-shell] :is(input, select, textarea, button) {
+  font-size: inherit;
+  color: inherit;
+}
+
+[data-admin-shell] :is(input, select, textarea):focus {
+  box-shadow: none !important;
+}
+
+[data-admin-shell] .container {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
