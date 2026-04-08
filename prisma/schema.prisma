@@ -13,34 +13,34 @@ datasource db {
 // --- USERS & AUTH ---
 
 model User {
-  id                String    @id @default(cuid())
-  name              String?
-  email             String?   @unique
-  emailVerified     DateTime?
-  verificationToken String?
-  image             String?
-  password          String?
-  phone             String?
-  address           String?
-  loyaltyPoints     Int       @default(0)
-  role              Role      @default(CUSTOMER)
-  isGuest           Boolean   @default(false)
-  bookings          Booking[]
-  reviews           Review[]
-  wishlist          Wishlist[]
-  posts             Post[]
-  passwordResets    PasswordReset[]
-  cartItems         CartItem[]
-  notifications     Notification[]
-  userLoyalty       UserLoyalty?
-  loyaltyHistory    LoyaltyHistory[]
-  referralCode      String?   @unique
-  referrals         Referral[] @relation("Referrer")
-  referredBy        Referral?  @relation("Referred")
-  purchasedGiftCards GiftCard[] @relation("PurchasedGiftCards")
-  redeemedGiftCards  GiftCard[] @relation("RedeemedGiftCards")
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
+  id                 String           @id @default(cuid())
+  name               String?
+  email              String?          @unique
+  emailVerified      DateTime?
+  verificationToken  String?
+  image              String?
+  password           String?
+  phone              String?
+  address            String?
+  loyaltyPoints      Int              @default(0)
+  role               Role             @default(CUSTOMER)
+  isGuest            Boolean          @default(false)
+  bookings           Booking[]
+  reviews            Review[]
+  wishlist           Wishlist[]
+  posts              Post[]
+  passwordResets     PasswordReset[]
+  cartItems          CartItem[]
+  notifications      Notification[]
+  userLoyalty        UserLoyalty?
+  loyaltyHistory     LoyaltyHistory[]
+  referralCode       String?          @unique
+  referrals          Referral[]       @relation("Referrer")
+  referredBy         Referral?        @relation("Referred")
+  purchasedGiftCards GiftCard[]       @relation("PurchasedGiftCards")
+  redeemedGiftCards  GiftCard[]       @relation("RedeemedGiftCards")
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
 }
 
 enum Role {
@@ -63,14 +63,17 @@ model TourCategory {
 }
 
 model TourLocation {
-  id          String   @id @default(cuid())
-  name        String   @unique
-  slug        String   @unique
-  image       String?
-  country     String?
-  tours       Tour[]
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id        String   @id @default(cuid())
+  name      String   @unique
+  slug      String   @unique
+  image     String?
+  country   String?
+  latitude  Float?
+  longitude Float?
+  timezone  String?
+  tours     Tour[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model Destination {
@@ -87,33 +90,33 @@ model Destination {
 // --- TOURS ---
 
 model Tour {
-  id            String   @id @default(cuid())
-  title         String
-  slug          String?  @unique
-  description   String?
-  price         Float
-  durationParams    Json?
-  durationText      String?
-  durationHours     Float?
-  includes          String[]
-  excludes          String[]
-  currency      String   @default("TRY")
-  capacity      Int      @default(20)
+  id             String   @id @default(cuid())
+  title          String
+  slug           String?  @unique
+  description    String?
+  price          Float
+  durationParams Json?
+  durationText   String?
+  durationHours  Float?
+  includes       String[]
+  excludes       String[]
+  currency       String   @default("TRY")
+  capacity       Int      @default(20)
 
-  mainImage     String?
-  sideImages    String[]
-  images        String[]
-  gallery       String[]
+  mainImage  String?
+  sideImages String[]
+  images     String[]
+  gallery    String[]
 
-  badge         String?
-  highlights    String[]
-  itinerary     Json?
-  rating        Float    @default(0)
-  reviewCount   Int      @default(0)
+  badge       String?
+  highlights  String[]
+  itinerary   Json?
+  rating      Float    @default(0)
+  reviewCount Int      @default(0)
 
-  pricingType       String?  @default("PER_PERSON")
+  pricingType       String? @default("PER_PERSON")
   customTag         String?
-  isFeatured        Boolean  @default(false)
+  isFeatured        Boolean @default(false)
   basePriceDiscount Float?
   adultPrice        Float?
   adultDiscount     Float?
@@ -122,48 +125,48 @@ model Tour {
   infantPrice       Float?
   infantDiscount    Float?
 
-  isGroupPackage    Boolean  @default(false)
-  packageTourIds    String[]
-  comboDiscount     Float?
+  isGroupPackage Boolean  @default(false)
+  packageTourIds String[]
+  comboDiscount  Float?
 
-  otaPrice          Float?
-  importantInfo     String[]
-  bookingQuestions  Json?
-  addons            Json?
+  otaPrice         Float?
+  importantInfo    String[]
+  bookingQuestions Json?
+  addons           Json?
 
-  guideInfo         Json?
-  meetingInfo        Json?
-  tourContent       Json?
+  guideInfo   Json?
+  meetingInfo Json?
+  tourContent Json?
 
-  startDate     DateTime?
-  endDate       DateTime?
+  startDate DateTime?
+  endDate   DateTime?
 
-  status        String   @default("active")
+  status        String  @default("active")
   subtitle      String?
   videoUrl      String?
   verticalVideo String?
 
-  categoryId    String?
-  category      TourCategory? @relation(fields: [categoryId], references: [id])
-  locationId    String?
-  location      TourLocation? @relation(fields: [locationId], references: [id])
+  categoryId String?
+  category   TourCategory? @relation(fields: [categoryId], references: [id])
+  locationId String?
+  location   TourLocation? @relation(fields: [locationId], references: [id])
 
   availabilities     TourAvailability[]
   cartReservations   CartReservation[]
   cancellationPolicy CancellationPolicy?
   searchVector       Unsupported("tsvector")? @map("search_vector")
 
-  media         Media[]
-  bookings      Booking[]
-  reviews       Review[]
+  media           Media[]
+  bookings        Booking[]
+  reviews         Review[]
   externalReviews ExternalReview[]
-  wishlist      Wishlist[]
-  cartItems     CartItem[]
-  pricingRules  PricingRule[]
-  tourOptions   TourOption[]
+  wishlist        Wishlist[]
+  cartItems       CartItem[]
+  pricingRules    PricingRule[]
+  tourOptions     TourOption[]
 
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([categoryId, status])
   @@index([locationId, status])
@@ -199,14 +202,14 @@ model TourOption {
 }
 
 model Media {
-  id          String   @id @default(cuid())
-  tourId      String
-  tour        Tour     @relation(fields: [tourId], references: [id], onDelete: Cascade)
-  url         String
-  type        MediaType @default(IMAGE)
-  isFeatured  Boolean   @default(false)
-  orderIndex  Int       @default(0)
-  createdAt   DateTime  @default(now())
+  id         String    @id @default(cuid())
+  tourId     String
+  tour       Tour      @relation(fields: [tourId], references: [id], onDelete: Cascade)
+  url        String
+  type       MediaType @default(IMAGE)
+  isFeatured Boolean   @default(false)
+  orderIndex Int       @default(0)
+  createdAt  DateTime  @default(now())
 }
 
 enum MediaType {
@@ -244,33 +247,33 @@ model CartItem {
 // --- BOOKINGS ---
 
 model Booking {
-  id            String   @id @default(cuid())
-  userId        String
-  user          User     @relation(fields: [userId], references: [id])
-  tourId        String
-  tour          Tour     @relation(fields: [tourId], references: [id])
-  adultCount    Int      @default(1)
-  childCount    Int      @default(0)
-  infantCount   Int      @default(0)
-  subtotalPrice Float?
-  totalPrice    Float
-  bookingDate   DateTime?
-  bookingTime   String?
-  bookingLanguage String?
-  bookingOption Json?
-  bookingAddons Json?
-  bookingAnswers Json?
+  id               String        @id @default(cuid())
+  userId           String
+  user             User          @relation(fields: [userId], references: [id])
+  tourId           String
+  tour             Tour          @relation(fields: [tourId], references: [id])
+  adultCount       Int           @default(1)
+  childCount       Int           @default(0)
+  infantCount      Int           @default(0)
+  subtotalPrice    Float?
+  totalPrice       Float
+  bookingDate      DateTime?
+  bookingTime      String?
+  bookingLanguage  String?
+  bookingOption    Json?
+  bookingAddons    Json?
+  bookingAnswers   Json?
   sourceCartItemId String?
-  promoCode     String?
-  promoDiscount Float    @default(0)
-  taxAmount     Float    @default(0)
-  status        BookingStatus  @default(PENDING)
-  paymentStatus PaymentStatus  @default(PENDING)
-  iyzicoToken   String?
-  iyzicoPaymentId String?
-  refunds       Refund[]
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  promoCode        String?
+  promoDiscount    Float         @default(0)
+  taxAmount        Float         @default(0)
+  status           BookingStatus @default(PENDING)
+  paymentStatus    PaymentStatus @default(PENDING)
+  iyzicoToken      String?
+  iyzicoPaymentId  String?
+  refunds          Refund[]
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
 
   @@index([userId, status])
   @@index([userId, createdAt])
@@ -304,37 +307,37 @@ enum RatingCategory {
 }
 
 model Review {
-  id             String        @id @default(cuid())
-  tourId         String
-  tour           Tour          @relation(fields: [tourId], references: [id], onDelete: Cascade)
-  userId         String
-  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
+  id     String @id @default(cuid())
+  tourId String
+  tour   Tour   @relation(fields: [tourId], references: [id], onDelete: Cascade)
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
   // Multi-dimension ratings
-  ratings        ReviewRating[]  // 6 dimension ratings
-  overallRating  Float         @default(0)  // Average of 6 ratings
-  
+  ratings       ReviewRating[] // 6 dimension ratings
+  overallRating Float          @default(0) // Average of 6 ratings
+
   // Content
-  title          String
-  content        String
-  photos         ReviewPhoto[]   // Review fotoğrafları
-  
+  title   String
+  content String
+  photos  ReviewPhoto[] // Review fotoğrafları
+
   // Trust signals
-  verified       Boolean       @default(false)  // Booking var mı?
-  helpfulCount   Int           @default(0)      // Helpful votes
-  unhelpfulCount Int           @default(0)
-  
-  status         String        @default("pending")  // pending, approved, rejected
-  
+  verified       Boolean @default(false) // Booking var mı?
+  helpfulCount   Int     @default(0) // Helpful votes
+  unhelpfulCount Int     @default(0)
+
+  status String @default("pending") // pending, approved, rejected
+
   // Legacy fields (for compatibility)
   language       String?
   adminReply     String?
   adminReplyDate DateTime?
   adminName      String?
-  isFeatured     Boolean       @default(false)
-  
-  createdAt      DateTime      @default(now())
-  updatedAt      DateTime      @updatedAt
+  isFeatured     Boolean   @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@unique([tourId, userId])
   @@index([tourId, status])
@@ -343,23 +346,23 @@ model Review {
 }
 
 model ReviewRating {
-  id        String   @id @default(cuid())
-  reviewId  String
-  review    Review   @relation(fields: [reviewId], references: [id], onDelete: Cascade)
-  category  String   // "QUALITY", "VALUE", "GUIDE", "MEETING_POINT", "ITINERARY", "DIFFICULTY"
-  score     Int      // 1-5
-  
+  id       String @id @default(cuid())
+  reviewId String
+  review   Review @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  category String // "QUALITY", "VALUE", "GUIDE", "MEETING_POINT", "ITINERARY", "DIFFICULTY"
+  score    Int // 1-5
+
   @@unique([reviewId, category])
   @@index([reviewId])
 }
 
 model ReviewPhoto {
-  id         String    @id @default(cuid())
+  id         String   @id @default(cuid())
   reviewId   String
-  review     Review    @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  review     Review   @relation(fields: [reviewId], references: [id], onDelete: Cascade)
   url        String
-  uploadedAt DateTime  @default(now())
-  
+  uploadedAt DateTime @default(now())
+
   @@index([reviewId])
 }
 
@@ -393,6 +396,8 @@ model Post {
   isCornerstone   Boolean  @default(false)
   metaDescription String?
   focusKeyphrase  String?
+  canonicalUrl    String?
+  ogImage         String?
   seoScore        String?
   readability     String?
   outgoingLinks   Int      @default(0)
@@ -407,14 +412,23 @@ model Post {
 // --- GALLERY ---
 
 model GalleryImage {
-  id         String   @id @default(cuid())
-  url        String   @unique
-  alt        String?
-  category   String?
-  author     String?
-  orderIndex Int      @default(0)
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  id           String    @id @default(cuid())
+  url          String    @unique
+  alt          String?
+  category     String?
+  author       String?
+  width        Int?
+  height       Int?
+  fileSize     Int?
+  mimeType     String?
+  uploadSource String?
+  isDeleted    Boolean   @default(false)
+  deletedAt    DateTime?
+  orderIndex   Int       @default(0)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([isDeleted, createdAt])
 }
 
 // --- NEWSLETTER ---
@@ -462,11 +476,11 @@ model PromoCode {
   discountType  DiscountType
   discountValue Float
   maxUses       Int?
-  usedCount     Int       @default(0)
+  usedCount     Int          @default(0)
   validFrom     DateTime?
   validUntil    DateTime?
-  isActive      Boolean   @default(true)
-  createdAt     DateTime  @default(now())
+  isActive      Boolean      @default(true)
+  createdAt     DateTime     @default(now())
 
   @@index([isActive])
 }
@@ -477,8 +491,8 @@ model AuditLog {
   id         String   @id @default(cuid())
   userId     String
   userEmail  String
-  action     String   // e.g. "DELETE_TOUR", "UPDATE_USER_ROLE", "CREATE_BOOKING"
-  targetType String   // e.g. "Tour", "User", "Booking", "Review", "Post"
+  action     String // e.g. "DELETE_TOUR", "UPDATE_USER_ROLE", "CREATE_BOOKING"
+  targetType String // e.g. "Tour", "User", "Booking", "Review", "Post"
   targetId   String
   metadata   Json?
   ip         String?
@@ -522,15 +536,15 @@ model TourAvailability {
 // --- CART RESERVATION (TTL-based slot hold) ---
 
 model CartReservation {
-  id         String    @id @default(cuid())
-  cartItemId String    @unique
+  id         String   @id @default(cuid())
+  cartItemId String   @unique
   tourId     String
-  tour       Tour      @relation(fields: [tourId], references: [id], onDelete: Cascade)
-  date       DateTime  @db.Date
-  slots      Int       @default(1)
+  tour       Tour     @relation(fields: [tourId], references: [id], onDelete: Cascade)
+  date       DateTime @db.Date
+  slots      Int      @default(1)
   expiresAt  DateTime
-  createdAt  DateTime  @default(now())
-  cartItem   CartItem  @relation(fields: [cartItemId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+  cartItem   CartItem @relation(fields: [cartItemId], references: [id], onDelete: Cascade)
 
   @@index([expiresAt])
   @@index([tourId, date])
@@ -539,41 +553,41 @@ model CartReservation {
 // --- CANCELLATION POLICY ---
 
 model CancellationPolicy {
-  id               String  @id @default(cuid())
-  tourId           String  @unique
-  tour             Tour    @relation(fields: [tourId], references: [id], onDelete: Cascade)
-  freeCancelHours  Int     @default(48)
-  partialHours     Int     @default(24)
-  partialRefund    Float   @default(50)
-  noRefundHours    Int     @default(12)
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
+  id              String   @id @default(cuid())
+  tourId          String   @unique
+  tour            Tour     @relation(fields: [tourId], references: [id], onDelete: Cascade)
+  freeCancelHours Int      @default(48)
+  partialHours    Int      @default(24)
+  partialRefund   Float    @default(50)
+  noRefundHours   Int      @default(12)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 }
 
 // --- NOTIFICATIONS ---
 
 model Notification {
-  id        String    @id @default(cuid())
-  userId    String
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
-  type      String    // "BOOKING_REMINDER", "REVIEW_REQUEST", "PROMO", "SYSTEM", "BOOKING_CONFIRMED"
-  title     String
-  message   String
-  icon      String?   // "bell", "star", "gift", etc.
-  
+  id     String @id @default(cuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  type    String // "BOOKING_REMINDER", "REVIEW_REQUEST", "PROMO", "SYSTEM", "BOOKING_CONFIRMED"
+  title   String
+  message String
+  icon    String? // "bell", "star", "gift", etc.
+
   // Link to resource
   bookingId String?
   tourId    String?
-  
+
   // Action
-  actionUrl String?   // /bookings/123, /tours/456, etc.
-  
-  read      Boolean   @default(false)
-  readAt    DateTime?
-  
-  createdAt DateTime  @default(now())
-  
+  actionUrl String? // /bookings/123, /tours/456, etc.
+
+  read   Boolean   @default(false)
+  readAt DateTime?
+
+  createdAt DateTime @default(now())
+
   @@index([userId, createdAt])
   @@index([read])
   @@index([userId, read])
@@ -589,46 +603,46 @@ enum LoyaltyTier {
 }
 
 model UserLoyalty {
-  id              String       @id @default(cuid())
-  userId          String       @unique
-  user            User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
-  totalPoints     Int          @default(0)
-  currentTier     LoyaltyTier  @default(BRONZE)
-  totalSpent      Float        @default(0)  // TRY cinsinden
-  bookingCount    Int          @default(0)
-  
+  id     String @id @default(cuid())
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  totalPoints  Int         @default(0)
+  currentTier  LoyaltyTier @default(BRONZE)
+  totalSpent   Float       @default(0) // TRY cinsinden
+  bookingCount Int         @default(0)
+
   // Tier progression
-  tierSinceTrigger DateTime    @default(now())
-  
+  tierSinceTrigger DateTime @default(now())
+
   // Benefits
-  nextRewardPoints Int         @default(0)  // Next tier kadar points
-  discountPercent  Int         @default(0)  // Current tier discount
-  
-  createdAt       DateTime    @default(now())
-  updatedAt       DateTime    @updatedAt
-  
-  loyaltyHistory  LoyaltyHistory[]
+  nextRewardPoints Int @default(0) // Next tier kadar points
+  discountPercent  Int @default(0) // Current tier discount
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  loyaltyHistory LoyaltyHistory[]
 }
 
 model LoyaltyHistory {
-  id              String      @id @default(cuid())
-  userId          String
-  user            User        @relation(fields: [userId], references: [id], onDelete: Cascade)
-  userLoyalty     UserLoyalty? @relation(fields: [userLoyaltyId], references: [id], onDelete: Cascade)
-  userLoyaltyId   String?
-  
-  action          String      // "BOOKING", "REFERRAL", "REVIEW", "MANUAL_ADMIN"
-  pointsAdded     Int
-  pointsBefore    Int
-  pointsAfter     Int
-  
-  tierBefore      LoyaltyTier @default(BRONZE)
-  tierAfter       LoyaltyTier @default(BRONZE)
-  reason          String?     // "Completed booking for $100"
-  
-  createdAt       DateTime    @default(now())
-  
+  id            String       @id @default(cuid())
+  userId        String
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userLoyalty   UserLoyalty? @relation(fields: [userLoyaltyId], references: [id], onDelete: Cascade)
+  userLoyaltyId String?
+
+  action       String // "BOOKING", "REFERRAL", "REVIEW", "MANUAL_ADMIN"
+  pointsAdded  Int
+  pointsBefore Int
+  pointsAfter  Int
+
+  tierBefore LoyaltyTier @default(BRONZE)
+  tierAfter  LoyaltyTier @default(BRONZE)
+  reason     String? // "Completed booking for $100"
+
+  createdAt DateTime @default(now())
+
   @@index([userId, createdAt])
   @@index([createdAt])
 }
@@ -636,22 +650,22 @@ model LoyaltyHistory {
 // --- EXTERNAL REVIEWS (Google, TripAdvisor) ---
 
 model ExternalReview {
-  id              String    @id @default(cuid())
-  tourId          String
-  tour            Tour      @relation(fields: [tourId], references: [id], onDelete: Cascade)
-  
-  source          String    // "GOOGLE", "TRIPADVISOR", "BOOKING_COM"
-  externalId      String    // Google: "ChIJ...", TripAdvisor: "123456"
-  
-  authorName      String
-  authorPhoto     String?
-  rating          Int       // 1-5
-  text            String
-  
-  reviewDate      DateTime
-  syncedAt        DateTime  @default(now())
-  createdAt       DateTime  @default(now())
-  
+  id     String @id @default(cuid())
+  tourId String
+  tour   Tour   @relation(fields: [tourId], references: [id], onDelete: Cascade)
+
+  source     String // "GOOGLE", "TRIPADVISOR", "BOOKING_COM"
+  externalId String // Google: "ChIJ...", TripAdvisor: "123456"
+
+  authorName  String
+  authorPhoto String?
+  rating      Int // 1-5
+  text        String
+
+  reviewDate DateTime
+  syncedAt   DateTime @default(now())
+  createdAt  DateTime @default(now())
+
   @@unique([source, externalId])
   @@index([tourId, source])
   @@index([createdAt])
@@ -660,19 +674,19 @@ model ExternalReview {
 // --- EMAIL QUEUE ---
 
 model EmailQueue {
-  id              String    @id @default(cuid())
-  bookingId       String
-  template        String    // "reminder-24h", "thank-you", "cross-sell", etc.
-  
-  scheduledFor    DateTime
-  sentAt          DateTime?
-  
-  status          EmailStatus @default(PENDING)
-  failureReason   String?
-  retryCount      Int         @default(0)
-  
-  createdAt       DateTime  @default(now())
-  
+  id        String @id @default(cuid())
+  bookingId String
+  template  String // "reminder-24h", "thank-you", "cross-sell", etc.
+
+  scheduledFor DateTime
+  sentAt       DateTime?
+
+  status        EmailStatus @default(PENDING)
+  failureReason String?
+  retryCount    Int         @default(0)
+
+  createdAt DateTime @default(now())
+
   @@index([scheduledFor, status])
   @@index([bookingId])
   @@index([status])
@@ -715,18 +729,18 @@ enum PricingRuleType {
 // --- REFERRAL PROGRAM ---
 
 model Referral {
-  id            String         @id @default(cuid())
-  referrerId    String
-  referrer      User           @relation("Referrer", fields: [referrerId], references: [id])
-  referredId    String         @unique
-  referred      User           @relation("Referred", fields: [referredId], references: [id])
-  code          String
-  rewardAmount  Float          @default(10)
-  referrerPaid  Boolean        @default(false)
-  referredPaid  Boolean        @default(false)
-  status        ReferralStatus @default(PENDING)
-  createdAt     DateTime       @default(now())
-  completedAt   DateTime?
+  id           String         @id @default(cuid())
+  referrerId   String
+  referrer     User           @relation("Referrer", fields: [referrerId], references: [id])
+  referredId   String         @unique
+  referred     User           @relation("Referred", fields: [referredId], references: [id])
+  code         String
+  rewardAmount Float          @default(10)
+  referrerPaid Boolean        @default(false)
+  referredPaid Boolean        @default(false)
+  status       ReferralStatus @default(PENDING)
+  createdAt    DateTime       @default(now())
+  completedAt  DateTime?
 
   @@index([referrerId])
   @@index([code])
@@ -809,17 +823,17 @@ model ExperimentResult {
 // --- FRAUD DETECTION ---
 
 model FraudEvent {
-  id          String      @id @default(cuid())
-  userId      String?
-  sessionId   String?
-  ip          String
-  action      FraudAction
-  riskScore   Int
-  reasons     String[]
-  blocked     Boolean     @default(false)
-  paymentId   String?
-  metadata    Json?
-  createdAt   DateTime    @default(now())
+  id        String      @id @default(cuid())
+  userId    String?
+  sessionId String?
+  ip        String
+  action    FraudAction
+  riskScore Int
+  reasons   String[]
+  blocked   Boolean     @default(false)
+  paymentId String?
+  metadata  Json?
+  createdAt DateTime    @default(now())
 
   @@index([ip, createdAt])
   @@index([userId, createdAt])
@@ -861,17 +875,17 @@ enum RefundStatus {
 // --- REFUND MODEL ---
 
 model Refund {
-  id            String       @id @default(cuid())
-  bookingId     String
-  booking       Booking      @relation(fields: [bookingId], references: [id])
-  amount        Float
-  reason        String?
-  status        RefundStatus @default(PENDING)
-  processedAt   DateTime?
-  processedBy   String?
+  id             String       @id @default(cuid())
+  bookingId      String
+  booking        Booking      @relation(fields: [bookingId], references: [id])
+  amount         Float
+  reason         String?
+  status         RefundStatus @default(PENDING)
+  processedAt    DateTime?
+  processedBy    String?
   iyzicoRefundId String?
-  createdAt     DateTime     @default(now())
-  updatedAt     DateTime     @updatedAt
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
 
   @@index([bookingId])
   @@index([status])
@@ -882,5 +896,5 @@ model Refund {
 model SiteSetting {
   key       String   @id
   value     String
-  updatedAt DateTime @updatedAt @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
 }

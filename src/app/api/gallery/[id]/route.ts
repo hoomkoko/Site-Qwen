@@ -1,14 +1,80 @@
-export const dynamic = "force-dynamic";
-import { NextRequest } from "next/server";
-import { prisma } from "@/lib/prisma";
-import { requireAdmin, AuthError } from "@/lib/auth";
-import { errorResponse, successResponse, logAudit, getClientIp } from "@/lib/api-utils";
-import { updateGallerySchema, validateBody } from "@/lib/validations";
-import { log } from "@/lib/logger";
-import { unlink } from "fs/promises";
-import { join } from "path";
+export const dynamic = 'force-dynamic';
+import { NextRequest, NextResponse } from 'next/server';
+import { prisma } from '@/lib/prisma';
+import { requireAdmin, AuthError } from '@/lib/auth';
+import { errorResponse, successResponse, logAudit, getClientIp } from '@/lib/api-utils';
+import { updateGallerySchema, validateBody } from '@/lib/validations';
+import { log } from '@/lib/logger';
+import { unlink } from 'fs/promises';
+import { join } from 'path';
 
 type Params = { params: Promise<{ id: string }> };
+
+async function findUsageReferences(url: string) {
+  const [posts, tours, homepageSettings] = await Promise.all([
+    prisma.post.findMany({
+      where: { image: url },
+      select: { title: true },
+    }),
+    prisma.tour.findMany({
+      where: {
+        OR: [
+          { mainImage: url },
+          { images: { has: url } },
+          { sideImages: { has: url } },
+          { gallery: { has: url } },
+        ],
+      },
+      select: {
+        title: true,
+        mainImage: true,
+        images: true,
+        sideImages: true,
+        gallery: true,
+      },
+    }),
+    prisma.siteSetting.findMany({
+      where: {
+        key: { in: ['hero_image_urls'] },
+        value: { contains: url },
+      },
+      select: { value: true },
+    }),
+  ]);
+
+  const usage = new Set<string>();
+
+  posts.forEach((post) => {
+    usage.add(`Post: ${post.title}`);
+  });
+
+  tours.forEach((tour) => {
+    if (tour.mainImage === url || tour.images?.includes(url) || tour.sideImages?.includes(url)) {
+      usage.add(`Tour cover: ${tour.title}`);
+    }
+
+    if (tour.gallery?.includes(url)) {
+      usage.add(`Tour gallery: ${tour.title}`);
+    }
+  });
+
+  homepageSettings.forEach((setting) => {
+    try {
+      const imageUrls = JSON.parse(setting.value) as string[];
+      imageUrls.forEach((imageUrl, index) => {
+        if (imageUrl === url) {
+          usage.add(`Homepage hero ${index + 1}`);
+        }
+      });
+    } catch {
+      if (setting.value.includes(url)) {
+        usage.add('Homepage hero');
+      }
+    }
+  });
+
+  return Array.from(usage);
+}
 
 // PUT /api/gallery/[id] — admin update
 export async function PUT(req: NextRequest, { params }: Params) {
@@ -18,7 +84,7 @@ export async function PUT(req: NextRequest, { params }: Params) {
     const body = await req.json();
 
     const existing = await prisma.galleryImage.findUnique({ where: { id } });
-    if (!existing) return errorResponse("Image not found", 404);
+    if (!existing) return errorResponse('Image not found', 404);
 
     const validation = validateBody(updateGallerySchema, body);
     if (!validation.success) return validation.response;
@@ -32,13 +98,27 @@ export async function PUT(req: NextRequest, { params }: Params) {
         category: data.category !== undefined ? data.category : existing.category,
         orderIndex: data.orderIndex ?? existing.orderIndex,
         author: data.author !== undefined ? data.author : existing.author,
+        width: data.width !== undefined ? data.width : existing.width,
+        height: data.height !== undefined ? data.height : existing.height,
+        fileSize: data.fileSize !== undefined ? data.fileSize : existing.fileSize,
+        mimeType: data.mimeType !== undefined ? data.mimeType : existing.mimeType,
+        uploadSource: data.uploadSource !== undefined ? data.uploadSource : existing.uploadSource,
+        isDeleted: data.isDeleted !== undefined ? data.isDeleted : existing.isDeleted,
+        deletedAt:
+          data.isDeleted === false
+            ? null
+            : data.deletedAt !== undefined
+              ? data.deletedAt
+                ? new Date(data.deletedAt)
+                : null
+              : existing.deletedAt,
       },
     });
 
     return successResponse(image);
   } catch (err: unknown) {
     if (err instanceof AuthError) return errorResponse(err.message, err.status);
-    return errorResponse("Internal server error", 500);
+    return errorResponse('Internal server error', 500);
   }
 }
 
@@ -47,31 +127,78 @@ export async function DELETE(req: NextRequest, { params }: Params) {
   try {
     const admin = await requireAdmin();
     const { id } = await params;
+    const forceDelete = req.nextUrl.searchParams.get('force') === '1';
+    const hardDelete = req.nextUrl.searchParams.get('hard') === '1';
 
     const existing = await prisma.galleryImage.findUnique({ where: { id } });
-    if (!existing) return errorResponse("Image not found", 404);
+    if (!existing) return errorResponse('Image not found', 404);
+
+    const usage = await findUsageReferences(existing.url);
+    if (hardDelete && usage.length > 0 && !forceDelete) {
+      return NextResponse.json(
+        {
+          error: 'Media is still referenced and requires confirmation before deletion.',
+          usage,
+        },
+        { status: 409 }
+      );
+    }
+
+    if (!hardDelete) {
+      const archived = await prisma.galleryImage.update({
+        where: { id },
+        data: {
+          isDeleted: true,
+          deletedAt: new Date(),
+        },
+      });
+
+      await logAudit({
+        userId: admin.id,
+        userEmail: admin.email ?? '',
+        action: 'ARCHIVE_GALLERY_IMAGE',
+        targetType: 'GalleryImage',
+        targetId: id,
+        metadata: { forced: forceDelete, usage },
+        ip: getClientIp(req),
+      });
+      log('info', 'ADMIN_ACTION', {
+        userId: admin.id,
+        ip: getClientIp(req),
+        details: { action: 'ARCHIVE_GALLERY_IMAGE', targetId: id },
+      });
+
+      return successResponse({ message: 'Image archived', image: archived });
+    }
 
     // Delete physical file for uploads only (fotolar/ are shared, leave them)
     if (existing.url.startsWith('/uploads/')) {
       const filePath = join(process.cwd(), 'public', existing.url);
-      await unlink(filePath).catch(() => { /* already missing — ignore */ });
+      await unlink(filePath).catch(() => {
+        /* already missing — ignore */
+      });
     }
 
     await prisma.galleryImage.delete({ where: { id } });
 
     await logAudit({
       userId: admin.id,
-      userEmail: admin.email ?? "",
-      action: "DELETE_GALLERY_IMAGE",
-      targetType: "GalleryImage",
+      userEmail: admin.email ?? '',
+      action: 'PURGE_GALLERY_IMAGE',
+      targetType: 'GalleryImage',
       targetId: id,
+      metadata: { forced: forceDelete, usage, hardDelete: true },
       ip: getClientIp(req),
     });
-    log("info", "ADMIN_ACTION", { userId: admin.id, ip: getClientIp(req), details: { action: "DELETE_GALLERY_IMAGE", targetId: id } });
+    log('info', 'ADMIN_ACTION', {
+      userId: admin.id,
+      ip: getClientIp(req),
+      details: { action: 'PURGE_GALLERY_IMAGE', targetId: id },
+    });
 
-    return successResponse({ message: "Image deleted" });
+    return successResponse({ message: 'Image deleted' });
   } catch (err: unknown) {
     if (err instanceof AuthError) return errorResponse(err.message, err.status);
-    return errorResponse("Internal server error", 500);
+    return errorResponse('Internal server error', 500);
   }
 }

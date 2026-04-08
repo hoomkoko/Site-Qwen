@@ -16,6 +16,7 @@ export async function GET(req: NextRequest) {
     const category = req.nextUrl.searchParams.get('category');
     const seoScore = req.nextUrl.searchParams.get('seoScore');
     const readability = req.nextUrl.searchParams.get('readability');
+    const publicationState = req.nextUrl.searchParams.get('publicationState');
     const q = req.nextUrl.searchParams.get('q');
 
     const where: Record<string, unknown> = {};
@@ -38,6 +39,16 @@ export async function GET(req: NextRequest) {
 
     if (readability && readability !== 'all') {
       where.readability = readability;
+    }
+
+    if (publicationState === 'live') {
+      where.status = 'published';
+      where.date = { lte: new Date() };
+    }
+
+    if (publicationState === 'scheduled') {
+      where.status = 'published';
+      where.date = { gt: new Date() };
     }
 
     if (q) {

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, useRef } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
 import { postsApi, toursApi } from '@/lib/api-client';
@@ -199,7 +199,8 @@ function SliderBlock({ images }: { images: string[] }) {
 export default function BlogDetailClient() {
   const params = useParams();
   const router = useRouter();
-  const { t, lang } = useI18n();
+  const searchParams = useSearchParams();
+  const { t } = useI18n();
   const { formatPrice } = useCurrency();
 
   const [post, setPost] = useState<Post | null>(null);
@@ -210,7 +211,8 @@ export default function BlogDetailClient() {
 
   useEffect(() => {
     const slugStr = params.slug as string;
-    Promise.all([postsApi.get(slugStr), toursApi.list({ limit: '4' })])
+    const previewMode = searchParams.get('preview') === '1' ? { preview: '1' } : undefined;
+    Promise.all([postsApi.get(slugStr, previewMode), toursApi.list({ limit: '4' })])
       .then(([foundPost, toursRes]) => {
         const postRecord =
           typeof foundPost === 'object' && foundPost !== null && 'post' in foundPost
@@ -263,7 +265,7 @@ export default function BlogDetailClient() {
       .catch(() => {
         router.push('/blog');
       });
-  }, [params.slug, router, t]);
+  }, [params.slug, router, searchParams, t]);
 
   useEffect(() => {
     const handleScroll = () => {

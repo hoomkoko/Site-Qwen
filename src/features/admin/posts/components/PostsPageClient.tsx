@@ -77,6 +77,39 @@ function formatDate(value?: string | null) {
   return new Date(value).toLocaleDateString();
 }
 
+function getPublicationState(post: ApiPost) {
+  if (post.status === 'published') {
+    if (post.date && new Date(post.date).getTime() > Date.now()) {
+      return 'scheduled' as const;
+    }
+
+    return 'live' as const;
+  }
+
+  if (post.status === 'trashed') {
+    return 'trashed' as const;
+  }
+
+  return 'draft' as const;
+}
+
+function publicationTone(state: ReturnType<typeof getPublicationState>) {
+  switch (state) {
+    case 'live':
+      return 'border-green-200 bg-green-50 text-green-700';
+    case 'scheduled':
+      return 'border-sky-200 bg-sky-50 text-sky-700';
+    case 'trashed':
+      return 'border-rose-200 bg-rose-50 text-rose-700';
+    default:
+      return 'border-amber-200 bg-amber-50 text-amber-700';
+  }
+}
+
+function isPubliclyVisible(post: ApiPost) {
+  return getPublicationState(post) === 'live';
+}
+
 function getAuthorName(post: ApiPost) {
   if (!post.author) {
     return 'Unassigned';
@@ -90,7 +123,7 @@ function getAuthorName(post: ApiPost) {
 }
 
 async function duplicatePost(post: ApiPost) {
-  const originalResponse = await postsApi.get(post.slug);
+  const originalResponse = await postsApi.get(post.slug, { preview: '1' });
   const original = (
     typeof originalResponse === 'object' && originalResponse !== null && 'post' in originalResponse
       ? originalResponse.post
@@ -112,6 +145,8 @@ async function duplicatePost(post: ApiPost) {
     categories: original.categories ?? [],
     metaDescription: original.metaDescription ?? '',
     focusKeyphrase: original.focusKeyphrase ?? '',
+    canonicalUrl: null,
+    ogImage: original.ogImage ?? original.image ?? null,
     seoScore: original.seoScore ?? 'needs_improvement',
     readability: original.readability ?? 'needs_improvement',
     isCornerstone: false,
@@ -120,6 +155,7 @@ async function duplicatePost(post: ApiPost) {
 
 export default function PostsPageClient() {
   const [statusFilter, setStatusFilter] = useState('all');
+  const [publicationFilter, setPublicationFilter] = useState<'all' | 'live' | 'scheduled'>('all');
   const [authorFilter, setAuthorFilter] = useState('all');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [seoFilter, setSeoFilter] = useState('all');
@@ -137,6 +173,10 @@ export default function PostsPageClient() {
 
     if (statusFilter !== 'all') {
       params.status = statusFilter;
+    }
+
+    if (publicationFilter !== 'all') {
+      params.publicationState = publicationFilter;
     }
 
     if (authorFilter !== 'all') {
@@ -160,7 +200,15 @@ export default function PostsPageClient() {
     }
 
     return params;
-  }, [authorFilter, categoryFilter, readabilityFilter, searchQuery, seoFilter, statusFilter]);
+  }, [
+    authorFilter,
+    categoryFilter,
+    publicationFilter,
+    readabilityFilter,
+    searchQuery,
+    seoFilter,
+    statusFilter,
+  ]);
 
   const postsQuery = usePostsQuery(queryParams);
 
@@ -297,7 +345,12 @@ export default function PostsPageClient() {
               <span className="truncate font-semibold text-slate-900">{row.original.title}</span>
               <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
                 <span>/{row.original.slug}</span>
-                {row.original.date ? <span>{formatDate(row.original.date)}</span> : null}
+                {row.original.date ? (
+                  <span>
+                    {getPublicationState(row.original) === 'scheduled' ? 'Scheduled ' : ''}
+                    {formatDate(row.original.date)}
+                  </span>
+                ) : null}
               </div>
             </div>
           </div>
@@ -307,9 +360,14 @@ export default function PostsPageClient() {
         header: 'Status',
         accessorKey: 'status',
         cell: ({ row }) => (
-          <Badge className={statusTone(row.original.status)} variant="outline">
-            {row.original.status || 'draft'}
-          </Badge>
+          <div className="flex flex-col gap-2">
+            <Badge className={statusTone(row.original.status)} variant="outline">
+              {row.original.status || 'draft'}
+            </Badge>
+            <Badge className={publicationTone(getPublicationState(row.original))} variant="outline">
+              {getPublicationState(row.original)}
+            </Badge>
+          </div>
         ),
       },
       {
@@ -429,13 +487,19 @@ export default function PostsPageClient() {
           items={[
             {
               label: 'Published',
-              value: posts.filter((post) => post.status === 'published').length,
+              value: posts.filter((post) => getPublicationState(post) === 'live').length,
               icon: BookOpen,
               hint: 'Posts currently live on the site',
             },
             {
+              label: 'Scheduled',
+              value: posts.filter((post) => getPublicationState(post) === 'scheduled').length,
+              icon: Sparkles,
+              hint: 'Posts queued for a future publish date',
+            },
+            {
               label: 'Drafts',
-              value: posts.filter((post) => post.status !== 'published').length,
+              value: posts.filter((post) => getPublicationState(post) === 'draft').length,
               icon: FileText,
               hint: 'Editorial work still in progress',
             },
@@ -454,7 +518,7 @@ export default function PostsPageClient() {
               hint: 'Posts with weak readability signals',
             },
           ]}
-          className="xl:grid-cols-4 2xl:grid-cols-4"
+          className="xl:grid-cols-5 2xl:grid-cols-5"
         />
 
         <AdminFiltersBar>
@@ -474,6 +538,25 @@ export default function PostsPageClient() {
                 <SelectItem value="published">Published</SelectItem>
                 <SelectItem value="draft">Draft</SelectItem>
                 <SelectItem value="trashed">Trashed</SelectItem>
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+
+          <Select
+            value={publicationFilter}
+            onValueChange={(value: 'all' | 'live' | 'scheduled') => {
+              setPage(1);
+              setPublicationFilter(value);
+            }}
+          >
+            <SelectTrigger className="w-[12rem]">
+              <SelectValue placeholder="Publication state" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectItem value="all">All publication states</SelectItem>
+                <SelectItem value="live">Live now</SelectItem>
+                <SelectItem value="scheduled">Scheduled</SelectItem>
               </SelectGroup>
             </SelectContent>
           </Select>
@@ -679,6 +762,7 @@ export default function PostsPageClient() {
                 <h3 className="text-sm font-semibold text-slate-900">Publishing</h3>
                 <div className="mt-3 flex flex-col gap-2 text-sm text-slate-600">
                   <span>Status: {selectedPost.status || 'draft'}</span>
+                  <span>Publication state: {getPublicationState(selectedPost)}</span>
                   <span>Published date: {formatDate(selectedPost.date)}</span>
                   <span>
                     Last updated: {formatDate(selectedPost.updatedAt ?? selectedPost.createdAt)}
@@ -710,6 +794,7 @@ export default function PostsPageClient() {
                   <span>Author: {getAuthorName(selectedPost)}</span>
                   <span>Slug: /{selectedPost.slug}</span>
                   <span>Meta description: {selectedPost.metaDescription || 'Not set'}</span>
+                  <span>Canonical: {selectedPost.canonicalUrl || 'Default blog URL'}</span>
                 </div>
               </div>
             </div>
@@ -719,13 +804,25 @@ export default function PostsPageClient() {
               <p className="mt-2 text-sm leading-6 text-slate-600">
                 Focus keyphrase: {selectedPost.focusKeyphrase || 'Not set'}
               </p>
+              <p className="mt-2 text-sm leading-6 text-slate-600">
+                OG image: {selectedPost.ogImage || selectedPost.image || 'Not set'}
+              </p>
             </div>
 
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" asChild>
-                <Link href={`/blog/${selectedPost.slug}`} target="_blank">
+                <Link
+                  href={
+                    isPubliclyVisible(selectedPost)
+                      ? `/blog/${selectedPost.slug}`
+                      : `/blog/${selectedPost.slug}?preview=1`
+                  }
+                  target="_blank"
+                >
                   <ExternalLink data-icon="inline-start" />
-                  Open public page
+                  {isPubliclyVisible(selectedPost)
+                    ? 'Open public page'
+                    : 'Preview unpublished page'}
                 </Link>
               </Button>
               <Button

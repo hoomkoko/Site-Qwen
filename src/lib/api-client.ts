@@ -104,6 +104,9 @@ export interface ApiLocation {
   slug: string;
   image?: string | null;
   country?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  timezone?: string | null;
   createdAt?: string;
   updatedAt?: string;
   _count?: { tours: number };
@@ -233,6 +236,8 @@ export interface ApiPost {
   categories?: string[];
   metaDescription?: string | null;
   focusKeyphrase?: string | null;
+  canonicalUrl?: string | null;
+  ogImage?: string | null;
   seoScore?: string | null;
   readability?: string | null;
   createdAt?: string;
@@ -347,7 +352,13 @@ export interface ApiBooking {
   tourId: string;
   userId?: string;
   tour?: ApiTour;
-  user?: { id: string; name?: string | null; email?: string | null; phone?: string | null };
+  user?: {
+    id: string;
+    name?: string | null;
+    email?: string | null;
+    phone?: string | null;
+    isGuest?: boolean;
+  };
   adultCount: number;
   childCount: number;
   infantCount?: number;
@@ -409,6 +420,7 @@ export interface ApiGalleryImage {
   uploadSource?: string | null;
   usage?: string[];
   isDeleted?: boolean;
+  deletedAt?: string | null;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -654,12 +666,43 @@ export interface AdminAuditLogsResponse {
   pagination?: ApiPagination;
 }
 
+export interface AdminBookingRefund {
+  id: string;
+  amount?: number;
+  reason?: string | null;
+  status?: string;
+  createdAt?: string;
+  processedAt?: string | null;
+  processedBy?: string | null;
+}
+
+export interface AdminBookingCommunication {
+  id: string;
+  template?: string;
+  status?: string;
+  scheduledFor?: string;
+  sentAt?: string | null;
+  failureReason?: string | null;
+}
+
+export interface AdminBookingFraudEvent {
+  id: string;
+  action?: string;
+  riskScore?: number;
+  reasons?: string[];
+  blocked?: boolean;
+  createdAt?: string;
+}
+
 export interface AdminBookingRecord extends ApiBooking {
   sourceChannel?: string;
   refundCount?: number;
   fraudEventCount?: number;
   communicationCount?: number;
   isRisky?: boolean;
+  refunds?: AdminBookingRefund[];
+  communications?: AdminBookingCommunication[];
+  fraudEvents?: AdminBookingFraudEvent[];
 }
 
 export interface AdminBookingsResponse {
@@ -835,6 +878,11 @@ export const bookingsApi = {
       body: JSON.stringify({ paymentStatus }),
     }),
 
+  resendAdminEmail: (id: string) =>
+    request<ApiMessageResponse>(`/api/admin/bookings/${id}/resend-email`, {
+      method: 'POST',
+    }),
+
   reschedule: (id: string, newDate: string) =>
     request<BookingMutationResponse>(`/api/bookings/${id}`, {
       method: 'PUT',
@@ -880,7 +928,10 @@ export const postsApi = {
     return request<PostsListResponse>(`/api/posts${qs}`);
   },
 
-  get: (slug: string) => request<PostGetResponse>(`/api/posts/${encodeURIComponent(slug)}`),
+  get: (slug: string, params?: Record<string, string>) => {
+    const qs = params ? '?' + new URLSearchParams(params).toString() : '';
+    return request<PostGetResponse>(`/api/posts/${encodeURIComponent(slug)}${qs}`);
+  },
 
   create: (data: Record<string, unknown>) =>
     request<PostMutationResponse>('/api/posts', { method: 'POST', body: JSON.stringify(data) }),
@@ -973,10 +1024,27 @@ export const categoriesApi = {
 
 export const locationsApi = {
   list: () => request<LocationsListResponse>('/api/locations'),
-  create: (data: { name: string; slug?: string; image?: string; country?: string }) =>
-    request<ApiLocation>('/api/locations', { method: 'POST', body: JSON.stringify(data) }),
-  update: (id: string, data: { name?: string; slug?: string; image?: string; country?: string }) =>
-    request<ApiLocation>(`/api/locations/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  create: (data: {
+    name: string;
+    slug?: string;
+    image?: string;
+    country?: string;
+    latitude?: number;
+    longitude?: number;
+    timezone?: string;
+  }) => request<ApiLocation>('/api/locations', { method: 'POST', body: JSON.stringify(data) }),
+  update: (
+    id: string,
+    data: {
+      name?: string;
+      slug?: string;
+      image?: string;
+      country?: string;
+      latitude?: number | null;
+      longitude?: number | null;
+      timezone?: string | null;
+    }
+  ) => request<ApiLocation>(`/api/locations/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
   delete: (id: string) => request<ApiMessageResponse>(`/api/locations/${id}`, { method: 'DELETE' }),
 };
 
@@ -1010,12 +1078,27 @@ export const galleryApi = {
     category?: string;
     orderIndex?: number;
     author?: string;
+    width?: number | null;
+    height?: number | null;
+    fileSize?: number | null;
+    mimeType?: string | null;
+    uploadSource?: string | null;
   }) => request<ApiGalleryImage>('/api/gallery', { method: 'POST', body: JSON.stringify(data) }),
 
   update: (id: string, data: Record<string, unknown>) =>
     request<ApiGalleryImage>(`/api/gallery/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
 
-  delete: (id: string) => request<ApiMessageResponse>(`/api/gallery/${id}`, { method: 'DELETE' }),
+  delete: (id: string, options?: { force?: boolean; hard?: boolean }) => {
+    const params = new URLSearchParams();
+    if (options?.force) {
+      params.set('force', '1');
+    }
+    if (options?.hard) {
+      params.set('hard', '1');
+    }
+    const qs = params.size > 0 ? `?${params.toString()}` : '';
+    return request<ApiMessageResponse>(`/api/gallery/${id}${qs}`, { method: 'DELETE' });
+  },
 };
 
 // ─── NEWSLETTER ─────────────────────────────────────────────
@@ -1205,8 +1288,18 @@ export const imagesApi = {
 // ─── UPLOAD ─────────────────────────────────────────────────
 
 export const uploadApi = {
-  /** Upload an image file, returns { url, filename } */
-  upload: async (file: File): Promise<{ url: string; filename: string }> => {
+  /** Upload an image file, returns its optimized storage metadata */
+  upload: async (
+    file: File
+  ): Promise<{
+    url: string;
+    filename: string;
+    width?: number;
+    height?: number;
+    fileSize?: number;
+    mimeType?: string;
+    uploadSource?: string;
+  }> => {
     const formData = new FormData();
     formData.append('file', file);
     const csrfToken = getCsrfToken();
