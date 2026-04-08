@@ -1,7 +1,62 @@
 export const dynamic = 'force-dynamic';
 import { prisma } from '@/lib/prisma';
 import { requireAdmin, AuthError } from '@/lib/auth';
-import { errorResponse, successResponse } from '@/lib/api-utils';
+import { errorResponse, isDatabaseUnavailableError, successResponse } from '@/lib/api-utils';
+
+function buildDegradedStatsResponse() {
+  return {
+    degraded: true,
+    degradedReason: 'database_unavailable',
+    degradedMessage:
+      'The database could not be reached, so live dashboard metrics are temporarily unavailable.',
+    users: 0,
+    tours: { total: 0, active: 0, draft: 0 },
+    bookings: { total: 0, pending: 0, today: 0, lastWeek: 0, lastThirtyDays: 0 },
+    revenue: 0,
+    monthlyRevenue: [],
+    dailyBookings: [],
+    reviews: { total: 0, pending: 0 },
+    posts: { total: 0, published: 0, draft: 0 },
+    subscribers: { total: 0, growthLastThirtyDays: 0 },
+    unreadMessages: 0,
+    attentionQueue: {
+      pendingBookings: 0,
+      unreadMessages: 0,
+      pendingReviews: 0,
+      failedPaymentCount: 0,
+      refundQueueCount: 0,
+      suspiciousPayments: 0,
+      toursMissingMedia: 0,
+      toursMissingSlug: 0,
+      toursMissingHighlights: 0,
+      draftPostsNeedingAttention: 0,
+    },
+    qualityChecks: {
+      toursMissingMedia: 0,
+      toursMissingSlug: 0,
+      toursMissingHighlights: 0,
+    },
+    bookingSourceDistribution: [],
+    topBookedTours: [],
+    topRevenueTours: [],
+    topWishlistedTours: [],
+    conversionFunnel: [],
+    emailQueue: {
+      pending: 0,
+      failed: 0,
+      scheduledNext24Hours: 0,
+    },
+    externalReviews: {
+      total: 0,
+      recentSyncCount: 0,
+      sources: [],
+    },
+    recentlyEditedContent: {
+      tours: [],
+      posts: [],
+    },
+  };
+}
 
 // GET /api/admin/stats — admin dashboard overview
 export async function GET() {
@@ -308,6 +363,9 @@ export async function GET() {
     });
   } catch (err: unknown) {
     if (err instanceof AuthError) return errorResponse(err.message, err.status);
+    if (isDatabaseUnavailableError(err)) {
+      return successResponse(buildDegradedStatsResponse());
+    }
     return errorResponse('Internal server error', 500);
   }
 }
