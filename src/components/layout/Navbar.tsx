@@ -166,7 +166,7 @@ export default function Navbar() {
   }, []);
 
   const closeMob = useCallback(() => setMobOpen(false), []);
-  const navClass = `navbar${scrolled || !isHomePage ? ' scrolled' : ''}`;
+  const navClass = `navbar site-header${scrolled || !isHomePage ? ' scrolled' : ''}`;
 
   return (
     <>
@@ -176,7 +176,7 @@ export default function Navbar() {
       </a>
 
       {/* MOBILE NAVBAR */}
-      <nav className="navbar-mobile" aria-label="Mobile navigation header">
+      <nav className="navbar-mobile site-mobile-header" aria-label="Mobile navigation header">
         <a
           href={`https://wa.me/${waNumber}`}
           target="_blank"
@@ -240,7 +240,7 @@ export default function Navbar() {
 
       {/* DESKTOP NAVBAR */}
       <header className={navClass} role="banner">
-        <div className="container">
+        <div className="site-header-inner container">
           <div className="nav-left">
             <div className="logo">
               <Link
@@ -296,6 +296,7 @@ export default function Navbar() {
             <button
               onClick={() => setLangModalOpen(true)}
               className="nav-lang-currency-btn"
+              type="button"
               aria-label="Change language or currency"
               style={{
                 display: 'none',
@@ -339,6 +340,7 @@ export default function Navbar() {
             <div className="cart-wrapper">
               <button
                 className="nav-icon-btn"
+                type="button"
                 onClick={() => setCartOpen(true)}
                 aria-label={`Shopping cart, ${cartCount} item${cartCount !== 1 ? 's' : ''}`}
               >
@@ -360,6 +362,7 @@ export default function Navbar() {
               <div className="user-profile-dropdown" ref={profileRef}>
                 <button
                   className="profile-toggle"
+                  type="button"
                   onClick={(e) => {
                     e.stopPropagation();
                     setProfileOpen((o) => !o);
@@ -431,6 +434,7 @@ export default function Navbar() {
                     <hr className="profile-divider" />
                     <button
                       className="profile-logout"
+                      type="button"
                       role="menuitem"
                       onClick={() => {
                         logout();
@@ -446,6 +450,7 @@ export default function Navbar() {
               <div className="auth-buttons">
                 <button
                   className="auth-sign-in"
+                  type="button"
                   onClick={() => setAuthModal('login')}
                   aria-label="Sign in"
                 >
@@ -453,6 +458,7 @@ export default function Navbar() {
                 </button>
                 <button
                   className="auth-sign-up"
+                  type="button"
                   onClick={() => setAuthModal('signup')}
                   aria-label="Create account"
                 >

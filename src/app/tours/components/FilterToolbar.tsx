@@ -287,6 +287,7 @@ export function FilterToolbar({
 
   const filterButtonClass = (key: DesktopFilterKey, activeCount: number) =>
     cn(
+      'tours-filter-button',
       'h-10 justify-between gap-2 rounded-full border px-3.5 text-sm font-medium shadow-none',
       activeCount > 0
         ? 'border-primary/20 bg-primary/8 text-primary hover:bg-primary/12'
@@ -419,10 +420,10 @@ export function FilterToolbar({
   ];
 
   return (
-    <div className="border-border/60 bg-background/88 sticky top-[var(--site-header-offset)] z-[200] border-b py-2.5 backdrop-blur-xl lg:py-2">
-      <div className="sl-container sl-container--catalog">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="order-2 hidden flex-wrap items-center gap-2 lg:flex">
+    <div className="tours-toolbar border-border/60 bg-background/88 sticky top-[var(--site-header-offset)] z-[200] border-b py-2.5 backdrop-blur-xl lg:py-2">
+      <div className="tours-toolbar__container sl-container sl-container--catalog">
+        <div className="tours-toolbar__row flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="tours-toolbar__filters order-2 hidden flex-wrap items-center gap-2 lg:flex">
             <Popover
               open={openDesktopFilter === 'category'}
               onOpenChange={(open) => setOpenDesktopFilter(open ? 'category' : null)}
@@ -608,7 +609,7 @@ export function FilterToolbar({
           <div
             role="search"
             aria-label="Tour search and quick actions"
-            className="order-1 flex flex-col gap-3 lg:ml-auto lg:w-auto lg:flex-none"
+            className="tours-toolbar__actions order-1 flex flex-col gap-3 lg:ml-auto lg:w-auto lg:flex-none"
           >
             <div className="flex min-w-0 flex-1 flex-col gap-1.5 lg:w-[min(28rem,40vw)] lg:flex-none">
               <Label htmlFor={searchFieldId} className="sr-only">
@@ -629,7 +630,7 @@ export function FilterToolbar({
                   placeholder={searchPlaceholder}
                   value={searchQuery}
                   onChange={(event) => setSearchQuery(event.target.value)}
-                  className="border-border/70 bg-background/92 h-11 rounded-full pr-12 pl-10 text-sm shadow-none"
+                  className="tours-toolbar__search-input border-border/70 bg-background/92 h-11 rounded-full pr-12 pl-10 text-sm shadow-none"
                 />
                 {searchQuery.trim() ? (
                   <Button
@@ -875,7 +876,7 @@ export function FilterToolbar({
                     Updating results...
                   </Badge>
                 ) : null}
-                <div className="hidden flex-wrap items-center gap-2 lg:flex">
+                <div className="tours-toolbar__quick-chips hidden flex-wrap items-center gap-2 lg:flex">
                   {quickChips.map((chip) => (
                     <Button
                       key={chip.key}
@@ -889,7 +890,7 @@ export function FilterToolbar({
                     </Button>
                   ))}
                 </div>
-                <div className="lg:hidden">
+                <div className="tours-toolbar__quick-chips lg:hidden">
                   <ScrollArea className="w-full whitespace-nowrap">
                     <div className="flex w-max gap-2 pr-4 pb-1">
                       {quickChips.map((chip) => (

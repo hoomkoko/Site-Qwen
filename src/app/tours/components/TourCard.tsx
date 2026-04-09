@@ -300,9 +300,9 @@ export function TourCard({
   return (
     <Card
       role="article"
-      className="sl-card sl-card--bordered sl-listing-card group focus-within:ring-ring h-full overflow-hidden shadow-none focus-within:ring-2 focus-within:ring-offset-4"
+      className="tour-listing-card sl-card sl-card--bordered sl-listing-card group focus-within:ring-ring h-full overflow-hidden shadow-none focus-within:ring-2 focus-within:ring-offset-4"
     >
-      <div className="sl-card__image border-border/60 bg-muted relative border-b">
+      <div className="tour-listing-card__media sl-card__image border-border/60 bg-muted relative border-b">
         <Link
           href={href}
           aria-label={`View details for ${tour.title}`}
@@ -367,14 +367,14 @@ export function TourCard({
         </div>
       </div>
 
-      <div className="sl-listing-card__body">
+      <div className="tour-listing-card__body sl-listing-card__body">
         <Link
           href={href}
           className="sl-listing-card__title-link sl-listing-card__content focus-visible:outline-none"
         >
           <CardHeader className="p-0">
             <div className="flex flex-col gap-3">
-              <CardTitle className="sl-card__title sl-listing-card__title line-clamp-2 text-[1.18rem] leading-[1.18]">
+              <CardTitle className="tour-listing-card__title sl-card__title sl-listing-card__title line-clamp-2 text-[1.18rem] leading-[1.18]">
                 {tour.title}
               </CardTitle>
 
@@ -405,7 +405,7 @@ export function TourCard({
 
           <CardContent className="flex min-w-0 flex-1 flex-col gap-3 p-0">
             {metaFacts.length > 0 ? (
-              <div className="sl-listing-card__meta">
+              <div className="tour-listing-card__meta sl-listing-card__meta">
                 {metaFacts.map(({ label, icon: Icon }) => (
                   <span key={label} className="sl-listing-card__meta-item">
                     <Icon aria-hidden="true" className="size-4" />
@@ -425,7 +425,7 @@ export function TourCard({
         </Link>
 
         <CardFooter className="sl-listing-card__footer">
-          <div className="sl-listing-card__price-stack">
+          <div className="tour-listing-card__price sl-listing-card__price-stack">
             <span className="sl-price__from">{fromLabel}</span>
             <div className="sl-price flex-wrap gap-2">
               {hasDiscount ? (

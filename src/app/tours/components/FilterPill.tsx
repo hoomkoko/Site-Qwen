@@ -9,7 +9,7 @@ type FilterPillProps = {
 
 export function FilterPill({ label, onRemove }: FilterPillProps) {
   return (
-    <div className="border-border/70 bg-background/96 inline-flex max-w-full items-center gap-1 rounded-full border p-1 shadow-xs">
+    <div className="tours-filter-pill border-border/70 bg-background/96 inline-flex max-w-full items-center gap-1 rounded-full border p-1 shadow-xs">
       <Badge
         variant="secondary"
         className="text-foreground max-w-[15rem] rounded-full border-0 bg-transparent px-2.5 py-1 text-sm font-medium shadow-none"

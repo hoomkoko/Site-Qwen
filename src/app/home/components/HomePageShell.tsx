@@ -31,7 +31,7 @@ export function HomePageShell({ data }: HomePageShellProps) {
   );
 
   return (
-    <main className="bg-white">
+    <main className="home-page">
       <HeroClient
         images={data.heroImages}
         tours={data.tours}

@@ -1,229 +1,263 @@
-/* ═══════════════════════════════════════════════════════════
-   TOKENS.CSS — SeaLand Design System Tokens
-   Premium coastal travel marketplace identity
-
-   Visual DNA: deep navy, marine blue, sea-glass teal,
-   warm sand neutrals, coral/sunset accents.
-   ═══════════════════════════════════════════════════════════ */
-
 :root {
-  /* Brand navy token for legacy usage (do not collide with shadcn bridge) */
-  --sl-navy-brand: #1e3a5f;
-  /* ── Brand Colors ────────────────────────────────────── */
-  --sl-navy: #0f2a4a; /* Deep navy — primary dark surface */
-  --sl-navy-mid: #1e3a5f; /* Original secondary — headings, sidebar */
-  --sl-marine: #1a6b8a; /* Marine blue — secondary actions */
-  --sl-teal: #309cc7; /* Sea-glass teal — primary CTA */
-  --sl-teal-light: #5cbad9; /* Lighter teal — hover/links */
-  --sl-teal-pale: #e0f2fe; /* Pale teal — light backgrounds */
-  --sl-teal-wash: #f0f9ff; /* Near-white teal tint — surface wash */
+  --font-admin: var(--font-public-sans), Inter, Arial, sans-serif;
+  --font-sans-stack: var(--font-public-sans), Inter, Arial, sans-serif;
+  --font-serif-stack: var(--font-public-serif), 'Playfair Display', Georgia, serif;
 
-  --sl-sand: #faf6f1; /* Warm sand — premium bg alt */
-  --sl-sand-mid: #f0ebe3; /* Mid-sand — card surfaces on sand bg */
-  --sl-sand-dark: #d4c9b8; /* Dark sand — borders on sand surfaces */
+  /* Editorial brand palette */
+  --color-brand-mineral: #4d7c8a;
+  --color-brand-mineral-deep: #3f6975;
+  --color-brand-mist: #7fa6b2;
+  --color-brand-ivory: #fbf7f0;
+  --color-brand-limestone: #e8ddd0;
 
-  --sl-coral: #e8734a; /* Coral/sunset — highlight CTA, badges */
-  --sl-coral-light: #fef0ec; /* Coral wash — light badges */
-  --sl-sunset: #f5a623; /* Sunset gold — stars, price accent */
-  --sl-sunset-light: #fef7e6; /* Sunset wash — promo highlight */
+  --color-accent-coral: #d86f52;
+  --color-accent-coral-hover: #c96247;
+  --color-accent-coral-active: #b85b43;
+  --color-accent-sea-glass: #8fc4bc;
+  --color-accent-apricot: #e7b66b;
 
-  /* ── Semantic Color Aliases ──────────────────────────── */
-  /* --color-primary, --color-secondary, --color-accent are defined in
-     tailwind.css @theme and must not be overridden here. */
-  --color-primary-hover: var(--sl-marine);
-  --color-primary-light: var(--sl-teal-pale);
-  --color-primary-wash: var(--sl-teal-wash);
-  --color-accent-light: var(--sl-coral-light);
-  --color-price: var(--sl-sunset);
-  --color-price-light: var(--sl-sunset-light);
-  --color-star: var(--sl-sunset);
+  --color-neutral-oyster: #f5f1ea;
+  --color-neutral-fog: #d9e2e4;
+  --color-neutral-pebble: #a3adb3;
+  --color-neutral-ink: #31424c;
+  --color-neutral-driftwood: #6e7a80;
 
-  /* Preserved backwards-compat aliases */
-  --primary: var(--sl-teal);
-  --primary-dark: var(--sl-marine);
-  --primary-light: var(--sl-teal-pale);
-  /* --secondary and --accent removed: tailwind.css sets these as shadcn HSL
-      bridge vars (--secondary: 36 27% 93%, --accent: 18 79% 60%) and overriding
-      them here with hex values would break hsl(var(--secondary)) expressions.
-      For legacy direct usage, use --sl-navy-brand or --text-heading instead of --secondary. */
-  --accent-warm: var(--sl-sunset);
+  /* Semantic public tokens */
+  --color-bg-page: var(--color-brand-ivory);
+  --color-bg-section-warm: var(--color-neutral-oyster);
+  --color-bg-section-sand: var(--color-brand-limestone);
+  --color-bg-panel-cool: #eef5f5;
+  --color-bg-card: #ffffff;
+  --color-bg-deep: var(--color-neutral-ink);
 
-  /* ── Neutral Palette ─────────────────────────────────── */
-  --gray-50: #f9fafb;
-  --gray-100: #f1f5f9;
-  --gray-200: #e2e8f0;
-  --gray-300: #cbd5e1;
-  --gray-400: #94a3b8;
-  --gray-500: #64748b;
-  --gray-600: #475569;
-  --gray-700: #334155;
-  --gray-800: #1e293b;
-  --gray-900: #0f172a;
+  --color-text-primary: var(--color-neutral-ink);
+  --color-text-secondary: var(--color-neutral-driftwood);
+  --color-text-muted: var(--color-neutral-pebble);
+  --color-text-on-dark: #f8f5ef;
 
-  /* ── Text Colors ─────────────────────────────────────── */
-  --text-heading: var(--sl-navy-mid);
-  --text-dark: #1f2937;
-  --text-body: #4b5563;
-  --text-muted: var(--gray-500);
-  --text-light-muted: var(--gray-400);
-  --text-light: #f9fafb;
+  --color-border-soft: var(--color-neutral-fog);
+  --color-border-warm: #e6ddd3;
+  --color-border-strong: #c9d4d8;
+
+  --color-link: var(--color-brand-mineral);
+  --color-link-hover: var(--color-brand-mineral-deep);
+
+  --color-cta: var(--color-accent-coral);
+  --color-cta-hover: var(--color-accent-coral-hover);
+  --color-cta-active: var(--color-accent-coral-active);
+
+  --color-success: var(--color-accent-sea-glass);
+  --color-success-light: #edf6f4;
+  --color-warning: var(--color-accent-apricot);
+  --color-warning-light: #faf2e2;
+  --color-error: #c05d45;
+  --color-error-light: #f9ece8;
+  --color-info: var(--color-brand-mineral);
+  --color-info-light: #e6eff1;
+
+  /* Compatibility aliases for Tailwind + legacy public CSS */
+  --color-primary: var(--color-brand-mineral);
+  --color-primary-hover: var(--color-brand-mineral-deep);
+  --color-primary-light: #e6eff1;
+  --color-primary-wash: #f1f6f7;
+  --color-accent-light: #f7ece8;
+  --color-price: var(--color-accent-apricot);
+  --color-price-light: #faf2e2;
+  --color-star: var(--color-accent-apricot);
+
+  --sl-navy-brand: var(--color-neutral-ink);
+  --sl-navy: var(--color-neutral-ink);
+  --sl-navy-mid: var(--color-brand-mineral-deep);
+  --sl-marine: var(--color-brand-mineral-deep);
+  --sl-teal: var(--color-brand-mineral);
+  --sl-teal-light: var(--color-brand-mist);
+  --sl-teal-pale: #e6eff1;
+  --sl-teal-wash: #f1f6f7;
+  --sl-sand: var(--color-brand-ivory);
+  --sl-sand-mid: var(--color-neutral-oyster);
+  --sl-sand-dark: var(--color-border-warm);
+  --sl-coral: var(--color-accent-coral);
+  --sl-coral-light: #f7ece8;
+  --sl-sunset: var(--color-accent-apricot);
+  --sl-sunset-light: #faf2e2;
+
+  --primary: var(--color-brand-mineral);
+  --primary-dark: var(--color-brand-mineral-deep);
+  --primary-light: #e6eff1;
+  --accent-warm: var(--color-accent-apricot);
+
+  --gray-50: #fffdf9;
+  --gray-100: var(--color-neutral-oyster);
+  --gray-200: var(--color-border-soft);
+  --gray-300: var(--color-border-strong);
+  --gray-400: var(--color-neutral-pebble);
+  --gray-500: var(--color-neutral-driftwood);
+  --gray-600: #56656c;
+  --gray-700: #46555d;
+  --gray-800: #36464f;
+  --gray-900: var(--color-neutral-ink);
+
+  --text-heading: var(--color-text-primary);
+  --text-dark: var(--color-text-primary);
+  --text-body: var(--color-text-secondary);
+  --text-muted: var(--color-neutral-driftwood);
+  --text-light-muted: var(--color-neutral-pebble);
+  --text-light: var(--color-text-on-dark);
   --text-on-primary: #ffffff;
-  --text-faint: #9ca3af; /* metadata, captions */
+  --text-faint: var(--color-neutral-pebble);
   --text-invert: #ffffff;
-  --text-link: var(--sl-teal);
-  --text-link-hover: var(--sl-marine);
+  --text-link: var(--color-link);
+  --text-link-hover: var(--color-link-hover);
 
-  /* ── Surface Colors ──────────────────────────────────── */
-  --bg-body: var(--gray-50);
-  --bg-light: var(--gray-50);
+  --bg-body: var(--color-bg-page);
+  --bg-light: var(--color-bg-section-warm);
   --bg-card: #ffffff;
   --bg-elevated: #ffffff;
-  --bg-surface-lowest: #fafbfc; /* lowest surface — barely-off-white for section backgrounds */
-  --bg-sand: var(--sl-sand);
-  --bg-navy: var(--sl-navy);
-  --bg-overlay: rgba(15, 42, 74, 0.6);
-  /* ── Section backgrounds — use these two only ─────────── */
-  --bg-section: var(--gray-50); /* #f9fafb — default section bg */
-  --bg-section-alt: #ffffff; /* pure white — for contrast sections */
-  /* ── Supplemental surface aliases ───────────────────── */
-  --bg-page: #f8fafc; /* page-level background */
-  --bg-subtle: #f8fafc; /* recessed/inset surfaces */
-  --bg-recessed: #f1f5f9; /* deeply recessed (inside cards) */
-  /* ── Status surface colors ───────────────────────────── */
-  --bg-success: #f0fdf4;
-  --bg-warning: #fffbeb;
-  --bg-error: #fef2f2;
-  --bg-info: #f0f9ff;
+  --bg-surface-lowest: #fffaf7;
+  --bg-sand: var(--color-bg-section-sand);
+  --bg-navy: var(--color-bg-deep);
+  --bg-overlay: rgba(49, 66, 76, 0.58);
+  --bg-section: var(--color-bg-page);
+  --bg-section-alt: var(--color-bg-section-warm);
+  --bg-page: var(--color-bg-page);
+  --bg-subtle: var(--color-bg-section-warm);
+  --bg-recessed: #f0ece6;
+  --bg-success: #edf6f4;
+  --bg-warning: #faf2e2;
+  --bg-error: #f9ece8;
+  --bg-info: #e6eff1;
 
-  /* ── Border & Divider ────────────────────────────────── */
-  --border-light: var(--gray-100); /* Subtle dividers */
-  --border-subtle: var(--gray-100); /* Alias for components using --border-subtle */
-  --border-default: var(--gray-200); /* Card borders */
-  --border-strong: var(--gray-300); /* Active/focus */
-  --border-primary: var(--sl-teal); /* Primary-accent border */
+  --border-light: var(--color-border-soft);
+  --border-subtle: var(--color-border-soft);
+  --border-default: var(--color-border-warm);
+  --border-strong: var(--color-border-strong);
+  --border-primary: var(--color-brand-mineral);
   --border-radius-xs: 6px;
   --border-radius-sm: 8px;
   --border-radius-md: 12px;
-  --border-radius-lg: 16px;
-  --border-radius-xl: 20px;
-  --border-radius-2xl: 24px;
-  --border-radius-pill: 100px;
-  /* Short aliases — used by normalization CSS and Tailwind utilities */
+  --border-radius-lg: 18px;
+  --border-radius-xl: 24px;
+  --border-radius-2xl: 28px;
+  --border-radius-pill: 999px;
   --radius-xs: 6px;
   --radius-sm: 8px;
   --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 20px;
-  --radius-2xl: 24px;
-  --radius-pill: 9999px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+  --radius-2xl: 28px;
+  --radius-pill: 999px;
 
-  /* ── Elevation (Shadow System) ───────────────────────── */
-  --shadow-xs: 0 1px 2px rgba(15, 42, 74, 0.04);
-  --shadow-sm: 0 1px 3px rgba(15, 42, 74, 0.06), 0 1px 2px rgba(15, 42, 74, 0.04);
-  --shadow-md: 0 4px 12px rgba(15, 42, 74, 0.06), 0 1px 3px rgba(15, 42, 74, 0.04);
-  --shadow-lg: 0 8px 24px rgba(15, 42, 74, 0.08), 0 2px 6px rgba(15, 42, 74, 0.04);
-  --shadow-xl: 0 16px 40px rgba(15, 42, 74, 0.1), 0 4px 12px rgba(15, 42, 74, 0.05);
-  --shadow-2xl: 0 24px 56px rgba(15, 42, 74, 0.12), 0 8px 20px rgba(15, 42, 74, 0.06);
-  /* Named elevations for semantic use */
+  --shadow-xs: 0 1px 4px rgba(49, 66, 76, 0.04);
+  --shadow-sm: 0 2px 8px rgba(49, 66, 76, 0.06);
+  --shadow-md: 0 10px 24px rgba(49, 66, 76, 0.08);
+  --shadow-lg: 0 18px 42px rgba(49, 66, 76, 0.1);
+  --shadow-xl: 0 22px 52px rgba(49, 66, 76, 0.12);
+  --shadow-2xl: 0 28px 68px rgba(49, 66, 76, 0.14);
   --shadow-card: var(--shadow-sm);
-  --shadow-card-hover: var(--shadow-lg);
-  --shadow-dropdown: var(--shadow-xl);
+  --shadow-card-hover: var(--shadow-md);
+  --shadow-dropdown: var(--shadow-lg);
   --shadow-modal: var(--shadow-2xl);
-  --shadow-sticky: 0 2px 12px rgba(15, 42, 74, 0.08);
-  --shadow-nav: 0 1px 0 rgba(15, 42, 74, 0.04), 0 4px 20px rgba(15, 42, 74, 0.04);
-  /* Focus & primary-coloured shadows */
-  --shadow-focus: 0 0 0 3px rgba(48, 156, 199, 0.18);
-  --shadow-primary-sm: 0 4px 14px rgba(48, 156, 199, 0.32);
-  --shadow-primary-md: 0 8px 24px rgba(48, 156, 199, 0.38);
-  /* Legacy compat */
+  --shadow-sticky: 0 8px 24px rgba(49, 66, 76, 0.08);
+  --shadow-nav: 0 1px 0 rgba(49, 66, 76, 0.06), 0 12px 28px rgba(49, 66, 76, 0.08);
+  --shadow-focus: 0 0 0 4px rgba(77, 124, 138, 0.14);
+  --shadow-primary-sm: 0 8px 18px rgba(77, 124, 138, 0.16);
+  --shadow-primary-md: 0 14px 30px rgba(216, 111, 82, 0.16);
   --shadow: var(--shadow-lg);
+  --shadow-warm: 0 12px 32px rgba(216, 111, 82, 0.12);
 
-  /* ── Spacing Scale (8 px base) ───────────────────────── */
+  /* Keep the current spacing scale stable during migration */
   --space-0: 0;
-  --space-1: 0.25rem; /* 4px */
-  --space-2: 0.5rem; /* 8px */
-  --space-3: 0.75rem; /* 12px */
-  --space-4: 1rem; /* 16px */
-  --space-5: 1.25rem; /* 20px */
-  --space-6: 1.5rem; /* 24px */
-  --space-8: 2rem; /* 32px */
-  --space-10: 2.5rem; /* 40px */
-  --space-12: 3rem; /* 48px */
-  --space-16: 4rem; /* 64px */
-  --space-20: 5rem; /* 80px */
-  --space-24: 6rem; /* 96px */
-  /* Section vertical rhythm */
-  --section-py: clamp(3.5rem, 6vw, 5.5rem);
-  --section-py-lg: clamp(4.5rem, 8vw, 7rem);
-  --section-py-sm: 2.5rem; /* compact sections */
-  --section-gap: var(--space-10);
-  /* Card interior padding */
-  --card-p: 1.5rem; /* 24px — standard */
-  --card-p-sm: 1rem; /* 16px — compact */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --space-20: 5rem;
+  --space-24: 6rem;
+  --space-section-sm: clamp(2.5rem, 5vw, 4rem);
+  --space-section: clamp(3.5rem, 8vw, 6rem);
+  --space-section-lg: clamp(4.5rem, 10vw, 8rem);
+  --section-py: clamp(3.75rem, 8vw, 7rem);
+  --section-py-lg: clamp(5rem, 10vw, 8.5rem);
+  --section-py-sm: clamp(2.5rem, 5vw, 4rem);
+  --section-gap: clamp(1.5rem, 3vw, 2.5rem);
+  --card-p: 1.75rem;
+  --card-p-sm: 1.25rem;
 
-  /* ── Typography Scale ────────────────────────────────── */
-  --font-brand: var(--font-admin), 'Inter', sans-serif;
-  --font-body: var(--font-brand);
-  --font-heading: var(--font-brand);
-  --font-heading-serif: var(--font-serif), 'DM Serif Display', Georgia, serif;
-  --font-ui: var(--font-brand);
+  --font-brand: var(--font-sans-stack);
+  --font-body: var(--font-sans-stack);
+  --font-heading: var(--font-serif-stack);
+  --font-heading-serif: var(--font-serif-stack);
+  --font-ui: var(--font-sans-stack);
 
-  /* Display — hero headlines */
-  --text-display: clamp(2.5rem, 5.5vw, 4rem);
-  --text-display-lh: 1.08;
-  --text-display-ls: -0.02em;
-  --text-display-weight: 500;
+  --text-display: clamp(2.75rem, 7vw, 4.5rem);
+  --lh-display: 1.04;
+  --ls-display: -0.03em;
+  --text-display-weight: 700;
 
-  /* Section heading — H2 */
-  --text-h2: clamp(1.75rem, 3.5vw, 2.5rem);
-  --text-h2-lh: 1.15;
-  --text-h2-ls: -0.015em;
-  --text-h2-weight: 500;
+  --text-h1: clamp(2.375rem, 6vw, 3.75rem);
+  --text-h2: clamp(1.875rem, 4vw, 2.75rem);
+  --lh-h2: 1.12;
+  --ls-h2: -0.025em;
+  --text-h2-lh: var(--lh-h2);
+  --text-h2-ls: var(--ls-h2);
+  --text-h2-weight: 600;
 
-  /* Card title / H3 */
-  --text-h3: clamp(1.2rem, 2vw, 1.5rem);
-  --text-h3-lh: 1.25;
-  --text-h3-ls: -0.01em;
-  --text-h3-weight: 500;
+  --text-h3: clamp(1.5rem, 3vw, 2.125rem);
+  --lh-h3: 1.16;
+  --ls-h3: -0.02em;
+  --text-h3-lh: var(--lh-h3);
+  --text-h3-ls: var(--ls-h3);
+  --text-h3-weight: 600;
 
-  /* Supporting / H4 */
-  --text-h4: 1.125rem;
-  --text-h4-lh: 1.35;
-  --text-h4-weight: 700;
+  --text-h4: 1.5rem;
+  --lh-h4: 1.3;
+  --ls-h4: -0.015em;
+  --fw-h4: 600;
+  --text-h5: 1.25rem;
+  --text-body-lg: 1.125rem;
+  --text-body-base: 1rem;
+  --text-body-sm: 0.875rem;
+  --text-label: 0.8125rem;
+  --text-caption: 0.75rem;
 
-  /* Body sizes — NOTE: --text-body as a COLOR is defined in "Text Colors" above.
-     These three are FONT-SIZE tokens only. Named --text-size-* to avoid collision. */
-  --text-size-body-lg: 1.0625rem; /* 17px */
-  --text-size-body: 1rem; /* 16px */
-  --text-size-body-sm: 0.875rem; /* 14px */
+  --text-size-body-lg: var(--text-body-lg);
+  --text-size-body: var(--text-body-base);
+  --text-size-body-sm: var(--text-body-sm);
+  --text-ui: 0.8125rem;
+  --text-ui-sm: 0.75rem;
 
-  /* UI sizes */
-  --text-ui: 0.8125rem; /* 13px */
-  --text-ui-sm: 0.75rem; /* 12px */
-  --text-caption: 0.6875rem; /* 11px */
+  --glass: rgba(251, 247, 240, 0.72);
+  --glass-border: rgba(230, 221, 211, 0.7);
+  --glass-bg: rgba(251, 247, 240, 0.82);
+  --glass-blur: blur(14px);
 
-  /* ── Glass / Frosted ─────────────────────────────────── */
-  --glass: rgba(255, 255, 255, 0.2);
-  --glass-border: rgba(255, 255, 255, 0.3);
-  --glass-bg: rgba(255, 255, 255, 0.85);
-  --glass-blur: blur(20px);
-
-  /* ── Transitions ─────────────────────────────────────── */
-  --ease-out: cubic-bezier(0.165, 0.84, 0.44, 1);
-  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --duration-fast: 150ms;
-  --duration-base: 250ms;
-  --duration-slow: 400ms;
+  --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-soft: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out: var(--ease-standard);
+  --ease-spring: var(--ease-soft);
+  --duration-fast: 160ms;
+  --duration-base: 220ms;
+  --duration-medium: 320ms;
+  --duration-slow: 420ms;
 
   --transition:
-    transform 0.3s var(--ease-out), opacity 0.3s var(--ease-out), box-shadow 0.25s ease,
-    background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
-  --transition-transform: transform 0.3s var(--ease-out);
-  --transition-shadow: box-shadow 0.25s ease;
-  --transition-bg: background-color 0.2s ease;
-  --transition-opacity: opacity 0.3s var(--ease-out);
+    transform var(--duration-base) var(--ease-standard),
+    opacity var(--duration-base) var(--ease-standard),
+    box-shadow var(--duration-base) var(--ease-standard),
+    background-color var(--duration-base) var(--ease-standard),
+    color var(--duration-base) var(--ease-standard),
+    border-color var(--duration-base) var(--ease-standard);
+  --transition-transform: transform var(--duration-base) var(--ease-standard);
+  --transition-shadow: box-shadow var(--duration-base) var(--ease-standard);
+  --transition-bg: background-color var(--duration-base) var(--ease-standard);
+  --transition-opacity: opacity var(--duration-base) var(--ease-standard);
 
-  /* ── Z-index Scale ───────────────────────────────────── */
   --z-base: 1;
   --z-sticky: 100;
   --z-dropdown: 200;
@@ -232,30 +266,27 @@
   --z-toast: 2000;
   --z-nav: 9999;
 
-  /* ── Container Widths ────────────────────────────────── */
-  --container-max: 1440px;
+  --container-max: 1320px;
   --container-narrow: 960px;
-  --container-wide: 1600px;
+  --container-wide: 1440px;
 
-  /* ── Status Colors ───────────────────────────────────── */
-  --color-success: #16a34a;
-  --color-success-light: #dcfce7;
-  --color-warning: #d97706;
-  --color-warning-light: #fef3c7;
-  --color-error: #dc2626;
-  --color-error-light: #fef2f2;
-  --color-info: var(--sl-teal);
-  --color-info-light: var(--sl-teal-pale);
+  --primary-grad: linear-gradient(
+    135deg,
+    var(--color-brand-mineral) 0%,
+    var(--color-brand-mist) 100%
+  );
+  --site-header-height: 80px;
+  --site-header-offset: var(--site-header-height);
 }
 
-/* ── Dark context overrides ────────────────────────────── */
 [data-theme='dark'] {
-  --bg-body: var(--gray-900);
-  --bg-card: var(--gray-800);
-  --bg-elevated: var(--gray-700);
-  --text-heading: var(--gray-50);
-  --text-body: var(--gray-300);
-  --text-muted: var(--gray-400);
-  --border-light: var(--gray-700);
-  --border-default: var(--gray-600);
+  --bg-body: #1f2c34;
+  --bg-card: #24333b;
+  --bg-elevated: #2b3b44;
+  --text-heading: #f8f5ef;
+  --text-body: #dde4e6;
+  --text-muted: #b4c0c4;
+  --text-light-muted: #92a2a8;
+  --border-light: rgba(217, 226, 228, 0.16);
+  --border-default: rgba(217, 226, 228, 0.24);
 }

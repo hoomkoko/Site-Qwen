@@ -7,7 +7,7 @@ const Card = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElemen
     <div
       ref={ref}
       data-slot="card"
-      className={cn('bg-card text-card-foreground rounded-lg border shadow-sm', className)}
+      className={cn('ui-card bg-card text-card-foreground rounded-lg border shadow-sm', className)}
       {...props}
     />
   )
@@ -19,7 +19,7 @@ const CardHeader = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDiv
     <div
       ref={ref}
       data-slot="card-header"
-      className={cn('flex flex-col space-y-1.5 p-6', className)}
+      className={cn('ui-card-header flex flex-col space-y-1.5 p-6', className)}
       {...props}
     />
   )
@@ -31,7 +31,7 @@ const CardTitle = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivE
     <div
       ref={ref}
       data-slot="card-title"
-      className={cn('text-2xl leading-none font-semibold tracking-tight', className)}
+      className={cn('ui-card-title text-2xl leading-none font-semibold tracking-tight', className)}
       {...props}
     />
   )
@@ -43,7 +43,7 @@ const CardDescription = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HT
     <div
       ref={ref}
       data-slot="card-description"
-      className={cn('text-muted-foreground text-sm', className)}
+      className={cn('ui-card-description text-muted-foreground text-sm', className)}
       {...props}
     />
   )
@@ -52,7 +52,12 @@ CardDescription.displayName = 'CardDescription';
 
 const CardContent = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
   ({ className, ...props }, ref) => (
-    <div ref={ref} data-slot="card-content" className={cn('p-6 pt-0', className)} {...props} />
+    <div
+      ref={ref}
+      data-slot="card-content"
+      className={cn('ui-card-content p-6 pt-0', className)}
+      {...props}
+    />
   )
 );
 CardContent.displayName = 'CardContent';
@@ -62,7 +67,7 @@ const CardFooter = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDiv
     <div
       ref={ref}
       data-slot="card-footer"
-      className={cn('flex items-center p-6 pt-0', className)}
+      className={cn('ui-card-footer flex items-center p-6 pt-0', className)}
       {...props}
     />
   )

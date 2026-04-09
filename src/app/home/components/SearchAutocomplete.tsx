@@ -121,12 +121,15 @@ export function SearchAutocomplete({
   ).groups;
 
   return (
-    <Command shouldFilter={false} className="rounded-[28px] bg-white">
-      <CommandList id="home-search-suggestions" className="max-h-[26rem] overflow-y-auto p-0">
+    <Command shouldFilter={false} className="home-search-autocomplete rounded-[28px] bg-white">
+      <CommandList
+        id="home-search-suggestions"
+        className="home-search-autocomplete__list max-h-[26rem] overflow-y-auto p-0"
+      >
         {showEmptyState ? (
-          <div className="border-b border-slate-100 bg-slate-50/80 px-5 py-4">
+          <div className="home-search-autocomplete__empty border-b border-slate-100 bg-slate-50/80 px-5 py-4">
             <div className="flex items-start gap-3">
-              <span className="text-marine inline-flex size-10 shrink-0 items-center justify-center rounded-2xl bg-white shadow-sm">
+              <span className="home-search-autocomplete__empty-icon text-marine inline-flex size-10 shrink-0 items-center justify-center rounded-2xl bg-white shadow-sm">
                 <Compass size={18} />
               </span>
               <div className="min-w-0">
@@ -159,6 +162,7 @@ export function SearchAutocomplete({
                     onSelect={() => onPick(suggestion)}
                     onMouseMove={() => onHover(itemIndex)}
                     className={cn(
+                      'home-search-autocomplete__item',
                       'min-h-[3.65rem] cursor-pointer rounded-2xl border border-transparent px-3 py-2.5 transition-[background-color,border-color,color,box-shadow] duration-150',
                       'hover:bg-slate-50/80',
                       'data-[selected=true]:!text-foreground data-[selected=true]:!border-slate-200 data-[selected=true]:!bg-slate-50 data-[selected=true]:shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]'
@@ -191,10 +195,10 @@ export function SearchAutocomplete({
                       </span>
                     )}
                     <span className="flex min-w-0 flex-1 flex-col gap-0.5 text-left">
-                      <span className="text-navy truncate text-[0.92rem] font-semibold">
+                      <span className="home-search-autocomplete__label text-navy truncate text-[0.92rem] font-semibold">
                         {highlightText(suggestion.label, query)}
                       </span>
-                      <span className="truncate text-[0.76rem] text-slate-500">
+                      <span className="home-search-autocomplete__sublabel truncate text-[0.76rem] text-slate-500">
                         {suggestion.sublabel}
                       </span>
                     </span>
@@ -222,16 +226,16 @@ export function SearchAutocomplete({
                 key={suggestion.id}
                 value={`${suggestion.label} ${suggestion.sublabel}`}
                 onSelect={() => onPick(suggestion)}
-                className="min-h-[3.4rem] cursor-pointer rounded-2xl px-3 py-2.5 transition-[background-color,border-color,color,box-shadow] duration-150 hover:bg-slate-50/80 data-[selected=true]:!bg-slate-50"
+                className="home-search-autocomplete__item min-h-[3.4rem] cursor-pointer rounded-2xl px-3 py-2.5 transition-[background-color,border-color,color,box-shadow] duration-150 hover:bg-slate-50/80 data-[selected=true]:!bg-slate-50"
               >
                 <span className="text-marine inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-slate-100">
                   <Sparkles size={15} />
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5 text-left">
-                  <span className="text-navy truncate text-[0.92rem] font-semibold">
+                  <span className="home-search-autocomplete__label text-navy truncate text-[0.92rem] font-semibold">
                     {suggestion.label}
                   </span>
-                  <span className="truncate text-[0.76rem] text-slate-500">
+                  <span className="home-search-autocomplete__sublabel truncate text-[0.76rem] text-slate-500">
                     {suggestion.sublabel}
                   </span>
                 </span>
@@ -243,7 +247,7 @@ export function SearchAutocomplete({
 
       <button
         type="button"
-        className="text-marine hover:bg-teal-wash flex w-full cursor-pointer items-center justify-center gap-2 border-t border-slate-100 bg-slate-50 px-4 py-3 text-sm font-semibold transition-colors duration-150"
+        className="home-search-autocomplete__footer text-marine hover:bg-teal-wash flex w-full cursor-pointer items-center justify-center gap-2 border-t border-slate-100 bg-slate-50 px-4 py-3 text-sm font-semibold transition-colors duration-150"
         onMouseDown={onSearchAll}
         onClick={onSearchAll}
       >

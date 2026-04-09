@@ -34,10 +34,10 @@ export function HeroTrustStrip({ avgRating, reviewsTotal }: HeroTrustStripProps)
   ] as const;
 
   return (
-    <section className="relative z-10 -mt-px border-y border-slate-200/80 bg-white/98">
+    <section className="home-trust-strip relative z-10 -mt-px border-y border-slate-200/80 bg-white/98">
       <div className="container px-8 max-[480px]:px-4 max-md:px-5">
         <div
-          className="flex min-h-[4.1rem] flex-wrap items-center justify-center gap-x-5 gap-y-2 py-3 text-[0.92rem] text-slate-700 max-md:min-h-0 max-md:gap-x-4 max-md:py-2.5 max-md:text-[0.84rem]"
+          className="home-trust-strip__inner flex min-h-[4.1rem] flex-wrap items-center justify-center gap-x-5 gap-y-2 py-3 text-[0.92rem] text-slate-700 max-md:min-h-0 max-md:gap-x-4 max-md:py-2.5 max-md:text-[0.84rem]"
           role="list"
           aria-label="Booking confidence highlights"
         >
@@ -51,7 +51,7 @@ export function HeroTrustStrip({ avgRating, reviewsTotal }: HeroTrustStripProps)
                 ) : null}
                 <div
                   role="listitem"
-                  className="inline-flex items-center gap-2 whitespace-nowrap"
+                  className="home-trust-strip__item inline-flex items-center gap-2 whitespace-nowrap"
                   aria-label={item.label}
                 >
                   <Icon

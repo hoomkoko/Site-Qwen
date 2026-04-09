@@ -24,47 +24,41 @@ export function CartSidebar({ open, onClose }: CartSidebarProps) {
 
   return (
     <>
-      <div className="fixed inset-0 z-[10000] bg-black/30" onClick={onClose} />
-      <div className="fixed top-0 right-0 z-[10001] flex h-screen w-[420px] max-w-full flex-col bg-white shadow-[-20px_0_60px_rgba(0,0,0,0.15)]">
-        <div className="flex items-center justify-between border-b border-slate-200 p-8">
-          <h2 style={{ fontFamily: 'var(--font-heading)' }}>{t('my_cart')}</h2>
-          <button
-            onClick={onClose}
-            style={{ background: 'none', border: 'none', cursor: 'pointer' }}
-          >
+      <div className="public-drawer__scrim" onClick={onClose} />
+      <div className="public-drawer public-cart-drawer">
+        <div className="public-drawer__header">
+          <h2 className="public-drawer__title">{t('my_cart')}</h2>
+          <button className="public-drawer__close" onClick={onClose} type="button">
             <X size={24} />
           </button>
         </div>
-        <div className="flex flex-1 flex-col gap-6 overflow-y-auto p-8">
+        <div className="public-drawer__content public-cart-drawer__content">
           {cart.length === 0 ? (
-            <p style={{ textAlign: 'center', color: '#666', marginTop: '4rem' }}>
-              {t('empty_cart')}
-            </p>
+            <p className="public-cart-drawer__empty">{t('empty_cart')}</p>
           ) : (
             cart.map((item) => (
-              <div key={item.cartId} className="flex items-center gap-4">
+              <div key={item.cartId} className="public-cart-drawer__item">
                 <Image
                   src={item.image || '/images/1.jpg'}
                   alt={item.title || 'Tour'}
                   width={80}
                   height={80}
-                  style={{ borderRadius: '15px', objectFit: 'cover' }}
+                  className="public-cart-drawer__image"
                 />
-                <div style={{ flex: 1 }}>
-                  <h4 style={{ fontSize: '0.95rem', marginBottom: '0.2rem' }}>{item.title}</h4>
-                  <p style={{ fontSize: '0.8rem', color: '#666' }}>
-                    {item.date} • {item.adultCount} {t('adults_plural')}
+                <div className="public-cart-drawer__meta">
+                  <h4 className="public-cart-drawer__item-title">{item.title}</h4>
+                  <p className="public-cart-drawer__item-details">
+                    {item.date} | {item.adultCount} {t('adults_plural')}
                   </p>
-                  <strong style={{ color: 'var(--primary)' }}>{formatPrice(item.total)}</strong>
+                  <strong className="public-cart-drawer__item-price">
+                    {formatPrice(item.total)}
+                  </strong>
                 </div>
                 <button
+                  className="public-cart-drawer__remove"
                   onClick={() => removeFromCart(item.cartId)}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    color: '#ef4444',
-                    cursor: 'pointer',
-                  }}
+                  type="button"
+                  aria-label={`Remove ${item.title || 'item'} from cart`}
                 >
                   <X size={18} />
                 </button>
@@ -73,18 +67,14 @@ export function CartSidebar({ open, onClose }: CartSidebarProps) {
           )}
         </div>
         {cart.length > 0 && (
-          <div className="border-t border-slate-200 bg-slate-50 p-8">
-            <div
-              style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1.5rem' }}
-            >
+          <div className="public-drawer__footer public-cart-drawer__footer">
+            <div className="public-cart-drawer__total">
               <span>{t('total_amount')}:</span>
-              <strong style={{ fontSize: '1.5rem', color: 'var(--secondary)' }}>
-                {formatPrice(total)}
-              </strong>
+              <strong>{formatPrice(total)}</strong>
             </div>
             <Link
               href="/checkout"
-              className="bg-primary hover:bg-primary/90 block w-full rounded-full px-6 py-4 text-center font-bold text-white no-underline transition-colors"
+              className="btn-primary public-cart-drawer__checkout"
               onClick={onClose}
             >
               {t('checkout_now')}

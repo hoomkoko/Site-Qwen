@@ -55,29 +55,40 @@ export function WhyBookSeaLand() {
   }, []);
 
   return (
-    <section className="bg-(--bg-section-alt) py-8" aria-label="Why book with SeaLand">
+    <section className="home-why bg-(--bg-section-alt) py-8" aria-label="Why book with SeaLand">
       <div className="container px-8 max-[480px]:px-4 max-md:px-5">
-        <h2 className="mb-6 text-center text-[clamp(1.1rem,2vw,1.4rem)]">Why Book with SeaLand?</h2>
+        <div className="home-why__header">
+          <span className="home-eyebrow">Why SeaLand</span>
+          <h2 className="home-why__title mb-6 text-center text-[clamp(1.1rem,2vw,1.4rem)]">
+            Why Book with SeaLand?
+          </h2>
+        </div>
         <div
-          className="grid grid-cols-4 gap-6 max-md:snap-x max-md:snap-mandatory max-md:grid-cols-[repeat(4,75vw)] max-md:gap-4 max-md:overflow-x-auto max-md:scroll-smooth"
+          className="home-why__grid grid grid-cols-4 gap-6 max-md:snap-x max-md:snap-mandatory max-md:grid-cols-[repeat(4,75vw)] max-md:gap-4 max-md:overflow-x-auto max-md:scroll-smooth"
           ref={gridRef}
         >
           {whyBookItems.map((item) => (
-            <article key={item.title} className="group flex flex-col items-center text-center">
+            <article
+              key={item.title}
+              className="home-why__item group flex flex-col items-center text-center"
+            >
               <span
-                className={`mb-3 inline-flex size-11 shrink-0 items-center justify-center rounded-full transition-[transform,background,color] duration-300 group-hover:scale-110 ${item.iconColor}`}
+                className={`home-why__icon mb-3 inline-flex size-11 shrink-0 items-center justify-center rounded-full transition-[transform,background,color] duration-300 group-hover:scale-110 ${item.iconColor}`}
               >
                 {item.icon}
               </span>
-              <h3 className="mb-1.5 text-sm! font-bold">{item.title}</h3>
-              <p className="m-0 max-w-[22ch] text-xs leading-relaxed text-gray-500">
+              <h3 className="home-why__item-title mb-1.5 text-sm! font-bold">{item.title}</h3>
+              <p className="home-why__item-copy m-0 max-w-[22ch] text-xs leading-relaxed text-gray-500">
                 {item.description}
               </p>
             </article>
           ))}
         </div>
         {/* Mobile dots indicator */}
-        <div className="mt-4 hidden justify-center gap-1.5 max-md:flex" aria-hidden="true">
+        <div
+          className="home-why__dots mt-4 hidden justify-center gap-1.5 max-md:flex"
+          aria-hidden="true"
+        >
           {whyBookItems.map((_, i) => (
             <span
               key={i}

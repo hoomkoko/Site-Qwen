@@ -1,0 +1,197 @@
+.chip,
+.sl-badge,
+.sl-chip {
+  display: inline-flex;
+  align-items: center;
+}
+
+.chip {
+  gap: 8px;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  font: 500 13px/1 var(--font-sans-stack);
+}
+
+.chip-bestseller {
+  background: rgba(231, 182, 107, 0.18);
+  color: var(--color-text-primary);
+}
+
+.chip-private {
+  background: rgba(77, 124, 138, 0.12);
+  color: var(--color-brand-mineral);
+}
+
+.chip-confirmation {
+  background: rgba(143, 196, 188, 0.18);
+  color: #416962;
+}
+
+.chip-limited {
+  background: rgba(216, 111, 82, 0.12);
+  color: #9b4f3d;
+}
+
+.chip-premium {
+  background: var(--color-brand-limestone);
+  color: var(--color-text-primary);
+}
+
+.sl-badge {
+  gap: var(--space-1);
+  padding: 0.2rem 0.55rem;
+  border-radius: var(--border-radius-pill);
+  font-family: var(--font-ui);
+  font-size: var(--text-caption);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.sl-badge--primary {
+  background: var(--color-primary-light);
+  color: var(--sl-marine);
+}
+
+.sl-badge--coral {
+  background: var(--color-accent-light);
+  color: var(--sl-coral);
+}
+
+.sl-badge--sunset {
+  background: var(--color-price-light);
+  color: var(--color-warning);
+}
+
+.sl-badge--dark {
+  background: rgba(49, 66, 76, 0.88);
+  color: #fff;
+  backdrop-filter: blur(6px);
+}
+
+.sl-badge--success {
+  background: var(--color-success-light);
+  color: var(--color-success);
+}
+
+.sl-badge--outline {
+  background: transparent;
+  border: 1px solid var(--border-default);
+  color: var(--text-muted);
+}
+
+.sl-chip {
+  gap: var(--space-2);
+  padding: 0.45rem 0.9rem;
+  border: 1.5px solid var(--border-default);
+  border-radius: var(--border-radius-pill);
+  background: var(--bg-card);
+  color: var(--text-body);
+  font-family: var(--font-ui);
+  font-size: var(--text-ui);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  text-decoration: none;
+  transition: var(--transition);
+}
+
+.sl-chip:hover {
+  border-color: var(--color-primary);
+  background: var(--color-primary-wash);
+  color: var(--color-primary);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(77, 124, 138, 0.1);
+}
+
+.sl-chip--active,
+.sl-chip[aria-selected='true'] {
+  border-color: var(--color-primary);
+  background: var(--color-primary-light);
+  color: var(--color-primary-hover);
+  font-weight: 700;
+}
+
+.sl-chip svg {
+  flex-shrink: 0;
+  opacity: 0.65;
+}
+
+.sl-chip:hover svg,
+.sl-chip--active svg {
+  opacity: 1;
+}
+
+.sl-trust {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-muted);
+  font-family: var(--font-ui);
+  font-size: var(--text-ui-sm);
+  font-weight: 600;
+}
+
+.sl-trust svg {
+  flex-shrink: 0;
+  color: var(--color-success);
+}
+
+.public-site-shell .ui-badge {
+  gap: 0.35rem;
+  min-height: 1.85rem;
+  padding-inline: 0.8rem;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-ui);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.public-site-shell .ui-badge[data-variant='default'],
+.public-site-shell .ui-badge[data-variant='teal'] {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--color-brand-mineral) 14%, white);
+  color: var(--color-brand-mineral-deep);
+}
+
+.public-site-shell .ui-badge[data-variant='secondary'] {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--color-brand-limestone) 68%, white);
+  color: var(--color-text-primary);
+}
+
+.public-site-shell .ui-badge[data-variant='outline'] {
+  border-color: var(--color-border-soft);
+  background: rgba(255, 255, 255, 0.82);
+  color: var(--color-text-secondary);
+}
+
+.public-site-shell .ui-badge[data-variant='destructive'],
+.public-site-shell .ui-badge[data-variant='coral'] {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--color-accent-coral) 14%, white);
+  color: var(--color-accent-coral);
+}
+
+.public-site-shell .ui-badge[data-variant='sunset'] {
+  border-color: transparent;
+  background: var(--color-warning-light);
+  color: #9f6f2a;
+}
+
+.public-site-shell .ui-badge[data-variant='success'] {
+  border-color: transparent;
+  background: var(--color-success-light);
+  color: #416962;
+}
+
+.public-site-shell .ui-badge[data-variant='dark'] {
+  border-color: rgba(255, 255, 255, 0.14);
+  background: rgba(49, 66, 76, 0.82);
+  color: #fff;
+}
