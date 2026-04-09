@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 
 /**
  * Adds `.revealed` to the element when it scrolls into view.
- * Pair with the `.reveal` class from home.css for fade-up animation.
+ * Pair with the global `.reveal` class from `src/styles/motion.css`.
  *
  * @param threshold  Fraction of element visible before triggering (default 0.12)
  */

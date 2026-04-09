@@ -12,25 +12,25 @@
 /* ── SeaLand Design Tokens → Tailwind Theme ────────────────── */
 @theme {
   /* ── Brand Colours ────────────────────────────────────── */
-  --color-navy: #0f2a4a;
-  --color-navy-mid: #1e3a5f;
-  --color-marine: #1a6b8a;
-  --color-teal: #309cc7;
-  --color-teal-light: #5cbad9;
-  --color-teal-pale: #e0f2fe;
-  --color-teal-wash: #f0f9ff;
-  --color-sand: #faf6f1;
-  --color-sand-mid: #f0ebe3;
-  --color-sand-dark: #d4c9b8;
-  --color-coral: #e8734a;
-  --color-coral-light: #fef0ec;
-  --color-sunset: #f5a623;
-  --color-sunset-light: #fef7e6;
+  --color-navy: #31424c;
+  --color-navy-mid: #3f6975;
+  --color-marine: #4d7c8a;
+  --color-teal: #4d7c8a;
+  --color-teal-light: #7fa6b2;
+  --color-teal-pale: #e6eff1;
+  --color-teal-wash: #f1f6f7;
+  --color-sand: #fbf7f0;
+  --color-sand-mid: #f5f1ea;
+  --color-sand-dark: #e6ddd3;
+  --color-coral: #d86f52;
+  --color-coral-light: #f7ece8;
+  --color-sunset: #e7b66b;
+  --color-sunset-light: #faf2e2;
 
   /* ── Semantic Aliases ─────────────────────────────────── */
   /* primary = teal, secondary = sand (light muted surface, matches shadcn Button variant="secondary"),
      accent = coral. Use bg-navy / bg-navy-mid for dark brand surfaces. */
-  --color-primary: var(--color-teal);
+  --color-primary: var(--color-marine);
   --color-secondary: var(--color-sand);
   --color-accent: var(--color-coral);
 
@@ -41,8 +41,8 @@
   --color-warning-light: #fef3c7;
   --color-error: #dc2626;
   --color-error-light: #fef2f2;
-  --color-info: #309cc7;
-  --color-info-light: #e0f2fe;
+  --color-info: #4d7c8a;
+  --color-info-light: #e6eff1;
 
   /* ── Neutral Palette ──────────────────────────────────── */
   --color-gray-50: #f9fafb;
@@ -57,8 +57,8 @@
   --color-gray-900: #0f172a;
 
   /* ── Typography ───────────────────────────────────────── */
-  --font-sans: var(--font-admin, ui-sans-serif, system-ui, sans-serif);
-  --font-heading: var(--font-admin, ui-sans-serif, system-ui, sans-serif);
+  --font-sans: var(--font-public-sans, ui-sans-serif, system-ui, sans-serif);
+  --font-heading: var(--font-public-serif, Georgia, serif);
 
   /* ── Border Radius ────────────────────────────────────── */
   --radius-xs: 0.375rem;
@@ -99,34 +99,34 @@
  * Map them to SeaLand tokens so shadcn components inherit the brand palette.
  */
 :root {
-  --background: 0 0% 100%;
-  --foreground: 212 63% 17%; /* navy */
+  --background: 34 47% 96%;
+  --foreground: 202 21% 25%;
   --card: 0 0% 100%;
-  --card-foreground: 212 63% 17%;
+  --card-foreground: 202 21% 25%;
   --popover: 0 0% 100%;
-  --popover-foreground: 212 63% 17%;
-  --primary: 199 61% 49%; /* teal */
+  --popover-foreground: 202 21% 25%;
+  --primary: 194 28% 42%;
   --primary-foreground: 0 0% 100%;
-  --secondary: 36 27% 93%; /* sand */
-  --secondary-foreground: 212 63% 17%;
-  --muted: 36 27% 93%;
-  --muted-foreground: 215 16% 47%;
-  --accent: 18 79% 60%; /* coral */
+  --secondary: 34 29% 94%;
+  --secondary-foreground: 202 21% 25%;
+  --muted: 34 24% 90%;
+  --muted-foreground: 206 8% 46%;
+  --accent: 13 63% 58%;
   --accent-foreground: 0 0% 100%;
   --destructive: 0 84% 60%;
   --destructive-foreground: 0 0% 100%;
-  --border: 36 18% 83%; /* sand-dark */
-  --input: 36 18% 83%;
-  --ring: 199 61% 49%;
+  --border: 34 24% 86%;
+  --input: 34 24% 86%;
+  --ring: 194 28% 42%;
   --radius: 0.5rem;
   --sidebar: hsl(0 0% 100%);
-  --sidebar-foreground: hsl(212 63% 17%);
-  --sidebar-primary: hsl(199 61% 49%);
+  --sidebar-foreground: hsl(202 21% 25%);
+  --sidebar-primary: hsl(194 28% 42%);
   --sidebar-primary-foreground: hsl(0 0% 100%);
-  --sidebar-accent: hsl(199 88% 94%);
-  --sidebar-accent-foreground: hsl(199 61% 49%);
-  --sidebar-border: hsl(220 20% 93%);
-  --sidebar-ring: hsl(199 61% 49%);
+  --sidebar-accent: hsl(188 28% 92%);
+  --sidebar-accent-foreground: hsl(194 28% 42%);
+  --sidebar-border: hsl(34 24% 86%);
+  --sidebar-ring: hsl(194 28% 42%);
 }
 /*
  ---break---

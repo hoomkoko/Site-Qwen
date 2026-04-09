@@ -45,13 +45,13 @@ function TourCardSkeleton() {
 
 export default function ToursLoading() {
   return (
-    <div aria-busy="true" aria-live="polite">
-      <span className="sr-only">Loading tours…</span>
+    <div className="tours-page--loading" aria-busy="true" aria-live="polite">
+      <span className="sr-only">Loading tours...</span>
 
       <div className="h-[var(--site-header-offset)]" />
 
-      <section className="border-border/50 border-b bg-[linear-gradient(180deg,rgba(250,246,241,0.7)_0%,rgba(255,255,255,0.96)_72%)]">
-        <div className="sl-container sl-container--catalog py-6 sm:py-7">
+      <section className="tours-discovery-header border-border/50 border-b bg-[linear-gradient(180deg,rgba(250,246,241,0.7)_0%,rgba(255,255,255,0.96)_72%)]">
+        <div className="tours-discovery-header__inner sl-container sl-container--catalog py-6 sm:py-7">
           <div className="flex flex-col gap-4">
             <div className="flex flex-col gap-2">
               <Skeleton className="bg-muted/70 h-4 w-40 rounded-full" />
@@ -70,10 +70,10 @@ export default function ToursLoading() {
         </div>
       </section>
 
-      <div className="border-border/60 bg-background/88 sticky top-[var(--site-header-offset)] z-[200] border-b py-3 backdrop-blur-xl">
-        <div className="sl-container sl-container--catalog">
-          <div className="flex flex-col gap-3">
-            <div className="flex flex-wrap items-center gap-2.5">
+      <div className="tours-toolbar border-border/60 bg-background/88 sticky top-[var(--site-header-offset)] z-[200] border-b py-3 backdrop-blur-xl">
+        <div className="tours-toolbar__container sl-container sl-container--catalog">
+          <div className="tours-toolbar__row flex flex-col gap-3">
+            <div className="tours-toolbar__filters flex flex-wrap items-center gap-2.5">
               {FILTER_WIDTHS.map((width) => (
                 <FilterChipSkeleton key={width} width={width} />
               ))}
@@ -81,7 +81,7 @@ export default function ToursLoading() {
               <Skeleton className="border-border/70 bg-card h-[2.75rem] min-w-[16rem] flex-1 rounded-full border" />
               <Skeleton className="border-border/70 bg-card h-[2.75rem] w-28 rounded-full border" />
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="tours-toolbar__quick-chips flex flex-wrap gap-2">
               {QUICK_CHIP_WIDTHS.map((width) => (
                 <FilterChipSkeleton key={width} width={width} />
               ))}
@@ -90,20 +90,20 @@ export default function ToursLoading() {
         </div>
       </div>
 
-      <section className="sl-container sl-container--catalog pt-5 pb-20 md:pb-24">
-        <div className="mb-6 flex flex-col gap-4">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-            <div className="flex flex-col gap-2">
+      <section className="tours-results sl-container sl-container--catalog pt-5 pb-20 md:pb-24">
+        <div className="tours-results__top mb-6 flex flex-col gap-4">
+          <div className="tours-results__header flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+            <div className="tours-results__copy flex flex-col gap-2">
               <Skeleton className="bg-muted h-5 w-44 rounded-full" />
               <Skeleton className="bg-muted h-8 w-56 rounded-full" />
               <Skeleton className="bg-muted/70 h-4 w-72 rounded-full" />
             </div>
-            <div className="w-full sm:max-w-[250px]">
+            <div className="tours-results__sort w-full sm:max-w-[250px]">
               <Skeleton className="bg-muted/70 mb-2 h-4 w-12 rounded-full" />
               <Skeleton className="border-border/70 bg-card h-11 rounded-full border" />
             </div>
           </div>
-          <div className="border-border/70 bg-card/96 flex flex-col gap-4 rounded-[28px] border p-4 shadow-sm sm:p-5">
+          <div className="tours-results__filters border-border/70 bg-card/96 flex flex-col gap-4 rounded-[28px] border p-4 shadow-sm sm:p-5">
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
               <div className="flex flex-col gap-2">
                 <Skeleton className="bg-muted h-5 w-28 rounded-full" />

@@ -141,11 +141,19 @@ export default function Providers({ children }: { children: React.ReactNode }) {
         <CurrencyProvider>
           <SiteSettingsProvider>
             <CartProvider>
-              {!isAdmin && <Navbar />}
-              {isAdmin ? children : <main>{children}</main>}
-              {!isAdmin && <Footer />}
+              {isAdmin ? (
+                children
+              ) : (
+                <div className="public-site-shell">
+                  <Navbar />
+                  <main id="main-content" className="public-site-main">
+                    {children}
+                  </main>
+                  <Footer />
+                  <BackToTop />
+                </div>
+              )}
               <ToastContainer />
-              {!isAdmin && <BackToTop />}
             </CartProvider>
           </SiteSettingsProvider>
         </CurrencyProvider>

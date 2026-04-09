@@ -97,6 +97,7 @@ export function ToursResultsSection({
   const promoCard = (className?: string) => (
     <Card
       className={cn(
+        'tours-promo-card',
         'relative overflow-hidden rounded-[28px] border-white/10 bg-[linear-gradient(135deg,#0f2742_0%,#173856_56%,#255e7c_100%)] text-white shadow-[0_16px_40px_rgba(15,42,74,0.14)]',
         className
       )}
@@ -153,14 +154,14 @@ export function ToursResultsSection({
   );
 
   return (
-    <section aria-busy={isRefreshing}>
-      <div className="sl-container sl-container--catalog pt-5 pb-20 md:pb-24">
-        <div className="mb-6 flex flex-col gap-4">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-            <div className="sl-section-header mb-0 max-w-[44rem]">
+    <section className="tours-results" aria-busy={isRefreshing}>
+      <div className="tours-results__inner sl-container sl-container--catalog pt-5 pb-20 md:pb-24">
+        <div className="tours-results__top mb-6 flex flex-col gap-4">
+          <div className="tours-results__header flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+            <div className="tours-results__copy sl-section-header mb-0 max-w-[44rem]">
               <span className="sl-section-header__eyebrow">{resultEyebrow}</span>
               {resultContextLine ? (
-                <p className="text-muted-foreground mb-2 text-[0.78rem] font-medium tracking-[0.02em]">
+                <p className="tours-results__context text-muted-foreground mb-2 text-[0.78rem] font-medium tracking-[0.02em]">
                   {resultContextLine}
                 </p>
               ) : null}
@@ -172,7 +173,7 @@ export function ToursResultsSection({
               </p>
             </div>
 
-            <div className="hidden w-full items-end gap-3 lg:flex lg:max-w-[360px] lg:justify-end">
+            <div className="tours-results__sort hidden w-full items-end gap-3 lg:flex lg:max-w-[360px] lg:justify-end">
               {isRefreshing ? (
                 <Badge
                   variant="secondary"
@@ -192,7 +193,7 @@ export function ToursResultsSection({
           </div>
 
           {showActiveFilterStrip ? (
-            <Card className="border-border/70 bg-background/92 rounded-[24px] shadow-none">
+            <Card className="tours-results__filters border-border/70 bg-background/92 rounded-[24px] shadow-none">
               <CardContent className="flex flex-col gap-3 p-3.5 sm:p-4">
                 <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                   <div className="flex flex-wrap items-center gap-2">

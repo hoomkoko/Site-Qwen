@@ -1,0 +1,57 @@
+.surface-page {
+  background: var(--color-bg-page);
+}
+
+.surface-warm,
+.sl-section--light {
+  background: var(--color-bg-section-warm);
+}
+
+.surface-sand,
+.sl-section--sand,
+.home-surface-sand {
+  background: var(--color-bg-section-sand);
+}
+
+.surface-cool {
+  background: var(--color-bg-panel-cool);
+}
+
+.surface-card,
+.sl-section--white,
+.home-surface-white {
+  background: var(--color-bg-card);
+}
+
+.surface-deep,
+.sl-section--navy,
+.home-surface-navy {
+  background: var(--color-bg-deep);
+  color: var(--color-text-on-dark);
+}
+
+.surface-deep :where(h1, h2, h3, h4, p, li, a, span),
+.sl-section--navy :where(h1, h2, h3, h4, p, li, a, span),
+.home-surface-navy :where(h1, h2, h3, h4, p, li, a, span) {
+  color: inherit;
+}
+
+.surface-tint-cool {
+  background: linear-gradient(180deg, #f4f9f8 0%, var(--color-bg-panel-cool) 100%);
+}
+
+.surface-tint-warm {
+  background: linear-gradient(180deg, #fffdfa 0%, var(--color-bg-section-warm) 100%);
+}
+
+.border-soft {
+  border: 1px solid var(--color-border-soft);
+}
+
+.border-warm {
+  border: 1px solid var(--color-border-warm);
+}
+
+.border-strong {
+  border: 1px solid var(--color-border-strong);
+}

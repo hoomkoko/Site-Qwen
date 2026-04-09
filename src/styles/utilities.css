@@ -1,0 +1,64 @@
+.sl-divider {
+  border: none;
+  border-top: 1px solid var(--border-light);
+  margin: var(--space-6) 0;
+}
+
+.sl-divider--subtle {
+  border-top-color: var(--gray-100);
+}
+
+.sr-only,
+.sl-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}
+
+.media-wide {
+  width: min(100%, 100%);
+  border-radius: var(--radius-xl);
+  overflow: clip;
+}
+
+.media-cinematic {
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-xl);
+  overflow: clip;
+}
+
+.media-soft-crop {
+  overflow: clip;
+  border-radius: var(--radius-lg);
+}
+
+.media-soft-crop img,
+.media-cinematic img,
+.media-wide img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.media-overlay-warm {
+  position: relative;
+  overflow: clip;
+}
+
+.media-overlay-warm::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    rgba(231, 182, 107, 0.06) 0%,
+    rgba(216, 111, 82, 0.14) 100%
+  );
+  pointer-events: none;
+}

@@ -1,0 +1,369 @@
+/* ─── Profile Page (extracted from inline JSX) ─── */
+/* ── Profile Page ─────────────────────────────────────────────── */
+.profile-wrapper {
+  width: 100%;
+}
+.profile-page {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 0 0 6rem;
+}
+.profile-container {
+  padding: 0 2rem;
+  max-width: 1200px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  gap: 3rem;
+  align-items: start;
+}
+.profile-sidebar {
+  background: white;
+  border-radius: 24px;
+  padding: 2.5rem;
+  text-align: center;
+  border: 1px solid #eef2f6;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
+  position: sticky;
+  top: 100px;
+}
+.profile-avatar-wrapper {
+  position: relative;
+  width: 80px;
+  margin: 0 auto 1rem;
+}
+.profile-avatar-img {
+  width: 80px;
+  height: 80px;
+}
+.avatar-upload-btn {
+  position: absolute;
+  bottom: 0;
+  right: -4px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: white;
+  border: 2px solid white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.2s;
+}
+.avatar-upload-btn:hover {
+  transform: scale(1.1);
+}
+.avatar-upload-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.profile-name {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--secondary, #1e293b);
+}
+.profile-email {
+  color: #94a3b8;
+  font-size: 0.85rem;
+  margin-top: 0.3rem;
+}
+.profile-nav {
+  margin-top: 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.profile-nav-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0.9rem 1.2rem;
+  border: none;
+  background: transparent;
+  border-radius: 14px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #64748b;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-decoration: none;
+  text-align: left;
+  width: 100%;
+}
+.profile-nav-btn:hover {
+  background: #f8fafc;
+  color: var(--primary);
+}
+.profile-nav-btn.active {
+  background: rgba(89, 69, 174, 0.08);
+  color: var(--primary);
+}
+.profile-nav-btn.logout {
+  color: #ef4444;
+  margin-top: 1rem;
+}
+.profile-nav-btn.logout:hover {
+  background: #fef2f2;
+}
+/* Profile-page specific avatar (larger than navbar avatar) */
+.profile-page .profile-avatar {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--primary), #7c3aed);
+  color: white;
+  font-size: 2rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 1rem;
+}
+/* Profile form group overrides */
+.profile-page .form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+.profile-page .form-group label {
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--text-heading);
+}
+.profile-page .form-group input {
+  padding: 1.2rem 1.5rem;
+  border-radius: 15px;
+  border: 1px solid #eee;
+  background: #fdfdfd;
+  font-size: 1rem;
+}
+.profile-page .form-group input:focus {
+  border-color: var(--primary);
+  background: white;
+  box-shadow: 0 0 0 3px rgba(77, 124, 138, 0.15);
+}
+.content-card {
+  background: white;
+  border-radius: 24px;
+  padding: 2.5rem;
+  border: 1px solid #eef2f6;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
+}
+.content-card h2 {
+  font-size: 1.4rem;
+  font-weight: 700;
+  margin-bottom: 2rem;
+  color: var(--secondary, #1e293b);
+}
+.empty-state {
+  text-align: center;
+  padding: 3rem 0;
+}
+.empty-state p {
+  color: #94a3b8;
+  margin: 1rem 0 1.5rem;
+  font-size: 1rem;
+}
+.bookings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.booking-item {
+  border: 1px solid #eef2f6;
+  border-radius: 18px;
+  padding: 1.5rem;
+  transition: box-shadow 0.2s;
+}
+.booking-item:hover {
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+}
+.booking-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+.booking-id strong {
+  font-size: 0.95rem;
+  color: var(--secondary, #1e293b);
+}
+.booking-date {
+  display: block;
+  font-size: 0.8rem;
+  color: #94a3b8;
+  margin-top: 2px;
+}
+.booking-meta {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.status-badge {
+  padding: 4px 12px;
+  border-radius: 30px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.booking-total {
+  font-size: 1.1rem;
+  color: var(--primary);
+}
+.booking-items-preview {
+  margin-top: 0.8rem;
+  font-size: 0.9rem;
+  color: #64748b;
+}
+.more-items {
+  color: var(--primary);
+  font-weight: 600;
+  margin-left: 0.5rem;
+}
+.booking-actions {
+  display: flex;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+.btn-text {
+  background: none;
+  border: none;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--primary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.btn-text.danger {
+  color: #ef4444;
+}
+.booking-detail {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid #f1f5f9;
+}
+.detail-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.6rem 0;
+  font-size: 0.85rem;
+  color: #64748b;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.reviews-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.review-item {
+  border: 1px solid #eef2f6;
+  border-radius: 18px;
+  padding: 1.5rem;
+  transition: box-shadow 0.2s;
+}
+.review-item:hover {
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+}
+.review-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+}
+.review-tour-title {
+  font-weight: 700;
+  color: var(--secondary, #1e293b);
+  text-decoration: none;
+  font-size: 0.95rem;
+}
+.review-tour-title:hover {
+  color: var(--primary);
+}
+.review-stars {
+  display: flex;
+  gap: 2px;
+  margin-top: 4px;
+}
+.review-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+.review-date {
+  font-size: 0.8rem;
+  color: #94a3b8;
+}
+.review-comment {
+  margin-top: 0.8rem;
+  font-size: 0.9rem;
+  color: #64748b;
+  line-height: 1.5;
+}
+.wishlist-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 1.5rem;
+}
+.wishlist-card {
+  border: 1px solid #eef2f6;
+  border-radius: 18px;
+  overflow: hidden;
+  transition: box-shadow 0.2s;
+}
+.wishlist-card:hover {
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+}
+.wishlist-card-img-link {
+  display: block;
+}
+.wishlist-card-body {
+  padding: 1rem 1.2rem 1.2rem;
+}
+.wishlist-card-title {
+  font-weight: 700;
+  color: var(--secondary, #1e293b);
+  text-decoration: none;
+  font-size: 0.95rem;
+  display: block;
+}
+.wishlist-card-title:hover {
+  color: var(--primary);
+}
+.wishlist-card-info {
+  display: flex;
+  gap: 1rem;
+  margin-top: 0.5rem;
+  font-size: 0.8rem;
+  color: #94a3b8;
+}
+.wishlist-card-info span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.wishlist-card-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 0.8rem;
+}
+.wishlist-price {
+  font-size: 1.1rem;
+  color: var(--primary);
+}
+@media (max-width: 768px) {
+  .profile-container {
+    grid-template-columns: 1fr;
+  }
+  .profile-sidebar {
+    position: static;
+  }
+}
+
+/* ── Contact Page ─────────────────────────────────────────────── */

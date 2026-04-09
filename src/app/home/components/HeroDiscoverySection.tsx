@@ -60,7 +60,7 @@ export function HeroDiscoverySection({
 
   return (
     <section
-      className="relative isolate flex min-h-[80vh] items-center text-white"
+      className="home-hero relative isolate flex min-h-[80vh] items-center text-white"
       aria-label="Hero discovery search"
     >
       <HeroMediaSlider
@@ -68,11 +68,11 @@ export function HeroDiscoverySection({
         currentSlide={currentSlide}
         visibleIndexes={visibleIndexes}
       />
-      <div className="absolute inset-0 -z-2 bg-gradient-to-b from-[rgba(8,27,48,0.18)] via-[rgba(8,27,48,0.52)] to-[rgba(8,27,48,0.65)]" />
+      <div className="home-hero__veil absolute inset-0 -z-2 bg-gradient-to-b from-[rgba(8,27,48,0.18)] via-[rgba(8,27,48,0.52)] to-[rgba(8,27,48,0.65)]" />
 
-      <div className="container mx-auto flex w-full flex-col items-center px-8 pt-0 pb-[clamp(4rem,10vw,7rem)] text-center max-[480px]:px-4 max-md:px-5 max-md:pb-8 md:pt-[clamp(5rem,12vw,8rem)]">
+      <div className="home-hero__inner container mx-auto flex w-full flex-col items-center px-8 pt-0 pb-[clamp(4rem,10vw,7rem)] text-center max-[480px]:px-4 max-md:px-5 max-md:pb-8 md:pt-[clamp(5rem,12vw,8rem)]">
         <h1
-          className="mt-4 mb-0 max-w-[22ch] text-[clamp(2.1rem,6vw,4rem)] leading-[1.06] text-white! [&_.accent-text]:[background-image:linear-gradient(135deg,#fefeff_0%,#309cc6_100%)] [&_.accent-text]:[background-clip:text] [&_.accent-text]:[color:transparent] [&_.accent-text]:[-webkit-background-clip:text] [&_.accent-text]:[-webkit-text-fill-color:transparent]"
+          className="home-hero__title mt-4 mb-0 max-w-[22ch] text-[clamp(2.1rem,6vw,4rem)] leading-[1.06] text-white! [&_.accent-text]:bg-linear-to-br [&_.accent-text]:from-white [&_.accent-text]:to-[#2e94be] [&_.accent-text]:bg-clip-text [&_.accent-text]:[-webkit-background-clip:text] [&_.accent-text]:[-webkit-text-fill-color:transparent]"
           dangerouslySetInnerHTML={{ __html: heading }}
         />
 
@@ -83,15 +83,18 @@ export function HeroDiscoverySection({
             if (!nextOpen) setActiveIndex(-1);
           }}
         >
-          <div ref={searchRef} className="mt-6 flex w-full max-w-[46rem] flex-col items-center">
+          <div
+            ref={searchRef}
+            className="home-hero__search mt-6 flex w-full max-w-[46rem] flex-col items-center"
+          >
             <PopoverAnchor asChild>
               <div className="w-full">
-                <div className="flex w-full overflow-hidden rounded-full bg-white/97 shadow-[0_4px_24px_rgba(0,0,0,0.12)]">
-                  <div className="flex flex-1 items-center gap-2 px-4 py-2.5">
+                <div className="home-hero__search-shell flex w-full overflow-hidden rounded-full bg-white/97 shadow-[0_4px_24px_rgba(0,0,0,0.12)]">
+                  <div className="home-hero__search-field flex flex-1 items-center gap-2 px-4 py-2.5">
                     <MapPin size={18} className="shrink-0 text-gray-500" />
                     <input
                       type="text"
-                      className="flex-1 border-none bg-transparent text-[0.95rem] text-gray-800 outline-none placeholder:text-gray-400"
+                      className="home-hero__search-input flex-1 border-none bg-transparent text-[0.95rem] text-gray-800 outline-none placeholder:text-gray-400"
                       placeholder={searchPlaceholder}
                       value={query}
                       onChange={(e) => {
@@ -114,7 +117,7 @@ export function HeroDiscoverySection({
                   </div>
                   <button
                     type="button"
-                    className="from-teal to-marine my-1 mr-1.5 inline-flex cursor-pointer items-center gap-1.5 rounded-full border-none bg-gradient-to-br px-5 py-2 font-sans text-sm font-bold whitespace-nowrap text-white transition-opacity duration-150 hover:opacity-90"
+                    className="home-hero__search-button from-teal to-marine my-1 mr-1.5 inline-flex cursor-pointer items-center gap-1.5 rounded-full border-none bg-gradient-to-br px-5 py-2 font-sans text-sm font-bold whitespace-nowrap text-white transition-opacity duration-150 hover:opacity-90"
                     onClick={onSubmitSearch}
                     aria-label={searchButtonLabel}
                   >
@@ -128,7 +131,7 @@ export function HeroDiscoverySection({
             <PopoverContent
               align="center"
               sideOffset={10}
-              className="w-[min(92vw,46rem)] rounded-[28px] border border-black/[0.07] p-0 shadow-[0_20px_60px_rgba(0,0,0,0.22)]"
+              className="home-hero__popover w-[min(92vw,46rem)] rounded-[28px] border border-black/[0.07] p-0 shadow-[0_20px_60px_rgba(0,0,0,0.22)]"
               onOpenAutoFocus={(event) => event.preventDefault()}
             >
               <div className="overflow-hidden rounded-[28px] bg-white">
@@ -146,7 +149,7 @@ export function HeroDiscoverySection({
               </div>
             </PopoverContent>
 
-            <QuickIntentChips tone="hero" className="mt-4 max-w-[44rem]" />
+            <QuickIntentChips tone="hero" className="home-hero__chips mt-4 max-w-[44rem]" />
           </div>
         </Popover>
       </div>

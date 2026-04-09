@@ -1,0 +1,1166 @@
+/* ─── Cross-cutting normalization patch ─── */
+/* ── Booking Widget: Popup Portal / Backdrop / Card ─── */
+.bw-popup-portal {
+  pointer-events: auto;
+  z-index: 11000;
+}
+.bw-popup-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10999;
+  background: transparent;
+  cursor: default;
+}
+.bw-popup-card {
+  background: white;
+  border-radius: 14px;
+  box-shadow:
+    0 8px 32px rgba(0, 0, 0, 0.15),
+    0 2px 8px rgba(0, 0, 0, 0.08);
+  border: 1px solid #e2e8f0;
+  padding: 0.75rem 1rem 1rem;
+  min-width: 280px;
+}
+.bw-popup-card--date {
+  padding: 0;
+  overflow: hidden;
+  border-radius: 14px;
+}
+.bw-popup-card .bw-guest-row {
+  padding: 0.7rem 0.25rem;
+  border-bottom: 1px solid #f1f5f9;
+}
+.bw-popup-card .bw-guest-row:last-of-type {
+  border-bottom: none;
+}
+
+/* Circle stepper buttons — GYG style */
+.bw-step-btn--circle {
+  width: 30px !important;
+  height: 30px !important;
+  border-radius: 50% !important;
+  border: 1.5px solid #cbd5e1 !important;
+  background: white !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  transition:
+    border-color 0.15s,
+    color 0.15s !important;
+  padding: 0 !important;
+  color: #64748b;
+}
+.bw-step-btn--circle:not(:disabled):hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+.bw-step-btn--circle:disabled {
+  opacity: 0.3 !important;
+}
+
+/* Continue button inside guest panel */
+.bw-dropdown-continue {
+  width: 100%;
+  margin-top: 0.75rem;
+  padding: 0.65rem;
+  background: var(--primary);
+  color: white;
+  border: none;
+  border-radius: 25px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.bw-dropdown-continue:hover {
+  background: var(--secondary);
+}
+
+/* Language option rows inside panel */
+.bw-lang-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0.6rem 0.5rem;
+  border: none;
+  background: none;
+  border-radius: 8px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-heading);
+  cursor: pointer;
+  transition: background 0.12s;
+  text-align: left;
+}
+.bw-lang-option:hover {
+  background: #f1f5f9;
+}
+.bw-lang-option--active {
+  background: #e0f2fe;
+  color: var(--primary);
+}
+
+/* ── Force proper card body padding on ALL tour cards (home + catalog) ──
+   Overrides any inline style={{ padding: '...' }} on the body div         */
+.tour-card > div:last-child,
+.gyg-card > div:last-child {
+  padding: 0.65rem 0.75rem 0.75rem !important;
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 !important;
+}
+
+/* Trust badges — hidden everywhere */
+.tour-card-trust,
+.tour-trust-badge {
+  display: none !important;
+}
+
+/* ── Feature #8 — Desktop Sticky Booking Bar ── */
+.sticky-book-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 9500;
+  background: white;
+  border-bottom: 1px solid #e2e8f0;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: 0.85rem 3rem;
+  animation: stickyBarSlideDown 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes stickyBarSlideDown {
+  from {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+/* Hide on mobile — the existing tour-mobile-book-bar handles that */
+@media (max-width: 768px) {
+  .sticky-book-bar {
+    display: none;
+  }
+}
+.sticky-book-left {
+  flex: 1;
+  min-width: 0;
+}
+.sticky-book-title {
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: var(--text-heading);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 2px;
+  font-family: var(--font-ui);
+}
+.sticky-book-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.78rem;
+  color: #64748b;
+  font-family: var(--font-ui);
+}
+.sticky-book-meta span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.sticky-book-right {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  flex-shrink: 0;
+}
+.sticky-book-price {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  font-family: var(--font-ui);
+}
+.sticky-book-from {
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: #94a3b8;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.sticky-book-amount {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--text-heading);
+  letter-spacing: -0.5px;
+  line-height: 1;
+}
+.sticky-book-per {
+  font-size: 0.75rem;
+  color: #94a3b8;
+  font-weight: 600;
+}
+.sticky-book-btn {
+  background: var(--primary);
+  color: white;
+  border: none;
+  border-radius: 25px;
+  padding: 0.75rem 1.75rem;
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: var(--font-ui);
+  box-shadow: 0 4px 14px rgba(77, 124, 138, 0.3);
+  transition:
+    background 0.18s,
+    transform 0.15s,
+    box-shadow 0.18s;
+  white-space: nowrap;
+}
+.sticky-book-btn:hover {
+  background: var(--secondary);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(77, 124, 138, 0.35);
+}
+/* ═══════════════════════════════════════════════════════════════════════
+   SEALAND TRIP — DESIGN SYSTEM NORMALIZATION PATCH
+   Appended to the END of globals.css.
+   All rules here use specificity or direct overrides to normalize the
+   inconsistencies identified in the audit without touching the existing
+   structure above.
+   ═══════════════════════════════════════════════════════════════════════
+
+   WHAT THIS PATCH FIXES
+   ─────────────────────
+   1. Token expansion  — adds missing CSS custom properties for spacing,
+      shadow, radius, border-color, and text-color so every component
+      can reference a single source of truth instead of hardcoded values.
+
+   2. Color normalization — collapses 8 competing "near-white" background
+      values (#f8fafc / #f9fafb / #fafafa / #fafbfc / #fdfdfd / #f8f8f8 /
+      #fcfcfc / #f5f7fa) into --bg-subtle, and the 7 competing border
+      colors (#eee / #ddd / #ccc / #e2e8f0 / #e5e7eb / #eef2f6 / #e8edf2)
+      into --border-default / --border-subtle.
+
+   3. Shadow normalization — collapses 100+ unique shadow expressions into
+      5 semantic levels (xs → xl) applied via CSS variables.
+
+   4. Radius normalization — collapses 22 distinct radius values into 5
+      semantic steps (sm → pill).
+
+   5. Spacing normalization — defines a base-8 rhythm and uses it on all
+      page-level wrappers, section padding, and card padding.
+
+   6. Typography normalization — adds missing utility classes for consistent
+      section headings, labels, captions, and price displays across all pages
+      (public, checkout, account, admin).
+
+   7. Cross-page consistency — applies the tokens to the 6 page contexts
+      (public tour pages, checkout, cart, profile, admin, blog/post)
+      so they share one visual language.
+*/
+
+/* ═══════════════════════════════════════
+   SECTION 2 — SHADOW NORMALIZATION
+   Apply the 5-level scale to every major
+   component context.
+   ═══════════════════════════════════════ */
+
+/* Cards at rest */
+.tour-card,
+.gyg-card,
+.bl-card,
+.ab-value-card,
+.ab-partner-card,
+.ct-info-card,
+.sidebar-widget,
+.cart-item-card,
+.prof-booking-card,
+.prof-settings-card,
+.prof-sidebar,
+.co-card,
+.co-summary-card {
+  box-shadow: var(--shadow-sm);
+}
+
+/* Cards on hover — lift */
+.tour-card:hover,
+.gyg-card:hover,
+.bl-card:hover,
+.bl-featured:hover,
+.ab-value-card:hover,
+.ab-partner-card:hover,
+.ct-info-card:hover,
+.cart-item-card:hover,
+.prof-booking-card:hover,
+.prof-wish-card:hover {
+  box-shadow: var(--shadow-md);
+}
+
+/* Floating UI — dropdowns, popovers, selector panels */
+.selector-dropdown,
+.profile-dropdown,
+.sort-menu,
+.guest-picker-dropdown,
+.search-dropdown,
+.dropdown-menu,
+.bw-inline-panel {
+  box-shadow: var(--shadow-lg);
+}
+
+/* Modals and overlays */
+.tc-modal,
+.prof-modal {
+  box-shadow: var(--shadow-xl);
+}
+
+/* Booking widget — the hero element of the detail page */
+.booking-widget {
+  box-shadow: var(--shadow-lg);
+}
+
+/* Mega-menu — intentionally dramatic */
+.mega-menu {
+  box-shadow: var(--shadow-xl);
+}
+
+/* CTA buttons — brand-coloured shadow */
+.btn-primary,
+.bw-cta:not(.bw-cta--secondary),
+.bw-check-avail-btn,
+.gyg-opt-btn-primary,
+.cart-checkout-btn,
+.pkg-cta-btn,
+.co-btn-primary,
+.reserve-btn,
+.sticky-book-btn {
+  box-shadow: var(--shadow-primary-sm);
+}
+
+.btn-primary:hover,
+.bw-cta:not(.bw-cta--secondary):hover,
+.bw-check-avail-btn:hover,
+.gyg-opt-btn-primary:hover,
+.cart-checkout-btn:hover {
+  box-shadow: var(--shadow-primary-md);
+}
+
+/* Focus rings — universal 3px primary ring */
+input:focus,
+select:focus,
+textarea:focus,
+.dp-trigger.open,
+.bw-dropdown-pill--open {
+  box-shadow: var(--shadow-focus);
+}
+
+/* Nav buttons (dest, reviews) — hairline lift */
+.dest-nav-btn,
+.reviews-nav-btn,
+.ta-nav-btn,
+.gyg-lb-arrow,
+.gyg-lb-icon-btn {
+  box-shadow: var(--shadow-xs);
+}
+
+/* ═══════════════════════════════════════
+   SECTION 3 — BORDER RADIUS NORMALIZATION
+   ═══════════════════════════════════════ */
+
+/* ── sm: 8px — chips, pills, time-slots, tags ── */
+.tour-badge,
+.badge,
+.bl-card-cat,
+.bl-featured-cat,
+.co-step-circle,
+.bw-time-pill,
+.bw-lang-pill,
+.bw-addon-check,
+.cart-action-btn,
+.prof-bk-action,
+.dp-nav-btn,
+.dp-day,
+.bl-cat,
+.mob-fs-pill {
+  border-radius: var(--radius-sm);
+}
+
+/* ── md: 12px — inputs, small interactive cards ── */
+.co-input,
+.co-textarea,
+.ct-input,
+.ct-textarea,
+.bw-dropdown-pill,
+.bw-cta,
+.bw-check-avail-btn,
+.bw-breakdown,
+.bw-option,
+.gyg-opt-card,
+.cart-sidebar-card,
+.prof-settings-card,
+.dp-trigger,
+.search-dropdown,
+.sort-menu,
+.selector-dropdown,
+.profile-dropdown,
+.prof-modal,
+.tc-modal,
+.co-card,
+.co-summary-card {
+  border-radius: var(--radius-md);
+}
+
+/* ── lg: 16px — content cards, most feature cards ── */
+.tour-card,
+.gyg-card,
+.bl-card,
+.cart-item-card,
+.prof-booking-card,
+.prof-wish-card,
+.ab-partner-card,
+.ct-info-card,
+.mega-mini-card,
+.cart-sidebar-card,
+.sidebar-widget,
+.pkg-sidebar-card {
+  border-radius: var(--radius-lg);
+}
+
+/* ── xl: 20px — sections, booking widget, panels ── */
+.booking-widget,
+.booking-card,
+.gyg-options-panel .gyg-opt-card,
+.quick-facts,
+.highlights-list,
+.in-out-box,
+.ab-value-card,
+.mega-cta-card,
+.mega-post-card-premium,
+.prof-sidebar,
+.bl-featured,
+.co-confirmed-header,
+.co-confirm-card,
+.ta-review-card {
+  border-radius: var(--radius-xl);
+}
+
+/* ── 2xl: 24px — gallery, map, hero elements ── */
+.gyg-gallery-mosaic,
+.route-map-container,
+.itinerary-map,
+.gallery-grid,
+.ab-story-img-wrap,
+.ab-careers-card,
+.ct-form-card,
+.ct-map-wrap {
+  border-radius: var(--radius-2xl);
+}
+
+/* ── pill: 9999px — all circular / pill buttons ──
+   NOTE: .btn font-family is assigned in the font block near the top of this file.
+   This block only handles border-radius. */
+.btn,
+.login-btn,
+.signup-btn,
+.auth-sign-in,
+.auth-sign-up,
+.bw-dropdown-continue,
+.gyg-opt-btn-primary,
+.gyg-opt-btn-secondary,
+.reserve-btn,
+.cart-checkout-btn,
+.cart-empty-btn,
+.prof-btn-primary,
+.prof-btn-ghost,
+.co-btn-primary,
+.ct-submit-btn,
+.gyg-view-all-btn,
+.back-to-top,
+.mob-fs-login,
+.mob-fs-signup,
+.sticky-book-btn,
+.pkg-cta-btn,
+.tc-btn-agree,
+.tc-btn-decline,
+.co-promo-btn,
+.bl-cat.active,
+.nav-whatsapp-btn,
+.float-whatsapp {
+  border-radius: var(--radius-pill);
+}
+
+/* ═══════════════════════════════════════
+   SECTION 4 — BORDER COLOR NORMALIZATION
+   Collapse the 12+ border color variations
+   into 2 semantic levels.
+   ═══════════════════════════════════════ */
+
+/* Standard border — replaces #eee, #ddd, #ccc, #e5e7eb, #e8edf2 */
+.tour-card,
+.gyg-card,
+.bl-card,
+.bl-featured,
+.cart-item-card,
+.cart-sidebar-card,
+.prof-booking-card,
+.prof-settings-card,
+.co-card,
+.co-summary-card,
+.sidebar-widget,
+.ta-review-card,
+.ab-value-card,
+.ab-partner-card,
+.ct-info-card,
+.ct-form-card,
+.pkg-sidebar-card {
+  border-color: var(--border-default);
+}
+
+/* Subtle border — replaces #eef2f6, #eef2f7, #f0f0f0 */
+.bw-section,
+.bw-guest-row,
+.bw-breakdown-row,
+.bw-trust,
+.co-summary-item,
+.co-summary-divider,
+.prof-nav-item,
+.prof-settings-row,
+.profile-dropdown-header,
+.profile-divider,
+.footer-bottom {
+  border-color: var(--border-subtle);
+}
+
+/* Inputs — use border-strong on focus via the shadow-focus rule above */
+.co-input,
+.co-textarea,
+.ct-input,
+.ct-textarea,
+.dp-trigger,
+.bw-dropdown-pill,
+.bw-option,
+.bw-time-pill,
+.bw-lang-pill,
+.bw-addon-row {
+  border-color: var(--border-default);
+}
+
+/* ═══════════════════════════════════════
+   SECTION 5 — BACKGROUND COLOR NORMALIZATION
+   ═══════════════════════════════════════ */
+
+/* Page-level backgrounds */
+.co-page,
+.cart-page,
+.prof-page,
+.pkg-builder-page,
+.bl-page,
+.ct-page,
+.ab-page {
+  background-color: var(--bg-page);
+}
+
+/* Card surfaces — pure white */
+.tour-card,
+.gyg-card,
+.bl-card,
+.bl-featured,
+.booking-widget,
+.booking-card,
+.cart-item-card,
+.cart-sidebar-card,
+.co-card,
+.co-summary-card,
+.prof-booking-card,
+.prof-settings-card,
+.prof-sidebar,
+.ta-review-card,
+.ct-form-card,
+.ab-value-card {
+  background-color: var(--bg-card);
+}
+
+/* Subtle recessed surfaces — replaces fdfdfd / f8f8f8 / fafafa / fafbfc */
+.quick-facts,
+.highlights-list,
+.bw-total-row,
+.bw-breakdown,
+.co-payment-note,
+.cart-sidebar-trust,
+.prof-user-card,
+.sidebar-widget,
+.bk-timeline {
+  background-color: var(--bg-subtle);
+}
+
+/* ── Specific overrides for form backgrounds ── */
+.co-input,
+.co-textarea,
+.ct-input,
+.ct-textarea,
+.dp-trigger {
+  background-color: var(--bg-subtle);
+}
+.co-input:focus,
+.co-textarea:focus,
+.ct-input:focus,
+.ct-textarea:focus {
+  background-color: var(--bg-card);
+}
+
+/* ═══════════════════════════════════════
+   SECTION 6 — SPACING NORMALIZATION
+   Standardize card padding and section
+   vertical rhythm across all page contexts.
+   ═══════════════════════════════════════ */
+
+/* Standard card interior padding */
+.co-card {
+  padding: var(--card-p);
+}
+.cart-sidebar-card {
+  padding: var(--card-p);
+}
+.prof-settings-card .prof-settings-row {
+  padding: 0.85rem var(--card-p);
+}
+.ta-review-card {
+  padding: var(--card-p);
+}
+.ct-info-card {
+  padding: var(--card-p);
+}
+.sidebar-widget {
+  padding: var(--card-p);
+}
+
+/* Section vertical rhythm */
+.tours,
+.why-book-us,
+.top-destinations,
+.ta-reviews-section,
+.ab-story,
+.ab-values,
+.ab-careers,
+.ab-partners {
+  padding-top: var(--section-py);
+  padding-bottom: var(--section-py);
+}
+
+/* Compact sections */
+.why-book-us {
+  padding-top: var(--section-py-sm);
+}
+
+/* ═══════════════════════════════════════
+   SECTION 7 — TYPOGRAPHY NORMALIZATION
+   Add missing utility classes for cross-page
+   consistent headings, labels, captions.
+   ═══════════════════════════════════════ */
+
+/* ── Page-section eyebrow (uppercase label above heading) ── */
+.t-eyebrow {
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--primary);
+  display: block;
+}
+
+/* ── Section title (used on public pages) ── */
+.t-section-title {
+  font-family: var(--font-heading);
+  font-size: clamp(1.6rem, 3vw, 2.4rem);
+  font-weight: 700;
+  color: var(--text-heading);
+  line-height: 1.15;
+  letter-spacing: -0.4px;
+}
+
+/* ── Panel heading (DM Sans bold — checkout, account, admin) ── */
+.t-panel-title {
+  font-family: var(--font-ui);
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text-heading);
+  line-height: 1.3;
+}
+
+/* ── Price display — Outfit 800, warm ── */
+.t-price {
+  font-family: var(--font-body);
+  font-weight: 800;
+  color: var(--accent-warm);
+  letter-spacing: -0.3px;
+  line-height: 1;
+}
+
+/* ── Caption / metadata ── */
+.t-caption {
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-light-muted, #94a3b8);
+  letter-spacing: 0.03em;
+}
+
+/* ── Apply t-panel-title to all co-card-title and equiv ── */
+.co-card-title,
+.cart-heading,
+.prof-section-title,
+.pkg-builder-title,
+.ct-form-title {
+  font-family: var(--font-ui);
+  font-weight: 800;
+  color: var(--text-heading);
+  letter-spacing: -0.3px;
+}
+
+/* co-card-title stays UI font; co-summary-title uses heading font */
+.co-summary-title,
+.prof-section-title {
+  font-family: var(--font-heading);
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+/* ── Normalize all page-section headings that are inline-styled ──
+   These selectors target the specific heading patterns identified in
+   the audit that bypass global h2/h3 defaults via inline style props. */
+
+/* Admin / DM Sans heading context */
+.admin-form h2,
+.admin-form h3,
+.admin-form h4,
+.admin-panel h2,
+.admin-panel h3 {
+  font-family: var(--font-ui);
+  font-weight: 700;
+  color: var(--text-heading);
+}
+
+/* ── Normalize label sizes across pages ── */
+.co-label,
+.ct-label,
+.prof-settings-label,
+.pkg-category-label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #475569;
+  font-family: var(--font-ui);
+  letter-spacing: 0.01em;
+}
+
+/* ── Normalize stat/metric values across About, Hero, Loyalty ── */
+.ab-stat-value,
+.hero-stat-number,
+.loyalty-points-num {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  letter-spacing: -0.5px;
+}
+
+/* ═══════════════════════════════════════
+   SECTION 8 — CROSS-PAGE FAMILY COHESION
+   Ensure the 6 product contexts share the
+   same card, border, and surface language.
+   ═══════════════════════════════════════ */
+
+/* ── 8a: Checkout ── */
+/* Step connector uses primary when done */
+.co-step-connector--done {
+  background: var(--primary);
+}
+/* Summary card title style already covered by t-panel-title above */
+
+/* ── 8b: Cart page ── */
+/* Cart heading is already font-weight:800; normalize its color */
+.cart-heading {
+  color: var(--text-heading);
+}
+
+/* ── 8c: Profile / Account ── */
+/* Sidebar nav active state — use primary-light bg */
+.prof-nav-item.active {
+  background: var(--primary-light, #e0f2fe);
+  color: var(--primary);
+}
+/* Avatar consistent size */
+.prof-avatar,
+.profile-avatar,
+.mob-fs-avatar {
+  width: 36px;
+  height: 36px;
+  font-size: 0.9rem;
+  font-weight: 800;
+  flex-shrink: 0;
+  border-radius: var(--radius-pill);
+}
+
+/* ── 8d: Blog / Post ── */
+/* Featured card title — heading font, correct sizes */
+.bl-featured-title,
+.bl-card-title,
+.post-main-title {
+  font-family: var(--font-heading);
+}
+
+/* ── 8e: Admin pages ── */
+/* Admin forms get the same input treatment as public checkout */
+.admin-form input,
+.admin-form select,
+.admin-form textarea {
+  border-color: var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  font-family: var(--font-ui);
+}
+.admin-form input:focus,
+.admin-form select:focus,
+.admin-form textarea:focus {
+  border-color: var(--primary);
+  box-shadow: var(--shadow-focus);
+  background: var(--bg-card);
+}
+
+/* Admin cards share co-card look */
+.admin-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: var(--card-p);
+}
+
+/* ── 8f: Public tour pages (detail + catalog) ── */
+/* Tour detail grid sidebar already sticky; normalize widget border */
+.booking-widget {
+  border: 1px solid var(--border-default);
+}
+
+/* Normalize the .gyg-options-panel card variant */
+.gyg-opt-card {
+  border-color: var(--border-default);
+}
+.gyg-opt-card--open,
+.gyg-opt-card:hover {
+  border-color: var(--primary);
+}
+
+/* ── 8g: Contact page ── */
+/* Map wrap consistent with 2xl radius */
+.ct-map-wrap {
+  border-radius: var(--radius-2xl);
+}
+
+/* ── 8h: About page ── */
+/* Value cards on hover use brand shadow */
+.ab-value-card:hover {
+  box-shadow: 0 12px 32px rgba(77, 124, 138, 0.12) !important;
+}
+
+/* ═══════════════════════════════════════
+   SECTION 9 — COMPONENT-LEVEL POLISH
+   Small fixes that don't fit neatly above.
+   ═══════════════════════════════════════ */
+
+/* ── 9a: Remove competing body background declarations ──
+   Both #f5f7fa (checkout) and #F9FAFB (cart/profile) replaced
+   by a single var(--bg-page). Already handled in Section 5 above. */
+
+/* ── 9c: Booking widget CTA — two-button pattern ── */
+/* Primary = "Reserve Now" / "Check Availability" */
+.bw-cta:not(.bw-cta--secondary) {
+  background: var(--primary);
+  margin-bottom: 0.5rem;
+}
+/* Secondary = "Add to Cart" */
+.bw-cta--secondary {
+  background: var(--bg-card);
+  color: var(--primary);
+  border: 1.5px solid var(--primary);
+}
+
+/* ── 9d: Sticky booking bar — matches scrolled navbar ── */
+.sticky-book-bar {
+  border-bottom: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-sm);
+}
+
+/* ── 9e: Mobile tab bar — match border treatment ── */
+.mob-tab-bar {
+  border-top: 1px solid var(--border-subtle);
+  box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.05) !important;
+}
+
+/* ── 9f: Skeleton cards — use bg-page token ── */
+.skeleton-img,
+.skeleton-line {
+  background: var(--bg-recessed);
+}
+
+/* ── 9g: Toast animation already in globals; just ensure it uses tokens ── */
+
+/* ── 9h: Normalize the 4 filter/border-pill variants in blog + detail ── */
+.bl-cat,
+.filter-pill,
+.filter-btn-outline {
+  border-color: var(--border-default);
+  background: var(--bg-card);
+}
+.bl-cat.active {
+  background: var(--primary);
+  color: white !important;
+  border-color: var(--primary);
+}
+
+/* ── 9i: Date picker calendar — matches card surface ── */
+.dp-calendar {
+  background: var(--bg-card);
+  border-color: var(--border-default);
+  border-radius: var(--radius-xl);
+}
+
+/* ── 9j: "Back to top" — use radius-pill and primary shadow ── */
+.back-to-top {
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-primary-sm);
+}
+
+/* ── 9k: Mega-menu border radius matches 2xl ── */
+.mega-menu {
+  border-radius: var(--radius-2xl);
+}
+
+/* ── 9l: Profile / checkout confirmation card top accent ── */
+.co-confirm-header::before,
+.co-confirmed-header::before {
+  background: linear-gradient(90deg, var(--primary), #22c55e) !important;
+  border-radius: 0 !important;
+}
+
+/* ── 9m: Consistent empty-state illustrations ── */
+.cart-empty,
+.prof-empty,
+.bl-empty {
+  color: var(--text-light-muted, #94a3b8);
+}
+
+/* ── 9n: Itinerary dot uses primary token ── */
+.itinerary-dot {
+  background: var(--primary);
+  box-shadow: 0 0 0 3px rgba(77, 124, 138, 0.15) !important;
+}
+.itinerary-line {
+  background: var(--border-default);
+}
+
+/* ── 9o: Timeline dots in profile booking ── */
+.bk-tl-step.done .bk-tl-dot {
+  background: var(--primary);
+}
+.bk-tl-step.current .bk-tl-dot {
+  background: var(--secondary) !important;
+}
+.bk-tl-line.done {
+  background: var(--primary);
+}
+
+/* ── 9p: WhatsApp float — consistent across mobile breakpoints ── */
+.float-whatsapp {
+  box-shadow: 0 4px 20px rgba(37, 211, 102, 0.4) !important;
+}
+
+/* ═══════════════════════════════════════
+   SECTION 10 — RESPONSIVE PATCHES
+   A few mobile inconsistencies the base
+   file doesn't fully handle.
+   ═══════════════════════════════════════ */
+
+@media (max-width: 768px) {
+  /* Use bg-page token on mobile page wrappers */
+  .co-page,
+  .cart-page,
+  .prof-page {
+    padding-top: 0 !important; /* mobile navbar is sticky, not fixed */
+  }
+
+  /* Cart page inner: single-column, no sticky sidebar */
+  .cart-page-inner {
+    grid-template-columns: 1fr !important;
+  }
+  .cart-sidebar {
+    position: static !important;
+    order: -1;
+  }
+
+  /* Profile: nav becomes horizontal scroll row */
+  .prof-nav {
+    flex-direction: row !important;
+    overflow-x: auto !important;
+    scrollbar-width: none !important;
+    padding: 0.5rem !important;
+    gap: 0.35rem !important;
+  }
+  .prof-nav::-webkit-scrollbar {
+    display: none;
+  }
+  .prof-nav-item {
+    flex: 0 0 auto !important;
+    font-size: 0.82rem !important;
+    padding: 0.5rem 0.9rem !important;
+  }
+
+  /* Blog grid: 1 column on small screens */
+  .bl-grid {
+    grid-template-columns: 1fr !important;
+    gap: 1rem !important;
+  }
+
+  /* About values: 2 columns on tablet, 1 on small mobile */
+  .ab-values-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .ab-values-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* ─── Missing Class Definitions (deployment fix) ─── */
+
+/* Section header children */
+.section-title-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  align-items: flex-start;
+}
+.section-action-box {
+  flex-shrink: 0;
+}
+
+/* Footer brand column */
+.brand-col {
+  gap: 1.5rem;
+}
+
+/* Mega-menu grid container (tab panel wrapper) */
+.mega-grid-container {
+  min-height: 0;
+}
+
+/* TA review nav arrows (prev / next modifiers) */
+.ta-nav-btn--prev,
+.ta-nav-btn--next {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 3;
+}
+.ta-nav-btn--prev {
+  left: -20px;
+}
+.ta-nav-btn--next {
+  right: -20px;
+}
+
+@media (max-width: 768px) {
+  .ta-nav-btn--prev,
+  .ta-nav-btn--next {
+    display: none;
+  }
+}
+
+/* Video play button (small, on tour cards) */
+.video-btn-small {
+  position: absolute;
+  bottom: 12px;
+  right: 12px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(4px);
+  border: 2px solid rgba(255, 255, 255, 0.6);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    transform 0.2s;
+  z-index: 2;
+}
+.video-btn-small:hover {
+  background: rgba(0, 0, 0, 0.75);
+  transform: scale(1.1);
+}
+
+/* Standalone cart-item (Navbar sidebar) */
+.cart-item {
+  padding: 0.75rem 0;
+  border-bottom: 1px solid #f1f5f9;
+}
+.cart-item:last-child {
+  border-bottom: none;
+}
+
+/* Ghost button variant */
+.btn-ghost {
+  background: transparent;
+  border: 1px solid #e2e8f0;
+  color: var(--text-body);
+  cursor: pointer;
+  border-radius: 10px;
+  transition:
+    background 0.2s,
+    border-color 0.2s;
+}
+.btn-ghost:hover {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+}
+
+/* Video play button on tour detail */
+.btn-video:hover {
+  transform: scale(1.04);
+}
+
+/* Gallery layout: mobile strip hidden on desktop, mosaic hidden on mobile */
+.gallery-mobile-strip {
+  display: none !important;
+}
+.gallery-desktop-mosaic {
+  display: block !important;
+}
+
+@media (max-width: 768px) {
+  .gallery-mobile-strip {
+    display: block !important;
+  }
+  .gallery-desktop-mosaic {
+    display: none !important;
+  }
+}
+
+/* ─── END OF NORMALIZATION PATCH ─── */
+
+/* ═══════════════════════════════════════════════════════════════════
+   EXTRACTED FROM INLINE <style jsx> BLOCKS — Profile, Contact, About
+   These were embedded in page components and caused SSR issues.
+   Now centralised here for reliable production builds.
+   ═══════════════════════════════════════════════════════════════════ */

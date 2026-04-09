@@ -17,6 +17,7 @@ export function CheckItem({ label, checked, onChange, count }: CheckItemProps) {
     <Label
       htmlFor={checkboxId}
       className={cn(
+        'tours-check-item',
         'focus-within:ring-ring flex cursor-pointer items-center gap-3 rounded-2xl border border-transparent px-3 py-2.5 transition-[background-color,border-color,color] focus-within:ring-2 focus-within:ring-offset-2 focus-within:outline-none',
         checked
           ? 'border-primary/15 bg-primary/8 text-foreground'

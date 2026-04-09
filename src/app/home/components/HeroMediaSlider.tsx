@@ -11,7 +11,7 @@ interface HeroMediaSliderProps {
 export function HeroMediaSlider({ images, currentSlide, visibleIndexes }: HeroMediaSliderProps) {
   return (
     <div
-      className="absolute inset-0 -z-3 bg-gradient-to-br from-[#0c2d48] via-[#1a3a5c] to-[#0f3460]"
+      className="home-hero-media absolute inset-0 -z-3 bg-gradient-to-br from-[#0c2d48] via-[#1a3a5c] to-[#0f3460]"
       aria-hidden="true"
     >
       {images.map((image, index) => {
@@ -19,7 +19,7 @@ export function HeroMediaSlider({ images, currentSlide, visibleIndexes }: HeroMe
         return (
           <div
             key={`${image}-${index}`}
-            className={`absolute inset-0 transition-[opacity,transform] duration-[900ms] ease-in-out ${
+            className={`home-hero-media__slide absolute inset-0 transition-[opacity,transform] duration-[900ms] ease-in-out ${
               index === currentSlide ? 'scale-100 opacity-100' : 'scale-[1.025] opacity-0'
             }`}
           >
@@ -30,7 +30,7 @@ export function HeroMediaSlider({ images, currentSlide, visibleIndexes }: HeroMe
               priority={index === 0}
               sizes="100vw"
               quality={90}
-              className="object-cover object-center"
+              className="home-hero-media__image object-cover object-center"
             />
           </div>
         );

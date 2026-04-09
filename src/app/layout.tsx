@@ -1,24 +1,45 @@
 import type { Metadata } from 'next';
 import localFont from 'next/font/local';
-import { DM_Serif_Display } from 'next/font/google';
+import { Cormorant_Garamond } from 'next/font/google';
 import '@/styles/tailwind.css';
 import '@/styles/tokens.css';
 import '@/styles/globals.css';
-import '@/styles/primitives.css';
+import '@/styles/base.css';
+import '@/styles/typography.css';
+import '@/styles/layout.css';
+import '@/styles/surfaces.css';
+import '@/styles/components/buttons.css';
+import '@/styles/components/forms.css';
+import '@/styles/components/cards.css';
+import '@/styles/components/navbar.css';
+import '@/styles/components/footer.css';
+import '@/styles/components/chips.css';
+import '@/styles/components/overlays.css';
+import '@/styles/components/hero.css';
+import '@/styles/components/reviews.css';
+import '@/styles/components/blog.css';
+import '@/styles/components/checkout.css';
+import '@/styles/motion.css';
+import '@/styles/utilities.css';
+import '@/styles/home.css';
+import '@/styles/tours.css';
+import '@/styles/pages/about.css';
+import '@/styles/pages/profile.css';
+import '@/styles/patch.css';
 import Providers from '@/components/Providers';
 
 const inter = localFont({
   src: '../../public/fonts/inter-latin-var.woff2',
-  variable: '--font-admin',
+  variable: '--font-public-sans',
   display: 'swap',
   weight: '100 900',
   adjustFontFallback: 'Arial',
 });
 
-const dmSerif = DM_Serif_Display({
-  weight: ['400'],
+const cormorant = Cormorant_Garamond({
+  weight: ['400', '500', '600', '700'],
   subsets: ['latin'],
-  variable: '--font-serif',
+  variable: '--font-public-serif',
   display: 'swap',
 });
 
@@ -55,7 +76,7 @@ export const metadata: Metadata = {
     icon: '/images/favicon.ico',
   },
   other: {
-    'theme-color': '#309cc7',
+    'theme-color': '#4D7C8A',
   },
 };
 
@@ -126,7 +147,7 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteLd) }}
         />
       </head>
-      <body className={`${inter.variable} ${dmSerif.variable}`}>
+      <body className={`${inter.variable} ${cormorant.variable}`}>
         <Providers>{children}</Providers>
       </body>
     </html>

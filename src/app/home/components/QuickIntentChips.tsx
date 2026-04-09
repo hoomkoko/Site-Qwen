@@ -64,8 +64,8 @@ export function QuickIntentChips({
     <div
       className={cn(
         tone === 'hero'
-          ? 'flex flex-wrap items-center justify-center gap-2.5'
-          : 'scrollbar-none flex gap-2.5 overflow-x-auto pb-0.5',
+          ? 'home-intent-chips home-intent-chips--hero flex flex-wrap items-center justify-center gap-2.5'
+          : 'home-intent-chips scrollbar-none flex gap-2.5 overflow-x-auto pb-0.5',
         className
       )}
       role="navigation"
@@ -84,6 +84,7 @@ export function QuickIntentChips({
             size="sm"
             pill
             className={cn(
+              'home-intent-chip',
               'font-ui h-10 gap-1.5 px-4 text-[0.8rem] font-bold whitespace-nowrap no-underline transition-[transform,background-color,border-color,color,box-shadow] duration-200 hover:-translate-y-0.5',
               tone === 'hero'
                 ? 'border-white/18 bg-white/12 text-white shadow-[0_12px_34px_rgba(8,27,48,0.18)] backdrop-blur-md hover:border-white/30 hover:bg-white/18 hover:text-white'
