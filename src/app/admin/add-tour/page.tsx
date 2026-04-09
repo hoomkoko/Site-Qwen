@@ -1,5 +1,7 @@
-'use client';
+import { redirect } from 'next/navigation';
 
-import TourEditorPage from '@/features/admin/tours/components/editor/TourEditorPage';
+import { adminRoutes } from '@/features/admin/shared/lib/admin-routes';
 
-export default TourEditorPage;
+export default function LegacyAdminAddTourPage() {
+  redirect(adminRoutes.newTour());
+}

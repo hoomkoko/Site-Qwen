@@ -373,7 +373,7 @@ async function main() {
 
   // --- 5. ADMIN USER ---
   const adminPassword = await bcrypt.hash('sealandadmin123!', 12);
-  await prisma.user.upsert({
+  const adminUser = await prisma.user.upsert({
     where: { email: 'admin@sealandtrip.com' },
     update: { password: adminPassword, role: 'ADMIN' },
     create: {
@@ -386,7 +386,7 @@ async function main() {
   console.log('✅ Admin user (admin@sealandtrip.com)');
 
   const customerPassword = await bcrypt.hash('sealandcustomer123!', 12);
-  await prisma.user.upsert({
+  const customerUser = await prisma.user.upsert({
     where: { email: 'customer@sealandtrip.com' },
     update: { password: customerPassword, role: 'CUSTOMER' },
     create: {
@@ -397,6 +397,133 @@ async function main() {
     },
   });
   console.log('Seeded customer user (customer@sealandtrip.com)');
+
+  const staffSeedUsers = [
+    { name: 'Operations Lead', email: 'ops@sealandtrip.com', role: 'OPERATIONS_MANAGER' as const },
+    { name: 'Support Agent', email: 'support@sealandtrip.com', role: 'SUPPORT_AGENT' as const },
+    { name: 'Finance Viewer', email: 'finance@sealandtrip.com', role: 'FINANCE_VIEWER' as const },
+    { name: 'Content Manager', email: 'content@sealandtrip.com', role: 'CONTENT_MANAGER' as const },
+    { name: 'Field Guide', email: 'guide@sealandtrip.com', role: 'GUIDE' as const },
+  ];
+
+  for (const user of staffSeedUsers) {
+    const password = await bcrypt.hash('sealandstaff123!', 12);
+
+    await prisma.user.upsert({
+      where: { email: user.email },
+      update: { password, role: user.role, name: user.name },
+      create: {
+        name: user.name,
+        email: user.email,
+        password,
+        role: user.role,
+      },
+    });
+  }
+  console.log(`âœ… ${staffSeedUsers.length} supporting staff users`);
+
+  await prisma.notification.deleteMany({
+    where: {
+      OR: [
+        {
+          userId: adminUser.id,
+          type: {
+            in: ['SYSTEM', 'BOOKING_CONFIRMED', 'PROMO'],
+          },
+        },
+        {
+          userId: customerUser.id,
+          type: 'SYSTEM',
+        },
+      ],
+    },
+  });
+
+  await prisma.notification.createMany({
+    data: [
+      {
+        userId: adminUser.id,
+        type: 'SYSTEM',
+        title: 'Homepage draft published',
+        message: 'The latest homepage draft is live and ready for traffic monitoring.',
+        actionUrl: '/admin/homepage',
+        read: false,
+      },
+      {
+        userId: adminUser.id,
+        type: 'BOOKING_CONFIRMED',
+        title: 'Pending bookings need review',
+        message: 'A fresh batch of pending bookings is waiting in operations.',
+        actionUrl: '/admin/bookings?status=PENDING',
+        read: false,
+      },
+      {
+        userId: adminUser.id,
+        type: 'PROMO',
+        title: 'Review sync completed',
+        message: 'External reviews were synced successfully and are ready for moderation.',
+        actionUrl: '/admin/reviews',
+        read: true,
+      },
+      {
+        userId: customerUser.id,
+        type: 'SYSTEM',
+        title: 'Thanks for booking with SeaLand',
+        message: 'Your customer notification feed is active for checkout flows.',
+        actionUrl: '/bookings',
+        read: false,
+      },
+    ],
+  });
+  console.log('âœ… Notifications seeded');
+
+  const featureFlagsData = [
+    {
+      key: 'homepage-hero-experiment',
+      name: 'Homepage Hero Experiment',
+      description: 'Controlled rollout for a refreshed homepage hero narrative.',
+      variants: ['control', 'story-led'],
+      allocation: { control: 50, 'story-led': 50 },
+      isActive: true,
+      targetAudience: { country: 'TR', channel: 'organic' },
+    },
+    {
+      key: 'checkout-trust-badges',
+      name: 'Checkout Trust Badges',
+      description: 'Experiment for checkout trust messaging near the payment step.',
+      variants: ['control', 'trust-badges'],
+      allocation: { control: 70, 'trust-badges': 30 },
+      isActive: false,
+      startDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+      targetAudience: { locale: 'en', source: 'campaign' },
+    },
+  ];
+
+  for (const flag of featureFlagsData) {
+    await prisma.featureFlag.upsert({
+      where: { key: flag.key },
+      update: {
+        name: flag.name,
+        description: flag.description,
+        variants: flag.variants,
+        allocation: flag.allocation,
+        isActive: flag.isActive,
+        startDate: flag.startDate ?? null,
+        targetAudience: flag.targetAudience,
+      },
+      create: {
+        key: flag.key,
+        name: flag.name,
+        description: flag.description,
+        variants: flag.variants,
+        allocation: flag.allocation,
+        isActive: flag.isActive,
+        startDate: flag.startDate ?? null,
+        targetAudience: flag.targetAudience,
+      },
+    });
+  }
+  console.log(`âœ… ${featureFlagsData.length} feature flags`);
 
   // --- 6. BLOG POSTS ---
   const postsData = [

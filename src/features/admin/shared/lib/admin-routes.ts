@@ -44,9 +44,11 @@ export const adminRoutes = {
   newsletter: () => '/admin/newsletter',
   users: () => '/admin/users',
   user: (id: string) => `/admin/users/${encodeSegment(id)}`,
+  roles: () => '/admin/roles',
   settings: () => '/admin/settings',
   audit: () => '/admin/audit',
   jobs: () => '/admin/jobs',
+  featureFlags: () => '/admin/feature-flags',
 } as const;
 
 export function resolveAdminTargetHref(

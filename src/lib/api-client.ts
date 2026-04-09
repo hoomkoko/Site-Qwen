@@ -504,6 +504,28 @@ export interface AdminUsersResponse {
   pagination?: ApiPagination;
 }
 
+export interface AdminRoleRecord {
+  role: string;
+  label: string;
+  description: string;
+  capabilities: string[];
+  memberCount: number;
+  members: Array<{
+    id: string;
+    name: string | null;
+    email: string | null;
+    createdAt?: string;
+  }>;
+}
+
+export interface AdminRolesResponse {
+  roles: AdminRoleRecord[];
+  totalStaff?: number;
+  adminAccessRoleCount?: number;
+  assignedRoleCount?: number;
+  recentAssignments?: AdminAuditLog[];
+}
+
 export interface AdminStatsResponse {
   degraded?: boolean;
   degradedReason?: string;
@@ -696,6 +718,39 @@ export interface AdminJobsResponse {
   };
 }
 
+export interface AdminFeatureFlagStat {
+  variant: string;
+  total: number;
+  conversions: number;
+  conversionRate: number;
+}
+
+export interface AdminFeatureFlagRecord {
+  id: string;
+  key: string;
+  name: string;
+  description?: string | null;
+  variants: string[];
+  allocation: Record<string, number>;
+  isActive: boolean;
+  startDate?: string | null;
+  endDate?: string | null;
+  targetAudience?: Record<string, unknown> | null;
+  createdAt: string;
+  updatedAt: string;
+  stats?: AdminFeatureFlagStat[];
+}
+
+export interface AdminFeatureFlagsResponse {
+  flags: AdminFeatureFlagRecord[];
+  counts?: {
+    total?: number;
+    active?: number;
+    scheduled?: number;
+    expired?: number;
+  };
+}
+
 export interface AdminSettingsResponse {
   settings: Record<string, string>;
   descriptors?: Record<
@@ -843,6 +898,39 @@ export interface AdminSyncExternalReviewsResponse extends ApiMessageResponse {
   total?: number;
   recentSyncCount?: number;
   sources?: Array<{ source: string; count: number }>;
+}
+
+export interface ApiNotificationRecord {
+  id: string;
+  userId: string;
+  type: string;
+  title: string;
+  message: string;
+  icon?: string | null;
+  bookingId?: string | null;
+  tourId?: string | null;
+  actionUrl?: string | null;
+  read: boolean;
+  readAt?: string | null;
+  createdAt: string;
+}
+
+export interface NotificationsListResponse {
+  notifications: ApiNotificationRecord[];
+  total: number;
+  unreadCount: number;
+}
+
+export interface UnreadCountResponse {
+  count: number;
+}
+
+export interface HealthResponse {
+  status: 'ok' | 'degraded';
+  uptime: number;
+  database: 'connected' | 'disconnected';
+  dbLatencyMs?: number;
+  timestamp: string;
 }
 
 // ─── AUTH ────────────────────────────────────────────────────
@@ -1225,6 +1313,8 @@ export const adminApi = {
 
   jobs: () => request<AdminJobsResponse>('/api/admin/jobs'),
 
+  roles: () => request<AdminRolesResponse>('/api/admin/roles'),
+
   syncRates: () => request<ApiMessageResponse>('/api/admin/sync-rates', { method: 'POST' }),
 
   processEmails: () =>
@@ -1282,6 +1372,48 @@ export const adminApi = {
     return request<AdminUsersResponse>(`/api/admin/users${qs}`);
   },
 
+  featureFlags: () => request<AdminFeatureFlagsResponse>('/api/admin/feature-flags'),
+
+  createFeatureFlag: (data: {
+    key: string;
+    name: string;
+    description?: string | null;
+    variants: string[];
+    allocation: Record<string, number>;
+    isActive?: boolean;
+    startDate?: string | null;
+    endDate?: string | null;
+    targetAudience?: Record<string, unknown> | null;
+  }) =>
+    request<AdminFeatureFlagRecord>('/api/admin/feature-flags', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  updateFeatureFlag: (
+    id: string,
+    data: Partial<{
+      key: string;
+      name: string;
+      description?: string | null;
+      variants: string[];
+      allocation: Record<string, number>;
+      isActive: boolean;
+      startDate?: string | null;
+      endDate?: string | null;
+      targetAudience?: Record<string, unknown> | null;
+    }>
+  ) =>
+    request<AdminFeatureFlagRecord>(`/api/admin/feature-flags/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    }),
+
+  deleteFeatureFlag: (id: string) =>
+    request<ApiMessageResponse>(`/api/admin/feature-flags/${id}`, {
+      method: 'DELETE',
+    }),
+
   updateUserRole: (id: string, role: string) =>
     request<AdminUsersResponse['users'][number]>(`/api/admin/users/${id}`, {
       method: 'PUT',
@@ -1338,6 +1470,52 @@ export const adminApi = {
     request<{ state: 'draft' | 'live'; homepage: AdminHomepageDocument }>(
       `/api/admin/homepage/preview?state=${state}`
     ),
+};
+
+export const notificationsApi = {
+  list: (params?: Record<string, string>) => {
+    const qs = params ? '?' + new URLSearchParams(params).toString() : '';
+    return request<NotificationsListResponse>(`/api/notifications${qs}`);
+  },
+
+  unreadCount: () => request<UnreadCountResponse>('/api/notifications/unread-count'),
+
+  markRead: (id: string) =>
+    request<ApiNotificationRecord>(`/api/notifications/${id}`, {
+      method: 'PUT',
+    }),
+
+  delete: (id: string) =>
+    request<ApiMessageResponse>(`/api/notifications/${id}`, {
+      method: 'DELETE',
+    }),
+
+  clearRead: () =>
+    request<{ deleted: number }>('/api/notifications', {
+      method: 'DELETE',
+    }),
+};
+
+export const systemApi = {
+  async health() {
+    let res: Response;
+
+    try {
+      res = await fetch(`${BASE}/api/health`, {
+        credentials: 'include',
+      });
+    } catch {
+      throw new ApiError('Network error â€” please check your connection', 0);
+    }
+
+    const data = (await res.json()) as HealthResponse;
+
+    if (!res.ok && data.status !== 'degraded') {
+      throw new ApiError('Health check failed', res.status, data);
+    }
+
+    return data;
+  },
 };
 
 // ─── IMAGES ─────────────────────────────────────────────────

@@ -23,6 +23,8 @@ import {
   Shield,
   ExternalLink,
   Cog,
+  LockKeyhole,
+  SlidersHorizontal,
 } from 'lucide-react';
 import {
   Sidebar,
@@ -48,6 +50,7 @@ import {
   type AdminCapability,
 } from '@/features/admin/shared/utils/permissions';
 import { cn } from '@/lib/utils';
+import AdminSystemStatusFooter from '@/components/admin/AdminSystemStatusFooter';
 
 interface AdminSidebarProps {
   unreadMessageCount: number;
@@ -150,7 +153,18 @@ const navGroups: NavGroup[] = [
         icon: Mail,
         capability: 'newsletter:read',
       },
+    ],
+  },
+  {
+    label: 'People',
+    items: [
       { href: adminRoutes.users(), label: 'Users', icon: Users, capability: 'users:manage' },
+      {
+        href: adminRoutes.roles(),
+        label: 'Roles & Permissions',
+        icon: LockKeyhole,
+        capability: 'roles:manage',
+      },
     ],
   },
   {
@@ -164,6 +178,12 @@ const navGroups: NavGroup[] = [
       },
       { href: adminRoutes.audit(), label: 'Audit Logs', icon: Shield, capability: 'audit:read' },
       { href: adminRoutes.jobs(), label: 'Jobs & Sync', icon: Cog, capability: 'jobs:view' },
+      {
+        href: adminRoutes.featureFlags(),
+        label: 'Feature Flags',
+        icon: SlidersHorizontal,
+        capability: 'featureFlags:manage',
+      },
     ],
   },
 ];
@@ -304,6 +324,7 @@ export default function AdminSidebar({
 
       <SidebarFooter>
         <Separator />
+        <AdminSystemStatusFooter />
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton asChild tooltip="Back to Site">

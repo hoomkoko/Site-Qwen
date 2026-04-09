@@ -145,6 +145,23 @@ test.describe('Users', () => {
   });
 });
 
+test.describe('Roles & Permissions', () => {
+  test('roles page loads', async ({ page }) => {
+    await loginAsAdmin(page);
+    await page.goto('/admin/roles');
+    await expect(page.getByRole('heading', { name: /roles.*permissions/i })).toBeVisible();
+  });
+});
+
+test.describe('Feature Flags', () => {
+  test('feature flags page loads', async ({ page }) => {
+    await loginAsAdmin(page);
+    await page.goto('/admin/feature-flags');
+    await expect(page.getByRole('heading', { name: /feature flags/i })).toBeVisible();
+    await expect(page.getByRole('button', { name: /new flag/i })).toBeVisible();
+  });
+});
+
 test.describe('Settings', () => {
   test('settings page loads', async ({ page }) => {
     await loginAsAdmin(page);

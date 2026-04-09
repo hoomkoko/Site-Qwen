@@ -1,5 +1,7 @@
-'use client';
+import { redirect } from 'next/navigation';
 
-import PostEditorPage from '@/features/admin/posts/components/editor/PostEditorPage';
+import { adminRoutes } from '@/features/admin/shared/lib/admin-routes';
 
-export default PostEditorPage;
+export default function LegacyAdminAddPostPage() {
+  redirect(adminRoutes.newPost());
+}
