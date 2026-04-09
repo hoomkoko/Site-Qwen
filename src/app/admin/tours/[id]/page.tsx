@@ -1,8 +1,11 @@
-import { redirect } from 'next/navigation';
+import TourEditorPage from '@/features/admin/tours/components/editor/TourEditorPage';
 
-type Props = { params: Promise<{ id: string }> };
+type Props = {
+  params: Promise<{ id: string }>;
+};
 
 export default async function AdminTourPage({ params }: Props) {
   const { id } = await params;
-  redirect(`/admin/add-tour?id=${id}`);
+
+  return <TourEditorPage initialTourId={id} />;
 }

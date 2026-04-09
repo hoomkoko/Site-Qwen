@@ -385,6 +385,19 @@ async function main() {
   });
   console.log('✅ Admin user (admin@sealandtrip.com)');
 
+  const customerPassword = await bcrypt.hash('sealandcustomer123!', 12);
+  await prisma.user.upsert({
+    where: { email: 'customer@sealandtrip.com' },
+    update: { password: customerPassword, role: 'CUSTOMER' },
+    create: {
+      name: 'E2E Customer',
+      email: 'customer@sealandtrip.com',
+      password: customerPassword,
+      role: 'CUSTOMER',
+    },
+  });
+  console.log('Seeded customer user (customer@sealandtrip.com)');
+
   // --- 6. BLOG POSTS ---
   const postsData = [
     {

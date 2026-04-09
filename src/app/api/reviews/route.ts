@@ -1,38 +1,49 @@
-export const dynamic = "force-dynamic";
-import { NextRequest } from "next/server";
-import { prisma } from "@/lib/prisma";
-import { requireAuth, getCurrentUser, AuthError } from "@/lib/auth";
-import { errorResponse, successResponse, parsePagination, safeJsonParse, logApiTrace, startRequestTrace, withTraceHeaders } from "@/lib/api-utils";
-import { createReviewSchema, validateBody } from "@/lib/validations";
-import { log } from "@/lib/logger";
-import { averageCategoryRatings, serializeReview } from "@/lib/reviews";
+export const dynamic = 'force-dynamic';
+import { NextRequest } from 'next/server';
+import { prisma } from '@/lib/prisma';
+import { requireAuth, getCurrentUser, AuthError } from '@/lib/auth';
+import {
+  errorResponse,
+  successResponse,
+  parsePagination,
+  safeJsonParse,
+  logApiTrace,
+  startRequestTrace,
+  withTraceHeaders,
+} from '@/lib/api-utils';
+import { createReviewSchema, validateBody } from '@/lib/validations';
+import { log } from '@/lib/logger';
+import { averageCategoryRatings, serializeReview } from '@/lib/reviews';
+import { hasAdminAccess } from '@/features/admin/shared/utils/permissions';
 
 // GET /api/reviews — public, filterable by tourId
 export async function GET(req: NextRequest) {
-  const trace = startRequestTrace(req, "/api/reviews");
+  const trace = startRequestTrace(req, '/api/reviews');
   try {
     const { page, limit, skip } = parsePagination(req.nextUrl.searchParams);
-    const tourId = req.nextUrl.searchParams.get("tourId");
-    const featured = req.nextUrl.searchParams.get("featured");
-    const minRating = req.nextUrl.searchParams.get("minRating");
+    const tourId = req.nextUrl.searchParams.get('tourId');
+    const featured = req.nextUrl.searchParams.get('featured');
+    const minRating = req.nextUrl.searchParams.get('minRating');
 
     // Check if admin is requesting all (including unapproved)
     let showAll = false;
     try {
       const user = await getCurrentUser();
-      if (user?.role === "ADMIN") showAll = true;
-    } catch { /* not logged in, fine */ }
+      if (hasAdminAccess(user?.role)) showAll = true;
+    } catch {
+      /* not logged in, fine */
+    }
 
     const where: Record<string, unknown> = {};
     if (!showAll) where.status = 'approved';
     if (tourId) where.tourId = tourId;
-    if (featured === "true") where.isFeatured = true;
+    if (featured === 'true') where.isFeatured = true;
     if (minRating) {
       const mr = parseInt(minRating);
       if (!isNaN(mr) && mr >= 1 && mr <= 5) where.overallRating = { gte: mr };
     }
 
-    const cursor = req.nextUrl.searchParams.get("cursor");
+    const cursor = req.nextUrl.searchParams.get('cursor');
     let paginationArgs: Record<string, unknown>;
     if (cursor) {
       paginationArgs = { take: limit, skip: 1, cursor: { id: cursor } };
@@ -47,9 +58,9 @@ export async function GET(req: NextRequest) {
           user: { select: { id: true, name: true, image: true } },
           tour: { select: { id: true, title: true, slug: true } },
           ratings: true,
-          photos: { orderBy: { uploadedAt: "asc" } },
+          photos: { orderBy: { uploadedAt: 'asc' } },
         },
-        orderBy: [{ verified: "desc" }, { createdAt: "desc" }],
+        orderBy: [{ verified: 'desc' }, { createdAt: 'desc' }],
         ...paginationArgs,
       }),
       prisma.review.count({ where }),
@@ -63,25 +74,30 @@ export async function GET(req: NextRequest) {
       pagination: { page, limit, total, totalPages: Math.ceil(total / limit), nextCursor, hasMore },
     });
     logApiTrace(trace, {
-      event: "API_REVIEWS_LIST",
+      event: 'API_REVIEWS_LIST',
       statusCode: 200,
       details: { tourId, featured, minRating, total, returned: reviews.length },
     });
     return withTraceHeaders(response, trace);
   } catch (err: unknown) {
-    log("error", "REVIEWS_ERROR", { details: { error: String(err) } });
-    logApiTrace(trace, { event: "API_REVIEWS_LIST", statusCode: 500, level: "error", details: { error: String(err) } });
-    return errorResponse("Internal server error", 500);
+    log('error', 'REVIEWS_ERROR', { details: { error: String(err) } });
+    logApiTrace(trace, {
+      event: 'API_REVIEWS_LIST',
+      statusCode: 500,
+      level: 'error',
+      details: { error: String(err) },
+    });
+    return errorResponse('Internal server error', 500);
   }
 }
 
 // POST /api/reviews — authenticated user creates review
 export async function POST(req: NextRequest) {
-  const trace = startRequestTrace(req, "/api/reviews");
+  const trace = startRequestTrace(req, '/api/reviews');
   try {
     const user = await requireAuth();
     const body = await safeJsonParse(req);
-    if (!body) return errorResponse("Invalid JSON body", 400);
+    if (!body) return errorResponse('Invalid JSON body', 400);
 
     const validation = validateBody(createReviewSchema, body);
     if (!validation.success) return validation.response;
@@ -89,8 +105,13 @@ export async function POST(req: NextRequest) {
 
     const tour = await prisma.tour.findUnique({ where: { id: tourId } });
     if (!tour) {
-      logApiTrace(trace, { event: "API_REVIEW_CREATE", statusCode: 404, level: "warn", details: { tourId } });
-      return errorResponse("Tour not found", 404);
+      logApiTrace(trace, {
+        event: 'API_REVIEW_CREATE',
+        statusCode: 404,
+        level: 'warn',
+        details: { tourId },
+      });
+      return errorResponse('Tour not found', 404);
     }
 
     // Check unique constraint
@@ -98,8 +119,14 @@ export async function POST(req: NextRequest) {
       where: { tourId_userId: { tourId, userId: user.id } },
     });
     if (existing) {
-      logApiTrace(trace, { event: "API_REVIEW_CREATE", statusCode: 409, level: "warn", userId: user.id, details: { tourId } });
-      return errorResponse("You have already reviewed this tour", 409);
+      logApiTrace(trace, {
+        event: 'API_REVIEW_CREATE',
+        statusCode: 409,
+        level: 'warn',
+        userId: user.id,
+        details: { tourId },
+      });
+      return errorResponse('You have already reviewed this tour', 409);
     }
 
     // Verify the booking belongs to this user and this tour (verified purchase badge)
@@ -111,11 +138,17 @@ export async function POST(req: NextRequest) {
       },
     });
     if (!paidBooking) {
-      logApiTrace(trace, { event: "API_REVIEW_CREATE", statusCode: 403, level: "warn", userId: user.id, details: { tourId, bookingId } });
-      return errorResponse("Bu tur için geçerli bir rezervasyonunuz bulunamadı", 403);
+      logApiTrace(trace, {
+        event: 'API_REVIEW_CREATE',
+        statusCode: 403,
+        level: 'warn',
+        userId: user.id,
+        details: { tourId, bookingId },
+      });
+      return errorResponse('Bu tur için geçerli bir rezervasyonunuz bulunamadı', 403);
     }
-    if (paidBooking.status === "CANCELLED") {
-      return errorResponse("İptal edilen rezervasyonlar için yorum yapılamaz", 403);
+    if (paidBooking.status === 'CANCELLED') {
+      return errorResponse('İptal edilen rezervasyonlar için yorum yapılamaz', 403);
     }
 
     const normalizedRatings = Object.entries(ratings).map(([category, score]) => ({
@@ -131,7 +164,7 @@ export async function POST(req: NextRequest) {
         title: title.trim(),
         content: content.trim(),
         language: language || null,
-        verified: paidBooking.status === "PAID",
+        verified: paidBooking.status === 'PAID',
         ratings: {
           create: normalizedRatings,
         },
@@ -140,13 +173,13 @@ export async function POST(req: NextRequest) {
         user: { select: { id: true, name: true, image: true } },
         tour: { select: { id: true, title: true, slug: true } },
         ratings: true,
-        photos: { orderBy: { uploadedAt: "asc" } },
+        photos: { orderBy: { uploadedAt: 'asc' } },
       },
     });
 
     const response = successResponse(serializeReview(review), 201);
     logApiTrace(trace, {
-      event: "API_REVIEW_CREATE",
+      event: 'API_REVIEW_CREATE',
       statusCode: 201,
       userId: user.id,
       details: { tourId, verified: review.verified },
@@ -154,7 +187,12 @@ export async function POST(req: NextRequest) {
     return withTraceHeaders(response, trace);
   } catch (err: unknown) {
     if (err instanceof AuthError) return errorResponse(err.message, err.status);
-    logApiTrace(trace, { event: "API_REVIEW_CREATE", statusCode: 500, level: "error", details: { error: String(err) } });
-    return errorResponse("Internal server error", 500);
+    logApiTrace(trace, {
+      event: 'API_REVIEW_CREATE',
+      statusCode: 500,
+      level: 'error',
+      details: { error: String(err) },
+    });
+    return errorResponse('Internal server error', 500);
   }
 }

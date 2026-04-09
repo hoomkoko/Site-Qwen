@@ -47,6 +47,12 @@ enum Role {
   CUSTOMER
   ADMIN
   GUIDE
+  SUPER_ADMIN
+  EDITOR
+  OPERATIONS_MANAGER
+  SUPPORT_AGENT
+  FINANCE_VIEWER
+  CONTENT_MANAGER
 }
 
 // --- TOUR ORGANIZATION ---
@@ -500,6 +506,43 @@ model AuditLog {
   @@index([userId])
 }
 
+model AdminJobRun {
+  id             String            @id @default(cuid())
+  jobKey         String
+  jobLabel       String
+  status         AdminJobRunStatus @default(PENDING)
+  sourceEndpoint String?
+  startedById    String?
+  startedByEmail String?
+  startedAt      DateTime          @default(now())
+  completedAt    DateTime?
+  recordsTouched Int?
+  failureReason  String?
+  metadata       Json?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  @@index([jobKey, startedAt])
+  @@index([status, startedAt])
+  @@index([createdAt])
+}
+
+model HomepageVersion {
+  id                    String   @id @default(cuid())
+  versionNumber         Int      @unique
+  status                String   @default("published")
+  snapshot              Json
+  changeSummary         Json?
+  createdById           String?
+  createdByEmail        String?
+  publishedAt           DateTime @default(now())
+  rolledBackFromVersion String?
+  createdAt             DateTime @default(now())
+
+  @@index([publishedAt])
+  @@index([status, publishedAt])
+}
+
 // --- PASSWORD RESET ---
 
 model PasswordReset {
@@ -852,6 +895,13 @@ enum EmailStatus {
   PENDING
   PROCESSING
   SENT
+  FAILED
+}
+
+enum AdminJobRunStatus {
+  PENDING
+  RUNNING
+  COMPLETED
   FAILED
 }
 

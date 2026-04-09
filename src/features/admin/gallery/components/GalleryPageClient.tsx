@@ -24,6 +24,14 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
   AdminBulkActionsBar,
   AdminDataTable,
   AdminEntityDrawer,
@@ -38,6 +46,7 @@ import { useHomepageQuery } from '@/features/admin/homepage/queries';
 import { usePostsQuery } from '@/features/admin/posts/queries';
 import { useAdminConfirmDialog } from '@/features/admin/shared/hooks/use-admin-confirm-dialog';
 import { useAdminSearchQuery } from '@/features/admin/shared/hooks/use-admin-search-query';
+import { useAdminUrlState } from '@/features/admin/shared/hooks/use-admin-url-state';
 import { adminQueryKeys } from '@/features/admin/shared/query/admin-query-keys';
 import {
   ApiError,
@@ -159,15 +168,17 @@ function buildUsageMap(
   return map;
 }
 
+const GALLERY_FILTER_DEFAULTS = {
+  category: 'all',
+  status: 'active',
+  usage: 'all',
+  alt: 'all',
+  uploadDate: 'all',
+  aspect: 'all',
+};
+
 export default function GalleryPageClient() {
-  const [categoryFilter, setCategoryFilter] = useState('all');
-  const [statusFilter, setStatusFilter] = useState<'active' | 'archived' | 'all'>('active');
-  const [usageFilter, setUsageFilter] = useState<'all' | 'used' | 'unused'>('all');
-  const [altFilter, setAltFilter] = useState<'all' | 'missing-alt'>('all');
-  const [uploadDateFilter, setUploadDateFilter] = useState<'all' | '30d' | '90d' | '365d'>('all');
-  const [aspectFilter, setAspectFilter] = useState<
-    'all' | 'landscape' | 'portrait' | 'square' | 'unknown'
-  >('all');
+  const { filters, setFilters } = useAdminUrlState({ defaults: GALLERY_FILTER_DEFAULTS });
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [selectedImageId, setSelectedImageId] = useState<string | null>(null);
   const [draft, setDraft] = useState<MediaDraft>(emptyDraft());
@@ -216,36 +227,36 @@ export default function GalleryPageClient() {
 
   const filteredImages = useMemo(() => {
     return images.filter((image) => {
-      if (categoryFilter !== 'all' && image.category !== categoryFilter) {
+      if (filters.category !== 'all' && image.category !== filters.category) {
         return false;
       }
 
-      if (statusFilter === 'active' && image.isDeleted) {
+      if (filters.status === 'active' && image.isDeleted) {
         return false;
       }
 
-      if (statusFilter === 'archived' && !image.isDeleted) {
+      if (filters.status === 'archived' && !image.isDeleted) {
         return false;
       }
 
       const usage = usageMap.get(image.url) ?? [];
-      if (usageFilter === 'used' && usage.length === 0) {
+      if (filters.usage === 'used' && usage.length === 0) {
         return false;
       }
 
-      if (usageFilter === 'unused' && usage.length > 0) {
+      if (filters.usage === 'unused' && usage.length > 0) {
         return false;
       }
 
-      if (altFilter === 'missing-alt' && image.alt?.trim()) {
+      if (filters.alt === 'missing-alt' && image.alt?.trim()) {
         return false;
       }
 
-      if (!matchesUploadWindow(image, uploadDateFilter)) {
+      if (!matchesUploadWindow(image, filters.uploadDate as 'all' | '30d' | '90d' | '365d')) {
         return false;
       }
 
-      if (aspectFilter !== 'all' && getAspectBucket(image) !== aspectFilter) {
+      if (filters.aspect !== 'all' && getAspectBucket(image) !== filters.aspect) {
         return false;
       }
 
@@ -259,14 +270,14 @@ export default function GalleryPageClient() {
         .some((value) => String(value).toLowerCase().includes(loweredQuery));
     });
   }, [
-    altFilter,
-    aspectFilter,
-    categoryFilter,
+    filters.alt,
+    filters.aspect,
+    filters.category,
+    filters.status,
+    filters.uploadDate,
+    filters.usage,
     images,
     searchQuery,
-    statusFilter,
-    uploadDateFilter,
-    usageFilter,
     usageMap,
   ]);
 
@@ -784,103 +795,116 @@ export default function GalleryPageClient() {
             <div className="flex flex-wrap gap-2">
               <Button
                 size="sm"
-                variant={altFilter === 'all' ? 'default' : 'outline'}
-                onClick={() => setAltFilter('all')}
+                variant={filters.alt === 'all' ? 'default' : 'outline'}
+                onClick={() =>
+                  setFilters({ alt: filters.alt === 'missing-alt' ? 'all' : 'missing-alt' })
+                }
               >
                 All alt states
               </Button>
               <Button
                 size="sm"
-                variant={altFilter === 'missing-alt' ? 'default' : 'outline'}
-                onClick={() => setAltFilter('missing-alt')}
+                variant={filters.alt === 'missing-alt' ? 'default' : 'outline'}
+                onClick={() =>
+                  setFilters({ alt: filters.alt === 'missing-alt' ? 'all' : 'missing-alt' })
+                }
               >
                 Missing alt
               </Button>
             </div>
           }
         >
-          <select
-            className="border-input bg-background h-10 rounded-md border px-3 text-sm"
-            value={categoryFilter}
-            onChange={(event) => setCategoryFilter(event.target.value)}
+          <Select
+            value={filters.category}
+            onValueChange={(value) => setFilters({ category: value })}
           >
-            <option value="all">All categories</option>
-            {categoryOptions.map((category) => (
-              <option key={category} value={category}>
-                {category}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger className="w-[12rem]">
+              <SelectValue placeholder="Category" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectItem value="all">All categories</SelectItem>
+                {categoryOptions.map((category) => (
+                  <SelectItem key={category} value={category}>
+                    {category}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
 
-          <select
-            className="border-input bg-background h-10 rounded-md border px-3 text-sm"
-            value={uploadDateFilter}
-            onChange={(event) =>
-              setUploadDateFilter(event.target.value as 'all' | '30d' | '90d' | '365d')
-            }
+          <Select
+            value={filters.uploadDate}
+            onValueChange={(value) => setFilters({ uploadDate: value })}
           >
-            <option value="all">All upload dates</option>
-            <option value="30d">Uploaded last 30 days</option>
-            <option value="90d">Uploaded last 90 days</option>
-            <option value="365d">Uploaded last year</option>
-          </select>
+            <SelectTrigger className="w-[12rem]">
+              <SelectValue placeholder="Upload date" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectItem value="all">All upload dates</SelectItem>
+                <SelectItem value="30d">Uploaded last 30 days</SelectItem>
+                <SelectItem value="90d">Uploaded last 90 days</SelectItem>
+                <SelectItem value="365d">Uploaded last year</SelectItem>
+              </SelectGroup>
+            </SelectContent>
+          </Select>
 
-          <select
-            className="border-input bg-background h-10 rounded-md border px-3 text-sm"
-            value={aspectFilter}
-            onChange={(event) =>
-              setAspectFilter(
-                event.target.value as 'all' | 'landscape' | 'portrait' | 'square' | 'unknown'
-              )
-            }
-          >
-            <option value="all">All aspect ratios</option>
-            <option value="landscape">Landscape</option>
-            <option value="portrait">Portrait</option>
-            <option value="square">Square</option>
-            <option value="unknown">Unknown ratio</option>
-          </select>
+          <Select value={filters.aspect} onValueChange={(value) => setFilters({ aspect: value })}>
+            <SelectTrigger className="w-[12rem]">
+              <SelectValue placeholder="Aspect ratio" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectItem value="all">All aspect ratios</SelectItem>
+                <SelectItem value="landscape">Landscape</SelectItem>
+                <SelectItem value="portrait">Portrait</SelectItem>
+                <SelectItem value="square">Square</SelectItem>
+                <SelectItem value="unknown">Unknown ratio</SelectItem>
+              </SelectGroup>
+            </SelectContent>
+          </Select>
 
           <Button
             size="sm"
-            variant={statusFilter === 'active' ? 'default' : 'outline'}
-            onClick={() => setStatusFilter('active')}
+            variant={filters.status === 'active' ? 'default' : 'outline'}
+            onClick={() => setFilters({ status: 'active' })}
           >
             Active
           </Button>
           <Button
             size="sm"
-            variant={statusFilter === 'archived' ? 'default' : 'outline'}
-            onClick={() => setStatusFilter('archived')}
+            variant={filters.status === 'archived' ? 'default' : 'outline'}
+            onClick={() => setFilters({ status: 'archived' })}
           >
             Archived
           </Button>
           <Button
             size="sm"
-            variant={statusFilter === 'all' ? 'default' : 'outline'}
-            onClick={() => setStatusFilter('all')}
+            variant={filters.status === 'all' ? 'default' : 'outline'}
+            onClick={() => setFilters({ status: 'all' })}
           >
             All states
           </Button>
 
           <Button
             size="sm"
-            variant={usageFilter === 'all' ? 'default' : 'outline'}
-            onClick={() => setUsageFilter('all')}
+            variant={filters.usage === 'all' ? 'default' : 'outline'}
+            onClick={() => setFilters({ usage: 'all' })}
           >
             All assets
           </Button>
           <Button
             size="sm"
-            variant={usageFilter === 'used' ? 'default' : 'outline'}
-            onClick={() => setUsageFilter('used')}
+            variant={filters.usage === 'used' ? 'default' : 'outline'}
+            onClick={() => setFilters({ usage: 'used' })}
           >
             In use
           </Button>
           <Button
             size="sm"
-            variant={usageFilter === 'unused' ? 'default' : 'outline'}
-            onClick={() => setUsageFilter('unused')}
+            variant={filters.usage === 'unused' ? 'default' : 'outline'}
+            onClick={() => setFilters({ usage: 'unused' })}
           >
             Unused
           </Button>

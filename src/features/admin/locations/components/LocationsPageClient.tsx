@@ -15,6 +15,14 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
   AdminDataTable,
   AdminEntityDrawer,
   AdminErrorState,
@@ -25,6 +33,7 @@ import {
 } from '@/features/admin/shared/components';
 import { useAdminConfirmDialog } from '@/features/admin/shared/hooks/use-admin-confirm-dialog';
 import { useAdminSearchQuery } from '@/features/admin/shared/hooks/use-admin-search-query';
+import { useAdminUrlState } from '@/features/admin/shared/hooks/use-admin-url-state';
 import { adminQueryKeys } from '@/features/admin/shared/query/admin-query-keys';
 import { useLocationsQuery } from '@/features/admin/locations/queries';
 import { locationsApi, type ApiLocation } from '@/lib/api-client';
@@ -42,10 +51,14 @@ function emptyDraft() {
   };
 }
 
+const LOCATION_FILTER_DEFAULTS = {
+  country: 'all',
+  imageStatus: 'all',
+};
+
 export default function LocationsPageClient() {
   const [selectedLocationId, setSelectedLocationId] = useState<string | null>(null);
-  const [countryFilter, setCountryFilter] = useState('all');
-  const [imageFilter, setImageFilter] = useState<'all' | 'with-image' | 'missing-image'>('all');
+  const { filters, setFilters } = useAdminUrlState({ defaults: LOCATION_FILTER_DEFAULTS });
   const [draft, setDraft] = useState(emptyDraft());
   const [isSaving, setIsSaving] = useState(false);
   const searchQuery = useAdminSearchQuery();
@@ -108,15 +121,15 @@ export default function LocationsPageClient() {
 
   const filteredLocations = useMemo(() => {
     return locations.filter((location) => {
-      if (countryFilter !== 'all' && location.country !== countryFilter) {
+      if (filters.country !== 'all' && location.country !== filters.country) {
         return false;
       }
 
-      if (imageFilter === 'with-image' && !location.image) {
+      if (filters.imageStatus === 'with-image' && !location.image) {
         return false;
       }
 
-      if (imageFilter === 'missing-image' && location.image) {
+      if (filters.imageStatus === 'missing-image' && location.image) {
         return false;
       }
 
@@ -129,7 +142,7 @@ export default function LocationsPageClient() {
         .filter(Boolean)
         .some((value) => String(value).toLowerCase().includes(loweredQuery));
     });
-  }, [countryFilter, imageFilter, locations, searchQuery]);
+  }, [filters.country, filters.imageStatus, locations, searchQuery]);
 
   const saveLocation = useCallback(async () => {
     try {
@@ -404,40 +417,37 @@ export default function LocationsPageClient() {
         />
 
         <AdminFiltersBar>
-          <select
-            className="border-input bg-background h-10 rounded-md border px-3 text-sm"
-            value={countryFilter}
-            onChange={(event) => setCountryFilter(event.target.value)}
-          >
-            <option value="all">All countries</option>
-            {countryOptions.map((country) => (
-              <option key={country} value={country}>
-                {country}
-              </option>
-            ))}
-          </select>
+          <Select value={filters.country} onValueChange={(value) => setFilters({ country: value })}>
+            <SelectTrigger className="w-[12rem]">
+              <SelectValue placeholder="Country" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectItem value="all">All countries</SelectItem>
+                {countryOptions.map((c) => (
+                  <SelectItem key={c} value={c}>
+                    {c}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
 
-          <Button
-            size="sm"
-            variant={imageFilter === 'all' ? 'default' : 'outline'}
-            onClick={() => setImageFilter('all')}
+          <Select
+            value={filters.imageStatus}
+            onValueChange={(value) => setFilters({ imageStatus: value })}
           >
-            All
-          </Button>
-          <Button
-            size="sm"
-            variant={imageFilter === 'with-image' ? 'default' : 'outline'}
-            onClick={() => setImageFilter('with-image')}
-          >
-            With image
-          </Button>
-          <Button
-            size="sm"
-            variant={imageFilter === 'missing-image' ? 'default' : 'outline'}
-            onClick={() => setImageFilter('missing-image')}
-          >
-            Missing image
-          </Button>
+            <SelectTrigger className="w-[12rem]">
+              <SelectValue placeholder="Image status" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectItem value="all">All</SelectItem>
+                <SelectItem value="with-image">With image</SelectItem>
+                <SelectItem value="missing-image">Missing image</SelectItem>
+              </SelectGroup>
+            </SelectContent>
+          </Select>
         </AdminFiltersBar>
 
         <Card>

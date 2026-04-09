@@ -32,9 +32,17 @@ import {
 } from '@/features/admin/shared/components';
 import { useAdminConfirmDialog } from '@/features/admin/shared/hooks/use-admin-confirm-dialog';
 import { useAdminSearchQuery } from '@/features/admin/shared/hooks/use-admin-search-query';
+import { useAdminUrlState } from '@/features/admin/shared/hooks/use-admin-url-state';
 import { adminQueryKeys } from '@/features/admin/shared/query/admin-query-keys';
 import { useReviewsPageQueries } from '@/features/admin/reviews/queries';
 import { reviewsApi, type AdminReviewRecord, type ApiReview } from '@/lib/api-client';
+
+const REVIEW_FILTER_DEFAULTS = {
+  status: 'all',
+  tourId: 'all',
+  onlyVerified: 'false',
+  onlyLowScore: 'false',
+};
 
 function statusTone(status?: string | null) {
   switch (status) {
@@ -52,35 +60,33 @@ function statusTone(status?: string | null) {
 }
 
 export default function ReviewsPageClient() {
-  const [page, setPage] = useState(1);
-  const [statusFilter, setStatusFilter] = useState('all');
-  const [tourFilter, setTourFilter] = useState('all');
-  const [onlyVerified, setOnlyVerified] = useState(false);
-  const [onlyLowScore, setOnlyLowScore] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [selectedReviewId, setSelectedReviewId] = useState<string | null>(null);
   const [replyDraft, setReplyDraft] = useState('');
   const searchQuery = useAdminSearchQuery();
   const queryClient = useQueryClient();
+  const { filters, page, setPage, setFilters } = useAdminUrlState({
+    defaults: REVIEW_FILTER_DEFAULTS,
+  });
   const reviewParams = useMemo(() => {
     const params: Record<string, string> = {
       limit: '20',
       page: String(page),
     };
 
-    if (statusFilter !== 'all') {
-      params.status = statusFilter;
+    if (filters.status !== 'all') {
+      params.status = filters.status;
     }
 
-    if (tourFilter !== 'all') {
-      params.tourId = tourFilter;
+    if (filters.tourId !== 'all') {
+      params.tourId = filters.tourId;
     }
 
-    if (onlyVerified) {
+    if (filters.onlyVerified === 'true') {
       params.verified = 'true';
     }
 
-    if (onlyLowScore) {
+    if (filters.onlyLowScore === 'true') {
       params.lowScore = 'true';
     }
 
@@ -89,7 +95,14 @@ export default function ReviewsPageClient() {
     }
 
     return params;
-  }, [onlyLowScore, onlyVerified, page, searchQuery, statusFilter, tourFilter]);
+  }, [
+    filters.onlyLowScore,
+    filters.onlyVerified,
+    filters.status,
+    filters.tourId,
+    page,
+    searchQuery,
+  ]);
   const { reviewsQuery, toursQuery } = useReviewsPageQueries(reviewParams);
   const { askConfirm, confirmDialog } = useAdminConfirmDialog();
 
@@ -344,15 +357,19 @@ export default function ReviewsPageClient() {
             <div className="flex flex-wrap gap-2">
               <Button
                 size="sm"
-                variant={onlyVerified ? 'default' : 'outline'}
-                onClick={() => setOnlyVerified((current) => !current)}
+                variant={filters.onlyVerified === 'true' ? 'default' : 'outline'}
+                onClick={() =>
+                  setFilters({ onlyVerified: filters.onlyVerified === 'true' ? 'false' : 'true' })
+                }
               >
                 Verified only
               </Button>
               <Button
                 size="sm"
-                variant={onlyLowScore ? 'default' : 'outline'}
-                onClick={() => setOnlyLowScore((current) => !current)}
+                variant={filters.onlyLowScore === 'true' ? 'default' : 'outline'}
+                onClick={() =>
+                  setFilters({ onlyLowScore: filters.onlyLowScore === 'true' ? 'false' : 'true' })
+                }
               >
                 Low score
               </Button>
@@ -360,10 +377,9 @@ export default function ReviewsPageClient() {
           }
         >
           <Select
-            value={statusFilter}
+            value={filters.status}
             onValueChange={(value) => {
-              setPage(1);
-              setStatusFilter(value);
+              setFilters({ status: value });
             }}
           >
             <SelectTrigger className="w-[11rem]">
@@ -380,10 +396,9 @@ export default function ReviewsPageClient() {
             </SelectContent>
           </Select>
           <Select
-            value={tourFilter}
+            value={filters.tourId}
             onValueChange={(value) => {
-              setPage(1);
-              setTourFilter(value);
+              setFilters({ tourId: value });
             }}
           >
             <SelectTrigger className="w-[14rem]">

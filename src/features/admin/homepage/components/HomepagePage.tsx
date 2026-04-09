@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useQueries, useQueryClient } from '@tanstack/react-query';
-import { ArrowDown, ArrowUp, Eye, Save, Sparkles, Star, Trophy } from 'lucide-react';
+import { ArrowDown, ArrowUp, Eye, RotateCcw, Save, Sparkles, Star, Trophy } from 'lucide-react';
 
 import { toast } from '@/components/Toast';
 import { Badge } from '@/components/ui/badge';
@@ -13,7 +13,12 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
-import { adminApi, toursApi, type AdminHomepageResponse } from '@/lib/api-client';
+import {
+  adminApi,
+  toursApi,
+  type AdminHomepageDocument,
+  type AdminHomepageResponse,
+} from '@/lib/api-client';
 import {
   AdminDiffPreview,
   AdminErrorState,
@@ -23,6 +28,7 @@ import {
   AdminStatsStrip,
   AdminStickySaveBar,
 } from '@/features/admin/shared/components';
+import { useAdminConfirmDialog } from '@/features/admin/shared/hooks/use-admin-confirm-dialog';
 import { adminQueryKeys } from '@/features/admin/shared/query/admin-query-keys';
 import { useHomepageQuery } from '@/features/admin/homepage/queries';
 
@@ -38,7 +44,7 @@ function isDefined<T>(value: T | null | undefined): value is T {
   return value !== null && value !== undefined;
 }
 
-function buildDraft(data: AdminHomepageResponse): HomepageDraft {
+function buildDraft(data: AdminHomepageDocument): HomepageDraft {
   return {
     hero: data.hero,
     featuredTourIds: data.featuredTours.map((tour) => tour.id),
@@ -73,7 +79,7 @@ function getNamedEntityName(
 
 function buildDiffSnapshot(
   draft: HomepageDraft,
-  data: AdminHomepageResponse | undefined,
+  data: AdminHomepageDocument | undefined,
   tourCount: number,
   reviewCount: number,
   destinationCount: number
@@ -98,13 +104,26 @@ function buildDiffSnapshot(
   };
 }
 
+function buildHomepagePayload(draft: HomepageDraft) {
+  return {
+    hero: draft.hero,
+    featuredTourIds: draft.featuredTourIds,
+    featuredReviewIds: draft.featuredReviewIds,
+    destinationOrderIds: draft.destinationOrderIds,
+    visibleDestinationIds: draft.visibleDestinationIds,
+  };
+}
+
 export default function HomepagePage() {
   const queryClient = useQueryClient();
   const homepageQuery = useHomepageQuery();
+  const { askConfirm, confirmDialog } = useAdminConfirmDialog();
   const [activeTab, setActiveTab] = useState('hero');
   const [draft, setDraft] = useState<HomepageDraft | null>(null);
   const [baseline, setBaseline] = useState<HomepageDraft | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [isPublishing, setIsPublishing] = useState(false);
+  const [rollbackVersionId, setRollbackVersionId] = useState<string | null>(null);
 
   const [toursQuery, reviewsQuery] = useQueries({
     queries: [
@@ -124,7 +143,7 @@ export default function HomepagePage() {
       return;
     }
 
-    const nextDraft = buildDraft(homepageQuery.data);
+    const nextDraft = buildDraft(homepageQuery.data.draft ?? homepageQuery.data);
     setDraft(nextDraft);
     setBaseline(nextDraft);
   }, [homepageQuery.data]);
@@ -139,6 +158,12 @@ export default function HomepagePage() {
 
   const allTours = useMemo(() => toursQuery.data?.tours ?? [], [toursQuery.data?.tours]);
   const allReviews = useMemo(() => reviewsQuery.data?.reviews ?? [], [reviewsQuery.data?.reviews]);
+  const liveDocument = homepageQuery.data?.live ?? homepageQuery.data;
+  const publishedDraft = useMemo(
+    () => (liveDocument ? buildDraft(liveDocument) : null),
+    [liveDocument]
+  );
+  const versionHistory = homepageQuery.data?.versions ?? [];
 
   const orderedFeaturedTours = useMemo(() => {
     if (!draft) {
@@ -159,12 +184,14 @@ export default function HomepagePage() {
   }, [allReviews, draft]);
 
   const orderedDestinations = useMemo(() => {
-    if (!draft || !homepageQuery.data) {
+    const destinationSource = homepageQuery.data?.draft ?? homepageQuery.data;
+
+    if (!draft || !destinationSource) {
       return [];
     }
 
     const destinationMap = new Map(
-      homepageQuery.data.destinations.map((destination) => [destination.id, destination])
+      destinationSource.destinations.map((destination) => [destination.id, destination])
     );
 
     return draft.destinationOrderIds.map((id) => destinationMap.get(id)).filter(isDefined);
@@ -178,20 +205,20 @@ export default function HomepagePage() {
     return JSON.stringify(draft) !== JSON.stringify(baseline);
   }, [baseline, draft]);
 
-  const beforeSnapshot = baseline
+  const beforeSnapshot = publishedDraft
     ? buildDiffSnapshot(
-        baseline,
-        homepageQuery.data,
-        baseline.featuredTourIds.length,
-        baseline.featuredReviewIds.length,
-        baseline.destinationOrderIds.length
+        publishedDraft,
+        liveDocument,
+        publishedDraft.featuredTourIds.length,
+        publishedDraft.featuredReviewIds.length,
+        publishedDraft.destinationOrderIds.length
       )
     : undefined;
 
   const afterSnapshot = draft
     ? buildDiffSnapshot(
         draft,
-        homepageQuery.data,
+        liveDocument,
         draft.featuredTourIds.length,
         draft.featuredReviewIds.length,
         draft.destinationOrderIds.length
@@ -206,23 +233,62 @@ export default function HomepagePage() {
     setIsSaving(true);
 
     try {
-      await adminApi.updateHomepage({
-        hero: draft.hero,
-        featuredTourIds: draft.featuredTourIds,
-        featuredReviewIds: draft.featuredReviewIds,
-        destinationOrderIds: draft.destinationOrderIds,
-        visibleDestinationIds: draft.visibleDestinationIds,
-      });
+      await adminApi.updateHomepage(buildHomepagePayload(draft));
 
       setBaseline(draft);
-      toast('Homepage configuration saved.', 'success');
+      toast('Homepage draft saved.', 'success');
       await refreshHomepage();
     } catch {
-      toast('Failed to save homepage configuration.', 'error');
+      toast('Failed to save homepage draft.', 'error');
     } finally {
       setIsSaving(false);
     }
   }, [draft, refreshHomepage]);
+
+  const handlePublish = useCallback(async () => {
+    if (!draft) {
+      return;
+    }
+
+    setIsPublishing(true);
+
+    try {
+      if (isDirty) {
+        await adminApi.updateHomepage(buildHomepagePayload(draft));
+      }
+
+      await adminApi.publishHomepage();
+      toast('Homepage changes published.', 'success');
+      await refreshHomepage();
+    } catch {
+      toast('Failed to publish homepage changes.', 'error');
+    } finally {
+      setIsPublishing(false);
+    }
+  }, [draft, isDirty, refreshHomepage]);
+
+  const handleRollback = useCallback(
+    async (versionId: string) => {
+      askConfirm(
+        'Rollback homepage?',
+        'This will replace the current live homepage with the selected historical version and create a rollback record in version history.',
+        async () => {
+          setRollbackVersionId(versionId);
+
+          try {
+            await adminApi.rollbackHomepage(versionId);
+            toast('Homepage rolled back successfully.', 'success');
+            await refreshHomepage();
+          } catch {
+            toast('Failed to roll back the homepage.', 'error');
+          } finally {
+            setRollbackVersionId(null);
+          }
+        }
+      );
+    },
+    [askConfirm, refreshHomepage]
+  );
 
   if (homepageQuery.isPending || toursQuery.isPending || reviewsQuery.isPending || !draft) {
     return <AdminLoadingState label="Loading homepage modules..." />;
@@ -248,15 +314,16 @@ export default function HomepagePage() {
         meta={
           <>
             <Badge variant="secondary">
-              {homepageQuery.data?.insights?.featuredTourCount ?? 0} featured tours
+              {liveDocument?.insights?.featuredTourCount ?? 0} live featured tours
             </Badge>
             <Badge variant="outline">
-              {homepageQuery.data?.insights?.featuredReviewCount ?? 0} featured reviews
+              {liveDocument?.insights?.featuredReviewCount ?? 0} live featured reviews
             </Badge>
             <Badge variant="outline">
-              {homepageQuery.data?.insights?.destinationCount ?? 0} destinations
+              {liveDocument?.insights?.destinationCount ?? 0} destinations
             </Badge>
             <Badge variant="outline">{draft.hero.previewState || 'live'} preview state</Badge>
+            <Badge variant="outline">{versionHistory.length} versions</Badge>
           </>
         }
         actions={
@@ -269,7 +336,11 @@ export default function HomepagePage() {
             </Button>
             <Button onClick={() => void handleSave()} disabled={!isDirty || isSaving}>
               <Save data-icon="inline-start" />
-              Save modules
+              {isSaving ? 'Saving draft...' : 'Save draft'}
+            </Button>
+            <Button onClick={() => void handlePublish()} disabled={isPublishing}>
+              <Save data-icon="inline-start" />
+              {isPublishing ? 'Publishing...' : 'Publish homepage'}
             </Button>
           </>
         }
@@ -307,6 +378,69 @@ export default function HomepagePage() {
         ]}
       />
 
+      <AdminFormSection
+        title="Publish history"
+        description="Review recent homepage versions, see who published them, and roll back when a release needs to be reversed."
+      >
+        <div className="grid gap-3">
+          {versionHistory.length === 0 ? (
+            <p className="text-sm text-slate-500">
+              No published homepage versions yet. The first publish will start the version history.
+            </p>
+          ) : (
+            versionHistory.map((version) => {
+              const changedSections = Array.isArray(version.changeSummary?.changedSections)
+                ? version.changeSummary.changedSections
+                : [];
+
+              return (
+                <div
+                  key={version.id}
+                  className="flex flex-col gap-3 rounded-2xl border border-slate-200 p-4 lg:flex-row lg:items-center lg:justify-between"
+                >
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge variant="secondary">v{version.versionNumber}</Badge>
+                      <Badge variant="outline">{version.status}</Badge>
+                      <span className="text-xs text-slate-500">
+                        Published {new Date(version.publishedAt).toLocaleString()}
+                      </span>
+                    </div>
+                    <p className="text-sm font-medium text-slate-900">
+                      {version.createdByEmail || 'Unknown admin'}
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      Changed sections:{' '}
+                      {changedSections.length > 0
+                        ? changedSections.join(', ')
+                        : 'No summary available'}
+                    </p>
+                    {version.rolledBackFromVersion ? (
+                      <p className="text-xs text-slate-500">
+                        Rolled back from version {version.rolledBackFromVersion}
+                      </p>
+                    ) : null}
+                  </div>
+
+                  <Button
+                    variant="outline"
+                    disabled={rollbackVersionId === version.id}
+                    onClick={() => {
+                      void handleRollback(version.id);
+                    }}
+                  >
+                    <RotateCcw data-icon="inline-start" />
+                    {rollbackVersionId === version.id
+                      ? 'Rolling back...'
+                      : 'Rollback to this version'}
+                  </Button>
+                </div>
+              );
+            })
+          )}
+        </div>
+      </AdminFormSection>
+
       <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col gap-4">
         <TabsList className="w-full justify-start overflow-x-auto">
           <TabsTrigger value="hero">Hero</TabsTrigger>
@@ -323,7 +457,7 @@ export default function HomepagePage() {
           >
             <div className="grid gap-6 lg:grid-cols-2">
               <div className="space-y-2">
-                <Label htmlFor="hero-title">Title</Label>
+                <Label htmlFor="hero-title">Hero title</Label>
                 <Input
                   id="hero-title"
                   value={draft.hero.title}
@@ -360,7 +494,7 @@ export default function HomepagePage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="hero-subtitle">Subtitle</Label>
+              <Label htmlFor="hero-subtitle">Hero subtitle</Label>
               <Textarea
                 id="hero-subtitle"
                 value={draft.hero.subtitle}
@@ -866,8 +1000,10 @@ export default function HomepagePage() {
             setDraft(baseline);
           }
         }}
-        saveLabel="Save homepage"
+        saveLabel="Save draft"
       />
+
+      {confirmDialog}
     </section>
   );
 }

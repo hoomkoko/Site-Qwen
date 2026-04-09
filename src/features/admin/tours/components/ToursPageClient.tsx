@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useQueryClient, useQueries } from '@tanstack/react-query';
+import { useQueries, useQueryClient } from '@tanstack/react-query';
 import { type ColumnDef } from '@tanstack/react-table';
 import { Copy, Download, Eye, RefreshCw, Sparkles, Star, Trash2, WandSparkles } from 'lucide-react';
 
@@ -24,6 +24,8 @@ import {
 import { useCurrency } from '@/context/CurrencyContext';
 import { useAdminConfirmDialog } from '@/features/admin/shared/hooks/use-admin-confirm-dialog';
 import { useAdminSearchQuery } from '@/features/admin/shared/hooks/use-admin-search-query';
+import { useAdminUrlState } from '@/features/admin/shared/hooks/use-admin-url-state';
+import { adminRoutes } from '@/features/admin/shared/lib/admin-routes';
 import { adminQueryKeys } from '@/features/admin/shared/query/admin-query-keys';
 import {
   AdminBulkActionsBar,
@@ -86,18 +88,28 @@ type TourSavedView = {
   columns: Record<string, boolean>;
 };
 
+const TOUR_FILTER_DEFAULTS = {
+  status: 'all',
+  categoryId: 'all',
+  locationId: 'all',
+  featured: 'all',
+  pricingType: 'all',
+  sort: 'updated_desc',
+  hasMissingMedia: 'false',
+  missingHighlights: 'false',
+  hasMissingContent: 'false',
+  lowRated: 'false',
+};
+
 export default function ToursPageClient() {
-  const [page, setPage] = useState(1);
-  const [status, setStatus] = useState('all');
-  const [categoryId, setCategoryId] = useState('all');
-  const [locationId, setLocationId] = useState('all');
-  const [featured, setFeatured] = useState('all');
-  const [pricingType, setPricingType] = useState('all');
-  const [sort, setSort] = useState('updated_desc');
-  const [hasMissingMedia, setHasMissingMedia] = useState(false);
-  const [missingHighlights, setMissingHighlights] = useState(false);
-  const [hasMissingContent, setHasMissingContent] = useState(false);
-  const [lowRated, setLowRated] = useState(false);
+  const {
+    filters: urlFilters,
+    page,
+    setPage,
+    setFilters,
+  } = useAdminUrlState({
+    defaults: TOUR_FILTER_DEFAULTS,
+  });
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [savedViews, setSavedViews] = useState<TourSavedView[]>([]);
   const [selectedView, setSelectedView] = useState('all');
@@ -153,31 +165,31 @@ export default function ToursPageClient() {
   const filters = useMemo<TourInventoryFilters>(
     () => ({
       page,
-      status,
-      categoryId,
-      locationId,
-      featured,
-      pricingType,
-      hasMissingMedia,
-      missingHighlights,
-      hasMissingContent,
-      lowRated,
+      status: urlFilters.status,
+      categoryId: urlFilters.categoryId,
+      locationId: urlFilters.locationId,
+      featured: urlFilters.featured,
+      pricingType: urlFilters.pricingType,
+      hasMissingMedia: urlFilters.hasMissingMedia === 'true',
+      missingHighlights: urlFilters.missingHighlights === 'true',
+      hasMissingContent: urlFilters.hasMissingContent === 'true',
+      lowRated: urlFilters.lowRated === 'true',
       q: searchQuery,
-      sort,
+      sort: urlFilters.sort,
     }),
     [
-      categoryId,
-      featured,
-      hasMissingContent,
-      hasMissingMedia,
-      locationId,
-      lowRated,
-      missingHighlights,
+      urlFilters.categoryId,
+      urlFilters.featured,
+      urlFilters.hasMissingContent,
+      urlFilters.hasMissingMedia,
+      urlFilters.locationId,
+      urlFilters.lowRated,
+      urlFilters.missingHighlights,
+      urlFilters.pricingType,
+      urlFilters.sort,
+      urlFilters.status,
       page,
-      pricingType,
       searchQuery,
-      sort,
-      status,
     ]
   );
 
@@ -379,13 +391,13 @@ export default function ToursPageClient() {
         cell: ({ row }) => (
           <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="outline" asChild>
-              <Link href={`/admin/add-tour?id=${row.original.id}`}>
+              <Link href={adminRoutes.tour(row.original.id)}>
                 <Eye data-icon="inline-start" />
                 Edit
               </Link>
             </Button>
             <Button size="sm" variant="outline" asChild>
-              <Link href={`/admin/tours/${row.original.id}/options`}>Options</Link>
+              <Link href={adminRoutes.tourOptions(row.original.id)}>Options</Link>
             </Button>
             <Button
               size="sm"
@@ -456,16 +468,16 @@ export default function ToursPageClient() {
     const nextView: TourSavedView = {
       name: name.trim(),
       filters: {
-        status,
-        categoryId,
-        locationId,
-        featured,
-        pricingType,
-        sort,
-        hasMissingMedia,
-        missingHighlights,
-        hasMissingContent,
-        lowRated,
+        status: urlFilters.status,
+        categoryId: urlFilters.categoryId,
+        locationId: urlFilters.locationId,
+        featured: urlFilters.featured,
+        pricingType: urlFilters.pricingType,
+        sort: urlFilters.sort,
+        hasMissingMedia: urlFilters.hasMissingMedia === 'true',
+        missingHighlights: urlFilters.missingHighlights === 'true',
+        hasMissingContent: urlFilters.hasMissingContent === 'true',
+        lowRated: urlFilters.lowRated === 'true',
       },
       columns: columnVisibility,
     };
@@ -477,17 +489,17 @@ export default function ToursPageClient() {
     setSelectedView(nextView.name);
     toast('Current tour view saved.', 'success');
   }, [
-    categoryId,
+    urlFilters.categoryId,
     columnVisibility,
-    featured,
-    hasMissingContent,
-    hasMissingMedia,
-    locationId,
-    lowRated,
-    missingHighlights,
-    pricingType,
-    sort,
-    status,
+    urlFilters.featured,
+    urlFilters.hasMissingContent,
+    urlFilters.hasMissingMedia,
+    urlFilters.locationId,
+    urlFilters.lowRated,
+    urlFilters.missingHighlights,
+    urlFilters.pricingType,
+    urlFilters.sort,
+    urlFilters.status,
   ]);
 
   const applySavedView = useCallback(
@@ -502,21 +514,22 @@ export default function ToursPageClient() {
         return;
       }
 
-      setPage(1);
-      setStatus(nextView.filters.status);
-      setCategoryId(nextView.filters.categoryId);
-      setLocationId(nextView.filters.locationId);
-      setFeatured(nextView.filters.featured);
-      setPricingType(nextView.filters.pricingType);
-      setSort(nextView.filters.sort);
-      setHasMissingMedia(nextView.filters.hasMissingMedia);
-      setMissingHighlights(nextView.filters.missingHighlights);
-      setHasMissingContent(nextView.filters.hasMissingContent);
-      setLowRated(nextView.filters.lowRated);
+      setFilters({
+        status: nextView.filters.status,
+        categoryId: nextView.filters.categoryId,
+        locationId: nextView.filters.locationId,
+        featured: nextView.filters.featured,
+        pricingType: nextView.filters.pricingType,
+        sort: nextView.filters.sort,
+        hasMissingMedia: String(nextView.filters.hasMissingMedia),
+        missingHighlights: String(nextView.filters.missingHighlights),
+        hasMissingContent: String(nextView.filters.hasMissingContent),
+        lowRated: String(nextView.filters.lowRated),
+      });
       setColumnVisibility({ ...DEFAULT_TOUR_COLUMNS, ...nextView.columns });
       toast(`Applied saved view "${value}".`, 'success');
     },
-    [savedViews]
+    [savedViews, setFilters]
   );
 
   if (toursQuery.isPending || categoriesQuery.isPending || locationsQuery.isPending) {
@@ -553,7 +566,7 @@ export default function ToursPageClient() {
           actions={
             <>
               <Button asChild>
-                <Link href="/admin/add-tour">
+                <Link href={adminRoutes.newTour()}>
                   <WandSparkles data-icon="inline-start" />
                   New tour
                 </Link>
@@ -677,41 +690,45 @@ export default function ToursPageClient() {
           trailing={
             <div className="flex flex-wrap gap-2">
               <Button
-                variant={hasMissingMedia ? 'default' : 'outline'}
+                variant={urlFilters.hasMissingMedia === 'true' ? 'default' : 'outline'}
                 size="sm"
                 onClick={() => {
-                  setPage(1);
-                  setHasMissingMedia((current) => !current);
+                  setFilters({
+                    hasMissingMedia: urlFilters.hasMissingMedia === 'true' ? 'false' : 'true',
+                  });
                 }}
               >
                 Missing media
               </Button>
               <Button
-                variant={missingHighlights ? 'default' : 'outline'}
+                variant={urlFilters.missingHighlights === 'true' ? 'default' : 'outline'}
                 size="sm"
                 onClick={() => {
-                  setPage(1);
-                  setMissingHighlights((current) => !current);
+                  setFilters({
+                    missingHighlights: urlFilters.missingHighlights === 'true' ? 'false' : 'true',
+                  });
                 }}
               >
                 Missing highlights
               </Button>
               <Button
-                variant={hasMissingContent ? 'default' : 'outline'}
+                variant={urlFilters.hasMissingContent === 'true' ? 'default' : 'outline'}
                 size="sm"
                 onClick={() => {
-                  setPage(1);
-                  setHasMissingContent((current) => !current);
+                  setFilters({
+                    hasMissingContent: urlFilters.hasMissingContent === 'true' ? 'false' : 'true',
+                  });
                 }}
               >
                 Missing content
               </Button>
               <Button
-                variant={lowRated ? 'default' : 'outline'}
+                variant={urlFilters.lowRated === 'true' ? 'default' : 'outline'}
                 size="sm"
                 onClick={() => {
-                  setPage(1);
-                  setLowRated((current) => !current);
+                  setFilters({
+                    lowRated: urlFilters.lowRated === 'true' ? 'false' : 'true',
+                  });
                 }}
               >
                 Low rated
@@ -720,11 +737,8 @@ export default function ToursPageClient() {
           }
         >
           <Select
-            value={status}
-            onValueChange={(value) => {
-              setPage(1);
-              setStatus(value);
-            }}
+            value={urlFilters.status}
+            onValueChange={(value) => setFilters({ status: value })}
           >
             <SelectTrigger className="w-[11rem]">
               <SelectValue placeholder="Status" />
@@ -740,11 +754,8 @@ export default function ToursPageClient() {
           </Select>
 
           <Select
-            value={categoryId}
-            onValueChange={(value) => {
-              setPage(1);
-              setCategoryId(value);
-            }}
+            value={urlFilters.categoryId}
+            onValueChange={(value) => setFilters({ categoryId: value })}
           >
             <SelectTrigger className="w-[12rem]">
               <SelectValue placeholder="Category" />
@@ -762,11 +773,8 @@ export default function ToursPageClient() {
           </Select>
 
           <Select
-            value={locationId}
-            onValueChange={(value) => {
-              setPage(1);
-              setLocationId(value);
-            }}
+            value={urlFilters.locationId}
+            onValueChange={(value) => setFilters({ locationId: value })}
           >
             <SelectTrigger className="w-[12rem]">
               <SelectValue placeholder="Location" />
@@ -784,11 +792,8 @@ export default function ToursPageClient() {
           </Select>
 
           <Select
-            value={featured}
-            onValueChange={(value) => {
-              setPage(1);
-              setFeatured(value);
-            }}
+            value={urlFilters.featured}
+            onValueChange={(value) => setFilters({ featured: value })}
           >
             <SelectTrigger className="w-[10rem]">
               <SelectValue placeholder="Featured" />
@@ -803,11 +808,8 @@ export default function ToursPageClient() {
           </Select>
 
           <Select
-            value={pricingType}
-            onValueChange={(value) => {
-              setPage(1);
-              setPricingType(value);
-            }}
+            value={urlFilters.pricingType}
+            onValueChange={(value) => setFilters({ pricingType: value })}
           >
             <SelectTrigger className="w-[11rem]">
               <SelectValue placeholder="Pricing type" />
@@ -822,13 +824,7 @@ export default function ToursPageClient() {
             </SelectContent>
           </Select>
 
-          <Select
-            value={sort}
-            onValueChange={(value) => {
-              setPage(1);
-              setSort(value);
-            }}
-          >
+          <Select value={urlFilters.sort} onValueChange={(value) => setFilters({ sort: value })}>
             <SelectTrigger className="w-[11rem]">
               <SelectValue placeholder="Sort" />
             </SelectTrigger>

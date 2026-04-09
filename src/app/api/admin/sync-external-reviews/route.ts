@@ -5,6 +5,7 @@ import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAdmin, AuthError } from '@/lib/auth';
 import { errorResponse, getClientIp, logAudit, successResponse } from '@/lib/api-utils';
+import { completeAdminJobRun, failAdminJobRun, startAdminJobRun } from '@/lib/admin-job-runs';
 
 async function buildSnapshot() {
   const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
@@ -43,8 +44,15 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  let jobRunId: string | null = null;
   try {
     const admin = await requireAdmin();
+    const jobRun = await startAdminJobRun(
+      'sync-reviews',
+      admin,
+      '/api/admin/sync-external-reviews'
+    );
+    jobRunId = jobRun.id;
     const snapshot = await buildSnapshot();
 
     await logAudit({
@@ -57,11 +65,26 @@ export async function POST(req: NextRequest) {
       ip: getClientIp(req),
     });
 
+    const persistedRun = await completeAdminJobRun(jobRun.id, {
+      recordsTouched: snapshot.recentSyncCount ?? snapshot.total,
+      metadata: snapshot,
+    });
+
     return successResponse({
       message: 'External review snapshot refreshed.',
       ...snapshot,
+      jobRun: {
+        id: persistedRun.id,
+        status: persistedRun.status,
+        recordsTouched: persistedRun.recordsTouched,
+        startedAt: persistedRun.startedAt.toISOString(),
+        completedAt: persistedRun.completedAt?.toISOString() ?? null,
+      },
     });
   } catch (err: unknown) {
+    if (jobRunId) {
+      await failAdminJobRun(jobRunId, err);
+    }
     if (err instanceof AuthError) {
       return errorResponse(err.message, err.status);
     }

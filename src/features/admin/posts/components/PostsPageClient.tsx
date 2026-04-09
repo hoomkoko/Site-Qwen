@@ -39,10 +39,21 @@ import {
   AdminPageHeader,
   AdminStatsStrip,
 } from '@/features/admin/shared/components';
+import { useAdminUrlState } from '@/features/admin/shared/hooks/use-admin-url-state';
 import { useAdminSearchQuery } from '@/features/admin/shared/hooks/use-admin-search-query';
+import { adminRoutes } from '@/features/admin/shared/lib/admin-routes';
 import { adminQueryKeys } from '@/features/admin/shared/query/admin-query-keys';
 import { usePostsQuery } from '@/features/admin/posts/queries';
 import { postsApi, type ApiPost } from '@/lib/api-client';
+
+const POST_FILTER_DEFAULTS = {
+  status: 'all',
+  publicationState: 'all',
+  author: 'all',
+  category: 'all',
+  seoScore: 'all',
+  readability: 'all',
+};
 
 function statusTone(status?: string | null) {
   switch (status) {
@@ -154,13 +165,9 @@ async function duplicatePost(post: ApiPost) {
 }
 
 export default function PostsPageClient() {
-  const [statusFilter, setStatusFilter] = useState('all');
-  const [publicationFilter, setPublicationFilter] = useState<'all' | 'live' | 'scheduled'>('all');
-  const [authorFilter, setAuthorFilter] = useState('all');
-  const [categoryFilter, setCategoryFilter] = useState('all');
-  const [seoFilter, setSeoFilter] = useState('all');
-  const [readabilityFilter, setReadabilityFilter] = useState('all');
-  const [page, setPage] = useState(1);
+  const { filters, setFilters, page, setPage } = useAdminUrlState({
+    defaults: POST_FILTER_DEFAULTS,
+  });
   const [selectedSlugs, setSelectedSlugs] = useState<string[]>([]);
   const [selectedPostSlug, setSelectedPostSlug] = useState<string | null>(null);
   const searchQuery = useAdminSearchQuery();
@@ -171,28 +178,28 @@ export default function PostsPageClient() {
       limit: '200',
     };
 
-    if (statusFilter !== 'all') {
-      params.status = statusFilter;
+    if (filters.status !== 'all') {
+      params.status = filters.status;
     }
 
-    if (publicationFilter !== 'all') {
-      params.publicationState = publicationFilter;
+    if (filters.publicationState !== 'all') {
+      params.publicationState = filters.publicationState;
     }
 
-    if (authorFilter !== 'all') {
-      params.authorId = authorFilter;
+    if (filters.author !== 'all') {
+      params.authorId = filters.author;
     }
 
-    if (categoryFilter !== 'all') {
-      params.category = categoryFilter;
+    if (filters.category !== 'all') {
+      params.category = filters.category;
     }
 
-    if (seoFilter !== 'all') {
-      params.seoScore = seoFilter;
+    if (filters.seoScore !== 'all') {
+      params.seoScore = filters.seoScore;
     }
 
-    if (readabilityFilter !== 'all') {
-      params.readability = readabilityFilter;
+    if (filters.readability !== 'all') {
+      params.readability = filters.readability;
     }
 
     if (searchQuery) {
@@ -201,13 +208,13 @@ export default function PostsPageClient() {
 
     return params;
   }, [
-    authorFilter,
-    categoryFilter,
-    publicationFilter,
-    readabilityFilter,
+    filters.status,
+    filters.publicationState,
+    filters.author,
+    filters.category,
+    filters.seoScore,
+    filters.readability,
     searchQuery,
-    seoFilter,
-    statusFilter,
   ]);
 
   const postsQuery = usePostsQuery(queryParams);
@@ -419,7 +426,7 @@ export default function PostsPageClient() {
               Open
             </Button>
             <Button size="sm" variant="outline" asChild>
-              <Link href={`/admin/add-post?slug=${row.original.slug}`}>Edit</Link>
+              <Link href={adminRoutes.post(row.original.slug)}>Edit</Link>
             </Button>
             <Button
               size="sm"
@@ -474,7 +481,7 @@ export default function PostsPageClient() {
                 </Link>
               </Button>
               <Button asChild>
-                <Link href="/admin/add-post">
+                <Link href={adminRoutes.newPost()}>
                   <FilePenLine data-icon="inline-start" />
                   New post
                 </Link>
@@ -523,10 +530,9 @@ export default function PostsPageClient() {
 
         <AdminFiltersBar>
           <Select
-            value={statusFilter}
+            value={filters.status}
             onValueChange={(value) => {
-              setPage(1);
-              setStatusFilter(value);
+              setFilters({ status: value });
             }}
           >
             <SelectTrigger className="w-[11rem]">
@@ -543,10 +549,9 @@ export default function PostsPageClient() {
           </Select>
 
           <Select
-            value={publicationFilter}
+            value={filters.publicationState}
             onValueChange={(value: 'all' | 'live' | 'scheduled') => {
-              setPage(1);
-              setPublicationFilter(value);
+              setFilters({ publicationState: value });
             }}
           >
             <SelectTrigger className="w-[12rem]">
@@ -562,10 +567,9 @@ export default function PostsPageClient() {
           </Select>
 
           <Select
-            value={authorFilter}
+            value={filters.author}
             onValueChange={(value) => {
-              setPage(1);
-              setAuthorFilter(value);
+              setFilters({ author: value });
             }}
           >
             <SelectTrigger className="w-[12rem]">
@@ -584,10 +588,9 @@ export default function PostsPageClient() {
           </Select>
 
           <Select
-            value={categoryFilter}
+            value={filters.category}
             onValueChange={(value) => {
-              setPage(1);
-              setCategoryFilter(value);
+              setFilters({ category: value });
             }}
           >
             <SelectTrigger className="w-[12rem]">
@@ -606,10 +609,9 @@ export default function PostsPageClient() {
           </Select>
 
           <Select
-            value={seoFilter}
+            value={filters.seoScore}
             onValueChange={(value) => {
-              setPage(1);
-              setSeoFilter(value);
+              setFilters({ seoScore: value });
             }}
           >
             <SelectTrigger className="w-[11rem]">
@@ -626,10 +628,9 @@ export default function PostsPageClient() {
           </Select>
 
           <Select
-            value={readabilityFilter}
+            value={filters.readability}
             onValueChange={(value) => {
-              setPage(1);
-              setReadabilityFilter(value);
+              setFilters({ readability: value });
             }}
           >
             <SelectTrigger className="w-[12rem]">
@@ -729,7 +730,7 @@ export default function PostsPageClient() {
                 {selectedPost.status === 'published' ? 'Move to draft' : 'Publish'}
               </Button>
               <Button variant="outline" asChild>
-                <Link href={`/admin/add-post?slug=${selectedPost.slug}`}>Open editor</Link>
+                <Link href={adminRoutes.post(selectedPost.slug)}>Open editor</Link>
               </Button>
               <Button
                 variant="outline"

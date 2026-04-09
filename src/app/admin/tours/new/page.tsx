@@ -1,5 +1,5 @@
-import { redirect } from 'next/navigation';
+import TourEditorPage from '@/features/admin/tours/components/editor/TourEditorPage';
 
 export default function NewTourPage() {
-  redirect('/admin/add-tour');
+  return <TourEditorPage />;
 }

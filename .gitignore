@@ -47,3 +47,10 @@ next-env.d.ts
 
 # logs
 /logs/
+/dev-server.out.log
+/dev-server.err.log
+
+# local debugging and test artifacts
+/.tmp/
+/output/
+/test-results/

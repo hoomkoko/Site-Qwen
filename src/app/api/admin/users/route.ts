@@ -12,9 +12,54 @@ import {
 // GET /api/admin/users — admin only
 export async function GET(req: NextRequest) {
   const { page, limit, skip } = parsePagination(req.nextUrl.searchParams);
+  const id = req.nextUrl.searchParams.get('id');
+  const role = req.nextUrl.searchParams.get('role');
+  const accountType = req.nextUrl.searchParams.get('accountType');
+  const engagement = req.nextUrl.searchParams.get('engagement');
+  const joinedAfter = req.nextUrl.searchParams.get('joinedAfter');
+  const q = req.nextUrl.searchParams.get('q');
 
   try {
     await requireAdmin();
+
+    const where: Record<string, unknown> = {};
+
+    if (id) {
+      where.id = id;
+    }
+
+    if (role && role !== 'all') {
+      where.role = role;
+    }
+
+    if (accountType === 'guest') {
+      where.isGuest = true;
+    } else if (accountType === 'registered') {
+      where.isGuest = false;
+    }
+
+    if (engagement === 'with-bookings') {
+      where.bookings = { some: {} };
+    } else if (engagement === 'with-reviews') {
+      where.reviews = { some: {} };
+    } else if (engagement === 'active-customers') {
+      where.OR = [{ bookings: { some: {} } }, { reviews: { some: {} } }];
+    }
+
+    if (joinedAfter) {
+      const date = new Date(joinedAfter);
+      if (!isNaN(date.getTime())) {
+        where.createdAt = { gte: date };
+      }
+    }
+
+    if (q) {
+      where.OR = [
+        { name: { contains: q, mode: 'insensitive' } },
+        { email: { contains: q, mode: 'insensitive' } },
+        { phone: { contains: q, mode: 'insensitive' } },
+      ];
+    }
 
     const [users, total] = await Promise.all([
       prisma.user.findMany({
@@ -47,11 +92,12 @@ export async function GET(req: NextRequest) {
             },
           },
         },
+        where,
         orderBy: { createdAt: 'desc' },
         skip,
         take: limit,
       }),
-      prisma.user.count(),
+      prisma.user.count({ where }),
     ]);
 
     return successResponse({

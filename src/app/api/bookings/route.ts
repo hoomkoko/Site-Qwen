@@ -1,31 +1,46 @@
-export const dynamic = "force-dynamic";
-import { NextRequest } from "next/server";
-import { Prisma } from "@/generated/prisma";
-import { prisma } from "@/lib/prisma";
-import { requireAuth, AuthError } from "@/lib/auth";
-import { errorResponse, successResponse, parsePagination, safeJsonParse, getClientIp, logApiTrace, startRequestTrace, withTraceHeaders } from "@/lib/api-utils";
-import { validateBody } from "@/lib/validations";
-import { createCheckoutOrderSchema } from "@/lib/checkout-schemas";
-import { sendBookingConfirmation } from "@/lib/email";
-import { log } from "@/lib/logger";
-import { resolveCheckoutUser } from "@/lib/checkout-server";
-import { allocateQuoteAcrossItems, calculateBookingPrice, calculateCheckoutQuote, PromoCalculationInput } from "@/lib/pricing";
+export const dynamic = 'force-dynamic';
+import { NextRequest } from 'next/server';
+import { Prisma } from '@/generated/prisma';
+import { prisma } from '@/lib/prisma';
+import { requireAuth, AuthError } from '@/lib/auth';
+import {
+  errorResponse,
+  successResponse,
+  parsePagination,
+  safeJsonParse,
+  getClientIp,
+  logApiTrace,
+  startRequestTrace,
+  withTraceHeaders,
+} from '@/lib/api-utils';
+import { validateBody } from '@/lib/validations';
+import { createCheckoutOrderSchema } from '@/lib/checkout-schemas';
+import { sendBookingConfirmation } from '@/lib/email';
+import { log } from '@/lib/logger';
+import { resolveCheckoutUser } from '@/lib/checkout-server';
+import {
+  allocateQuoteAcrossItems,
+  calculateBookingPrice,
+  calculateCheckoutQuote,
+  PromoCalculationInput,
+} from '@/lib/pricing';
+import { hasAdminAccess } from '@/features/admin/shared/utils/permissions';
 
 // GET /api/bookings - user gets own bookings, admin gets all
 export async function GET(req: NextRequest) {
   try {
     const user = await requireAuth();
     const { page, limit, skip } = parsePagination(req.nextUrl.searchParams);
-    const isAdmin = user.role === "ADMIN";
+    const isAdmin = hasAdminAccess(user.role);
 
     const where = isAdmin ? {} : { userId: user.id };
 
-    const statusFilter = req.nextUrl.searchParams.get("status");
+    const statusFilter = req.nextUrl.searchParams.get('status');
     if (statusFilter) {
       Object.assign(where, { status: statusFilter.toUpperCase() });
     }
 
-    const cursor = req.nextUrl.searchParams.get("cursor");
+    const cursor = req.nextUrl.searchParams.get('cursor');
     let paginationArgs: Record<string, unknown>;
     if (cursor) {
       paginationArgs = { take: limit, skip: 1, cursor: { id: cursor } };
@@ -40,7 +55,7 @@ export async function GET(req: NextRequest) {
           tour: { select: { id: true, title: true, slug: true, mainImage: true, price: true } },
           user: isAdmin ? { select: { id: true, name: true, email: true } } : false,
         },
-        orderBy: { createdAt: "desc" },
+        orderBy: { createdAt: 'desc' },
         ...paginationArgs,
       }),
       prisma.booking.count({ where }),
@@ -55,16 +70,16 @@ export async function GET(req: NextRequest) {
     });
   } catch (err: unknown) {
     if (err instanceof AuthError) return errorResponse(err.message, err.status);
-    return errorResponse("Internal server error", 500);
+    return errorResponse('Internal server error', 500);
   }
 }
 
 // POST /api/bookings - checkout creates one or more bookings
 export async function POST(req: NextRequest) {
-  const trace = startRequestTrace(req, "/api/bookings");
+  const trace = startRequestTrace(req, '/api/bookings');
   try {
     const body = await safeJsonParse(req);
-    if (!body) return errorResponse("Invalid JSON body", 400);
+    if (!body) return errorResponse('Invalid JSON body', 400);
 
     const validation = validateBody(createCheckoutOrderSchema, body);
     if (!validation.success) return validation.response;
@@ -82,7 +97,7 @@ export async function POST(req: NextRequest) {
       if (!tour) {
         throw new Error(`Tour not found: ${item.tourId}`);
       }
-      if (tour.status !== "active") {
+      if (tour.status !== 'active') {
         throw new Error(`Tour not available: ${tour.title}`);
       }
 
@@ -122,9 +137,9 @@ export async function POST(req: NextRequest) {
           discountValue: promoRecord.discountValue,
         };
       } else if (promoRecord) {
-        return errorResponse("Promo code is not valid or has expired", 400);
+        return errorResponse('Promo code is not valid or has expired', 400);
       } else {
-        return errorResponse("Promo code not found", 404);
+        return errorResponse('Promo code not found', 404);
       }
     }
 
@@ -158,8 +173,8 @@ export async function POST(req: NextRequest) {
             bookingAddons: current.item.addons ?? [],
             bookingAnswers: current.item.bookingAnswers ?? {},
             sourceCartItemId: current.item.cartId || null,
-            status: "PENDING",
-            paymentStatus: "PENDING",
+            status: 'PENDING',
+            paymentStatus: 'PENDING',
           },
           include: {
             tour: { select: { id: true, title: true, slug: true, mainImage: true } },
@@ -170,7 +185,7 @@ export async function POST(req: NextRequest) {
       return created;
     });
 
-    log("info", "BOOKING_CREATED", {
+    log('info', 'BOOKING_CREATED', {
       userId: user.id,
       ip: getClientIp(req),
       details: {
@@ -190,8 +205,8 @@ export async function POST(req: NextRequest) {
           totalPrice: primary.totalPrice,
           createdAt: primary.createdAt,
         },
-        { title: primary.tour.title, slug: primary.tour.slug ?? "" },
-        { name: user.name ?? "", email: user.email }
+        { title: primary.tour.title, slug: primary.tour.slug ?? '' },
+        { name: user.name ?? '', email: user.email }
       );
     }
 
@@ -203,7 +218,7 @@ export async function POST(req: NextRequest) {
       201
     );
     logApiTrace(trace, {
-      event: "BOOKING_CREATE_API",
+      event: 'BOOKING_CREATE_API',
       statusCode: 201,
       userId: user.id,
       details: { bookingCount: bookings.length, total: quote.total, promoCode: promoCode || null },
@@ -211,16 +226,31 @@ export async function POST(req: NextRequest) {
     return withTraceHeaders(response, trace);
   } catch (err: unknown) {
     if (err instanceof AuthError) return errorResponse(err.message, err.status);
-    const message = err instanceof Error ? err.message : "Internal server error";
-    if (message.startsWith("Tour not found")) {
-      logApiTrace(trace, { event: "BOOKING_CREATE_API", statusCode: 404, level: "warn", details: { error: message } });
+    const message = err instanceof Error ? err.message : 'Internal server error';
+    if (message.startsWith('Tour not found')) {
+      logApiTrace(trace, {
+        event: 'BOOKING_CREATE_API',
+        statusCode: 404,
+        level: 'warn',
+        details: { error: message },
+      });
       return errorResponse(message, 404);
     }
-    if (message.startsWith("Tour not available") || message.startsWith("Booking exceeds")) {
-      logApiTrace(trace, { event: "BOOKING_CREATE_API", statusCode: 400, level: "warn", details: { error: message } });
+    if (message.startsWith('Tour not available') || message.startsWith('Booking exceeds')) {
+      logApiTrace(trace, {
+        event: 'BOOKING_CREATE_API',
+        statusCode: 400,
+        level: 'warn',
+        details: { error: message },
+      });
       return errorResponse(message, 400);
     }
-    logApiTrace(trace, { event: "BOOKING_CREATE_API", statusCode: 500, level: "error", details: { error: String(err) } });
-    return errorResponse("Internal server error", 500);
+    logApiTrace(trace, {
+      event: 'BOOKING_CREATE_API',
+      statusCode: 500,
+      level: 'error',
+      details: { error: String(err) },
+    });
+    return errorResponse('Internal server error', 500);
   }
 }

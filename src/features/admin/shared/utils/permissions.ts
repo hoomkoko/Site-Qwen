@@ -15,7 +15,8 @@ export type AdminCapability =
   | 'newsletter:read'
   | 'users:manage'
   | 'settings:manage'
-  | 'audit:read';
+  | 'audit:read'
+  | 'jobs:view';
 
 const fullAdminCapabilities: readonly AdminCapability[] = [
   'dashboard:view',
@@ -33,6 +34,7 @@ const fullAdminCapabilities: readonly AdminCapability[] = [
   'users:manage',
   'settings:manage',
   'audit:read',
+  'jobs:view',
 ] as const;
 
 const roleCapabilities: Partial<Record<AdminRole, readonly AdminCapability[]>> = {
@@ -48,7 +50,7 @@ const roleCapabilities: Partial<Record<AdminRole, readonly AdminCapability[]>> =
     'posts:manage',
     'reviews:moderate',
   ],
-  OPERATIONS: [
+  OPERATIONS_MANAGER: [
     'dashboard:view',
     'tours:read',
     'bookings:read',
@@ -56,8 +58,17 @@ const roleCapabilities: Partial<Record<AdminRole, readonly AdminCapability[]>> =
     'reviews:moderate',
     'messages:manage',
     'newsletter:read',
+    'audit:read',
+    'jobs:view',
   ],
-  FINANCE: ['dashboard:view', 'bookings:read', 'audit:read'],
+  SUPPORT_AGENT: [
+    'dashboard:view',
+    'tours:read',
+    'bookings:read',
+    'messages:manage',
+    'reviews:moderate',
+  ],
+  FINANCE_VIEWER: ['dashboard:view', 'bookings:read', 'audit:read'],
   CONTENT_MANAGER: [
     'dashboard:view',
     'homepage:manage',
@@ -97,10 +108,12 @@ export function getAdminRoleLabel(role: string | null | undefined): string {
       return 'Super Admin';
     case 'CONTENT_MANAGER':
       return 'Content Manager';
-    case 'OPERATIONS':
-      return 'Operations';
-    case 'FINANCE':
-      return 'Finance';
+    case 'OPERATIONS_MANAGER':
+      return 'Operations Manager';
+    case 'SUPPORT_AGENT':
+      return 'Support Agent';
+    case 'FINANCE_VIEWER':
+      return 'Finance Viewer';
     case 'EDITOR':
       return 'Editor';
     case 'ADMIN':
