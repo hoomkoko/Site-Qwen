@@ -28,6 +28,7 @@ import { AuthModal } from '@/components/auth/AuthModal';
 import { CartSidebar } from '@/components/cart/CartSidebar';
 import { useSiteSettings } from '@/context/SiteSettingsContext';
 import { DEFAULT_WHATSAPP } from '@/lib/constants';
+import { cn } from '@/lib/utils';
 
 const currSymbols: Record<string, string> = {
   USD: '$',
@@ -208,13 +209,13 @@ export default function Navbar() {
             >
               <ShoppingCart size={20} color="white" />
               {cartCount > 0 && (
-                <span className={`mob-badge${cartPulse ? 'pulse' : ''}`} aria-live="polite">
+                <span className={cn('mob-badge', { pulse: cartPulse })} aria-live="polite">
                   {cartCount}
                 </span>
               )}
             </button>
             <button
-              className={`mob-burger${mobOpen ? 'open' : ''}`}
+              className={cn('mob-burger', { open: mobOpen })}
               onClick={() => setMobOpen((o) => !o)}
               aria-label={mobOpen ? 'Close navigation menu' : 'Open navigation menu'}
               aria-expanded={mobOpen}
@@ -346,7 +347,7 @@ export default function Navbar() {
                 <ShoppingCart size={20} />
                 {cartCount > 0 && (
                   <span
-                    className={`cart-badge${cartPulse ? 'pulse' : ''}`}
+                    className={cn('cart-badge', { pulse: cartPulse })}
                     aria-live="polite"
                     aria-atomic="true"
                   >
@@ -374,7 +375,7 @@ export default function Navbar() {
                     {user.name?.charAt(0)?.toUpperCase() || 'U'}
                   </div>
                   <span className="user-name-text">{user.name}</span>
-                  <ChevronDown size={14} className={`sel-chevron${profileOpen ? 'open' : ''}`} />
+                  <ChevronDown size={14} className={cn('sel-chevron', { open: profileOpen })} />
                 </button>
                 {profileOpen && (
                   <div className="profile-dropdown" role="menu">

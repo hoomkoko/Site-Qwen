@@ -231,11 +231,6 @@
   box-shadow: 0 16px 32px rgba(49, 66, 76, 0.1);
 }
 
-.home-destination-card {
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: 0 22px 55px rgba(8, 27, 48, 0.16);
-}
-
 .home-destination-card__overlay {
   background: linear-gradient(
     180deg,
@@ -347,6 +342,7 @@
 
 .home-social-proof__stat {
   padding: 0.5rem;
+  text-align: center;
 }
 
 .home-social-proof__value {
@@ -356,6 +352,7 @@
 .home-social-proof__header {
   max-width: 46rem;
   margin-inline: auto;
+  text-align: center;
 }
 
 .home-social-proof__copy {
