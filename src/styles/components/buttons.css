@@ -70,6 +70,12 @@
   transform: translateY(0);
 }
 
+.btn-primary:focus-visible {
+  outline: 2px solid var(--color-cta-active);
+  outline-offset: 3px;
+  box-shadow: var(--shadow-focus);
+}
+
 .btn-secondary {
   display: inline-flex;
   align-items: center;
@@ -88,6 +94,12 @@
   background: var(--color-neutral-oyster);
   border-color: var(--color-border-strong);
   transform: translateY(-1px);
+}
+
+.btn-secondary:focus-visible {
+  outline: 2px solid var(--color-brand-mineral);
+  outline-offset: 3px;
+  box-shadow: var(--shadow-focus);
 }
 
 .btn-tertiary {
@@ -338,5 +350,14 @@
 
   .public-site-shell .ui-button:hover {
     transform: none;
+  }
+}
+
+/* Touch devices: enforce 44px minimum tap target on small buttons */
+@media (pointer: coarse) {
+  .sl-btn--sm,
+  .public-site-shell .ui-button[data-size='sm'] {
+    min-height: 2.75rem;
+    padding-block: 0.6875rem;
   }
 }
