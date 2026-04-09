@@ -942,7 +942,7 @@ export default function TourDetailClient() {
   ];
 
   return (
-    <div className="mx-auto max-w-[1280px] px-4 py-6 sm:px-6">
+    <div className="tour-detail-grid mx-auto max-w-[1280px] px-4 py-6 sm:px-6">
       {/*  Breadcrumbs  */}
       <nav className="text-muted-foreground mb-4 flex flex-wrap items-center gap-1 text-sm">
         <Link href="/" className="hover:text-foreground">
@@ -962,525 +962,532 @@ export default function TourDetailClient() {
         <span className="text-foreground font-semibold">{data.title}</span>
       </nav>
 
-      {/*  Headline Value Block (Above Gallery)  */}
-      <div className="mb-4">
-        <div>
-          {data.badge && (
-            <span
-              className={`mb-3 inline-block rounded-full px-3 py-1 text-xs font-bold tracking-wide uppercase ${data.isGroupPackage ? 'bg-coral/10 text-coral' : 'bg-teal/10 text-teal'}`}
-            >
-              {data.isGroupPackage && 'Combo: '}
-              {data.badge}
-            </span>
-          )}
-          <h1 className="text-foreground mb-2 text-2xl leading-tight font-black md:text-3xl">
-            {data.title}
-          </h1>
-          {shortDescription && (
-            <p className="text-muted-foreground mb-3 text-base">{shortDescription}</p>
-          )}
-          <div className="text-muted-foreground mb-3 flex flex-wrap items-center gap-3 text-sm">
-            {data.rating > 0 && (
-              <span className="text-foreground flex items-center gap-1.5 font-semibold">
-                <Star size={15} fill="var(--color-star)" stroke="none" />
-                <span className="font-bold">{avgRating}</span>
-                <RenderStars
-                  rating={Number(avgRating)}
-                  className="flex gap-0.5 text-amber-400"
-                  size={13}
-                />
-                <span className="text-muted-foreground font-normal">
-                  ({data.reviews_count} {reviewLabel})
+      {/*  LEFT COLUMN: Main Content  */}
+      <div className="tour-detail-main-content">
+        {/*  Headline Value Block (Above Gallery)  */}
+        <div className="mb-4">
+          <div>
+            {data.badge && (
+              <span
+                className={`mb-3 inline-block rounded-full px-3 py-1 text-xs font-bold tracking-wide uppercase ${data.isGroupPackage ? 'bg-coral/10 text-coral' : 'bg-teal/10 text-teal'}`}
+              >
+                {data.isGroupPackage && 'Combo: '}
+                {data.badge}
+              </span>
+            )}
+            <h1 className="text-foreground mb-2 text-2xl leading-tight font-black md:text-3xl">
+              {data.title}
+            </h1>
+            {shortDescription && (
+              <p className="text-muted-foreground mb-3 text-base">{shortDescription}</p>
+            )}
+            <div className="text-muted-foreground mb-3 flex flex-wrap items-center gap-3 text-sm">
+              {data.rating > 0 && (
+                <span className="text-foreground flex items-center gap-1.5 font-semibold">
+                  <Star size={15} fill="var(--color-star)" stroke="none" />
+                  <span className="font-bold">{avgRating}</span>
+                  <RenderStars
+                    rating={Number(avgRating)}
+                    className="flex gap-0.5 text-amber-400"
+                    size={13}
+                  />
+                  <span className="text-muted-foreground font-normal">
+                    ({data.reviews_count} {reviewLabel})
+                  </span>
                 </span>
-              </span>
-            )}
-            {data.location && (
-              <span className="flex items-center gap-1">
-                <MapPin size={15} /> {data.location}
-              </span>
-            )}
-            {data.duration && (
-              <span className="flex items-center gap-1">
-                <Clock size={15} /> {data.duration}
-              </span>
-            )}
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <button
-              className={`border-border hover:bg-muted inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-semibold transition-colors ${wishlisted ? 'text-coral' : 'text-muted-foreground'}`}
-              onClick={() => toggleWishlist(data.id)}
-            >
-              <Heart size={16} fill={wishlisted ? 'currentColor' : 'none'} />{' '}
-              {wishlisted ? uiText('saved', 'Saved') : uiText('save', 'Save')}
-            </button>
-            <button
-              className="border-border text-muted-foreground hover:bg-muted inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-semibold transition-colors"
-              onClick={() => setShareModalOpen(true)}
-            >
-              <Share2 size={16} /> {uiText('share', 'Share')}
-            </button>
-            {data.videoUrl && (
+              )}
+              {data.location && (
+                <span className="flex items-center gap-1">
+                  <MapPin size={15} /> {data.location}
+                </span>
+              )}
+              {data.duration && (
+                <span className="flex items-center gap-1">
+                  <Clock size={15} /> {data.duration}
+                </span>
+              )}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button
+                className={`border-border hover:bg-muted inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-semibold transition-colors ${wishlisted ? 'text-coral' : 'text-muted-foreground'}`}
+                onClick={() => toggleWishlist(data.id)}
+              >
+                <Heart size={16} fill={wishlisted ? 'currentColor' : 'none'} />{' '}
+                {wishlisted ? uiText('saved', 'Saved') : uiText('save', 'Save')}
+              </button>
               <button
                 className="border-border text-muted-foreground hover:bg-muted inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-semibold transition-colors"
-                onClick={() => setVideoModalOpen(true)}
+                onClick={() => setShareModalOpen(true)}
               >
-                <Play size={16} /> {uiText('watch_video', 'Video')}
+                <Share2 size={16} /> {uiText('share', 'Share')}
               </button>
-            )}
+              {data.videoUrl && (
+                <button
+                  className="border-border text-muted-foreground hover:bg-muted inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-semibold transition-colors"
+                  onClick={() => setVideoModalOpen(true)}
+                >
+                  <Play size={16} /> {uiText('watch_video', 'Video')}
+                </button>
+              )}
+            </div>
           </div>
         </div>
-      </div>
 
-      {/*  Experience Gallery  */}
-      <section className="mb-6 overflow-hidden rounded-2xl">
-        {/* Mobile swipeable strip */}
-        <div className="flex gap-3 overflow-x-auto pb-2 md:hidden" {...gallerySwipe}>
-          {gallery.map((img: string, i: number) => (
-            <div
-              key={i}
-              className="relative h-64 w-[85vw] shrink-0 cursor-pointer overflow-hidden rounded-xl"
-              onClick={() => {
-                setLightboxIdx(i);
-                setLightboxOpen(true);
-              }}
-            >
-              <Image
-                src={resolveImage(img)}
-                alt={`${data.title} - ${i + 1}`}
-                fill
-                sizes="85vw"
-                style={{ objectFit: 'cover' }}
-              />
-            </div>
-          ))}
-        </div>
-
-        {/* Desktop mosaic */}
-        <div
-          className={[
-            'hidden gap-2 md:grid',
-            data.verticalVideo
-              ? 'grid-cols-[1fr_2fr]'
-              : gallery.length >= 5
-                ? 'grid-cols-[2fr_1fr_1fr]'
-                : 'grid-cols-[2fr_1fr]',
-          ].join(' ')}
-        >
-          {/* Hero / main image or vertical video */}
-          {data.verticalVideo ? (
-            <div
-              className="relative cursor-pointer overflow-hidden rounded-2xl"
-              style={{ aspectRatio: '9/16' }}
-              onClick={() => {
-                setVideoModalOpen(true);
-              }}
-            >
-              <video
-                src={data.verticalVideo}
-                muted
-                loop
-                autoPlay
-                playsInline
-                style={{ objectFit: 'cover' }}
-              />
-              <div className="absolute inset-0 flex items-center justify-center bg-black/20">
-                <div className="text-foreground flex h-12 w-12 items-center justify-center rounded-full bg-white/90 shadow-lg">
-                  <Play size={24} />
-                </div>
-              </div>
-            </div>
-          ) : (
-            <div
-              className="relative cursor-pointer overflow-hidden rounded-2xl"
-              style={{ aspectRatio: gallery.length >= 5 ? '4/3' : '16/9' }}
-              onClick={() => {
-                setLightboxIdx(0);
-                setLightboxOpen(true);
-              }}
-            >
-              <Image
-                src={resolveImage(data.mainImage)}
-                alt={data.title}
-                fill
-                sizes="(min-width:768px) 55vw, 100vw"
-                style={{ objectFit: 'cover' }}
-                priority
-              />
-            </div>
-          )}
-
-          {/* Side thumbnails */}
-          {(data.verticalVideo ? gallery : gallery.slice(1))
-            .slice(0, gallery.length >= 5 ? 4 : 2)
-            .map((img: string, i: number) => (
+        {/*  Experience Gallery  */}
+        <section className="mb-6 overflow-hidden rounded-2xl">
+          {/* Mobile swipeable strip */}
+          <div className="flex gap-3 overflow-x-auto pb-2 md:hidden" {...gallerySwipe}>
+            {gallery.map((img: string, i: number) => (
               <div
                 key={i}
-                className="relative cursor-pointer overflow-hidden rounded-xl"
-                style={{ aspectRatio: '1' }}
+                className="relative h-64 w-[85vw] shrink-0 cursor-pointer overflow-hidden rounded-xl"
                 onClick={() => {
-                  setLightboxIdx(data.verticalVideo ? i : i + 1);
+                  setLightboxIdx(i);
                   setLightboxOpen(true);
                 }}
               >
                 <Image
                   src={resolveImage(img)}
-                  alt={`${data.title} - ${i + 2}`}
+                  alt={`${data.title} - ${i + 1}`}
                   fill
-                  sizes="(min-width:768px) 25vw, 50vw"
+                  sizes="85vw"
                   style={{ objectFit: 'cover' }}
                 />
-                {/* Video badge on video url thumbnail */}
-                {i === 0 && data.videoUrl && !data.verticalVideo && (
-                  <div className="absolute inset-0 flex items-center justify-center bg-black/20">
-                    <div className="text-foreground flex h-10 w-10 items-center justify-center rounded-full bg-white/90 shadow">
-                      <Play size={20} />
-                    </div>
-                  </div>
-                )}
-              </div>
-            ))}
-
-          {/* View all photos button */}
-          {gallery.length > 3 && (
-            <button
-              className="text-foreground absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-sm font-semibold shadow-md backdrop-blur-sm transition-colors hover:bg-white"
-              onClick={() => {
-                setLightboxIdx(0);
-                setLightboxOpen(true);
-                setLightboxGridView(true);
-              }}
-            >
-              <LayoutGrid size={14} /> {gallery.length} {uiText('photos', 'photos')}
-            </button>
-          )}
-        </div>
-      </section>
-
-      {/*  Two-column layout  */}
-      <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_360px]">
-        {/*  LEFT COLUMN: Main Content  */}
-        <div className="min-w-0">
-          {/*  Tour Options  */}
-          {tourOptions.length > 0 && (
-            <TourOptionsSection
-              options={tourOptions}
-              selectedDate={bookDate}
-              selectedTime={selectedTime || ''}
-              formatPrice={formatPrice}
-              onSelectOption={(id) => {
-                const idx = tourOptions.findIndex((o: any) => o.id === id);
-                if (idx !== -1) {
-                  setSelectedOptionId(idx);
-                  setSelectedTime(null);
-                  setSelectedLang(null);
-                }
-              }}
-              onContinue={(id) => {
-                const idx = tourOptions.findIndex((o: any) => o.id === id);
-                if (idx !== -1) {
-                  setSelectedOptionId(idx);
-                  setSelectedTime(null);
-                  setSelectedLang(null);
-                }
-                document
-                  .querySelector('[data-booking-card]')
-                  ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-              }}
-            />
-          )}
-
-          {/*  Trust Meta Row  */}
-          <div className="border-border mb-6 flex flex-wrap gap-4 border-b pb-6">
-            {aboutActivityItems.slice(0, 5).map((item) => (
-              <div key={item.label} className="flex items-center gap-1.5 text-sm">
-                <div
-                  className={`flex h-7 w-7 items-center justify-center rounded-lg ${item.label.includes('Cancel') ? 'bg-green-50 text-green-600' : 'bg-muted text-muted-foreground'}`}
-                >
-                  <item.icon size={16} />
-                </div>
-                <span className="text-foreground">{item.value}</span>
               </div>
             ))}
           </div>
 
-          {/*  Quick Facts Chips  */}
-          <div className="mb-6 flex flex-wrap gap-2">
-            {aboutActivityItems.map((item) => (
+          {/* Desktop mosaic */}
+          <div
+            className={[
+              'hidden gap-2 md:grid',
+              data.verticalVideo
+                ? 'grid-cols-[1fr_2fr]'
+                : gallery.length >= 5
+                  ? 'grid-cols-[2fr_1fr_1fr]'
+                  : 'grid-cols-[2fr_1fr]',
+            ].join(' ')}
+          >
+            {/* Hero / main image or vertical video */}
+            {data.verticalVideo ? (
               <div
-                key={item.label}
-                className="bg-muted flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm"
+                className="relative cursor-pointer overflow-hidden rounded-2xl"
+                style={{ aspectRatio: '9/16' }}
+                onClick={() => {
+                  setVideoModalOpen(true);
+                }}
               >
-                <item.icon size={14} className="text-muted-foreground" />
-                <span>
-                  <strong>{item.label}:</strong> {item.value}
-                </span>
+                <video
+                  src={data.verticalVideo}
+                  muted
+                  loop
+                  autoPlay
+                  playsInline
+                  style={{ objectFit: 'cover' }}
+                />
+                <div className="absolute inset-0 flex items-center justify-center bg-black/20">
+                  <div className="text-foreground flex h-12 w-12 items-center justify-center rounded-full bg-white/90 shadow-lg">
+                    <Play size={24} />
+                  </div>
+                </div>
               </div>
-            ))}
+            ) : (
+              <div
+                className="relative cursor-pointer overflow-hidden rounded-2xl"
+                style={{ aspectRatio: gallery.length >= 5 ? '4/3' : '16/9' }}
+                onClick={() => {
+                  setLightboxIdx(0);
+                  setLightboxOpen(true);
+                }}
+              >
+                <Image
+                  src={resolveImage(data.mainImage)}
+                  alt={data.title}
+                  fill
+                  sizes="(min-width:768px) 55vw, 100vw"
+                  style={{ objectFit: 'cover' }}
+                  priority
+                />
+              </div>
+            )}
+
+            {/* Side thumbnails */}
+            {(data.verticalVideo ? gallery : gallery.slice(1))
+              .slice(0, gallery.length >= 5 ? 4 : 2)
+              .map((img: string, i: number) => (
+                <div
+                  key={i}
+                  className="relative cursor-pointer overflow-hidden rounded-xl"
+                  style={{ aspectRatio: '1' }}
+                  onClick={() => {
+                    setLightboxIdx(data.verticalVideo ? i : i + 1);
+                    setLightboxOpen(true);
+                  }}
+                >
+                  <Image
+                    src={resolveImage(img)}
+                    alt={`${data.title} - ${i + 2}`}
+                    fill
+                    sizes="(min-width:768px) 25vw, 50vw"
+                    style={{ objectFit: 'cover' }}
+                  />
+                  {/* Video badge on video url thumbnail */}
+                  {i === 0 && data.videoUrl && !data.verticalVideo && (
+                    <div className="absolute inset-0 flex items-center justify-center bg-black/20">
+                      <div className="text-foreground flex h-10 w-10 items-center justify-center rounded-full bg-white/90 shadow">
+                        <Play size={20} />
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ))}
+
+            {/* View all photos button */}
+            {gallery.length > 3 && (
+              <button
+                className="text-foreground absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-sm font-semibold shadow-md backdrop-blur-sm transition-colors hover:bg-white"
+                onClick={() => {
+                  setLightboxIdx(0);
+                  setLightboxOpen(true);
+                  setLightboxGridView(true);
+                }}
+              >
+                <LayoutGrid size={14} /> {gallery.length} {uiText('photos', 'photos')}
+              </button>
+            )}
           </div>
+        </section>
 
-          {/*  Activity Overview Grid  */}
-          <ActivityOverviewSection
-            duration={data.durationText || data.duration}
-            languages={availableLanguages}
-            isPrivate={data.pricingType === 'PER_GROUP'}
-            instantConfirmation={aboutActivity.confirmation?.toLowerCase().includes('instant')}
-          />
+        {/*  Two-column layout  */}
+        <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_360px]">
+          {/*  LEFT COLUMN: Main Content  */}
+          <div className="min-w-0">
+            {/*  Tour Options  */}
+            {tourOptions.length > 0 && (
+              <TourOptionsSection
+                options={tourOptions}
+                selectedDate={bookDate}
+                selectedTime={selectedTime || ''}
+                formatPrice={formatPrice}
+                onSelectOption={(id) => {
+                  const idx = tourOptions.findIndex((o: any) => o.id === id);
+                  if (idx !== -1) {
+                    setSelectedOptionId(idx);
+                    setSelectedTime(null);
+                    setSelectedLang(null);
+                  }
+                }}
+                onContinue={(id) => {
+                  const idx = tourOptions.findIndex((o: any) => o.id === id);
+                  if (idx !== -1) {
+                    setSelectedOptionId(idx);
+                    setSelectedTime(null);
+                    setSelectedLang(null);
+                  }
+                  document
+                    .querySelector('[data-booking-card]')
+                    ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }}
+              />
+            )}
 
-          {/*  Experience Section (Highlights + Description + Inclusions)  */}
-          <ExperienceSection
-            highlights={data.highlights || []}
-            fullDesc={data.fullDesc}
-            inclusions={data.inclusions || []}
-            exclusions={data.exclusions || []}
-            t={t}
-          />
-
-          {/*  Itinerary  */}
-          <ItinerarySection
-            steps={itineraryItems}
-            mapRef={mapRef}
-            itineraryRef={itineraryRef}
-            mapLoaded={mapLoaded}
-            t={t}
-          />
-
-          {/*  Important Information  */}
-          {(importantGroups.length > 0 || data.importantInfo?.length > 0) && (
-            <section className="border-border mb-10 border-b pb-10">
-              <h3 className="text-foreground mb-4 flex items-center gap-2 text-lg font-bold">
-                <Info size={22} /> {uiText('important_info', 'Important information')}
-              </h3>
-              {importantGroups.length > 0 ? (
-                <div className="flex flex-col gap-5">
-                  {importantGroups.map((group) => (
-                    <div key={group.title} className="bg-muted/30 rounded-xl p-4">
-                      <div className="text-foreground mb-2 font-semibold">{group.title}</div>
-                      <ul className="flex flex-col gap-2">
-                        {group.items.map((info: string, idx: number) => (
-                          <li
-                            key={`${group.title}-${idx}`}
-                            className="flex items-start gap-2 text-sm"
-                          >
-                            <div className="bg-marine/10 text-marine flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-bold">
-                              {idx + 1}
-                            </div>
-                            <span>{humanizeLabel(info)}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <ul className="flex flex-col gap-2">
-                  {data.importantInfo.map((info: string, idx: number) => (
-                    <li key={idx} className="flex items-start gap-2 text-sm">
-                      <div className="bg-marine/10 text-marine flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-bold">
-                        {idx + 1}
-                      </div>
-                      <span>{humanizeLabel(info)}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-          )}
-
-          {/*  Meeting Point  */}
-          {data.meetingInfo && (
-            <section className="border-border mb-10 border-b pb-10">
-              <h3 className="text-foreground mb-4 flex items-center gap-2 text-lg font-bold">
-                <MapPin size={22} /> {uiText('meeting_pickup', 'Meeting & pickup')}
-              </h3>
-              <div className="border-border bg-muted/30 rounded-2xl border p-5">
-                {data.meetingInfo.meetingType && (
-                  <div className="text-marine mb-2 flex items-center gap-1.5 text-sm font-semibold">
-                    <MapPin size={14} /> {humanizeLabel(data.meetingInfo.meetingType)}
+            {/*  Trust Meta Row  */}
+            <div className="border-border mb-6 flex flex-wrap gap-4 border-b pb-6">
+              {aboutActivityItems.slice(0, 5).map((item) => (
+                <div key={item.label} className="flex items-center gap-1.5 text-sm">
+                  <div
+                    className={`flex h-7 w-7 items-center justify-center rounded-lg ${item.label.includes('Cancel') ? 'bg-green-50 text-green-600' : 'bg-muted text-muted-foreground'}`}
+                  >
+                    <item.icon size={16} />
                   </div>
-                )}
-                {data.meetingInfo.pickupDetails && (
-                  <p className="text-muted-foreground text-sm">{data.meetingInfo.pickupDetails}</p>
-                )}
-                {data.meetingInfo.meetingPoints?.length > 0 && (
-                  <div>
-                    {data.meetingInfo.meetingPoints.map((mp: any, i: number) => (
-                      <div key={i} className="mt-3">
-                        <div className="text-foreground font-semibold">{mp.address}</div>
-                        {mp.instructions && (
-                          <div className="text-muted-foreground text-sm">{mp.instructions}</div>
-                        )}
-                      </div>
-                    ))}
-                    {data.meetingInfo.meetingPoints.some((mp: any) => mp.lat && mp.lng) && (
-                      <div
-                        className="mt-4 h-[280px] overflow-hidden rounded-xl"
-                        ref={meetingMapRef}
-                      />
-                    )}
-                  </div>
-                )}
-              </div>
-            </section>
-          )}
-
-          {/*  Package Inclusions  */}
-          {data.isGroupPackage && packageToursList.length > 0 && (
-            <section className="border-border mb-10 border-b pb-10">
-              <div>
-                <h3 className="text-foreground mb-4 text-lg font-bold">
-                  {uiText('tours_included_in_package', 'Tours included in this combo')}
-                </h3>
-                <div className="flex flex-col gap-3">
-                  {packageToursList.map((pt: any) => (
-                    <Link
-                      href={`/tours/${pt.slug || pt.id}`}
-                      key={pt.id}
-                      className="border-border hover:bg-muted/30 flex items-center gap-3 rounded-xl border p-3 transition-colors"
-                    >
-                      <Image
-                        src={pt.image || pt.mainImage}
-                        alt={pt.title}
-                        className="h-[60px] w-[60px] shrink-0 rounded-lg object-cover"
-                        width={60}
-                        height={60}
-                        style={{ objectFit: 'cover' }}
-                        unoptimized
-                      />
-                      <div>
-                        <div className="text-foreground font-semibold">{pt.title}</div>
-                        <span className="text-muted-foreground flex items-center gap-1 text-sm">
-                          <Clock size={14} /> {pt.duration} &bull;{' '}
-                          <span style={{ textDecoration: 'line-through' }}>
-                            {formatPrice(pt.price || pt.basePrice)}
-                          </span>
-                        </span>
-                      </div>
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            </section>
-          )}
-
-          {/*  Guide Options  */}
-          {data.guideInfo?.hasGuides && data.guideInfo.supportedLangs?.length > 0 && (
-            <section className="border-border mb-10 border-b pb-10">
-              <h3 className="text-foreground mb-4 flex items-center gap-2 text-lg font-bold">
-                <Check size={22} /> {uiText('guide_options', 'Guide options')}
-              </h3>
-              <div className="border-border rounded-2xl border p-5">
-                {data.guideInfo.inPersonType === 'OFFICIAL' && (
-                  <div className="mb-4 flex items-center gap-2 rounded-xl bg-green-50 px-4 py-2.5 text-sm font-semibold text-green-700">
-                    <Check size={18} /> {uiText('official_guide', 'Official guide available')}
-                  </div>
-                )}
-                {data.guideInfo.supportedLangs.some((l: any) => l.inPerson) && (
-                  <div className="mb-3">
-                    <div className="text-muted-foreground mb-2 text-xs font-bold tracking-wide uppercase">
-                      In-person guide
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      {data.guideInfo.supportedLangs
-                        .filter((l: any) => l.inPerson)
-                        .map((lang: any, i: number) => (
-                          <span
-                            key={i}
-                            className="bg-marine/10 text-marine rounded-full px-3 py-1 text-xs font-semibold"
-                          >
-                            {lang.language}
-                          </span>
-                        ))}
-                    </div>
-                  </div>
-                )}
-                {data.guideInfo.supportedLangs.some((l: any) => l.audio) && (
-                  <div className="mb-3">
-                    <div className="text-muted-foreground mb-2 text-xs font-bold tracking-wide uppercase">
-                      Audio guide
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      {data.guideInfo.supportedLangs
-                        .filter((l: any) => l.audio)
-                        .map((lang: any, i: number) => (
-                          <span
-                            key={i}
-                            className="bg-marine/10 text-marine rounded-full px-3 py-1 text-xs font-semibold"
-                          >
-                            {lang.language}
-                          </span>
-                        ))}
-                    </div>
-                  </div>
-                )}
-                {data.guideInfo.supportedLangs.some((l: any) => l.written) && (
-                  <div>
-                    <div className="text-muted-foreground mb-2 text-xs font-bold tracking-wide uppercase">
-                      Written guide
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      {data.guideInfo.supportedLangs
-                        .filter((l: any) => l.written)
-                        .map((lang: any, i: number) => (
-                          <span
-                            key={i}
-                            className="bg-marine/10 text-marine rounded-full px-3 py-1 text-xs font-semibold"
-                          >
-                            {lang.language}
-                          </span>
-                        ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            </section>
-          )}
-
-          {/*  Audio Guide  */}
-          {data.audioGuide?.enabled && (
-            <section className="border-border mb-10 border-b pb-10">
-              <div className="bg-muted/30 rounded-2xl p-5">
-                <div className="text-foreground mb-2 flex items-center gap-2 text-lg font-bold">
-                  <Headphones size={22} /> {uiText('audio_guide', 'Audio guide')}
-                </div>
-                {data.audioGuide.description && (
-                  <p className="text-muted-foreground text-sm">{data.audioGuide.description}</p>
-                )}
-                {data.audioGuide.languages?.length > 0 && (
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {data.audioGuide.languages.map((lang: string, i: number) => (
-                      <span
-                        key={i}
-                        className="bg-marine/10 text-marine rounded-full px-3 py-1 text-xs font-semibold"
-                      >
-                        {lang}
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </section>
-          )}
-
-          {/* (Reviews moved below two-column layout) */}
-
-          {/* FAQs & Policies */}
-          <section className="border-border mb-10 border-b pb-10">
-            <h3 className="text-foreground mb-4 flex items-center gap-2 text-lg font-bold">
-              <Info size={22} /> {uiText('faqs_policies', 'FAQs & policies')}
-            </h3>
-            <div className="flex flex-col gap-4">
-              {policyFaqs.map((item) => (
-                <div key={item.q} className="bg-muted/30 rounded-xl p-4">
-                  <div className="text-foreground mb-1 font-semibold">{item.q}</div>
-                  <p style={{ color: 'var(--text-body)', lineHeight: 1.6, margin: 0 }}>{item.a}</p>
+                  <span className="text-foreground">{item.value}</span>
                 </div>
               ))}
             </div>
-          </section>
+
+            {/*  Quick Facts Chips  */}
+            <div className="mb-6 flex flex-wrap gap-2">
+              {aboutActivityItems.map((item) => (
+                <div
+                  key={item.label}
+                  className="bg-muted flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm"
+                >
+                  <item.icon size={14} className="text-muted-foreground" />
+                  <span>
+                    <strong>{item.label}:</strong> {item.value}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            {/*  Activity Overview Grid  */}
+            <ActivityOverviewSection
+              duration={data.durationText || data.duration}
+              languages={availableLanguages}
+              isPrivate={data.pricingType === 'PER_GROUP'}
+              instantConfirmation={aboutActivity.confirmation?.toLowerCase().includes('instant')}
+            />
+
+            {/*  Experience Section (Highlights + Description + Inclusions)  */}
+            <ExperienceSection
+              highlights={data.highlights || []}
+              fullDesc={data.fullDesc}
+              inclusions={data.inclusions || []}
+              exclusions={data.exclusions || []}
+              t={t}
+            />
+
+            {/*  Itinerary  */}
+            <ItinerarySection
+              steps={itineraryItems}
+              mapRef={mapRef}
+              itineraryRef={itineraryRef}
+              mapLoaded={mapLoaded}
+              t={t}
+            />
+
+            {/*  Important Information  */}
+            {(importantGroups.length > 0 || data.importantInfo?.length > 0) && (
+              <section className="border-border mb-10 border-b pb-10">
+                <h3 className="text-foreground mb-4 flex items-center gap-2 text-lg font-bold">
+                  <Info size={22} /> {uiText('important_info', 'Important information')}
+                </h3>
+                {importantGroups.length > 0 ? (
+                  <div className="flex flex-col gap-5">
+                    {importantGroups.map((group) => (
+                      <div key={group.title} className="bg-muted/30 rounded-xl p-4">
+                        <div className="text-foreground mb-2 font-semibold">{group.title}</div>
+                        <ul className="flex flex-col gap-2">
+                          {group.items.map((info: string, idx: number) => (
+                            <li
+                              key={`${group.title}-${idx}`}
+                              className="flex items-start gap-2 text-sm"
+                            >
+                              <div className="bg-marine/10 text-marine flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-bold">
+                                {idx + 1}
+                              </div>
+                              <span>{humanizeLabel(info)}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <ul className="flex flex-col gap-2">
+                    {data.importantInfo.map((info: string, idx: number) => (
+                      <li key={idx} className="flex items-start gap-2 text-sm">
+                        <div className="bg-marine/10 text-marine flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-bold">
+                          {idx + 1}
+                        </div>
+                        <span>{humanizeLabel(info)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            )}
+
+            {/*  Meeting Point  */}
+            {data.meetingInfo && (
+              <section className="border-border mb-10 border-b pb-10">
+                <h3 className="text-foreground mb-4 flex items-center gap-2 text-lg font-bold">
+                  <MapPin size={22} /> {uiText('meeting_pickup', 'Meeting & pickup')}
+                </h3>
+                <div className="border-border bg-muted/30 rounded-2xl border p-5">
+                  {data.meetingInfo.meetingType && (
+                    <div className="text-marine mb-2 flex items-center gap-1.5 text-sm font-semibold">
+                      <MapPin size={14} /> {humanizeLabel(data.meetingInfo.meetingType)}
+                    </div>
+                  )}
+                  {data.meetingInfo.pickupDetails && (
+                    <p className="text-muted-foreground text-sm">
+                      {data.meetingInfo.pickupDetails}
+                    </p>
+                  )}
+                  {data.meetingInfo.meetingPoints?.length > 0 && (
+                    <div>
+                      {data.meetingInfo.meetingPoints.map((mp: any, i: number) => (
+                        <div key={i} className="mt-3">
+                          <div className="text-foreground font-semibold">{mp.address}</div>
+                          {mp.instructions && (
+                            <div className="text-muted-foreground text-sm">{mp.instructions}</div>
+                          )}
+                        </div>
+                      ))}
+                      {data.meetingInfo.meetingPoints.some((mp: any) => mp.lat && mp.lng) && (
+                        <div
+                          className="mt-4 h-[280px] overflow-hidden rounded-xl"
+                          ref={meetingMapRef}
+                        />
+                      )}
+                    </div>
+                  )}
+                </div>
+              </section>
+            )}
+
+            {/*  Package Inclusions  */}
+            {data.isGroupPackage && packageToursList.length > 0 && (
+              <section className="border-border mb-10 border-b pb-10">
+                <div>
+                  <h3 className="text-foreground mb-4 text-lg font-bold">
+                    {uiText('tours_included_in_package', 'Tours included in this combo')}
+                  </h3>
+                  <div className="flex flex-col gap-3">
+                    {packageToursList.map((pt: any) => (
+                      <Link
+                        href={`/tours/${pt.slug || pt.id}`}
+                        key={pt.id}
+                        className="border-border hover:bg-muted/30 flex items-center gap-3 rounded-xl border p-3 transition-colors"
+                      >
+                        <Image
+                          src={pt.image || pt.mainImage}
+                          alt={pt.title}
+                          className="h-[60px] w-[60px] shrink-0 rounded-lg object-cover"
+                          width={60}
+                          height={60}
+                          style={{ objectFit: 'cover' }}
+                          unoptimized
+                        />
+                        <div>
+                          <div className="text-foreground font-semibold">{pt.title}</div>
+                          <span className="text-muted-foreground flex items-center gap-1 text-sm">
+                            <Clock size={14} /> {pt.duration} &bull;{' '}
+                            <span style={{ textDecoration: 'line-through' }}>
+                              {formatPrice(pt.price || pt.basePrice)}
+                            </span>
+                          </span>
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              </section>
+            )}
+
+            {/*  Guide Options  */}
+            {data.guideInfo?.hasGuides && data.guideInfo.supportedLangs?.length > 0 && (
+              <section className="border-border mb-10 border-b pb-10">
+                <h3 className="text-foreground mb-4 flex items-center gap-2 text-lg font-bold">
+                  <Check size={22} /> {uiText('guide_options', 'Guide options')}
+                </h3>
+                <div className="border-border rounded-2xl border p-5">
+                  {data.guideInfo.inPersonType === 'OFFICIAL' && (
+                    <div className="mb-4 flex items-center gap-2 rounded-xl bg-green-50 px-4 py-2.5 text-sm font-semibold text-green-700">
+                      <Check size={18} /> {uiText('official_guide', 'Official guide available')}
+                    </div>
+                  )}
+                  {data.guideInfo.supportedLangs.some((l: any) => l.inPerson) && (
+                    <div className="mb-3">
+                      <div className="text-muted-foreground mb-2 text-xs font-bold tracking-wide uppercase">
+                        In-person guide
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {data.guideInfo.supportedLangs
+                          .filter((l: any) => l.inPerson)
+                          .map((lang: any, i: number) => (
+                            <span
+                              key={i}
+                              className="bg-marine/10 text-marine rounded-full px-3 py-1 text-xs font-semibold"
+                            >
+                              {lang.language}
+                            </span>
+                          ))}
+                      </div>
+                    </div>
+                  )}
+                  {data.guideInfo.supportedLangs.some((l: any) => l.audio) && (
+                    <div className="mb-3">
+                      <div className="text-muted-foreground mb-2 text-xs font-bold tracking-wide uppercase">
+                        Audio guide
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {data.guideInfo.supportedLangs
+                          .filter((l: any) => l.audio)
+                          .map((lang: any, i: number) => (
+                            <span
+                              key={i}
+                              className="bg-marine/10 text-marine rounded-full px-3 py-1 text-xs font-semibold"
+                            >
+                              {lang.language}
+                            </span>
+                          ))}
+                      </div>
+                    </div>
+                  )}
+                  {data.guideInfo.supportedLangs.some((l: any) => l.written) && (
+                    <div>
+                      <div className="text-muted-foreground mb-2 text-xs font-bold tracking-wide uppercase">
+                        Written guide
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {data.guideInfo.supportedLangs
+                          .filter((l: any) => l.written)
+                          .map((lang: any, i: number) => (
+                            <span
+                              key={i}
+                              className="bg-marine/10 text-marine rounded-full px-3 py-1 text-xs font-semibold"
+                            >
+                              {lang.language}
+                            </span>
+                          ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </section>
+            )}
+
+            {/*  Audio Guide  */}
+            {data.audioGuide?.enabled && (
+              <section className="border-border mb-10 border-b pb-10">
+                <div className="bg-muted/30 rounded-2xl p-5">
+                  <div className="text-foreground mb-2 flex items-center gap-2 text-lg font-bold">
+                    <Headphones size={22} /> {uiText('audio_guide', 'Audio guide')}
+                  </div>
+                  {data.audioGuide.description && (
+                    <p className="text-muted-foreground text-sm">{data.audioGuide.description}</p>
+                  )}
+                  {data.audioGuide.languages?.length > 0 && (
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {data.audioGuide.languages.map((lang: string, i: number) => (
+                        <span
+                          key={i}
+                          className="bg-marine/10 text-marine rounded-full px-3 py-1 text-xs font-semibold"
+                        >
+                          {lang}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </section>
+            )}
+
+            {/* (Reviews moved below two-column layout) */}
+
+            {/* FAQs & Policies */}
+            <section className="border-border mb-10 border-b pb-10">
+              <h3 className="text-foreground mb-4 flex items-center gap-2 text-lg font-bold">
+                <Info size={22} /> {uiText('faqs_policies', 'FAQs & policies')}
+              </h3>
+              <div className="flex flex-col gap-4">
+                {policyFaqs.map((item) => (
+                  <div key={item.q} className="bg-muted/30 rounded-xl p-4">
+                    <div className="text-foreground mb-1 font-semibold">{item.q}</div>
+                    <p style={{ color: 'var(--text-body)', lineHeight: 1.6, margin: 0 }}>
+                      {item.a}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </section>
+          </div>
         </div>
 
         {/*  RIGHT COLUMN: Sticky Booking Card  */}
-        <aside className="lg:sticky lg:top-[var(--header-offset,88px)] lg:self-start">
+        <aside className="tour-detail-sidebar lg:sticky lg:top-[var(--header-offset,88px)] lg:self-start">
           <div
             className="border-border rounded-2xl border bg-white p-5 shadow-lg"
             data-booking-card
