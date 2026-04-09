@@ -46,7 +46,7 @@ export function HomePageShell({ data }: HomePageShellProps) {
         <BestSellersSection tours={data.bestSellers} />
       </RevealWrapper>
 
-      <RevealWrapper>
+      <RevealWrapper className="home-surface-sand">
         <DestinationsRail destinations={data.destinations} />
       </RevealWrapper>
 
@@ -58,7 +58,7 @@ export function HomePageShell({ data }: HomePageShellProps) {
         <WhyBookSeaLand />
       </RevealWrapper>
 
-      <RevealWrapper>
+      <RevealWrapper className="home-surface-navy">
         <SocialProofSection
           avgRating={socialStats.avgRating}
           reviewsTotal={socialStats.reviewsTotal}

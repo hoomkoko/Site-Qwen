@@ -129,8 +129,10 @@ export function HeroDiscoverySection({
             </PopoverAnchor>
 
             <PopoverContent
+              side="bottom"
               align="center"
               sideOffset={10}
+              avoidCollisions={false}
               className="home-hero__popover w-[min(92vw,46rem)] rounded-[28px] border border-black/[0.07] p-0 shadow-[0_20px_60px_rgba(0,0,0,0.22)]"
               onOpenAutoFocus={(event) => event.preventDefault()}
             >
