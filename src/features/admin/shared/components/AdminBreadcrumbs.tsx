@@ -31,9 +31,11 @@ const staticLabels: Record<string, string> = {
   messages: 'Messages',
   newsletter: 'Newsletter',
   users: 'Users',
+  roles: 'Roles & Permissions',
   settings: 'Settings',
   audit: 'Audit logs',
   jobs: 'Jobs',
+  'feature-flags': 'Feature flags',
   options: 'Options',
   new: 'New',
 };

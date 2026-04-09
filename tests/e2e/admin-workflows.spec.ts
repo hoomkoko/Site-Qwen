@@ -253,4 +253,44 @@ test.describe('Admin Workflows', () => {
       await apiRequest(page, `/api/posts/${slug}`, { method: 'DELETE' });
     }
   });
+
+  test('feature flags can be created and toggled from admin', async ({ page }) => {
+    await loginAsAdmin(page);
+    await page.goto('/admin/feature-flags');
+
+    const key = `e2e-flag-${Date.now()}`;
+    const name = `E2E Flag ${Date.now()}`;
+
+    await page.getByLabel(/name/i).fill(name);
+    await page.getByLabel(/^key$/i).fill(key);
+    await page.getByRole('button', { name: /create flag/i }).click();
+
+    await expect(page.getByText(name).first()).toBeVisible();
+
+    await expect
+      .poll(async () => {
+        const response = await apiRequest(page, '/api/admin/feature-flags');
+        return Boolean(response.data.flags?.find((flag: { key: string }) => flag.key === key));
+      })
+      .toBe(true);
+
+    const listResponse = await apiRequest(page, '/api/admin/feature-flags');
+    const createdFlag = listResponse.data.flags?.find((flag: { key: string }) => flag.key === key);
+    expect(createdFlag?.id).toBeTruthy();
+
+    await apiRequest(page, `/api/admin/feature-flags/${createdFlag.id}`, {
+      method: 'PATCH',
+      body: { isActive: true },
+    });
+
+    await expect
+      .poll(async () => {
+        const response = await apiRequest(page, '/api/admin/feature-flags');
+        return response.data.flags?.find((flag: { id: string }) => flag.id === createdFlag.id)
+          ?.isActive;
+      })
+      .toBe(true);
+
+    await apiRequest(page, `/api/admin/feature-flags/${createdFlag.id}`, { method: 'DELETE' });
+  });
 });

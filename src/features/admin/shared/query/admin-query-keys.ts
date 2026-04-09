@@ -24,6 +24,10 @@ export const adminQueryKeys = {
     list: (params: Record<string, unknown>) => ['admin', 'users', 'list', params] as const,
     detail: (id: string) => ['admin', 'users', 'detail', id] as const,
   },
+  roles: {
+    all: ['admin', 'roles'] as const,
+    detail: () => ['admin', 'roles', 'detail'] as const,
+  },
   reviews: {
     all: ['admin', 'reviews'] as const,
     list: (params: Record<string, unknown>) => ['admin', 'reviews', 'list', params] as const,
@@ -55,6 +59,10 @@ export const adminQueryKeys = {
     all: ['admin', 'jobs'] as const,
     list: () => ['admin', 'jobs', 'list'] as const,
   },
+  featureFlags: {
+    all: ['admin', 'feature-flags'] as const,
+    list: () => ['admin', 'feature-flags', 'list'] as const,
+  },
   homepage: {
     all: ['admin', 'homepage'] as const,
     detail: () => ['admin', 'homepage', 'detail'] as const,
@@ -74,5 +82,10 @@ export const adminQueryKeys = {
   audit: {
     all: ['admin', 'audit'] as const,
     list: (params: Record<string, unknown>) => ['admin', 'audit', 'list', params] as const,
+  },
+  shell: {
+    all: ['admin', 'shell'] as const,
+    notifications: () => ['admin', 'shell', 'notifications'] as const,
+    systemHealth: () => ['admin', 'shell', 'system-health'] as const,
   },
 } as const;

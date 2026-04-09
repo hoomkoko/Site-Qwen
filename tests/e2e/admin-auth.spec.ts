@@ -45,9 +45,11 @@ test.describe('Admin Authentication', () => {
       { name: 'Reviews', url: /\/admin\/reviews$/ },
       { name: 'Messages', url: /\/admin\/messages$/ },
       { name: 'Users', url: /\/admin\/users$/ },
+      { name: 'Roles & Permissions', url: /\/admin\/roles$/ },
       { name: 'Settings', url: /\/admin\/settings$/ },
       { name: 'Audit', url: /\/admin\/audit$/ },
       { name: 'Jobs', url: /\/admin\/jobs$/ },
+      { name: 'Feature Flags', url: /\/admin\/feature-flags$/ },
     ];
 
     for (const link of navLinks) {
@@ -92,5 +94,10 @@ test.describe('Admin Shell', () => {
     await expect(quickCreateGroup).toBeVisible();
     await expect(quickCreateGroup.getByRole('link', { name: /new tour/i })).toBeVisible();
     await expect(quickCreateGroup.getByRole('link', { name: /new post/i })).toBeVisible();
+  });
+
+  test('topbar shows notifications trigger', async ({ page }) => {
+    await loginAsAdmin(page);
+    await expect(page.getByRole('button', { name: /open notifications/i })).toBeVisible();
   });
 });

@@ -18,6 +18,8 @@ import {
   Shield,
   Users,
   Cog,
+  LockKeyhole,
+  SlidersHorizontal,
 } from 'lucide-react';
 
 import {
@@ -140,6 +142,14 @@ const navigationEntries: CommandEntry[] = [
     keywords: ['people', 'accounts'],
   },
   {
+    capability: 'roles:manage',
+    href: adminRoutes.roles(),
+    icon: LockKeyhole,
+    label: 'Roles & permissions',
+    shortcut: 'G P',
+    keywords: ['roles', 'permissions', 'rbac'],
+  },
+  {
     capability: 'settings:manage',
     href: adminRoutes.settings(),
     icon: Settings,
@@ -162,6 +172,14 @@ const navigationEntries: CommandEntry[] = [
     label: 'Jobs & Sync',
     shortcut: 'G J',
     keywords: ['sync', 'background', 'jobs', 'tasks'],
+  },
+  {
+    capability: 'featureFlags:manage',
+    href: adminRoutes.featureFlags(),
+    icon: SlidersHorizontal,
+    label: 'Feature flags',
+    shortcut: 'G F',
+    keywords: ['rollout', 'experiment', 'flags'],
   },
   {
     href: '/',

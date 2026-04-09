@@ -8,6 +8,7 @@ import { LogOut, Plus, Search, ExternalLink } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { AdminBreadcrumbs, AdminCommandMenu } from '@/features/admin/shared/components';
 import { AdminSidebarMobileTrigger } from '@/components/admin/AdminSidebarMobile';
+import AdminNotificationsMenu from '@/components/admin/AdminNotificationsMenu';
 import { adminRoutes } from '@/features/admin/shared/lib/admin-routes';
 import { getAdminRoleLabel, hasAdminCapability } from '@/features/admin/shared/utils/permissions';
 import { SidebarTrigger } from '@/components/ui/sidebar';
@@ -140,6 +141,8 @@ export default function AdminTopbar({
 
           <div className="ml-auto flex items-center gap-2">
             <EnvBadge />
+
+            <AdminNotificationsMenu />
 
             {/* Open public site */}
             <TooltipProvider>

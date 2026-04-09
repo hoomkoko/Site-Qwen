@@ -14,9 +14,11 @@ export type AdminCapability =
   | 'messages:manage'
   | 'newsletter:read'
   | 'users:manage'
+  | 'roles:manage'
   | 'settings:manage'
   | 'audit:read'
-  | 'jobs:view';
+  | 'jobs:view'
+  | 'featureFlags:manage';
 
 const fullAdminCapabilities: readonly AdminCapability[] = [
   'dashboard:view',
@@ -32,12 +34,14 @@ const fullAdminCapabilities: readonly AdminCapability[] = [
   'messages:manage',
   'newsletter:read',
   'users:manage',
+  'roles:manage',
   'settings:manage',
   'audit:read',
   'jobs:view',
+  'featureFlags:manage',
 ] as const;
 
-const roleCapabilities: Partial<Record<AdminRole, readonly AdminCapability[]>> = {
+export const adminRoleCapabilityMatrix: Partial<Record<AdminRole, readonly AdminCapability[]>> = {
   ADMIN: fullAdminCapabilities,
   SUPER_ADMIN: fullAdminCapabilities,
   EDITOR: [
@@ -88,7 +92,7 @@ export function getAdminCapabilities(role: string | null | undefined): readonly 
     return [];
   }
 
-  return roleCapabilities[role] ?? [];
+  return adminRoleCapabilityMatrix[role] ?? [];
 }
 
 export function hasAdminAccess(role: string | null | undefined): boolean {
@@ -104,6 +108,10 @@ export function hasAdminCapability(
 
 export function getAdminRoleLabel(role: string | null | undefined): string {
   switch (role) {
+    case 'CUSTOMER':
+      return 'Customer';
+    case 'GUIDE':
+      return 'Guide';
     case 'SUPER_ADMIN':
       return 'Super Admin';
     case 'CONTENT_MANAGER':
