@@ -2,6 +2,7 @@
 
 import { Clock, Shield, Star, Calendar } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { useI18n } from '@/context/I18nContext';
 
 const whyBookItems = [
   {
@@ -31,6 +32,7 @@ const whyBookItems = [
 ];
 
 export function WhyBookSeaLand() {
+  const { t } = useI18n();
   const gridRef = useRef<HTMLDivElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
 
@@ -58,7 +60,7 @@ export function WhyBookSeaLand() {
     <section className="home-why bg-(--bg-section-alt) py-8" aria-label="Why book with SeaLand">
       <div className="container px-8 max-[480px]:px-4 max-md:px-5">
         <div className="home-why__header">
-          <span className="home-eyebrow">Why SeaLand</span>
+          <span className="home-eyebrow">{t('why_book_eyebrow')}</span>
           <h2 className="home-why__title mb-6 text-center text-[clamp(1.1rem,2vw,1.4rem)]">
             Why Book with SeaLand?
           </h2>
