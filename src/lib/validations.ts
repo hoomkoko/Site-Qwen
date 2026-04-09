@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { NextResponse } from 'next/server';
+import { adminRoleValues } from '@/features/admin/shared/schemas/admin-role-schema';
 
 // ─── Common Schemas ───────────────────────────────────────────
 
@@ -411,7 +412,7 @@ export const initializePaymentSchema = z.object({
 // ─── Admin User Update ──────────────────────────────────────
 
 export const adminUpdateUserSchema = z.object({
-  role: z.enum(['CUSTOMER', 'ADMIN', 'GUIDE']).optional(),
+  role: z.enum(adminRoleValues).optional(),
 });
 
 // ─── Gallery Schema ─────────────────────────────────────────

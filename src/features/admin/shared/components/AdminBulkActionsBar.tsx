@@ -17,7 +17,7 @@ export function AdminBulkActionsBar({
 
   return (
     <div className="admin-bulk-actions-bar mb-3 flex flex-col gap-3 rounded-[1.4rem] border px-4 py-3.5 md:flex-row md:items-center md:justify-between">
-      <span className="text-sm font-medium text-slate-700">
+      <span className="text-sm font-medium text-slate-700" aria-live="polite">
         {label ?? `${count} item${count === 1 ? '' : 's'} selected`}
       </span>
       <div className="flex flex-wrap items-center gap-2">

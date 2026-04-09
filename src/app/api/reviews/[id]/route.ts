@@ -13,6 +13,7 @@ import { updateReviewSchema, validateBody } from '@/lib/validations';
 import { log } from '@/lib/logger';
 import { persistReviewPhotos } from '@/lib/review-media';
 import { normalizeCategoryRatings, averageCategoryRatings, serializeReview } from '@/lib/reviews';
+import { hasAdminAccess } from '@/features/admin/shared/utils/permissions';
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -52,7 +53,7 @@ export async function PUT(req: NextRequest, { params }: Params) {
     const review = await prisma.review.findUnique({ where: { id } });
     if (!review) return errorResponse('Review not found', 404);
 
-    const isAdmin = user.role === 'ADMIN';
+    const isAdmin = hasAdminAccess(user.role);
     const isOwner = review.userId === user.id;
     if (!isAdmin && !isOwner) return errorResponse('Access denied', 403);
 
@@ -156,7 +157,7 @@ export async function DELETE(req: NextRequest, { params }: Params) {
 
     const review = await prisma.review.findUnique({ where: { id } });
     if (!review) return errorResponse('Review not found', 404);
-    if (review.userId !== user.id && user.role !== 'ADMIN') {
+    if (review.userId !== user.id && !hasAdminAccess(user.role)) {
       return errorResponse('Access denied', 403);
     }
 

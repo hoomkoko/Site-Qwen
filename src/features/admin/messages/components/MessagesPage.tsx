@@ -21,6 +21,14 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
   AdminBulkActionsBar,
   AdminErrorState,
   AdminFiltersBar,
@@ -29,10 +37,9 @@ import {
 } from '@/features/admin/shared/components';
 import { useAdminConfirmDialog } from '@/features/admin/shared/hooks/use-admin-confirm-dialog';
 import { useAdminSearchQuery } from '@/features/admin/shared/hooks/use-admin-search-query';
+import { useAdminUrlState } from '@/features/admin/shared/hooks/use-admin-url-state';
 import { adminQueryKeys } from '@/features/admin/shared/query/admin-query-keys';
 import { adminApi, type ApiContactMessage } from '@/lib/api-client';
-
-type InboxTab = 'all' | 'unread' | 'replied' | 'flagged';
 
 const CATEGORY_OPTIONS = ['all', 'sales', 'support', 'partnership', 'complaint'] as const;
 const QUICK_TAG_OPTIONS = ['vip', 'follow-up', 'refund', 'booking-change'] as const;
@@ -63,24 +70,28 @@ function badgeTone(message: ApiContactMessage) {
   return 'border-slate-200 bg-slate-100 text-slate-700';
 }
 
+const MESSAGE_FILTER_DEFAULTS = {
+  tab: 'all',
+  category: 'all',
+};
+
 export default function MessagesPage() {
   const queryClient = useQueryClient();
   const { askConfirm, confirmDialog } = useAdminConfirmDialog();
   const searchQuery = useAdminSearchQuery();
   const [page, setPage] = useState(1);
-  const [tab, setTab] = useState<InboxTab>('all');
-  const [categoryFilter, setCategoryFilter] = useState<(typeof CATEGORY_OPTIONS)[number]>('all');
+  const { filters, setFilters } = useAdminUrlState({ defaults: MESSAGE_FILTER_DEFAULTS });
   const [selectedMessageId, setSelectedMessageId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const messageParams = useMemo(
     () => ({
       page: String(page),
       limit: '20',
-      view: tab,
-      ...(categoryFilter !== 'all' ? { category: categoryFilter } : {}),
+      view: filters.tab,
+      ...(filters.category !== 'all' ? { category: filters.category } : {}),
       ...(searchQuery ? { q: searchQuery } : {}),
     }),
-    [categoryFilter, page, searchQuery, tab]
+    [filters.category, page, searchQuery, filters.tab]
   );
 
   const messagesQuery = useQuery({
@@ -175,40 +186,40 @@ export default function MessagesPage() {
 
         <div className="flex flex-wrap gap-2">
           <Button
-            variant={tab === 'all' ? 'default' : 'outline'}
+            variant={filters.tab === 'all' ? 'default' : 'outline'}
             onClick={() => {
               setPage(1);
-              setTab('all');
+              setFilters({ tab: 'all' });
             }}
           >
             <Inbox data-icon="inline-start" />
             All
           </Button>
           <Button
-            variant={tab === 'unread' ? 'default' : 'outline'}
+            variant={filters.tab === 'unread' ? 'default' : 'outline'}
             onClick={() => {
               setPage(1);
-              setTab('unread');
+              setFilters({ tab: 'unread' });
             }}
           >
             <Mail data-icon="inline-start" />
             Unread
           </Button>
           <Button
-            variant={tab === 'replied' ? 'default' : 'outline'}
+            variant={filters.tab === 'replied' ? 'default' : 'outline'}
             onClick={() => {
               setPage(1);
-              setTab('replied');
+              setFilters({ tab: 'replied' });
             }}
           >
             <MailOpen data-icon="inline-start" />
             Replied
           </Button>
           <Button
-            variant={tab === 'flagged' ? 'default' : 'outline'}
+            variant={filters.tab === 'flagged' ? 'default' : 'outline'}
             onClick={() => {
               setPage(1);
-              setTab('flagged');
+              setFilters({ tab: 'flagged' });
             }}
           >
             <AlertTriangle data-icon="inline-start" />
@@ -217,20 +228,26 @@ export default function MessagesPage() {
         </div>
 
         <AdminFiltersBar>
-          <select
-            className="border-input bg-background h-10 rounded-md border px-3 text-sm"
-            value={categoryFilter}
-            onChange={(event) => {
+          <Select
+            value={filters.category}
+            onValueChange={(value) => {
               setPage(1);
-              setCategoryFilter(event.target.value as (typeof CATEGORY_OPTIONS)[number]);
+              setFilters({ category: value });
             }}
           >
-            <option value="all">All categories</option>
-            <option value="sales">Sales</option>
-            <option value="support">Support</option>
-            <option value="partnership">Partnership</option>
-            <option value="complaint">Complaint</option>
-          </select>
+            <SelectTrigger className="w-[12rem]">
+              <SelectValue placeholder="Category" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectItem value="all">All categories</SelectItem>
+                <SelectItem value="sales">Sales</SelectItem>
+                <SelectItem value="support">Support</SelectItem>
+                <SelectItem value="partnership">Partnership</SelectItem>
+                <SelectItem value="complaint">Complaint</SelectItem>
+              </SelectGroup>
+            </SelectContent>
+          </Select>
         </AdminFiltersBar>
 
         <AdminBulkActionsBar

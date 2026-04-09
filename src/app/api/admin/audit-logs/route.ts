@@ -1,7 +1,13 @@
 export const dynamic = 'force-dynamic';
 import { requireAdmin, AuthError } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { errorResponse, successResponse, parsePagination } from '@/lib/api-utils';
+import {
+  errorResponse,
+  successResponse,
+  parsePagination,
+  startRequestTrace,
+  logApiTrace,
+} from '@/lib/api-utils';
 import { NextRequest } from 'next/server';
 
 function resolveSourceTag(log: { action: string; targetType: string | null }) {
@@ -22,8 +28,11 @@ function resolveSourceTag(log: { action: string; targetType: string | null }) {
 }
 
 export async function GET(req: NextRequest) {
+  const trace = startRequestTrace(req, '/api/admin/audit-logs');
+  const requestId = trace.requestId;
+
   try {
-    await requireAdmin();
+    const user = await requireAdmin();
 
     const { searchParams } = new URL(req.url);
     const { page, limit, skip } = parsePagination(searchParams);
@@ -36,7 +45,6 @@ export async function GET(req: NextRequest) {
     const dateTo = searchParams.get('dateTo');
     const sourceTag = searchParams.get('sourceTag');
 
-    // Build where clause with optional filters
     const where: Record<string, unknown> = {};
     if (action) where.action = action;
     if (targetType) where.targetType = targetType;
@@ -61,12 +69,13 @@ export async function GET(req: NextRequest) {
         .map((log) => ({
           ...log,
           sourceTag: resolveSourceTag(log),
+          requestId,
         }))
         .filter((log) => !sourceTag || log.sourceTag === sourceTag);
 
       const pageData = filteredLogs.slice(skip, skip + limit);
 
-      return successResponse({
+      const response = successResponse({
         data: pageData,
         pagination: {
           page,
@@ -77,6 +86,9 @@ export async function GET(req: NextRequest) {
           hasMore: skip + limit < filteredLogs.length,
         },
       });
+
+      logApiTrace(trace, { event: 'AUDIT_LOGS_FETCH', statusCode: 200, userId: user.id });
+      return response;
     }
 
     const cursor = searchParams.get('cursor');
@@ -99,10 +111,11 @@ export async function GET(req: NextRequest) {
     const hasMore = logs.length === limit;
     const nextCursor = hasMore && logs.length > 0 ? logs[logs.length - 1].id : null;
 
-    return successResponse({
+    const response = successResponse({
       data: logs.map((log) => ({
         ...log,
         sourceTag: resolveSourceTag(log),
+        requestId,
       })),
       pagination: {
         page,
@@ -113,10 +126,19 @@ export async function GET(req: NextRequest) {
         hasMore,
       },
     });
+
+    logApiTrace(trace, { event: 'AUDIT_LOGS_FETCH', statusCode: 200, userId: user.id });
+    return response;
   } catch (err) {
     if (err instanceof AuthError) {
       return errorResponse(err.message, err.status);
     }
+    logApiTrace(trace, {
+      event: 'AUDIT_LOGS_ERROR',
+      statusCode: 500,
+      level: 'error',
+      details: String(err),
+    });
     return errorResponse('Internal server error', 500);
   }
 }

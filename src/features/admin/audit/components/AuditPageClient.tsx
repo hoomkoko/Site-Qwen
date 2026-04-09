@@ -12,6 +12,14 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
   AdminDataTable,
   AdminDiffPreview,
   AdminEntityDrawer,
@@ -21,9 +29,19 @@ import {
   AdminPageHeader,
   AdminStatsStrip,
 } from '@/features/admin/shared/components';
+import { resolveAdminTargetHref } from '@/features/admin/shared/lib/admin-routes';
 import { adminQueryKeys } from '@/features/admin/shared/query/admin-query-keys';
 import { useAuditLogsQuery } from '@/features/admin/audit/queries';
+import { useAdminUrlState } from '@/features/admin/shared/hooks/use-admin-url-state';
 import { type AdminAuditLog } from '@/lib/api-client';
+
+const AUDIT_FILTER_DEFAULTS = {
+  action: 'all',
+  targetType: 'all',
+  sourceTag: 'all',
+  dateFrom: '',
+  dateTo: '',
+};
 
 function formatDateTime(value?: string) {
   return value ? new Date(value).toLocaleString() : 'N/A';
@@ -39,29 +57,6 @@ function severityTone(action: string) {
   }
 
   return 'border-slate-200 bg-slate-100 text-slate-700';
-}
-
-function resolveAdminLink(log: AdminAuditLog) {
-  switch (log.targetType) {
-    case 'Tour':
-      return log.targetId ? `/admin/add-tour?id=${log.targetId}` : '/admin/tours';
-    case 'Post':
-      return log.targetId ? `/admin/add-post?id=${log.targetId}` : '/admin/posts';
-    case 'Booking':
-      return '/admin/bookings';
-    case 'Review':
-      return '/admin/reviews';
-    case 'User':
-      return '/admin/users';
-    case 'Destination':
-      return '/admin/destinations';
-    case 'TourLocation':
-      return '/admin/locations';
-    case 'GalleryImage':
-      return '/admin/gallery';
-    default:
-      return '/admin';
-  }
 }
 
 function getDiffPayload(log: AdminAuditLog) {
@@ -100,13 +95,10 @@ function getDiffPayload(log: AdminAuditLog) {
 }
 
 export default function AuditPageClient() {
-  const [page, setPage] = useState(1);
-  const [actionFilter, setActionFilter] = useState('all');
-  const [typeFilter, setTypeFilter] = useState('all');
   const [actorFilter, setActorFilter] = useState('');
-  const [sourceFilter, setSourceFilter] = useState('all');
-  const [dateFrom, setDateFrom] = useState('');
-  const [dateTo, setDateTo] = useState('');
+  const { filters, setFilters, page, setPage } = useAdminUrlState({
+    defaults: AUDIT_FILTER_DEFAULTS,
+  });
   const [selectedLogId, setSelectedLogId] = useState<string | null>(null);
   const [nowTimestamp] = useState(() => Date.now());
   const queryClient = useQueryClient();
@@ -116,32 +108,40 @@ export default function AuditPageClient() {
       limit: '50',
     };
 
-    if (actionFilter !== 'all') {
-      params.action = actionFilter;
+    if (filters.action !== 'all') {
+      params.action = filters.action;
     }
 
-    if (typeFilter !== 'all') {
-      params.targetType = typeFilter;
+    if (filters.targetType !== 'all') {
+      params.targetType = filters.targetType;
     }
 
     if (actorFilter.trim()) {
       params.actor = actorFilter.trim();
     }
 
-    if (sourceFilter !== 'all') {
-      params.sourceTag = sourceFilter;
+    if (filters.sourceTag !== 'all') {
+      params.sourceTag = filters.sourceTag;
     }
 
-    if (dateFrom) {
-      params.dateFrom = dateFrom;
+    if (filters.dateFrom) {
+      params.dateFrom = filters.dateFrom;
     }
 
-    if (dateTo) {
-      params.dateTo = dateTo;
+    if (filters.dateTo) {
+      params.dateTo = filters.dateTo;
     }
 
     return params;
-  }, [actionFilter, actorFilter, dateFrom, dateTo, page, sourceFilter, typeFilter]);
+  }, [
+    actorFilter,
+    filters.action,
+    filters.dateFrom,
+    filters.dateTo,
+    filters.sourceTag,
+    filters.targetType,
+    page,
+  ]);
   const auditQuery = useAuditLogsQuery(auditParams);
 
   const refreshAudit = async () => {
@@ -225,6 +225,11 @@ export default function AuditPageClient() {
             <span>{row.original.sourceTag || 'No source tag'}</span>
             <span className="text-xs text-slate-500">{row.original.ip || 'No IP logged'}</span>
             <span className="text-xs text-slate-500">{formatDateTime(row.original.createdAt)}</span>
+            {row.original.requestId ? (
+              <span className="font-mono text-[10px] text-slate-400" title="Request correlation ID">
+                req: {row.original.requestId.slice(0, 8)}
+              </span>
+            ) : null}
           </div>
         ),
       },
@@ -237,7 +242,7 @@ export default function AuditPageClient() {
               Open
             </Button>
             <Button size="sm" variant="outline" asChild>
-              <Link href={resolveAdminLink(row.original)}>
+              <Link href={resolveAdminTargetHref(row.original)}>
                 <ExternalLink data-icon="inline-start" />
                 Target
               </Link>
@@ -334,37 +339,55 @@ export default function AuditPageClient() {
         />
 
         <AdminFiltersBar>
-          <select
-            className="border-input bg-background h-10 rounded-md border px-3 text-sm"
-            value={actionFilter}
-            onChange={(event) => {
+          {/* NOTE: actionOptions are derived from paginated data (current page only).
+              Filter options only show values from the current page. Fixing this requires
+              a separate API endpoint that returns all distinct actions. */}
+          <Select
+            value={filters.action}
+            onValueChange={(value) => {
               setPage(1);
-              setActionFilter(event.target.value);
+              setFilters({ action: value });
             }}
           >
-            <option value="all">All actions</option>
-            {actionOptions.map((action) => (
-              <option key={action} value={action}>
-                {action}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger className="w-[11rem]">
+              <SelectValue placeholder="All actions" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectItem value="all">All actions</SelectItem>
+                {actionOptions.map((action) => (
+                  <SelectItem key={action} value={action}>
+                    {action}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
 
-          <select
-            className="border-input bg-background h-10 rounded-md border px-3 text-sm"
-            value={typeFilter}
-            onChange={(event) => {
+          {/* NOTE: typeOptions are derived from paginated data (current page only).
+              Filter options only show values from the current page. Fixing this requires
+              a separate API endpoint that returns all distinct target types. */}
+          <Select
+            value={filters.targetType}
+            onValueChange={(value) => {
               setPage(1);
-              setTypeFilter(event.target.value);
+              setFilters({ targetType: value });
             }}
           >
-            <option value="all">All targets</option>
-            {typeOptions.map((type) => (
-              <option key={type} value={type}>
-                {type}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger className="w-[11rem]">
+              <SelectValue placeholder="All targets" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectItem value="all">All targets</SelectItem>
+                {typeOptions.map((type) => (
+                  <SelectItem key={type} value={type}>
+                    {type}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
 
           <Input
             value={actorFilter}
@@ -376,38 +399,47 @@ export default function AuditPageClient() {
             className="w-[14rem]"
           />
 
-          <select
-            className="border-input bg-background h-10 rounded-md border px-3 text-sm"
-            value={sourceFilter}
-            onChange={(event) => {
+          {/* NOTE: sourceOptions are derived from paginated data (current page only).
+              Filter options only show values from the current page. Fixing this requires
+              a separate API endpoint that returns all distinct source tags. */}
+          <Select
+            value={filters.sourceTag}
+            onValueChange={(value) => {
               setPage(1);
-              setSourceFilter(event.target.value);
+              setFilters({ sourceTag: value });
             }}
           >
-            <option value="all">All sources</option>
-            {sourceOptions.map((source) => (
-              <option key={source} value={source}>
-                {source}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger className="w-[11rem]">
+              <SelectValue placeholder="All sources" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectItem value="all">All sources</SelectItem>
+                {sourceOptions.map((source) => (
+                  <SelectItem key={source} value={source}>
+                    {source}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
 
           <Input
             type="date"
-            value={dateFrom}
+            value={filters.dateFrom}
             onChange={(event) => {
               setPage(1);
-              setDateFrom(event.target.value);
+              setFilters({ dateFrom: event.target.value });
             }}
             className="w-[11rem]"
           />
 
           <Input
             type="date"
-            value={dateTo}
+            value={filters.dateTo}
             onChange={(event) => {
               setPage(1);
-              setDateTo(event.target.value);
+              setFilters({ dateTo: event.target.value });
             }}
             className="w-[11rem]"
           />
@@ -442,7 +474,7 @@ export default function AuditPageClient() {
         footer={
           selectedLog ? (
             <Button variant="outline" asChild>
-              <Link href={resolveAdminLink(selectedLog)}>
+              <Link href={resolveAdminTargetHref(selectedLog)}>
                 <ExternalLink data-icon="inline-start" />
                 Open target area
               </Link>
@@ -459,6 +491,11 @@ export default function AuditPageClient() {
                   <span>Email: {selectedLog.userEmail || 'Unknown actor'}</span>
                   <span>User ID: {selectedLog.userId || 'No user id'}</span>
                   <span>IP: {selectedLog.ip || 'No IP logged'}</span>
+                  {selectedLog.requestId ? (
+                    <span className="font-mono text-xs text-slate-400">
+                      Request ID: {selectedLog.requestId}
+                    </span>
+                  ) : null}
                 </div>
               </div>
               <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">

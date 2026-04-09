@@ -1,10 +1,11 @@
-export const dynamic = "force-dynamic";
-import { NextRequest } from "next/server";
-import { prisma } from "@/lib/prisma";
-import { requireAdmin, AuthError } from "@/lib/auth";
-import { errorResponse, successResponse, logAudit, getClientIp } from "@/lib/api-utils";
-import { adminUpdateUserSchema, validateBody } from "@/lib/validations";
-import { log } from "@/lib/logger";
+export const dynamic = 'force-dynamic';
+import { NextRequest } from 'next/server';
+import { prisma } from '@/lib/prisma';
+import { requireAdmin, AuthError } from '@/lib/auth';
+import { errorResponse, successResponse, logAudit, getClientIp } from '@/lib/api-utils';
+import { adminUpdateUserSchema, validateBody } from '@/lib/validations';
+import { log } from '@/lib/logger';
+import { hasAdminAccess } from '@/features/admin/shared/utils/permissions';
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -19,10 +20,13 @@ export async function PUT(req: NextRequest, { params }: Params) {
     if (!validation.success) return validation.response;
 
     const user = await prisma.user.findUnique({ where: { id } });
-    if (!user) return errorResponse("User not found", 404);
+    if (!user) return errorResponse('User not found', 404);
 
     const data: Record<string, unknown> = {};
     if (validation.data.role !== undefined) {
+      if (admin.id === id && !hasAdminAccess(validation.data.role)) {
+        return errorResponse('You cannot remove your own admin access.', 400);
+      }
       data.role = validation.data.role;
     }
 
@@ -34,18 +38,29 @@ export async function PUT(req: NextRequest, { params }: Params) {
 
     await logAudit({
       userId: admin.id,
-      userEmail: admin.email ?? "",
-      action: "UPDATE_USER_ROLE",
-      targetType: "User",
+      userEmail: admin.email ?? '',
+      action: 'UPDATE_USER_ROLE',
+      targetType: 'User',
       targetId: id,
       metadata: { oldRole: user.role, newRole: validation.data.role },
       ip: getClientIp(req),
     });
-    log("info", "ADMIN_ACTION", { userId: admin.id, ip: getClientIp(req), details: { action: "UPDATE_USER_ROLE", targetId: id, oldRole: user.role, newRole: validation.data.role } });
+    log('info', 'ADMIN_ACTION', {
+      userId: admin.id,
+      ip: getClientIp(req),
+      details: {
+        action: 'UPDATE_USER_ROLE',
+        targetId: id,
+        oldRole: user.role,
+        newRole: validation.data.role,
+      },
+    });
 
     return successResponse(updated);
   } catch (err: unknown) {
     if (err instanceof AuthError) return errorResponse(err.message, err.status);
-    return errorResponse("Internal server error", 500);
+    return errorResponse('Internal server error', 500);
   }
 }
+
+export const PATCH = PUT;

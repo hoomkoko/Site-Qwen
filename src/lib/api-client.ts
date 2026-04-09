@@ -605,7 +605,15 @@ export interface AdminHomepageHeroConfig {
   previewState?: 'draft' | 'live';
 }
 
-export interface AdminHomepageResponse {
+export interface AdminHomepageSnapshot {
+  hero: AdminHomepageHeroConfig;
+  featuredTourIds: string[];
+  featuredReviewIds: string[];
+  destinationOrderIds: string[];
+  visibleDestinationIds: string[];
+}
+
+export interface AdminHomepageDocument {
   hero: AdminHomepageHeroConfig;
   featuredTours: Array<
     Pick<
@@ -636,6 +644,58 @@ export interface AdminHomepageResponse {
   };
 }
 
+export interface AdminHomepageVersionRecord {
+  id: string;
+  versionNumber: number;
+  status: string;
+  publishedAt: string;
+  createdAt: string;
+  createdById?: string | null;
+  createdByEmail?: string | null;
+  rolledBackFromVersion?: string | null;
+  changeSummary?: Record<string, unknown> | null;
+}
+
+export interface AdminHomepageResponse extends AdminHomepageDocument {
+  live?: AdminHomepageDocument;
+  draft?: AdminHomepageDocument;
+  liveSnapshot?: AdminHomepageSnapshot;
+  draftSnapshot?: AdminHomepageSnapshot;
+  versions?: AdminHomepageVersionRecord[];
+  previewUrls?: {
+    live: string;
+    draft: string;
+  };
+}
+
+export interface AdminJobRunRecord {
+  id: string;
+  jobKey: string;
+  jobLabel: string;
+  status: string;
+  sourceEndpoint?: string | null;
+  startedById?: string | null;
+  startedByEmail?: string | null;
+  startedAt: string;
+  completedAt?: string | null;
+  recordsTouched?: number | null;
+  failureReason?: string | null;
+  metadata?: Record<string, unknown> | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminJobsResponse {
+  runs: AdminJobRunRecord[];
+  latestByJobKey?: Record<string, AdminJobRunRecord | null>;
+  counts?: {
+    total?: number;
+    running?: number;
+    failed?: number;
+    completed?: number;
+  };
+}
+
 export interface AdminSettingsResponse {
   settings: Record<string, string>;
   descriptors?: Record<
@@ -662,6 +722,7 @@ export interface AdminAuditLog {
   userName?: string | null;
   userEmail?: string | null;
   ip?: string | null;
+  requestId?: string | null;
   sourceTag?: string | null;
   metadata?: Record<string, unknown> | null;
   createdAt?: string;
@@ -1162,6 +1223,8 @@ export const contactApi = {
 export const adminApi = {
   stats: () => request<AdminStatsResponse>('/api/admin/stats'),
 
+  jobs: () => request<AdminJobsResponse>('/api/admin/jobs'),
+
   syncRates: () => request<ApiMessageResponse>('/api/admin/sync-rates', { method: 'POST' }),
 
   processEmails: () =>
@@ -1251,6 +1314,30 @@ export const adminApi = {
       method: 'PUT',
       body: JSON.stringify(data),
     }),
+
+  publishHomepage: () =>
+    request<{
+      message: string;
+      version: AdminHomepageVersionRecord;
+      homepage: AdminHomepageResponse;
+    }>('/api/admin/homepage/publish', {
+      method: 'POST',
+    }),
+
+  rollbackHomepage: (versionId: string) =>
+    request<{
+      message: string;
+      version: AdminHomepageVersionRecord;
+      homepage: AdminHomepageResponse;
+    }>('/api/admin/homepage/rollback', {
+      method: 'POST',
+      body: JSON.stringify({ versionId }),
+    }),
+
+  homepagePreview: (state: 'draft' | 'live' = 'live') =>
+    request<{ state: 'draft' | 'live'; homepage: AdminHomepageDocument }>(
+      `/api/admin/homepage/preview?state=${state}`
+    ),
 };
 
 // ─── IMAGES ─────────────────────────────────────────────────

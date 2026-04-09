@@ -41,6 +41,7 @@ import {
   AdminPageHeader,
   AdminStatsStrip,
 } from '@/features/admin/shared/components';
+import { adminRoutes } from '@/features/admin/shared/lib/admin-routes';
 import { adminQueryKeys } from '@/features/admin/shared/query/admin-query-keys';
 import { useDashboardQueries } from '@/features/admin/dashboard/queries';
 
@@ -111,7 +112,7 @@ export default function DashboardPageClient() {
       title: tour.title,
       description: 'Tour content updated',
       meta: (
-        <Link className="text-primary hover:underline" href={`/admin/add-tour?id=${tour.id}`}>
+        <Link className="text-primary hover:underline" href={adminRoutes.tour(tour.id)}>
           Open editor
         </Link>
       ),
@@ -124,7 +125,10 @@ export default function DashboardPageClient() {
       title: post.title,
       description: 'Post content updated',
       meta: (
-        <Link className="text-primary hover:underline" href={`/admin/add-post?slug=${post.slug}`}>
+        <Link
+          className="text-primary hover:underline"
+          href={adminRoutes.post(post.slug || post.id)}
+        >
           Open editor
         </Link>
       ),
@@ -213,13 +217,13 @@ export default function DashboardPageClient() {
         actions={
           <>
             <Button asChild>
-              <Link href="/admin/add-tour">
+              <Link href={adminRoutes.newTour()}>
                 <FolderKanban data-icon="inline-start" />
                 New tour
               </Link>
             </Button>
             <Button variant="outline" asChild>
-              <Link href="/admin/add-post">
+              <Link href={adminRoutes.newPost()}>
                 <FileText data-icon="inline-start" />
                 New post
               </Link>
@@ -276,7 +280,7 @@ export default function DashboardPageClient() {
               Sync rates
             </Button>
             <Button variant="outline" asChild>
-              <Link href="/admin/gallery">
+              <Link href={adminRoutes.gallery()}>
                 <UploadCloud data-icon="inline-start" />
                 Upload media
               </Link>

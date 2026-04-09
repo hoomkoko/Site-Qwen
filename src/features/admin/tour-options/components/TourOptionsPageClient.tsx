@@ -20,6 +20,7 @@ import {
   AdminStatsStrip,
 } from '@/features/admin/shared/components';
 import { useAdminConfirmDialog } from '@/features/admin/shared/hooks/use-admin-confirm-dialog';
+import { adminRoutes } from '@/features/admin/shared/lib/admin-routes';
 import { getCsrfToken, toursApi } from '@/lib/api-client';
 
 interface TourOption {
@@ -236,7 +237,7 @@ export default function TourOptionsPageClient({ tourId }: { tourId: string }) {
           actions={
             <>
               <Button variant="outline" asChild>
-                <Link href={`/admin/add-tour?id=${tourId}`}>
+                <Link href={adminRoutes.tour(tourId)}>
                   <ArrowLeft data-icon="inline-start" />
                   Back to editor
                 </Link>

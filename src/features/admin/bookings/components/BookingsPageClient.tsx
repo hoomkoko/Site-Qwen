@@ -32,9 +32,20 @@ import {
   AdminStatsStrip,
 } from '@/features/admin/shared/components';
 import { useAdminSearchQuery } from '@/features/admin/shared/hooks/use-admin-search-query';
+import { useAdminUrlState } from '@/features/admin/shared/hooks/use-admin-url-state';
 import { adminQueryKeys } from '@/features/admin/shared/query/admin-query-keys';
 import { useAdminBookingsQuery } from '@/features/admin/bookings/queries';
 import { bookingsApi, toursApi, type AdminBookingRecord, type ApiBooking } from '@/lib/api-client';
+
+const BOOKING_FILTER_DEFAULTS = {
+  status: 'all',
+  paymentStatus: 'all',
+  tourId: 'all',
+  upcoming: 'all',
+  dateFrom: '',
+  dateTo: '',
+  bookingId: '',
+};
 
 const BOOKING_STATUS_OPTIONS = [
   'PENDING',
@@ -104,14 +115,9 @@ function formatDateTime(value?: string | null) {
 }
 
 export default function BookingsPageClient() {
-  const [page, setPage] = useState(1);
-  const [statusFilter, setStatusFilter] = useState('all');
-  const [paymentFilter, setPaymentFilter] = useState('all');
-  const [tourFilter, setTourFilter] = useState('all');
-  const [upcomingFilter, setUpcomingFilter] = useState<'all' | 'today' | 'tomorrow'>('all');
-  const [dateFrom, setDateFrom] = useState('');
-  const [dateTo, setDateTo] = useState('');
-  const [bookingIdFilter, setBookingIdFilter] = useState('');
+  const { filters, page, setPage, setFilters } = useAdminUrlState({
+    defaults: BOOKING_FILTER_DEFAULTS,
+  });
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [selectedBookingId, setSelectedBookingId] = useState<string | null>(null);
   const { formatPrice } = useCurrency();
@@ -124,32 +130,32 @@ export default function BookingsPageClient() {
       page: String(page),
     };
 
-    if (statusFilter !== 'all') {
-      params.status = statusFilter;
+    if (filters.status !== 'all') {
+      params.status = filters.status;
     }
 
-    if (paymentFilter !== 'all') {
-      params.paymentStatus = paymentFilter;
+    if (filters.paymentStatus !== 'all') {
+      params.paymentStatus = filters.paymentStatus;
     }
 
-    if (tourFilter !== 'all') {
-      params.tourId = tourFilter;
+    if (filters.tourId !== 'all') {
+      params.tourId = filters.tourId;
     }
 
-    if (upcomingFilter !== 'all') {
-      params.upcoming = upcomingFilter;
+    if (filters.upcoming !== 'all') {
+      params.upcoming = filters.upcoming;
     }
 
-    if (dateFrom) {
-      params.dateFrom = dateFrom;
+    if (filters.dateFrom) {
+      params.dateFrom = filters.dateFrom;
     }
 
-    if (dateTo) {
-      params.dateTo = dateTo;
+    if (filters.dateTo) {
+      params.dateTo = filters.dateTo;
     }
 
-    if (bookingIdFilter.trim()) {
-      params.bookingId = bookingIdFilter.trim();
+    if (filters.bookingId.trim()) {
+      params.bookingId = filters.bookingId.trim();
     }
 
     if (searchQuery) {
@@ -158,15 +164,15 @@ export default function BookingsPageClient() {
 
     return params;
   }, [
-    bookingIdFilter,
-    dateFrom,
-    dateTo,
+    filters.bookingId,
+    filters.dateFrom,
+    filters.dateTo,
+    filters.paymentStatus,
+    filters.status,
+    filters.tourId,
+    filters.upcoming,
     page,
-    paymentFilter,
     searchQuery,
-    statusFilter,
-    tourFilter,
-    upcomingFilter,
   ]);
 
   const bookingsQuery = useAdminBookingsQuery(bookingParams);
@@ -497,13 +503,7 @@ export default function BookingsPageClient() {
         />
 
         <AdminFiltersBar>
-          <Select
-            value={statusFilter}
-            onValueChange={(value) => {
-              setPage(1);
-              setStatusFilter(value);
-            }}
-          >
+          <Select value={filters.status} onValueChange={(value) => setFilters({ status: value })}>
             <SelectTrigger className="w-[11rem]">
               <SelectValue placeholder="Booking status" />
             </SelectTrigger>
@@ -521,11 +521,8 @@ export default function BookingsPageClient() {
             </SelectContent>
           </Select>
           <Select
-            value={paymentFilter}
-            onValueChange={(value) => {
-              setPage(1);
-              setPaymentFilter(value);
-            }}
+            value={filters.paymentStatus}
+            onValueChange={(value) => setFilters({ paymentStatus: value })}
           >
             <SelectTrigger className="w-[11rem]">
               <SelectValue placeholder="Payment status" />
@@ -542,13 +539,7 @@ export default function BookingsPageClient() {
             </SelectContent>
           </Select>
 
-          <Select
-            value={tourFilter}
-            onValueChange={(value) => {
-              setPage(1);
-              setTourFilter(value);
-            }}
-          >
+          <Select value={filters.tourId} onValueChange={(value) => setFilters({ tourId: value })}>
             <SelectTrigger className="w-[14rem]">
               <SelectValue placeholder="Tour" />
             </SelectTrigger>
@@ -565,10 +556,9 @@ export default function BookingsPageClient() {
           </Select>
 
           <Select
-            value={upcomingFilter}
+            value={filters.upcoming}
             onValueChange={(value: 'all' | 'today' | 'tomorrow') => {
-              setPage(1);
-              setUpcomingFilter(value);
+              setFilters({ upcoming: value });
             }}
           >
             <SelectTrigger className="w-[11rem]">
@@ -585,30 +575,21 @@ export default function BookingsPageClient() {
 
           <Input
             type="date"
-            value={dateFrom}
-            onChange={(event) => {
-              setPage(1);
-              setDateFrom(event.target.value);
-            }}
+            value={filters.dateFrom}
+            onChange={(event) => setFilters({ dateFrom: event.target.value })}
             className="w-[11rem]"
           />
 
           <Input
             type="date"
-            value={dateTo}
-            onChange={(event) => {
-              setPage(1);
-              setDateTo(event.target.value);
-            }}
+            value={filters.dateTo}
+            onChange={(event) => setFilters({ dateTo: event.target.value })}
             className="w-[11rem]"
           />
 
           <Input
-            value={bookingIdFilter}
-            onChange={(event) => {
-              setPage(1);
-              setBookingIdFilter(event.target.value);
-            }}
+            value={filters.bookingId}
+            onChange={(event) => setFilters({ bookingId: event.target.value })}
             placeholder="Booking ID"
             className="w-[12rem]"
           />

@@ -22,9 +22,14 @@ import {
 } from '@/features/admin/shared/components';
 import { useAdminConfirmDialog } from '@/features/admin/shared/hooks/use-admin-confirm-dialog';
 import { useAdminSearchQuery } from '@/features/admin/shared/hooks/use-admin-search-query';
+import { useAdminUrlState } from '@/features/admin/shared/hooks/use-admin-url-state';
 import { adminQueryKeys } from '@/features/admin/shared/query/admin-query-keys';
 import { useNewsletterQuery } from '@/features/admin/newsletter/queries';
 import { adminApi, type NewsletterSubscriber } from '@/lib/api-client';
+
+const NEWSLETTER_FILTER_DEFAULTS = {
+  recency: 'all',
+};
 
 type SubscriberRow = NewsletterSubscriber;
 
@@ -33,16 +38,17 @@ function emailDomain(email: string) {
 }
 
 export default function NewsletterPageClient() {
-  const [page, setPage] = useState(1);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [recencyFilter, setRecencyFilter] = useState<'all' | '30d' | '90d'>('all');
+  const { filters, page, setPage, setFilters } = useAdminUrlState({
+    defaults: NEWSLETTER_FILTER_DEFAULTS,
+  });
   const searchQuery = useAdminSearchQuery();
   const queryClient = useQueryClient();
   const newsletterParams = useMemo(() => {
     const params: Record<string, string> = {
       limit: '50',
       page: String(page),
-      recency: recencyFilter,
+      recency: filters.recency,
     };
 
     if (searchQuery) {
@@ -50,7 +56,7 @@ export default function NewsletterPageClient() {
     }
 
     return params;
-  }, [page, recencyFilter, searchQuery]);
+  }, [page, filters.recency, searchQuery]);
   const newsletterQuery = useNewsletterQuery(newsletterParams);
   const { askConfirm, confirmDialog } = useAdminConfirmDialog();
 
@@ -263,22 +269,22 @@ export default function NewsletterPageClient() {
             <div className="flex flex-wrap gap-2">
               <Button
                 size="sm"
-                variant={recencyFilter === 'all' ? 'default' : 'outline'}
-                onClick={() => setRecencyFilter('all')}
+                variant={filters.recency === 'all' ? 'default' : 'outline'}
+                onClick={() => setFilters({ recency: 'all' })}
               >
                 All time
               </Button>
               <Button
                 size="sm"
-                variant={recencyFilter === '30d' ? 'default' : 'outline'}
-                onClick={() => setRecencyFilter('30d')}
+                variant={filters.recency === '30d' ? 'default' : 'outline'}
+                onClick={() => setFilters({ recency: '30d' })}
               >
                 Last 30 days
               </Button>
               <Button
                 size="sm"
-                variant={recencyFilter === '90d' ? 'default' : 'outline'}
-                onClick={() => setRecencyFilter('90d')}
+                variant={filters.recency === '90d' ? 'default' : 'outline'}
+                onClick={() => setFilters({ recency: '90d' })}
               >
                 Last 90 days
               </Button>

@@ -30,19 +30,38 @@ import {
   AdminPageHeader,
   AdminStatsStrip,
 } from '@/features/admin/shared/components';
-import { useAdminSearchQuery } from '@/features/admin/shared/hooks/use-admin-search-query';
+import { adminRoleValues } from '@/features/admin/shared/schemas/admin-role-schema';
+import { getAdminRoleLabel } from '@/features/admin/shared/utils/permissions';
+import { useAdminUrlState } from '@/features/admin/shared/hooks/use-admin-url-state';
 import { adminQueryKeys } from '@/features/admin/shared/query/admin-query-keys';
 import { useAdminUsersQuery } from '@/features/admin/users/queries';
 import { adminApi, type AdminUsersResponse } from '@/lib/api-client';
 
 type AdminUser = AdminUsersResponse['users'][number];
 
-const ROLE_OPTIONS = ['CUSTOMER', 'GUIDE', 'ADMIN'] as const;
+const ROLE_OPTIONS = adminRoleValues;
+
+const USER_FILTER_DEFAULTS = {
+  role: 'all',
+  accountType: 'all',
+  engagement: 'all',
+  joined: 'all',
+};
 
 function roleTone(role: string) {
   switch (role) {
+    case 'SUPER_ADMIN':
+      return 'border-rose-200 bg-rose-50 text-rose-700';
     case 'ADMIN':
-      return 'border-green-200 bg-green-50 text-green-700';
+      return 'border-blue-200 bg-blue-50 text-blue-700';
+    case 'CONTENT_MANAGER':
+    case 'EDITOR':
+      return 'border-violet-200 bg-violet-50 text-violet-700';
+    case 'OPERATIONS_MANAGER':
+    case 'SUPPORT_AGENT':
+      return 'border-amber-200 bg-amber-50 text-amber-700';
+    case 'FINANCE_VIEWER':
+      return 'border-emerald-200 bg-emerald-50 text-emerald-700';
     case 'GUIDE':
       return 'border-sky-200 bg-sky-50 text-sky-700';
     default:
@@ -54,27 +73,43 @@ function formatDate(value?: string) {
   return value ? new Date(value).toLocaleDateString() : 'N/A';
 }
 
+function joinedAfterFromValue(value: string): string | undefined {
+  const now = new Date();
+  if (value === '30d') {
+    now.setDate(now.getDate() - 30);
+    return now.toISOString();
+  }
+  if (value === '90d') {
+    now.setDate(now.getDate() - 90);
+    return now.toISOString();
+  }
+  return undefined;
+}
+
 export default function UsersPageClient() {
-  const [page, setPage] = useState(1);
-  const [roleFilter, setRoleFilter] = useState('all');
-  const [accountTypeFilter, setAccountTypeFilter] = useState<'all' | 'registered' | 'guest'>('all');
-  const [engagementFilter, setEngagementFilter] = useState<
-    'all' | 'with-bookings' | 'with-reviews' | 'active-customers'
-  >('all');
-  const [joinedFilter, setJoinedFilter] = useState<'all' | '30d' | '90d'>('all');
+  const { filters, page, setPage, setFilters } = useAdminUrlState({
+    defaults: USER_FILTER_DEFAULTS,
+  });
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
-  const searchQuery = useAdminSearchQuery();
   const queryClient = useQueryClient();
-  const usersQuery = useAdminUsersQuery({ limit: '20', page: String(page) });
+
+  const usersQuery = useAdminUsersQuery({
+    page,
+    role: filters.role,
+    accountType: filters.accountType,
+    engagement: filters.engagement,
+    joinedAfter: joinedAfterFromValue(filters.joined),
+  });
+
   const isUsersDegraded = Boolean(usersQuery.data?.degraded);
   const hasUsersError = Boolean(usersQuery.error);
   const usersUnavailableMessage =
     usersQuery.data?.degradedMessage ||
     (usersQuery.error instanceof Error
       ? usersQuery.error.message
-      : 'The user operations API could not be loaded right now. This usually means the database or admin backend is temporarily unavailable.');
+      : 'The user operations API could not be loaded right now.');
 
   const refreshUsers = useCallback(async () => {
     await queryClient.invalidateQueries({ queryKey: adminQueryKeys.users.all });
@@ -97,65 +132,13 @@ export default function UsersPageClient() {
   );
 
   const users = useMemo(() => usersQuery.data?.users ?? [], [usersQuery.data?.users]);
-  const filteredUsers = useMemo(() => {
-    const now = Date.now();
-
-    return users.filter((user) => {
-      if (roleFilter !== 'all' && user.role !== roleFilter) {
-        return false;
-      }
-
-      if (accountTypeFilter === 'guest' && !user.isGuest) {
-        return false;
-      }
-
-      if (accountTypeFilter === 'registered' && user.isGuest) {
-        return false;
-      }
-
-      if (engagementFilter === 'with-bookings' && (user._count?.bookings ?? 0) === 0) {
-        return false;
-      }
-
-      if (engagementFilter === 'with-reviews' && (user._count?.reviews ?? 0) === 0) {
-        return false;
-      }
-
-      if (
-        engagementFilter === 'active-customers' &&
-        (user._count?.bookings ?? 0) === 0 &&
-        (user._count?.reviews ?? 0) === 0
-      ) {
-        return false;
-      }
-
-      const createdAt = user.createdAt ? new Date(user.createdAt).getTime() : 0;
-      if (joinedFilter === '30d' && now - createdAt > 30 * 24 * 60 * 60 * 1000) {
-        return false;
-      }
-
-      if (joinedFilter === '90d' && now - createdAt > 90 * 24 * 60 * 60 * 1000) {
-        return false;
-      }
-
-      if (!searchQuery) {
-        return true;
-      }
-
-      const loweredQuery = searchQuery.toLowerCase();
-      return [user.name, user.email, user.phone]
-        .filter(Boolean)
-        .some((value) => String(value).toLowerCase().includes(loweredQuery));
-    });
-  }, [accountTypeFilter, engagementFilter, joinedFilter, roleFilter, searchQuery, users]);
+  const allSelectedOnPage =
+    users.length > 0 && users.every((user) => selectedIds.includes(user.id));
 
   const selectedUser = useMemo(
-    () => filteredUsers.find((user) => user.id === selectedUserId) ?? null,
-    [filteredUsers, selectedUserId]
+    () => users.find((user) => user.id === selectedUserId) ?? null,
+    [users, selectedUserId]
   );
-
-  const allSelectedOnPage =
-    filteredUsers.length > 0 && filteredUsers.every((user) => selectedIds.includes(user.id));
 
   const columns = useMemo<ColumnDef<AdminUser>[]>(
     () => [
@@ -165,7 +148,7 @@ export default function UsersPageClient() {
           <Checkbox
             checked={allSelectedOnPage}
             onCheckedChange={(value) => {
-              setSelectedIds(value ? filteredUsers.map((user) => user.id) : []);
+              setSelectedIds(value ? users.map((user) => user.id) : []);
             }}
           />
         ),
@@ -201,7 +184,7 @@ export default function UsersPageClient() {
         cell: ({ row }) => (
           <div className="flex flex-wrap gap-2">
             <Badge className={roleTone(row.original.role || 'CUSTOMER')} variant="outline">
-              {row.original.role || 'CUSTOMER'}
+              {getAdminRoleLabel(row.original.role || 'CUSTOMER')}
             </Badge>
             <Badge variant="outline">{row.original.isGuest ? 'Guest' : 'Registered'}</Badge>
           </div>
@@ -250,7 +233,7 @@ export default function UsersPageClient() {
               <SelectGroup>
                 {ROLE_OPTIONS.map((role) => (
                   <SelectItem key={role} value={role}>
-                    {role.charAt(0) + role.slice(1).toLowerCase()}
+                    {getAdminRoleLabel(role)}
                   </SelectItem>
                 ))}
               </SelectGroup>
@@ -268,7 +251,7 @@ export default function UsersPageClient() {
         ),
       },
     ],
-    [allSelectedOnPage, filteredUsers, handleRoleChange, selectedIds, updatingId]
+    [allSelectedOnPage, handleRoleChange, selectedIds, updatingId, users]
   );
 
   if (usersQuery.isPending) {
@@ -286,7 +269,7 @@ export default function UsersPageClient() {
               <Badge variant="secondary">
                 {usersQuery.data?.pagination?.total ?? 0} total users
               </Badge>
-              <Badge variant="outline">{filteredUsers.length} in current view</Badge>
+              <Badge variant="outline">{users.length} on this page</Badge>
             </>
           }
           actions={
@@ -296,7 +279,7 @@ export default function UsersPageClient() {
                 exportCSV(
                   'users.csv',
                   ['Name', 'Email', 'Phone', 'Role', 'Joined', 'Bookings', 'Reviews'],
-                  filteredUsers.map((user) => [
+                  users.map((user) => [
                     user.name || '',
                     user.email || '',
                     user.phone || '',
@@ -333,10 +316,10 @@ export default function UsersPageClient() {
         <AdminStatsStrip
           items={[
             {
-              label: 'Admins & guides',
+              label: 'Elevated accounts',
               value: users.filter((user) => user.role !== 'CUSTOMER').length,
               icon: ShieldCheck,
-              hint: 'Operational accounts with elevated permissions',
+              hint: 'Staff accounts with admin or guided operational access',
             },
             {
               label: 'Active customers',
@@ -355,7 +338,7 @@ export default function UsersPageClient() {
         />
 
         <AdminFiltersBar>
-          <Select value={roleFilter} onValueChange={setRoleFilter}>
+          <Select value={filters.role} onValueChange={(value) => setFilters({ role: value })}>
             <SelectTrigger className="w-[10rem]">
               <SelectValue placeholder="Role" />
             </SelectTrigger>
@@ -364,7 +347,7 @@ export default function UsersPageClient() {
                 <SelectItem value="all">All roles</SelectItem>
                 {ROLE_OPTIONS.map((role) => (
                   <SelectItem key={role} value={role}>
-                    {role}
+                    {getAdminRoleLabel(role)}
                   </SelectItem>
                 ))}
               </SelectGroup>
@@ -372,8 +355,8 @@ export default function UsersPageClient() {
           </Select>
 
           <Select
-            value={accountTypeFilter}
-            onValueChange={(value: 'all' | 'registered' | 'guest') => setAccountTypeFilter(value)}
+            value={filters.accountType}
+            onValueChange={(value) => setFilters({ accountType: value })}
           >
             <SelectTrigger className="w-[11rem]">
               <SelectValue placeholder="Account type" />
@@ -388,10 +371,8 @@ export default function UsersPageClient() {
           </Select>
 
           <Select
-            value={engagementFilter}
-            onValueChange={(value: 'all' | 'with-bookings' | 'with-reviews' | 'active-customers') =>
-              setEngagementFilter(value)
-            }
+            value={filters.engagement}
+            onValueChange={(value) => setFilters({ engagement: value })}
           >
             <SelectTrigger className="w-[13rem]">
               <SelectValue placeholder="Engagement" />
@@ -406,10 +387,7 @@ export default function UsersPageClient() {
             </SelectContent>
           </Select>
 
-          <Select
-            value={joinedFilter}
-            onValueChange={(value: 'all' | '30d' | '90d') => setJoinedFilter(value)}
-          >
+          <Select value={filters.joined} onValueChange={(value) => setFilters({ joined: value })}>
             <SelectTrigger className="w-[11rem]">
               <SelectValue placeholder="Joined" />
             </SelectTrigger>
@@ -436,7 +414,7 @@ export default function UsersPageClient() {
                   exportCSV(
                     'selected-users.csv',
                     ['Name', 'Email', 'Role'],
-                    filteredUsers
+                    users
                       .filter((user) => selectedIds.includes(user.id))
                       .map((user) => [user.name || '', user.email || '', user.role || 'CUSTOMER'])
                   );
@@ -452,7 +430,7 @@ export default function UsersPageClient() {
           <CardContent className="p-0">
             <AdminDataTable
               columns={columns}
-              data={filteredUsers}
+              data={users}
               emptyMessage={
                 isUsersDegraded || hasUsersError
                   ? 'Live user data is unavailable right now. Retry when the database connection is restored.'

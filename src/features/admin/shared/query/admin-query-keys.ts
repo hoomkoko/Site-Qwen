@@ -11,15 +11,18 @@ export const adminQueryKeys = {
   tours: {
     all: ['admin', 'tours'] as const,
     list: (params: Record<string, unknown>) => ['admin', 'tours', 'list', params] as const,
+    detail: (id: string) => ['admin', 'tours', 'detail', id] as const,
   },
   bookings: {
     all: ['admin', 'bookings'] as const,
     list: (params: Record<string, unknown>) => ['admin', 'bookings', 'list', params] as const,
+    detail: (id: string) => ['admin', 'bookings', 'detail', id] as const,
     badge: (status: string) => ['admin', 'bookings', 'badge', { status }] as const,
   },
   users: {
     all: ['admin', 'users'] as const,
     list: (params: Record<string, unknown>) => ['admin', 'users', 'list', params] as const,
+    detail: (id: string) => ['admin', 'users', 'detail', id] as const,
   },
   reviews: {
     all: ['admin', 'reviews'] as const,
@@ -46,6 +49,11 @@ export const adminQueryKeys = {
   posts: {
     all: ['admin', 'posts'] as const,
     list: (params: Record<string, unknown>) => ['admin', 'posts', 'list', params] as const,
+    detail: (slug: string) => ['admin', 'posts', 'detail', slug] as const,
+  },
+  jobs: {
+    all: ['admin', 'jobs'] as const,
+    list: () => ['admin', 'jobs', 'list'] as const,
   },
   homepage: {
     all: ['admin', 'homepage'] as const,

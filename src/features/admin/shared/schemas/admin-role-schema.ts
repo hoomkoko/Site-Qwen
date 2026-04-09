@@ -6,8 +6,9 @@ export const adminRoleValues = [
   'ADMIN',
   'SUPER_ADMIN',
   'EDITOR',
-  'OPERATIONS',
-  'FINANCE',
+  'OPERATIONS_MANAGER',
+  'SUPPORT_AGENT',
+  'FINANCE_VIEWER',
   'CONTENT_MANAGER',
 ] as const;
 

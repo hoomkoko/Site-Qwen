@@ -1,5 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
-import { jwtVerify } from "jose";
+import { NextRequest, NextResponse } from 'next/server';
+import { jwtVerify } from 'jose';
 import {
   CSRF_COOKIE,
   CSRF_HEADER,
@@ -7,39 +7,48 @@ import {
   CSRF_PROTECTED_METHODS,
   generateCsrfToken,
   validateCsrfToken,
-} from "@/lib/csrf";
+} from '@/lib/csrf';
 
 let _proxyJwtSecret: Uint8Array | null = null;
 function getProxyJwtSecret(): Uint8Array {
   if (!_proxyJwtSecret) {
     const secret = process.env.JWT_SECRET;
     if (!secret) {
-      throw new Error("FATAL: JWT_SECRET environment variable is not set.");
+      throw new Error('FATAL: JWT_SECRET environment variable is not set.');
     }
     if (secret.length < 32) {
-      throw new Error("FATAL: JWT_SECRET must be at least 32 characters long.");
+      throw new Error('FATAL: JWT_SECRET must be at least 32 characters long.');
     }
     _proxyJwtSecret = new TextEncoder().encode(secret);
   }
   return _proxyJwtSecret;
 }
-const COOKIE_NAME = "sealand_token";
+const COOKIE_NAME = 'sealand_token';
 
-const PROTECTED_PATHS = ["/profile"];
-const ADMIN_PATHS = ["/admin"];
+const PROTECTED_PATHS = ['/profile'];
+const ADMIN_PATHS = ['/admin'];
+const ADMIN_ROLE_VALUES = [
+  'ADMIN',
+  'SUPER_ADMIN',
+  'EDITOR',
+  'OPERATIONS_MANAGER',
+  'SUPPORT_AGENT',
+  'FINANCE_VIEWER',
+  'CONTENT_MANAGER',
+] as const;
 
 // Rate limiting for sensitive routes.
 const RATE_LIMIT_PATHS = [
-  "/api/auth/login",
-  "/api/auth/register",
-  "/api/auth/change-password",
-  "/api/auth/forgot-password",
-  "/api/auth/reset-password",
-  "/api/contact",
-  "/api/cart/abandoned",
-  "/api/promo",
-  "/api/payments/initialize", // payment spam prevention
-  "/api/bookings",            // booking spam prevention
+  '/api/auth/login',
+  '/api/auth/register',
+  '/api/auth/change-password',
+  '/api/auth/forgot-password',
+  '/api/auth/reset-password',
+  '/api/contact',
+  '/api/cart/abandoned',
+  '/api/promo',
+  '/api/payments/initialize', // payment spam prevention
+  '/api/bookings', // booking spam prevention
 ];
 const RATE_LIMIT = 20;
 const WINDOW_MS = 60 * 1000;
@@ -78,22 +87,22 @@ export async function proxy(req: NextRequest) {
   // ── 1. Rate limiting ──────────────────────────────────────
   if (RATE_LIMIT_PATHS.some((p) => pathname.startsWith(p))) {
     const ip =
-      req.headers.get("cf-connecting-ip") ||
-      req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-      req.headers.get("x-real-ip") ||
-      "unknown";
+      req.headers.get('cf-connecting-ip') ||
+      req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+      req.headers.get('x-real-ip') ||
+      'unknown';
     if (isRateLimited(`${ip}:${pathname}`)) {
       console.warn(
         JSON.stringify({
           timestamp: new Date().toISOString(),
-          level: "warn",
-          event: "RATE_LIMIT_HIT",
+          level: 'warn',
+          event: 'RATE_LIMIT_HIT',
           ip,
           details: { path: pathname },
         })
       );
       return NextResponse.json(
-        { error: "Too many requests. Please try again later." },
+        { error: 'Too many requests. Please try again later.' },
         { status: 429 }
       );
     }
@@ -101,7 +110,7 @@ export async function proxy(req: NextRequest) {
 
   // ── 2. CSRF validation for API mutation routes ────────────
   if (
-    pathname.startsWith("/api/") &&
+    pathname.startsWith('/api/') &&
     CSRF_PROTECTED_METHODS.has(req.method) &&
     !CSRF_EXCLUDE_PATHS.some((p) => pathname.startsWith(p))
   ) {
@@ -109,7 +118,7 @@ export async function proxy(req: NextRequest) {
     const csrfHeader = req.headers.get(CSRF_HEADER) ?? undefined;
 
     if (!validateCsrfToken(csrfCookie, csrfHeader)) {
-      return NextResponse.json({ error: "Invalid CSRF token" }, { status: 403 });
+      return NextResponse.json({ error: 'Invalid CSRF token' }, { status: 403 });
     }
   }
 
@@ -122,9 +131,9 @@ export async function proxy(req: NextRequest) {
     if (!req.cookies.get(CSRF_COOKIE)) {
       res.cookies.set(CSRF_COOKIE, generateCsrfToken(), {
         httpOnly: false,
-        sameSite: "strict",
-        path: "/",
-        secure: process.env.NODE_ENV === "production",
+        sameSite: 'strict',
+        path: '/',
+        secure: process.env.NODE_ENV === 'production',
       });
     }
     return res;
@@ -136,20 +145,23 @@ export async function proxy(req: NextRequest) {
 
   const token = req.cookies.get(COOKIE_NAME)?.value;
   if (!token) {
-    return withCsrfCookie(NextResponse.redirect(new URL("/login", req.url)));
+    return withCsrfCookie(NextResponse.redirect(new URL('/login', req.url)));
   }
 
   try {
     const { payload } = await jwtVerify(token, getProxyJwtSecret());
 
-    if (isAdmin && payload.role !== "ADMIN") {
-      return withCsrfCookie(NextResponse.redirect(new URL("/login", req.url)));
+    if (
+      isAdmin &&
+      !ADMIN_ROLE_VALUES.includes(String(payload.role) as (typeof ADMIN_ROLE_VALUES)[number])
+    ) {
+      return withCsrfCookie(NextResponse.redirect(new URL('/login', req.url)));
     }
 
     return withCsrfCookie(NextResponse.next());
   } catch {
-    const response = NextResponse.redirect(new URL("/login", req.url));
-    response.cookies.set(COOKIE_NAME, "", { maxAge: 0, path: "/" });
+    const response = NextResponse.redirect(new URL('/login', req.url));
+    response.cookies.set(COOKIE_NAME, '', { maxAge: 0, path: '/' });
     return withCsrfCookie(response);
   }
 }
@@ -157,9 +169,9 @@ export async function proxy(req: NextRequest) {
 export const config = {
   matcher: [
     // Auth-guarded pages
-    "/admin/:path*",
-    "/profile/:path*",
+    '/admin/:path*',
+    '/profile/:path*',
     // All API routes (CSRF validation + rate limiting)
-    "/api/:path*",
+    '/api/:path*',
   ],
 };
