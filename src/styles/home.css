@@ -357,7 +357,9 @@
 
 .home-social-proof__copy {
   text-wrap: pretty;
-  text-align: center;
+  text-align: center !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
 }
 
 .home-review-card {
