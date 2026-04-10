@@ -114,20 +114,10 @@ export async function POST(req: NextRequest) {
       return errorResponse('Tour not found', 404);
     }
 
-    // Check unique constraint
+    // Check if user already has a review for this tour
     const existing = await prisma.review.findUnique({
       where: { tourId_userId: { tourId, userId: user.id } },
     });
-    if (existing) {
-      logApiTrace(trace, {
-        event: 'API_REVIEW_CREATE',
-        statusCode: 409,
-        level: 'warn',
-        userId: user.id,
-        details: { tourId },
-      });
-      return errorResponse('You have already reviewed this tour', 409);
-    }
 
     // Verify the booking if provided (verified purchase badge)
     let verified = false;
@@ -160,33 +150,59 @@ export async function POST(req: NextRequest) {
       score: score as number,
     }));
 
-    const review = await prisma.review.create({
-      data: {
-        tourId,
-        userId: user.id,
-        overallRating: averageCategoryRatings(normalizedRatings),
-        title: title.trim(),
-        content: content.trim(),
-        language: language || null,
-        verified,
-        ratings: {
-          create: normalizedRatings,
+    let review;
+    if (existing) {
+      // Update the existing review and reset to pending so it can be re-approved
+      await prisma.reviewRating.deleteMany({ where: { reviewId: existing.id } });
+      review = await prisma.review.update({
+        where: { id: existing.id },
+        data: {
+          overallRating: averageCategoryRatings(normalizedRatings),
+          title: title.trim(),
+          content: content.trim(),
+          language: language || null,
+          verified,
+          status: 'pending',
+          ratings: {
+            create: normalizedRatings,
+          },
         },
-      },
-      include: {
-        user: { select: { id: true, name: true, image: true } },
-        tour: { select: { id: true, title: true, slug: true } },
-        ratings: true,
-        photos: { orderBy: { uploadedAt: 'asc' } },
-      },
-    });
+        include: {
+          user: { select: { id: true, name: true, image: true } },
+          tour: { select: { id: true, title: true, slug: true } },
+          ratings: true,
+          photos: { orderBy: { uploadedAt: 'asc' } },
+        },
+      });
+    } else {
+      review = await prisma.review.create({
+        data: {
+          tourId,
+          userId: user.id,
+          overallRating: averageCategoryRatings(normalizedRatings),
+          title: title.trim(),
+          content: content.trim(),
+          language: language || null,
+          verified,
+          ratings: {
+            create: normalizedRatings,
+          },
+        },
+        include: {
+          user: { select: { id: true, name: true, image: true } },
+          tour: { select: { id: true, title: true, slug: true } },
+          ratings: true,
+          photos: { orderBy: { uploadedAt: 'asc' } },
+        },
+      });
+    }
 
-    const response = successResponse(serializeReview(review), 201);
+    const response = successResponse(serializeReview(review), existing ? 200 : 201);
     logApiTrace(trace, {
       event: 'API_REVIEW_CREATE',
-      statusCode: 201,
+      statusCode: existing ? 200 : 201,
       userId: user.id,
-      details: { tourId, verified: review.verified },
+      details: { tourId, verified: review.verified, updated: !!existing },
     });
     return withTraceHeaders(response, trace);
   } catch (err: unknown) {
