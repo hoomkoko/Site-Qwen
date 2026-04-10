@@ -175,6 +175,14 @@ export function ReviewCard({
 }: ReviewCardProps) {
   const [inlineReplyOpen, setInlineReplyOpen] = useState(false);
   const [inlineReplyText, setInlineReplyText] = useState('');
+  const [helpful, setHelpful] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      return JSON.parse(localStorage.getItem(`review-helpful-${rev.id}`) || 'false');
+    } catch {
+      return false;
+    }
+  });
   const reviewImages = rev.images || rev.photos?.map((photo: { url: string }) => photo.url) || [];
   const initials = (rev.user?.name || rev.userName || 'Guest').slice(0, 2).toUpperCase();
   const subLabel = formatReviewSubLabel(rev);
@@ -295,12 +303,21 @@ export function ReviewCard({
       {/* Helpful button */}
       <button
         type="button"
+        onClick={() => {
+          const next = !helpful;
+          setHelpful(next);
+          try {
+            localStorage.setItem(`review-helpful-${rev.id}`, JSON.stringify(next));
+          } catch {
+            /* ignore */
+          }
+        }}
         style={{
           display: 'inline-flex',
           alignItems: 'center',
           gap: '0.375rem',
           fontSize: '0.8125rem',
-          color: '#94a3b8',
+          color: helpful ? 'var(--color-primary)' : '#94a3b8',
           background: 'none',
           border: 'none',
           cursor: 'pointer',
@@ -309,7 +326,9 @@ export function ReviewCard({
           transition: 'color 150ms',
         }}
         onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--color-primary)')}
-        onMouseLeave={(e) => (e.currentTarget.style.color = '#94a3b8')}
+        onMouseLeave={(e) => {
+          if (!helpful) e.currentTarget.style.color = '#94a3b8';
+        }}
       >
         <span className="material-symbols-outlined" style={{ fontSize: '1rem' }}>
           thumb_up
@@ -390,70 +409,95 @@ interface ReviewComposerProps {
   t: (key: string) => string;
 }
 
+const RATING_CATEGORIES = [
+  'QUALITY',
+  'VALUE',
+  'GUIDE',
+  'MEETING_POINT',
+  'ITINERARY',
+  'DIFFICULTY',
+] as const;
+
 export function ReviewComposer({ tourId, onSubmitted, t }: ReviewComposerProps) {
-  const [form, setForm] = useState<{ rating: number; text: string; images: string[] }>({
+  const [form, setForm] = useState<{ rating: number; text: string; previews: string[] }>({
     rating: 5,
     text: '',
-    images: [],
+    previews: [],
   });
+  const [files, setFiles] = useState<File[]>([]);
+  const [submitting, setSubmitting] = useState(false);
   const uiText = (key: string, fallback: string) => {
     const r = t(key);
     return !r || r === key ? fallback : r;
   };
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || []);
-    if (!files.length) return;
-    if (form.images.length + files.length > 3) {
+    const selected = Array.from(e.target.files || []);
+    if (!selected.length) return;
+    if (files.length + selected.length > 3) {
       toast(uiText('max_3_images', 'Maximum 3 images allowed'), 'warning');
       return;
     }
-    let processed = 0;
-    const newImages: string[] = [];
-    files.forEach((file) => {
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        if (!ev.target?.result) return;
-        const img = new (globalThis as any).Image();
-        img.onload = () => {
-          const canvas = document.createElement('canvas');
-          let { width, height } = img;
-          const MAX = 800;
-          if (width > height && width > MAX) {
-            height *= MAX / width;
-            width = MAX;
-          } else if (height > MAX) {
-            width *= MAX / height;
-            height = MAX;
-          }
-          canvas.width = width;
-          canvas.height = height;
-          canvas.getContext('2d')?.drawImage(img, 0, 0, width, height);
-          newImages.push(canvas.toDataURL('image/jpeg', 0.6));
-          processed++;
-          if (processed === files.length)
-            setForm((p) => ({ ...p, images: [...p.images, ...newImages] }));
-        };
-        img.src = ev.target.result as string;
-      };
-      reader.readAsDataURL(file);
+    // Store raw files for FormData upload
+    setFiles((prev) => [...prev, ...selected.slice(0, 3 - prev.length)]);
+    // Generate previews (lightweight object URLs)
+    selected.slice(0, 3 - files.length).forEach((file) => {
+      const url = URL.createObjectURL(file);
+      setForm((p) => ({ ...p, previews: [...p.previews, url] }));
     });
+  };
+
+  const removeImage = (idx: number) => {
+    const removedPreview = form.previews[idx];
+    if (removedPreview) URL.revokeObjectURL(removedPreview);
+    setForm((p) => ({ ...p, previews: p.previews.filter((_, i) => i !== idx) }));
+    setFiles((prev) => prev.filter((_, i) => i !== idx));
   };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
+    setSubmitting(true);
     try {
-      await reviewsApi.create({
+      // Build ratings object — map single rating to all 6 categories
+      const ratings = Object.fromEntries(
+        RATING_CATEGORIES.map((cat) => [cat, form.rating])
+      ) as Record<(typeof RATING_CATEGORIES)[number], number>;
+
+      // Generate title from text
+      const title =
+        form.text.length > 80
+          ? form.text.slice(0, 77).trimEnd() + '...'
+          : form.text.slice(0, 80) || 'Review';
+
+      // Step 1: Create the review
+      const review = await reviewsApi.create({
         tourId: String(tourId),
-        rating: form.rating,
-        comment: form.text,
-        photos: form.images,
+        title,
+        content: form.text,
+        ratings,
       });
+
+      // Step 2: Upload photos if any
+      if (files.length > 0 && review?.id) {
+        try {
+          await reviewsApi.uploadPhotos(review.id, files);
+        } catch {
+          toast(uiText('photo_upload_error', 'Review saved but photo upload failed.'), 'warning');
+        }
+      }
+
+      // Cleanup preview URLs
+      form.previews.forEach((url) => URL.revokeObjectURL(url));
+
       await onSubmitted();
-      setForm({ rating: 5, text: '', images: [] });
+      setForm({ rating: 5, text: '', previews: [] });
+      setFiles([]);
       toast(uiText('review_submitted', 'Review submitted!'), 'success');
     } catch {
       toast(uiText('review_error', 'Error submitting review.'), 'error');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -491,17 +535,15 @@ export function ReviewComposer({ tourId, onSubmitted, t }: ReviewComposerProps) 
             (Max 3)
           </span>
         </label>
-        {form.images.length > 0 && (
+        {form.previews.length > 0 && (
           <div className="mb-3 flex gap-2">
-            {form.images.map((img, idx) => (
+            {form.previews.map((img, idx) => (
               <div key={idx} className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg">
                 <Image src={img} alt="" fill style={{ objectFit: 'cover' }} unoptimized />
                 <button
                   type="button"
                   className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-white shadow"
-                  onClick={() =>
-                    setForm((p) => ({ ...p, images: p.images.filter((_, i) => i !== idx) }))
-                  }
+                  onClick={() => removeImage(idx)}
                 >
                   <X size={10} />
                 </button>
@@ -509,7 +551,7 @@ export function ReviewComposer({ tourId, onSubmitted, t }: ReviewComposerProps) 
             ))}
           </div>
         )}
-        {form.images.length < 3 && (
+        {form.previews.length < 3 && (
           <>
             <input
               type="file"
@@ -535,12 +577,16 @@ export function ReviewComposer({ tourId, onSubmitted, t }: ReviewComposerProps) 
         placeholder={uiText('review_placeholder', 'Share your experience...')}
         rows={4}
         required
+        minLength={10}
       />
       <button
         type="submit"
-        className="bg-marine hover:bg-marine/90 mt-4 w-full rounded-xl px-6 py-3 text-base font-bold text-white shadow-md transition-colors"
+        disabled={submitting}
+        className="bg-marine hover:bg-marine/90 mt-4 w-full rounded-xl px-6 py-3 text-base font-bold text-white shadow-md transition-colors disabled:opacity-50"
       >
-        {uiText('submit_review', 'Submit review')}
+        {submitting
+          ? uiText('submitting', 'Submitting...')
+          : uiText('submit_review', 'Submit review')}
       </button>
     </form>
   );

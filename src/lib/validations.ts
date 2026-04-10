@@ -197,7 +197,7 @@ const RATING_CATEGORIES = [
 
 export const createReviewSchema = z.object({
   tourId: z.string().cuid('Invalid tour ID'),
-  bookingId: z.string().cuid('Invalid booking ID'),
+  bookingId: z.string().cuid('Invalid booking ID').optional().nullable(),
   title: z
     .string()
     .min(3, 'Title must be at least 3 characters')

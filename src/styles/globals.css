@@ -31,7 +31,12 @@
 }
 
 .tour-detail-sidebar-offset {
-  top: var(--header-offset, 88px);
+  top: var(--header-offset, var(--site-header-offset, 80px));
+}
+
+/* ── Utility: text-inherit (not built-in in Tailwind v4) ── */
+.text-inherit {
+  color: inherit;
 }
 
 /* ── Body: wire font-variable aliases used by legacy components ── */

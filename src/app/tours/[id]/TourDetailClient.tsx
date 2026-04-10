@@ -23,13 +23,19 @@ import {
   ExperienceSection,
   ItinerarySection,
 } from './components/ContentSections';
-import { CustomerPhotosSection, ReviewsSummary, ReviewCard } from './components/ReviewComponents';
+import {
+  CustomerPhotosSection,
+  ReviewsSummary,
+  ReviewCard,
+  ReviewComposer,
+} from './components/ReviewComponents';
 import {
   humanizeLabel,
   extractYouTubeId,
   getVideoPlatform,
   getEmbedUrl,
   RenderStars,
+  resolveImage,
 } from './components/pdpUtils';
 import { DatePicker } from './components/DatePicker';
 import { GalleryLightbox, LightboxItem } from './components/GalleryLightbox';
@@ -167,13 +173,6 @@ export default function TourDetailClient() {
     const popularIndex = options.findIndex((option: any) => option?.isPopular);
     setSelectedOptionId(defaultIndex >= 0 ? defaultIndex : popularIndex >= 0 ? popularIndex : 0);
   }, [tour]);
-  const [reviewForm, setReviewForm] = useState<{ rating: number; text: string; images: string[] }>({
-    rating: 5,
-    text: '',
-    images: [],
-  });
-  const [inlineReplyId, setInlineReplyId] = useState<string | null>(null);
-  const [inlineReplyText, setInlineReplyText] = useState('');
 
   /* Maps */
   const [mapLoaded, setMapLoaded] = useState(false);
@@ -601,11 +600,6 @@ export default function TourDetailClient() {
   const gallery = [data.mainImage, ...(data.gallery || [])].filter(Boolean);
   const wishlisted = isInWishlist(data.id);
 
-  const resolveImage = (
-    url: string | null | undefined,
-    fallback = '/images/placeholder.jpg'
-  ): string => (url && url.trim() !== '' ? url : fallback);
-
   /* Tour options (variant cards) */
   const tourOptions: any[] = data.options || data.tourOptions || [];
   const activeOption = tourOptions.length > 0 ? tourOptions[selectedOptionId] : null;
@@ -709,97 +703,6 @@ export default function TourDetailClient() {
   };
 
   /* Reviews */
-
-  const submitInlineReply = async (reviewId: string) => {
-    if (!inlineReplyText.trim()) return;
-    try {
-      await reviewsApi.update(reviewId, { adminReply: inlineReplyText });
-      // Reload reviews
-      const res = await toursApi.get(paramId);
-      const t = typeof res === 'object' && res !== null && 'tour' in res ? res.tour : res;
-      setReviews(t?.reviews || []);
-      setInlineReplyId(null);
-      setInlineReplyText('');
-      toast('Reply posted successfully!', 'success');
-    } catch {
-      toast('Failed to post reply', 'error');
-    }
-  };
-
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || []);
-    if (!files.length) return;
-
-    if (reviewForm.images.length + files.length > 3) {
-      toast(uiText('max_3_images', 'Maximum 3 images allowed'), 'warning');
-      return;
-    }
-
-    let processedCount = 0;
-    const newImages: string[] = [];
-
-    files.forEach((file) => {
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        if (ev.target?.result) {
-          const img = new (globalThis as any).Image();
-          img.onload = () => {
-            const canvas = document.createElement('canvas');
-            let width = img.width;
-            let height = img.height;
-            const MAX_SIZE = 800;
-
-            if (width > height && width > MAX_SIZE) {
-              height *= MAX_SIZE / width;
-              width = MAX_SIZE;
-            } else if (height > MAX_SIZE) {
-              width *= MAX_SIZE / height;
-              height = MAX_SIZE;
-            }
-
-            canvas.width = width;
-            canvas.height = height;
-            const ctx = canvas.getContext('2d');
-            ctx?.drawImage(img, 0, 0, width, height);
-
-            newImages.push(canvas.toDataURL('image/jpeg', 0.6));
-            processedCount++;
-
-            if (processedCount === files.length) {
-              setReviewForm((prev) => ({ ...prev, images: [...prev.images, ...newImages] }));
-            }
-          };
-          img.src = ev.target.result as string;
-        }
-      };
-      reader.readAsDataURL(file);
-    });
-  };
-
-  const submitReview = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!user) {
-      toast(uiText('login_required', 'Please login first'), 'warning');
-      return;
-    }
-    try {
-      await reviewsApi.create({
-        tourId: data.id,
-        rating: reviewForm.rating,
-        comment: reviewForm.text,
-        photos: reviewForm.images,
-      });
-      // Reload reviews
-      const res = await toursApi.get(paramId);
-      const tourData = typeof res === 'object' && res !== null && 'tour' in res ? res.tour : res;
-      setReviews(tourData?.reviews || []);
-      setReviewForm({ rating: 5, text: '', images: [] });
-      toast(uiText('review_submitted', 'Review submitted successfully!'), 'success');
-    } catch (err: any) {
-      console.error('Review submission error: ', err);
-      toast(uiText('review_error', 'Error submitting review.'), 'error');
-    }
-  };
 
   const reviewLabel =
     data.reviews_count === 1 ? uiText('review', 'Review') : uiText('reviews_label', 'Reviews');
@@ -947,104 +850,106 @@ export default function TourDetailClient() {
           </div>
 
           {/* Desktop mosaic */}
-          <div
-            className={[
-              'hidden gap-2 md:grid',
-              data.verticalVideo
-                ? 'grid-cols-[1fr_2fr]'
-                : gallery.length >= 5
-                  ? 'grid-cols-[2fr_1fr_1fr]'
-                  : 'grid-cols-[2fr_1fr]',
-            ].join(' ')}
-          >
-            {/* Hero / main image or vertical video */}
-            {data.verticalVideo ? (
-              <div
-                className="relative cursor-pointer overflow-hidden rounded-2xl"
-                style={{ aspectRatio: '9/16' }}
-                onClick={() => {
-                  setVideoModalOpen(true);
-                }}
-              >
-                <video
-                  src={data.verticalVideo}
-                  muted
-                  loop
-                  autoPlay
-                  playsInline
-                  style={{ objectFit: 'cover' }}
-                />
-                <div className="absolute inset-0 flex items-center justify-center bg-black/20">
-                  <div className="text-foreground flex h-12 w-12 items-center justify-center rounded-full bg-white/90 shadow-lg">
-                    <Play size={24} />
+          {(gallery.length > 0 || data.verticalVideo) && (
+            <div
+              className={[
+                'relative hidden gap-2 md:grid',
+                data.verticalVideo
+                  ? 'grid-cols-[1fr_2fr]'
+                  : gallery.length >= 5
+                    ? 'grid-cols-[2fr_1fr_1fr]'
+                    : 'grid-cols-[2fr_1fr]',
+              ].join(' ')}
+            >
+              {/* Hero / main image or vertical video */}
+              {data.verticalVideo ? (
+                <div
+                  className="relative cursor-pointer overflow-hidden rounded-2xl"
+                  style={{ aspectRatio: '9/16' }}
+                  onClick={() => {
+                    setVideoModalOpen(true);
+                  }}
+                >
+                  <video
+                    src={data.verticalVideo}
+                    muted
+                    loop
+                    autoPlay
+                    playsInline
+                    style={{ objectFit: 'cover' }}
+                  />
+                  <div className="absolute inset-0 flex items-center justify-center bg-black/20">
+                    <div className="text-foreground flex h-12 w-12 items-center justify-center rounded-full bg-white/90 shadow-lg">
+                      <Play size={24} />
+                    </div>
                   </div>
                 </div>
-              </div>
-            ) : (
-              <div
-                className="relative cursor-pointer overflow-hidden rounded-2xl"
-                style={{ aspectRatio: gallery.length >= 5 ? '4/3' : '16/9' }}
-                onClick={() => {
-                  setLightboxIdx(0);
-                  setLightboxOpen(true);
-                }}
-              >
-                <Image
-                  src={resolveImage(data.mainImage)}
-                  alt={data.title}
-                  fill
-                  sizes="(min-width:768px) 55vw, 100vw"
-                  style={{ objectFit: 'cover' }}
-                  priority
-                />
-              </div>
-            )}
-
-            {/* Side thumbnails */}
-            {(data.verticalVideo ? gallery : gallery.slice(1))
-              .slice(0, gallery.length >= 5 ? 4 : 2)
-              .map((img: string, i: number) => (
+              ) : (
                 <div
-                  key={i}
-                  className="relative cursor-pointer overflow-hidden rounded-xl"
-                  style={{ aspectRatio: '1' }}
+                  className="relative cursor-pointer overflow-hidden rounded-2xl"
+                  style={{ aspectRatio: gallery.length >= 5 ? '4/3' : '16/9' }}
                   onClick={() => {
-                    setLightboxIdx(data.verticalVideo ? i : i + 1);
+                    setLightboxIdx(0);
                     setLightboxOpen(true);
                   }}
                 >
                   <Image
-                    src={resolveImage(img)}
-                    alt={`${data.title} - ${i + 2}`}
+                    src={resolveImage(data.mainImage)}
+                    alt={data.title}
                     fill
-                    sizes="(min-width:768px) 25vw, 50vw"
+                    sizes="(min-width:768px) 55vw, 100vw"
                     style={{ objectFit: 'cover' }}
+                    priority
                   />
-                  {/* Video badge on video url thumbnail */}
-                  {i === 0 && data.videoUrl && !data.verticalVideo && (
-                    <div className="absolute inset-0 flex items-center justify-center bg-black/20">
-                      <div className="text-foreground flex h-10 w-10 items-center justify-center rounded-full bg-white/90 shadow">
-                        <Play size={20} />
-                      </div>
-                    </div>
-                  )}
                 </div>
-              ))}
+              )}
 
-            {/* View all photos button */}
-            {gallery.length > 3 && (
-              <button
-                className="text-foreground absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-sm font-semibold shadow-md backdrop-blur-sm transition-colors hover:bg-white"
-                onClick={() => {
-                  setLightboxIdx(0);
-                  setLightboxOpen(true);
-                  setLightboxGridView(true);
-                }}
-              >
-                <LayoutGrid size={14} /> {gallery.length} {uiText('photos', 'photos')}
-              </button>
-            )}
-          </div>
+              {/* Side thumbnails */}
+              {(data.verticalVideo ? gallery : gallery.slice(1))
+                .slice(0, gallery.length >= 5 ? 4 : 2)
+                .map((img: string, i: number) => (
+                  <div
+                    key={i}
+                    className="relative cursor-pointer overflow-hidden rounded-xl"
+                    style={{ aspectRatio: '1' }}
+                    onClick={() => {
+                      setLightboxIdx(data.verticalVideo ? i : i + 1);
+                      setLightboxOpen(true);
+                    }}
+                  >
+                    <Image
+                      src={resolveImage(img)}
+                      alt={`${data.title} - ${i + 2}`}
+                      fill
+                      sizes="(min-width:768px) 25vw, 50vw"
+                      style={{ objectFit: 'cover' }}
+                    />
+                    {/* Video badge on video url thumbnail */}
+                    {i === 0 && data.videoUrl && !data.verticalVideo && (
+                      <div className="absolute inset-0 flex items-center justify-center bg-black/20">
+                        <div className="text-foreground flex h-10 w-10 items-center justify-center rounded-full bg-white/90 shadow">
+                          <Play size={20} />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ))}
+
+              {/* View all photos button */}
+              {gallery.length > 3 && (
+                <button
+                  className="text-foreground absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-sm font-semibold shadow-md backdrop-blur-sm transition-colors hover:bg-white"
+                  onClick={() => {
+                    setLightboxIdx(0);
+                    setLightboxOpen(true);
+                    setLightboxGridView(true);
+                  }}
+                >
+                  <LayoutGrid size={14} /> {gallery.length} {uiText('photos', 'photos')}
+                </button>
+              )}
+            </div>
+          )}
         </section>
 
         {/*  Two-column layout  */}
@@ -1972,122 +1877,109 @@ export default function TourDetailClient() {
         {/* end layout */}
 
         {/*  Reviews Section (full-width)  */}
-        {reviews.length > 0 && (
-          <section
+        <section
+          style={{
+            borderTop: '1px solid #f1f5f9',
+            padding: '5rem 2rem',
+            maxWidth: 1280,
+            margin: '0 auto',
+          }}
+        >
+          <h2
             style={{
-              borderTop: '1px solid #f1f5f9',
-              padding: '5rem 2rem',
-              maxWidth: 1280,
-              margin: '0 auto',
+              fontSize: '1.5rem',
+              fontWeight: 900,
+              marginBottom: '2.5rem',
+              color: '#0f172a',
             }}
           >
-            <h2
-              style={{
-                fontSize: '1.5rem',
-                fontWeight: 900,
-                marginBottom: '2.5rem',
-                color: '#0f172a',
-              }}
-            >
-              {uiText('reviews_title', 'Customer reviews')} ({reviews.length})
-            </h2>
-            <CustomerPhotosSection
-              reviews={reviews}
-              onOpen={(imgs, idx) => {
-                setReviewLightboxImages(imgs);
-                setReviewLightboxIdx(idx);
-                setReviewLightboxOpen(true);
-              }}
-            />
-            <ReviewsSummary avgRating={avgRating} count={reviews.length} reviews={reviews} t={t} />
-            <div>
-              {reviews.map((rev: any, idx: number) => (
-                <ReviewCard
-                  key={rev.id || idx}
-                  review={rev}
-                  index={idx}
-                  isAdmin={isAdmin}
-                  onOpenImages={(imgs, i) => {
-                    setReviewLightboxImages(imgs);
-                    setReviewLightboxIdx(i);
-                    setReviewLightboxOpen(true);
-                  }}
-                  onReplyPosted={() => {
-                    /* refreshed via parent */
-                  }}
-                  t={t}
-                />
-              ))}
-            </div>
-            {/* Show all + Write review */}
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '1rem',
-                marginTop: '2rem',
-                flexWrap: 'wrap',
-              }}
-            >
+            {uiText('reviews_title', 'Customer reviews')} ({reviews.length})
+          </h2>
+          {reviews.length > 0 ? (
+            <>
+              <CustomerPhotosSection
+                reviews={reviews}
+                onOpen={(imgs, idx) => {
+                  setReviewLightboxImages(imgs);
+                  setReviewLightboxIdx(idx);
+                  setReviewLightboxOpen(true);
+                }}
+              />
+              <ReviewsSummary
+                avgRating={avgRating}
+                count={reviews.length}
+                reviews={reviews}
+                t={t}
+              />
+              <div>
+                {reviews.map((rev: any, idx: number) => (
+                  <ReviewCard
+                    key={rev.id || idx}
+                    review={rev}
+                    index={idx}
+                    isAdmin={isAdmin}
+                    onOpenImages={(imgs, i) => {
+                      setReviewLightboxImages(imgs);
+                      setReviewLightboxIdx(i);
+                      setReviewLightboxOpen(true);
+                    }}
+                    onReplyPosted={async () => {
+                      const res = await toursApi.get(paramId);
+                      const freshTour =
+                        typeof res === 'object' && res !== null && 'tour' in res ? res.tour : res;
+                      setReviews(freshTour?.reviews || []);
+                    }}
+                    t={t}
+                  />
+                ))}
+              </div>
+              {/* Show all */}
               {data.reviews_count > reviews.length && (
-                <button
+                <div
                   style={{
-                    padding: '0.75rem 2rem',
-                    border: '1.5px solid #e2e8f0',
-                    borderRadius: 9999,
-                    fontWeight: 700,
-                    background: '#fff',
-                    cursor: 'pointer',
-                    fontSize: '0.9375rem',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '1rem',
+                    marginTop: '2rem',
+                    flexWrap: 'wrap',
                   }}
                 >
-                  Show all {data.reviews_count} reviews
-                </button>
-              )}
-            </div>
-            {user && (
-              <form
-                onSubmit={submitReview}
-                className="border-border mt-10 rounded-2xl border bg-white p-6"
-              >
-                <h4 className="text-foreground mb-4 text-lg font-bold">
-                  {uiText('write_review', 'Write a review')}
-                </h4>
-                <div className="mb-4">
-                  <div>
-                    <label>{uiText('overall_rating', 'Overall')}</label>
-                    <select
-                      value={reviewForm.rating}
-                      onChange={(e) =>
-                        setReviewForm((p) => ({ ...p, rating: Number(e.target.value) }))
-                      }
-                    >
-                      {[5, 4, 3, 2, 1].map((n) => (
-                        <option key={n} value={n}>
-                          {n} stars
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                  <button
+                    style={{
+                      padding: '0.75rem 2rem',
+                      border: '1.5px solid #e2e8f0',
+                      borderRadius: 9999,
+                      fontWeight: 700,
+                      background: '#fff',
+                      cursor: 'pointer',
+                      fontSize: '0.9375rem',
+                    }}
+                  >
+                    Show all {data.reviews_count} reviews
+                  </button>
                 </div>
-                <textarea
-                  className="border-border focus:ring-marine/30 mb-4 w-full resize-none rounded-lg border p-3 text-sm outline-none focus:ring-2"
-                  value={reviewForm.text}
-                  onChange={(e) => setReviewForm((p) => ({ ...p, text: e.target.value }))}
-                  placeholder={uiText('review_placeholder', 'Share your experience...')}
-                  rows={4}
-                  required
-                />
-                <button
-                  type="submit"
-                  className="bg-marine hover:bg-marine/90 w-full rounded-xl px-6 py-3 text-base font-bold text-white shadow-md transition-colors"
-                >
-                  {uiText('submit_review', 'Submit review')}
-                </button>
-              </form>
-            )}
-          </section>
-        )}
+              )}
+            </>
+          ) : (
+            <p className="text-muted-foreground text-center text-sm">
+              {uiText('no_reviews_yet', 'No reviews yet — be the first to share your experience!')}
+            </p>
+          )}
+          {/* Write a review — always visible for authenticated users */}
+          {user && (
+            <ReviewComposer
+              tourId={data.id}
+              user={user}
+              onSubmitted={async () => {
+                const res = await toursApi.get(paramId);
+                const freshTour =
+                  typeof res === 'object' && res !== null && 'tour' in res ? res.tour : res;
+                setReviews(freshTour?.reviews || []);
+              }}
+              t={t}
+            />
+          )}
+        </section>
 
         {/*  Similar Experiences  */}
         <SimilarToursSection
