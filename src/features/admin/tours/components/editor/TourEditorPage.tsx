@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import Image from 'next/image';
 import { categoriesApi, toursApi, locationsApi } from '@/lib/api-client';
 import { useAuth } from '@/context/AuthContext';
 import { toast } from '@/components/Toast';
@@ -47,7 +46,9 @@ import {
   AdminLoadingState,
   AdminSlugGenerator,
   AdminRichTextEditor,
+  AdminUnsavedChangesDialog,
 } from '@/features/admin/shared/components';
+import { useAdminUnsavedChangesGuard } from '@/features/admin/shared/hooks/use-admin-unsaved-changes-guard';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export default function TourEditorPage({ initialTourId }: { initialTourId?: string | null } = {}) {
@@ -403,27 +404,45 @@ function AddTourPageContent({ initialTourId }: { initialTourId?: string | null }
         const payload = buildTourPayload(product, availableCategories, locationsList);
 
         let savedId: string | null = product.id;
+        let savedTour: any = null;
 
         if (!product.id) {
           const created: any = await toursApi.create(payload);
-          const newTour =
+          savedTour =
             typeof created === 'object' && created !== null && 'tour' in created
               ? created.tour
               : created;
-          savedId = newTour?.id ?? null;
-          setProduct((prev) => ({ ...prev, id: savedId ?? prev.id }));
+          savedId = savedTour?.id ?? null;
         } else {
-          await toursApi.update(product.id, payload);
+          const updated: any = await toursApi.update(product.id, payload);
+          savedTour =
+            typeof updated === 'object' && updated !== null && 'tour' in updated
+              ? updated.tour
+              : updated;
+          savedId = savedTour?.id ?? product.id;
         }
 
-        lastSavedSnapshotRef.current = serializeProductSnapshot(product);
+        const nextProduct = {
+          ...product,
+          id: savedId ?? product.id,
+          slug: savedTour?.slug ?? product.slug,
+          status: savedTour?.status ?? product.status,
+        };
+
+        setProduct((prev) => ({
+          ...prev,
+          id: nextProduct.id ?? prev.id,
+          slug: nextProduct.slug,
+          status: nextProduct.status,
+        }));
+        lastSavedSnapshotRef.current = serializeProductSnapshot(nextProduct);
         setSaveStatus('saved');
 
         if (!isAutosave) {
           toast('Tour saved successfully!', 'success');
         }
 
-        if (product.status === 'draft' && savedId) {
+        if (product.status === 'draft' && savedId && !product.id) {
           router.replace(adminRoutes.tour(savedId));
         }
 
@@ -436,6 +455,11 @@ function AddTourPageContent({ initialTourId }: { initialTourId?: string | null }
     },
     [availableCategories, locationsList, product, router]
   );
+
+  const unsavedChangesGuard = useAdminUnsavedChangesGuard({
+    isDirty: saveStatus === 'unsaved',
+    onSave: async () => Boolean(await handleSave()),
+  });
 
   const handlePublish = useCallback(async () => {
     if (!product.title.trim()) {
@@ -452,20 +476,38 @@ function AddTourPageContent({ initialTourId }: { initialTourId?: string | null }
       };
 
       let savedId: string | null = product.id;
+      let savedTour: any = null;
 
       if (!product.id) {
         const created: any = await toursApi.create(payload);
-        const newTour =
+        savedTour =
           typeof created === 'object' && created !== null && 'tour' in created
             ? created.tour
             : created;
-        savedId = newTour?.id ?? null;
-        setProduct((prev) => ({ ...prev, id: savedId ?? prev.id }));
+        savedId = savedTour?.id ?? null;
       } else {
-        await toursApi.update(product.id, payload);
+        const updated: any = await toursApi.update(product.id, payload);
+        savedTour =
+          typeof updated === 'object' && updated !== null && 'tour' in updated
+            ? updated.tour
+            : updated;
+        savedId = savedTour?.id ?? product.id;
       }
 
-      lastSavedSnapshotRef.current = serializeProductSnapshot(product);
+      const nextProduct = {
+        ...product,
+        id: savedId ?? product.id,
+        slug: savedTour?.slug ?? product.slug,
+        status: savedTour?.status ?? finalStatus,
+      };
+
+      setProduct((prev) => ({
+        ...prev,
+        id: nextProduct.id ?? prev.id,
+        slug: nextProduct.slug,
+        status: nextProduct.status,
+      }));
+      lastSavedSnapshotRef.current = serializeProductSnapshot(nextProduct);
       setSaveStatus('saved');
       toast('Tour published!', 'success');
       router.push(adminRoutes.tours());
@@ -508,7 +550,67 @@ function AddTourPageContent({ initialTourId }: { initialTourId?: string | null }
     }
   }, [product.id, router]);
 
-  const handleBack = () => router.push(adminRoutes.tours());
+  const handleBack = () => {
+    unsavedChangesGuard.requestTransition(() => router.push(adminRoutes.tours()));
+  };
+
+  const handlePreview = useCallback(async () => {
+    if (saveStatus === 'saving') {
+      return;
+    }
+
+    if (!product.title.trim()) {
+      toast('Tour title is required before previewing.', 'error');
+      return;
+    }
+
+    const previewWindow = window.open('', '_blank', 'noopener,noreferrer');
+    let previewSlug = product.slug.trim();
+
+    if (saveStatus === 'unsaved' || !product.id || !previewSlug) {
+      const savedId = await handleSave();
+      if (!savedId) {
+        previewWindow?.close();
+        return;
+      }
+
+      try {
+        const response: any = await toursApi.get(savedId);
+        const savedTour =
+          typeof response === 'object' && response !== null && 'tour' in response
+            ? response.tour
+            : response;
+
+        previewSlug = savedTour?.slug ?? previewSlug;
+
+        if (savedTour?.id || savedTour?.slug || savedTour?.status) {
+          setProduct((prev) => ({
+            ...prev,
+            id: savedTour?.id ?? prev.id,
+            slug: savedTour?.slug ?? prev.slug,
+            status: savedTour?.status ?? prev.status,
+          }));
+        }
+      } catch {
+        previewWindow?.close();
+        toast('Save the tour once more before previewing.', 'error');
+        return;
+      }
+    }
+
+    if (!previewSlug) {
+      previewWindow?.close();
+      toast('Save the tour once more after the slug is generated to preview it.', 'error');
+      return;
+    }
+
+    if (previewWindow) {
+      previewWindow.location.href = `/tours/${previewSlug}`;
+      return;
+    }
+
+    window.open(`/tours/${previewSlug}`, '_blank', 'noopener,noreferrer');
+  }, [handleSave, product.id, product.slug, product.title, saveStatus]);
   const linesToList = (value: string) =>
     value
       .split('\n')
@@ -652,57 +754,42 @@ function AddTourPageContent({ initialTourId }: { initialTourId?: string | null }
       key: 'media',
       label: sectionLabels.media,
       content: (
-        <div className="grid gap-4 lg:grid-cols-2">
-          <div className="space-y-4">
-            <AdminMediaField
-              label="Cover image"
-              value={product.mainImage}
-              onChange={(value) => updateProduct('mainImage', value)}
-              helperText="Choose the primary image used on cards, hero sections, and the PDP."
-              pickerTitle="Choose tour cover image"
-              pickerDescription="Select the main visual that represents this tour across the storefront."
+        <div className="space-y-4">
+          <AdminMediaField
+            label="Cover image"
+            value={product.mainImage}
+            onChange={(value) => updateProduct('mainImage', value)}
+            helperText="Choose the primary image used on cards, hero sections, and the PDP."
+            pickerTitle="Choose tour cover image"
+            pickerDescription="Select the main visual that represents this tour across the storefront."
+            showUrlFallback={false}
+          />
+          <AdminMediaCollectionField
+            label="Gallery"
+            value={product.gallery}
+            onChange={(gallery) => updateProduct('gallery', gallery)}
+            helperText="Select multiple gallery images and keep their order aligned with the public PDP."
+            pickerTitle="Choose tour gallery images"
+            pickerDescription="Select and reorder the gallery images that appear in the tour detail experience."
+            showUrlFallback={false}
+          />
+          <div className="space-y-2">
+            <Label htmlFor="tour-video">Landscape video URL</Label>
+            <Input
+              id="tour-video"
+              value={product.videoUrl}
+              onChange={(event) => updateProduct('videoUrl', event.target.value)}
+              placeholder="https://youtube.com/..."
             />
-            <AdminMediaCollectionField
-              label="Gallery"
-              value={product.gallery}
-              onChange={(gallery) => updateProduct('gallery', gallery)}
-              helperText="Select multiple gallery images and keep their order aligned with the public PDP."
-              pickerTitle="Choose tour gallery images"
-              pickerDescription="Select and reorder the gallery images that appear in the tour detail experience."
-            />
-            <div className="space-y-2">
-              <Label htmlFor="tour-video">Landscape video URL</Label>
-              <Input
-                id="tour-video"
-                value={product.videoUrl}
-                onChange={(event) => updateProduct('videoUrl', event.target.value)}
-                placeholder="https://youtube.com/..."
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="tour-vertical-video">Vertical video URL</Label>
-              <Input
-                id="tour-vertical-video"
-                value={product.verticalVideo ?? ''}
-                onChange={(event) => updateProduct('verticalVideo', event.target.value)}
-                placeholder="https://..."
-              />
-            </div>
           </div>
-          <div className="overflow-hidden rounded-xl border bg-slate-50">
-            {product.mainImage ? (
-              <Image
-                src={product.mainImage}
-                alt={product.title || 'Tour preview'}
-                width={1200}
-                height={800}
-                className="h-full min-h-64 w-full object-cover"
-              />
-            ) : (
-              <div className="text-muted-foreground flex min-h-64 items-center justify-center text-sm">
-                Add a main image URL to preview the tour cover.
-              </div>
-            )}
+          <div className="space-y-2">
+            <Label htmlFor="tour-vertical-video">Vertical video URL</Label>
+            <Input
+              id="tour-vertical-video"
+              value={product.verticalVideo ?? ''}
+              onChange={(event) => updateProduct('verticalVideo', event.target.value)}
+              placeholder="https://..."
+            />
           </div>
         </div>
       ),
@@ -1235,30 +1322,46 @@ function AddTourPageContent({ initialTourId }: { initialTourId?: string | null }
   ];
 
   return (
-    <TourEditorLayout
-      title={product.title || 'New Tour'}
-      subtitle={product.id ? `Editing tour ${product.id.slice(0, 8)}` : 'Creating a new tour'}
-      sections={sections}
-      saveStatus={saveStatus}
-      onBack={handleBack}
-      onSave={() => void handleSave()}
-      onPreview={product.slug ? () => window.open(`/tours/${product.slug}`, '_blank') : undefined}
-      hasTourOptions={!!product.id}
-      tourOptionsHref={product.id ? adminRoutes.tourOptions(product.id) : undefined}
-      actions={
-        <>
-          {product.id && (
-            <Button variant="outline" size="sm" onClick={() => void handleClone()}>
-              <Copy className="mr-1 size-3.5" />
-              Clone
+    <>
+      <TourEditorLayout
+        title={product.title || 'New Tour'}
+        subtitle={product.id ? `Editing tour ${product.id.slice(0, 8)}` : 'Creating a new tour'}
+        sections={sections}
+        saveStatus={saveStatus}
+        onBack={handleBack}
+        onSave={() => void handleSave()}
+        onPreview={() => void handlePreview()}
+        hasTourOptions={!!product.id}
+        tourOptionsHref={product.id ? adminRoutes.tourOptions(product.id) : undefined}
+        actions={
+          <>
+            {product.id && (
+              <Button variant="outline" size="sm" onClick={() => void handleClone()}>
+                <Copy className="mr-1 size-3.5" />
+                Clone
+              </Button>
+            )}
+            <Button variant="outline" size="sm" onClick={handlePublish}>
+              <Eye className="mr-1 size-3.5" />
+              Publish
             </Button>
-          )}
-          <Button variant="outline" size="sm" onClick={handlePublish}>
-            <Eye className="mr-1 size-3.5" />
-            Publish
-          </Button>
-        </>
-      }
-    />
+          </>
+        }
+      />
+
+      <AdminUnsavedChangesDialog
+        open={unsavedChangesGuard.dialogOpen}
+        onOpenChange={unsavedChangesGuard.setDialogOpen}
+        onSave={() => {
+          void unsavedChangesGuard.saveAndContinue();
+        }}
+        onDiscard={unsavedChangesGuard.discardAndContinue}
+        isSaving={saveStatus === 'saving' || unsavedChangesGuard.isContinuing}
+        title="Leave with unsaved tour changes?"
+        description="Save the current tour draft before leaving, or discard these edits and continue back to the tour list."
+        saveLabel="Save and leave"
+        discardLabel="Leave without saving"
+      />
+    </>
   );
 }

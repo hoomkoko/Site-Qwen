@@ -2,7 +2,6 @@
 
 import { useEffect, useState, useCallback, Suspense, useRef, useMemo, type ReactNode } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import Link from 'next/link';
 import Image from 'next/image';
 import { postsApi } from '@/lib/api-client';
 import { useAuth } from '@/context/AuthContext';
@@ -12,7 +11,6 @@ import {
   Trash2,
   ChevronUp,
   ChevronDown,
-  ImageIcon,
   Search,
   CheckCircle,
   AlertCircle,
@@ -43,7 +41,9 @@ import {
   AdminLoadingState,
   AdminMediaCollectionField,
   AdminMediaField,
+  AdminUnsavedChangesDialog,
 } from '@/features/admin/shared/components';
+import { useAdminUnsavedChangesGuard } from '@/features/admin/shared/hooks/use-admin-unsaved-changes-guard';
 import { evaluatePostCompleteness } from '@/features/admin/shared/lib/entity-completeness';
 import { adminRoutes } from '@/features/admin/shared/lib/admin-routes';
 import { hasAdminCapability } from '@/features/admin/shared/utils/permissions';
@@ -231,6 +231,11 @@ function AddPostPageContent({ initialSlug }: { initialSlug?: string | null }) {
     [post, blocks, diagnostics, user, router, originalSlug]
   );
 
+  const unsavedChangesGuard = useAdminUnsavedChangesGuard({
+    isDirty: saveStatus === 'unsaved',
+    onSave: async () => Boolean(await handleSave()),
+  });
+
   const handlePublish = useCallback(async () => {
     if (!post.title.trim()) {
       toast('Post title is required.', 'error');
@@ -298,7 +303,51 @@ function AddPostPageContent({ initialSlug }: { initialSlug?: string | null }) {
     }
   }, [post, blocks, saveStatus, handleSave]);
 
-  const handleBack = () => router.push(adminRoutes.posts());
+  const handleBack = () => {
+    unsavedChangesGuard.requestTransition(() => router.push(adminRoutes.posts()));
+  };
+
+  const handlePreview = useCallback(async () => {
+    if (saveStatus === 'saving') {
+      return;
+    }
+
+    if (!post.title.trim()) {
+      toast('Post title is required before previewing.', 'error');
+      setActiveTab('preview');
+      return;
+    }
+
+    const previewWindow = window.open('', '_blank', 'noopener,noreferrer');
+    let previewSlug = post.slug.trim() || originalSlug;
+
+    if (saveStatus === 'unsaved' || !post.id || !previewSlug) {
+      const savedSlug = await handleSave();
+      if (!savedSlug) {
+        previewWindow?.close();
+        setActiveTab('preview');
+        return;
+      }
+
+      previewSlug = savedSlug;
+    }
+
+    if (!previewSlug) {
+      previewWindow?.close();
+      setActiveTab('preview');
+      toast('Save the post once before opening browser preview.', 'error');
+      return;
+    }
+
+    const previewHref = `/blog/${previewSlug}?preview=1`;
+
+    if (previewWindow) {
+      previewWindow.location.href = previewHref;
+      return;
+    }
+
+    window.open(previewHref, '_blank', 'noopener,noreferrer');
+  }, [handleSave, originalSlug, post.id, post.slug, post.title, saveStatus]);
 
   const seoScoreBadge = useCallback((score: PostCheckStatus) => {
     switch (score) {
@@ -449,6 +498,13 @@ function AddPostPageContent({ initialSlug }: { initialSlug?: string | null }) {
                     label="Image"
                     value={block.value.url || ''}
                     onChange={(url) => updateBlock(idx, { ...block.value, url })}
+                    onSelectImage={(image) =>
+                      updateBlock(idx, {
+                        ...block.value,
+                        url: image.url,
+                        alt: block.value.alt?.trim() ? block.value.alt : (image.alt ?? ''),
+                      })
+                    }
                     helperText="Choose a library asset for this inline image block or paste a URL as a fallback."
                     pickerTitle="Choose block image"
                     pickerDescription="Select the image used in this content block."
@@ -471,6 +527,7 @@ function AddPostPageContent({ initialSlug }: { initialSlug?: string | null }) {
                     block.type === 'gallery' ? 'Choose gallery images' : 'Choose slider images'
                   }
                   pickerDescription="Select the images that belong to this post block."
+                  showUrlFallback={false}
                 />
               )}
 
@@ -698,23 +755,8 @@ function AddPostPageContent({ initialSlug }: { initialSlug?: string | null }) {
               helperText="Choose the primary image used on article cards and the public blog detail page."
               pickerTitle="Choose featured image"
               pickerDescription="Select the featured image used for this post across blog surfaces."
+              showUrlFallback={false}
             />
-            <div className="mt-4 overflow-hidden rounded-lg border bg-slate-50">
-              {post.image ? (
-                <Image
-                  src={post.image}
-                  alt={post.title || 'Featured image preview'}
-                  width={1200}
-                  height={720}
-                  className="h-48 w-full object-cover"
-                />
-              ) : (
-                <div className="text-muted-foreground flex h-48 items-center justify-center gap-2 text-sm">
-                  <ImageIcon className="size-4" />
-                  No featured image selected
-                </div>
-              )}
-            </div>
           </div>
 
           <div className="bg-card rounded-lg border p-5 shadow-sm">
@@ -725,23 +767,8 @@ function AddPostPageContent({ initialSlug }: { initialSlug?: string | null }) {
               helperText="Choose the social/share image used when this article is previewed outside the site."
               pickerTitle="Choose Open Graph image"
               pickerDescription="Select the social image that should represent this post."
+              showUrlFallback={false}
             />
-            <div className="mt-4 overflow-hidden rounded-lg border bg-slate-50">
-              {post.og_image ? (
-                <Image
-                  src={post.og_image}
-                  alt={post.title || 'Open Graph image preview'}
-                  width={1200}
-                  height={630}
-                  className="h-48 w-full object-cover"
-                />
-              ) : (
-                <div className="text-muted-foreground flex h-48 items-center justify-center gap-2 text-sm">
-                  <ImageIcon className="size-4" />
-                  No Open Graph image selected
-                </div>
-              )}
-            </div>
           </div>
         </div>
       ),
@@ -904,11 +931,9 @@ function AddPostPageContent({ initialSlug }: { initialSlug?: string | null }) {
                   {post.author || 'Admin'} • {post.date || 'No publish date set'}
                 </p>
               </div>
-              {post.slug && post.status === 'published' ? (
-                <Button variant="outline" asChild>
-                  <Link href={`/blog/${post.slug}`} target="_blank">
-                    Open live preview
-                  </Link>
+              {post.title.trim() ? (
+                <Button variant="outline" onClick={() => void handlePreview()}>
+                  Open browser preview
                 </Button>
               ) : null}
             </div>
@@ -1092,41 +1117,53 @@ function AddPostPageContent({ initialSlug }: { initialSlug?: string | null }) {
   ]);
 
   return (
-    <PostEditorLayout
-      title={post.title}
-      subtitle={post.id ? `Editing post ${post.slug}` : 'Creating a new post'}
-      sections={editorSections}
-      headerMeta={
-        <>
-          <Badge variant="secondary">{postCompleteness.score}% launch ready</Badge>
-          <Badge variant="outline">{diagnostics.wordCount} words</Badge>
-          <Badge variant="outline">{diagnostics.estimatedReadingMinutes} min read</Badge>
-          {diagnostics.publishErrors.length ? (
-            <Badge className="border-red-300 bg-red-50 text-red-700" variant="outline">
-              {diagnostics.publishErrors.length} blockers
-            </Badge>
-          ) : null}
-          {diagnostics.publishWarnings.length ? (
-            <Badge className="border-amber-300 bg-amber-50 text-amber-700" variant="outline">
-              {diagnostics.publishWarnings.length} warnings
-            </Badge>
-          ) : null}
-        </>
-      }
-      saveStatus={saveStatus}
-      postStatus={post.status}
-      onBack={handleBack}
-      onSave={() => void handleSave()}
-      onPublish={handlePublish}
-      publishDisabled={saveStatus === 'saving' || hasPublishErrors}
-      onPreview={
-        post.slug && post.status === 'published'
-          ? () => window.open(`/blog/${post.slug}`, '_blank')
-          : () => setActiveTab('preview')
-      }
-      activeTab={activeTab}
-      onTabChange={setActiveTab}
-      tabContent={tabContent}
-    />
+    <>
+      <PostEditorLayout
+        title={post.title}
+        subtitle={post.id ? `Editing post ${post.slug}` : 'Creating a new post'}
+        sections={editorSections}
+        headerMeta={
+          <>
+            <Badge variant="secondary">{postCompleteness.score}% launch ready</Badge>
+            <Badge variant="outline">{diagnostics.wordCount} words</Badge>
+            <Badge variant="outline">{diagnostics.estimatedReadingMinutes} min read</Badge>
+            {diagnostics.publishErrors.length ? (
+              <Badge className="border-red-300 bg-red-50 text-red-700" variant="outline">
+                {diagnostics.publishErrors.length} blockers
+              </Badge>
+            ) : null}
+            {diagnostics.publishWarnings.length ? (
+              <Badge className="border-amber-300 bg-amber-50 text-amber-700" variant="outline">
+                {diagnostics.publishWarnings.length} warnings
+              </Badge>
+            ) : null}
+          </>
+        }
+        saveStatus={saveStatus}
+        postStatus={post.status}
+        onBack={handleBack}
+        onSave={() => void handleSave()}
+        onPublish={handlePublish}
+        publishDisabled={saveStatus === 'saving' || hasPublishErrors}
+        onPreview={() => void handlePreview()}
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+        tabContent={tabContent}
+      />
+
+      <AdminUnsavedChangesDialog
+        open={unsavedChangesGuard.dialogOpen}
+        onOpenChange={unsavedChangesGuard.setDialogOpen}
+        onSave={() => {
+          void unsavedChangesGuard.saveAndContinue();
+        }}
+        onDiscard={unsavedChangesGuard.discardAndContinue}
+        isSaving={saveStatus === 'saving' || unsavedChangesGuard.isContinuing}
+        title="Leave with unsaved post changes?"
+        description="Save the current post draft before leaving, or discard these edits and continue back to the posts list."
+        saveLabel="Save and leave"
+        discardLabel="Leave without saving"
+      />
+    </>
   );
 }

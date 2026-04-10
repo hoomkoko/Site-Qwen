@@ -24,6 +24,7 @@ export function AdminMediaCollectionField({
   pickerTitle = 'Choose media',
   pickerDescription = 'Pick one or more images from the shared media library.',
   disabled = false,
+  showUrlFallback = true,
 }: {
   label: string;
   value: string[];
@@ -32,6 +33,7 @@ export function AdminMediaCollectionField({
   pickerTitle?: string;
   pickerDescription?: string;
   disabled?: boolean;
+  showUrlFallback?: boolean;
 }) {
   const [isPickerOpen, setIsPickerOpen] = useState(false);
 
@@ -136,25 +138,29 @@ export function AdminMediaCollectionField({
           <div className="space-y-2 text-center">
             <Badge variant="outline">No media selected</Badge>
             <p className="text-sm text-slate-500">
-              Choose media from the library or paste URLs as a fallback.
+              {showUrlFallback
+                ? 'Choose media from the library or paste URLs as a fallback.'
+                : 'Choose media from the library or upload new assets in the picker.'}
             </p>
           </div>
         </div>
       )}
 
-      <div className="space-y-2">
-        <div className="flex items-center gap-2 text-xs font-medium tracking-[0.12em] text-slate-500 uppercase">
-          <Link2 className="size-3.5" />
-          URL fallback
+      {showUrlFallback ? (
+        <div className="space-y-2">
+          <div className="flex items-center gap-2 text-xs font-medium tracking-[0.12em] text-slate-500 uppercase">
+            <Link2 className="size-3.5" />
+            URL fallback
+          </div>
+          <Textarea
+            rows={4}
+            value={value.join('\n')}
+            onChange={(event) => onChange(linesToList(event.target.value))}
+            placeholder="One image URL per line"
+            disabled={disabled}
+          />
         </div>
-        <Textarea
-          rows={4}
-          value={value.join('\n')}
-          onChange={(event) => onChange(linesToList(event.target.value))}
-          placeholder="One image URL per line"
-          disabled={disabled}
-        />
-      </div>
+      ) : null}
 
       <AdminMediaMultiPicker
         key={`${isPickerOpen ? 'open' : 'closed'}-${value.join('|')}`}
