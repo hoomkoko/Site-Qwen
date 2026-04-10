@@ -4,16 +4,16 @@ import { toursApi } from '@/lib/api-client';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 type FetchState = { raw: any; loading: boolean };
-type FetchAction =
-  | { type: 'start' }
-  | { type: 'done'; payload: any }
-  | { type: 'error' };
+type FetchAction = { type: 'start' } | { type: 'done'; payload: any } | { type: 'error' };
 
 function fetchReducer(_state: FetchState, action: FetchAction): FetchState {
   switch (action.type) {
-    case 'start': return { raw: null,          loading: true  };
-    case 'done':  return { raw: action.payload, loading: false };
-    case 'error': return { raw: null,          loading: false };
+    case 'start':
+      return { raw: null, loading: true };
+    case 'done':
+      return { raw: action.payload, loading: false };
+    case 'error':
+      return { raw: null, loading: false };
   }
 }
 
@@ -23,14 +23,20 @@ export interface TourOption {
   title: string;
   description?: string | null;
   price: number;
+  childPrice?: number | null;
   originalPrice?: number | null;
   discountPct?: number | null;
   pricingType: string;
   isPopular: boolean;
+  isDefault?: boolean;
   greetingLang?: string | null;
   meetingPoint?: string | null;
   cancellationHrs?: number | null;
   reserveNowPay: boolean;
+  languages?: string[];
+  timeSlots?: string[];
+  summaryBullets?: string[];
+  availabilityNote?: string | null;
   sortOrder: number;
   status: string;
 }
@@ -124,37 +130,58 @@ export function useTourDetailData(paramId: string): UseTourDetailDataResult {
 
   useEffect(() => {
     dispatch({ type: 'start' });
-    toursApi.get(paramId)
-      .then(res => dispatch({ type: 'done', payload: res.tour || res }))
+    toursApi
+      .get(paramId)
+      .then((res) => dispatch({ type: 'done', payload: res.tour || res }))
       .catch(() => dispatch({ type: 'error' }));
   }, [paramId]);
 
   useEffect(() => {
-    toursApi.list({ limit: '20' }).then((res: any) => setAllTours(res.tours || [])).catch(() => {});
+    toursApi
+      .list({ limit: '20' })
+      .then((res: any) => setAllTours(res.tours || []))
+      .catch(() => {});
   }, []);
 
   const tour: TourData | null = useMemo(() => {
     if (!raw) return null;
     const defaultItinerary = [
-      { title: 'Meeting point', desc: 'Kabatas Iskelesi', type: 'pin-start', duration: '15 min before', coords: [41.0337, 28.9921] },
-      { title: 'Tour Experience', desc: 'Enjoy the beautiful sights of Istanbul', duration: '2 hours', coords: [41.0450, 29.0150] },
-      { title: 'Return', desc: 'Back to original meeting point', type: 'pin-start', duration: 'End of tour', coords: [41.0337, 28.9921] },
+      {
+        title: 'Meeting point',
+        desc: 'Kabatas Iskelesi',
+        type: 'pin-start',
+        duration: '15 min before',
+        coords: [41.0337, 28.9921],
+      },
+      {
+        title: 'Tour Experience',
+        desc: 'Enjoy the beautiful sights of Istanbul',
+        duration: '2 hours',
+        coords: [41.045, 29.015],
+      },
+      {
+        title: 'Return',
+        desc: 'Back to original meeting point',
+        type: 'pin-start',
+        duration: 'End of tour',
+        coords: [41.0337, 28.9921],
+      },
     ];
     return {
       ...raw,
-      reviews_count: Array.isArray(raw.reviews) ? raw.reviews.length : (raw.reviewCount || 0),
-      location:  raw.location?.name  || (typeof raw.location  === 'string' ? raw.location  : ''),
-      category:  raw.category?.name  || (typeof raw.category  === 'string' ? raw.category  : ''),
-      duration:  raw.durationText || raw.duration || '',
+      reviews_count: Array.isArray(raw.reviews) ? raw.reviews.length : raw.reviewCount || 0,
+      location: raw.location?.name || (typeof raw.location === 'string' ? raw.location : ''),
+      category: raw.category?.name || (typeof raw.category === 'string' ? raw.category : ''),
+      duration: raw.durationText || raw.duration || '',
       mainImage: raw.mainImage || raw.image || '',
-      gallery:   [raw.mainImage || raw.image, ...(raw.gallery || [])].filter(Boolean),
-      reviews:   raw.reviews || [],
-      inclusions:  raw.inclusions || raw.includes || [],
-      exclusions:  raw.exclusions || raw.excludes || [],
-      highlights:  raw.highlights || ['Premium Experience', 'Expert Local Guide', 'Bosphorus Views'],
-      itinerary:   raw.itinerary?.length > 0 ? raw.itinerary : defaultItinerary,
+      gallery: [raw.mainImage || raw.image, ...(raw.gallery || [])].filter(Boolean),
+      reviews: raw.reviews || [],
+      inclusions: raw.inclusions || raw.includes || [],
+      exclusions: raw.exclusions || raw.excludes || [],
+      highlights: raw.highlights || ['Premium Experience', 'Expert Local Guide', 'Bosphorus Views'],
+      itinerary: raw.itinerary?.length > 0 ? raw.itinerary : defaultItinerary,
       tourContent: raw.tourContent || {},
-      options:     raw.tourOptions || [],
+      options: raw.tourOptions || [],
     };
   }, [raw]);
 

@@ -2,14 +2,17 @@ export const dynamic = 'force-dynamic';
 import { NextRequest } from 'next/server';
 import { revalidateTag } from 'next/cache';
 import { prisma } from '@/lib/prisma';
-import { requireAdmin, AuthError } from '@/lib/auth';
+import { requireAdminCapability, AuthError } from '@/lib/auth';
 import {
   errorResponse,
   successResponse,
   slugify,
   safeJsonParse,
+  getClientIp,
   handlePrismaUniqueError,
+  logAudit,
 } from '@/lib/api-utils';
+import { buildLocationAuditSnapshot } from '@/features/admin/shared/lib/admin-audit-snapshots';
 import { createLocationSchema, validateBody } from '@/lib/validations';
 import { log } from '@/lib/logger';
 
@@ -30,7 +33,7 @@ export async function GET() {
 // POST /api/locations — admin
 export async function POST(req: NextRequest) {
   try {
-    await requireAdmin();
+    const admin = await requireAdminCapability('taxonomy:manage');
     const body = await safeJsonParse(req);
     if (!body) return errorResponse('Invalid JSON body', 400);
 
@@ -53,6 +56,20 @@ export async function POST(req: NextRequest) {
     });
 
     revalidateTag('tour-facets', 'max');
+
+    await logAudit({
+      userId: admin.id,
+      userEmail: admin.email ?? '',
+      action: 'CREATE_LOCATION',
+      targetType: 'TourLocation',
+      targetId: location.id,
+      metadata: {
+        slug: location.slug,
+        name: location.name,
+        after: buildLocationAuditSnapshot(location),
+      },
+      ip: getClientIp(req),
+    });
 
     return successResponse(location, 201);
   } catch (err: unknown) {

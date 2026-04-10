@@ -2,8 +2,17 @@ export const dynamic = 'force-dynamic';
 import { NextRequest } from 'next/server';
 import { revalidateTag } from 'next/cache';
 import { prisma } from '@/lib/prisma';
-import { requireAdmin, AuthError } from '@/lib/auth';
-import { errorResponse, successResponse, slugify, logAudit, getClientIp } from '@/lib/api-utils';
+import { requireAdminCapability, AuthError } from '@/lib/auth';
+import {
+  errorResponse,
+  successResponse,
+  slugify,
+  logAudit,
+  getClientIp,
+  safeJsonParse,
+  handlePrismaUniqueError,
+} from '@/lib/api-utils';
+import { buildLocationAuditSnapshot } from '@/features/admin/shared/lib/admin-audit-snapshots';
 import { updateLocationSchema, validateBody } from '@/lib/validations';
 import { log } from '@/lib/logger';
 
@@ -12,9 +21,10 @@ type Params = { params: Promise<{ id: string }> };
 // PUT /api/locations/[id] — admin update
 export async function PUT(req: NextRequest, { params }: Params) {
   try {
-    const admin = await requireAdmin();
+    const admin = await requireAdminCapability('taxonomy:manage');
     const { id } = await params;
-    const body = await req.json();
+    const body = await safeJsonParse(req);
+    if (!body) return errorResponse('Invalid JSON body', 400);
 
     const existing = await prisma.tourLocation.findUnique({ where: { id } });
     if (!existing) return errorResponse('Location not found', 404);
@@ -22,6 +32,7 @@ export async function PUT(req: NextRequest, { params }: Params) {
     const validation = validateBody(updateLocationSchema, body);
     if (!validation.success) return validation.response;
     const validatedData = validation.data;
+    const beforeSnapshot = buildLocationAuditSnapshot(existing);
 
     const data: Record<string, unknown> = {};
     if (validatedData.name !== undefined) {
@@ -44,6 +55,12 @@ export async function PUT(req: NextRequest, { params }: Params) {
       action: 'UPDATE_LOCATION',
       targetType: 'TourLocation',
       targetId: id,
+      metadata: {
+        slug: updated.slug,
+        name: updated.name,
+        before: beforeSnapshot,
+        after: buildLocationAuditSnapshot(updated),
+      },
       ip: getClientIp(req),
     });
     log('info', 'ADMIN_ACTION', {
@@ -57,6 +74,8 @@ export async function PUT(req: NextRequest, { params }: Params) {
     return successResponse(updated);
   } catch (err: unknown) {
     if (err instanceof AuthError) return errorResponse(err.message, err.status);
+    const uniqueErr = handlePrismaUniqueError(err);
+    if (uniqueErr) return uniqueErr;
     return errorResponse('Internal server error', 500);
   }
 }
@@ -64,7 +83,7 @@ export async function PUT(req: NextRequest, { params }: Params) {
 // DELETE /api/locations/[id] — admin
 export async function DELETE(req: NextRequest, { params }: Params) {
   try {
-    const admin = await requireAdmin();
+    const admin = await requireAdminCapability('taxonomy:manage');
     const { id } = await params;
 
     const existing = await prisma.tourLocation.findUnique({ where: { id } });
@@ -78,7 +97,12 @@ export async function DELETE(req: NextRequest, { params }: Params) {
       action: 'DELETE_LOCATION',
       targetType: 'TourLocation',
       targetId: id,
-      metadata: { name: existing.name },
+      metadata: {
+        slug: existing.slug,
+        name: existing.name,
+        before: buildLocationAuditSnapshot(existing),
+        after: { deleted: true },
+      },
       ip: getClientIp(req),
     });
     log('info', 'ADMIN_ACTION', {

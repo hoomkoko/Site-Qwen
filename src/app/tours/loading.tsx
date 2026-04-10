@@ -48,7 +48,7 @@ export default function ToursLoading() {
     <div className="tours-page--loading" aria-busy="true" aria-live="polite">
       <span className="sr-only">Loading tours...</span>
 
-      <div className="h-[var(--site-header-offset)]" />
+      <div className="site-header-spacer" />
 
       <section className="tours-discovery-header border-border/50 border-b bg-[linear-gradient(180deg,rgba(250,246,241,0.7)_0%,rgba(255,255,255,0.96)_72%)]">
         <div className="tours-discovery-header__inner sl-container sl-container--catalog py-6 sm:py-7">
@@ -70,7 +70,7 @@ export default function ToursLoading() {
         </div>
       </section>
 
-      <div className="tours-toolbar border-border/60 bg-background/88 sticky top-[var(--site-header-offset)] z-[200] border-b py-3 backdrop-blur-xl">
+      <div className="tours-toolbar site-header-sticky-offset border-border/60 bg-background/88 sticky z-[200] border-b py-3 backdrop-blur-xl">
         <div className="tours-toolbar__container sl-container sl-container--catalog">
           <div className="tours-toolbar__row flex flex-col gap-3">
             <div className="tours-toolbar__filters flex flex-wrap items-center gap-2.5">

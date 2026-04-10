@@ -7,85 +7,25 @@ import { ArrowDown, ArrowLeft, ArrowUp, Copy, ExternalLink, Plus, Trash2 } from 
 import { toast } from '@/components/Toast';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import {
-  AdminEntityDrawer,
   AdminErrorState,
-  AdminFormSection,
   AdminLoadingState,
   AdminPageHeader,
   AdminStatsStrip,
 } from '@/features/admin/shared/components';
 import { useAdminConfirmDialog } from '@/features/admin/shared/hooks/use-admin-confirm-dialog';
 import { adminRoutes } from '@/features/admin/shared/lib/admin-routes';
-import { getCsrfToken, toursApi } from '@/lib/api-client';
-
-interface TourOption {
-  id: string;
-  tourId: string;
-  title: string;
-  description: string | null;
-  price: number;
-  originalPrice: number | null;
-  discountPct: number | null;
-  isPopular: boolean;
-  greetingLang: string | null;
-  meetingPoint: string | null;
-  cancellationHrs: number | null;
-  reserveNowPay: boolean;
-  sortOrder: number;
-}
-
-type OptionDraft = Omit<TourOption, 'id' | 'tourId'> & { id?: string };
-
-const emptyDraft = (): OptionDraft => ({
-  title: '',
-  description: '',
-  price: 0,
-  originalPrice: null,
-  discountPct: null,
-  isPopular: false,
-  greetingLang: '',
-  meetingPoint: '',
-  cancellationHrs: null,
-  reserveNowPay: true,
-  sortOrder: 0,
-});
-
-async function apiFetch<T>(url: string, options?: RequestInit): Promise<T> {
-  const csrfToken = getCsrfToken();
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-    ...(csrfToken ? { 'x-csrf-token': csrfToken } : {}),
-  };
-
-  const response = await fetch(url, {
-    ...options,
-    headers,
-    credentials: 'include',
-  });
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(data.error || 'Request failed');
-  }
-
-  return data as T;
-}
+import { tourOptionsAdminApi } from '@/features/admin/tour-options/lib/tour-options-api';
+import type { AdminTourOption } from '@/features/admin/tour-options/lib/tour-option-types';
+import { toursApi } from '@/lib/api-client';
 
 export default function TourOptionsPageClient({ tourId }: { tourId: string }) {
   const { askConfirm, confirmDialog } = useAdminConfirmDialog();
-  const [options, setOptions] = useState<TourOption[]>([]);
-  const [tourTitle, setTourTitle] = useState('');
+  const [options, setOptions] = useState<AdminTourOption[]>([]);
+  const [tourTitle, setTourTitle] = useState('Tour');
   const [tourSlug, setTourSlug] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
-  const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState<OptionDraft>(emptyDraft());
-  const [isSaving, setIsSaving] = useState(false);
 
   const loadOptions = useCallback(async () => {
     setIsLoading(true);
@@ -93,7 +33,7 @@ export default function TourOptionsPageClient({ tourId }: { tourId: string }) {
 
     try {
       const [nextOptions, tour] = await Promise.all([
-        apiFetch<TourOption[]>(`/api/admin/tours/${tourId}/options`),
+        tourOptionsAdminApi.list(tourId),
         toursApi.get(tourId),
       ]);
 
@@ -114,70 +54,17 @@ export default function TourOptionsPageClient({ tourId }: { tourId: string }) {
     void loadOptions();
   }, [loadOptions]);
 
+  const defaultCount = useMemo(
+    () => options.filter((option) => option.isDefault).length,
+    [options]
+  );
   const popularCount = useMemo(
     () => options.filter((option) => option.isPopular).length,
     [options]
   );
 
-  const handleSave = useCallback(async () => {
-    if (!draft.title.trim()) {
-      toast('Option title is required.', 'warning');
-      return;
-    }
-
-    setIsSaving(true);
-
-    try {
-      if (draft.id) {
-        await apiFetch(`/api/admin/tours/${tourId}/options/${draft.id}`, {
-          method: 'PUT',
-          body: JSON.stringify({
-            title: draft.title.trim(),
-            description: draft.description?.trim() || null,
-            price: draft.price,
-            originalPrice: draft.originalPrice,
-            discountPct: draft.discountPct,
-            isPopular: draft.isPopular,
-            greetingLang: draft.greetingLang?.trim() || null,
-            meetingPoint: draft.meetingPoint?.trim() || null,
-            cancellationHrs: draft.cancellationHrs,
-            reserveNowPay: draft.reserveNowPay,
-            sortOrder: draft.sortOrder,
-          }),
-        });
-        toast('Option updated.', 'success');
-      } else {
-        await apiFetch(`/api/admin/tours/${tourId}/options`, {
-          method: 'POST',
-          body: JSON.stringify({
-            title: draft.title.trim(),
-            description: draft.description?.trim() || null,
-            price: draft.price,
-            originalPrice: draft.originalPrice,
-            discountPct: draft.discountPct,
-            isPopular: draft.isPopular,
-            greetingLang: draft.greetingLang?.trim() || null,
-            meetingPoint: draft.meetingPoint?.trim() || null,
-            cancellationHrs: draft.cancellationHrs,
-            reserveNowPay: draft.reserveNowPay,
-            sortOrder: options.length,
-          }),
-        });
-        toast('Option created.', 'success');
-      }
-
-      setOpen(false);
-      setDraft(emptyDraft());
-      await loadOptions();
-    } catch (error) {
-      toast(error instanceof Error ? error.message : 'Failed to save option.', 'error');
-    } finally {
-      setIsSaving(false);
-    }
-  }, [draft, loadOptions, options.length, tourId]);
-
-  const handleReorder = useCallback(
-    async (option: TourOption, direction: -1 | 1) => {
+  const reorder = useCallback(
+    async (option: AdminTourOption, direction: -1 | 1) => {
       const currentIndex = options.findIndex((item) => item.id === option.id);
       const targetIndex = currentIndex + direction;
 
@@ -189,18 +76,12 @@ export default function TourOptionsPageClient({ tourId }: { tourId: string }) {
 
       try {
         await Promise.all([
-          apiFetch(`/api/admin/tours/${tourId}/options/${option.id}`, {
-            method: 'PUT',
-            body: JSON.stringify({ sortOrder: target.sortOrder }),
-          }),
-          apiFetch(`/api/admin/tours/${tourId}/options/${target.id}`, {
-            method: 'PUT',
-            body: JSON.stringify({ sortOrder: option.sortOrder }),
-          }),
+          tourOptionsAdminApi.update(tourId, option.id, { sortOrder: target.sortOrder }),
+          tourOptionsAdminApi.update(tourId, target.id, { sortOrder: option.sortOrder }),
         ]);
         await loadOptions();
-      } catch {
-        toast('Failed to reorder options.', 'error');
+      } catch (error) {
+        toast(error instanceof Error ? error.message : 'Failed to reorder options.', 'error');
       }
     },
     [loadOptions, options, tourId]
@@ -227,11 +108,11 @@ export default function TourOptionsPageClient({ tourId }: { tourId: string }) {
       <section className="flex flex-col gap-6">
         <AdminPageHeader
           title="Tour Options"
-          description={`Manage pricing variants, default choices, cancellation windows, and reserve-now-pay-later behavior for ${tourTitle}.`}
+          description={`Manage the sellable booking variants for ${tourTitle}.`}
           meta={
             <>
               <Badge variant="secondary">{options.length} options</Badge>
-              <Badge variant="outline">{popularCount} popular</Badge>
+              <Badge variant="outline">{defaultCount} default</Badge>
             </>
           }
           actions={
@@ -250,14 +131,11 @@ export default function TourOptionsPageClient({ tourId }: { tourId: string }) {
                   </Link>
                 </Button>
               ) : null}
-              <Button
-                onClick={() => {
-                  setDraft({ ...emptyDraft(), sortOrder: options.length });
-                  setOpen(true);
-                }}
-              >
-                <Plus data-icon="inline-start" />
-                Add option
+              <Button asChild>
+                <Link href={adminRoutes.tourOptionNew(tourId)}>
+                  <Plus data-icon="inline-start" />
+                  Add option
+                </Link>
               </Button>
             </>
           }
@@ -271,19 +149,19 @@ export default function TourOptionsPageClient({ tourId }: { tourId: string }) {
               hint: 'Distinct booking variants available for this tour',
             },
             {
+              label: 'Default options',
+              value: defaultCount,
+              hint: 'The option preselected for guests on the PDP',
+            },
+            {
               label: 'Popular options',
               value: popularCount,
               hint: 'Options flagged as highlighted choices',
             },
             {
-              label: 'Reserve now pay later',
-              value: options.filter((option) => option.reserveNowPay).length,
-              hint: 'Options currently supporting delayed payment',
-            },
-            {
-              label: 'Customer-ready copy',
-              value: options.filter((option) => Boolean(option.description?.trim())).length,
-              hint: 'Options with customer-facing descriptive copy filled in',
+              label: 'Scheduled variants',
+              value: options.filter((option) => option.timeSlots.length > 0).length,
+              hint: 'Options that define their own departure slots',
             },
           ]}
         />
@@ -298,6 +176,7 @@ export default function TourOptionsPageClient({ tourId }: { tourId: string }) {
                 <div className="min-w-0 flex-1 space-y-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="text-lg font-semibold text-slate-900">{option.title}</h3>
+                    {option.isDefault ? <Badge variant="outline">Default</Badge> : null}
                     {option.isPopular ? <Badge variant="secondary">Popular</Badge> : null}
                     {option.reserveNowPay ? (
                       <Badge variant="outline">Reserve now pay later</Badge>
@@ -305,70 +184,36 @@ export default function TourOptionsPageClient({ tourId }: { tourId: string }) {
                   </div>
                   <p className="text-sm text-slate-500">
                     {option.description ||
-                      'No description yet. Use this area to clarify what customers get.'}
+                      'No description yet. Open the editor to finish the customer copy.'}
                   </p>
                   <div className="flex flex-wrap gap-2 text-xs text-slate-500">
                     <Badge variant="outline">Order #{index + 1}</Badge>
-                    <Badge variant="outline">Price {option.price}</Badge>
-                    <Badge variant="outline">Cancellation {option.cancellationHrs ?? 0}h</Badge>
-                    <Badge variant="outline">
-                      {option.greetingLang || 'Default greeting language'}
-                    </Badge>
+                    <Badge variant="outline">Adult {option.price}</Badge>
+                    {option.childPrice !== null ? (
+                      <Badge variant="outline">Child {option.childPrice}</Badge>
+                    ) : null}
+                    <Badge variant="outline">{option.timeSlots.length} time slots</Badge>
+                    <Badge variant="outline">{option.languages.length} languages</Badge>
                   </div>
                 </div>
 
                 <div className="flex flex-wrap gap-2">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => {
-                      setDraft({
-                        id: option.id,
-                        title: option.title,
-                        description: option.description || '',
-                        price: option.price,
-                        originalPrice: option.originalPrice,
-                        discountPct: option.discountPct,
-                        isPopular: option.isPopular,
-                        greetingLang: option.greetingLang || '',
-                        meetingPoint: option.meetingPoint || '',
-                        cancellationHrs: option.cancellationHrs,
-                        reserveNowPay: option.reserveNowPay,
-                        sortOrder: option.sortOrder,
-                      });
-                      setOpen(true);
-                    }}
-                  >
-                    Edit
+                  <Button size="sm" variant="outline" asChild>
+                    <Link href={adminRoutes.tourOptionEdit(tourId, option.id)}>Edit</Link>
+                  </Button>
+                  <Button size="sm" variant="outline" asChild>
+                    <Link
+                      href={`${adminRoutes.tourOptionNew(tourId)}?from=${encodeURIComponent(option.id)}`}
+                    >
+                      <Copy data-icon="inline-start" />
+                      Duplicate
+                    </Link>
                   </Button>
                   <Button
                     size="sm"
                     variant="outline"
                     onClick={() => {
-                      setDraft({
-                        title: `${option.title} (Copy)`,
-                        description: option.description || '',
-                        price: option.price,
-                        originalPrice: option.originalPrice,
-                        discountPct: option.discountPct,
-                        isPopular: false,
-                        greetingLang: option.greetingLang || '',
-                        meetingPoint: option.meetingPoint || '',
-                        cancellationHrs: option.cancellationHrs,
-                        reserveNowPay: option.reserveNowPay,
-                        sortOrder: options.length,
-                      });
-                      setOpen(true);
-                    }}
-                  >
-                    <Copy data-icon="inline-start" />
-                    Duplicate
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => {
-                      void handleReorder(option, -1);
+                      void reorder(option, -1);
                     }}
                   >
                     <ArrowUp data-icon="inline-start" />
@@ -378,7 +223,7 @@ export default function TourOptionsPageClient({ tourId }: { tourId: string }) {
                     size="sm"
                     variant="outline"
                     onClick={() => {
-                      void handleReorder(option, 1);
+                      void reorder(option, 1);
                     }}
                   >
                     <ArrowDown data-icon="inline-start" />
@@ -393,9 +238,7 @@ export default function TourOptionsPageClient({ tourId }: { tourId: string }) {
                         `Delete "${option.title}" from this tour?`,
                         async () => {
                           try {
-                            await apiFetch(`/api/admin/tours/${tourId}/options/${option.id}`, {
-                              method: 'DELETE',
-                            });
+                            await tourOptionsAdminApi.remove(tourId, option.id);
                             toast('Option deleted.', 'success');
                             await loadOptions();
                           } catch (error) {
@@ -426,158 +269,6 @@ export default function TourOptionsPageClient({ tourId }: { tourId: string }) {
           ) : null}
         </div>
       </section>
-
-      <AdminEntityDrawer
-        open={open}
-        onOpenChange={setOpen}
-        title={draft.id ? 'Edit option' : 'Create option'}
-        description="Keep the option catalog clean, customer-readable, and ready for booking."
-        footer={
-          <div className="flex w-full justify-end gap-2">
-            <Button variant="outline" onClick={() => setOpen(false)}>
-              Cancel
-            </Button>
-            <Button onClick={() => void handleSave()} disabled={isSaving}>
-              {draft.id ? 'Save changes' : 'Create option'}
-            </Button>
-          </div>
-        }
-      >
-        <div className="space-y-6">
-          <AdminFormSection
-            title="Option basics"
-            description="These are the customer-facing details for this booking variant."
-          >
-            <div className="space-y-2">
-              <Label htmlFor="option-title">Title</Label>
-              <Input
-                id="option-title"
-                value={draft.title}
-                onChange={(event) =>
-                  setDraft((current) => ({ ...current, title: event.target.value }))
-                }
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="option-description">Description</Label>
-              <Textarea
-                id="option-description"
-                value={draft.description || ''}
-                onChange={(event) =>
-                  setDraft((current) => ({ ...current, description: event.target.value }))
-                }
-              />
-            </div>
-          </AdminFormSection>
-
-          <AdminFormSection
-            title="Pricing and policy"
-            description="Configure pricing behavior, discounts, and cancellation windows."
-          >
-            <div className="grid gap-4 md:grid-cols-2">
-              <div className="space-y-2">
-                <Label htmlFor="option-price">Price</Label>
-                <Input
-                  id="option-price"
-                  type="number"
-                  value={draft.price}
-                  onChange={(event) =>
-                    setDraft((current) => ({ ...current, price: Number(event.target.value) || 0 }))
-                  }
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="option-original-price">Original price</Label>
-                <Input
-                  id="option-original-price"
-                  type="number"
-                  value={draft.originalPrice ?? ''}
-                  onChange={(event) =>
-                    setDraft((current) => ({
-                      ...current,
-                      originalPrice: event.target.value ? Number(event.target.value) : null,
-                    }))
-                  }
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="option-discount">Discount %</Label>
-                <Input
-                  id="option-discount"
-                  type="number"
-                  value={draft.discountPct ?? ''}
-                  onChange={(event) =>
-                    setDraft((current) => ({
-                      ...current,
-                      discountPct: event.target.value ? Number(event.target.value) : null,
-                    }))
-                  }
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="option-cancellation">Cancellation window (hours)</Label>
-                <Input
-                  id="option-cancellation"
-                  type="number"
-                  value={draft.cancellationHrs ?? ''}
-                  onChange={(event) =>
-                    setDraft((current) => ({
-                      ...current,
-                      cancellationHrs: event.target.value ? Number(event.target.value) : null,
-                    }))
-                  }
-                />
-              </div>
-            </div>
-          </AdminFormSection>
-
-          <AdminFormSection
-            title="Customer experience"
-            description="Set the meeting point note and optional greeting language cue."
-          >
-            <div className="space-y-2">
-              <Label htmlFor="option-language">Greeting language</Label>
-              <Input
-                id="option-language"
-                value={draft.greetingLang || ''}
-                onChange={(event) =>
-                  setDraft((current) => ({ ...current, greetingLang: event.target.value }))
-                }
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="option-meeting">Meeting point note</Label>
-              <Textarea
-                id="option-meeting"
-                value={draft.meetingPoint || ''}
-                onChange={(event) =>
-                  setDraft((current) => ({ ...current, meetingPoint: event.target.value }))
-                }
-              />
-            </div>
-            <div className="flex flex-wrap gap-6">
-              <label className="flex items-center gap-3 text-sm text-slate-700">
-                <Checkbox
-                  checked={draft.isPopular}
-                  onCheckedChange={(value) =>
-                    setDraft((current) => ({ ...current, isPopular: Boolean(value) }))
-                  }
-                />
-                Mark as popular
-              </label>
-              <label className="flex items-center gap-3 text-sm text-slate-700">
-                <Checkbox
-                  checked={draft.reserveNowPay}
-                  onCheckedChange={(value) =>
-                    setDraft((current) => ({ ...current, reserveNowPay: Boolean(value) }))
-                  }
-                />
-                Reserve now, pay later
-              </label>
-            </div>
-          </AdminFormSection>
-        </div>
-      </AdminEntityDrawer>
       {confirmDialog}
     </>
   );

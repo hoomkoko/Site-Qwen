@@ -2,18 +2,10 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { type ColumnDef } from '@tanstack/react-table';
-import {
-  Download,
-  ExternalLink,
-  FileImage,
-  ImagePlus,
-  LayoutTemplate,
-  Sparkles,
-  Trash2,
-} from 'lucide-react';
+import { Download, ExternalLink, FileImage, LayoutTemplate, Sparkles, Trash2 } from 'lucide-react';
 
 import { exportCSV } from '@/components/admin/screens/AdminScreenUtils';
 import { toast } from '@/components/Toast';
@@ -38,6 +30,7 @@ import {
   AdminErrorState,
   AdminFiltersBar,
   AdminLoadingState,
+  AdminUploadQueue,
   AdminPageHeader,
   AdminStatsStrip,
 } from '@/features/admin/shared/components';
@@ -185,7 +178,6 @@ export default function GalleryPageClient() {
   const [isSaving, setIsSaving] = useState(false);
   const [bulkCategory, setBulkCategory] = useState('');
   const [bulkAltPrefix, setBulkAltPrefix] = useState('');
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const searchQuery = useAdminSearchQuery();
   const queryClient = useQueryClient();
   const galleryQuery = useGalleryQuery();
@@ -436,55 +428,6 @@ export default function GalleryPageClient() {
     [askConfirm, refreshGallery, usageMap]
   );
 
-  const handleUpload = useCallback(
-    async (file: File) => {
-      try {
-        const formData = new FormData();
-        formData.append('file', file);
-
-        const uploadResponse = await fetch('/api/upload', {
-          method: 'POST',
-          body: formData,
-          credentials: 'include',
-        });
-
-        if (!uploadResponse.ok) {
-          throw new Error('Upload failed');
-        }
-
-        const uploadResult = (await uploadResponse.json()) as {
-          url?: string;
-          width?: number;
-          height?: number;
-          fileSize?: number;
-          mimeType?: string;
-          uploadSource?: string;
-        };
-        if (!uploadResult.url) {
-          throw new Error('Upload failed');
-        }
-
-        await galleryApi.create({
-          url: uploadResult.url,
-          alt: '',
-          category: 'uploads',
-          author: 'Admin upload',
-          width: uploadResult.width ?? null,
-          height: uploadResult.height ?? null,
-          fileSize: uploadResult.fileSize ?? null,
-          mimeType: uploadResult.mimeType ?? null,
-          uploadSource: uploadResult.uploadSource ?? 'admin-upload',
-        });
-
-        toast('Image uploaded to the media library.', 'success');
-        await refreshGallery();
-      } catch {
-        toast('Failed to upload image.', 'error');
-      }
-    },
-    [refreshGallery]
-  );
-
   const applyBulkMetadata = useCallback(async () => {
     if (selectedIds.length === 0) {
       return;
@@ -713,19 +656,6 @@ export default function GalleryPageClient() {
           }
           actions={
             <>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  if (file) {
-                    void handleUpload(file);
-                  }
-                  event.target.value = '';
-                }}
-              />
               <Button
                 variant="outline"
                 onClick={() => {
@@ -746,16 +676,31 @@ export default function GalleryPageClient() {
                 <Download data-icon="inline-start" />
                 Export CSV
               </Button>
-              <Button
-                onClick={() => {
-                  fileInputRef.current?.click();
-                }}
-              >
-                <ImagePlus data-icon="inline-start" />
-                Upload image
-              </Button>
             </>
           }
+        />
+
+        <AdminUploadQueue
+          title="Upload queue"
+          description="Launch-safe uploads with progress, retry, and automatic media-library registration."
+          onUploaded={(uploadedImages) => {
+            const uploadedImage = uploadedImages[0];
+            if (!uploadedImage) {
+              return;
+            }
+
+            setSelectedImageId(uploadedImage.id);
+            setDraft({
+              id: uploadedImage.id,
+              url: uploadedImage.url,
+              alt: uploadedImage.alt || '',
+              category: uploadedImage.category || '',
+              author: uploadedImage.author || '',
+              orderIndex: String(uploadedImage.orderIndex ?? 0),
+            });
+            toast('Image uploaded to the media library.', 'success');
+            void refreshGallery();
+          }}
         />
 
         <AdminStatsStrip

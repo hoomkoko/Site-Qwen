@@ -1,19 +1,26 @@
 'use client';
+
 import { useState } from 'react';
-import { ChevronUp, ChevronDown, MapPin, Languages, Check, CreditCard } from 'lucide-react';
+import { ChevronDown, ChevronUp, Check, CreditCard, Languages, MapPin } from 'lucide-react';
 
 interface TourOption {
   id: string;
   title: string;
   description?: string;
   price: number;
+  childPrice?: number | null;
   originalPrice?: number;
   discountPct?: number;
   isPopular: boolean;
+  isDefault?: boolean;
   greetingLang?: string;
   meetingPoint?: string;
   cancellationHrs?: number;
   reserveNowPay: boolean;
+  languages?: string[];
+  timeSlots?: string[];
+  summaryBullets?: string[];
+  availabilityNote?: string;
 }
 
 interface Props {
@@ -34,7 +41,10 @@ export function TourOptionsSection({
   onContinue,
 }: Props) {
   const [expandedId, setExpandedId] = useState<string>(
-    options.find((o) => o.isPopular)?.id || options[0]?.id || ''
+    options.find((option) => option.isDefault)?.id ||
+      options.find((option) => option.isPopular)?.id ||
+      options[0]?.id ||
+      ''
   );
 
   if (!options.length) return null;
@@ -45,98 +55,125 @@ export function TourOptionsSection({
         Choose from {options.length} available option{options.length !== 1 ? 's' : ''}
       </h2>
       <div className="flex flex-col gap-3">
-        {options.map((opt) => {
-          const isExpanded = expandedId === opt.id;
+        {options.map((option) => {
+          const isExpanded = expandedId === option.id;
           return (
             <div
-              key={opt.id}
+              key={option.id}
               className={`relative cursor-pointer rounded-2xl border bg-white p-5 transition-all ${isExpanded ? 'border-marine shadow-md' : 'border-border hover:border-marine/40'}`}
               onClick={() => {
-                setExpandedId(opt.id);
-                onSelectOption(opt.id);
+                setExpandedId(option.id);
+                onSelectOption(option.id);
               }}
             >
-              {opt.isPopular && (
+              {option.isPopular ? (
                 <span className="bg-marine absolute -top-2.5 left-4 rounded-full px-3 py-0.5 text-[0.68rem] font-bold text-white">
                   Popular
                 </span>
-              )}
+              ) : null}
+              {option.isDefault ? (
+                <span className="absolute -top-2.5 right-4 rounded-full bg-white px-3 py-0.5 text-[0.68rem] font-bold text-slate-700 shadow-sm">
+                  Default
+                </span>
+              ) : null}
 
               <div className={`flex items-center justify-between ${isExpanded ? 'mb-3' : ''}`}>
                 <h3
                   className={`font-bold ${isExpanded ? 'text-marine text-lg' : 'text-foreground text-base'}`}
                 >
-                  {opt.title}
+                  {option.title}
                 </h3>
-                {!isExpanded && (
+                {!isExpanded ? (
                   <div className="flex items-center gap-2">
-                    <span className="text-marine font-bold">{formatPrice(opt.price)}</span>
+                    <span className="text-marine font-bold">{formatPrice(option.price)}</span>
                     <ChevronDown size={20} className="text-muted-foreground" />
                   </div>
+                ) : (
+                  <ChevronUp size={20} className="text-marine" />
                 )}
-                {isExpanded && <ChevronUp size={20} className="text-marine" />}
               </div>
 
-              {isExpanded && (
+              {isExpanded ? (
                 <>
-                  {opt.description && (
-                    <p className="text-muted-foreground mb-3 text-sm">
-                      {opt.description.slice(0, 200)}...
-                      <a href="#" className="text-marine ml-1">
-                        Read more
-                      </a>
-                    </p>
-                  )}
+                  {option.description ? (
+                    <p className="text-muted-foreground mb-3 text-sm">{option.description}</p>
+                  ) : null}
 
                   <div className="mb-4 flex flex-col gap-2">
-                    {opt.greetingLang && (
+                    {option.greetingLang ? (
                       <div className="text-foreground flex items-center gap-2 text-sm">
                         <Languages size={20} className="text-muted-foreground shrink-0" />
-                        <span>Host or greeter: {opt.greetingLang}</span>
+                        <span>Host or greeter: {option.greetingLang}</span>
                       </div>
-                    )}
-                    {opt.meetingPoint && (
+                    ) : null}
+                    {(option.languages?.length ?? 0) > 0 ? (
+                      <div className="text-foreground flex items-center gap-2 text-sm">
+                        <Languages size={20} className="text-muted-foreground shrink-0" />
+                        <span>Languages: {option.languages?.join(', ')}</span>
+                      </div>
+                    ) : null}
+                    {option.meetingPoint ? (
                       <div className="text-foreground flex items-start gap-2 text-sm">
                         <MapPin size={20} className="text-muted-foreground mt-0.5 shrink-0" />
-                        <p className="m-0">{opt.meetingPoint}</p>
+                        <p className="m-0">{option.meetingPoint}</p>
                       </div>
-                    )}
-                    {selectedDate && (
+                    ) : null}
+                    {(option.summaryBullets?.length ?? 0) > 0 ? (
+                      <div className="mt-1 flex flex-col gap-1">
+                        {option.summaryBullets?.slice(0, 3).map((bullet) => (
+                          <div
+                            key={bullet}
+                            className="flex items-center gap-2 text-sm text-slate-700"
+                          >
+                            <Check size={16} className="shrink-0 text-green-700" />
+                            <span>{bullet}</span>
+                          </div>
+                        ))}
+                      </div>
+                    ) : null}
+                    {(option.timeSlots?.length ?? 0) > 0 && !selectedTime ? (
+                      <div className="rounded-xl bg-slate-50 px-3 py-2 text-sm text-slate-700">
+                        Available times: {option.timeSlots?.join(', ')}
+                      </div>
+                    ) : null}
+                    {option.availabilityNote ? (
+                      <div className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                        {option.availabilityNote}
+                      </div>
+                    ) : null}
+                    {selectedDate ? (
                       <div className="bg-muted/50 mt-2 rounded-xl p-3">
                         <p className="text-muted-foreground mb-0.5 text-xs font-semibold tracking-wider uppercase">
                           Starting time
                         </p>
                         <p className="text-foreground m-0 text-sm font-medium">
-                          {new Date(selectedDate + 'T00:00:00').toLocaleDateString('en-US', {
+                          {new Date(`${selectedDate}T00:00:00`).toLocaleDateString('en-US', {
                             weekday: 'long',
                             month: 'long',
                             day: 'numeric',
                             year: 'numeric',
                           })}
                         </p>
-                        {selectedTime && (
+                        {selectedTime ? (
                           <p className="text-marine m-0 mt-0.5 text-lg font-bold">{selectedTime}</p>
-                        )}
+                        ) : null}
                       </div>
-                    )}
+                    ) : null}
                     <div className="mt-1 flex flex-col gap-1.5">
-                      {opt.cancellationHrs && (
+                      {option.cancellationHrs ? (
                         <div className="flex items-center gap-2 text-sm text-green-700">
                           <Check size={20} className="shrink-0" />
-                          <span>Cancel before {opt.cancellationHrs}h prior for a full refund</span>
-                        </div>
-                      )}
-                      {opt.reserveNowPay && (
-                        <div className="text-foreground flex items-center gap-2 text-sm">
-                          <CreditCard size={20} className="text-muted-foreground shrink-0" />
                           <span>
-                            You can reserve now &amp; pay later.{' '}
-                            <a href="#" className="text-marine">
-                              Learn more
-                            </a>
+                            Cancel before {option.cancellationHrs}h prior for a full refund
                           </span>
                         </div>
-                      )}
+                      ) : null}
+                      {option.reserveNowPay ? (
+                        <div className="text-foreground flex items-center gap-2 text-sm">
+                          <CreditCard size={20} className="text-muted-foreground shrink-0" />
+                          <span>Reserve now and pay later.</span>
+                        </div>
+                      ) : null}
                     </div>
                   </div>
 
@@ -144,35 +181,40 @@ export function TourOptionsSection({
                     <div>
                       <div className="flex items-center gap-2">
                         <span className="text-marine text-xl font-bold">
-                          {formatPrice(opt.price)}
+                          {formatPrice(option.price)}
                         </span>
-                        {opt.originalPrice && (
+                        {option.originalPrice ? (
                           <span className="text-muted-foreground text-sm line-through">
-                            {formatPrice(opt.originalPrice)}
+                            {formatPrice(option.originalPrice)}
                           </span>
-                        )}
-                        {opt.discountPct && (
+                        ) : null}
+                        {option.discountPct ? (
                           <span className="bg-coral/10 text-coral rounded-full px-2 py-0.5 text-xs font-bold">
-                            -{opt.discountPct}%
+                            -{option.discountPct}%
                           </span>
-                        )}
+                        ) : null}
                       </div>
                       <p className="text-muted-foreground mt-0.5 text-xs">
-                        1 Adult × {formatPrice(opt.price)}
+                        1 Adult x {formatPrice(option.price)}
                       </p>
+                      {option.childPrice ? (
+                        <p className="text-muted-foreground mt-0.5 text-xs">
+                          Child price: {formatPrice(option.childPrice)}
+                        </p>
+                      ) : null}
                     </div>
                     <button
                       className="bg-marine rounded-xl px-6 py-2.5 font-bold text-white transition-opacity hover:opacity-90"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onContinue(opt.id);
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        onContinue(option.id);
                       }}
                     >
                       Continue
                     </button>
                   </div>
                 </>
-              )}
+              ) : null}
             </div>
           );
         })}

@@ -20,6 +20,7 @@ import { adminQueryKeys } from '@/features/admin/shared/query/admin-query-keys';
 import { AdminEmptyState } from '@/features/admin/shared/components/AdminEmptyState';
 import { AdminLoadingState } from '@/features/admin/shared/components/AdminLoadingState';
 import { AdminErrorState } from '@/features/admin/shared/components/AdminErrorState';
+import { AdminUploadQueue } from '@/features/admin/shared/components/AdminUploadQueue';
 
 export function AdminMediaPicker({
   open,
@@ -89,6 +90,12 @@ export function AdminMediaPicker({
               </Button>
             ) : null}
           </div>
+        </div>
+        <div className="border-b border-slate-100 px-6 py-4">
+          <AdminUploadQueue
+            title="Upload into the library"
+            description="New uploads appear here automatically so you can select them without leaving the editor."
+          />
         </div>
         <ScrollArea className="max-h-[70vh]">
           <div className="p-6">

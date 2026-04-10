@@ -85,6 +85,7 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const shouldLoadMaterialSymbols = process.env.NEXT_PUBLIC_ENABLE_MATERIAL_SYMBOLS !== 'false';
   const orgLd = {
     '@context': 'https://schema.org',
     '@type': 'TravelAgency',
@@ -132,12 +133,16 @@ export default function RootLayout({
       <head>
         {/* Material Symbols Outlined — required for icon ligatures used on PDP
             (schedule, check, flash_on, directions_boat, person_celebrating, etc.) */}
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block"
-        />
+        {shouldLoadMaterialSymbols ? (
+          <>
+            <link rel="preconnect" href="https://fonts.googleapis.com" />
+            <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+            <link
+              rel="stylesheet"
+              href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block"
+            />
+          </>
+        ) : null}
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(orgLd) }}

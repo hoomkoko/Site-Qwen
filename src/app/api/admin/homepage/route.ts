@@ -3,7 +3,7 @@ export const dynamic = 'force-dynamic';
 import { NextRequest } from 'next/server';
 
 import { prisma } from '@/lib/prisma';
-import { requireAdmin, AuthError } from '@/lib/auth';
+import { requireAdminCapability, AuthError } from '@/lib/auth';
 import { errorResponse, getClientIp, logAudit, successResponse } from '@/lib/api-utils';
 import {
   getHomepageAdminState,
@@ -26,7 +26,7 @@ function extractSnapshotPatch(body: unknown) {
 
 export async function GET() {
   try {
-    await requireAdmin();
+    await requireAdminCapability('homepage:manage');
     return successResponse(await getHomepageAdminState());
   } catch (err: unknown) {
     if (err instanceof AuthError) {
@@ -39,7 +39,7 @@ export async function GET() {
 
 export async function PUT(req: NextRequest) {
   try {
-    const admin = await requireAdmin();
+    const admin = await requireAdminCapability('homepage:manage');
     const currentState = await getHomepageAdminState();
     const patch = extractSnapshotPatch(await req.json());
 

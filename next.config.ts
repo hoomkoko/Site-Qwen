@@ -35,9 +35,11 @@ const securityHeaders = [
 ];
 
 const origin = process.env.NEXT_PUBLIC_BASE_URL ?? '';
+const distDir = process.env.NEXT_DIST_DIR?.trim();
 
 const nextConfig: NextConfig = {
   output: 'standalone',
+  ...(distDir ? { distDir } : {}),
   turbopack: {
     root: path.resolve(__dirname),
   },

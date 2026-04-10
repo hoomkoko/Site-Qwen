@@ -407,7 +407,7 @@ export default function ToursPageClient({
         {liveCatalogMessage}
       </p>
 
-      <div className="h-[var(--site-header-offset)]" />
+      <div className="site-header-spacer" />
 
       <ToursDiscoveryHeader />
 

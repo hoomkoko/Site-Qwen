@@ -19,11 +19,13 @@ export interface PostEditorLayoutProps {
   title: string;
   subtitle?: string;
   sections: PostEditorSection[];
+  headerMeta?: ReactNode;
   saveStatus: 'saved' | 'saving' | 'unsaved';
   postStatus: string;
   onBack: () => void;
   onSave: () => void;
   onPublish: () => void;
+  publishDisabled?: boolean;
   onPreview?: () => void;
   activeTab: PostEditorTabKey;
   onTabChange: (tab: PostEditorTabKey) => void;
@@ -42,11 +44,13 @@ export function PostEditorLayout({
   title,
   subtitle,
   sections,
+  headerMeta,
   saveStatus,
   postStatus,
   onBack,
   onSave,
   onPublish,
+  publishDisabled,
   onPreview,
   activeTab,
   onTabChange,
@@ -113,11 +117,13 @@ export function PostEditorLayout({
             <Button variant="outline" size="sm" onClick={onSave} disabled={saveStatus === 'saving'}>
               {saveStatus === 'saving' ? 'Saving...' : 'Save Draft'}
             </Button>
-            <Button size="sm" onClick={onPublish}>
+            <Button size="sm" onClick={onPublish} disabled={publishDisabled}>
               {postStatus === 'published' ? 'Update' : 'Publish'}
             </Button>
           </div>
         </div>
+
+        {headerMeta ? <div className="flex flex-wrap gap-2">{headerMeta}</div> : null}
 
         <div className="flex gap-1 border-b">
           {TABS.map((tab) => (

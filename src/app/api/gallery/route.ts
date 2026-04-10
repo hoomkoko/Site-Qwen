@@ -1,7 +1,7 @@
 export const dynamic = 'force-dynamic';
 import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { requireAdmin, AuthError } from '@/lib/auth';
+import { requireAdminCapability, AuthError } from '@/lib/auth';
 import { errorResponse, successResponse, parsePagination } from '@/lib/api-utils';
 import { createGallerySchema, validateBody } from '@/lib/validations';
 import { log } from '@/lib/logger';
@@ -16,7 +16,7 @@ export async function GET(req: NextRequest) {
     const deletedOnly = req.nextUrl.searchParams.get('deletedOnly') === '1';
 
     if (includeDeleted || deletedOnly) {
-      await requireAdmin();
+      await requireAdminCapability('gallery:manage');
     }
 
     const where: Record<string, unknown> = deletedOnly
@@ -52,7 +52,7 @@ export async function GET(req: NextRequest) {
 // POST /api/gallery — admin: add image
 export async function POST(req: NextRequest) {
   try {
-    await requireAdmin();
+    await requireAdminCapability('gallery:manage');
     const body = await req.json();
 
     const validation = validateBody(createGallerySchema, body);

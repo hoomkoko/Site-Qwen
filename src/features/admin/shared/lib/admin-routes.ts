@@ -22,6 +22,16 @@ function readAuditMetadataSlug(log: Pick<AdminAuditLog, 'metadata'>) {
   );
 }
 
+function readAuditMetadataString(log: Pick<AdminAuditLog, 'metadata'>, key: string) {
+  const metadata = log.metadata as Record<string, unknown> | null | undefined;
+
+  if (!metadata) {
+    return undefined;
+  }
+
+  return readMetadataString(metadata[key]);
+}
+
 export const adminRoutes = {
   dashboard: () => '/admin',
   homepage: () => '/admin/homepage',
@@ -29,6 +39,9 @@ export const adminRoutes = {
   newTour: () => '/admin/tours/new',
   tour: (id: string) => `/admin/tours/${encodeSegment(id)}`,
   tourOptions: (id: string) => `/admin/tours/${encodeSegment(id)}/options`,
+  tourOptionNew: (id: string) => `/admin/tours/${encodeSegment(id)}/options/new`,
+  tourOptionEdit: (id: string, optionId: string) =>
+    `/admin/tours/${encodeSegment(id)}/options/${encodeSegment(optionId)}`,
   categories: () => '/admin/categories',
   destinations: () => '/admin/destinations',
   newDestination: () => '/admin/destinations?create=1',
@@ -61,18 +74,28 @@ export function resolveAdminTargetHref(
       const slug = readAuditMetadataSlug(log) || readMetadataString(log.targetId);
       return slug ? adminRoutes.post(slug) : adminRoutes.posts();
     }
+    case 'Homepage':
+      return adminRoutes.homepage();
     case 'Booking':
       return log.targetId ? adminRoutes.booking(log.targetId) : adminRoutes.bookings();
     case 'Review':
       return adminRoutes.reviews();
     case 'User':
       return log.targetId ? adminRoutes.user(log.targetId) : adminRoutes.users();
+    case 'TourOption': {
+      const tourId = readAuditMetadataString(log, 'tourId');
+      return tourId && log.targetId
+        ? adminRoutes.tourOptionEdit(tourId, log.targetId)
+        : adminRoutes.tours();
+    }
     case 'Destination':
       return adminRoutes.destinations();
     case 'TourLocation':
       return adminRoutes.locations();
     case 'GalleryImage':
       return adminRoutes.gallery();
+    case 'SiteSetting':
+      return adminRoutes.settings();
     default:
       return adminRoutes.dashboard();
   }

@@ -2,7 +2,7 @@ export const dynamic = 'force-dynamic';
 
 import { NextRequest } from 'next/server';
 
-import { requireAdmin, AuthError } from '@/lib/auth';
+import { requireAdminCapability, AuthError } from '@/lib/auth';
 import { errorResponse, getClientIp, logAudit, successResponse } from '@/lib/api-utils';
 import { prisma } from '@/lib/prisma';
 import {
@@ -10,11 +10,17 @@ import {
   createHomepageVersion,
   getHomepageAdminState,
 } from '@/features/admin/homepage/lib/homepage-admin-store';
+import { evaluateHomepageReadiness } from '@/features/admin/homepage/lib/homepage-readiness';
 
 export async function POST(req: NextRequest) {
   try {
-    const admin = await requireAdmin();
+    const admin = await requireAdminCapability('homepage:manage');
     const currentState = await getHomepageAdminState();
+    const readiness = evaluateHomepageReadiness(currentState.draftSnapshot);
+
+    if (readiness.blockers.length) {
+      return errorResponse(readiness.blockers[0], 400);
+    }
 
     const version = await prisma.$transaction(async (tx) => {
       await applyHomepageSnapshot(tx, currentState.draftSnapshot);
@@ -37,6 +43,9 @@ export async function POST(req: NextRequest) {
       targetId: version.id,
       metadata: {
         version,
+        before: currentState.liveSnapshot,
+        after: currentState.draftSnapshot,
+        summary: version.changeSummary,
       },
       ip: getClientIp(req),
     });

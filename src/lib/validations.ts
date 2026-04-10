@@ -116,6 +116,7 @@ export const createTourSchema = z.object({
       (val) => val === undefined || val === null || JSON.stringify(val).length < 50_000,
       'Booking questions JSON too large (max 50KB)'
     ),
+  addons: z.unknown().optional(),
   guideInfo: z
     .unknown()
     .optional()
@@ -328,17 +329,43 @@ export const updateCategorySchema = createCategorySchema.partial();
 
 // ─── Location Schema ────────────────────────────────────────
 
-export const createLocationSchema = z.object({
+const locationSlugSchema = z
+  .string()
+  .trim()
+  .max(100)
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Slug must use lowercase letters, numbers, and hyphens');
+
+function hasCoordinateValue(value: number | null | undefined) {
+  return value !== undefined && value !== null;
+}
+
+const locationSchemaBase = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters').max(100),
-  slug: z.string().max(100).optional(),
+  slug: locationSlugSchema.optional(),
   image: z.string().optional().nullable(),
-  country: z.string().max(100).optional().nullable(),
+  country: z.string().trim().min(2).max(100).optional().nullable(),
   latitude: z.number().min(-90).max(90).optional().nullable(),
   longitude: z.number().min(-180).max(180).optional().nullable(),
   timezone: z.string().max(100).optional().nullable(),
 });
 
-export const updateLocationSchema = createLocationSchema.partial();
+export const createLocationSchema = locationSchemaBase.refine(
+  ({ latitude, longitude }) => hasCoordinateValue(latitude) === hasCoordinateValue(longitude),
+  {
+    message: 'Latitude and longitude must be provided together',
+    path: ['latitude'],
+  }
+);
+
+export const updateLocationSchema = locationSchemaBase
+  .partial()
+  .refine(
+    ({ latitude, longitude }) => hasCoordinateValue(latitude) === hasCoordinateValue(longitude),
+    {
+      message: 'Latitude and longitude must be provided together',
+      path: ['latitude'],
+    }
+  );
 
 // ─── Destination Schema ─────────────────────────────────────
 
@@ -454,7 +481,7 @@ export function validateBody<T>(
       success: false,
       response: NextResponse.json(
         {
-          error: 'Validation error',
+          error: errors[0]?.message ?? 'Validation error',
           details: errors,
         },
         { status: 400 }

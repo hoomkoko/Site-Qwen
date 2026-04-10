@@ -20,17 +20,28 @@ import {
   type AdminHomepageResponse,
 } from '@/lib/api-client';
 import {
+  AdminChangeHistoryPanel,
   AdminDiffPreview,
+  AdminEntityCompleteness,
   AdminErrorState,
   AdminFormSection,
   AdminLoadingState,
+  AdminMediaCollectionField,
   AdminPageHeader,
   AdminStatsStrip,
   AdminStickySaveBar,
 } from '@/features/admin/shared/components';
+import { evaluateHomepageCompleteness } from '@/features/admin/shared/lib/entity-completeness';
+import { hasAdminCapability } from '@/features/admin/shared/utils/permissions';
+import {
+  evaluateHomepageReadiness,
+  type HomepageReadinessSection,
+  type HomepageReadinessState,
+} from '@/features/admin/homepage/lib/homepage-readiness';
 import { useAdminConfirmDialog } from '@/features/admin/shared/hooks/use-admin-confirm-dialog';
 import { adminQueryKeys } from '@/features/admin/shared/query/admin-query-keys';
 import { useHomepageQuery } from '@/features/admin/homepage/queries';
+import { useAuth } from '@/context/AuthContext';
 
 type HomepageDraft = {
   hero: AdminHomepageResponse['hero'];
@@ -114,7 +125,23 @@ function buildHomepagePayload(draft: HomepageDraft) {
   };
 }
 
+function getReadinessBadgeClassName(status: HomepageReadinessState) {
+  switch (status) {
+    case 'ready':
+      return 'border-green-200 bg-green-50 text-green-700';
+    case 'warning':
+      return 'border-amber-200 bg-amber-50 text-amber-700';
+    default:
+      return 'border-red-200 bg-red-50 text-red-700';
+  }
+}
+
+function getSectionIssueCount(section: HomepageReadinessSection) {
+  return section.blockers.length + section.warnings.length;
+}
+
 export default function HomepagePage() {
+  const { user } = useAuth();
   const queryClient = useQueryClient();
   const homepageQuery = useHomepageQuery();
   const { askConfirm, confirmDialog } = useAdminConfirmDialog();
@@ -164,6 +191,7 @@ export default function HomepagePage() {
     [liveDocument]
   );
   const versionHistory = homepageQuery.data?.versions ?? [];
+  const canReadAudit = hasAdminCapability(user?.role, 'audit:read');
 
   const orderedFeaturedTours = useMemo(() => {
     if (!draft) {
@@ -204,6 +232,84 @@ export default function HomepagePage() {
 
     return JSON.stringify(draft) !== JSON.stringify(baseline);
   }, [baseline, draft]);
+
+  const readiness = useMemo(() => {
+    if (!draft) {
+      return evaluateHomepageReadiness({
+        hero: {
+          title: '',
+          subtitle: '',
+          imageMode: 'category',
+          galleryCategory: '',
+          imageUrls: [],
+          metaTitle: '',
+          metaDescription: '',
+          previewState: 'live',
+        },
+        featuredTourIds: [],
+        featuredReviewIds: [],
+        destinationOrderIds: [],
+        visibleDestinationIds: [],
+      });
+    }
+
+    return evaluateHomepageReadiness({
+      hero: draft.hero,
+      featuredTourIds: draft.featuredTourIds,
+      featuredReviewIds: draft.featuredReviewIds,
+      destinationOrderIds: draft.destinationOrderIds,
+      visibleDestinationIds: draft.visibleDestinationIds,
+      featuredTours: orderedFeaturedTours.map((tour) => ({
+        ...tour,
+        category:
+          typeof tour.category === 'object' && tour.category
+            ? { id: tour.category.id, name: tour.category.name }
+            : null,
+        location:
+          typeof tour.location === 'object' && tour.location
+            ? { id: tour.location.id, name: tour.location.name }
+            : null,
+      })),
+      featuredReviews: orderedFeaturedReviews,
+      destinations: orderedDestinations.map((destination) => ({
+        ...destination,
+        isVisible: draft.visibleDestinationIds.includes(destination.id),
+      })),
+    });
+  }, [draft, orderedDestinations, orderedFeaturedReviews, orderedFeaturedTours]);
+
+  const homepageCompleteness = useMemo(() => {
+    if (!draft) {
+      return evaluateHomepageCompleteness({
+        hero: {
+          title: '',
+          subtitle: '',
+          imageMode: 'category',
+          galleryCategory: '',
+          imageUrls: [],
+          metaTitle: '',
+          metaDescription: '',
+          previewState: 'live',
+        },
+        featuredTourIds: [],
+        featuredReviewIds: [],
+        destinationOrderIds: [],
+        visibleDestinationIds: [],
+        featuredTours: [],
+      });
+    }
+
+    return evaluateHomepageCompleteness({
+      hero: draft.hero,
+      featuredTourIds: draft.featuredTourIds,
+      featuredReviewIds: draft.featuredReviewIds,
+      destinationOrderIds: draft.destinationOrderIds,
+      visibleDestinationIds: draft.visibleDestinationIds,
+      featuredTours: orderedFeaturedTours.map((tour) => ({
+        status: tour.status,
+      })),
+    });
+  }, [draft, orderedFeaturedTours]);
 
   const beforeSnapshot = publishedDraft
     ? buildDiffSnapshot(
@@ -250,6 +356,13 @@ export default function HomepagePage() {
       return;
     }
 
+    const firstBlockedSection = readiness.sections.find((section) => section.status === 'blocked');
+    if (firstBlockedSection) {
+      setActiveTab(firstBlockedSection.key);
+      toast(firstBlockedSection.summary, 'error');
+      return;
+    }
+
     setIsPublishing(true);
 
     try {
@@ -265,7 +378,7 @@ export default function HomepagePage() {
     } finally {
       setIsPublishing(false);
     }
-  }, [draft, isDirty, refreshHomepage]);
+  }, [draft, isDirty, readiness.sections, refreshHomepage]);
 
   const handleRollback = useCallback(
     async (versionId: string) => {
@@ -324,6 +437,16 @@ export default function HomepagePage() {
             </Badge>
             <Badge variant="outline">{draft.hero.previewState || 'live'} preview state</Badge>
             <Badge variant="outline">{versionHistory.length} versions</Badge>
+            {readiness.blockers.length ? (
+              <Badge className="border-red-200 bg-red-50 text-red-700" variant="outline">
+                {readiness.blockers.length} publish blockers
+              </Badge>
+            ) : null}
+            {readiness.warnings.length ? (
+              <Badge className="border-amber-200 bg-amber-50 text-amber-700" variant="outline">
+                {readiness.warnings.length} readiness warnings
+              </Badge>
+            ) : null}
           </>
         }
         actions={
@@ -377,6 +500,65 @@ export default function HomepagePage() {
           },
         ]}
       />
+
+      <div
+        className={canReadAudit ? 'grid gap-6 xl:grid-cols-[minmax(0,1.15fr),420px]' : 'grid gap-6'}
+      >
+        <AdminEntityCompleteness
+          report={homepageCompleteness}
+          title="Production readiness"
+          description="Check whether the homepage configuration is ready for live merchandising before you publish."
+        />
+
+        {canReadAudit ? (
+          <AdminChangeHistoryPanel
+            targetType="Homepage"
+            entityLabel="homepage"
+            description="Recent homepage draft saves, publishes, and rollbacks recorded by the admin system."
+          />
+        ) : null}
+      </div>
+
+      <AdminFormSection
+        title="Launch readiness"
+        description="Review section-level confidence before you publish. Blockers stop release, warnings highlight areas worth tightening."
+      >
+        <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-5">
+          {readiness.sections.map((section) => (
+            <button
+              key={section.key}
+              type="button"
+              className="flex min-h-[10rem] flex-col rounded-2xl border border-slate-200 p-4 text-left transition hover:border-slate-300 hover:bg-slate-50"
+              onClick={() => setActiveTab(section.key)}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-sm font-semibold text-slate-900">{section.label}</p>
+                  <p className="mt-1 text-xs text-slate-500">
+                    {getSectionIssueCount(section)} issue
+                    {getSectionIssueCount(section) === 1 ? '' : 's'}
+                  </p>
+                </div>
+                <Badge className={getReadinessBadgeClassName(section.status)} variant="outline">
+                  {section.status}
+                </Badge>
+              </div>
+              <p className="mt-4 text-sm text-slate-600">{section.summary}</p>
+              <span className="mt-auto pt-4 text-xs font-medium text-slate-500">
+                Open {section.label.toLowerCase()}
+              </span>
+            </button>
+          ))}
+        </div>
+
+        <div className="mt-4 flex flex-wrap gap-3">
+          <Badge className={getReadinessBadgeClassName(readiness.status)} variant="outline">
+            Homepage status: {readiness.status}
+          </Badge>
+          <Badge variant="outline">{readiness.blockers.length} blockers</Badge>
+          <Badge variant="outline">{readiness.warnings.length} warnings</Badge>
+        </div>
+      </AdminFormSection>
 
       <AdminFormSection
         title="Publish history"
@@ -545,27 +727,25 @@ export default function HomepagePage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="hero-images">Custom image URLs</Label>
-              <Textarea
-                id="hero-images"
-                value={draft.hero.imageUrls.join('\n')}
-                onChange={(event) =>
+              <AdminMediaCollectionField
+                label="Custom hero media"
+                value={draft.hero.imageUrls}
+                onChange={(imageUrls) =>
                   setDraft((current) =>
                     current
                       ? {
                           ...current,
                           hero: {
                             ...current.hero,
-                            imageUrls: event.target.value
-                              .split('\n')
-                              .map((value) => value.trim())
-                              .filter(Boolean),
+                            imageUrls,
                           },
                         }
                       : current
                   )
                 }
-                placeholder="One URL per line"
+                helperText="Use curated media when the homepage hero needs a specific storytelling order."
+                pickerTitle="Choose homepage hero media"
+                pickerDescription="Select and reorder the images that should appear in the homepage hero."
                 disabled={draft.hero.imageMode !== 'custom'}
               />
             </div>

@@ -1,9 +1,9 @@
-export const dynamic = "force-dynamic";
-import { NextRequest } from "next/server";
-import { revalidatePath } from "next/cache";
-import { prisma } from "@/lib/prisma";
-import { Prisma } from "@/generated/prisma";
-import { requireAdmin } from "@/lib/auth";
+export const dynamic = 'force-dynamic';
+import { NextRequest } from 'next/server';
+import { revalidatePath } from 'next/cache';
+import { prisma } from '@/lib/prisma';
+import { Prisma } from '@/generated/prisma';
+import { requireAdminCapability } from '@/lib/auth';
 import {
   errorResponse,
   successResponse,
@@ -15,9 +15,9 @@ import {
   logApiTrace,
   startRequestTrace,
   withTraceHeaders,
-} from "@/lib/api-utils";
-import { createTourSchema, validateBody } from "@/lib/validations";
-import { log } from "@/lib/logger";
+} from '@/lib/api-utils';
+import { createTourSchema, validateBody } from '@/lib/validations';
+import { log } from '@/lib/logger';
 
 // Full select — used for fields=full (default)
 const publicTourSelect = {
@@ -108,27 +108,27 @@ const lightTourSelect = {
 
 // GET /api/tours — public list with filters, cursor & page pagination
 export async function GET(req: NextRequest) {
-  const trace = startRequestTrace(req, "/api/tours");
+  const trace = startRequestTrace(req, '/api/tours');
   try {
     const sp = req.nextUrl.searchParams;
     const { page, limit, skip } = parsePagination(sp);
 
     // Filters
-    const category = sp.get("category");
-    const location = sp.get("location");
-    const search = sp.get("search");
-    const minPrice = sp.get("minPrice");
-    const maxPrice = sp.get("maxPrice");
-    const minDuration = sp.get("minDuration");
-    const maxDuration = sp.get("maxDuration");
-    const minRating = sp.get("minRating");
-    const dateFrom = sp.get("dateFrom");
-    const dateTo = sp.get("dateTo");
-    const sort = sp.get("sort"); // price_asc, price_desc, rating, newest, most_booked
-    const fields = sp.get("fields"); // light | full
-    const cursor = sp.get("cursor"); // cursor-based pagination
+    const category = sp.get('category');
+    const location = sp.get('location');
+    const search = sp.get('search');
+    const minPrice = sp.get('minPrice');
+    const maxPrice = sp.get('maxPrice');
+    const minDuration = sp.get('minDuration');
+    const maxDuration = sp.get('maxDuration');
+    const minRating = sp.get('minRating');
+    const dateFrom = sp.get('dateFrom');
+    const dateTo = sp.get('dateTo');
+    const sort = sp.get('sort'); // price_asc, price_desc, rating, newest, most_booked
+    const fields = sp.get('fields'); // light | full
+    const cursor = sp.get('cursor'); // cursor-based pagination
 
-    const where: Record<string, unknown> = { status: "active" };
+    const where: Record<string, unknown> = { status: 'active' };
     if (category) where.category = { slug: category };
     if (location) where.location = { slug: location };
     // Full-text search is handled separately via rawQuery below
@@ -154,14 +154,14 @@ export async function GET(req: NextRequest) {
     if (dateFrom) where.endDate = { gte: new Date(dateFrom) };
     if (dateTo) where.startDate = { lte: new Date(dateTo) };
 
-    let orderBy: Record<string, string> = { createdAt: "desc" };
-    if (sort === "price_asc") orderBy = { price: "asc" };
-    else if (sort === "price_desc") orderBy = { price: "desc" };
-    else if (sort === "rating") orderBy = { rating: "desc" };
-    else if (sort === "newest") orderBy = { createdAt: "desc" };
-    else if (sort === "most_booked") orderBy = { reviewCount: "desc" };
+    let orderBy: Record<string, string> = { createdAt: 'desc' };
+    if (sort === 'price_asc') orderBy = { price: 'asc' };
+    else if (sort === 'price_desc') orderBy = { price: 'desc' };
+    else if (sort === 'rating') orderBy = { rating: 'desc' };
+    else if (sort === 'newest') orderBy = { createdAt: 'desc' };
+    else if (sort === 'most_booked') orderBy = { reviewCount: 'desc' };
 
-    const selectObj = fields === "light" ? lightTourSelect : publicTourSelect;
+    const selectObj = fields === 'light' ? lightTourSelect : publicTourSelect;
 
     // When a search query is present, use PostgreSQL full-text search (tsvector + GIN index)
     if (search && search.trim().length > 0) {
@@ -197,7 +197,7 @@ export async function GET(req: NextRequest) {
         paramIdx++;
       }
 
-      const whereClause = conditions.length > 0 ? `AND ${conditions.join(" AND ")}` : "";
+      const whereClause = conditions.length > 0 ? `AND ${conditions.join(' AND ')}` : '';
 
       // Count matching tours for pagination
       const countRows = await prisma.$queryRawUnsafe<{ count: bigint }[]>(
@@ -220,12 +220,13 @@ export async function GET(req: NextRequest) {
 
       const tourIds = rawResults.map((r) => r.id);
 
-      const tours = tourIds.length > 0
-        ? await prisma.tour.findMany({
-            where: { id: { in: tourIds } },
-            select: selectObj,
-          })
-        : [];
+      const tours =
+        tourIds.length > 0
+          ? await prisma.tour.findMany({
+              where: { id: { in: tourIds } },
+              select: selectObj,
+            })
+          : [];
 
       // Restore rank order
       const tourMap = new Map(tours.map((t) => [(t as { id: string }).id, t]));
@@ -243,9 +244,16 @@ export async function GET(req: NextRequest) {
         },
       });
       logApiTrace(trace, {
-        event: "API_TOURS_LIST",
+        event: 'API_TOURS_LIST',
         statusCode: 200,
-        details: { mode: "search", limit, page, total, returned: orderedTours.length, search: searchTerm },
+        details: {
+          mode: 'search',
+          limit,
+          page,
+          total,
+          returned: orderedTours.length,
+          search: searchTerm,
+        },
       });
       return withTraceHeaders(response, trace);
     }
@@ -269,7 +277,8 @@ export async function GET(req: NextRequest) {
     ]);
 
     const hasMore = tours.length === limit;
-    const nextCursor = hasMore && tours.length > 0 ? (tours[tours.length - 1] as { id: string }).id : null;
+    const nextCursor =
+      hasMore && tours.length > 0 ? (tours[tours.length - 1] as { id: string }).id : null;
 
     const response = successResponse({
       tours,
@@ -283,25 +292,37 @@ export async function GET(req: NextRequest) {
       },
     });
     logApiTrace(trace, {
-      event: "API_TOURS_LIST",
+      event: 'API_TOURS_LIST',
       statusCode: 200,
-      details: { mode: cursor ? "cursor" : "page", limit, page, total, returned: tours.length, filters: { category, location, sort, fields } },
+      details: {
+        mode: cursor ? 'cursor' : 'page',
+        limit,
+        page,
+        total,
+        returned: tours.length,
+        filters: { category, location, sort, fields },
+      },
     });
     return withTraceHeaders(response, trace);
   } catch (err: unknown) {
-    log("error", "TOURS_ERROR", { details: { error: String(err) } });
-    logApiTrace(trace, { event: "API_TOURS_LIST", statusCode: 500, level: "error", details: { error: String(err) } });
-    return errorResponse("Internal server error", 500);
+    log('error', 'TOURS_ERROR', { details: { error: String(err) } });
+    logApiTrace(trace, {
+      event: 'API_TOURS_LIST',
+      statusCode: 500,
+      level: 'error',
+      details: { error: String(err) },
+    });
+    return errorResponse('Internal server error', 500);
   }
 }
 
 // POST /api/tours — admin only
 export async function POST(req: NextRequest) {
   try {
-    await requireAdmin();
+    await requireAdminCapability('tours:write');
 
     const body = await safeJsonParse(req);
-    if (!body) return errorResponse("Invalid JSON body", 400);
+    if (!body) return errorResponse('Invalid JSON body', 400);
 
     const validation = validateBody(createTourSchema, body);
     if (!validation.success) return validation.response;
@@ -311,8 +332,8 @@ export async function POST(req: NextRequest) {
 
     const startDate = data.startDate ? safeParseDate(data.startDate) : null;
     const endDate = data.endDate ? safeParseDate(data.endDate) : null;
-    if (data.startDate && !startDate) return errorResponse("Invalid startDate format", 400);
-    if (data.endDate && !endDate) return errorResponse("Invalid endDate format", 400);
+    if (data.startDate && !startDate) return errorResponse('Invalid startDate format', 400);
+    if (data.endDate && !endDate) return errorResponse('Invalid endDate format', 400);
 
     const tour = await prisma.tour.create({
       data: {
@@ -353,6 +374,7 @@ export async function POST(req: NextRequest) {
         otaPrice: data.otaPrice ?? null,
         importantInfo: data.importantInfo || [],
         bookingQuestions: data.bookingQuestions || Prisma.DbNull,
+        addons: data.addons || Prisma.DbNull,
         guideInfo: data.guideInfo || Prisma.DbNull,
         meetingInfo: data.meetingInfo || Prisma.DbNull,
         tourContent: data.tourContent || Prisma.DbNull,
@@ -366,17 +388,17 @@ export async function POST(req: NextRequest) {
     });
 
     // Invalidate ISR cache so homepage & tour pages reflect new tour immediately
-    revalidatePath("/");
-    revalidatePath("/tours");
+    revalidatePath('/');
+    revalidatePath('/tours');
 
     return successResponse(tour, 201);
   } catch (err: unknown) {
     const uniqueErr = handlePrismaUniqueError(err);
     if (uniqueErr) return uniqueErr;
-    if (err && typeof err === "object" && "status" in err) {
+    if (err && typeof err === 'object' && 'status' in err) {
       const authErr = err as { message: string; status: number };
       return errorResponse(authErr.message, authErr.status);
     }
-    return errorResponse("Internal server error", 500);
+    return errorResponse('Internal server error', 500);
   }
 }

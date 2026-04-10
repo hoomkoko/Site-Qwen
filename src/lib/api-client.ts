@@ -26,23 +26,45 @@ async function request<T = unknown>(url: string, options?: RequestInit): Promise
   }
 
   const data = await res.json();
+  const requestId =
+    res.headers.get('x-request-id') ||
+    (data &&
+    typeof data === 'object' &&
+    'requestId' in data &&
+    typeof (data as { requestId?: unknown }).requestId === 'string'
+      ? (data as { requestId: string }).requestId
+      : undefined);
   if (!res.ok) {
     // 401 on non-session-check endpoints → redirect to login
     if (res.status === 401 && typeof window !== 'undefined' && !url.includes('/api/auth/me')) {
       window.location.href = '/login?expired=1';
     }
-    throw new ApiError(data.error || 'Request failed', res.status, data);
+    const message =
+      typeof data === 'object' &&
+      data !== null &&
+      'error' in data &&
+      typeof (data as { error?: unknown }).error === 'string'
+        ? (data as { error: string }).error
+        : 'Request failed';
+    throw new ApiError(
+      requestId ? `${message} (Ref: ${requestId})` : message,
+      res.status,
+      data,
+      requestId
+    );
   }
   return data as T;
 }
 
 export class ApiError extends Error {
   status: number;
+  requestId?: string;
   data: unknown;
-  constructor(message: string, status: number, data?: unknown) {
+  constructor(message: string, status: number, data?: unknown, requestId?: string) {
     super(message);
     this.status = status;
     this.data = data;
+    this.requestId = requestId;
   }
 }
 
@@ -140,11 +162,26 @@ export interface ApiTourOption {
   id?: string | number;
   label?: string;
   title?: string;
+  description?: string | null;
   price?: number;
   childPrice?: number;
+  originalPrice?: number | null;
+  discountPct?: number | null;
   languages?: string[];
   timeSlots?: string[];
+  summaryBullets?: string[];
+  availabilityNote?: string | null;
+  meetingOverride?: Record<string, unknown> | null;
+  pricingTiers?: Array<Record<string, unknown>>;
   pricingType?: string;
+  isPopular?: boolean;
+  isDefault?: boolean;
+  greetingLang?: string | null;
+  meetingPoint?: string | null;
+  cancellationHrs?: number | null;
+  reserveNowPay?: boolean;
+  sortOrder?: number;
+  status?: string;
 }
 
 export type ApiBookingQuestion = string | { question: string; required?: boolean };
