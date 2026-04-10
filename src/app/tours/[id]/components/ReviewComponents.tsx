@@ -1,7 +1,7 @@
 'use client';
 import React, { useState } from 'react';
 import Image from 'next/image';
-import { MessageSquare, Plus, X } from 'lucide-react';
+import { MessageSquare, Plus, ThumbsUp, X } from 'lucide-react';
 import { RenderStars } from './pdpUtils';
 import { reviewsApi } from '@/lib/api-client';
 import { toast } from '@/components/Toast';
@@ -330,9 +330,7 @@ export function ReviewCard({
           if (!helpful) e.currentTarget.style.color = '#94a3b8';
         }}
       >
-        <span className="material-symbols-outlined" style={{ fontSize: '1rem' }}>
-          thumb_up
-        </span>
+        <ThumbsUp size={16} />
         Helpful
       </button>
 
@@ -507,12 +505,15 @@ export function ReviewComposer({ tourId, onSubmitted, t }: ReviewComposerProps) 
         {uiText('write_review', 'Write a review')}
       </h4>
       <div className="mb-4">
-        <div>
-          <label htmlFor="review-rating">{uiText('overall_rating', 'Overall')}</label>
+        <div className="flex items-center gap-3">
+          <label htmlFor="review-rating" className="text-foreground text-sm font-semibold">
+            {uiText('overall_rating', 'Overall')}
+          </label>
           <select
             id="review-rating"
             value={form.rating}
             onChange={(e) => setForm((p) => ({ ...p, rating: Number(e.target.value) }))}
+            className="border-border focus:ring-marine/30 rounded-lg border px-3 py-2 text-sm font-semibold outline-none focus:ring-2"
           >
             {[5, 4, 3, 2, 1].map((n) => (
               <option key={n} value={n}>
@@ -522,18 +523,10 @@ export function ReviewComposer({ tourId, onSubmitted, t }: ReviewComposerProps) 
           </select>
         </div>
       </div>
-      <div style={{ marginBottom: 'var(--space-4)' }}>
-        <label>
+      <div className="mb-4">
+        <label className="text-foreground mb-2 block text-sm font-semibold">
           {uiText('add_photos', 'Add photos')}{' '}
-          <span
-            style={{
-              color: 'var(--text-light-muted)',
-              fontSize: 'var(--text-ui-sm)',
-              fontWeight: 400,
-            }}
-          >
-            (Max 3)
-          </span>
+          <span className="text-muted-foreground text-xs font-normal">(Max 3)</span>
         </label>
         {form.previews.length > 0 && (
           <div className="mb-3 flex gap-2">

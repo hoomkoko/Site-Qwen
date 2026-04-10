@@ -1884,22 +1884,8 @@ export default function TourDetailClient() {
         {/* end layout */}
 
         {/*  Reviews Section (full-width)  */}
-        <section
-          style={{
-            borderTop: '1px solid #f1f5f9',
-            padding: '5rem 2rem',
-            maxWidth: 1280,
-            margin: '0 auto',
-          }}
-        >
-          <h2
-            style={{
-              fontSize: '1.5rem',
-              fontWeight: 900,
-              marginBottom: '2.5rem',
-              color: '#0f172a',
-            }}
-          >
+        <section className="mx-auto max-w-[1280px] border-t border-slate-100 px-8 py-20">
+          <h2 className="mb-10 text-2xl font-black text-slate-900">
             {uiText('reviews_title', 'Customer reviews')} ({reviews.length})
           </h2>
           {reviews.length > 0 ? (
@@ -1942,24 +1928,14 @@ export default function TourDetailClient() {
               </div>
               {/* Show all */}
               {data.reviews_count > reviews.length && (
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '1rem',
-                    marginTop: '2rem',
-                    flexWrap: 'wrap',
-                  }}
-                >
+                <div className="mt-8 flex flex-wrap items-center gap-4">
                   <button
-                    style={{
-                      padding: '0.75rem 2rem',
-                      border: '1.5px solid #e2e8f0',
-                      borderRadius: 9999,
-                      fontWeight: 700,
-                      background: '#fff',
-                      cursor: 'pointer',
-                      fontSize: '0.9375rem',
+                    className="cursor-pointer rounded-full border-[1.5px] border-slate-200 bg-white px-8 py-3 text-[0.9375rem] font-bold transition-colors hover:border-slate-400"
+                    onClick={async () => {
+                      const res = await toursApi.get(paramId);
+                      const freshTour =
+                        typeof res === 'object' && res !== null && 'tour' in res ? res.tour : res;
+                      setReviews(freshTour?.reviews || []);
                     }}
                   >
                     Show all {data.reviews_count} reviews

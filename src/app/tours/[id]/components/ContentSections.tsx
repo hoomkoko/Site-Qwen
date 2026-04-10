@@ -1,17 +1,22 @@
 'use client';
 import {
-  Check,
-  X,
-  Star,
-  MapPin,
-  Clock,
-  Info,
+  AlertCircle,
+  Backpack,
+  Ban,
   Camera,
+  Check,
+  Clock,
   Headphones,
+  Info,
+  Map,
+  MapPin,
   PartyPopper,
-  Zap,
   Ship,
+  Star,
+  Ticket,
   Timer,
+  X,
+  Zap,
 } from 'lucide-react';
 import { humanizeLabel } from './pdpUtils';
 import { sanitizeHtml } from '@/lib/security';
@@ -192,12 +197,7 @@ export function ImportantInformationSection({
                   marginBottom: '1rem',
                 }}
               >
-                <span
-                  className="material-symbols-outlined"
-                  style={{ color: '#0891b2', fontSize: '1.25rem' }}
-                >
-                  backpack
-                </span>
+                <Backpack size={20} className="shrink-0 text-cyan-600" />
                 {uiText('what_to_bring', 'What to bring')}
               </h3>
               <ul
@@ -250,12 +250,7 @@ export function ImportantInformationSection({
                   marginBottom: '1rem',
                 }}
               >
-                <span
-                  className="material-symbols-outlined"
-                  style={{ color: '#f97316', fontSize: '1.25rem' }}
-                >
-                  do_not_disturb_on
-                </span>
+                <Ban size={20} className="shrink-0 text-orange-500" />
                 {uiText('not_allowed', 'Not allowed')}
               </h3>
               <ul
@@ -308,12 +303,7 @@ export function ImportantInformationSection({
                   marginBottom: '1rem',
                 }}
               >
-                <span
-                  className="material-symbols-outlined"
-                  style={{ color: '#dc2626', fontSize: '1.25rem' }}
-                >
-                  error
-                </span>
+                <AlertCircle size={20} className="shrink-0 text-red-600" />
                 {uiText('not_suitable_for', 'Not suitable for')}
               </h3>
               <ul
@@ -612,17 +602,7 @@ export function ItinerarySection({ steps, mapNode, itineraryRef, mapLoaded, t }:
                   maxWidth: 280,
                 }}
               >
-                <span
-                  className="material-symbols-outlined"
-                  style={{
-                    fontSize: '2.5rem',
-                    color: 'var(--color-primary)',
-                    display: 'block',
-                    marginBottom: '0.5rem',
-                  }}
-                >
-                  map
-                </span>
+                <Map size={40} className="text-primary mx-auto mb-2" />
                 <p style={{ fontWeight: 700, fontSize: '0.875rem', margin: 0 }}>Interactive Map</p>
                 <p
                   style={{
@@ -849,12 +829,7 @@ export function ExperienceSection({
           >
             {highlights.map((h, i) => (
               <li key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: '0.75rem' }}>
-                <span
-                  className="material-symbols-outlined"
-                  style={{ color: '#0891b2', fontWeight: 700, flexShrink: 0 }}
-                >
-                  check
-                </span>
+                <Check size={20} className="shrink-0 text-cyan-600" strokeWidth={3} />
                 <span style={{ color: '#334155' }}>{humanizeLabel(h)}</span>
               </li>
             ))}
@@ -890,9 +865,7 @@ export function ExperienceSection({
                   color: '#0f172a',
                 }}
               >
-                <span className="material-symbols-outlined" style={{ fontSize: '1.25rem' }}>
-                  local_activity
-                </span>
+                <Ticket size={20} className="shrink-0" />
                 {uiText('tickets_activity', 'Tickets & activity')}
               </h4>
               <ul
@@ -909,12 +882,7 @@ export function ExperienceSection({
               >
                 {inclusions.map((item, i) => (
                   <li key={i} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    <span
-                      className="material-symbols-outlined"
-                      style={{ color: '#0891b2', fontSize: '1rem' }}
-                    >
-                      check
-                    </span>
+                    <Check size={16} className="shrink-0 text-cyan-600" />
                     {humanizeLabel(item)}
                   </li>
                 ))}
@@ -942,12 +910,7 @@ export function ExperienceSection({
           >
             {exclusions.map((item, i) => (
               <li key={i} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <span
-                  className="material-symbols-outlined"
-                  style={{ color: '#94a3b8', fontSize: '1rem' }}
-                >
-                  close
-                </span>
+                <X size={16} className="shrink-0 text-slate-400" />
                 {humanizeLabel(item)}
               </li>
             ))}

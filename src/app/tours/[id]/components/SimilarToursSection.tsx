@@ -2,7 +2,7 @@
 import { useRef } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ChevronLeft, ChevronRight, Heart, Star } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Clock, Heart, Star } from 'lucide-react';
 import { resolveImage } from './pdpUtils';
 import { useCurrency } from '@/context/CurrencyContext';
 import { useCart } from '@/context/CartContext';
@@ -139,13 +139,7 @@ export function SimilarToursSection({
                   </h3>
                   {(st.durationText || st.duration) && (
                     <p className="text-muted-foreground mt-1 flex items-center gap-1 text-xs">
-                      <span
-                        className="material-symbols-outlined"
-                        style={{ fontSize: '0.875rem', verticalAlign: 'middle' }}
-                      >
-                        schedule
-                      </span>{' '}
-                      {st.durationText || st.duration}
+                      <Clock size={14} className="shrink-0" /> {st.durationText || st.duration}
                     </p>
                   )}
 
