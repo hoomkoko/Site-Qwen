@@ -18,6 +18,22 @@
   --site-header-offset: var(--site-header-height);
 }
 
+.site-header-spacer {
+  height: var(--site-header-offset);
+}
+
+.site-header-sticky-offset {
+  top: var(--site-header-offset);
+}
+
+.site-z-modal {
+  z-index: var(--z-modal);
+}
+
+.tour-detail-sidebar-offset {
+  top: var(--header-offset, 88px);
+}
+
 /* ── Body: wire font-variable aliases used by legacy components ── */
 body {
   --font-body: var(--font-sans-stack);

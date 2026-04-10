@@ -151,6 +151,18 @@ export default function TourDetailClient() {
   useEffect(() => {
     if (tour) setReviews((tour as any).reviews || []);
   }, [tour]);
+  useEffect(() => {
+    if (!tour) return;
+    const options: any[] = (tour as any).options || (tour as any).tourOptions || [];
+    if (options.length === 0) {
+      setSelectedOptionId(0);
+      return;
+    }
+
+    const defaultIndex = options.findIndex((option: any) => option?.isDefault);
+    const popularIndex = options.findIndex((option: any) => option?.isPopular);
+    setSelectedOptionId(defaultIndex >= 0 ? defaultIndex : popularIndex >= 0 ? popularIndex : 0);
+  }, [tour]);
   const [reviewForm, setReviewForm] = useState<{ rating: number; text: string; images: string[] }>({
     rating: 5,
     text: '',
@@ -534,7 +546,7 @@ export default function TourDetailClient() {
   /* Time slots */
   const timeSlots: string[] = useMemo(() => {
     if (!tour) return [];
-    const opts: any[] = (tour as any).options || [];
+    const opts: any[] = (tour as any).options || (tour as any).tourOptions || [];
     const activeOpt = opts.length > 0 ? opts[selectedOptionId] : null;
     if (activeOpt?.timeSlots?.length) return activeOpt.timeSlots;
     if ((tour as any).schedule?.slots?.length) return (tour as any).schedule.slots;
@@ -544,7 +556,7 @@ export default function TourDetailClient() {
   /* Available languages */
   const availableLanguages: string[] = useMemo(() => {
     if (!tour) return ['English'];
-    const opts: any[] = (tour as any).options || [];
+    const opts: any[] = (tour as any).options || (tour as any).tourOptions || [];
     const activeOpt = opts.length > 0 ? opts[selectedOptionId] : null;
     if (activeOpt?.languages?.length) return activeOpt.languages;
     if ((tour as any).guideInfo?.supportedLangs?.length)
@@ -602,6 +614,7 @@ export default function TourDetailClient() {
     exclusions: tour.exclusions || tour.excludes || [],
     highlights: tour.highlights || ['Premium Experience', 'Expert Local Guide', 'Bosphorus Views'],
     tourContent: tour.tourContent || {},
+    options: tour.options || tour.tourOptions || [],
     itinerary:
       tour.itinerary?.length > 0
         ? tour.itinerary
@@ -717,7 +730,7 @@ export default function TourDetailClient() {
   ): string => (url && url.trim() !== '' ? url : fallback);
 
   /* Tour options (variant cards) */
-  const tourOptions: any[] = data.options || [];
+  const tourOptions: any[] = data.options || data.tourOptions || [];
   const activeOption = tourOptions.length > 0 ? tourOptions[selectedOptionId] : null;
 
   let originalPrice = 0;
@@ -1487,7 +1500,7 @@ export default function TourDetailClient() {
         </div>
 
         {/*  RIGHT COLUMN: Sticky Booking Card  */}
-        <aside className="tour-detail-sidebar lg:sticky lg:top-[var(--header-offset,88px)] lg:self-start">
+        <aside className="tour-detail-sidebar tour-detail-sidebar-offset lg:sticky lg:self-start">
           <div
             className="border-border rounded-2xl border bg-white p-5 shadow-lg"
             data-booking-card

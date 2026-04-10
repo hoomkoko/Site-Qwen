@@ -190,21 +190,30 @@ model TourOption {
   title           String
   description     String?
   price           Float
+  childPrice      Float?
   originalPrice   Float?
   discountPct     Int?
   pricingType     String   @default("PER_PERSON")
   isPopular       Boolean  @default(false)
+  isDefault       Boolean  @default(false)
   greetingLang    String?
   meetingPoint    String?
   cancellationHrs Int?
   reserveNowPay   Boolean  @default(true)
   sortOrder       Int      @default(0)
   status          String   @default("active")
+  languages       String[] @default([])
+  timeSlots       String[] @default([])
+  summaryBullets  String[] @default([])
+  availabilityNote String?
+  meetingOverride Json?
+  pricingTiers    Json?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
   @@index([tourId, status])
   @@index([tourId, sortOrder])
+  @@index([tourId, isDefault])
 }
 
 model Media {

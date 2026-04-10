@@ -4,7 +4,7 @@ import { useEffect, useState, useCallback, Suspense, useRef, useMemo, type React
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
-import { postsApi, locationsApi } from '@/lib/api-client';
+import { postsApi } from '@/lib/api-client';
 import { useAuth } from '@/context/AuthContext';
 import { toast } from '@/components/Toast';
 import {
@@ -30,7 +30,22 @@ import {
   type Block,
   type PostData,
 } from '@/features/admin/posts/components/editor/post-editor-config';
+import {
+  analyzePostDraft,
+  buildPostPayload,
+  normalizePostForEditor,
+  type PostCheckStatus,
+  type PostDiagnosticCheck,
+} from '@/features/admin/posts/components/editor/post-editor-diagnostics';
+import {
+  AdminChangeHistoryPanel,
+  AdminEntityCompleteness,
+  AdminMediaCollectionField,
+  AdminMediaField,
+} from '@/features/admin/shared/components';
+import { evaluatePostCompleteness } from '@/features/admin/shared/lib/entity-completeness';
 import { adminRoutes } from '@/features/admin/shared/lib/admin-routes';
+import { hasAdminCapability } from '@/features/admin/shared/utils/permissions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -60,14 +75,16 @@ export default function PostEditorPage({ initialSlug }: { initialSlug?: string |
   );
 }
 
+function getErrorMessage(error: unknown, fallback: string) {
+  return error instanceof Error && error.message ? error.message : fallback;
+}
+
 function AddPostPageContent({ initialSlug }: { initialSlug?: string | null }) {
   const router = useRouter();
   const params = useSearchParams();
   const { user, isAdmin, loading } = useAuth();
   const [post, setPost] = useState<PostData>(defaultPost());
   const [blocks, setBlocks] = useState<Block[]>([]);
-  const [seoResults] = useState<any[]>([]);
-  const [readResults] = useState<any[]>([]);
   const [activeTab, setActiveTab] = useState<PostEditorTabKey>('editor');
   const [originalSlug, setOriginalSlug] = useState('');
   const [isSlugLocked, setIsSlugLocked] = useState(true);
@@ -75,16 +92,9 @@ function AddPostPageContent({ initialSlug }: { initialSlug?: string | null }) {
   const lastSavedRef = useRef<string>('');
   const autoSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const [locationsList, setLocationsList] = useState<any[]>([]);
-
   useEffect(() => {
     if (loading) return;
     if (!user || !isAdmin) return;
-
-    locationsApi
-      .list()
-      .then((res) => setLocationsList(Array.isArray(res) ? res : res.locations || []))
-      .catch(() => setLocationsList([]));
 
     const editSlug = initialSlug || params.get('slug') || params.get('id');
     if (editSlug) {
@@ -93,30 +103,15 @@ function AddPostPageContent({ initialSlug }: { initialSlug?: string | null }) {
         .then((res: any) => {
           const found = res.post || res;
           if (found) {
+            const normalized = normalizePostForEditor(found, user.name || 'Admin');
             setOriginalSlug(found.slug || editSlug);
             setIsSlugLocked(false);
-            setPost({
-              ...defaultPost(),
-              ...found,
-              canonical_url: found.canonicalUrl || '',
-              og_image: found.ogImage || '',
-              categories: Array.isArray(found.categories)
-                ? found.categories
-                : (found.categories || '')
-                    .split(',')
-                    .map((c: string) => c.trim())
-                    .filter(Boolean),
-            });
-            try {
-              const parsed = JSON.parse(found.content || '[]');
-              setBlocks(Array.isArray(parsed) ? parsed : []);
-            } catch {
-              setBlocks([]);
-            }
+            setPost(normalized.post);
+            setBlocks(normalized.blocks);
           }
         })
-        .catch(() => {
-          toast('Post not found', 'error');
+        .catch((error) => {
+          toast(getErrorMessage(error, 'Post not found'), 'error');
         });
     }
   }, [user, isAdmin, initialSlug, loading, params]);
@@ -180,6 +175,14 @@ function AddPostPageContent({ initialSlug }: { initialSlug?: string | null }) {
     setSaveStatus('unsaved');
   }, []);
 
+  const diagnostics = useMemo(() => analyzePostDraft(post, blocks), [blocks, post]);
+  const postCompleteness = useMemo(
+    () => evaluatePostCompleteness({ post, blocks, diagnostics }),
+    [blocks, diagnostics, post]
+  );
+  const hasPublishErrors = diagnostics.publishErrors.length > 0;
+  const canReadAudit = hasAdminCapability(user?.role, 'audit:read');
+
   const handleSave = useCallback(
     async (isAutosave = false) => {
       if (!post.title.trim()) {
@@ -189,22 +192,39 @@ function AddPostPageContent({ initialSlug }: { initialSlug?: string | null }) {
 
       try {
         setSaveStatus('saving');
-        const payload: any = {
-          ...post,
-          content: JSON.stringify(blocks),
-        };
+        const payload = buildPostPayload(post, blocks, diagnostics);
 
-        let savedSlug = post.slug;
+        let savedSlug = payload.slug;
 
         if (!post.id) {
           const res: any = await postsApi.create(payload);
           const newPost = res.post || res;
-          savedSlug = newPost?.slug || post.slug;
+          savedSlug = newPost?.slug || payload.slug;
+          const normalized = normalizePostForEditor(newPost, user?.name || post.author);
+          setPost(normalized.post);
+          setBlocks(normalized.blocks);
+          setOriginalSlug(savedSlug);
+          router.replace(adminRoutes.post(savedSlug));
         } else {
           await postsApi.update(post.slug || originalSlug, payload);
+          setPost((current) => ({
+            ...current,
+            slug: savedSlug,
+            seo_score: diagnostics.seoScore,
+            readability_score: diagnostics.readabilityScore,
+          }));
+          setOriginalSlug(savedSlug);
         }
 
-        lastSavedRef.current = JSON.stringify({ post, blocks });
+        lastSavedRef.current = JSON.stringify({
+          post: {
+            ...post,
+            slug: savedSlug,
+            seo_score: diagnostics.seoScore,
+            readability_score: diagnostics.readabilityScore,
+          },
+          blocks,
+        });
         setSaveStatus('saved');
 
         if (!isAutosave) {
@@ -212,13 +232,13 @@ function AddPostPageContent({ initialSlug }: { initialSlug?: string | null }) {
         }
 
         return savedSlug;
-      } catch {
+      } catch (error) {
         setSaveStatus('unsaved');
-        if (!isAutosave) toast('Failed to save post.', 'error');
+        if (!isAutosave) toast(getErrorMessage(error, 'Failed to save post.'), 'error');
         return null;
       }
     },
-    [post, blocks, originalSlug]
+    [post, blocks, diagnostics, user, router, originalSlug]
   );
 
   const handlePublish = useCallback(async () => {
@@ -227,30 +247,55 @@ function AddPostPageContent({ initialSlug }: { initialSlug?: string | null }) {
       return;
     }
 
+    if (hasPublishErrors) {
+      setActiveTab('preview');
+      toast(diagnostics.publishErrors[0], 'error');
+      return;
+    }
+
     try {
       setSaveStatus('saving');
-      const payload: any = {
-        ...post,
+      const payload = {
+        ...buildPostPayload(post, blocks, diagnostics),
         status: 'published',
-        content: JSON.stringify(blocks),
       };
 
       if (!post.id) {
-        await postsApi.create(payload);
+        const res: any = await postsApi.create(payload);
+        const newPost = res.post || res;
+        const normalized = normalizePostForEditor(newPost, user?.name || post.author);
+        setPost(normalized.post);
+        setBlocks(normalized.blocks);
+        setOriginalSlug(newPost?.slug || payload.slug);
       } else {
         await postsApi.update(post.slug || originalSlug, payload);
       }
 
-      setPost((prev) => ({ ...prev, status: 'published' }));
-      lastSavedRef.current = JSON.stringify({ post: { ...post, status: 'published' }, blocks });
+      setPost((prev) => ({
+        ...prev,
+        slug: payload.slug,
+        status: 'published',
+        seo_score: diagnostics.seoScore,
+        readability_score: diagnostics.readabilityScore,
+      }));
+      lastSavedRef.current = JSON.stringify({
+        post: {
+          ...post,
+          slug: payload.slug,
+          status: 'published',
+          seo_score: diagnostics.seoScore,
+          readability_score: diagnostics.readabilityScore,
+        },
+        blocks,
+      });
       setSaveStatus('saved');
       toast('Post published!', 'success');
       router.push(adminRoutes.posts());
-    } catch {
+    } catch (error) {
       setSaveStatus('unsaved');
-      toast('Failed to publish post.', 'error');
+      toast(getErrorMessage(error, 'Failed to publish post.'), 'error');
     }
-  }, [post, blocks, originalSlug, router]);
+  }, [post, blocks, diagnostics, hasPublishErrors, user, originalSlug, router]);
 
   // Autosave every 30s
   useEffect(() => {
@@ -265,7 +310,7 @@ function AddPostPageContent({ initialSlug }: { initialSlug?: string | null }) {
 
   const handleBack = () => router.push(adminRoutes.posts());
 
-  const seoScoreBadge = useCallback((score: string) => {
+  const seoScoreBadge = useCallback((score: PostCheckStatus) => {
     switch (score) {
       case 'good':
         return (
@@ -288,10 +333,43 @@ function AddPostPageContent({ initialSlug }: { initialSlug?: string | null }) {
     }
   }, []);
 
+  const renderDiagnosticChecks = useCallback(
+    (checks: PostDiagnosticCheck[]) => (
+      <div className="grid gap-3">
+        {checks.map((check) => (
+          <div
+            key={check.label}
+            className="flex flex-col gap-2 rounded-lg border border-slate-200 p-4 md:flex-row md:items-center md:justify-between"
+          >
+            <div>
+              <p className="text-sm font-semibold text-slate-900">{check.label}</p>
+              <p className="mt-1 text-sm text-slate-600">{check.detail}</p>
+            </div>
+            {seoScoreBadge(check.status)}
+          </div>
+        ))}
+      </div>
+    ),
+    [seoScoreBadge]
+  );
+
   const editorSections = [
     {
       key: 'blocks',
       label: 'Content Blocks',
+      badge: hasPublishErrors ? (
+        <Badge className="border-red-300 bg-red-50 text-red-700" variant="outline">
+          {diagnostics.publishErrors.length} blockers
+        </Badge>
+      ) : diagnostics.publishWarnings.length ? (
+        <Badge className="border-amber-300 bg-amber-50 text-amber-700" variant="outline">
+          {diagnostics.publishWarnings.length} warnings
+        </Badge>
+      ) : (
+        <Badge className="border-green-300 bg-green-50 text-green-700" variant="outline">
+          Ready
+        </Badge>
+      ),
       content: (
         <div className="flex flex-col gap-4">
           <div className="flex flex-wrap gap-2">
@@ -377,10 +455,13 @@ function AddPostPageContent({ initialSlug }: { initialSlug?: string | null }) {
 
               {block.type === 'image' && (
                 <div className="flex flex-col gap-2">
-                  <Input
+                  <AdminMediaField
+                    label="Image"
                     value={block.value.url || ''}
-                    onChange={(e) => updateBlock(idx, { ...block.value, url: e.target.value })}
-                    placeholder="Image URL…"
+                    onChange={(url) => updateBlock(idx, { ...block.value, url })}
+                    helperText="Choose a library asset for this inline image block or paste a URL as a fallback."
+                    pickerTitle="Choose block image"
+                    pickerDescription="Select the image used in this content block."
                   />
                   <Input
                     value={block.value.alt || ''}
@@ -388,6 +469,19 @@ function AddPostPageContent({ initialSlug }: { initialSlug?: string | null }) {
                     placeholder="Alt text…"
                   />
                 </div>
+              )}
+
+              {(block.type === 'gallery' || block.type === 'slider') && (
+                <AdminMediaCollectionField
+                  label={block.type === 'gallery' ? 'Gallery images' : 'Slider images'}
+                  value={block.value.images || []}
+                  onChange={(images) => updateBlock(idx, { ...block.value, images })}
+                  helperText="Choose multiple images from the library and keep their display order aligned with the article."
+                  pickerTitle={
+                    block.type === 'gallery' ? 'Choose gallery images' : 'Choose slider images'
+                  }
+                  pickerDescription="Select the images that belong to this post block."
+                />
               )}
 
               {block.type === 'quote' && (
@@ -501,11 +595,15 @@ function AddPostPageContent({ initialSlug }: { initialSlug?: string | null }) {
 
   const tabContent = useMemo(() => {
     const SeoStatusIcon =
-      post.seo_score === 'good' ? CheckCircle : post.seo_score === 'ok' ? AlertCircle : XCircle;
-    const ReadabilityStatusIcon =
-      post.readability_score === 'good'
+      diagnostics.seoScore === 'good'
         ? CheckCircle
-        : post.readability_score === 'ok'
+        : diagnostics.seoScore === 'ok'
+          ? AlertCircle
+          : XCircle;
+    const ReadabilityStatusIcon =
+      diagnostics.readabilityScore === 'good'
+        ? CheckCircle
+        : diagnostics.readabilityScore === 'ok'
           ? AlertCircle
           : XCircle;
 
@@ -521,13 +619,13 @@ function AddPostPageContent({ initialSlug }: { initialSlug?: string | null }) {
                 <div>
                   <p className="text-sm font-semibold">SEO health</p>
                   <p className="text-muted-foreground text-sm">
-                    {seoResults.length} automated hints available for this draft.
+                    {diagnostics.seoChecks.length} launch checks reviewed for this draft.
                   </p>
                 </div>
               </div>
               <div className="mt-4 flex items-center gap-3">
                 <SeoStatusIcon className="size-4 text-slate-600" />
-                {seoScoreBadge(post.seo_score)}
+                {seoScoreBadge(diagnostics.seoScore)}
               </div>
             </div>
             <div className="bg-card rounded-lg border p-5 shadow-sm">
@@ -538,14 +636,26 @@ function AddPostPageContent({ initialSlug }: { initialSlug?: string | null }) {
                 <div>
                   <p className="text-sm font-semibold">Readability</p>
                   <p className="text-muted-foreground text-sm">
-                    {readResults.length} readability checks tracked for this draft.
+                    {diagnostics.readabilityChecks.length} readability checks tracked for this
+                    draft.
                   </p>
                 </div>
               </div>
               <div className="mt-4 flex items-center gap-3">
                 <ReadabilityStatusIcon className="size-4 text-slate-600" />
-                {seoScoreBadge(post.readability_score)}
+                {seoScoreBadge(diagnostics.readabilityScore)}
               </div>
+            </div>
+          </div>
+
+          <div className="grid gap-4 lg:grid-cols-2">
+            <div className="bg-card rounded-lg border p-5 shadow-sm">
+              <p className="text-sm font-semibold text-slate-900">SEO checklist</p>
+              <div className="mt-4">{renderDiagnosticChecks(diagnostics.seoChecks)}</div>
+            </div>
+            <div className="bg-card rounded-lg border p-5 shadow-sm">
+              <p className="text-sm font-semibold text-slate-900">Readability checklist</p>
+              <div className="mt-4">{renderDiagnosticChecks(diagnostics.readabilityChecks)}</div>
             </div>
           </div>
 
@@ -591,13 +701,13 @@ function AddPostPageContent({ initialSlug }: { initialSlug?: string | null }) {
       media: (
         <div className="grid gap-4 lg:grid-cols-2">
           <div className="bg-card rounded-lg border p-5 shadow-sm">
-            <Label htmlFor="featured-image">Featured image URL</Label>
-            <Input
-              id="featured-image"
-              className="mt-2"
+            <AdminMediaField
+              label="Featured image"
               value={post.image}
-              onChange={(event) => updatePost('image', event.target.value)}
-              placeholder="https://..."
+              onChange={(image) => updatePost('image', image)}
+              helperText="Choose the primary image used on article cards and the public blog detail page."
+              pickerTitle="Choose featured image"
+              pickerDescription="Select the featured image used for this post across blog surfaces."
             />
             <div className="mt-4 overflow-hidden rounded-lg border bg-slate-50">
               {post.image ? (
@@ -618,13 +728,13 @@ function AddPostPageContent({ initialSlug }: { initialSlug?: string | null }) {
           </div>
 
           <div className="bg-card rounded-lg border p-5 shadow-sm">
-            <Label htmlFor="og-image">Open Graph image URL</Label>
-            <Input
-              id="og-image"
-              className="mt-2"
+            <AdminMediaField
+              label="Open Graph image"
               value={post.og_image}
-              onChange={(event) => updatePost('og_image', event.target.value)}
-              placeholder="https://..."
+              onChange={(image) => updatePost('og_image', image)}
+              helperText="Choose the social/share image used when this article is previewed outside the site."
+              pickerTitle="Choose Open Graph image"
+              pickerDescription="Select the social image that should represent this post."
             />
             <div className="mt-4 overflow-hidden rounded-lg border bg-slate-50">
               {post.og_image ? (
@@ -681,14 +791,11 @@ function AddPostPageContent({ initialSlug }: { initialSlug?: string | null }) {
 
           <div className="grid gap-4 lg:grid-cols-3">
             <div className="bg-card rounded-lg border p-5 shadow-sm">
-              <Label htmlFor="post-author">Author</Label>
-              <Input
-                id="post-author"
-                className="mt-2"
-                value={post.author}
-                onChange={(event) => updatePost('author', event.target.value)}
-                placeholder="Author name"
-              />
+              <p className="text-sm font-semibold text-slate-900">Author</p>
+              <p className="mt-2 text-sm text-slate-600">{post.author || user?.name || 'Admin'}</p>
+              <p className="mt-3 text-xs text-slate-500">
+                Author assignment comes from the saved post record or the signed-in editor.
+              </p>
             </div>
             <div className="bg-card rounded-lg border p-5 shadow-sm">
               <Label htmlFor="post-date">Publish date</Label>
@@ -747,190 +854,249 @@ function AddPostPageContent({ initialSlug }: { initialSlug?: string | null }) {
               </p>
             </div>
           </div>
-
-          <div className="bg-card rounded-lg border p-5 shadow-sm">
-            <Label htmlFor="post-location">Location</Label>
-            <select
-              id="post-location"
-              className="border-input bg-background mt-2 h-10 w-full rounded-md border px-3 py-2 text-sm"
-              value={post.location}
-              onChange={(event) => updatePost('location', event.target.value)}
-            >
-              <option value="">No linked location</option>
-              {locationsList.map((location: any) => (
-                <option key={location.id ?? location.slug ?? location.name} value={location.name}>
-                  {location.name}
-                </option>
-              ))}
-            </select>
-          </div>
         </>
       ),
       preview: (
-        <div className="bg-card rounded-lg border p-6 shadow-sm">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="space-y-2">
-              <Badge variant="outline">{post.status || 'draft'}</Badge>
-              <h2 className="text-3xl font-semibold text-slate-900">
-                {post.title || 'Untitled post'}
-              </h2>
-              <p className="text-muted-foreground text-sm">
-                {post.author || 'Admin'} • {post.date || 'No publish date set'}
-              </p>
-            </div>
-            {post.slug ? (
-              <Button variant="outline" asChild>
-                <Link
-                  href={post.status === 'published' ? `/blog/${post.slug}` : adminRoutes.posts()}
-                  target={post.status === 'published' ? '_blank' : undefined}
-                >
-                  Open preview
-                </Link>
-              </Button>
-            ) : null}
-          </div>
+        <div className="flex flex-col gap-4">
+          <AdminEntityCompleteness
+            report={postCompleteness}
+            title="Production readiness"
+            description="Keep the article publishable with all critical editorial fields in place."
+          />
 
-          {post.image ? (
-            <div className="mt-6 overflow-hidden rounded-2xl border">
-              <Image
-                src={post.image}
-                alt={post.title || 'Post preview image'}
-                width={1400}
-                height={840}
-                className="h-72 w-full object-cover"
-              />
-            </div>
+          {canReadAudit && post.id ? (
+            <AdminChangeHistoryPanel
+              targetType="Post"
+              targetId={post.id}
+              entityLabel={post.title || 'post'}
+              description="Recent save, publish, and delete actions recorded for this post."
+            />
           ) : null}
 
-          {post.meta_description ? (
-            <p className="mt-6 max-w-3xl text-base text-slate-600">{post.meta_description}</p>
-          ) : null}
-
-          {post.categories.length > 0 ? (
-            <div className="mt-4 flex flex-wrap gap-2">
-              {post.categories.map((category) => (
-                <Badge key={category} variant="secondary">
-                  {category}
-                </Badge>
-              ))}
-            </div>
-          ) : null}
-
-          <div className="mt-8 space-y-6">
-            {blocks.length > 0 ? (
-              blocks.map((block, index) => {
-                if (block.type === 'text') {
-                  return (
-                    <p
-                      key={index}
-                      className="text-base leading-7 whitespace-pre-wrap text-slate-700"
-                    >
-                      {block.value.text || 'Empty text block'}
-                    </p>
-                  );
-                }
-
-                if (block.type === 'heading') {
-                  const level = Number(block.value.level || 2);
-                  const headingClassName =
-                    level === 1
-                      ? 'text-3xl'
-                      : level === 2
-                        ? 'text-2xl'
-                        : level === 3
-                          ? 'text-xl'
-                          : 'text-lg';
-                  return (
-                    <div key={index} className={`font-semibold text-slate-900 ${headingClassName}`}>
-                      {block.value.text || 'Untitled heading'}
-                    </div>
-                  );
-                }
-
-                if (block.type === 'image' && block.value.url) {
-                  return (
-                    <div key={index} className="overflow-hidden rounded-xl border">
-                      <Image
-                        src={block.value.url}
-                        alt={block.value.alt || `Content image ${index + 1}`}
-                        width={1200}
-                        height={720}
-                        className="h-80 w-full object-cover"
-                      />
-                    </div>
-                  );
-                }
-
-                if (block.type === 'quote') {
-                  return (
-                    <blockquote
-                      key={index}
-                      className="border-l-4 border-slate-300 pl-4 text-lg text-slate-700 italic"
-                    >
-                      <p>{block.value.text || 'Empty quote block'}</p>
-                      {block.value.author ? (
-                        <footer className="text-muted-foreground mt-2 text-sm not-italic">
-                          {block.value.author}
-                        </footer>
-                      ) : null}
-                    </blockquote>
-                  );
-                }
-
-                if (block.type === 'list') {
-                  return (
-                    <ul key={index} className="list-disc space-y-2 pl-6 text-slate-700">
-                      {(block.value.items || []).map((item: string, itemIndex: number) => (
-                        <li key={itemIndex}>{item || 'Empty list item'}</li>
-                      ))}
-                    </ul>
-                  );
-                }
-
-                if (block.type === 'faq') {
-                  return (
-                    <div key={index} className="space-y-3">
-                      {(block.value.items || []).map((item: any, itemIndex: number) => (
-                        <div key={itemIndex} className="rounded-xl border p-4">
-                          <p className="font-medium text-slate-900">
-                            {item.q || 'Untitled question'}
-                          </p>
-                          <p className="mt-2 text-sm text-slate-600">
-                            {item.a || 'No answer added yet.'}
-                          </p>
-                        </div>
-                      ))}
-                    </div>
-                  );
-                }
-
-                return (
-                  <div
-                    key={index}
-                    className="text-muted-foreground rounded-xl border border-dashed p-4 text-sm"
-                  >
-                    {block.type} block configured with {Object.keys(block.value || {}).length}{' '}
-                    field(s).
-                  </div>
-                );
-              })
-            ) : (
-              <div className="text-muted-foreground rounded-xl border border-dashed p-10 text-center">
-                No preview content yet. Add some blocks in the editor tab.
+          <div className="bg-card rounded-lg border p-6 shadow-sm">
+            <div className="grid gap-4 md:grid-cols-3">
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <p className="text-sm font-semibold text-slate-900">Publish blockers</p>
+                <p className="mt-2 text-2xl font-semibold text-slate-900">
+                  {diagnostics.publishErrors.length}
+                </p>
+                <p className="mt-2 text-sm text-slate-600">
+                  {diagnostics.publishErrors[0] || 'No blocking issues detected.'}
+                </p>
               </div>
-            )}
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <p className="text-sm font-semibold text-slate-900">Editorial warnings</p>
+                <p className="mt-2 text-2xl font-semibold text-slate-900">
+                  {diagnostics.publishWarnings.length}
+                </p>
+                <p className="mt-2 text-sm text-slate-600">
+                  {diagnostics.publishWarnings[0] || 'No editorial warnings right now.'}
+                </p>
+              </div>
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <p className="text-sm font-semibold text-slate-900">Reading profile</p>
+                <p className="mt-2 text-2xl font-semibold text-slate-900">
+                  {diagnostics.estimatedReadingMinutes} min
+                </p>
+                <p className="mt-2 text-sm text-slate-600">
+                  {diagnostics.wordCount} words detected.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="space-y-2">
+                <Badge variant="outline">{post.status || 'draft'}</Badge>
+                <h2 className="text-3xl font-semibold text-slate-900">
+                  {post.title || 'Untitled post'}
+                </h2>
+                <p className="text-muted-foreground text-sm">
+                  {post.author || 'Admin'} • {post.date || 'No publish date set'}
+                </p>
+              </div>
+              {post.slug && post.status === 'published' ? (
+                <Button variant="outline" asChild>
+                  <Link href={`/blog/${post.slug}`} target="_blank">
+                    Open live preview
+                  </Link>
+                </Button>
+              ) : null}
+            </div>
+
+            {post.image ? (
+              <div className="mt-6 overflow-hidden rounded-2xl border">
+                <Image
+                  src={post.image}
+                  alt={post.title || 'Post preview image'}
+                  width={1400}
+                  height={840}
+                  className="h-72 w-full object-cover"
+                />
+              </div>
+            ) : null}
+
+            {post.meta_description ? (
+              <p className="mt-6 max-w-3xl text-base text-slate-600">{post.meta_description}</p>
+            ) : null}
+
+            {post.categories.length > 0 ? (
+              <div className="mt-4 flex flex-wrap gap-2">
+                {post.categories.map((category) => (
+                  <Badge key={category} variant="secondary">
+                    {category}
+                  </Badge>
+                ))}
+              </div>
+            ) : null}
+
+            <div className="mt-8 space-y-6">
+              {blocks.length > 0 ? (
+                blocks.map((block, index) => {
+                  if (block.type === 'text') {
+                    return (
+                      <p
+                        key={index}
+                        className="text-base leading-7 whitespace-pre-wrap text-slate-700"
+                      >
+                        {block.value.text || 'Empty text block'}
+                      </p>
+                    );
+                  }
+
+                  if (block.type === 'heading') {
+                    const level = Number(block.value.level || 2);
+                    const headingClassName =
+                      level === 1
+                        ? 'text-3xl'
+                        : level === 2
+                          ? 'text-2xl'
+                          : level === 3
+                            ? 'text-xl'
+                            : 'text-lg';
+                    return (
+                      <div
+                        key={index}
+                        className={`font-semibold text-slate-900 ${headingClassName}`}
+                      >
+                        {block.value.text || 'Untitled heading'}
+                      </div>
+                    );
+                  }
+
+                  if (block.type === 'image' && block.value.url) {
+                    return (
+                      <div key={index} className="overflow-hidden rounded-xl border">
+                        <Image
+                          src={block.value.url}
+                          alt={block.value.alt || `Content image ${index + 1}`}
+                          width={1200}
+                          height={720}
+                          className="h-80 w-full object-cover"
+                        />
+                      </div>
+                    );
+                  }
+
+                  if (
+                    (block.type === 'gallery' || block.type === 'slider') &&
+                    block.value.images?.length
+                  ) {
+                    return (
+                      <div
+                        key={index}
+                        className={`grid gap-3 ${block.type === 'slider' ? 'md:grid-cols-2' : 'md:grid-cols-3'}`}
+                      >
+                        {block.value.images.map((url: string, imageIndex: number) => (
+                          <div
+                            key={`${url}-${imageIndex}`}
+                            className="overflow-hidden rounded-xl border"
+                          >
+                            <Image
+                              src={url}
+                              alt={`${block.type} image ${imageIndex + 1}`}
+                              width={1200}
+                              height={720}
+                              className="h-56 w-full object-cover"
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    );
+                  }
+
+                  if (block.type === 'quote') {
+                    return (
+                      <blockquote
+                        key={index}
+                        className="border-l-4 border-slate-300 pl-4 text-lg text-slate-700 italic"
+                      >
+                        <p>{block.value.text || 'Empty quote block'}</p>
+                        {block.value.author ? (
+                          <footer className="text-muted-foreground mt-2 text-sm not-italic">
+                            {block.value.author}
+                          </footer>
+                        ) : null}
+                      </blockquote>
+                    );
+                  }
+
+                  if (block.type === 'list') {
+                    return (
+                      <ul key={index} className="list-disc space-y-2 pl-6 text-slate-700">
+                        {(block.value.items || []).map((item: string, itemIndex: number) => (
+                          <li key={itemIndex}>{item || 'Empty list item'}</li>
+                        ))}
+                      </ul>
+                    );
+                  }
+
+                  if (block.type === 'faq') {
+                    return (
+                      <div key={index} className="space-y-3">
+                        {(block.value.items || []).map((item: any, itemIndex: number) => (
+                          <div key={itemIndex} className="rounded-xl border p-4">
+                            <p className="font-medium text-slate-900">
+                              {item.q || 'Untitled question'}
+                            </p>
+                            <p className="mt-2 text-sm text-slate-600">
+                              {item.a || 'No answer added yet.'}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <div
+                      key={index}
+                      className="text-muted-foreground rounded-xl border border-dashed p-4 text-sm"
+                    >
+                      {block.type} block configured with {Object.keys(block.value || {}).length}{' '}
+                      field(s).
+                    </div>
+                  );
+                })
+              ) : (
+                <div className="text-muted-foreground rounded-xl border border-dashed p-10 text-center">
+                  No preview content yet. Add some blocks in the editor tab.
+                </div>
+              )}
+            </div>
           </div>
         </div>
       ),
     } satisfies Partial<Record<PostEditorTabKey, ReactNode>>;
   }, [
     blocks,
+    canReadAudit,
+    diagnostics,
     isSlugLocked,
-    locationsList,
     post,
-    readResults.length,
+    postCompleteness,
+    renderDiagnosticChecks,
     seoScoreBadge,
-    seoResults.length,
+    user?.name,
     updatePost,
     updateSlug,
   ]);
@@ -940,15 +1106,33 @@ function AddPostPageContent({ initialSlug }: { initialSlug?: string | null }) {
       title={post.title}
       subtitle={post.id ? `Editing post ${post.slug}` : 'Creating a new post'}
       sections={editorSections}
+      headerMeta={
+        <>
+          <Badge variant="secondary">{postCompleteness.score}% launch ready</Badge>
+          <Badge variant="outline">{diagnostics.wordCount} words</Badge>
+          <Badge variant="outline">{diagnostics.estimatedReadingMinutes} min read</Badge>
+          {diagnostics.publishErrors.length ? (
+            <Badge className="border-red-300 bg-red-50 text-red-700" variant="outline">
+              {diagnostics.publishErrors.length} blockers
+            </Badge>
+          ) : null}
+          {diagnostics.publishWarnings.length ? (
+            <Badge className="border-amber-300 bg-amber-50 text-amber-700" variant="outline">
+              {diagnostics.publishWarnings.length} warnings
+            </Badge>
+          ) : null}
+        </>
+      }
       saveStatus={saveStatus}
       postStatus={post.status}
       onBack={handleBack}
       onSave={() => void handleSave()}
       onPublish={handlePublish}
+      publishDisabled={saveStatus === 'saving' || hasPublishErrors}
       onPreview={
         post.slug && post.status === 'published'
           ? () => window.open(`/blog/${post.slug}`, '_blank')
-          : undefined
+          : () => setActiveTab('preview')
       }
       activeTab={activeTab}
       onTabChange={setActiveTab}

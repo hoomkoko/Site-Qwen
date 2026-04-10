@@ -54,3 +54,7 @@ next-env.d.ts
 /.tmp/
 /output/
 /test-results/
+
+# playwright dev server artifacts
+/.next-playwright/
+/tmp-*.log

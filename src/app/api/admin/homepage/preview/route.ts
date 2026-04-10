@@ -2,7 +2,7 @@ export const dynamic = 'force-dynamic';
 
 import { NextRequest } from 'next/server';
 
-import { requireAdmin, AuthError } from '@/lib/auth';
+import { requireAdminCapability, AuthError } from '@/lib/auth';
 import { errorResponse, successResponse } from '@/lib/api-utils';
 import {
   getHomepagePreviewState,
@@ -11,7 +11,7 @@ import {
 
 export async function GET(req: NextRequest) {
   try {
-    await requireAdmin();
+    await requireAdminCapability('homepage:manage');
 
     const state = req.nextUrl.searchParams.get('state') === 'draft' ? 'draft' : 'live';
 

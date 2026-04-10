@@ -2,15 +2,18 @@ export const dynamic = 'force-dynamic';
 import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { Prisma } from '@/generated/prisma';
-import { requireAdmin, AuthError } from '@/lib/auth';
+import { requireAdminCapability, AuthError } from '@/lib/auth';
 import {
   errorResponse,
   successResponse,
   slugify,
   parsePagination,
   safeJsonParse,
+  getClientIp,
   handlePrismaUniqueError,
+  logAudit,
 } from '@/lib/api-utils';
+import { buildPostAuditSnapshot } from '@/features/admin/shared/lib/admin-audit-snapshots';
 import { createPostSchema, validateBody } from '@/lib/validations';
 import { log } from '@/lib/logger';
 
@@ -66,7 +69,7 @@ export async function GET(req: NextRequest) {
 // POST /api/posts — admin creates post
 export async function POST(req: NextRequest) {
   try {
-    const user = await requireAdmin();
+    const admin = await requireAdminCapability('posts:manage');
     const body = await safeJsonParse(req);
     if (!body) return errorResponse('Invalid JSON body', 400);
 
@@ -86,7 +89,7 @@ export async function POST(req: NextRequest) {
         content: data.content ? (data.content as Prisma.InputJsonValue) : Prisma.DbNull,
         status: data.status,
         image: data.image || null,
-        authorId: user.id,
+        authorId: admin.id,
         date: data.date ? new Date(data.date) : new Date(),
         categories: data.categories || [],
         isCornerstone: data.isCornerstone,
@@ -100,6 +103,20 @@ export async function POST(req: NextRequest) {
       include: {
         author: { select: { id: true, name: true, image: true } },
       },
+    });
+
+    await logAudit({
+      userId: admin.id,
+      userEmail: admin.email ?? '',
+      action: 'CREATE_POST',
+      targetType: 'Post',
+      targetId: post.id,
+      metadata: {
+        slug: post.slug,
+        title: post.title,
+        after: buildPostAuditSnapshot(post),
+      },
+      ip: getClientIp(req),
     });
 
     return successResponse(post, 201);

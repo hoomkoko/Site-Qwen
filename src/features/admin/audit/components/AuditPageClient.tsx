@@ -29,6 +29,10 @@ import {
   AdminPageHeader,
   AdminStatsStrip,
 } from '@/features/admin/shared/components';
+import {
+  extractAuditDiffPayload,
+  getAdminAuditSeverityTone,
+} from '@/features/admin/shared/lib/admin-audit';
 import { resolveAdminTargetHref } from '@/features/admin/shared/lib/admin-routes';
 import { adminQueryKeys } from '@/features/admin/shared/query/admin-query-keys';
 import { useAuditLogsQuery } from '@/features/admin/audit/queries';
@@ -38,6 +42,7 @@ import { type AdminAuditLog } from '@/lib/api-client';
 const AUDIT_FILTER_DEFAULTS = {
   action: 'all',
   targetType: 'all',
+  targetId: '',
   sourceTag: 'all',
   dateFrom: '',
   dateTo: '',
@@ -45,53 +50,6 @@ const AUDIT_FILTER_DEFAULTS = {
 
 function formatDateTime(value?: string) {
   return value ? new Date(value).toLocaleString() : 'N/A';
-}
-
-function severityTone(action: string) {
-  if (action.includes('DELETE') || action.includes('FAILED')) {
-    return 'border-rose-200 bg-rose-50 text-rose-700';
-  }
-
-  if (action.includes('UPDATE') || action.includes('PUBLISH')) {
-    return 'border-amber-200 bg-amber-50 text-amber-700';
-  }
-
-  return 'border-slate-200 bg-slate-100 text-slate-700';
-}
-
-function getDiffPayload(log: AdminAuditLog) {
-  const metadata = log.metadata ?? undefined;
-
-  if (!metadata) {
-    return { before: undefined, after: undefined };
-  }
-
-  const candidate = metadata as Record<string, unknown>;
-
-  if (candidate.before || candidate.after) {
-    return {
-      before:
-        candidate.before && typeof candidate.before === 'object'
-          ? (candidate.before as Record<string, unknown>)
-          : undefined,
-      after:
-        candidate.after && typeof candidate.after === 'object'
-          ? (candidate.after as Record<string, unknown>)
-          : undefined,
-    };
-  }
-
-  if ('oldRole' in candidate || 'newRole' in candidate) {
-    return {
-      before: { role: candidate.oldRole },
-      after: { role: candidate.newRole },
-    };
-  }
-
-  return {
-    before: {},
-    after: candidate,
-  };
 }
 
 export default function AuditPageClient() {
@@ -114,6 +72,10 @@ export default function AuditPageClient() {
 
     if (filters.targetType !== 'all') {
       params.targetType = filters.targetType;
+    }
+
+    if (filters.targetId.trim()) {
+      params.targetId = filters.targetId.trim();
     }
 
     if (actorFilter.trim()) {
@@ -139,6 +101,7 @@ export default function AuditPageClient() {
     filters.dateFrom,
     filters.dateTo,
     filters.sourceTag,
+    filters.targetId,
     filters.targetType,
     page,
   ]);
@@ -198,7 +161,7 @@ export default function AuditPageClient() {
         header: 'Action',
         accessorKey: 'action',
         cell: ({ row }) => (
-          <Badge className={severityTone(row.original.action)} variant="outline">
+          <Badge className={getAdminAuditSeverityTone(row.original.action)} variant="outline">
             {row.original.action}
           </Badge>
         ),
@@ -399,6 +362,16 @@ export default function AuditPageClient() {
             className="w-[14rem]"
           />
 
+          <Input
+            value={filters.targetId}
+            onChange={(event) => {
+              setPage(1);
+              setFilters({ targetId: event.target.value });
+            }}
+            placeholder="Filter by target ID"
+            className="w-[14rem]"
+          />
+
           {/* NOTE: sourceOptions are derived from paginated data (current page only).
               Filter options only show values from the current page. Fixing this requires
               a separate API endpoint that returns all distinct source tags. */}
@@ -510,8 +483,8 @@ export default function AuditPageClient() {
 
             <AdminDiffPreview
               title="Stored metadata"
-              before={getDiffPayload(selectedLog).before}
-              after={getDiffPayload(selectedLog).after}
+              before={extractAuditDiffPayload(selectedLog).before}
+              after={extractAuditDiffPayload(selectedLog).after}
             />
           </div>
         ) : null}

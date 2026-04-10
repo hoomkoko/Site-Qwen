@@ -15,11 +15,14 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
+  AdminChangeHistoryPanel,
   AdminDataTable,
+  AdminEntityCompleteness,
   AdminEntityDrawer,
   AdminErrorState,
   AdminFiltersBar,
   AdminLoadingState,
+  AdminMediaField,
   AdminPageHeader,
   AdminStatsStrip,
 } from '@/features/admin/shared/components';
@@ -27,7 +30,10 @@ import { useDestinationsPageQueries } from '@/features/admin/destinations/querie
 import { useHomepageQuery } from '@/features/admin/homepage/queries';
 import { useAdminConfirmDialog } from '@/features/admin/shared/hooks/use-admin-confirm-dialog';
 import { useAdminSearchQuery } from '@/features/admin/shared/hooks/use-admin-search-query';
+import { evaluateDestinationCompleteness } from '@/features/admin/shared/lib/entity-completeness';
 import { adminQueryKeys } from '@/features/admin/shared/query/admin-query-keys';
+import { hasAdminCapability } from '@/features/admin/shared/utils/permissions';
+import { useAuth } from '@/context/AuthContext';
 import { destinationsApi, type ApiDestination } from '@/lib/api-client';
 
 function slugifyDestinationName(value: string) {
@@ -37,6 +43,10 @@ function slugifyDestinationName(value: string) {
     .trim()
     .replace(/\s+/g, '-')
     .replace(/-+/g, '-');
+}
+
+function normalizeDestinationCountLabel(value: string) {
+  return value.replace(/[^0-9+]/g, '').replace(/\+{2,}/g, '+');
 }
 
 function getExperienceCount(destination: ApiDestination) {
@@ -67,6 +77,7 @@ const EMPTY_DRAFT = {
 };
 
 export default function DestinationsPageClient() {
+  const { user } = useAuth();
   const [homepageFilter, setHomepageFilter] = useState<'all' | 'homepage' | 'backlog'>('all');
   const [selectedDestinationId, setSelectedDestinationId] = useState<string | null>(null);
   const [draft, setDraft] = useState(EMPTY_DRAFT);
@@ -129,6 +140,37 @@ export default function DestinationsPageClient() {
     () => destinations.find((destination) => destination.id === selectedDestinationId) ?? null,
     [destinations, selectedDestinationId]
   );
+  const destinationSlugPreview = useMemo(() => slugifyDestinationName(draft.name), [draft.name]);
+  const suggestedLangKey = useMemo(
+    () => (destinationSlugPreview ? `destinations.${destinationSlugPreview}` : ''),
+    [destinationSlugPreview]
+  );
+  const isHomepageDestination = draft.id ? homepageDestinationIds.includes(draft.id) : false;
+  const homepageSlot = draft.id ? getHomepageSlot(draft.id, homepageDestinationIds) : null;
+  const canReadAudit = hasAdminCapability(user?.role, 'audit:read');
+  const destinationCompleteness = useMemo(
+    () =>
+      evaluateDestinationCompleteness({
+        destination: {
+          id: draft.id || undefined,
+          name: draft.name,
+          image: draft.image || null,
+          tourCount: draft.tourCount || null,
+          langKey: draft.langKey || null,
+          orderIndex: Number(draft.orderIndex || 0),
+        },
+        isHomepageDestination,
+      }),
+    [
+      draft.id,
+      draft.image,
+      draft.langKey,
+      draft.name,
+      draft.orderIndex,
+      draft.tourCount,
+      isHomepageDestination,
+    ]
+  );
 
   useEffect(() => {
     if (!selectedDestination) {
@@ -147,14 +189,40 @@ export default function DestinationsPageClient() {
   }, [selectedDestination]);
 
   const saveDestination = useCallback(async () => {
+    const trimmedName = draft.name.trim();
+    const trimmedImage = draft.image.trim();
+    const trimmedLangKey = draft.langKey.trim();
+    const trimmedTourCount = draft.tourCount.trim();
+    const parsedOrderIndex = Number(draft.orderIndex || '0');
+
+    if (!trimmedName) {
+      toast('Destination name is required.', 'error');
+      return;
+    }
+
+    if (!Number.isInteger(parsedOrderIndex) || parsedOrderIndex < 0) {
+      toast('Order index must be a non-negative whole number.', 'error');
+      return;
+    }
+
+    if (trimmedTourCount && !/^\d+\+?$/.test(trimmedTourCount)) {
+      toast('Experience count should look like 24 or 24+.', 'error');
+      return;
+    }
+
+    if (isHomepageDestination && !trimmedImage) {
+      toast('Homepage destinations need a hero image before they can be updated.', 'error');
+      return;
+    }
+
     try {
       setIsSaving(true);
       const payload = {
-        name: draft.name.trim(),
-        image: draft.image.trim() || null,
-        tourCount: draft.tourCount.trim() || null,
-        langKey: draft.langKey.trim() || null,
-        orderIndex: Number(draft.orderIndex || '0'),
+        name: trimmedName,
+        image: trimmedImage || null,
+        tourCount: trimmedTourCount || null,
+        langKey: trimmedLangKey || null,
+        orderIndex: parsedOrderIndex,
       };
 
       if (draft.id) {
@@ -166,13 +234,14 @@ export default function DestinationsPageClient() {
       }
 
       await refreshDestinations();
+      setDraft(EMPTY_DRAFT);
       setSelectedDestinationId(null);
-    } catch {
-      toast('Failed to save destination.', 'error');
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'Failed to save destination.', 'error');
     } finally {
       setIsSaving(false);
     }
-  }, [draft, refreshDestinations]);
+  }, [draft, isHomepageDestination, refreshDestinations]);
 
   const updateOrder = useCallback(
     async (destination: ApiDestination, direction: -1 | 1) => {
@@ -469,7 +538,9 @@ export default function DestinationsPageClient() {
             )}
             <Button
               onClick={() => void saveDestination()}
-              disabled={isSaving || !draft.name.trim()}
+              disabled={
+                isSaving || !draft.name.trim() || (isHomepageDestination && !draft.image.trim())
+              }
             >
               {isSaving ? 'Saving...' : 'Save destination'}
             </Button>
@@ -500,6 +571,9 @@ export default function DestinationsPageClient() {
                 }
                 placeholder="Istanbul"
               />
+              <p className="text-xs text-slate-500">
+                Public slug preview: /destinations/{destinationSlugPreview || 'pending-slug'}
+              </p>
             </div>
 
             <div className="space-y-2">
@@ -515,14 +589,13 @@ export default function DestinationsPageClient() {
             </div>
 
             <div className="space-y-2 md:col-span-2">
-              <Label htmlFor="destination-image">Hero image URL</Label>
-              <Input
-                id="destination-image"
+              <AdminMediaField
+                label="Hero image"
                 value={draft.image}
-                onChange={(event) =>
-                  setDraft((current) => ({ ...current, image: event.target.value }))
-                }
-                placeholder="https://..."
+                onChange={(image) => setDraft((current) => ({ ...current, image }))}
+                helperText="Use a library asset so destination imagery stays reusable across homepage and discovery modules."
+                pickerTitle="Choose destination image"
+                pickerDescription="Select the hero image used for this destination in editorial and discovery surfaces."
               />
             </div>
 
@@ -532,9 +605,12 @@ export default function DestinationsPageClient() {
                 id="destination-count"
                 value={draft.tourCount}
                 onChange={(event) =>
-                  setDraft((current) => ({ ...current, tourCount: event.target.value }))
+                  setDraft((current) => ({
+                    ...current,
+                    tourCount: normalizeDestinationCountLabel(event.target.value),
+                  }))
                 }
-                placeholder="24"
+                placeholder="24 or 24+"
               />
             </div>
 
@@ -546,8 +622,17 @@ export default function DestinationsPageClient() {
                 onChange={(event) =>
                   setDraft((current) => ({ ...current, langKey: event.target.value }))
                 }
-                placeholder="destinations.istanbul"
+                placeholder={suggestedLangKey || 'destinations.istanbul'}
               />
+              {suggestedLangKey && !draft.langKey.trim() ? (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setDraft((current) => ({ ...current, langKey: suggestedLangKey }))}
+                >
+                  Use suggested key
+                </Button>
+              ) : null}
             </div>
           </div>
 
@@ -555,8 +640,8 @@ export default function DestinationsPageClient() {
             <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
               <h3 className="text-sm font-semibold text-slate-900">Homepage status</h3>
               <p className="mt-2 text-sm text-slate-600">
-                {draft.id && homepageDestinationIds.includes(draft.id)
-                  ? `Currently surfaced on homepage in slot ${getHomepageSlot(draft.id, homepageDestinationIds)}.`
+                {isHomepageDestination
+                  ? `Currently surfaced on homepage in slot ${homepageSlot}.`
                   : 'Not currently included on homepage ordering.'}
               </p>
             </div>
@@ -566,6 +651,56 @@ export default function DestinationsPageClient() {
                 Homepage label preview: {draft.name || 'Your destination'}
               </p>
             </div>
+          </div>
+
+          <div className="grid gap-4 md:grid-cols-3">
+            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+              <h3 className="text-sm font-semibold text-slate-900">Media readiness</h3>
+              <p className="mt-2 text-sm text-slate-600">
+                {draft.image
+                  ? 'Destination hero image is ready for homepage and discovery modules.'
+                  : 'Add a hero image so this destination is ready for editorial surfaces.'}
+              </p>
+            </div>
+            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+              <h3 className="text-sm font-semibold text-slate-900">Localization</h3>
+              <p className="mt-2 text-sm text-slate-600">
+                {draft.langKey.trim()
+                  ? `Using language key ${draft.langKey.trim()}.`
+                  : `Suggested key: ${suggestedLangKey || 'pending'}.`}
+              </p>
+            </div>
+            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+              <h3 className="text-sm font-semibold text-slate-900">Merchandising label</h3>
+              <p className="mt-2 text-sm text-slate-600">
+                {draft.tourCount.trim()
+                  ? `Experience count label will render as ${draft.tourCount.trim()}.`
+                  : 'Set an experience count label such as 24 or 24+.'}
+              </p>
+            </div>
+          </div>
+
+          <div
+            className={
+              canReadAudit && draft.id
+                ? 'grid gap-6 xl:grid-cols-[minmax(0,1fr),360px]'
+                : 'grid gap-6'
+            }
+          >
+            <AdminEntityCompleteness
+              report={destinationCompleteness}
+              title="Production readiness"
+              description="Keep destination merchandising data complete for homepage and discovery use."
+            />
+
+            {canReadAudit && draft.id ? (
+              <AdminChangeHistoryPanel
+                targetType="Destination"
+                targetId={draft.id}
+                entityLabel={draft.name || 'destination'}
+                description="Recent admin changes recorded for this destination."
+              />
+            ) : null}
           </div>
         </div>
       </AdminEntityDrawer>

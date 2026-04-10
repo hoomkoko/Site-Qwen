@@ -1,0 +1,189 @@
+export interface TourOptionMeetingOverride {
+  label: string;
+  address: string;
+  instructions: string;
+  lat: number;
+  lng: number;
+  mapUrl?: string | null;
+}
+
+export interface TourOptionPricingTier {
+  label: string;
+  amount: number;
+  kind: string;
+  description?: string | null;
+}
+
+export interface AdminTourOption {
+  id: string;
+  tourId: string;
+  title: string;
+  description: string | null;
+  price: number;
+  childPrice: number | null;
+  originalPrice: number | null;
+  discountPct: number | null;
+  pricingType: string;
+  isPopular: boolean;
+  isDefault: boolean;
+  greetingLang: string | null;
+  meetingPoint: string | null;
+  cancellationHrs: number | null;
+  reserveNowPay: boolean;
+  sortOrder: number;
+  status: string;
+  languages: string[];
+  timeSlots: string[];
+  summaryBullets: string[];
+  availabilityNote: string | null;
+  meetingOverride: TourOptionMeetingOverride | null;
+  pricingTiers: TourOptionPricingTier[];
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export type TourOptionDraft = Omit<AdminTourOption, 'id' | 'tourId' | 'createdAt' | 'updatedAt'> & {
+  id?: string;
+};
+
+export function createEmptyOptionDraft(): TourOptionDraft {
+  return {
+    title: '',
+    description: '',
+    price: 0,
+    childPrice: null,
+    originalPrice: null,
+    discountPct: null,
+    pricingType: 'PER_PERSON',
+    isPopular: false,
+    isDefault: false,
+    greetingLang: '',
+    meetingPoint: '',
+    cancellationHrs: null,
+    reserveNowPay: true,
+    sortOrder: 0,
+    status: 'active',
+    languages: [],
+    timeSlots: [],
+    summaryBullets: [],
+    availabilityNote: '',
+    meetingOverride: null,
+    pricingTiers: [],
+  };
+}
+
+export function normalizeOptionDraft(
+  option?: Partial<AdminTourOption> | null,
+  fallbackSortOrder = 0
+): TourOptionDraft {
+  const empty = createEmptyOptionDraft();
+  const meetingOverride = option?.meetingOverride;
+
+  return {
+    ...empty,
+    ...option,
+    id: option?.id,
+    description: option?.description ?? '',
+    childPrice: option?.childPrice ?? null,
+    originalPrice: option?.originalPrice ?? null,
+    discountPct: option?.discountPct ?? null,
+    greetingLang: option?.greetingLang ?? '',
+    meetingPoint: option?.meetingPoint ?? '',
+    cancellationHrs: option?.cancellationHrs ?? null,
+    sortOrder: option?.sortOrder ?? fallbackSortOrder,
+    status: option?.status ?? 'active',
+    languages: Array.isArray(option?.languages) ? option.languages.filter(Boolean) : [],
+    timeSlots: Array.isArray(option?.timeSlots) ? option.timeSlots.filter(Boolean) : [],
+    summaryBullets: Array.isArray(option?.summaryBullets)
+      ? option.summaryBullets.filter(Boolean)
+      : [],
+    availabilityNote: option?.availabilityNote ?? '',
+    meetingOverride: meetingOverride
+      ? {
+          label: meetingOverride.label ?? '',
+          address: meetingOverride.address ?? '',
+          instructions: meetingOverride.instructions ?? '',
+          lat: Number(meetingOverride.lat ?? 0) || 0,
+          lng: Number(meetingOverride.lng ?? 0) || 0,
+          mapUrl: meetingOverride.mapUrl ?? '',
+        }
+      : null,
+    pricingTiers: Array.isArray(option?.pricingTiers)
+      ? option.pricingTiers.map((tier) => ({
+          label: tier.label ?? '',
+          amount: Number(tier.amount ?? 0) || 0,
+          kind: tier.kind ?? 'custom',
+          description: tier.description ?? '',
+        }))
+      : [],
+  };
+}
+
+export function serializeOptionDraft(draft: TourOptionDraft) {
+  return {
+    title: draft.title.trim(),
+    description: draft.description?.trim() || null,
+    price: Number(draft.price) || 0,
+    childPrice: draft.childPrice !== null ? Number(draft.childPrice) || 0 : null,
+    originalPrice: draft.originalPrice !== null ? Number(draft.originalPrice) || 0 : null,
+    discountPct: draft.discountPct !== null ? Number(draft.discountPct) || 0 : null,
+    pricingType: draft.pricingType,
+    isPopular: Boolean(draft.isPopular),
+    isDefault: Boolean(draft.isDefault),
+    greetingLang: draft.greetingLang?.trim() || null,
+    meetingPoint: draft.meetingPoint?.trim() || null,
+    cancellationHrs: draft.cancellationHrs !== null ? Number(draft.cancellationHrs) || 0 : null,
+    reserveNowPay: Boolean(draft.reserveNowPay),
+    sortOrder: draft.sortOrder,
+    status: draft.status,
+    languages: draft.languages.filter(Boolean),
+    timeSlots: draft.timeSlots.filter(Boolean),
+    summaryBullets: draft.summaryBullets.filter(Boolean),
+    availabilityNote: draft.availabilityNote?.trim() || null,
+    meetingOverride:
+      draft.meetingOverride &&
+      (draft.meetingOverride.label ||
+        draft.meetingOverride.address ||
+        draft.meetingOverride.instructions ||
+        draft.meetingOverride.lat ||
+        draft.meetingOverride.lng ||
+        draft.meetingOverride.mapUrl)
+        ? {
+            label: draft.meetingOverride.label.trim(),
+            address: draft.meetingOverride.address.trim(),
+            instructions: draft.meetingOverride.instructions.trim(),
+            lat: Number(draft.meetingOverride.lat ?? 0) || 0,
+            lng: Number(draft.meetingOverride.lng ?? 0) || 0,
+            mapUrl: draft.meetingOverride.mapUrl?.trim() || null,
+          }
+        : null,
+    pricingTiers: draft.pricingTiers
+      .filter((tier) => tier.label.trim())
+      .map((tier) => ({
+        label: tier.label.trim(),
+        amount: Number(tier.amount) || 0,
+        kind: tier.kind.trim() || 'custom',
+        description: tier.description?.trim() || null,
+      })),
+  };
+}
+
+export function getOptionReadiness(draft: TourOptionDraft) {
+  const checks = [
+    { label: 'Title', pass: draft.title.trim().length > 0 },
+    { label: 'Adult price', pass: Number(draft.price) > 0 },
+    { label: 'Description', pass: (draft.description?.trim().length ?? 0) > 0 },
+    { label: 'Language setup', pass: draft.languages.length > 0 || !!draft.greetingLang?.trim() },
+    { label: 'Schedule', pass: draft.timeSlots.length > 0 },
+    {
+      label: 'Merchandising bullets',
+      pass: draft.summaryBullets.filter((item) => item.trim().length > 0).length > 0,
+    },
+  ];
+
+  const passed = checks.filter((item) => item.pass).length;
+  return {
+    score: Math.round((passed / checks.length) * 100),
+    checks,
+  };
+}

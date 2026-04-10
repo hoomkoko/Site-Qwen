@@ -3,11 +3,28 @@
 import { useCallback, useEffect, useRef, useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Image from 'next/image';
-import { toursApi, locationsApi } from '@/lib/api-client';
+import { categoriesApi, toursApi, locationsApi } from '@/lib/api-client';
 import { useAuth } from '@/context/AuthContext';
 import { toast } from '@/components/Toast';
 import { Copy, Eye } from 'lucide-react';
+import { TourAddonsBuilder } from '@/features/admin/tours/components/editor/TourAddonsBuilder';
+import {
+  TourBookingQuestionsBuilder,
+  type TourBookingQuestion,
+} from '@/features/admin/tours/components/editor/TourBookingQuestionsBuilder';
+import {
+  TourGuideLanguagesBuilder,
+  type TourGuideInfo,
+} from '@/features/admin/tours/components/editor/TourGuideLanguagesBuilder';
+import {
+  TourItineraryBuilder,
+  type TourItineraryStop,
+} from '@/features/admin/tours/components/editor/TourItineraryBuilder';
 import { TourEditorLayout } from '@/features/admin/tours/components/editor/TourEditorLayout';
+import {
+  TourMeetingInfoBuilder,
+  type TourMeetingInfo,
+} from '@/features/admin/tours/components/editor/TourMeetingInfoBuilder';
 import {
   categories,
   defaultState,
@@ -22,6 +39,14 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
+import {
+  AdminMediaCollectionField,
+  AdminMediaField,
+  AdminListBuilder,
+  AdminDurationBuilder,
+  AdminSlugGenerator,
+  AdminRichTextEditor,
+} from '@/features/admin/shared/components';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export default function TourEditorPage({ initialTourId }: { initialTourId?: string | null } = {}) {
@@ -45,6 +70,169 @@ export default function TourEditorPage({ initialTourId }: { initialTourId?: stri
   );
 }
 
+function resolveCategoryId(categoryValue: string, availableCategories: any[]) {
+  if (!categoryValue) return null;
+
+  const match = availableCategories.find(
+    (category: any) =>
+      category.id === categoryValue ||
+      category.slug === categoryValue ||
+      category.name?.toLowerCase() === categoryValue.toLowerCase()
+  );
+
+  return match?.id ?? null;
+}
+
+function resolveLocationId(locations: string[], locationsList: any[]) {
+  const firstValue = locations[0];
+  if (!firstValue) return null;
+
+  const match = locationsList.find(
+    (location: any) =>
+      location.id === firstValue ||
+      location.slug === firstValue ||
+      location.name?.toLowerCase() === firstValue.toLowerCase()
+  );
+
+  return match?.id ?? null;
+}
+
+function normalizeItinerary(value: unknown): TourItineraryStop[] {
+  if (!Array.isArray(value)) return [];
+
+  return value.map((stop: any) => ({
+    title: String(stop?.title || ''),
+    type: String(stop?.type || 'stop'),
+    description: String(stop?.description || stop?.desc || ''),
+    duration: String(stop?.duration || ''),
+    lat: Number(stop?.lat ?? stop?.coords?.[0] ?? 0) || 0,
+    lng: Number(stop?.lng ?? stop?.coords?.[1] ?? 0) || 0,
+  }));
+}
+
+function normalizeGuideInfo(value: unknown): TourGuideInfo {
+  const guideInfo = value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
+  const supportedLangs = Array.isArray(guideInfo.supportedLangs) ? guideInfo.supportedLangs : [];
+
+  return {
+    hasGuides: Boolean(guideInfo.hasGuides ?? true),
+    inPersonType:
+      guideInfo.inPersonType === 'OFFICIAL' || guideInfo.inPersonType === 'INDEPENDENT'
+        ? (guideInfo.inPersonType as TourGuideInfo['inPersonType'])
+        : 'NONE',
+    supportedLangs:
+      supportedLangs.length > 0
+        ? supportedLangs.map((language: any) => ({
+            language: String(language?.language || ''),
+            inPerson: Boolean(language?.inPerson),
+            audio: Boolean(language?.audio),
+            written: Boolean(language?.written),
+          }))
+        : [{ language: 'English', inPerson: true, audio: true, written: false }],
+  };
+}
+
+function normalizeMeetingInfo(value: unknown): TourMeetingInfo {
+  const meetingInfo = value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
+  const meetingPoints = Array.isArray(meetingInfo.meetingPoints) ? meetingInfo.meetingPoints : [];
+
+  return {
+    meetingType:
+      meetingInfo.meetingType === 'MEET_AT_POINT' || meetingInfo.meetingType === 'MEET_OR_PICKUP'
+        ? (meetingInfo.meetingType as TourMeetingInfo['meetingType'])
+        : 'PICKUP_ONLY',
+    pickupGeneralAreas: Boolean(meetingInfo.pickupGeneralAreas),
+    pickupSpecificLocs: Array.isArray(meetingInfo.pickupSpecificLocs)
+      ? meetingInfo.pickupSpecificLocs.map((item) => String(item))
+      : [],
+    allowCustomPickup: Boolean(meetingInfo.allowCustomPickup),
+    pickupStartValue: Number(meetingInfo.pickupStartValue ?? 0) || 0,
+    pickupStartUnit: meetingInfo.pickupStartUnit === 'hours' ? 'hours' : 'minutes',
+    pickupDetails: String(meetingInfo.pickupDetails || ''),
+    meetingPoints: meetingPoints.map((point: any) => ({
+      address: String(point?.address || ''),
+      instructions: String(point?.instructions || ''),
+      lat: Number(point?.lat ?? 0) || 0,
+      lng: Number(point?.lng ?? 0) || 0,
+      mapUrl: point?.mapUrl ? String(point.mapUrl) : '',
+    })),
+    endAtMeetingPoint: Boolean(meetingInfo.endAtMeetingPoint ?? true),
+  };
+}
+
+function normalizeBookingQuestions(value: unknown): TourBookingQuestion[] {
+  if (!Array.isArray(value)) return [];
+
+  return value
+    .map((question: any) =>
+      typeof question === 'string'
+        ? { question, required: true }
+        : {
+            question: String(question?.question || ''),
+            required: Boolean(question?.required),
+          }
+    )
+    .filter((question) => question.question.trim().length > 0);
+}
+
+function normalizeAddons(value: unknown): NonNullable<ProductState['addons']> {
+  if (!Array.isArray(value)) return [];
+
+  return value
+    .map((addon: any) => ({
+      label: String(addon?.label || ''),
+      price: Number(addon?.price ?? 0) || 0,
+      perPerson: Boolean(addon?.perPerson),
+    }))
+    .filter((addon) => addon.label.trim().length > 0);
+}
+
+function buildTourPayload(
+  product: ProductState,
+  availableCategories: any[],
+  locationsList: any[]
+): Record<string, unknown> {
+  return {
+    id: product.id || undefined,
+    title: product.title.trim(),
+    slug: product.slug.trim() || undefined,
+    status: product.status,
+    subtitle: product.shortDesc.trim() || null,
+    description: product.fullDesc.trim() || product.shortDesc.trim() || null,
+    price: Number(product.basePrice) || 0,
+    durationText: product.duration.trim() || null,
+    pricingType: product.pricingType,
+    basePriceDiscount: Number(product.basePriceDiscount) || 0,
+    adultPrice: Number(product.adultPrice) || 0,
+    adultDiscount: Number(product.adultDiscount) || 0,
+    childPrice: Number(product.childPrice) || 0,
+    childDiscount: Number(product.childDiscount) || 0,
+    infantPrice: Number(product.infantPrice) || 0,
+    infantDiscount: Number(product.infantDiscount) || 0,
+    videoUrl: product.videoUrl.trim() || null,
+    verticalVideo: product.verticalVideo?.trim() || null,
+    mainImage: product.mainImage.trim() || null,
+    gallery: (product.gallery ?? []).filter(Boolean),
+    highlights: (product.highlights ?? []).filter(Boolean),
+    includes: (product.inclusions ?? []).filter(Boolean),
+    excludes: (product.exclusions ?? []).filter(Boolean),
+    itinerary: product.itinerary ?? [],
+    guideInfo: product.guideInfo ?? null,
+    meetingInfo: product.meetingInfo ?? null,
+    otaPrice: Number(product.otaPrice ?? 0) || 0,
+    importantInfo: (product.importantInfo ?? []).filter(Boolean),
+    bookingQuestions: product.bookingQuestions ?? [],
+    addons: product.addons ?? [],
+    tourContent: product.tourContent ?? null,
+    customTag: product.customTag?.trim() || null,
+    isFeatured: Boolean(product.isFeatured),
+    isGroupPackage: Boolean(product.isGroupCombo),
+    packageTourIds: (product.comboTourIds ?? []).map((value) => String(value)),
+    categoryId: resolveCategoryId(product.category, availableCategories),
+    locationId: resolveLocationId(product.locations ?? [], locationsList),
+  };
+}
+
 function AddTourPageContent({ initialTourId }: { initialTourId?: string | null }) {
   const router = useRouter();
   const params = useSearchParams();
@@ -52,6 +240,7 @@ function AddTourPageContent({ initialTourId }: { initialTourId?: string | null }
   const [product, setProduct] = useState<ProductState>(defaultState());
 
   const [availableTours, setAvailableTours] = useState<any[]>([]);
+  const [availableCategories, setAvailableCategories] = useState<any[]>([]);
   const [locationsList, setLocationsList] = useState<any[]>([]);
   const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | 'unsaved'>('saved');
   const lastSavedSnapshotRef = useRef('');
@@ -69,9 +258,11 @@ function AddTourPageContent({ initialTourId }: { initialTourId?: string | null }
     // Load reference data
     Promise.all([
       toursApi.list({ limit: '1000', page: '1' }).catch(() => ({ tours: [] })),
+      categoriesApi.list().catch(() => []),
       locationsApi.list().catch(() => []),
-    ]).then(([toursRes, locsRes]) => {
+    ]).then(([toursRes, categoriesRes, locsRes]) => {
       setAvailableTours(toursRes?.tours ?? toursRes ?? []);
+      setAvailableCategories(Array.isArray(categoriesRes) ? categoriesRes : []);
       setLocationsList(Array.isArray(locsRes) ? locsRes : (locsRes.locations ?? []));
     });
 
@@ -102,9 +293,12 @@ function AddTourPageContent({ initialTourId }: { initialTourId?: string | null }
             title: tour.title ?? '',
             slug: tour.slug ?? '',
             refCode: tour.refCode ?? '',
-            category: tour.category ?? 'yacht',
+            category:
+              (typeof tour.category === 'object' && tour.category !== null
+                ? (tour.category.id ?? tour.category.slug ?? '')
+                : tour.category) ?? '',
             basePrice: Number(tour.basePrice ?? tour.price ?? 0),
-            duration: tour.duration ?? '',
+            duration: tour.durationText ?? tour.duration ?? '',
             pricingType: tour.pricingType ?? 'PER_PERSON',
             basePriceDiscount: Number(tour.basePriceDiscount ?? 0),
             adultPrice: Number(tour.adultPrice ?? 0),
@@ -113,27 +307,41 @@ function AddTourPageContent({ initialTourId }: { initialTourId?: string | null }
             childDiscount: Number(tour.childDiscount ?? 0),
             infantPrice: Number(tour.infantPrice ?? 0),
             infantDiscount: Number(tour.infantDiscount ?? 0),
-            shortDesc: tour.shortDesc ?? '',
-            fullDesc: tour.fullDesc ?? '',
+            shortDesc: tour.subtitle ?? tour.shortDesc ?? '',
+            fullDesc: tour.fullDesc ?? tour.description ?? '',
             videoUrl: tour.videoUrl ?? '',
             verticalVideo: tour.verticalVideo ?? '',
             mainImage: tour.mainImage ?? tour.image ?? '',
             gallery: Array.isArray(tour.gallery) ? tour.gallery : [],
-            locations: Array.isArray(tour.locations) ? tour.locations : [],
+            locations:
+              typeof tour.location === 'object' && tour.location !== null
+                ? [tour.location.id ?? tour.location.slug ?? tour.location.name].filter(Boolean)
+                : typeof tour.location === 'string'
+                  ? [tour.location]
+                  : [],
             highlights: Array.isArray(tour.highlights) ? tour.highlights : [''],
-            inclusions: Array.isArray(tour.inclusions) ? tour.inclusions : [''],
-            exclusions: Array.isArray(tour.exclusions) ? tour.exclusions : [''],
+            inclusions: Array.isArray(tour.inclusions ?? tour.includes)
+              ? (tour.inclusions ?? tour.includes)
+              : [''],
+            exclusions: Array.isArray(tour.exclusions ?? tour.excludes)
+              ? (tour.exclusions ?? tour.excludes)
+              : [''],
             rules: {
               notSuitable: Array.isArray(tour.rules?.notSuitable) ? tour.rules.notSuitable : [],
               petPolicy: tour.rules?.petPolicy ?? 'Not Allowed',
               refundPolicy: tour.rules?.refundPolicy ?? 'Free Cancellation up to 24h',
               knowBefore: tour.rules?.knowBefore ?? '',
             },
-            itinerary: Array.isArray(tour.itinerary) ? tour.itinerary : [],
+            itinerary: normalizeItinerary(tour.itinerary),
             logistics: {
               transport: tour.logistics?.transport ?? 'Boat',
               guide: tour.logistics?.guide ?? 'Live Guide',
-              guideLangs: tour.logistics?.guideLangs ?? 'English, Turkish',
+              guideLangs: Array.isArray(tour.guideInfo?.supportedLangs)
+                ? tour.guideInfo.supportedLangs
+                    .map((language: any) => String(language?.language || '').trim())
+                    .filter(Boolean)
+                    .join(', ')
+                : (tour.logistics?.guideLangs ?? 'English, Turkish'),
             },
             business: {
               commAmir: tour.business?.commAmir ?? '',
@@ -142,32 +350,20 @@ function AddTourPageContent({ initialTourId }: { initialTourId?: string | null }
               gygId: tour.business?.gygId ?? '',
               seasonMode: tour.business?.seasonMode ?? 'year-round',
             },
-            isGroupCombo: tour.isGroupCombo ?? false,
-            comboTourIds: Array.isArray(tour.comboTourIds) ? tour.comboTourIds : [],
+            isGroupCombo: tour.isGroupPackage ?? tour.isGroupCombo ?? false,
+            comboTourIds: Array.isArray(tour.packageTourIds ?? tour.comboTourIds)
+              ? (tour.packageTourIds ?? tour.comboTourIds)
+                  .map((value: unknown) => Number(value))
+                  .filter((value: number) => Number.isFinite(value) && value > 0)
+              : [],
             isFeatured: tour.isFeatured ?? false,
             customTag: tour.customTag ?? '',
-            guideInfo: tour.guideInfo ?? {
-              hasGuides: true,
-              inPersonType: 'NONE',
-              supportedLangs: [
-                { language: 'English', inPerson: true, audio: true, written: false },
-              ],
-            },
-            meetingInfo: tour.meetingInfo ?? {
-              meetingType: 'PICKUP_ONLY',
-              pickupGeneralAreas: false,
-              pickupSpecificLocs: [],
-              allowCustomPickup: false,
-              pickupStartValue: 0,
-              pickupStartUnit: 'minutes',
-              pickupDetails: '',
-              meetingPoints: [],
-              endAtMeetingPoint: true,
-            },
+            guideInfo: normalizeGuideInfo(tour.guideInfo),
+            meetingInfo: normalizeMeetingInfo(tour.meetingInfo),
             otaPrice: Number(tour.otaPrice ?? 0),
             importantInfo: Array.isArray(tour.importantInfo) ? tour.importantInfo : [''],
-            bookingQuestions: Array.isArray(tour.bookingQuestions) ? tour.bookingQuestions : [],
-            addons: Array.isArray(tour.addons) ? tour.addons : [],
+            bookingQuestions: normalizeBookingQuestions(tour.bookingQuestions),
+            addons: normalizeAddons(tour.addons),
             tourContent: tour.tourContent ?? {
               aboutActivity: {
                 cancellation: 'Free cancellation',
@@ -214,7 +410,7 @@ function AddTourPageContent({ initialTourId }: { initialTourId?: string | null }
 
       try {
         setSaveStatus('saving');
-        const payload = { ...product, id: product.id || undefined } as Record<string, unknown>;
+        const payload = buildTourPayload(product, availableCategories, locationsList);
 
         let savedId: string | null = product.id;
 
@@ -248,7 +444,7 @@ function AddTourPageContent({ initialTourId }: { initialTourId?: string | null }
         return null;
       }
     },
-    [product, router]
+    [availableCategories, locationsList, product, router]
   );
 
   const handlePublish = useCallback(async () => {
@@ -260,10 +456,10 @@ function AddTourPageContent({ initialTourId }: { initialTourId?: string | null }
     try {
       setSaveStatus('saving');
       const finalStatus = 'active';
-      const payload = { ...product, status: finalStatus, id: product.id || undefined } as Record<
-        string,
-        unknown
-      >;
+      const payload = {
+        ...buildTourPayload(product, availableCategories, locationsList),
+        status: finalStatus,
+      };
 
       let savedId: string | null = product.id;
 
@@ -287,7 +483,7 @@ function AddTourPageContent({ initialTourId }: { initialTourId?: string | null }
       setSaveStatus('unsaved');
       toast('Failed to publish tour.', 'error');
     }
-  }, [product, router]);
+  }, [availableCategories, locationsList, product, router]);
 
   // Autosave every 30s
   useEffect(() => {
@@ -346,11 +542,11 @@ function AddTourPageContent({ initialTourId }: { initialTourId?: string | null }
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="tour-slug">Slug</Label>
-            <Input
-              id="tour-slug"
+            <AdminSlugGenerator
               value={product.slug}
-              onChange={(event) => updateProduct('slug', event.target.value)}
+              sourceText={product.title}
+              onChange={(slug) => updateProduct('slug', slug)}
+              label="Slug"
               placeholder="bosphorus-sunset-cruise"
             />
           </div>
@@ -371,11 +567,13 @@ function AddTourPageContent({ initialTourId }: { initialTourId?: string | null }
               value={product.category}
               onChange={(event) => updateProduct('category', event.target.value)}
             >
-              {categories.map((category) => (
-                <option key={category.value} value={category.value}>
-                  {category.label}
-                </option>
-              ))}
+              {(availableCategories.length > 0 ? availableCategories : categories).map(
+                (category: any) => (
+                  <option key={category.id ?? category.value} value={category.id ?? category.value}>
+                    {category.name ?? category.label}
+                  </option>
+                )
+              )}
             </select>
           </div>
           <div className="space-y-2">
@@ -392,12 +590,10 @@ function AddTourPageContent({ initialTourId }: { initialTourId?: string | null }
             </select>
           </div>
           <div className="space-y-2">
-            <Label htmlFor="tour-duration">Duration</Label>
-            <Input
-              id="tour-duration"
+            <AdminDurationBuilder
               value={product.duration}
-              onChange={(event) => updateProduct('duration', event.target.value)}
-              placeholder="2h"
+              onChange={(duration) => updateProduct('duration', duration)}
+              label="Duration"
             />
           </div>
           <div className="space-y-2">
@@ -468,25 +664,22 @@ function AddTourPageContent({ initialTourId }: { initialTourId?: string | null }
       content: (
         <div className="grid gap-4 lg:grid-cols-2">
           <div className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="tour-main-image">Main image URL</Label>
-              <Input
-                id="tour-main-image"
-                value={product.mainImage}
-                onChange={(event) => updateProduct('mainImage', event.target.value)}
-                placeholder="https://..."
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="tour-gallery">Gallery URLs</Label>
-              <Textarea
-                id="tour-gallery"
-                rows={6}
-                value={listToLines(product.gallery)}
-                onChange={(event) => updateProduct('gallery', linesToList(event.target.value))}
-                placeholder="One image URL per line"
-              />
-            </div>
+            <AdminMediaField
+              label="Cover image"
+              value={product.mainImage}
+              onChange={(value) => updateProduct('mainImage', value)}
+              helperText="Choose the primary image used on cards, hero sections, and the PDP."
+              pickerTitle="Choose tour cover image"
+              pickerDescription="Select the main visual that represents this tour across the storefront."
+            />
+            <AdminMediaCollectionField
+              label="Gallery"
+              value={product.gallery}
+              onChange={(gallery) => updateProduct('gallery', gallery)}
+              helperText="Select multiple gallery images and keep their order aligned with the public PDP."
+              pickerTitle="Choose tour gallery images"
+              pickerDescription="Select and reorder the gallery images that appear in the tour detail experience."
+            />
             <div className="space-y-2">
               <Label htmlFor="tour-video">Landscape video URL</Label>
               <Input
@@ -539,16 +732,14 @@ function AddTourPageContent({ initialTourId }: { initialTourId?: string | null }
               placeholder="Short marketing summary for cards and listings"
             />
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="tour-full-description">Full description</Label>
-            <Textarea
-              id="tour-full-description"
-              rows={10}
-              value={product.fullDesc}
-              onChange={(event) => updateProduct('fullDesc', event.target.value)}
-              placeholder="Full detail page description"
-            />
-          </div>
+          <AdminRichTextEditor
+            value={product.fullDesc}
+            onChange={(html) => updateProduct('fullDesc', html)}
+            label="Full description"
+            helperText="The detailed description shown on the tour detail page. Use formatting to structure your content."
+            placeholder="Write a compelling description of the tour experience..."
+            showCount
+          />
         </div>
       ),
     },
@@ -558,20 +749,29 @@ function AddTourPageContent({ initialTourId }: { initialTourId?: string | null }
       content: (
         <div className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="tour-locations">Linked locations</Label>
-            <Textarea
-              id="tour-locations"
-              rows={5}
-              value={listToLines(product.locations)}
-              onChange={(event) => updateProduct('locations', linesToList(event.target.value))}
-              placeholder="One location name per line"
-            />
+            <Label htmlFor="tour-location">Primary location</Label>
+            <select
+              id="tour-location"
+              className="border-input bg-background h-10 w-full rounded-md border px-3 py-2 text-sm"
+              value={product.locations?.[0] ?? ''}
+              onChange={(event) =>
+                updateProduct('locations', event.target.value ? [event.target.value] : [])
+              }
+            >
+              <option value="">No linked location</option>
+              {locationsList.map((location: any) => (
+                <option key={location.id ?? location.slug ?? location.name} value={location.id}>
+                  {location.name}
+                </option>
+              ))}
+            </select>
           </div>
           {locationsList.length > 0 ? (
             <div className="flex flex-wrap gap-2">
-              {locationsList.slice(0, 12).map((location: any) => (
+              {locationsList.map((location: any) => (
                 <Badge key={location.id ?? location.slug ?? location.name} variant="secondary">
                   {location.name}
+                  {product.locations?.[0] === location.id ? ' • selected' : ''}
                 </Badge>
               ))}
             </div>
@@ -584,36 +784,27 @@ function AddTourPageContent({ initialTourId }: { initialTourId?: string | null }
       label: sectionLabels.highlights,
       content: (
         <div className="grid gap-4 lg:grid-cols-3">
-          <div className="space-y-2">
-            <Label htmlFor="tour-highlights">Highlights</Label>
-            <Textarea
-              id="tour-highlights"
-              rows={8}
-              value={listToLines(product.highlights)}
-              onChange={(event) => updateProduct('highlights', linesToList(event.target.value))}
-              placeholder="One highlight per line"
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="tour-inclusions">Inclusions</Label>
-            <Textarea
-              id="tour-inclusions"
-              rows={8}
-              value={listToLines(product.inclusions)}
-              onChange={(event) => updateProduct('inclusions', linesToList(event.target.value))}
-              placeholder="One inclusion per line"
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="tour-exclusions">Exclusions</Label>
-            <Textarea
-              id="tour-exclusions"
-              rows={8}
-              value={listToLines(product.exclusions)}
-              onChange={(event) => updateProduct('exclusions', linesToList(event.target.value))}
-              placeholder="One exclusion per line"
-            />
-          </div>
+          <AdminListBuilder
+            items={product.highlights}
+            onChange={(items) => updateProduct('highlights', items)}
+            label="Highlights"
+            placeholder="e.g., Stunning Bosphorus views"
+            helperText="Key selling points shown on PDP and cards"
+          />
+          <AdminListBuilder
+            items={product.inclusions}
+            onChange={(items) => updateProduct('inclusions', items)}
+            label="Inclusions"
+            placeholder="e.g., Free soft drinks"
+            helperText="What guests receive"
+          />
+          <AdminListBuilder
+            items={product.exclusions}
+            onChange={(items) => updateProduct('exclusions', items)}
+            label="Exclusions"
+            placeholder="e.g., Gratuities"
+            helperText="What guests do not receive"
+          />
         </div>
       ),
     },
@@ -811,95 +1002,61 @@ function AddTourPageContent({ initialTourId }: { initialTourId?: string | null }
       key: 'itinerary',
       label: sectionLabels.itinerary,
       content: (
-        <div className="space-y-2">
-          <Label htmlFor="tour-itinerary">Itinerary stops</Label>
-          <Textarea
-            id="tour-itinerary"
-            rows={8}
-            value={(product.itinerary ?? [])
-              .map((stop) =>
-                [stop.title, stop.description, stop.duration].filter(Boolean).join(' | ')
-              )
-              .join('\n')}
-            onChange={(event) =>
-              updateProduct(
-                'itinerary',
-                event.target.value
-                  .split('\n')
-                  .map((line) => line.trim())
-                  .filter(Boolean)
-                  .map((line) => {
-                    const [title = '', description = '', duration = ''] = line
-                      .split('|')
-                      .map((part) => part.trim());
-                    return { title, type: 'stop', description, duration, lat: 0, lng: 0 };
-                  })
-              )
-            }
-            placeholder="Stop title | Description | Duration"
-          />
-        </div>
+        <TourItineraryBuilder
+          value={product.itinerary ?? []}
+          onChange={(value) => updateProduct('itinerary', value)}
+        />
       ),
     },
     {
       key: 'logistics',
       label: sectionLabels.logistics,
       content: (
-        <div className="grid gap-4 md:grid-cols-2">
-          <div className="space-y-2">
-            <Label htmlFor="tour-transport">Transport</Label>
-            <Input
-              id="tour-transport"
-              value={product.logistics.transport}
-              onChange={(event) =>
-                updateProductState((prev) => ({
-                  ...prev,
-                  logistics: { ...prev.logistics, transport: event.target.value },
-                }))
-              }
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="tour-guide">Guide label</Label>
-            <Input
-              id="tour-guide"
-              value={product.logistics.guide}
-              onChange={(event) =>
-                updateProductState((prev) => ({
-                  ...prev,
-                  logistics: { ...prev.logistics, guide: event.target.value },
-                }))
-              }
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="tour-guide-langs">Guide languages</Label>
-            <Input
-              id="tour-guide-langs"
-              value={product.logistics.guideLangs}
-              onChange={(event) =>
-                updateProductState((prev) => ({
-                  ...prev,
-                  logistics: { ...prev.logistics, guideLangs: event.target.value },
-                }))
-              }
-            />
-          </div>
-          <div className="flex items-center justify-between rounded-lg border p-4">
-            <div>
-              <p className="text-sm font-medium">Guides available</p>
-              <p className="text-muted-foreground text-xs">Show guide messaging on the PDP.</p>
+        <div className="space-y-5">
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="tour-transport">Transport</Label>
+              <Input
+                id="tour-transport"
+                value={product.logistics.transport}
+                onChange={(event) =>
+                  updateProductState((prev) => ({
+                    ...prev,
+                    logistics: { ...prev.logistics, transport: event.target.value },
+                  }))
+                }
+              />
             </div>
-            <Switch
-              checked={product.guideInfo?.hasGuides ?? false}
-              onCheckedChange={(checked) =>
-                updateProductState((prev) => ({
-                  ...prev,
-                  guideInfo: { ...prev.guideInfo!, hasGuides: Boolean(checked) },
-                }))
-              }
-            />
+            <div className="space-y-2">
+              <Label htmlFor="tour-guide">Guide label</Label>
+              <Input
+                id="tour-guide"
+                value={product.logistics.guide}
+                onChange={(event) =>
+                  updateProductState((prev) => ({
+                    ...prev,
+                    logistics: { ...prev.logistics, guide: event.target.value },
+                  }))
+                }
+              />
+            </div>
           </div>
+          <TourGuideLanguagesBuilder
+            value={product.guideInfo}
+            onChange={(guideInfo) =>
+              updateProductState((prev) => ({
+                ...prev,
+                guideInfo,
+                logistics: {
+                  ...prev.logistics,
+                  guideLangs: guideInfo.supportedLangs
+                    .map((language) => language.language.trim())
+                    .filter(Boolean)
+                    .join(', '),
+                },
+              }))
+            }
+          />
         </div>
       ),
     },
@@ -907,75 +1064,10 @@ function AddTourPageContent({ initialTourId }: { initialTourId?: string | null }
       key: 'meeting',
       label: sectionLabels.meeting,
       content: (
-        <div className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="tour-meeting-type">Meeting type</Label>
-              <select
-                id="tour-meeting-type"
-                className="border-input bg-background h-10 w-full rounded-md border px-3 py-2 text-sm"
-                value={product.meetingInfo?.meetingType ?? 'PICKUP_ONLY'}
-                onChange={(event) =>
-                  updateProductState((prev) => ({
-                    ...prev,
-                    meetingInfo: {
-                      ...prev.meetingInfo!,
-                      meetingType: event.target.value as NonNullable<
-                        ProductState['meetingInfo']
-                      >['meetingType'],
-                    },
-                  }))
-                }
-              >
-                <option value="MEET_AT_POINT">Meet at point</option>
-                <option value="PICKUP_ONLY">Pickup only</option>
-                <option value="MEET_OR_PICKUP">Meet or pickup</option>
-              </select>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="tour-pickup-details">Pickup details</Label>
-              <Input
-                id="tour-pickup-details"
-                value={product.meetingInfo?.pickupDetails ?? ''}
-                onChange={(event) =>
-                  updateProductState((prev) => ({
-                    ...prev,
-                    meetingInfo: { ...prev.meetingInfo!, pickupDetails: event.target.value },
-                  }))
-                }
-              />
-            </div>
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="tour-meeting-points">Meeting points</Label>
-            <Textarea
-              id="tour-meeting-points"
-              rows={6}
-              value={(product.meetingInfo?.meetingPoints ?? [])
-                .map((point) => [point.address, point.instructions].filter(Boolean).join(' | '))
-                .join('\n')}
-              onChange={(event) =>
-                updateProductState((prev) => ({
-                  ...prev,
-                  meetingInfo: {
-                    ...prev.meetingInfo!,
-                    meetingPoints: event.target.value
-                      .split('\n')
-                      .map((line) => line.trim())
-                      .filter(Boolean)
-                      .map((line) => {
-                        const [address = '', instructions = ''] = line
-                          .split('|')
-                          .map((part) => part.trim());
-                        return { address, instructions, lat: 0, lng: 0 };
-                      }),
-                  },
-                }))
-              }
-              placeholder="Address | Instructions"
-            />
-          </div>
-        </div>
+        <TourMeetingInfoBuilder
+          value={product.meetingInfo}
+          onChange={(meetingInfo) => updateProduct('meetingInfo', meetingInfo)}
+        />
       ),
     },
     {
@@ -994,64 +1086,14 @@ function AddTourPageContent({ initialTourId }: { initialTourId?: string | null }
             />
           </div>
           <div className="grid gap-4 lg:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="tour-booking-questions">Booking questions</Label>
-              <Textarea
-                id="tour-booking-questions"
-                rows={6}
-                value={(product.bookingQuestions ?? [])
-                  .map(
-                    (question) =>
-                      `${question.question} | ${question.required ? 'required' : 'optional'}`
-                  )
-                  .join('\n')}
-                onChange={(event) =>
-                  updateProduct(
-                    'bookingQuestions',
-                    event.target.value
-                      .split('\n')
-                      .map((line) => line.trim())
-                      .filter(Boolean)
-                      .map((line) => {
-                        const [question = '', required = 'optional'] = line
-                          .split('|')
-                          .map((part) => part.trim());
-                        return { question, required: required.toLowerCase() === 'required' };
-                      })
-                  )
-                }
-                placeholder="Question | required"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="tour-addons">Add-ons</Label>
-              <Textarea
-                id="tour-addons"
-                rows={6}
-                value={(product.addons ?? [])
-                  .map(
-                    (addon) =>
-                      `${addon.label} | ${addon.price} | ${addon.perPerson ? 'per_person' : 'flat'}`
-                  )
-                  .join('\n')}
-                onChange={(event) =>
-                  updateProduct(
-                    'addons',
-                    event.target.value
-                      .split('\n')
-                      .map((line) => line.trim())
-                      .filter(Boolean)
-                      .map((line) => {
-                        const [label = '', price = '0', mode = 'flat'] = line
-                          .split('|')
-                          .map((part) => part.trim());
-                        return { label, price: Number(price), perPerson: mode === 'per_person' };
-                      })
-                  )
-                }
-                placeholder="Addon label | 25 | per_person"
-              />
-            </div>
+            <TourBookingQuestionsBuilder
+              value={product.bookingQuestions ?? []}
+              onChange={(value) => updateProduct('bookingQuestions', value)}
+            />
+            <TourAddonsBuilder
+              value={product.addons ?? []}
+              onChange={(value) => updateProduct('addons', value)}
+            />
           </div>
         </div>
       ),

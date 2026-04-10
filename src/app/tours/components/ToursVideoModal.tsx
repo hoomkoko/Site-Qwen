@@ -28,7 +28,7 @@ export function ToursVideoModal({ videoUrl, videoTitle, onClose }: ToursVideoMod
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
-      className="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center overflow-y-auto overscroll-contain bg-black/90 p-4"
+      className="site-z-modal fixed inset-0 flex items-center justify-center overflow-y-auto overscroll-contain bg-black/90 p-4"
       onClick={onClose}
     >
       <h2 id={titleId} className="sr-only">

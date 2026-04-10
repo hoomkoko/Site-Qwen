@@ -420,7 +420,7 @@ export function FilterToolbar({
   ];
 
   return (
-    <div className="tours-toolbar border-border/60 bg-background/88 sticky top-[var(--site-header-offset)] z-[200] border-b py-2.5 backdrop-blur-xl lg:py-2">
+    <div className="tours-toolbar site-header-sticky-offset border-border/60 bg-background/88 sticky z-[200] border-b py-2.5 backdrop-blur-xl lg:py-2">
       <div className="tours-toolbar__container sl-container sl-container--catalog">
         <div className="tours-toolbar__row flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="tours-toolbar__filters order-2 hidden flex-wrap items-center gap-2 lg:flex">

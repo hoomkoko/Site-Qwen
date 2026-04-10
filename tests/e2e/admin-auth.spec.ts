@@ -1,5 +1,23 @@
 import { test, expect, type Page } from '@playwright/test';
-import { loginAsAdmin, loginAsCustomer, logout } from './helpers/admin-auth';
+import {
+  loginAsAdmin,
+  loginAsContentManager,
+  loginAsCustomer,
+  loginAsFinanceViewer,
+  logout,
+} from './helpers/admin-auth';
+
+async function apiStatus(page: Page, url: string) {
+  return page.evaluate(async (targetUrl) => {
+    const csrfToken = document.cookie.match(/(?:^|;\s*)csrf_token=([^;]*)/)?.[1] ?? undefined;
+    const response = await fetch(targetUrl, {
+      credentials: 'include',
+      headers: csrfToken ? { 'x-csrf-token': csrfToken } : {},
+    });
+
+    return response.status;
+  }, url);
+}
 
 async function openCommandMenu(page: Page) {
   const trigger = page.getByRole('button', { name: /command menu/i });
@@ -13,7 +31,7 @@ test.describe('Admin Authentication', () => {
   test('admin login succeeds and redirects to dashboard', async ({ page }) => {
     await loginAsAdmin(page);
     await expect(page).toHaveURL(/\/admin$/);
-    await expect(page.getByRole('heading', { name: /dashboard/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /operations cockpit/i })).toBeVisible();
   });
 
   test('non-admin user is blocked from admin routes', async ({ page }) => {
@@ -47,8 +65,8 @@ test.describe('Admin Authentication', () => {
       { name: 'Users', url: /\/admin\/users$/ },
       { name: 'Roles & Permissions', url: /\/admin\/roles$/ },
       { name: 'Settings', url: /\/admin\/settings$/ },
-      { name: 'Audit', url: /\/admin\/audit$/ },
-      { name: 'Jobs', url: /\/admin\/jobs$/ },
+      { name: 'Audit Logs', url: /\/admin\/audit$/ },
+      { name: 'Jobs & Sync', url: /\/admin\/jobs$/ },
       { name: 'Feature Flags', url: /\/admin\/feature-flags$/ },
     ];
 
@@ -70,6 +88,23 @@ test.describe('Admin Authentication', () => {
     await page.getByPlaceholder(/search/i).fill('tours');
     await page.getByRole('option', { name: /tour inventory/i }).click();
     await expect(page).toHaveURL(/\/admin\/tours$/);
+  });
+
+  test('audit console requires the audit capability', async ({ page }) => {
+    await loginAsContentManager(page);
+
+    expect(await apiStatus(page, '/api/admin/audit-logs')).toBe(403);
+
+    await page.goto('/admin/audit');
+    await expect(page).toHaveURL(/\/admin$/);
+  });
+
+  test('finance viewer can access the audit console', async ({ page }) => {
+    await loginAsFinanceViewer(page);
+
+    await page.goto('/admin/audit');
+    await expect(page).toHaveURL(/\/admin\/audit$/);
+    await expect(page.getByRole('heading', { name: /audit console/i })).toBeVisible();
   });
 });
 

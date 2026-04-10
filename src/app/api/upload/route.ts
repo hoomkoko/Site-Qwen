@@ -1,7 +1,13 @@
 export const dynamic = 'force-dynamic';
 import { NextRequest } from 'next/server';
-import { requireAdmin, AuthError } from '@/lib/auth';
-import { errorResponse, successResponse } from '@/lib/api-utils';
+import { requireAdminCapability, AuthError } from '@/lib/auth';
+import {
+  errorResponse,
+  logApiTrace,
+  startRequestTrace,
+  successResponse,
+  withTraceHeaders,
+} from '@/lib/api-utils';
 import { log } from '@/lib/logger';
 import { writeFile, mkdir } from 'fs/promises';
 import { join } from 'path';
@@ -15,28 +21,60 @@ const ALLOWED_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp', '.avif', '.gif'];
 
 // POST /api/upload — admin: upload image file
 export async function POST(req: NextRequest) {
+  const trace = startRequestTrace(req, '/api/upload');
   try {
-    await requireAdmin();
+    await requireAdminCapability('gallery:manage');
 
     const formData = await req.formData();
     const file = formData.get('file') as File | null;
 
     if (!file) {
-      return errorResponse('No file provided', 400);
+      const response = errorResponse('No file provided', 400);
+      logApiTrace(trace, {
+        event: 'UPLOAD_ERROR',
+        statusCode: 400,
+        level: 'warn',
+        details: 'No file provided',
+      });
+      return withTraceHeaders(response, trace);
     }
 
     if (!ALLOWED_TYPES.includes(file.type)) {
-      return errorResponse('Invalid file type. Allowed: JPEG, PNG, WebP, AVIF, GIF', 400);
+      const response = errorResponse('Invalid file type. Allowed: JPEG, PNG, WebP, AVIF, GIF', 400);
+      logApiTrace(trace, {
+        event: 'UPLOAD_ERROR',
+        statusCode: 400,
+        level: 'warn',
+        details: { fileType: file.type },
+      });
+      return withTraceHeaders(response, trace);
     }
 
     // Validate file extension alongside MIME type
     const ext = (file.name || '').toLowerCase().split('.').pop();
     if (!ext || !ALLOWED_EXTENSIONS.includes(`.${ext}`)) {
-      return errorResponse('Invalid file extension. Allowed: jpg, jpeg, png, webp, avif, gif', 400);
+      const response = errorResponse(
+        'Invalid file extension. Allowed: jpg, jpeg, png, webp, avif, gif',
+        400
+      );
+      logApiTrace(trace, {
+        event: 'UPLOAD_ERROR',
+        statusCode: 400,
+        level: 'warn',
+        details: { fileName: file.name },
+      });
+      return withTraceHeaders(response, trace);
     }
 
     if (file.size > MAX_FILE_SIZE) {
-      return errorResponse('File too large. Maximum 10MB allowed', 400);
+      const response = errorResponse('File too large. Maximum 10MB allowed', 400);
+      logApiTrace(trace, {
+        event: 'UPLOAD_ERROR',
+        statusCode: 400,
+        level: 'warn',
+        details: { fileSize: file.size },
+      });
+      return withTraceHeaders(response, trace);
     }
 
     const buffer = Buffer.from(await file.arrayBuffer());
@@ -58,14 +96,21 @@ export async function POST(req: NextRequest) {
       optimized = await pipeline.toBuffer();
       optimizedMetadata = await sharp(optimized).metadata();
     } catch {
-      return errorResponse('Invalid or corrupt image file', 400);
+      const response = errorResponse('Invalid or corrupt image file', 400);
+      logApiTrace(trace, {
+        event: 'UPLOAD_ERROR',
+        statusCode: 400,
+        level: 'warn',
+        details: { fileName: file.name },
+      });
+      return withTraceHeaders(response, trace);
     }
 
     await writeFile(join(UPLOAD_DIR, outputFilename), optimized);
 
     const url = `/uploads/${outputFilename}`;
 
-    return successResponse(
+    const response = successResponse(
       {
         url,
         filename: outputFilename,
@@ -77,9 +122,35 @@ export async function POST(req: NextRequest) {
       },
       201
     );
+    logApiTrace(trace, {
+      event: 'UPLOAD_SUCCESS',
+      statusCode: 201,
+      details: {
+        fileName: file.name,
+        outputFilename,
+        width: optimizedMetadata.width,
+        height: optimizedMetadata.height,
+      },
+    });
+    return withTraceHeaders(response, trace);
   } catch (err: unknown) {
-    if (err instanceof AuthError) return errorResponse(err.message, err.status);
+    if (err instanceof AuthError) {
+      const response = errorResponse(err.message, err.status);
+      logApiTrace(trace, {
+        event: 'UPLOAD_ERROR',
+        statusCode: err.status,
+        level: 'warn',
+        details: err.message,
+      });
+      return withTraceHeaders(response, trace);
+    }
     log('error', 'UPLOAD_ERROR', { details: { error: String(err) } });
-    return errorResponse('Upload failed', 500);
+    logApiTrace(trace, {
+      event: 'UPLOAD_ERROR',
+      statusCode: 500,
+      level: 'error',
+      details: String(err),
+    });
+    return withTraceHeaders(errorResponse('Upload failed', 500), trace);
   }
 }

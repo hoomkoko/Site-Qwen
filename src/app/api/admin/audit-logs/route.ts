@@ -1,5 +1,5 @@
 export const dynamic = 'force-dynamic';
-import { requireAdmin, AuthError } from '@/lib/auth';
+import { requireAdminCapability, AuthError } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import {
   errorResponse,
@@ -32,13 +32,14 @@ export async function GET(req: NextRequest) {
   const requestId = trace.requestId;
 
   try {
-    const user = await requireAdmin();
+    const user = await requireAdminCapability('audit:read');
 
     const { searchParams } = new URL(req.url);
     const { page, limit, skip } = parsePagination(searchParams);
 
     const action = searchParams.get('action');
     const targetType = searchParams.get('targetType');
+    const targetId = searchParams.get('targetId');
     const userId = searchParams.get('userId');
     const actor = searchParams.get('actor');
     const dateFrom = searchParams.get('dateFrom');
@@ -48,6 +49,7 @@ export async function GET(req: NextRequest) {
     const where: Record<string, unknown> = {};
     if (action) where.action = action;
     if (targetType) where.targetType = targetType;
+    if (targetId) where.targetId = targetId;
     if (userId) where.userId = userId;
     if (actor) where.userEmail = { contains: actor, mode: 'insensitive' };
     if (dateFrom || dateTo) {

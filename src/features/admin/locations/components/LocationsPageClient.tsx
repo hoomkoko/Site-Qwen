@@ -23,19 +23,25 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import {
+  AdminChangeHistoryPanel,
   AdminDataTable,
+  AdminEntityCompleteness,
   AdminEntityDrawer,
   AdminErrorState,
   AdminFiltersBar,
   AdminLoadingState,
+  AdminMediaField,
   AdminPageHeader,
   AdminStatsStrip,
 } from '@/features/admin/shared/components';
 import { useAdminConfirmDialog } from '@/features/admin/shared/hooks/use-admin-confirm-dialog';
 import { useAdminSearchQuery } from '@/features/admin/shared/hooks/use-admin-search-query';
 import { useAdminUrlState } from '@/features/admin/shared/hooks/use-admin-url-state';
+import { evaluateLocationCompleteness } from '@/features/admin/shared/lib/entity-completeness';
 import { adminQueryKeys } from '@/features/admin/shared/query/admin-query-keys';
+import { hasAdminCapability } from '@/features/admin/shared/utils/permissions';
 import { useLocationsQuery } from '@/features/admin/locations/queries';
+import { useAuth } from '@/context/AuthContext';
 import { locationsApi, type ApiLocation } from '@/lib/api-client';
 
 function emptyDraft() {
@@ -51,12 +57,26 @@ function emptyDraft() {
   };
 }
 
+function slugifyLocationName(value: string) {
+  return value
+    .toLowerCase()
+    .replace(/[^a-z0-9\s-]/g, '')
+    .trim()
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-');
+}
+
+function hasCoordinateInput(value: string) {
+  return value.trim().length > 0;
+}
+
 const LOCATION_FILTER_DEFAULTS = {
   country: 'all',
   imageStatus: 'all',
 };
 
 export default function LocationsPageClient() {
+  const { user } = useAuth();
   const [selectedLocationId, setSelectedLocationId] = useState<string | null>(null);
   const { filters, setFilters } = useAdminUrlState({ defaults: LOCATION_FILTER_DEFAULTS });
   const [draft, setDraft] = useState(emptyDraft());
@@ -118,6 +138,44 @@ export default function LocationsPageClient() {
       ).sort((left, right) => left.localeCompare(right)),
     [locations]
   );
+  const normalizedSlug = useMemo(
+    () => draft.slug.trim() || slugifyLocationName(draft.name),
+    [draft.name, draft.slug]
+  );
+  const hasLatitude = hasCoordinateInput(draft.latitude);
+  const hasLongitude = hasCoordinateInput(draft.longitude);
+  const hasPartialCoordinates = hasLatitude !== hasLongitude;
+  const hasCoordinates = hasLatitude && hasLongitude && !hasPartialCoordinates;
+  const googleMapsUrl = hasCoordinates
+    ? `https://www.google.com/maps?q=${encodeURIComponent(`${draft.latitude},${draft.longitude}`)}`
+    : null;
+  const openStreetMapUrl = hasCoordinates
+    ? `https://www.openstreetmap.org/?mlat=${draft.latitude}&mlon=${draft.longitude}#map=14/${draft.latitude}/${draft.longitude}`
+    : null;
+  const canReadAudit = hasAdminCapability(user?.role, 'audit:read');
+  const locationCompleteness = useMemo(
+    () =>
+      evaluateLocationCompleteness({
+        id: draft.id || undefined,
+        name: draft.name,
+        slug: normalizedSlug,
+        country: draft.country,
+        image: draft.image,
+        latitude: draft.latitude.trim() ? Number(draft.latitude) : undefined,
+        longitude: draft.longitude.trim() ? Number(draft.longitude) : undefined,
+        timezone: draft.timezone,
+      }),
+    [
+      draft.country,
+      draft.id,
+      draft.image,
+      draft.latitude,
+      draft.longitude,
+      draft.name,
+      draft.timezone,
+      normalizedSlug,
+    ]
+  );
 
   const filteredLocations = useMemo(() => {
     return locations.filter((location) => {
@@ -145,16 +203,41 @@ export default function LocationsPageClient() {
   }, [filters.country, filters.imageStatus, locations, searchQuery]);
 
   const saveLocation = useCallback(async () => {
+    const trimmedName = draft.name.trim();
+    const trimmedCountry = draft.country.trim();
+    const trimmedTimezone = draft.timezone.trim();
+    const nextSlug = normalizedSlug;
+
+    if (!trimmedName) {
+      toast('Location name is required.', 'error');
+      return;
+    }
+
+    if (!nextSlug) {
+      toast('Location slug is required.', 'error');
+      return;
+    }
+
+    if (!trimmedCountry) {
+      toast('Country / region is required for launch-ready locations.', 'error');
+      return;
+    }
+
+    if (hasPartialCoordinates) {
+      toast('Latitude and longitude must be saved together.', 'error');
+      return;
+    }
+
     try {
       setIsSaving(true);
       const payload = {
-        name: draft.name.trim(),
-        slug: draft.slug.trim(),
-        country: draft.country.trim() || undefined,
+        name: trimmedName,
+        slug: nextSlug,
+        country: trimmedCountry,
         image: draft.image.trim() || undefined,
         latitude: draft.latitude.trim() ? Number(draft.latitude) : undefined,
         longitude: draft.longitude.trim() ? Number(draft.longitude) : undefined,
-        timezone: draft.timezone.trim() || undefined,
+        timezone: trimmedTimezone || undefined,
       };
 
       if (draft.id) {
@@ -166,13 +249,14 @@ export default function LocationsPageClient() {
       }
 
       await refreshLocations();
+      setDraft(emptyDraft());
       setSelectedLocationId(null);
-    } catch {
-      toast('Failed to save location.', 'error');
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'Failed to save location.', 'error');
     } finally {
       setIsSaving(false);
     }
-  }, [draft, refreshLocations]);
+  }, [draft, hasPartialCoordinates, normalizedSlug, refreshLocations]);
 
   const columns = useMemo<ColumnDef<ApiLocation>[]>(
     () => [
@@ -474,14 +558,19 @@ export default function LocationsPageClient() {
           <div className="flex w-full items-center justify-between gap-3">
             <Button variant="outline" asChild>
               <Link
-                href={`/tours?location=${encodeURIComponent(draft.slug || draft.name)}`}
+                href={`/tours?location=${encodeURIComponent(normalizedSlug || draft.name)}`}
                 target="_blank"
               >
                 <ExternalLink data-icon="inline-start" />
                 Open public search
               </Link>
             </Button>
-            <Button onClick={() => void saveLocation()} disabled={isSaving || !draft.name.trim()}>
+            <Button
+              onClick={() => void saveLocation()}
+              disabled={
+                isSaving || !draft.name.trim() || !draft.country.trim() || hasPartialCoordinates
+              }
+            >
               {isSaving ? 'Saving...' : 'Save location'}
             </Button>
           </div>
@@ -507,7 +596,18 @@ export default function LocationsPageClient() {
                 id="location-name"
                 value={draft.name}
                 onChange={(event) =>
-                  setDraft((current) => ({ ...current, name: event.target.value }))
+                  setDraft((current) => {
+                    const nextName = event.target.value;
+                    const currentAutoSlug = slugifyLocationName(current.name);
+                    const shouldSyncSlug =
+                      !current.slug.trim() || current.slug.trim() === currentAutoSlug;
+
+                    return {
+                      ...current,
+                      name: nextName,
+                      slug: shouldSyncSlug ? slugifyLocationName(nextName) : current.slug,
+                    };
+                  })
                 }
                 placeholder="Bosphorus"
               />
@@ -523,29 +623,37 @@ export default function LocationsPageClient() {
                 }
                 placeholder="bosphorus"
               />
+              <p className="text-xs text-slate-500">
+                Public filter key: {normalizedSlug || 'pending-slug'}
+              </p>
             </div>
 
             <div className="space-y-2">
               <Label htmlFor="location-country">Country / region</Label>
               <Input
                 id="location-country"
+                list="location-country-options"
                 value={draft.country}
                 onChange={(event) =>
                   setDraft((current) => ({ ...current, country: event.target.value }))
                 }
                 placeholder="Turkey"
               />
+              <datalist id="location-country-options">
+                {countryOptions.map((country) => (
+                  <option key={country} value={country} />
+                ))}
+              </datalist>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="location-image">Hero image URL</Label>
-              <Input
-                id="location-image"
+              <AdminMediaField
+                label="Hero image"
                 value={draft.image}
-                onChange={(event) =>
-                  setDraft((current) => ({ ...current, image: event.target.value }))
-                }
-                placeholder="https://..."
+                onChange={(image) => setDraft((current) => ({ ...current, image }))}
+                helperText="Use a reusable library asset so locations stay ready for map, landing, and discovery surfaces."
+                pickerTitle="Choose location image"
+                pickerDescription="Select the hero image used for this location across the public site and admin surfaces."
               />
             </div>
 
@@ -559,6 +667,9 @@ export default function LocationsPageClient() {
                 }
                 placeholder="Europe/Istanbul"
               />
+              <p className="text-xs text-slate-500">
+                Use an IANA timezone such as `Europe/Istanbul`.
+              </p>
             </div>
 
             <div className="space-y-2">
@@ -608,11 +719,55 @@ export default function LocationsPageClient() {
             <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
               <h3 className="text-sm font-semibold text-slate-900">Map readiness</h3>
               <p className="mt-2 text-sm text-slate-600">
-                {draft.latitude && draft.longitude && draft.timezone
+                {hasCoordinates && draft.timezone.trim()
                   ? `Coordinates and timezone are ready for scheduling and map previews.`
                   : 'Add coordinates and timezone so this location can support map-driven experiences.'}
               </p>
+              {hasPartialCoordinates ? (
+                <p className="mt-3 text-xs font-medium text-red-600">
+                  Latitude and longitude need to be entered together.
+                </p>
+              ) : null}
+              {googleMapsUrl ? (
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <Button size="sm" variant="outline" asChild>
+                    <Link href={googleMapsUrl} target="_blank">
+                      Google Maps
+                    </Link>
+                  </Button>
+                  {openStreetMapUrl ? (
+                    <Button size="sm" variant="outline" asChild>
+                      <Link href={openStreetMapUrl} target="_blank">
+                        OpenStreetMap
+                      </Link>
+                    </Button>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
+          </div>
+
+          <div
+            className={
+              canReadAudit && draft.id
+                ? 'grid gap-6 xl:grid-cols-[minmax(0,1fr),360px]'
+                : 'grid gap-6'
+            }
+          >
+            <AdminEntityCompleteness
+              report={locationCompleteness}
+              title="Production readiness"
+              description="Keep location records complete enough for search, maps, and scheduling workflows."
+            />
+
+            {canReadAudit && draft.id ? (
+              <AdminChangeHistoryPanel
+                targetType="TourLocation"
+                targetId={draft.id}
+                entityLabel={draft.name || 'location'}
+                description="Recent admin changes recorded for this location."
+              />
+            ) : null}
           </div>
         </div>
       </AdminEntityDrawer>

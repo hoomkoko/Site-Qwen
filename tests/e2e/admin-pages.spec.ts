@@ -190,13 +190,13 @@ test.describe('Settings', () => {
 test.describe('Audit Logs', () => {
   test('audit console loads', async ({ page }) => {
     await loginAsAdmin(page);
-    await page.getByRole('link', { name: 'Audit' }).click();
+    await page.getByRole('link', { name: 'Audit Logs' }).click();
     await expect(page.getByRole('heading', { name: /audit console/i })).toBeVisible();
   });
 
   test('audit filters work', async ({ page }) => {
     await loginAsAdmin(page);
-    await page.getByRole('link', { name: 'Audit' }).click();
+    await page.getByRole('link', { name: 'Audit Logs' }).click();
 
     const actionFilter = page.getByRole('combobox', { name: /action/i });
     if (await actionFilter.isVisible()) {

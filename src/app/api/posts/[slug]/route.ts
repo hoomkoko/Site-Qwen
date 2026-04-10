@@ -2,7 +2,7 @@ export const dynamic = 'force-dynamic';
 import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { Prisma } from '@/generated/prisma';
-import { getCurrentUser, requireAdmin, AuthError } from '@/lib/auth';
+import { getCurrentUser, requireAdminCapability, AuthError } from '@/lib/auth';
 import { hasAdminAccess } from '@/features/admin/shared/utils/permissions';
 import {
   errorResponse,
@@ -13,6 +13,7 @@ import {
   logAudit,
   getClientIp,
 } from '@/lib/api-utils';
+import { buildPostAuditSnapshot } from '@/features/admin/shared/lib/admin-audit-snapshots';
 import { updatePostSchema, validateBody } from '@/lib/validations';
 import { log } from '@/lib/logger';
 
@@ -55,7 +56,7 @@ export async function GET(req: NextRequest, { params }: Params) {
 // PUT /api/posts/[slug] — admin update
 export async function PUT(req: NextRequest, { params }: Params) {
   try {
-    await requireAdmin();
+    const admin = await requireAdminCapability('posts:manage');
     const { slug } = await params;
     const body = await safeJsonParse(req);
     if (!body) return errorResponse('Invalid JSON body', 400);
@@ -66,6 +67,7 @@ export async function PUT(req: NextRequest, { params }: Params) {
     const validation = validateBody(updatePostSchema, body);
     if (!validation.success) return validation.response;
     const data = validation.data;
+    const beforeSnapshot = buildPostAuditSnapshot(existing);
 
     // If slug is being changed, check uniqueness
     let newSlug = existing.slug;
@@ -108,6 +110,21 @@ export async function PUT(req: NextRequest, { params }: Params) {
       },
     });
 
+    await logAudit({
+      userId: admin.id,
+      userEmail: admin.email ?? '',
+      action: 'UPDATE_POST',
+      targetType: 'Post',
+      targetId: post.id,
+      metadata: {
+        slug: post.slug,
+        title: post.title,
+        before: beforeSnapshot,
+        after: buildPostAuditSnapshot(post),
+      },
+      ip: getClientIp(req),
+    });
+
     return successResponse(post);
   } catch (err: unknown) {
     if (err instanceof AuthError) return errorResponse(err.message, err.status);
@@ -118,7 +135,7 @@ export async function PUT(req: NextRequest, { params }: Params) {
 // DELETE /api/posts/[slug] — admin
 export async function DELETE(req: NextRequest, { params }: Params) {
   try {
-    const admin = await requireAdmin();
+    const admin = await requireAdminCapability('posts:manage');
     const { slug } = await params;
 
     const existing = await prisma.post.findUnique({ where: { slug } });
@@ -132,7 +149,12 @@ export async function DELETE(req: NextRequest, { params }: Params) {
       action: 'DELETE_POST',
       targetType: 'Post',
       targetId: existing.id,
-      metadata: { title: existing.title, slug },
+      metadata: {
+        slug,
+        title: existing.title,
+        before: buildPostAuditSnapshot(existing),
+        after: { deleted: true },
+      },
       ip: getClientIp(req),
     });
     log('info', 'ADMIN_ACTION', {

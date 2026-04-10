@@ -1,7 +1,7 @@
 export const dynamic = 'force-dynamic';
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { requireAdmin, AuthError } from '@/lib/auth';
+import { requireAdminCapability, AuthError } from '@/lib/auth';
 import { errorResponse, successResponse, logAudit, getClientIp } from '@/lib/api-utils';
 import { updateGallerySchema, validateBody } from '@/lib/validations';
 import { log } from '@/lib/logger';
@@ -79,7 +79,7 @@ async function findUsageReferences(url: string) {
 // PUT /api/gallery/[id] — admin update
 export async function PUT(req: NextRequest, { params }: Params) {
   try {
-    await requireAdmin();
+    await requireAdminCapability('gallery:manage');
     const { id } = await params;
     const body = await req.json();
 
@@ -125,7 +125,7 @@ export async function PUT(req: NextRequest, { params }: Params) {
 // DELETE /api/gallery/[id] — admin
 export async function DELETE(req: NextRequest, { params }: Params) {
   try {
-    const admin = await requireAdmin();
+    const admin = await requireAdminCapability('gallery:manage');
     const { id } = await params;
     const forceDelete = req.nextUrl.searchParams.get('force') === '1';
     const hardDelete = req.nextUrl.searchParams.get('hard') === '1';

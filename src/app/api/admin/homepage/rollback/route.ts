@@ -2,7 +2,7 @@ export const dynamic = 'force-dynamic';
 
 import { NextRequest } from 'next/server';
 
-import { requireAdmin, AuthError } from '@/lib/auth';
+import { requireAdminCapability, AuthError } from '@/lib/auth';
 import { errorResponse, getClientIp, logAudit, successResponse } from '@/lib/api-utils';
 import { prisma } from '@/lib/prisma';
 import {
@@ -14,7 +14,7 @@ import {
 
 export async function POST(req: NextRequest) {
   try {
-    const admin = await requireAdmin();
+    const admin = await requireAdminCapability('homepage:manage');
     const body = (await req.json()) as { versionId?: string };
 
     if (!body.versionId) {
@@ -50,7 +50,10 @@ export async function POST(req: NextRequest) {
       targetId: version.id,
       metadata: {
         version,
+        before: currentState.liveSnapshot,
+        after: targetSnapshot,
         rolledBackFromVersion: body.versionId,
+        summary: version.changeSummary,
       },
       ip: getClientIp(req),
     });
