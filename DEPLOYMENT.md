@@ -1,7 +1,7 @@
 # SeaLand Trip — Deployment Rehberi
 
 > Son güncelleme: 3 Nisan 2026  
-> Proje: Next.js 16.1.6 (Standalone) + PostgreSQL 17 + Docker  
+> Proje: Next.js 16.2.3 (Standalone) + PostgreSQL 17 + Docker  
 > Platform: Hostinger VPS + Coolify
 
 ---
@@ -77,7 +77,7 @@
 
 | Kategori | Paket | Versiyon |
 |----------|-------|----------|
-| Framework | Next.js | 16.1.6 |
+| Framework | Next.js | 16.2.3 |
 | React | react / react-dom | 19.2.3 |
 | ORM | Prisma (client + adapter-pg) | 7.5.0 |
 | DB Driver | pg | 8.20.0 |
