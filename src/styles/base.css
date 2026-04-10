@@ -72,57 +72,63 @@ textarea {
   color: inherit;
 }
 
-:where(
-  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
-  select,
-  textarea
-) {
-  width: 100%;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--color-border-soft);
-  background: #fff;
-  color: var(--color-text-primary);
-  transition:
-    border-color var(--duration-base) var(--ease-standard),
-    box-shadow var(--duration-base) var(--ease-standard),
-    background var(--duration-base) var(--ease-standard);
-}
+/* ── Form-element defaults ──────────────────────────────────
+   CRITICAL: Must be inside @layer base so that Tailwind
+   utilities and admin.css overrides can take precedence.
+   ────────────────────────────────────────────────────────── */
+@layer base {
+  :where(
+    input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
+    select,
+    textarea
+  ) {
+    width: 100%;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--color-border-soft);
+    background: #fff;
+    color: var(--color-text-primary);
+    transition:
+      border-color var(--duration-base) var(--ease-standard),
+      box-shadow var(--duration-base) var(--ease-standard),
+      background var(--duration-base) var(--ease-standard);
+  }
 
-:where(
-  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
-  select
-) {
-  min-height: 3.375rem;
-  padding: 0 1rem;
-}
+  :where(
+    input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
+    select
+  ) {
+    min-height: 3.375rem;
+    padding: 0 1rem;
+  }
 
-textarea {
-  min-height: 7.5rem;
-  padding: 0.875rem 1rem;
-  resize: vertical;
-}
+  textarea {
+    min-height: 7.5rem;
+    padding: 0.875rem 1rem;
+    resize: vertical;
+  }
 
-:where(
-  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
-  textarea
-)::placeholder {
-  color: var(--color-text-muted);
-  opacity: 1;
-}
+  :where(
+    input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
+    textarea
+  )::placeholder {
+    color: var(--color-text-muted);
+    opacity: 1;
+  }
 
-:where(
-  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
-  select,
-  textarea
-):focus {
-  outline: none;
-  border-color: var(--color-brand-mineral);
-  box-shadow: 0 0 0 4px rgba(77, 124, 138, 0.14);
-}
+  :where(
+    input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
+    select,
+    textarea
+  ):focus {
+    outline: none;
+    border-color: var(--color-brand-mineral);
+    box-shadow: 0 0 0 4px rgba(77, 124, 138, 0.14);
+  }
 
-:focus-visible {
-  outline: 2px solid rgba(77, 124, 138, 0.9);
-  outline-offset: 2px;
+  :focus-visible {
+    outline: 2px solid rgba(77, 124, 138, 0.9);
+    outline-offset: 2px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -137,32 +143,4 @@ textarea {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
-}
-
-/* ─── Material Symbols icon font ─── */
-/* ── Material Symbols icon font ── */
-/* IMPORTANT: must include font-family and font-feature-settings:'liga' or
-   this rule will override Google's own stylesheet and strip those properties,
-   causing icon ligatures (schedule, check, flash_on, etc.) to render as text. */
-.material-symbols-outlined {
-  font-family: 'Material Symbols Outlined';
-  font-weight: normal;
-  font-style: normal;
-  font-size: 24px;
-  display: inline-block;
-  line-height: 1;
-  text-transform: none;
-  letter-spacing: normal;
-  word-wrap: normal;
-  white-space: nowrap;
-  direction: ltr;
-  font-feature-settings: 'liga';
-  -webkit-font-feature-settings: 'liga';
-  -webkit-font-smoothing: antialiased;
-  font-variation-settings:
-    'FILL' 0,
-    'wght' 400,
-    'GRAD' 0,
-    'opsz' 24;
-  vertical-align: middle;
 }
