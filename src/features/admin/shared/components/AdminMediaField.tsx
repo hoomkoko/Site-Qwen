@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { AdminMediaPicker } from '@/features/admin/shared/components/AdminMediaPicker';
+import type { ApiGalleryImage } from '@/lib/api-client';
 
 export function AdminMediaField({
   label,
@@ -18,6 +19,8 @@ export function AdminMediaField({
   pickerDescription = 'Pick an image from the shared media library.',
   placeholder = 'https://...',
   disabled = false,
+  showUrlFallback = true,
+  onSelectImage,
 }: {
   label: string;
   value: string;
@@ -27,6 +30,8 @@ export function AdminMediaField({
   pickerDescription?: string;
   placeholder?: string;
   disabled?: boolean;
+  showUrlFallback?: boolean;
+  onSelectImage?: (image: ApiGalleryImage) => void;
 }) {
   const [isPickerOpen, setIsPickerOpen] = useState(false);
 
@@ -73,30 +78,37 @@ export function AdminMediaField({
           <div className="flex flex-col items-center gap-2 text-center">
             <Badge variant="outline">No media selected</Badge>
             <p className="text-sm text-slate-500">
-              Choose an existing library asset or paste a URL.
+              {showUrlFallback
+                ? 'Choose an existing library asset or paste a URL.'
+                : 'Choose an existing library asset or upload a new one in the picker.'}
             </p>
           </div>
         </div>
       )}
 
-      <div className="space-y-2">
-        <div className="flex items-center gap-2 text-xs font-medium tracking-[0.12em] text-slate-500 uppercase">
-          <Link2 className="size-3.5" />
-          URL fallback
+      {showUrlFallback ? (
+        <div className="space-y-2">
+          <div className="flex items-center gap-2 text-xs font-medium tracking-[0.12em] text-slate-500 uppercase">
+            <Link2 className="size-3.5" />
+            URL fallback
+          </div>
+          <Input
+            value={value}
+            onChange={(event) => onChange(event.target.value)}
+            placeholder={placeholder}
+            disabled={disabled}
+          />
         </div>
-        <Input
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          placeholder={placeholder}
-          disabled={disabled}
-        />
-      </div>
+      ) : null}
 
       <AdminMediaPicker
         open={isPickerOpen}
         onOpenChange={setIsPickerOpen}
         value={value}
-        onSelect={(image) => onChange(image.url)}
+        onSelect={(image) => {
+          onChange(image.url);
+          onSelectImage?.(image);
+        }}
         onClear={value ? () => onChange('') : undefined}
         title={pickerTitle}
         description={pickerDescription}

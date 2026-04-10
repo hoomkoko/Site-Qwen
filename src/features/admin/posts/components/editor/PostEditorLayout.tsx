@@ -1,26 +1,27 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
-import { cn } from '@/lib/utils';
-import { ChevronDown, ChevronRight } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import type { ReactNode } from 'react';
+
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import {
+  AdminCollapsibleSections,
+  AdminEditorShell,
+  type AdminCollapsibleSection,
+  type AdminEditorSaveStatus,
+} from '@/features/admin/shared/components';
+import { cn } from '@/lib/utils';
 
 export type PostEditorTabKey = 'editor' | 'seo' | 'media' | 'metadata' | 'preview';
 
-export type PostEditorSection = {
-  key: string;
-  label: string;
-  content: ReactNode;
-  badge?: ReactNode;
-};
+export type PostEditorSection = AdminCollapsibleSection;
 
 export interface PostEditorLayoutProps {
   title: string;
   subtitle?: string;
   sections: PostEditorSection[];
   headerMeta?: ReactNode;
-  saveStatus: 'saved' | 'saving' | 'unsaved';
+  saveStatus: AdminEditorSaveStatus;
   postStatus: string;
   onBack: () => void;
   onSave: () => void;
@@ -56,75 +57,44 @@ export function PostEditorLayout({
   onTabChange,
   tabContent,
 }: PostEditorLayoutProps) {
-  const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
-
-  const toggleSection = (key: string) => {
-    setCollapsed((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) {
-        next.delete(key);
-      } else {
-        next.add(key);
-      }
-      return next;
-    });
-  };
-
-  const saveStatusText =
-    saveStatus === 'saved'
-      ? 'All changes saved'
-      : saveStatus === 'saving'
-        ? 'Saving...'
-        : 'Unsaved changes';
-
-  const saveStatusColor =
-    saveStatus === 'saved'
-      ? 'text-green-600'
-      : saveStatus === 'saving'
-        ? 'text-amber-600'
-        : 'text-red-600';
-
   const activeTabContent = activeTab === 'editor' ? null : tabContent?.[activeTab];
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-3">
-        <div className="flex items-center gap-3">
-          <Button variant="ghost" size="sm" onClick={onBack}>
-            ← Back
+    <AdminEditorShell
+      title={title || 'Untitled Post'}
+      subtitle={subtitle}
+      saveStatus={saveStatus}
+      onBack={onBack}
+      backLabel="Back"
+      statusBadge={
+        <Badge
+          variant="outline"
+          className={
+            postStatus === 'published'
+              ? 'border-green-300 bg-green-50 text-green-700'
+              : 'border-amber-300 bg-amber-50 text-amber-700'
+          }
+        >
+          {postStatus}
+        </Badge>
+      }
+      actions={
+        <>
+          {onPreview ? (
+            <Button variant="outline" size="sm" onClick={onPreview}>
+              Preview
+            </Button>
+          ) : null}
+          <Button variant="outline" size="sm" onClick={onSave} disabled={saveStatus === 'saving'}>
+            {saveStatus === 'saving' ? 'Saving...' : 'Save Draft'}
           </Button>
-          <div className="min-w-0 flex-1">
-            <h1 className="truncate text-2xl font-bold">{title || 'Untitled Post'}</h1>
-            {subtitle ? <p className="text-muted-foreground text-sm">{subtitle}</p> : null}
-          </div>
-          <Badge
-            variant="outline"
-            className={
-              postStatus === 'published'
-                ? 'border-green-300 bg-green-50 text-green-700'
-                : 'border-amber-300 bg-amber-50 text-amber-700'
-            }
-          >
-            {postStatus}
-          </Badge>
-          <span className={cn('text-sm font-medium', saveStatusColor)}>{saveStatusText}</span>
-          <div className="flex items-center gap-2">
-            {onPreview ? (
-              <Button variant="outline" size="sm" onClick={onPreview}>
-                Preview
-              </Button>
-            ) : null}
-            <Button variant="outline" size="sm" onClick={onSave} disabled={saveStatus === 'saving'}>
-              {saveStatus === 'saving' ? 'Saving...' : 'Save Draft'}
-            </Button>
-            <Button size="sm" onClick={onPublish} disabled={publishDisabled}>
-              {postStatus === 'published' ? 'Update' : 'Publish'}
-            </Button>
-          </div>
-        </div>
-
-        {headerMeta ? <div className="flex flex-wrap gap-2">{headerMeta}</div> : null}
-
+          <Button size="sm" onClick={onPublish} disabled={publishDisabled}>
+            {postStatus === 'published' ? 'Update' : 'Publish'}
+          </Button>
+        </>
+      }
+      headerMeta={headerMeta}
+      tabs={
         <div className="flex gap-1 border-b">
           {TABS.map((tab) => (
             <button
@@ -142,34 +112,10 @@ export function PostEditorLayout({
             </button>
           ))}
         </div>
-      </div>
-
+      }
+    >
       {activeTab === 'editor' ? (
-        <div className="flex flex-col gap-4">
-          {sections.map((section) => {
-            const isCollapsed = collapsed.has(section.key);
-            return (
-              <div key={section.key} className="bg-card rounded-lg border shadow-sm">
-                <button
-                  type="button"
-                  className="hover:bg-muted/50 flex w-full items-center justify-between gap-3 px-6 py-4 text-left"
-                  onClick={() => toggleSection(section.key)}
-                >
-                  <span className="flex items-center gap-2 text-base font-semibold">
-                    {section.label}
-                    {section.badge}
-                  </span>
-                  {isCollapsed ? (
-                    <ChevronRight className="text-muted-foreground size-4" />
-                  ) : (
-                    <ChevronDown className="text-muted-foreground size-4" />
-                  )}
-                </button>
-                {!isCollapsed ? <div className="border-t px-6 py-6">{section.content}</div> : null}
-              </div>
-            );
-          })}
-        </div>
+        <AdminCollapsibleSections sections={sections} idPrefix="post-editor-section" />
       ) : activeTabContent ? (
         <div className="flex flex-col gap-4">{activeTabContent}</div>
       ) : (
@@ -178,6 +124,6 @@ export function PostEditorLayout({
           <p className="mt-1 text-sm">No panel has been configured for this tab yet.</p>
         </div>
       )}
-    </div>
+    </AdminEditorShell>
   );
 }
