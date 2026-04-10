@@ -223,14 +223,14 @@ export default function Footer() {
             alt="TURSAB"
             width={120}
             height={50}
-            style={{ objectFit: 'contain' }}
+            style={{ objectFit: 'contain', width: 'auto', height: 'auto' }}
           />
           <Image
             src="/logolar/iyzico_logo.png"
             alt="Iyzico Secure Payment"
             width={240}
             height={25}
-            style={{ maxWidth: '100%', height: 'auto' }}
+            style={{ maxWidth: '100%', width: 'auto', height: 'auto' }}
           />
         </div>
       </div>
