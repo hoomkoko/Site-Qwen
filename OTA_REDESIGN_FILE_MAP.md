@@ -249,7 +249,6 @@ Break `TourDetailClient.tsx` into:
 
 ### Shared UI files
 - [CartTimer.tsx](/C:/Users/DESKTOP-8878/Downloads/New%20folder/Site/sealand-next/src/components/common/CartTimer.tsx)
-- [ConfirmModal.tsx](/C:/Users/DESKTOP-8878/Downloads/New%20folder/Site/sealand-next/src/components/common/ConfirmModal.tsx)
 
 ### Change intent
 - introduce clearer stepper/progress framing
@@ -466,4 +465,3 @@ This map is being used correctly if:
 - large files shrink rather than grow
 - API and UI work stay aligned by contract
 - phases can be assigned to different engineers without file ownership confusion
-

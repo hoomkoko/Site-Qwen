@@ -39,6 +39,7 @@ import {
   AdminActivityPanel,
   AdminLoadingState,
   AdminPageHeader,
+  AdminProgressBar,
   AdminStatsStrip,
 } from '@/features/admin/shared/components';
 import { adminRoutes } from '@/features/admin/shared/lib/admin-routes';
@@ -595,14 +596,11 @@ export default function DashboardPageClient() {
                           <span className="font-medium text-slate-700">{source.channel}</span>
                           <span className="text-slate-500">{source.count}</span>
                         </div>
-                        <div className="h-2 rounded-full bg-slate-100">
-                          <div
-                            className="bg-primary h-2 rounded-full"
-                            style={{
-                              width: `${Math.min(100, (source.count / bookingSourceMax) * 100)}%`,
-                            }}
-                          />
-                        </div>
+                        <AdminProgressBar
+                          ariaLabel={`${source.channel} booking share`}
+                          max={bookingSourceMax}
+                          value={source.count}
+                        />
                       </div>
                     ))}
                   </div>

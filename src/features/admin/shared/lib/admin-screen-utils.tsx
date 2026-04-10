@@ -1,5 +1,7 @@
 'use client';
+
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+
 import { Button } from '@/components/ui/button';
 
 export function PaginationBar({
@@ -14,11 +16,15 @@ export function PaginationBar({
   onPageChange: (p: number) => void;
 }) {
   const totalPages = Math.ceil(total / perPage);
+  const start = Math.min((page - 1) * perPage + 1, total);
+  const end = Math.min(page * perPage, total);
+
   if (totalPages <= 1) return null;
+
   return (
     <div className="flex items-center justify-between border-t px-4 py-3">
       <span className="text-muted-foreground text-sm">
-        {Math.min((page - 1) * perPage + 1, total)}–{Math.min(page * perPage, total)} of {total}
+        {start}-{end} of {total}
       </span>
       <div className="flex items-center gap-1">
         <Button
@@ -49,24 +55,14 @@ export function PaginationBar({
 
 export function exportCSV(filename: string, headers: string[], rows: string[][]) {
   const csv = [headers, ...rows]
-    .map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(','))
+    .map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(','))
     .join('\n');
-  const a = Object.assign(document.createElement('a'), {
-    href: URL.createObjectURL(new Blob([csv], { type: 'text/csv' })),
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+  const anchor = Object.assign(document.createElement('a'), {
+    href: url,
     download: filename,
   });
-  a.click();
-}
 
-export function askConfirm(
-  setModal: (m: { open: boolean; title: string; message: string; onConfirm: () => void }) => void,
-  title: string,
-  message: string,
-  onConfirm: () => void
-) {
-  setModal({ open: true, title, message, onConfirm });
-}
-
-export function matchesSearch(text: string, query: string) {
-  return !query || text.toLowerCase().includes(query.toLowerCase());
+  anchor.click();
+  URL.revokeObjectURL(url);
 }

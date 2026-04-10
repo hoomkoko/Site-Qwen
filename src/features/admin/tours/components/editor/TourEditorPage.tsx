@@ -44,6 +44,7 @@ import {
   AdminMediaField,
   AdminListBuilder,
   AdminDurationBuilder,
+  AdminLoadingState,
   AdminSlugGenerator,
   AdminRichTextEditor,
 } from '@/features/admin/shared/components';
@@ -52,18 +53,7 @@ import {
 export default function TourEditorPage({ initialTourId }: { initialTourId?: string | null } = {}) {
   return (
     <Suspense
-      fallback={
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'center',
-            alignItems: 'center',
-            height: '100vh',
-          }}
-        >
-          Loading...
-        </div>
-      }
+      fallback={<AdminLoadingState label="Loading tour editor..." className="min-h-screen" />}
     >
       <AddTourPageContent initialTourId={initialTourId} />
     </Suspense>

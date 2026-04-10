@@ -6,7 +6,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { type ColumnDef } from '@tanstack/react-table';
 import { Download, ExternalLink, History, ShieldAlert, UserRound } from 'lucide-react';
 
-import { PaginationBar, exportCSV } from '@/components/admin/screens/AdminScreenUtils';
+import { PaginationBar, exportCSV } from '@/features/admin/shared/lib/admin-screen-utils';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';

@@ -167,7 +167,6 @@ export function AdminMapPreview({
   return (
     <div
       className={`relative overflow-hidden rounded-xl border bg-slate-50 ${fullscreen ? 'fixed inset-4 z-50' : ''}`}
-      style={{ height: fullscreen ? 'auto' : undefined }}
     >
       <MapContainer
         center={center}

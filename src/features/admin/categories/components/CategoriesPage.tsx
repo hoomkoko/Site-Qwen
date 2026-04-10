@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import {
+  AdminColorSwatch,
   AdminDataTable,
   AdminEntityDrawer,
   AdminErrorState,
@@ -174,10 +175,9 @@ export default function CategoriesPage() {
         accessorKey: 'name',
         cell: ({ row }) => (
           <div className="flex min-w-[15rem] items-start gap-3">
-            <span
-              aria-hidden="true"
-              className="mt-1 size-3 rounded-full border border-slate-200"
-              style={{ backgroundColor: row.original.color || DEFAULT_CATEGORY_COLOR }}
+            <AdminColorSwatch
+              className="mt-1"
+              color={row.original.color || DEFAULT_CATEGORY_COLOR}
             />
             <div className="flex flex-col gap-1">
               <span className="font-semibold text-slate-900">{row.original.name}</span>
@@ -349,13 +349,16 @@ export default function CategoriesPage() {
 
           <div className="space-y-2">
             <Label htmlFor="category-color">Color</Label>
-            <Input
-              id="category-color"
-              value={draft.color}
-              onChange={(event) =>
-                setDraft((current) => ({ ...current, color: event.target.value }))
-              }
-            />
+            <div className="flex items-center gap-3">
+              <AdminColorSwatch color={draft.color || DEFAULT_CATEGORY_COLOR} size="md" />
+              <Input
+                id="category-color"
+                value={draft.color}
+                onChange={(event) =>
+                  setDraft((current) => ({ ...current, color: event.target.value }))
+                }
+              />
+            </div>
           </div>
 
           <div className="space-y-2">
