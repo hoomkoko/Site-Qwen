@@ -1,5 +1,17 @@
 [data-admin-shell] {
   --admin-font: var(--font-admin), 'Inter', sans-serif;
+
+  /* Override the public-site serif heading font with admin sans-serif.
+     Without this, @layer base h1/h2/h3 { font-family: var(--font-heading) }
+     renders headings in Cormorant Garamond / Georgia inside the admin. */
+  --font-heading: var(--admin-font);
+  --font-body: var(--admin-font);
+  --font-ui: var(--admin-font);
+
+  /* Override public-site text colors for admin context */
+  --text-heading: hsl(212 63% 17%);
+  --text-body: hsl(215 16% 42%);
+
   --background: 210 33% 98%;
   --foreground: 215 27% 17%;
   --card: 0 0% 100%;
