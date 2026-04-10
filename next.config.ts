@@ -22,11 +22,12 @@ const securityHeaders = [
     key: 'Content-Security-Policy',
     value: [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-inline' https://hcaptcha.com https://*.hcaptcha.com https://sandbox-static.iyzipay.com https://static.iyzipay.com",
+      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://hcaptcha.com https://*.hcaptcha.com https://sandbox-static.iyzipay.com https://static.iyzipay.com https://maps.googleapis.com",
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com https://hcaptcha.com https://*.hcaptcha.com",
       "font-src 'self' https://fonts.gstatic.com",
-      "img-src 'self' data: blob: https://*.tile.openstreetmap.org https://flagcdn.com",
-      "connect-src 'self' https://hcaptcha.com https://*.hcaptcha.com https://sandbox-api.iyzipay.com https://api.iyzipay.com https://*.sentry.io https://*.ingest.sentry.io",
+      "img-src 'self' data: blob: https://*.tile.openstreetmap.org https://flagcdn.com https://maps.gstatic.com https://maps.googleapis.com https://*.google.com https://*.googleusercontent.com",
+      "connect-src 'self' https://hcaptcha.com https://*.hcaptcha.com https://sandbox-api.iyzipay.com https://api.iyzipay.com https://*.sentry.io https://*.ingest.sentry.io https://maps.googleapis.com",
+      "worker-src 'self' blob:",
       'frame-src https://hcaptcha.com https://*.hcaptcha.com https://sandbox-api.iyzipay.com https://api.iyzipay.com',
       "frame-ancestors 'none'",
     ].join('; '),
@@ -49,6 +50,7 @@ const nextConfig: NextConfig = {
   images: {
     formats: ['image/avif', 'image/webp'],
     deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2560, 3840],
+    qualities: [75, 90],
     remotePatterns: [{ protocol: 'https', hostname: '**' }],
   },
   async redirects() {

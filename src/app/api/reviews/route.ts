@@ -129,26 +129,30 @@ export async function POST(req: NextRequest) {
       return errorResponse('You have already reviewed this tour', 409);
     }
 
-    // Verify the booking belongs to this user and this tour (verified purchase badge)
-    const paidBooking = await prisma.booking.findFirst({
-      where: {
-        id: bookingId,
-        userId: user.id,
-        tourId,
-      },
-    });
-    if (!paidBooking) {
-      logApiTrace(trace, {
-        event: 'API_REVIEW_CREATE',
-        statusCode: 403,
-        level: 'warn',
-        userId: user.id,
-        details: { tourId, bookingId },
+    // Verify the booking if provided (verified purchase badge)
+    let verified = false;
+    if (bookingId) {
+      const paidBooking = await prisma.booking.findFirst({
+        where: {
+          id: bookingId,
+          userId: user.id,
+          tourId,
+        },
       });
-      return errorResponse('Bu tur için geçerli bir rezervasyonunuz bulunamadı', 403);
-    }
-    if (paidBooking.status === 'CANCELLED') {
-      return errorResponse('İptal edilen rezervasyonlar için yorum yapılamaz', 403);
+      if (!paidBooking) {
+        logApiTrace(trace, {
+          event: 'API_REVIEW_CREATE',
+          statusCode: 403,
+          level: 'warn',
+          userId: user.id,
+          details: { tourId, bookingId },
+        });
+        return errorResponse('Bu tur için geçerli bir rezervasyonunuz bulunamadı', 403);
+      }
+      if (paidBooking.status === 'CANCELLED') {
+        return errorResponse('İptal edilen rezervasyonlar için yorum yapılamaz', 403);
+      }
+      verified = paidBooking.status === 'PAID';
     }
 
     const normalizedRatings = Object.entries(ratings).map(([category, score]) => ({
@@ -164,7 +168,7 @@ export async function POST(req: NextRequest) {
         title: title.trim(),
         content: content.trim(),
         language: language || null,
-        verified: paidBooking.status === 'PAID',
+        verified,
         ratings: {
           create: normalizedRatings,
         },

@@ -1,6 +1,9 @@
+'use client';
+
 import { Star } from 'lucide-react';
 import type { HomeReview } from '../types';
 import { FeaturedReviewsRail } from './FeaturedReviewsRail';
+import { useI18n } from '@/context/I18nContext';
 
 interface SocialProofSectionProps {
   avgRating: number;
@@ -15,10 +18,12 @@ export function SocialProofSection({
   experiencesTotal,
   reviews,
 }: SocialProofSectionProps) {
+  const { t } = useI18n();
+
   return (
     <section
       className="home-social-proof bg-[var(--sl-navy)] pt-10 pb-(--section-py-lg) text-white"
-      aria-label="Loved by travelers"
+      aria-label={t('social_loved_title')}
     >
       <div className="container px-8 max-[480px]:px-4 max-md:px-5">
         <div className="home-social-proof__stats mb-10 grid grid-cols-3 gap-4 rounded-2xl border border-white/10 bg-white/5 p-6 text-center max-sm:grid-cols-1 max-sm:gap-2">
@@ -30,7 +35,7 @@ export function SocialProofSection({
               </span>
             </p>
             <p className="home-social-proof__label mt-1 mb-0 text-[0.78rem] tracking-wide text-white/60 uppercase">
-              Average Rating
+              {t('social_avg_rating')}
             </p>
           </div>
           <div className="home-social-proof__stat">
@@ -38,7 +43,7 @@ export function SocialProofSection({
               {reviewsTotal.toLocaleString()}+
             </p>
             <p className="home-social-proof__label mt-1 mb-0 text-[0.78rem] tracking-wide text-white/60 uppercase">
-              Verified Reviews
+              {t('social_verified_reviews')}
             </p>
           </div>
           <div className="home-social-proof__stat">
@@ -46,7 +51,7 @@ export function SocialProofSection({
               {experiencesTotal > 0 ? `${experiencesTotal}+` : '50+'}
             </p>
             <p className="home-social-proof__label mt-1 mb-0 text-[0.78rem] tracking-wide text-white/60 uppercase">
-              Experiences
+              {t('social_experiences')}
             </p>
           </div>
         </div>
@@ -61,10 +66,10 @@ export function SocialProofSection({
             ))}
           </div>
           <h2 className="home-social-proof__title heading-serif mt-0 text-[clamp(1.6rem,3vw,2.5rem)] text-white">
-            Loved by Travelers Worldwide
+            {t('social_loved_title')}
           </h2>
           <p className="home-social-proof__copy mx-auto mt-2 mb-0 max-w-[48ch] text-[0.92rem] text-white/60">
-            Real reviews from guests who sailed, explored, and fell in love with Istanbul.
+            {t('social_loved_desc')}
           </p>
         </div>
 

@@ -199,7 +199,13 @@ export default function Navbar() {
         </a>
         <div className="mob-topbar">
           <Link href="/" onClick={closeMob} aria-label="Go to homepage">
-            <Image src="/logolar/SealandLogo.png" alt="SeaLand Trip" width={160} height={40} />
+            <Image
+              src="/logolar/SealandLogo.png"
+              alt="SeaLand Trip"
+              width={160}
+              height={40}
+              style={{ width: 'auto', height: 'auto' }}
+            />
           </Link>
           <div className="mob-topbar-right">
             <button
@@ -255,6 +261,7 @@ export default function Navbar() {
                   width={160}
                   height={40}
                   priority
+                  style={{ width: 'auto', height: 'auto' }}
                   className="logo-img"
                 />
               </Link>
@@ -300,7 +307,6 @@ export default function Navbar() {
               type="button"
               aria-label="Change language or currency"
               style={{
-                display: 'none',
                 alignItems: 'center',
                 gap: '0.375rem',
                 padding: '0.5rem 0.75rem',

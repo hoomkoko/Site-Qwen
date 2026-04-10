@@ -1,18 +1,55 @@
-import { Resend } from "resend";
-import { log } from "./logger";
+import { Resend } from 'resend';
+import { createHmac, timingSafeEqual } from 'crypto';
+import { log } from './logger';
 
 // Lazy-init: Resend throws if key is undefined (happens during Docker build)
 let _resend: Resend | null = null;
 function getResend() {
   if (!_resend) {
-    _resend = new Resend(process.env.RESEND_API_KEY || "placeholder");
+    _resend = new Resend(process.env.RESEND_API_KEY || 'placeholder');
   }
   return _resend;
 }
 
-const FROM_EMAIL = process.env.FROM_EMAIL || "Sealand Trip <noreply@sealandtrip.com>";
-const ADMIN_EMAIL = process.env.ADMIN_EMAIL || "info@sealandtrip.com";
-const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL || "http://cy7vi947imysmsi3jf1k9pjo.187.124.170.232.sslip.io";
+const FROM_EMAIL = process.env.FROM_EMAIL || 'Sealand Trip <noreply@sealandtrip.com>';
+const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'info@sealandtrip.com';
+const BASE_URL =
+  process.env.NEXT_PUBLIC_BASE_URL || 'http://cy7vi947imysmsi3jf1k9pjo.187.124.170.232.sslip.io';
+
+// ─── UNSUBSCRIBE HELPERS ────────────────────────────────────
+
+const UNSUB_SECRET = process.env.JWT_SECRET || 'sealand-unsub-fallback';
+
+export function generateUnsubscribeToken(email: string): string {
+  const sig = createHmac('sha256', UNSUB_SECRET).update(email).digest('base64url');
+  return Buffer.from(JSON.stringify({ e: email, s: sig })).toString('base64url');
+}
+
+export function verifyUnsubscribeToken(token: string): string | null {
+  try {
+    const { e, s } = JSON.parse(Buffer.from(token, 'base64url').toString());
+    if (typeof e !== 'string' || typeof s !== 'string') return null;
+    const expected = createHmac('sha256', UNSUB_SECRET).update(e).digest('base64url');
+    if (expected.length !== s.length) return null;
+    const match = timingSafeEqual(Buffer.from(expected), Buffer.from(s));
+    return match ? e : null;
+  } catch {
+    return null;
+  }
+}
+
+function unsubscribeFooter(email: string): string {
+  const token = generateUnsubscribeToken(email);
+  return `
+    <div style="margin-top: 40px; border-top: 1px solid #e2e8f0; padding-top: 16px; text-align: center;">
+      <p style="color: #94a3b8; font-size: 11px; line-height: 1.6; margin: 0;">
+        You received this because you have an account at Sealand Trip.<br/>
+        <a href="${BASE_URL}/api/unsubscribe?token=${token}" style="color: #94a3b8; text-decoration: underline;">Unsubscribe from marketing emails</a> ·
+        <a href="${BASE_URL}/policies" style="color: #94a3b8; text-decoration: underline;">Privacy Policy</a><br/>
+        Sealand Trip, North Cyprus
+      </p>
+    </div>`;
+}
 
 // ─── WELCOME EMAIL ──────────────────────────────────────────
 
@@ -23,7 +60,7 @@ export async function sendVerificationEmail(email: string, token: string) {
     await getResend().emails.send({
       from: FROM_EMAIL,
       to: email,
-      subject: "Verify Your Email — Sealand Trip",
+      subject: 'Verify Your Email — Sealand Trip',
       html: `
         <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 40px 20px;">
           <div style="text-align: center; margin-bottom: 30px;">
@@ -49,7 +86,7 @@ export async function sendVerificationEmail(email: string, token: string) {
       `,
     });
   } catch (err) {
-    log("error", "EMAIL_SEND_FAILED", { details: { type: "verification", error: String(err) } });
+    log('error', 'EMAIL_SEND_FAILED', { details: { type: 'verification', error: String(err) } });
   }
 }
 
@@ -58,14 +95,14 @@ export async function sendWelcomeEmail(user: { name: string | null; email: strin
     await getResend().emails.send({
       from: FROM_EMAIL,
       to: user.email,
-      subject: "Welcome to Sealand Trip! 🌊",
+      subject: 'Welcome to Sealand Trip! 🌊',
       html: `
         <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 40px 20px;">
           <div style="text-align: center; margin-bottom: 30px;">
             <h1 style="color: #1e293b; font-size: 28px; margin: 0;">Welcome to Sealand Trip!</h1>
           </div>
           <p style="color: #475569; font-size: 16px; line-height: 1.6;">
-            Hi ${user.name || "there"},
+            Hi ${user.name || 'there'},
           </p>
           <p style="color: #475569; font-size: 16px; line-height: 1.6;">
             Thank you for joining Sealand Trip! We're excited to help you discover amazing tours and unforgettable experiences.
@@ -78,18 +115,25 @@ export async function sendWelcomeEmail(user: { name: string | null; email: strin
           <p style="color: #94a3b8; font-size: 14px; text-align: center;">
             If you have any questions, feel free to contact us anytime.
           </p>
+          ${unsubscribeFooter(user.email)}
         </div>
       `,
     });
   } catch (err) {
-    log("error", "EMAIL_SEND_FAILED", { details: { type: "welcome", error: String(err) } });
+    log('error', 'EMAIL_SEND_FAILED', { details: { type: 'welcome', error: String(err) } });
   }
 }
 
 // ─── BOOKING CONFIRMATION ───────────────────────────────────
 
 export async function sendBookingConfirmation(
-  booking: { id: string; adultCount: number; childCount: number; totalPrice: number; createdAt: Date },
+  booking: {
+    id: string;
+    adultCount: number;
+    childCount: number;
+    totalPrice: number;
+    createdAt: Date;
+  },
   tour: { title: string; slug: string },
   user: { name: string | null; email: string }
 ) {
@@ -104,7 +148,7 @@ export async function sendBookingConfirmation(
             <h1 style="color: #1e293b; font-size: 28px; margin: 0;">Booking Confirmed! ✅</h1>
           </div>
           <p style="color: #475569; font-size: 16px; line-height: 1.6;">
-            Hi ${user.name || "there"},
+            Hi ${user.name || 'there'},
           </p>
           <p style="color: #475569; font-size: 16px; line-height: 1.6;">
             Your booking has been successfully created. Here are the details:
@@ -130,7 +174,9 @@ export async function sendBookingConfirmation(
       `,
     });
   } catch (err) {
-    log("error", "EMAIL_SEND_FAILED", { details: { type: "booking_confirmation", error: String(err) } });
+    log('error', 'EMAIL_SEND_FAILED', {
+      details: { type: 'booking_confirmation', error: String(err) },
+    });
   }
 }
 
@@ -142,18 +188,21 @@ export async function sendBookingStatusEmail(
   status: string,
   bookingId: string
 ) {
-  const statusMessages: Record<string, { subject: string; heading: string; body: string; color: string }> = {
+  const statusMessages: Record<
+    string,
+    { subject: string; heading: string; body: string; color: string }
+  > = {
     PAID: {
       subject: `Payment Confirmed: ${tour.title}`,
-      heading: "Payment Confirmed! 🎉",
-      body: "Your payment has been received and your booking is now confirmed. Get ready for an amazing experience!",
-      color: "#16a34a",
+      heading: 'Payment Confirmed! 🎉',
+      body: 'Your payment has been received and your booking is now confirmed. Get ready for an amazing experience!',
+      color: '#16a34a',
     },
     CANCELLED: {
       subject: `Booking Cancelled: ${tour.title}`,
-      heading: "Booking Cancelled",
+      heading: 'Booking Cancelled',
       body: "Your booking has been cancelled. If you have any questions, please don't hesitate to contact us.",
-      color: "#dc2626",
+      color: '#dc2626',
     },
   };
 
@@ -170,7 +219,7 @@ export async function sendBookingStatusEmail(
           <div style="text-align: center; margin-bottom: 30px;">
             <h1 style="color: ${info.color}; font-size: 28px; margin: 0;">${info.heading}</h1>
           </div>
-          <p style="color: #475569; font-size: 16px; line-height: 1.6;">Hi ${user.name || "there"},</p>
+          <p style="color: #475569; font-size: 16px; line-height: 1.6;">Hi ${user.name || 'there'},</p>
           <p style="color: #475569; font-size: 16px; line-height: 1.6;">${info.body}</p>
           <div style="background: #f8fafc; border-radius: 12px; padding: 16px; margin: 20px 0; border: 1px solid #e2e8f0;">
             <p style="margin: 0; color: #64748b;">Booking ID: <strong>${bookingId}</strong></p>
@@ -185,7 +234,7 @@ export async function sendBookingStatusEmail(
       `,
     });
   } catch (err) {
-    log("error", "EMAIL_SEND_FAILED", { details: { type: "booking_status", error: String(err) } });
+    log('error', 'EMAIL_SEND_FAILED', { details: { type: 'booking_status', error: String(err) } });
   }
 }
 
@@ -198,7 +247,7 @@ export async function sendPasswordResetEmail(email: string, token: string) {
     await getResend().emails.send({
       from: FROM_EMAIL,
       to: email,
-      subject: "Reset Your Password — Sealand Trip",
+      subject: 'Reset Your Password — Sealand Trip',
       html: `
         <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 40px 20px;">
           <div style="text-align: center; margin-bottom: 30px;">
@@ -224,7 +273,7 @@ export async function sendPasswordResetEmail(email: string, token: string) {
       `,
     });
   } catch (err) {
-    log("error", "EMAIL_SEND_FAILED", { details: { type: "password_reset", error: String(err) } });
+    log('error', 'EMAIL_SEND_FAILED', { details: { type: 'password_reset', error: String(err) } });
   }
 }
 
@@ -249,7 +298,7 @@ export async function sendContactNotification(message: {
             <table style="width: 100%; border-collapse: collapse;">
               <tr><td style="padding: 8px 0; color: #64748b; width: 100px;">Name</td><td style="padding: 8px 0; font-weight: 600;">${message.name}</td></tr>
               <tr><td style="padding: 8px 0; color: #64748b;">Email</td><td style="padding: 8px 0;"><a href="mailto:${message.email}" style="color: #5945ae;">${message.email}</a></td></tr>
-              ${message.phone ? `<tr><td style="padding: 8px 0; color: #64748b;">Phone</td><td style="padding: 8px 0;">${message.phone}</td></tr>` : ""}
+              ${message.phone ? `<tr><td style="padding: 8px 0; color: #64748b;">Phone</td><td style="padding: 8px 0;">${message.phone}</td></tr>` : ''}
               <tr><td style="padding: 8px 0; color: #64748b;">Subject</td><td style="padding: 8px 0; font-weight: 600;">${message.subject}</td></tr>
             </table>
           </div>
@@ -260,26 +309,35 @@ export async function sendContactNotification(message: {
       `,
     });
   } catch (err) {
-    log("error", "EMAIL_SEND_FAILED", { details: { type: "contact_notification", error: String(err) } });
+    log('error', 'EMAIL_SEND_FAILED', {
+      details: { type: 'contact_notification', error: String(err) },
+    });
   }
 }
 
 // ─── ABANDONED CART RECOVERY EMAIL (B16) ────────────────────
 
-export async function sendAbandonedCartEmail(email: string, items: { title: string; price: string }[]) {
+export async function sendAbandonedCartEmail(
+  email: string,
+  items: { title: string; price: string }[]
+) {
   const checkoutUrl = `${BASE_URL}/checkout`;
-  const itemsHtml = items.map(i => `
+  const itemsHtml = items
+    .map(
+      (i) => `
     <tr>
       <td style="padding: 10px 0; border-bottom: 1px solid #f1f5f9; color: #334155; font-weight: 500;">${i.title}</td>
       <td style="padding: 10px 0; border-bottom: 1px solid #f1f5f9; color: #334155; text-align: right;">${i.price}</td>
     </tr>
-  `).join('');
+  `
+    )
+    .join('');
 
   try {
     await getResend().emails.send({
       from: FROM_EMAIL,
       to: email,
-      subject: "You left something behind — Sealand Trip",
+      subject: 'You left something behind — Sealand Trip',
       html: `
         <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 40px 20px;">
           <div style="text-align: center; margin-bottom: 30px;">
@@ -301,12 +359,13 @@ export async function sendAbandonedCartEmail(email: string, items: { title: stri
             Spots fill up fast — we'd hate for you to miss out!<br />
             If you have any questions, reply to this email or <a href="${BASE_URL}/contact" style="color: #5945ae;">contact us</a>.
           </p>
+          ${unsubscribeFooter(email)}
         </div>
       `,
     });
     return true;
   } catch (err) {
-    log("error", "EMAIL_SEND_FAILED", { details: { type: "abandoned_cart", error: String(err) } });
+    log('error', 'EMAIL_SEND_FAILED', { details: { type: 'abandoned_cart', error: String(err) } });
     return false;
   }
 }
@@ -327,7 +386,7 @@ export async function sendGuestBookingInvite(
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px;">
           <h2 style="color: #5945ae;">Rezervasyonunuz onaylandı! 🎉</h2>
-          <p>Merhaba ${guest.name ?? "Misafir"},</p>
+          <p>Merhaba ${guest.name ?? 'Misafir'},</p>
           <p><strong>${tourTitle}</strong> turunuza rezervasyonunuz başarıyla oluşturuldu.</p>
           <p style="margin-top: 24px;">Rezervasyon geçmişinizi görüntülemek, iptal taleplerini yönetmek ve gelecekteki rezervasyonlarda sadakat puanı kazanmak için bir Sealand Trip hesabı oluşturun:</p>
           <div style="text-align: center; margin: 32px 0;">
@@ -338,12 +397,15 @@ export async function sendGuestBookingInvite(
           <p style="color: #94a3b8; font-size: 13px; text-align: center;">
             Soru ve talepleriniz için <a href="${BASE_URL}/contact" style="color: #5945ae;">bize ulaşın</a>.
           </p>
+          ${unsubscribeFooter(guest.email)}
         </div>
       `,
     });
     return true;
   } catch (err) {
-    log("error", "EMAIL_SEND_FAILED", { details: { type: "guest_booking_invite", error: String(err) } });
+    log('error', 'EMAIL_SEND_FAILED', {
+      details: { type: 'guest_booking_invite', error: String(err) },
+    });
     return false;
   }
 }

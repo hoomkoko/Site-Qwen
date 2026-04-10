@@ -1,5 +1,6 @@
 export const dynamic = 'force-dynamic';
 import { NextRequest } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/prisma';
 import { Prisma } from '@/generated/prisma';
 import { requireAdminCapability } from '@/lib/auth';
@@ -367,6 +368,7 @@ export async function POST(req: NextRequest) {
         infantDiscount: data.infantDiscount ?? null,
         basePriceDiscount: data.basePriceDiscount ?? null,
         isGroupPackage: data.isGroupPackage,
+        isFeatured: data.isFeatured ?? false,
         packageTourIds: data.packageTourIds || [],
         comboDiscount: data.comboDiscount ?? null,
         otaPrice: data.otaPrice ?? null,
@@ -384,6 +386,10 @@ export async function POST(req: NextRequest) {
       },
       include: { category: true, location: true },
     });
+
+    // Invalidate ISR cache so homepage & tour pages reflect new tour immediately
+    revalidatePath('/');
+    revalidatePath('/tours');
 
     return successResponse(tour, 201);
   } catch (err: unknown) {

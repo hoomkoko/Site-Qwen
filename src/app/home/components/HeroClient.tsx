@@ -3,6 +3,8 @@
 import { useHeroSlider } from '../hooks/useHeroSlider';
 import { useHomepageSearch } from '../hooks/useHomepageSearch';
 import { HeroDiscoverySection } from './HeroDiscoverySection';
+import { useI18n } from '@/context/I18nContext';
+import { sanitizeHtml } from '@/lib/security';
 import type { HomeCategory, HomeDestination, HomeTour } from '../types';
 
 interface HeroClientProps {
@@ -16,13 +18,16 @@ interface HeroClientProps {
 export function HeroClient({ images, tours, destinations, categories, heading }: HeroClientProps) {
   const slider = useHeroSlider(images, 7000);
   const search = useHomepageSearch({ tours, destinations, categories });
+  const { t } = useI18n();
+
+  const translatedHeading = sanitizeHtml(t('hero_title')) || heading;
 
   return (
     <HeroDiscoverySection
       images={images}
       currentSlide={slider.current}
       visibleIndexes={slider.visibleIndexes}
-      heading={heading}
+      heading={translatedHeading}
       query={search.query}
       setQuery={search.setQuery}
       onSubmitSearch={() => search.submitSearch()}

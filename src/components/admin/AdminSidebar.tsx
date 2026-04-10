@@ -254,6 +254,7 @@ export default function AdminSidebar({
                   alt="SeaLand"
                   width={120}
                   height={40}
+                  style={{ width: 'auto', height: 'auto' }}
                   className="object-contain group-data-[collapsible=icon]:hidden"
                 />
                 <Image
@@ -261,6 +262,7 @@ export default function AdminSidebar({
                   alt="SeaLand"
                   width={28}
                   height={28}
+                  style={{ width: 'auto', height: 'auto' }}
                   className="hidden object-contain group-data-[collapsible=icon]:block"
                 />
               </Link>

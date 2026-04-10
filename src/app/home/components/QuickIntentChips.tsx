@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { Crown, Landmark, Ship, Users } from 'lucide-react';
 import { useDiscoveryPreferences } from '@/stores/discoveryPreferences';
+import { useI18n } from '@/context/I18nContext';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
@@ -10,6 +11,7 @@ interface QuickIntentChip {
   id: string;
   icon: React.ReactNode;
   label: string;
+  labelKey?: string;
   href: string;
 }
 
@@ -24,24 +26,28 @@ const defaultChips: QuickIntentChip[] = [
     id: 'bosphorus-cruises',
     icon: <Ship size={16} />,
     label: 'Bosphorus Cruises',
+    labelKey: 'chips_bosphorus',
     href: '/tours?q=bosphorus',
   },
   {
     id: 'private-yacht',
     icon: <Crown size={16} />,
     label: 'Private Yacht',
+    labelKey: 'chips_private_yacht',
     href: '/tours?q=private yacht',
   },
   {
     id: 'city-tours',
     icon: <Landmark size={16} />,
     label: 'City Tours',
+    labelKey: 'chips_city_tours',
     href: '/tours?q=city tour',
   },
   {
     id: 'group-booking',
     icon: <Users size={16} />,
     label: 'Group Booking',
+    labelKey: 'chips_group_booking',
     href: '/tours?q=group booking',
   },
 ];
@@ -52,6 +58,7 @@ export function QuickIntentChips({
   className,
 }: QuickIntentChipsProps) {
   const { preferredIntents, togglePreferredIntent } = useDiscoveryPreferences();
+  const { t } = useI18n();
 
   return (
     <div
@@ -65,6 +72,8 @@ export function QuickIntentChips({
       aria-label="Intent filters"
     >
       {chips.map((chip) => {
+        const translated = chip.labelKey ? t(chip.labelKey) : chip.label;
+        const label = translated === chip.labelKey ? chip.label : translated;
         const isActive = preferredIntents.includes(chip.id);
 
         return (
@@ -88,7 +97,7 @@ export function QuickIntentChips({
           >
             <Link href={chip.href} onClick={() => togglePreferredIntent(chip.id)}>
               {chip.icon}
-              <span>{chip.label}</span>
+              <span>{label}</span>
             </Link>
           </Button>
         );

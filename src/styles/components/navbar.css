@@ -885,7 +885,7 @@
   gap: 5px;
   font-size: 0.78rem;
   font-weight: 700;
-  color: var(--primary);
+  color: white;
   text-decoration: none;
   padding: 5px 10px;
   border-radius: 8px;
@@ -1356,8 +1356,9 @@
 }
 .sel-flag-img {
   width: 20px;
-  height: 14px;
-  object-fit: cover;
+  height: auto;
+  aspect-ratio: 20 / 15;
+  object-fit: contain;
   border-radius: 2px;
   display: inline-block;
   flex-shrink: 0;

@@ -60,7 +60,9 @@ function getGroupLabel(groupId: HomeSearchGroupId, translate: (key: string) => s
     case 'tours':
       return translatedTours === 'all_tours' ? 'Tours' : translatedTours;
     default:
-      return 'Suggestions';
+      return translate('search_suggestions') === 'search_suggestions'
+        ? 'Suggestions'
+        : translate('search_suggestions');
   }
 }
 
@@ -97,6 +99,7 @@ export function SearchAutocomplete({
       : suggestions.length > 0
         ? [{ id: 'tours' as const, items: suggestions }]
         : [];
+
   const indexedGroups = visibleGroups.reduce<{
     groups: Array<{
       id: HomeSearchGroupId;
@@ -120,6 +123,15 @@ export function SearchAutocomplete({
     { groups: [], nextIndex: 0 }
   ).groups;
 
+  const emptyTitle =
+    t('search_no_matches') === 'search_no_matches'
+      ? `No direct matches for "${query}"`
+      : t('search_no_matches');
+
+  const viewAllLabel =
+    t('search_view_all') === 'search_view_all' ? 'View all results for' : t('search_view_all');
+  const browseAllLabel = t('all_tours') === 'all_tours' ? 'Browse all tours' : t('all_tours');
+
   return (
     <Command shouldFilter={false} className="home-search-autocomplete rounded-[28px] bg-white">
       <CommandList
@@ -133,9 +145,7 @@ export function SearchAutocomplete({
                 <Compass size={18} />
               </span>
               <div className="min-w-0">
-                <p className="text-sm font-semibold text-slate-900">
-                  No direct matches for &ldquo;{query}&rdquo;
-                </p>
+                <p className="text-sm font-semibold text-slate-900">{emptyTitle}</p>
                 <p className="mt-1 text-sm leading-5 text-slate-500">
                   Try a broader keyword or jump into one of the suggested searches below.
                 </p>
@@ -252,11 +262,7 @@ export function SearchAutocomplete({
         onClick={onSearchAll}
       >
         <ArrowRight size={14} />
-        {query.trim()
-          ? `${t('search_view_all') === 'search_view_all' ? 'View all results for' : t('search_view_all')} "${query}"`
-          : t('all_tours') === 'all_tours'
-            ? 'Browse all tours'
-            : t('all_tours')}
+        {query.trim() ? `${viewAllLabel} "${query}"` : browseAllLabel}
       </button>
     </Command>
   );

@@ -1096,15 +1096,35 @@ export const reviewsApi = {
 
   create: (data: {
     tourId: string;
-    rating: number;
-    title?: string;
-    comment?: string;
-    language?: string;
-    photos?: string[];
-    categoryRatings?: Partial<
-      Record<'QUALITY' | 'VALUE' | 'GUIDE' | 'MEETING_POINT' | 'ITINERARY' | 'DIFFICULTY', number>
+    title: string;
+    content: string;
+    ratings: Record<
+      'QUALITY' | 'VALUE' | 'GUIDE' | 'MEETING_POINT' | 'ITINERARY' | 'DIFFICULTY',
+      number
     >;
+    bookingId?: string | null;
+    language?: string;
   }) => request<ApiReview>('/api/reviews', { method: 'POST', body: JSON.stringify(data) }),
+
+  uploadPhotos: async (reviewId: string, files: File[]): Promise<void> => {
+    if (!files.length) return;
+    const formData = new FormData();
+    files.forEach((f) => formData.append('files', f));
+    const csrfToken = getCsrfToken();
+    const res = await fetch(`${BASE}/api/reviews/${reviewId}/photos`, {
+      method: 'POST',
+      body: formData,
+      credentials: 'include',
+      headers: csrfToken ? { 'x-csrf-token': csrfToken } : {},
+    });
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      throw new ApiError(
+        (errData as { error?: string }).error || 'Photo upload failed',
+        res.status
+      );
+    }
+  },
 
   update: (id: string, data: Record<string, unknown>) =>
     request<ApiReview>(`/api/reviews/${id}`, { method: 'PUT', body: JSON.stringify(data) }),

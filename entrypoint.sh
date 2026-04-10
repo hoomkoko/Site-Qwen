@@ -59,7 +59,7 @@ log "Running prisma migrate deploy..."
 su-exec nextjs prisma migrate deploy
 
 log "Starting background cron loop..."
-su-exec nextjs sh -c '(while true; do sleep 1800; node /app/cron.js || true; done) &'
+su-exec nextjs sh -c '(while true; do sleep ${CRON_INTERVAL_SECONDS:-1800}; node /app/cron.js || true; done) &'
 
 log "Starting Next.js standalone server..."
 exec su-exec nextjs node server.js

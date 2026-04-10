@@ -17,6 +17,7 @@ export default function ReviewModal({ booking, onClose, onSuccess }: ReviewModal
   const [hovered, setHovered] = useState(0);
   const [text, setText] = useState('');
   const [photos, setPhotos] = useState<string[]>([]);
+  const [photoFiles, setPhotoFiles] = useState<File[]>([]);
   const [loading, setLoading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -25,10 +26,10 @@ export default function ReviewModal({ booking, onClose, onSuccess }: ReviewModal
 
   const handlePhoto = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
+    setPhotoFiles((prev) => [...prev, ...files]);
     files.forEach((file) => {
-      const reader = new FileReader();
-      reader.onload = (ev) => setPhotos((prev) => [...prev, ev.target?.result as string]);
-      reader.readAsDataURL(file);
+      const url = URL.createObjectURL(file);
+      setPhotos((prev) => [...prev, url]);
     });
   };
 
@@ -43,7 +44,35 @@ export default function ReviewModal({ booking, onClose, onSuccess }: ReviewModal
     }
     setLoading(true);
     try {
-      await reviewsApi.create({ tourId, rating, comment: text.trim(), photos });
+      const CATS = [
+        'QUALITY',
+        'VALUE',
+        'GUIDE',
+        'MEETING_POINT',
+        'ITINERARY',
+        'DIFFICULTY',
+      ] as const;
+      const ratings = Object.fromEntries(CATS.map((c) => [c, rating])) as Record<
+        (typeof CATS)[number],
+        number
+      >;
+      const title =
+        text.trim().length > 80 ? text.trim().slice(0, 77) + '...' : text.trim() || 'Review';
+      const review = await reviewsApi.create({
+        tourId,
+        title,
+        content: text.trim(),
+        ratings,
+        bookingId: booking.id,
+      });
+      if (photoFiles.length > 0 && review?.id) {
+        try {
+          await reviewsApi.uploadPhotos(review.id, photoFiles);
+        } catch {
+          /* photos failed but review saved */
+        }
+      }
+      photos.forEach((u) => URL.revokeObjectURL(u));
       toast('Review submitted! Thank you.', 'success');
       onSuccess();
     } catch (error) {

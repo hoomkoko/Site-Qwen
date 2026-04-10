@@ -50,9 +50,9 @@ describe('normalizeCheckoutCartItem', () => {
         option: { id: '  opt-1 ', label: '  VIP Deck ' },
         addons: ['hotel_pickup', '', 'tea'],
         bookingAnswers: { dietary: 'vegetarian' },
-        adults: 2,
-        children: 1,
-        infants: -2,
+        adultCount: 2,
+        childCount: 1,
+        infantCount: -2,
       },
       'fallback-item-id'
     );

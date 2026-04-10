@@ -291,7 +291,9 @@ model Booking {
   updatedAt        DateTime      @updatedAt
 
   @@index([userId, status])
+  @@index([userId, createdAt])
   @@index([tourId])
+  @@index([tourId, status])
   @@index([createdAt])
   @@index([tourId, bookingDate])
   @@index([status, createdAt])
