@@ -63,6 +63,11 @@ export async function POST(req: NextRequest) {
       bookingAnswers,
     } = validation.data;
 
+    // Encode PER_HOUR metadata into bookingAnswers so it survives cart persistence
+    const enrichedAnswers: Record<string, string> = { ...(bookingAnswers ?? {}) };
+    if (pricingType) enrichedAnswers['__pricingType__'] = pricingType;
+    if (hours && hours > 0) enrichedAnswers['__hours__'] = String(hours);
+
     const tour = await prisma.tour.findUnique({
       where: { id: tourId },
       select: { id: true, capacity: true },
@@ -111,14 +116,12 @@ export async function POST(req: NextRequest) {
               adultCount: Math.max(0, adultCount),
               childCount: Math.max(0, childCount),
               infantCount: Math.max(0, infantCount ?? 0),
-              hours: Math.max(0, hours ?? 0),
-              pricingType: pricingType ?? 'PER_PERSON',
               date: date || null,
               time: time || null,
               language: language || null,
               option: option ?? Prisma.JsonNull,
               addons: addons ?? [],
-              bookingAnswers: bookingAnswers ?? {},
+              bookingAnswers: enrichedAnswers,
             },
             include: {
               tour: {
@@ -175,14 +178,12 @@ export async function POST(req: NextRequest) {
         adultCount: Math.max(0, adultCount),
         childCount: Math.max(0, childCount),
         infantCount: Math.max(0, infantCount ?? 0),
-        hours: Math.max(0, hours ?? 0),
-        pricingType: pricingType ?? 'PER_PERSON',
         date: date || null,
         time: time || null,
         language: language || null,
         option: option ?? Prisma.JsonNull,
         addons: addons ?? [],
-        bookingAnswers: bookingAnswers ?? {},
+        bookingAnswers: enrichedAnswers,
       },
       include: {
         tour: {
@@ -221,6 +222,9 @@ export async function POST(req: NextRequest) {
           { status: 409 }
         );
       }
+      // Surface the actual error in development; generic in production
+      const isDev = process.env.NODE_ENV !== 'production';
+      return NextResponse.json({ error: isDev ? err.message : 'Server error' }, { status: 500 });
     }
     return NextResponse.json({ error: 'Server error' }, { status: 500 });
   }
