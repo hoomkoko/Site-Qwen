@@ -173,7 +173,7 @@ export function AdminMapPreview({
         center={center}
         zoom={defaultZoom}
         scrollWheelZoom={true}
-        className={`w-full ${fullscreen ? 'h-full min-h-[500px]' : height} rounded-xl`}
+        className={`w-full ${fullscreen ? 'h-full min-h-125' : height} rounded-xl`}
         ref={(map) => {
           mapRef.current = map;
         }}
@@ -225,7 +225,7 @@ export function AdminMapPreview({
 
       {/* Overlay controls */}
       {showControls && (
-        <div className="absolute top-3 right-3 z-[1000] flex flex-col gap-1">
+        <div className="absolute top-3 right-3 z-1000 flex flex-col gap-1">
           <Button
             size="icon"
             variant="secondary"
@@ -255,7 +255,7 @@ export function AdminMapPreview({
 
       {/* Pin count badge */}
       {pins.length > 0 && (
-        <div className="absolute bottom-3 left-3 z-[1000] rounded-full bg-white px-3 py-1 text-xs font-medium text-slate-700 shadow-md">
+        <div className="absolute bottom-3 left-3 z-1000 rounded-full bg-white px-3 py-1 text-xs font-medium text-slate-700 shadow-md">
           {pins.length} pin{pins.length > 1 ? 's' : ''}
         </div>
       )}
@@ -265,7 +265,7 @@ export function AdminMapPreview({
         <Button
           size="sm"
           variant="secondary"
-          className="absolute right-3 bottom-3 z-[1000] bg-white shadow-md"
+          className="absolute right-3 bottom-3 z-1000 bg-white shadow-md"
           onClick={() => setFullscreen(false)}
         >
           Exit fullscreen
