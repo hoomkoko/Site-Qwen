@@ -1,6 +1,6 @@
 export const dynamic = 'force-dynamic';
 import { NextRequest, NextResponse } from 'next/server';
-import { Prisma } from '@/generated/prisma';
+import { Prisma, Prisma as PrismaNamespace } from '@/generated/prisma';
 import { prisma } from '@/lib/prisma';
 import { requireAuth, AuthError } from '@/lib/auth';
 import { updateCartSchema, validateBody } from '@/lib/validations';
@@ -81,8 +81,9 @@ export async function POST(req: NextRequest) {
       const item = await prisma.$transaction(
         async (tx) => {
           // Advisory lock: prevents concurrent slot allocation for same tour+date
+          // Explicit ::bigint cast avoids pg_advisory_xact_lock(bigint) vs (int,int) overload ambiguity
           await tx.$queryRawUnsafe(
-            `SELECT pg_advisory_xact_lock(hashtext($1 || '-' || $2::text))`,
+            `SELECT pg_advisory_xact_lock(hashtext($1 || '-' || $2::text)::bigint)`,
             tourId,
             tourDate.toISOString()
           );
@@ -163,7 +164,7 @@ export async function POST(req: NextRequest) {
           return created;
         },
         {
-          isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+          isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
         }
       );
 
@@ -222,11 +223,16 @@ export async function POST(req: NextRequest) {
           { status: 409 }
         );
       }
-      // Surface the actual error in development; generic in production
-      const isDev = process.env.NODE_ENV !== 'production';
-      return NextResponse.json({ error: isDev ? err.message : 'Server error' }, { status: 500 });
     }
-    return NextResponse.json({ error: 'Server error' }, { status: 500 });
+    if (err instanceof PrismaNamespace.PrismaClientKnownRequestError) {
+      console.error('[CART_POST_ERROR] Prisma error', err.code, err.message);
+      return NextResponse.json({ error: `Database error (${err.code})` }, { status: 500 });
+    }
+    console.error('[CART_POST_ERROR]', err);
+    // Surface the actual error in development; generic in production
+    const isDev = process.env.NODE_ENV !== 'production';
+    const message = err instanceof Error ? err.message : 'Server error';
+    return NextResponse.json({ error: isDev ? message : 'Server error' }, { status: 500 });
   }
 }
 
