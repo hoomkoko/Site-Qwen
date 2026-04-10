@@ -6,7 +6,7 @@ import { useQueries, useQueryClient } from '@tanstack/react-query';
 import { type ColumnDef } from '@tanstack/react-table';
 import { Copy, Download, Eye, RefreshCw, Sparkles, Star, Trash2, WandSparkles } from 'lucide-react';
 
-import { PaginationBar, exportCSV } from '@/components/admin/screens/AdminScreenUtils';
+import { PaginationBar, exportCSV } from '@/features/admin/shared/lib/admin-screen-utils';
 import { toast } from '@/components/Toast';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';

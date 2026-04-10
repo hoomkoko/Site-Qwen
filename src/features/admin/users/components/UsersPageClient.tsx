@@ -6,7 +6,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { type ColumnDef } from '@tanstack/react-table';
 import { AlertTriangle, Download, RefreshCw, ShieldCheck, Star, Users } from 'lucide-react';
 
-import { PaginationBar, exportCSV } from '@/components/admin/screens/AdminScreenUtils';
+import { PaginationBar, exportCSV } from '@/features/admin/shared/lib/admin-screen-utils';
 import { toast } from '@/components/Toast';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';

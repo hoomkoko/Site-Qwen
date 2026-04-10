@@ -1,29 +1,29 @@
-export const dynamic = "force-dynamic";
-import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
-import { verifyUnsubscribeToken } from "@/lib/email";
-import { log } from "@/lib/logger";
+export const dynamic = 'force-dynamic';
+import { NextRequest, NextResponse } from 'next/server';
+import { prisma } from '@/lib/prisma';
+import { verifyUnsubscribeToken } from '@/lib/email';
+import { log } from '@/lib/logger';
 
 export async function GET(req: NextRequest) {
-  const token = req.nextUrl.searchParams.get("token");
+  const token = req.nextUrl.searchParams.get('token');
 
   if (!token) {
-    return NextResponse.json({ error: "Missing token" }, { status: 400 });
+    return NextResponse.json({ error: 'Missing token' }, { status: 400 });
   }
 
   const email = verifyUnsubscribeToken(token);
   if (!email) {
-    return NextResponse.json({ error: "Invalid or expired token" }, { status: 400 });
+    return NextResponse.json({ error: 'Invalid or expired token' }, { status: 400 });
   }
 
   try {
     // Verify user exists
     const user = await prisma.user.findUnique({ where: { email }, select: { id: true } });
     if (!user) {
-      return NextResponse.json({ error: "User not found" }, { status: 404 });
+      return NextResponse.json({ error: 'User not found' }, { status: 404 });
     }
 
-    log("info", "USER_UNSUBSCRIBED", { details: { email } });
+    log('info', 'USER_UNSUBSCRIBED', { details: { email } });
 
     return new NextResponse(
       `<!DOCTYPE html>
@@ -36,9 +36,9 @@ export async function GET(req: NextRequest) {
   </div>
 </body>
 </html>`,
-      { status: 200, headers: { "Content-Type": "text/html; charset=utf-8" } }
+      { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
     );
   } catch {
-    return NextResponse.json({ error: "User not found" }, { status: 404 });
+    return NextResponse.json({ error: 'User not found' }, { status: 404 });
   }
 }

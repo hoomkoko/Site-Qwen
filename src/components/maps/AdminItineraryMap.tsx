@@ -30,10 +30,13 @@ export default function AdminItineraryMap({ stops, onMapClick }: Props) {
         onMapClick(e.latLng.lat(), e.latLng.lng());
       }
     },
-    [onMapClick],
+    [onMapClick]
   );
 
-  const path = useMemo(() => stops.filter((s) => s.lat && s.lng).map((s) => ({ lat: s.lat, lng: s.lng })), [stops]);
+  const path = useMemo(
+    () => stops.filter((s) => s.lat && s.lng).map((s) => ({ lat: s.lat, lng: s.lng })),
+    [stops]
+  );
 
   const bounds = useMemo(() => {
     if (!isLoaded || stops.length === 0) return null;
@@ -42,7 +45,10 @@ export default function AdminItineraryMap({ stops, onMapClick }: Props) {
     return b;
   }, [isLoaded, stops]);
 
-  if (!isLoaded) return <div style={{ width: '100%', height: '100%', background: '#f1f5f9', borderRadius: 12 }} />;
+  if (!isLoaded)
+    return (
+      <div style={{ width: '100%', height: '100%', background: '#f1f5f9', borderRadius: 12 }} />
+    );
 
   return (
     <GoogleMap
@@ -86,8 +92,14 @@ export default function AdminItineraryMap({ stops, onMapClick }: Props) {
 
       {path.length > 1 && (
         <>
-          <Polyline path={path} options={{ strokeColor: '#c56161', strokeOpacity: 0.1, strokeWeight: 10 }} />
-          <Polyline path={path} options={{ strokeColor: '#c56161', strokeOpacity: 0.8, strokeWeight: 4 }} />
+          <Polyline
+            path={path}
+            options={{ strokeColor: '#c56161', strokeOpacity: 0.1, strokeWeight: 10 }}
+          />
+          <Polyline
+            path={path}
+            options={{ strokeColor: '#c56161', strokeOpacity: 0.8, strokeWeight: 4 }}
+          />
         </>
       )}
     </GoogleMap>

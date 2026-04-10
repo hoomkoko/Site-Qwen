@@ -29,7 +29,7 @@ export default function AdminMeetingMap({ points, onMapClick }: Props) {
         onMapClick(e.latLng.lat(), e.latLng.lng());
       }
     },
-    [onMapClick],
+    [onMapClick]
   );
 
   const validPoints = useMemo(() => points.filter((p) => p.lat && p.lng), [points]);
@@ -41,7 +41,10 @@ export default function AdminMeetingMap({ points, onMapClick }: Props) {
     return b;
   }, [isLoaded, validPoints]);
 
-  if (!isLoaded) return <div style={{ width: '100%', height: '100%', background: '#f1f5f9', borderRadius: 12 }} />;
+  if (!isLoaded)
+    return (
+      <div style={{ width: '100%', height: '100%', background: '#f1f5f9', borderRadius: 12 }} />
+    );
 
   return (
     <GoogleMap

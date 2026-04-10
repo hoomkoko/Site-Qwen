@@ -25,10 +25,7 @@ export default function ContactMap() {
         fullscreenControl: false,
       }}
     >
-      <Marker
-        position={OFFICE}
-        title="SeaLand Trip"
-      />
+      <Marker position={OFFICE} title="SeaLand Trip" />
     </GoogleMap>
   );
 }

@@ -55,11 +55,9 @@ export interface CheckoutContactInput {
   phone: string;
 }
 
-export function normalizeCheckoutOption(
-  option?: CheckoutCartItemInput["option"]
-): CheckoutOption {
+export function normalizeCheckoutOption(option?: CheckoutCartItemInput['option']): CheckoutOption {
   if (!option) return undefined;
-  if (typeof option === "string") {
+  if (typeof option === 'string') {
     const label = option.trim();
     return label ? { label } : undefined;
   }
@@ -78,12 +76,12 @@ export function normalizeCheckoutCartItem(
   fallbackId?: string
 ): CheckoutCartItem {
   const cartId = String(item.cartId ?? item.id ?? fallbackId ?? Date.now());
-  const tourId = String(item.tourId ?? item.id ?? "");
+  const tourId = String(item.tourId ?? item.id ?? '');
   const adultCount = Math.max(0, Number(item.adultCount ?? 1) || 0);
   const childCount = Math.max(0, Number(item.childCount ?? 0) || 0);
   const infantCount = Math.max(0, Number(item.infantCount ?? 0) || 0);
   const total =
-    Number.isFinite(item.total) && typeof item.total === "number"
+    Number.isFinite(item.total) && typeof item.total === 'number'
       ? item.total
       : Number(item.price ?? 0);
 
@@ -91,12 +89,12 @@ export function normalizeCheckoutCartItem(
     id: cartId,
     cartId,
     tourId,
-    title: item.title ?? "",
-    image: item.image ?? "",
+    title: item.title ?? '',
+    image: item.image ?? '',
     slug: item.slug,
     price: Number(item.price ?? total ?? 0),
     total: Number(total || 0),
-    date: item.date ?? "",
+    date: item.date ?? '',
     time: item.time ?? undefined,
     language: item.language ?? undefined,
     option: normalizeCheckoutOption(item.option),

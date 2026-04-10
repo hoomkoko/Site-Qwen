@@ -14,7 +14,7 @@ import {
   Trash2,
 } from 'lucide-react';
 
-import { PaginationBar } from '@/components/admin/screens/AdminScreenUtils';
+import { PaginationBar } from '@/features/admin/shared/lib/admin-screen-utils';
 import { toast } from '@/components/Toast';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';

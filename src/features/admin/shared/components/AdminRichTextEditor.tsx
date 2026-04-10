@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect } from 'react';
 import { useEditor, EditorContent, type Editor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Underline from '@tiptap/extension-underline';
@@ -24,6 +24,7 @@ import {
 
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
+import { cn } from '@/lib/utils';
 
 export interface AdminRichTextEditorProps {
   value: string;
@@ -54,7 +55,7 @@ function ToolbarButton({
       type="button"
       size="icon"
       variant="ghost"
-      className={`h-8 w-8 ${isActive ? 'bg-slate-200 text-slate-900' : 'text-slate-600'}`}
+      className={cn('size-8 text-slate-600', isActive && 'bg-slate-200 text-slate-900')}
       onClick={onClick}
       disabled={disabled}
       title={title}
@@ -229,7 +230,7 @@ export function AdminRichTextEditor({
     },
     editorProps: {
       attributes: {
-        class: 'prose prose-sm max-w-none focus:outline-none min-h-[200px] px-4 py-3 text-sm',
+        class: 'prose prose-sm max-w-none min-h-[200px] px-4 py-3 text-sm outline-none',
       },
     },
   });

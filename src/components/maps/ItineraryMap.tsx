@@ -46,7 +46,10 @@ export default function ItineraryMap({ stops, onLoad }: Props) {
     });
   }, [stops]);
 
-  const path = useMemo(() => adjustedStops.map((s) => ({ lat: s.lat, lng: s.lng })), [adjustedStops]);
+  const path = useMemo(
+    () => adjustedStops.map((s) => ({ lat: s.lat, lng: s.lng })),
+    [adjustedStops]
+  );
 
   const bounds = useMemo(() => {
     if (!isLoaded || adjustedStops.length === 0) return null;

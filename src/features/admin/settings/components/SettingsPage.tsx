@@ -1,6 +1,6 @@
 'use client';
 
-import SiteSettingsEditor from '@/components/admin/SiteSettingsEditor';
+import SiteSettingsEditor from '@/features/admin/settings/components/SiteSettingsEditor';
 
 export default function SettingsPage() {
   return <SiteSettingsEditor />;

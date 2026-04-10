@@ -40,6 +40,7 @@ import {
 import {
   AdminChangeHistoryPanel,
   AdminEntityCompleteness,
+  AdminLoadingState,
   AdminMediaCollectionField,
   AdminMediaField,
 } from '@/features/admin/shared/components';
@@ -57,18 +58,7 @@ import { Switch } from '@/components/ui/switch';
 export default function PostEditorPage({ initialSlug }: { initialSlug?: string | null } = {}) {
   return (
     <Suspense
-      fallback={
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'center',
-            alignItems: 'center',
-            height: '100vh',
-          }}
-        >
-          Loading...
-        </div>
-      }
+      fallback={<AdminLoadingState label="Loading post editor..." className="min-h-screen" />}
     >
       <AddPostPageContent initialSlug={initialSlug} />
     </Suspense>

@@ -69,10 +69,7 @@ export function normalizeMeetingPoints(raw: unknown): NormalizedMeetingPoint[] {
   return raw
     .filter(
       (mp: Record<string, unknown>) =>
-        typeof mp.lat === 'number' &&
-        typeof mp.lng === 'number' &&
-        !isNaN(mp.lat) &&
-        !isNaN(mp.lng),
+        typeof mp.lat === 'number' && typeof mp.lng === 'number' && !isNaN(mp.lat) && !isNaN(mp.lng)
     )
     .map((mp: Record<string, unknown>) => ({
       address: String(mp.address ?? 'Meeting Point'),
