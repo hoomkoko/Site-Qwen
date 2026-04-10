@@ -1180,6 +1180,8 @@ export const cartApi = {
     adultCount?: number;
     childCount?: number;
     infantCount?: number;
+    hours?: number;
+    pricingType?: string;
     date?: string;
     time?: string;
     language?: string;

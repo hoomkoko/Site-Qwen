@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from 'zod';
 
 const checkoutOptionSchema = z
   .object({
@@ -14,6 +14,8 @@ export const checkoutCartItemSchema = z.object({
   adultCount: z.coerce.number().int().min(1).default(1),
   childCount: z.coerce.number().int().nonnegative().default(0),
   infantCount: z.coerce.number().int().nonnegative().default(0),
+  hours: z.coerce.number().int().nonnegative().default(0),
+  pricingType: z.string().default('PER_PERSON'),
   date: z.string().optional().nullable(),
   time: z.string().optional().nullable(),
   language: z.string().optional().nullable(),
@@ -27,10 +29,10 @@ export const addToCartCheckoutSchema = checkoutCartItemSchema.extend({
 });
 
 const checkoutContactSchema = z.object({
-  firstName: z.string().min(1, "First name is required").max(100),
-  lastName: z.string().max(100).optional().default(""),
-  email: z.string().email("A valid email is required"),
-  phone: z.string().min(5, "Phone must be at least 5 characters").max(30),
+  firstName: z.string().min(1, 'First name is required').max(100),
+  lastName: z.string().max(100).optional().default(''),
+  email: z.string().email('A valid email is required'),
+  phone: z.string().min(5, 'Phone must be at least 5 characters').max(30),
 });
 
 export const createCheckoutBookingSchema = checkoutCartItemSchema
@@ -41,14 +43,14 @@ export const createCheckoutBookingSchema = checkoutCartItemSchema
 
 export const createCheckoutOrderSchema = z
   .object({
-    cartItems: z.array(checkoutCartItemSchema).min(1, "Cart cannot be empty"),
+    cartItems: z.array(checkoutCartItemSchema).min(1, 'Cart cannot be empty'),
     promoCode: z.string().max(50).optional(),
   })
   .merge(checkoutContactSchema);
 
 export const initializeCheckoutPaymentSchema = z
   .object({
-    cartItems: z.array(checkoutCartItemSchema).min(1, "Cart cannot be empty"),
+    cartItems: z.array(checkoutCartItemSchema).min(1, 'Cart cannot be empty'),
     promoCode: z.string().max(50).optional(),
     promoDiscount: z.coerce.number().nonnegative().optional(),
   })
