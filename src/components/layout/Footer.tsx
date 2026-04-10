@@ -42,66 +42,6 @@ export default function Footer() {
     <footer className="footer site-footer">
       <div className="site-footer-inner container">
         <div className="footer-grid">
-          {/* ── Brand column: social + address ── */}
-          <div className="footer-col brand-col">
-            <div className="footer-social-block">
-              <h4 className="footer-heading">{t('social media')}</h4>
-              <div className="footer-social-icons">
-                <a
-                  href="https://www.facebook.com/sealandtriptursab/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Facebook"
-                >
-                  <Facebook size={20} />
-                </a>
-                <a
-                  href="https://www.instagram.com/sealandtrip"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Instagram"
-                >
-                  <Instagram size={20} />
-                </a>
-                <a
-                  href={`https://wa.me/${waNumber}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="WhatsApp"
-                >
-                  <Phone size={20} />
-                </a>
-                <a
-                  href="https://www.youtube.com/@SealandTrip"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="YouTube"
-                >
-                  <Youtube size={20} />
-                </a>
-                <a
-                  href="https://www.tiktok.com/@sealandtrip"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="TikTok"
-                >
-                  <Music2 size={20} />
-                </a>
-              </div>
-            </div>
-            <div className="footer-address-block">
-              <h4 className="footer-heading">{t('address')}</h4>
-              <p>
-                {companyAddress.split('\n').map((line, i) => (
-                  <span key={i}>
-                    {line}
-                    {i === 0 && <br />}
-                  </span>
-                ))}
-              </p>
-            </div>
-          </div>
-
           {/* ── Partner websites ── */}
           <div className="footer-col">
             <h4 className="footer-heading">{t('partner websites')}</h4>
@@ -164,6 +104,7 @@ export default function Footer() {
             </ul>
           </div>
 
+          {/* ── Start Planning ── */}
           <div className="footer-col">
             <h4 className="footer-heading">{t('footer_start_planning')}</h4>
             <ul className="footer-links">
@@ -180,6 +121,66 @@ export default function Footer() {
                 <Link href="/tours">{t('footer_search_all')}</Link>
               </li>
             </ul>
+          </div>
+
+          {/* ── Social Media ── */}
+          <div className="footer-col footer-social-col">
+            <h4 className="footer-heading">{t('social media')}</h4>
+            <div className="footer-social-icons">
+              <a
+                href="https://www.facebook.com/sealandtriptursab/"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Facebook"
+              >
+                <Facebook size={20} />
+              </a>
+              <a
+                href="https://www.instagram.com/sealandtrip"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Instagram"
+              >
+                <Instagram size={20} />
+              </a>
+              <a
+                href={`https://wa.me/${waNumber}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="WhatsApp"
+              >
+                <Phone size={20} />
+              </a>
+              <a
+                href="https://www.youtube.com/@SealandTrip"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="YouTube"
+              >
+                <Youtube size={20} />
+              </a>
+              <a
+                href="https://www.tiktok.com/@sealandtrip"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="TikTok"
+              >
+                <Music2 size={20} />
+              </a>
+            </div>
+          </div>
+
+          {/* ── Address ── */}
+          <div className="footer-col footer-address-col">
+            <h4 className="footer-heading">{t('address')}</h4>
+            <p>
+              {companyAddress.split('\n').map((line, i) => (
+                <span key={i}>
+                  {line}
+                  {i === 0 && <br />}
+                </span>
+              ))}
+            </p>
           </div>
 
           {/* ── Newsletter ── */}
