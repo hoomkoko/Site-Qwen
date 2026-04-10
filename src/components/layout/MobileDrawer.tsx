@@ -96,7 +96,7 @@ export function MobileDrawer({
             alt="SeaLand Trip"
             width={120}
             height={32}
-            style={{ objectFit: 'contain' }}
+            style={{ objectFit: 'contain', width: 'auto', height: 'auto' }}
           />
           <button className="mob-fs-close" onClick={onClose} aria-label="Close menu">
             <X size={20} />
@@ -268,7 +268,7 @@ export function MobileDrawer({
                     src={langFlags[l]}
                     alt={langNames[l]}
                     className="sel-flag-img"
-                    style={{ marginRight: 6 }}
+                    style={{ marginRight: 6, width: 'auto', height: 'auto' }}
                     width={20}
                     height={15}
                     unoptimized

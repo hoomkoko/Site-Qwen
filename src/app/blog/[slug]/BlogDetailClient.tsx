@@ -323,7 +323,7 @@ export default function BlogDetailClient() {
                 alt="SeaLand"
                 width={80}
                 height={80}
-                style={{ objectFit: 'contain' }}
+                style={{ objectFit: 'contain', width: 'auto', height: 'auto' }}
               />
               <h3>SeaLand Trip</h3>
               <p>
