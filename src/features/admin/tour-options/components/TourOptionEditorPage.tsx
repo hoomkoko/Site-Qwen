@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, ExternalLink, MapPin, Save, Sparkles } from 'lucide-react';
+import { ExternalLink, MapPin, Save, Sparkles } from 'lucide-react';
 
 import { toast } from '@/components/Toast';
 import { Badge } from '@/components/ui/badge';
@@ -13,13 +13,16 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import {
+  AdminEditorShell,
   AdminErrorState,
   AdminFormSection,
   AdminLoadingState,
   AdminMapPreview,
-  AdminPageHeader,
   AdminStatsStrip,
+  AdminUnsavedChangesDialog,
+  getAdminCollapsibleSectionId,
 } from '@/features/admin/shared/components';
+import { useAdminUnsavedChangesGuard } from '@/features/admin/shared/hooks/use-admin-unsaved-changes-guard';
 import { adminRoutes } from '@/features/admin/shared/lib/admin-routes';
 import { tourOptionsAdminApi } from '@/features/admin/tour-options/lib/tour-options-api';
 import {
@@ -57,6 +60,7 @@ export default function TourOptionEditorPage({
   const searchParams = useSearchParams();
   const duplicateFrom = searchParams.get('from');
   const [draft, setDraft] = useState<TourOptionDraft>(createEmptyOptionDraft());
+  const [baselineSnapshot, setBaselineSnapshot] = useState('');
   const [tourTitle, setTourTitle] = useState('Tour');
   const [tourSlug, setTourSlug] = useState('');
   const [isLoading, setIsLoading] = useState(true);
@@ -84,27 +88,30 @@ export default function TourOptionEditorPage({
       setTourTitle(resolvedTour?.title || 'Tour');
       setTourSlug(resolvedTour?.slug || '');
 
+      let nextDraft: TourOptionDraft;
+
       if (optionId && sourceOption) {
-        setDraft(normalizeOptionDraft(sourceOption));
+        nextDraft = normalizeOptionDraft(sourceOption);
       } else if (duplicateFrom && sourceOption) {
-        setDraft(
-          normalizeOptionDraft(
-            {
-              ...sourceOption,
-              id: undefined,
-              title: `${sourceOption.title} (Copy)`,
-              isPopular: false,
-              isDefault: false,
-            },
-            options.length
-          )
+        nextDraft = normalizeOptionDraft(
+          {
+            ...sourceOption,
+            id: undefined,
+            title: `${sourceOption.title} (Copy)`,
+            isPopular: false,
+            isDefault: false,
+          },
+          options.length
         );
       } else {
-        setDraft({
+        nextDraft = {
           ...createEmptyOptionDraft(),
           sortOrder: options.length,
-        });
+        };
       }
+
+      setDraft(nextDraft);
+      setBaselineSnapshot(JSON.stringify(nextDraft));
     } catch {
       setHasError(true);
     } finally {
@@ -117,6 +124,8 @@ export default function TourOptionEditorPage({
   }, [load]);
 
   const readiness = useMemo(() => getOptionReadiness(draft), [draft]);
+  const isDirty = useMemo(() => JSON.stringify(draft) !== baselineSnapshot, [baselineSnapshot, draft]);
+  const saveStatus = isSaving ? 'saving' : isDirty ? 'unsaved' : 'saved';
   const mapHref =
     draft.meetingOverride?.mapUrl?.trim() ||
     (draft.meetingOverride?.lat && draft.meetingOverride?.lng
@@ -126,7 +135,7 @@ export default function TourOptionEditorPage({
   const save = useCallback(async () => {
     if (!draft.title.trim()) {
       toast('Option title is required.', 'warning');
-      return;
+      return false;
     }
 
     setIsSaving(true);
@@ -140,16 +149,25 @@ export default function TourOptionEditorPage({
         const created = await tourOptionsAdminApi.create(tourId, payload);
         toast('Option created.', 'success');
         router.replace(adminRoutes.tourOptionEdit(tourId, created.id));
-        return;
+        return true;
       }
 
       await load();
+      return true;
     } catch (error) {
       toast(error instanceof Error ? error.message : 'Failed to save option.', 'error');
+      return false;
     } finally {
       setIsSaving(false);
     }
   }, [draft, load, optionId, router, tourId]);
+  const unsavedChangesGuard = useAdminUnsavedChangesGuard({
+    isDirty,
+    onSave: save,
+  });
+  const handleBack = useCallback(() => {
+    unsavedChangesGuard.requestTransition(() => router.push(adminRoutes.tourOptions(tourId)));
+  }, [router, tourId, unsavedChangesGuard]);
 
   if (isLoading) {
     return <AdminLoadingState label="Loading option editor..." />;
@@ -167,26 +185,152 @@ export default function TourOptionEditorPage({
     );
   }
 
+  const navItems = [
+    {
+      id: 'basics',
+      label: 'Basics',
+      href: `#${getAdminCollapsibleSectionId('tour-option-editor-section', 'basics')}`,
+    },
+    {
+      id: 'pricing',
+      label: 'Pricing',
+      href: `#${getAdminCollapsibleSectionId('tour-option-editor-section', 'pricing')}`,
+    },
+    {
+      id: 'availability',
+      label: 'Languages and schedule',
+      href: `#${getAdminCollapsibleSectionId('tour-option-editor-section', 'availability')}`,
+    },
+    {
+      id: 'meeting',
+      label: 'Meeting and merchandising',
+      href: `#${getAdminCollapsibleSectionId('tour-option-editor-section', 'meeting')}`,
+    },
+  ];
+  const inspector = (
+    <div className="space-y-6">
+      <div className="rounded-3xl border bg-white p-6 shadow-sm">
+        <div className="mb-4 flex items-center gap-2">
+          <Sparkles className="size-4 text-slate-500" />
+          <p className="text-sm font-semibold text-slate-900">Readiness checklist</p>
+        </div>
+        <div className="mb-4 flex items-end gap-2">
+          <span className="text-3xl font-black text-slate-900">{readiness.score}%</span>
+          <span className="text-sm text-slate-500">ready</span>
+        </div>
+        <div className="space-y-2">
+          {readiness.checks.map((check) => (
+            <div
+              key={check.label}
+              className={`flex items-center justify-between rounded-xl border px-4 py-3 text-sm ${
+                check.pass
+                  ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                  : 'border-slate-200 bg-slate-50 text-slate-600'
+              }`}
+            >
+              <span>{check.label}</span>
+              <span>{check.pass ? 'Ready' : 'Missing'}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="rounded-3xl border bg-white p-6 shadow-sm">
+        <p className="mb-4 text-sm font-semibold text-slate-900">Customer preview</p>
+        <div className="space-y-4 rounded-2xl border border-slate-200 bg-slate-50/80 p-5">
+          <div className="flex flex-wrap items-center gap-2">
+            {draft.isDefault ? <Badge variant="outline">Default</Badge> : null}
+            {draft.isPopular ? <Badge variant="secondary">Popular</Badge> : null}
+            <Badge variant="outline">{draft.pricingType}</Badge>
+          </div>
+          <div>
+            <h3 className="text-lg font-semibold text-slate-900">
+              {draft.title.trim() || 'Untitled option'}
+            </h3>
+            <p className="mt-2 text-sm text-slate-600">
+              {draft.description?.trim() ||
+                'Add a clear description so guests understand what this option changes.'}
+            </p>
+          </div>
+          <div className="space-y-1">
+            <p className="text-2xl font-black text-slate-900">{draft.price || 0}</p>
+            {draft.childPrice !== null ? (
+              <p className="text-sm text-slate-500">Child price: {draft.childPrice}</p>
+            ) : null}
+          </div>
+          <div className="space-y-2 text-sm text-slate-600">
+            <p>Languages: {draft.languages.join(', ') || draft.greetingLang || 'Not set'}</p>
+            <p>Times: {draft.timeSlots.join(', ') || 'Not set'}</p>
+            <p>Meeting: {draft.meetingPoint?.trim() || 'Tour default details'}</p>
+            {mapHref ? (
+              <a
+                href={mapHref}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-2 text-slate-700 underline"
+              >
+                <MapPin className="size-4" />
+                Open meeting map
+              </a>
+            ) : null}
+          </div>
+          {draft.summaryBullets.filter((item) => item.trim()).length > 0 ? (
+            <ul className="space-y-2 text-sm text-slate-700">
+              {draft.summaryBullets
+                .filter((item) => item.trim())
+                .map((item) => (
+                  <li key={item} className="rounded-xl bg-white px-3 py-2">
+                    {item}
+                  </li>
+                ))}
+            </ul>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+  const footer = (
+    <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <div>
+        <p className="text-sm font-semibold text-slate-900">Close out the option at the bottom.</p>
+        <p className="text-sm text-slate-500">
+          Save the draft before leaving so checkout availability and merchandising stay aligned.
+        </p>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        {tourSlug ? (
+          <Button variant="outline" size="sm" asChild>
+            <Link href={`/tours/${tourSlug}`} target="_blank">
+              <ExternalLink data-icon="inline-start" />
+              Customer preview
+            </Link>
+          </Button>
+        ) : null}
+        <Button size="sm" onClick={() => void save()} disabled={isSaving}>
+          <Save data-icon="inline-start" />
+          {optionId ? 'Save option' : 'Create option'}
+        </Button>
+      </div>
+    </div>
+  );
+
   return (
-    <section className="flex flex-col gap-6">
-      <AdminPageHeader
+    <>
+      <AdminEditorShell
         title={optionId ? draft.title || 'Edit option' : 'Create option'}
-        description={`Configure a sellable booking option for ${tourTitle}.`}
-        meta={
-          <div className="flex flex-wrap gap-2">
-            <Badge variant="secondary">{draft.status}</Badge>
+        subtitle={`Configure a sellable booking option for ${tourTitle}.`}
+        saveStatus={saveStatus}
+        onBack={handleBack}
+        backLabel="Back to catalog"
+        statusBadge={<Badge variant="secondary">{draft.status}</Badge>}
+        headerMeta={
+          <>
             {draft.isDefault ? <Badge variant="outline">Default</Badge> : null}
             {draft.isPopular ? <Badge variant="outline">Popular</Badge> : null}
-          </div>
+          </>
         }
         actions={
           <>
-            <Button variant="outline" asChild>
-              <Link href={adminRoutes.tourOptions(tourId)}>
-                <ArrowLeft data-icon="inline-start" />
-                Back to catalog
-              </Link>
-            </Button>
             {tourSlug ? (
               <Button variant="outline" asChild>
                 <Link href={`/tours/${tourSlug}`} target="_blank">
@@ -201,39 +345,43 @@ export default function TourOptionEditorPage({
             </Button>
           </>
         }
-      />
+        navItems={navItems}
+        navTitle="Option build"
+        inspector={inspector}
+        inspectorTitle="Sellability"
+        footer={footer}
+      >
+        <AdminStatsStrip
+          items={[
+            {
+              label: 'Readiness',
+              value: `${readiness.score}%`,
+              hint: 'Sellable-field completion score',
+            },
+            {
+              label: 'Languages',
+              value: draft.languages.length,
+              hint: 'Option-level language choices',
+            },
+            {
+              label: 'Time slots',
+              value: draft.timeSlots.length,
+              hint: 'Option-specific departures',
+            },
+            {
+              label: 'Bullets',
+              value: draft.summaryBullets.filter((item) => item.trim()).length,
+              hint: 'Merchandising bullets ready for the PDP',
+            },
+          ]}
+        />
 
-      <AdminStatsStrip
-        items={[
-          {
-            label: 'Readiness',
-            value: `${readiness.score}%`,
-            hint: 'Sellable-field completion score',
-          },
-          {
-            label: 'Languages',
-            value: draft.languages.length,
-            hint: 'Option-level language choices',
-          },
-          {
-            label: 'Time slots',
-            value: draft.timeSlots.length,
-            hint: 'Option-specific departures',
-          },
-          {
-            label: 'Bullets',
-            value: draft.summaryBullets.filter((item) => item.trim()).length,
-            hint: 'Merchandising bullets ready for the PDP',
-          },
-        ]}
-      />
-
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.45fr),420px]">
         <div className="space-y-6">
-          <AdminFormSection
-            title="Basics"
-            description="These are the core customer-facing details for the option."
-          >
+          <div id={getAdminCollapsibleSectionId('tour-option-editor-section', 'basics')}>
+            <AdminFormSection
+              title="Basics"
+              description="These are the core customer-facing details for the option."
+            >
             <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-2 md:col-span-2">
                 <Label htmlFor="option-title">Title</Label>
@@ -309,12 +457,14 @@ export default function TourOptionEditorPage({
                 />
               </label>
             </div>
-          </AdminFormSection>
+            </AdminFormSection>
+          </div>
 
-          <AdminFormSection
-            title="Pricing"
-            description="Configure the option-level price, child price, and policy settings."
-          >
+          <div id={getAdminCollapsibleSectionId('tour-option-editor-section', 'pricing')}>
+            <AdminFormSection
+              title="Pricing"
+              description="Configure the option-level price, child price, and policy settings."
+            >
             <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="option-pricing-type">Pricing type</Label>
@@ -417,12 +567,14 @@ export default function TourOptionEditorPage({
                 }
               />
             </label>
-          </AdminFormSection>
+            </AdminFormSection>
+          </div>
 
-          <AdminFormSection
-            title="Languages and schedule"
-            description="These option-specific settings are used by the booking widget first."
-          >
+          <div id={getAdminCollapsibleSectionId('tour-option-editor-section', 'availability')}>
+            <AdminFormSection
+              title="Languages and schedule"
+              description="These option-specific settings are used by the booking widget first."
+            >
             <div className="space-y-2">
               <Label htmlFor="option-greeting-language">Greeting language</Label>
               <Input
@@ -476,12 +628,14 @@ export default function TourOptionEditorPage({
                 placeholder="Any option-specific pickup or departure limitation."
               />
             </div>
-          </AdminFormSection>
+            </AdminFormSection>
+          </div>
 
-          <AdminFormSection
-            title="Meeting and merchandising"
-            description="Use these fields to tailor the meeting message and sales copy for this option."
-          >
+          <div id={getAdminCollapsibleSectionId('tour-option-editor-section', 'meeting')}>
+            <AdminFormSection
+              title="Meeting and merchandising"
+              description="Use these fields to tailor the meeting message and sales copy for this option."
+            >
             <div className="space-y-2">
               <Label htmlFor="option-meeting-point">Meeting point note</Label>
               <Textarea
@@ -655,90 +809,24 @@ export default function TourOptionEditorPage({
                 placeholder="One customer-facing bullet per line"
               />
             </div>
-          </AdminFormSection>
-        </div>
-
-        <div className="space-y-6">
-          <div className="rounded-3xl border bg-white p-6 shadow-sm">
-            <div className="mb-4 flex items-center gap-2">
-              <Sparkles className="size-4 text-slate-500" />
-              <p className="text-sm font-semibold text-slate-900">Readiness checklist</p>
-            </div>
-            <div className="mb-4 flex items-end gap-2">
-              <span className="text-3xl font-black text-slate-900">{readiness.score}%</span>
-              <span className="text-sm text-slate-500">ready</span>
-            </div>
-            <div className="space-y-2">
-              {readiness.checks.map((check) => (
-                <div
-                  key={check.label}
-                  className={`flex items-center justify-between rounded-xl border px-4 py-3 text-sm ${
-                    check.pass
-                      ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                      : 'border-slate-200 bg-slate-50 text-slate-600'
-                  }`}
-                >
-                  <span>{check.label}</span>
-                  <span>{check.pass ? 'Ready' : 'Missing'}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="rounded-3xl border bg-white p-6 shadow-sm">
-            <p className="mb-4 text-sm font-semibold text-slate-900">Customer preview</p>
-            <div className="space-y-4 rounded-2xl border border-slate-200 bg-slate-50/80 p-5">
-              <div className="flex flex-wrap items-center gap-2">
-                {draft.isDefault ? <Badge variant="outline">Default</Badge> : null}
-                {draft.isPopular ? <Badge variant="secondary">Popular</Badge> : null}
-                <Badge variant="outline">{draft.pricingType}</Badge>
-              </div>
-              <div>
-                <h3 className="text-lg font-semibold text-slate-900">
-                  {draft.title.trim() || 'Untitled option'}
-                </h3>
-                <p className="mt-2 text-sm text-slate-600">
-                  {draft.description?.trim() ||
-                    'Add a clear description so guests understand what this option changes.'}
-                </p>
-              </div>
-              <div className="space-y-1">
-                <p className="text-2xl font-black text-slate-900">{draft.price || 0}</p>
-                {draft.childPrice !== null ? (
-                  <p className="text-sm text-slate-500">Child price: {draft.childPrice}</p>
-                ) : null}
-              </div>
-              <div className="space-y-2 text-sm text-slate-600">
-                <p>Languages: {draft.languages.join(', ') || draft.greetingLang || 'Not set'}</p>
-                <p>Times: {draft.timeSlots.join(', ') || 'Not set'}</p>
-                <p>Meeting: {draft.meetingPoint?.trim() || 'Tour default details'}</p>
-                {mapHref ? (
-                  <a
-                    href={mapHref}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-2 text-slate-700 underline"
-                  >
-                    <MapPin className="size-4" />
-                    Open meeting map
-                  </a>
-                ) : null}
-              </div>
-              {draft.summaryBullets.filter((item) => item.trim()).length > 0 ? (
-                <ul className="space-y-2 text-sm text-slate-700">
-                  {draft.summaryBullets
-                    .filter((item) => item.trim())
-                    .map((item) => (
-                      <li key={item} className="rounded-xl bg-white px-3 py-2">
-                        {item}
-                      </li>
-                    ))}
-                </ul>
-              ) : null}
-            </div>
+            </AdminFormSection>
           </div>
         </div>
-      </div>
-    </section>
+      </AdminEditorShell>
+
+      <AdminUnsavedChangesDialog
+        open={unsavedChangesGuard.dialogOpen}
+        onOpenChange={unsavedChangesGuard.setDialogOpen}
+        onSave={() => {
+          void unsavedChangesGuard.saveAndContinue();
+        }}
+        onDiscard={unsavedChangesGuard.discardAndContinue}
+        isSaving={isSaving || unsavedChangesGuard.isContinuing}
+        title="Leave with unsaved option changes?"
+        description="Save the current tour option before leaving, or discard these edits and continue back to the option catalog."
+        saveLabel="Save and leave"
+        discardLabel="Leave without saving"
+      />
+    </>
   );
 }

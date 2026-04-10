@@ -875,21 +875,6 @@ function AddPostPageContent({ initialSlug }: { initialSlug?: string | null }) {
       ),
       preview: (
         <div className="flex flex-col gap-4">
-          <AdminEntityCompleteness
-            report={postCompleteness}
-            title="Production readiness"
-            description="Keep the article publishable with all critical editorial fields in place."
-          />
-
-          {canReadAudit && post.id ? (
-            <AdminChangeHistoryPanel
-              targetType="Post"
-              targetId={post.id}
-              entityLabel={post.title || 'post'}
-              description="Recent save, publish, and delete actions recorded for this post."
-            />
-          ) : null}
-
           <div className="bg-card rounded-lg border p-6 shadow-sm">
             <div className="grid gap-4 md:grid-cols-3">
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
@@ -1115,6 +1100,75 @@ function AddPostPageContent({ initialSlug }: { initialSlug?: string | null }) {
     updatePost,
     updateSlug,
   ]);
+  const inspector = (
+    <div className="flex flex-col gap-4">
+      <AdminEntityCompleteness
+        report={postCompleteness}
+        title="Production readiness"
+        description="Keep the article publishable with all critical editorial fields in place."
+      />
+
+      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <p className="text-sm font-semibold text-slate-900">Editorial snapshot</p>
+        <div className="mt-4 space-y-3">
+          {[
+            ['Status', post.status || 'draft'],
+            ['Words', String(diagnostics.wordCount)],
+            ['Reading time', `${diagnostics.estimatedReadingMinutes} min`],
+            ['Blocks', String(blocks.length)],
+            ['Warnings', String(diagnostics.publishWarnings.length)],
+            ['Blockers', String(diagnostics.publishErrors.length)],
+          ].map(([label, value]) => (
+            <div key={label} className="flex items-center justify-between gap-3 text-sm">
+              <span className="text-slate-500">{label}</span>
+              <span className="font-medium text-slate-900">{value}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {canReadAudit && post.id ? (
+        <AdminChangeHistoryPanel
+          targetType="Post"
+          targetId={post.id}
+          entityLabel={post.title || 'post'}
+          description="Recent save, publish, and delete actions recorded for this post."
+        />
+      ) : null}
+    </div>
+  );
+  const footer = (
+    <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <div>
+        <p className="text-sm font-semibold text-slate-900">
+          Finish the editorial pass at the bottom.
+        </p>
+        <p className="text-sm text-slate-500">
+          Save the draft, preview it in the browser, or publish once blockers are cleared.
+        </p>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button variant="outline" size="sm" onClick={() => void handlePreview()}>
+          Preview
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => void handleSave()}
+          disabled={saveStatus === 'saving'}
+        >
+          {saveStatus === 'saving' ? 'Saving...' : 'Save draft'}
+        </Button>
+        <Button
+          size="sm"
+          onClick={handlePublish}
+          disabled={saveStatus === 'saving' || hasPublishErrors}
+        >
+          {post.status === 'published' ? 'Update' : 'Publish'}
+        </Button>
+      </div>
+    </div>
+  );
 
   return (
     <>
@@ -1149,6 +1203,8 @@ function AddPostPageContent({ initialSlug }: { initialSlug?: string | null }) {
         activeTab={activeTab}
         onTabChange={setActiveTab}
         tabContent={tabContent}
+        inspector={inspector}
+        footer={footer}
       />
 
       <AdminUnsavedChangesDialog

@@ -35,8 +35,8 @@ import {
   AdminEntityDrawer,
   AdminErrorState,
   AdminFiltersBar,
+  AdminListScaffold,
   AdminLoadingState,
-  AdminPageHeader,
   AdminStatsStrip,
 } from '@/features/admin/shared/components';
 import { useAdminUrlState } from '@/features/admin/shared/hooks/use-admin-url-state';
@@ -462,249 +462,252 @@ export default function PostsPageClient() {
 
   return (
     <>
-      <section className="flex flex-col gap-6">
-        <AdminPageHeader
-          title="Editorial Operations"
-          description="Manage drafts, publishing readiness, and search visibility from a single admin table."
-          meta={
-            <>
-              <Badge variant="secondary">{posts.length} posts in current query</Badge>
-              {searchQuery ? <Badge variant="outline">Search: {searchQuery}</Badge> : null}
-            </>
-          }
-          actions={
-            <>
-              <Button variant="outline" asChild>
-                <Link href="/blog" target="_blank">
-                  <ExternalLink data-icon="inline-start" />
-                  Public blog
-                </Link>
-              </Button>
-              <Button asChild>
-                <Link href={adminRoutes.newPost()}>
-                  <FilePenLine data-icon="inline-start" />
-                  New post
-                </Link>
-              </Button>
-            </>
-          }
-        />
+      <AdminListScaffold
+        eyebrow="Content"
+        title="Editorial Operations"
+        description="Manage drafts, publishing readiness, and search visibility from a single admin table."
+        meta={
+          <>
+            <Badge variant="secondary">{posts.length} posts in current query</Badge>
+            {searchQuery ? <Badge variant="outline">Search: {searchQuery}</Badge> : null}
+          </>
+        }
+        actions={
+          <>
+            <Button variant="outline" asChild>
+              <Link href="/blog" target="_blank">
+                <ExternalLink data-icon="inline-start" />
+                Public blog
+              </Link>
+            </Button>
+            <Button asChild>
+              <Link href={adminRoutes.newPost()}>
+                <FilePenLine data-icon="inline-start" />
+                New post
+              </Link>
+            </Button>
+          </>
+        }
+        stats={
+          <AdminStatsStrip
+            items={[
+              {
+                label: 'Published',
+                value: posts.filter((post) => getPublicationState(post) === 'live').length,
+                icon: BookOpen,
+                hint: 'Posts currently live on the site',
+              },
+              {
+                label: 'Scheduled',
+                value: posts.filter((post) => getPublicationState(post) === 'scheduled').length,
+                icon: Sparkles,
+                hint: 'Posts queued for a future publish date',
+              },
+              {
+                label: 'Drafts',
+                value: posts.filter((post) => getPublicationState(post) === 'draft').length,
+                icon: FileText,
+                hint: 'Editorial work still in progress',
+              },
+              {
+                label: 'SEO watchlist',
+                value: posts.filter((post) => (post.seoScore || 'needs_improvement') !== 'good')
+                  .length,
+                icon: Search,
+                hint: 'Posts that still need search optimization',
+              },
+              {
+                label: 'Readability watchlist',
+                value: posts.filter((post) => (post.readability || 'needs_improvement') !== 'good')
+                  .length,
+                icon: Sparkles,
+                hint: 'Posts with weak readability signals',
+              },
+            ]}
+            className="xl:grid-cols-5 2xl:grid-cols-5"
+          />
+        }
+        filters={
+          <AdminFiltersBar>
+            <Select
+              value={filters.status}
+              onValueChange={(value) => {
+                setFilters({ status: value });
+              }}
+            >
+              <SelectTrigger className="w-[11rem]">
+                <SelectValue placeholder="Status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem value="all">All statuses</SelectItem>
+                  <SelectItem value="published">Published</SelectItem>
+                  <SelectItem value="draft">Draft</SelectItem>
+                  <SelectItem value="trashed">Trashed</SelectItem>
+                </SelectGroup>
+              </SelectContent>
+            </Select>
 
-        <AdminStatsStrip
-          items={[
-            {
-              label: 'Published',
-              value: posts.filter((post) => getPublicationState(post) === 'live').length,
-              icon: BookOpen,
-              hint: 'Posts currently live on the site',
-            },
-            {
-              label: 'Scheduled',
-              value: posts.filter((post) => getPublicationState(post) === 'scheduled').length,
-              icon: Sparkles,
-              hint: 'Posts queued for a future publish date',
-            },
-            {
-              label: 'Drafts',
-              value: posts.filter((post) => getPublicationState(post) === 'draft').length,
-              icon: FileText,
-              hint: 'Editorial work still in progress',
-            },
-            {
-              label: 'SEO watchlist',
-              value: posts.filter((post) => (post.seoScore || 'needs_improvement') !== 'good')
-                .length,
-              icon: Search,
-              hint: 'Posts that still need search optimization',
-            },
-            {
-              label: 'Readability watchlist',
-              value: posts.filter((post) => (post.readability || 'needs_improvement') !== 'good')
-                .length,
-              icon: Sparkles,
-              hint: 'Posts with weak readability signals',
-            },
-          ]}
-          className="xl:grid-cols-5 2xl:grid-cols-5"
-        />
+            <Select
+              value={filters.publicationState}
+              onValueChange={(value: 'all' | 'live' | 'scheduled') => {
+                setFilters({ publicationState: value });
+              }}
+            >
+              <SelectTrigger className="w-[12rem]">
+                <SelectValue placeholder="Publication state" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem value="all">All publication states</SelectItem>
+                  <SelectItem value="live">Live now</SelectItem>
+                  <SelectItem value="scheduled">Scheduled</SelectItem>
+                </SelectGroup>
+              </SelectContent>
+            </Select>
 
-        <AdminFiltersBar>
-          <Select
-            value={filters.status}
-            onValueChange={(value) => {
-              setFilters({ status: value });
-            }}
-          >
-            <SelectTrigger className="w-[11rem]">
-              <SelectValue placeholder="Status" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                <SelectItem value="all">All statuses</SelectItem>
-                <SelectItem value="published">Published</SelectItem>
-                <SelectItem value="draft">Draft</SelectItem>
-                <SelectItem value="trashed">Trashed</SelectItem>
-              </SelectGroup>
-            </SelectContent>
-          </Select>
+            <Select
+              value={filters.author}
+              onValueChange={(value) => {
+                setFilters({ author: value });
+              }}
+            >
+              <SelectTrigger className="w-[12rem]">
+                <SelectValue placeholder="Author" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem value="all">All authors</SelectItem>
+                  {authorOptions.map(([id, name]) => (
+                    <SelectItem key={id} value={id}>
+                      {name}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
 
-          <Select
-            value={filters.publicationState}
-            onValueChange={(value: 'all' | 'live' | 'scheduled') => {
-              setFilters({ publicationState: value });
-            }}
-          >
-            <SelectTrigger className="w-[12rem]">
-              <SelectValue placeholder="Publication state" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                <SelectItem value="all">All publication states</SelectItem>
-                <SelectItem value="live">Live now</SelectItem>
-                <SelectItem value="scheduled">Scheduled</SelectItem>
-              </SelectGroup>
-            </SelectContent>
-          </Select>
+            <Select
+              value={filters.category}
+              onValueChange={(value) => {
+                setFilters({ category: value });
+              }}
+            >
+              <SelectTrigger className="w-[12rem]">
+                <SelectValue placeholder="Category" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem value="all">All categories</SelectItem>
+                  {categoryOptions.map((category) => (
+                    <SelectItem key={category} value={category}>
+                      {category}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
 
-          <Select
-            value={filters.author}
-            onValueChange={(value) => {
-              setFilters({ author: value });
-            }}
-          >
-            <SelectTrigger className="w-[12rem]">
-              <SelectValue placeholder="Author" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                <SelectItem value="all">All authors</SelectItem>
-                {authorOptions.map(([id, name]) => (
-                  <SelectItem key={id} value={id}>
-                    {name}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
+            <Select
+              value={filters.seoScore}
+              onValueChange={(value) => {
+                setFilters({ seoScore: value });
+              }}
+            >
+              <SelectTrigger className="w-[11rem]">
+                <SelectValue placeholder="SEO score" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem value="all">All SEO scores</SelectItem>
+                  <SelectItem value="good">Good</SelectItem>
+                  <SelectItem value="ok">OK</SelectItem>
+                  <SelectItem value="needs_improvement">Needs work</SelectItem>
+                </SelectGroup>
+              </SelectContent>
+            </Select>
 
-          <Select
-            value={filters.category}
-            onValueChange={(value) => {
-              setFilters({ category: value });
-            }}
-          >
-            <SelectTrigger className="w-[12rem]">
-              <SelectValue placeholder="Category" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                <SelectItem value="all">All categories</SelectItem>
-                {categoryOptions.map((category) => (
-                  <SelectItem key={category} value={category}>
-                    {category}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-
-          <Select
-            value={filters.seoScore}
-            onValueChange={(value) => {
-              setFilters({ seoScore: value });
-            }}
-          >
-            <SelectTrigger className="w-[11rem]">
-              <SelectValue placeholder="SEO score" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                <SelectItem value="all">All SEO scores</SelectItem>
-                <SelectItem value="good">Good</SelectItem>
-                <SelectItem value="ok">OK</SelectItem>
-                <SelectItem value="needs_improvement">Needs work</SelectItem>
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-
-          <Select
-            value={filters.readability}
-            onValueChange={(value) => {
-              setFilters({ readability: value });
-            }}
-          >
-            <SelectTrigger className="w-[12rem]">
-              <SelectValue placeholder="Readability" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                <SelectItem value="all">All readability</SelectItem>
-                <SelectItem value="good">Good</SelectItem>
-                <SelectItem value="ok">OK</SelectItem>
-                <SelectItem value="needs_improvement">Needs work</SelectItem>
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-        </AdminFiltersBar>
-
-        <AdminBulkActionsBar
-          count={selectedSlugs.length}
-          label={`${selectedSlugs.length} post${selectedSlugs.length === 1 ? '' : 's'} selected`}
-          onClear={() => setSelectedSlugs([])}
-          actions={
-            <>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => void bulkUpdateStatus('published')}
-              >
-                Publish selected
-              </Button>
-              <Button size="sm" variant="outline" onClick={() => void bulkUpdateStatus('draft')}>
-                Move to draft
-              </Button>
-              <Button size="sm" variant="outline" onClick={() => void bulkUpdateStatus('trashed')}>
-                Trash selected
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => {
-                  exportCSV(
-                    'posts.csv',
-                    ['Title', 'Slug', 'Status', 'Author', 'SEO', 'Readability', 'Updated'],
-                    posts
-                      .filter((post) => selectedSlugs.includes(post.slug))
-                      .map((post) => [
-                        post.title,
-                        post.slug,
-                        post.status || '',
-                        getAuthorName(post),
-                        post.seoScore || '',
-                        post.readability || '',
-                        formatDate(post.updatedAt ?? post.createdAt),
-                      ])
-                  );
-                }}
-              >
-                <Download data-icon="inline-start" />
-                Export selected
-              </Button>
-            </>
-          }
-        />
-
-        <Card>
-          <CardContent className="p-0">
-            <AdminDataTable
-              columns={columns}
-              data={paginatedPosts}
-              emptyMessage="No posts match the current editorial filters."
-            />
-            <PaginationBar page={page} total={posts.length} perPage={12} onPageChange={setPage} />
-          </CardContent>
-        </Card>
-      </section>
+            <Select
+              value={filters.readability}
+              onValueChange={(value) => {
+                setFilters({ readability: value });
+              }}
+            >
+              <SelectTrigger className="w-[12rem]">
+                <SelectValue placeholder="Readability" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem value="all">All readability</SelectItem>
+                  <SelectItem value="good">Good</SelectItem>
+                  <SelectItem value="ok">OK</SelectItem>
+                  <SelectItem value="needs_improvement">Needs work</SelectItem>
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          </AdminFiltersBar>
+        }
+        bulkActions={
+          <AdminBulkActionsBar
+            count={selectedSlugs.length}
+            label={`${selectedSlugs.length} post${selectedSlugs.length === 1 ? '' : 's'} selected`}
+            onClear={() => setSelectedSlugs([])}
+            actions={
+              <>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => void bulkUpdateStatus('published')}
+                >
+                  Publish selected
+                </Button>
+                <Button size="sm" variant="outline" onClick={() => void bulkUpdateStatus('draft')}>
+                  Move to draft
+                </Button>
+                <Button size="sm" variant="outline" onClick={() => void bulkUpdateStatus('trashed')}>
+                  Trash selected
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    exportCSV(
+                      'posts.csv',
+                      ['Title', 'Slug', 'Status', 'Author', 'SEO', 'Readability', 'Updated'],
+                      posts
+                        .filter((post) => selectedSlugs.includes(post.slug))
+                        .map((post) => [
+                          post.title,
+                          post.slug,
+                          post.status || '',
+                          getAuthorName(post),
+                          post.seoScore || '',
+                          post.readability || '',
+                          formatDate(post.updatedAt ?? post.createdAt),
+                        ])
+                    );
+                  }}
+                >
+                  <Download data-icon="inline-start" />
+                  Export selected
+                </Button>
+              </>
+            }
+          />
+        }
+        table={
+          <Card className="admin-panel-card">
+            <CardContent className="p-0">
+              <AdminDataTable
+                columns={columns}
+                data={paginatedPosts}
+                emptyMessage="No posts match the current editorial filters."
+              />
+              <PaginationBar page={page} total={posts.length} perPage={12} onPageChange={setPage} />
+            </CardContent>
+          </Card>
+        }
+      />
 
       <AdminEntityDrawer
         open={Boolean(selectedPost)}

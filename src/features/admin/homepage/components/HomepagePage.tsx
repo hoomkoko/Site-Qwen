@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import {
   adminApi,
@@ -445,6 +445,49 @@ export default function HomepagePage() {
   const handleBack = useCallback(() => {
     unsavedChangesGuard.requestTransition(() => router.push(adminRoutes.dashboard()));
   }, [router, unsavedChangesGuard]);
+  const workspaceNavItems = readiness.sections.map((section) => ({
+    id: section.key,
+    label: section.label,
+    active: activeTab === section.key,
+    onSelect: () => setActiveTab(section.key),
+    status: section.status,
+  }));
+  const inspector = (
+    <div className="flex flex-col gap-4">
+      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <p className="text-sm font-semibold text-slate-900">Release snapshot</p>
+        <div className="mt-4 space-y-3">
+          {[
+            ['Status', readiness.status],
+            ['Blockers', String(readiness.blockers.length)],
+            ['Warnings', String(readiness.warnings.length)],
+            ['Featured tours', String(draft?.featuredTourIds.length ?? 0)],
+            ['Featured reviews', String(draft?.featuredReviewIds.length ?? 0)],
+            ['Visible destinations', String(draft?.visibleDestinationIds.length ?? 0)],
+          ].map(([label, value]) => (
+            <div key={label} className="flex items-center justify-between gap-3 text-sm">
+              <span className="text-slate-500">{label}</span>
+              <span className="font-medium capitalize text-slate-900">{value}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <AdminEntityCompleteness
+        report={homepageCompleteness}
+        title="Production readiness"
+        description="Check whether the homepage configuration is ready for live merchandising before you publish."
+      />
+
+      {canReadAudit ? (
+        <AdminChangeHistoryPanel
+          targetType="Homepage"
+          entityLabel="homepage"
+          description="Recent homepage draft saves, publishes, and rollbacks recorded by the admin system."
+        />
+      ) : null}
+    </div>
+  );
 
   if (homepageQuery.isPending || toursQuery.isPending || reviewsQuery.isPending || !draft) {
     return <AdminLoadingState label="Loading homepage modules..." />;
@@ -512,15 +555,10 @@ export default function HomepagePage() {
               </Button>
             </>
           }
-          tabs={
-            <TabsList className="w-full justify-start overflow-x-auto">
-              <TabsTrigger value="hero">Hero</TabsTrigger>
-              <TabsTrigger value="seo">SEO & Preview</TabsTrigger>
-              <TabsTrigger value="featured-tours">Featured Tours</TabsTrigger>
-              <TabsTrigger value="social-proof">Social Proof</TabsTrigger>
-              <TabsTrigger value="destinations">Destinations</TabsTrigger>
-            </TabsList>
-          }
+          navItems={workspaceNavItems}
+          navTitle="Homepage modules"
+          inspector={inspector}
+          inspectorTitle="Release health"
         >
           <AdminStatsStrip
             items={[
@@ -553,26 +591,6 @@ export default function HomepagePage() {
               },
             ]}
           />
-
-          <div
-            className={
-              canReadAudit ? 'grid gap-6 xl:grid-cols-[minmax(0,1.15fr),420px]' : 'grid gap-6'
-            }
-          >
-            <AdminEntityCompleteness
-              report={homepageCompleteness}
-              title="Production readiness"
-              description="Check whether the homepage configuration is ready for live merchandising before you publish."
-            />
-
-            {canReadAudit ? (
-              <AdminChangeHistoryPanel
-                targetType="Homepage"
-                entityLabel="homepage"
-                description="Recent homepage draft saves, publishes, and rollbacks recorded by the admin system."
-              />
-            ) : null}
-          </div>
 
           <AdminFormSection
             title="Launch readiness"

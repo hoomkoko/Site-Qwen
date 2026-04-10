@@ -32,8 +32,8 @@ import {
   AdminDataTable,
   AdminErrorState,
   AdminFiltersBar,
+  AdminListScaffold,
   AdminLoadingState,
-  AdminPageHeader,
   AdminStatsStrip,
 } from '@/features/admin/shared/components';
 import { useToursQuery, type TourInventoryFilters } from '@/features/admin/tours/queries';
@@ -550,398 +550,402 @@ export default function ToursPageClient() {
 
   return (
     <>
-      <section className="flex flex-col gap-6">
-        <AdminPageHeader
-          title="Tour Inventory"
-          description="Operate the catalog with quality scoring, admin-only filters, and bulk actions for publishing and merchandising."
-          meta={
-            <>
-              <Badge variant="secondary">
-                {toursQuery.data?.pagination?.total ?? 0} total tours
-              </Badge>
-              <Badge variant="outline">{averageCompleteness}% avg completeness</Badge>
-              {searchQuery ? <Badge variant="outline">Search: {searchQuery}</Badge> : null}
-            </>
-          }
-          actions={
-            <>
-              <Button asChild>
-                <Link href={adminRoutes.newTour()}>
-                  <WandSparkles data-icon="inline-start" />
-                  New tour
-                </Link>
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => {
-                  exportCSV(
-                    'tour-inventory.csv',
-                    ['Title', 'Status', 'Category', 'Location', 'Price', 'Completeness'],
-                    tours.map((tour) => [
-                      tour.title,
-                      tour.status || '',
-                      tour.category?.name || '',
-                      tour.location?.name || '',
-                      String(tour.basePrice ?? tour.price ?? 0),
-                      String(tour.completeness?.score ?? 0),
-                    ])
-                  );
-                }}
-              >
-                <Download data-icon="inline-start" />
-                Export CSV
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => {
-                  void refreshTours();
-                }}
-              >
-                <RefreshCw data-icon="inline-start" />
-                Refresh
-              </Button>
-            </>
-          }
-        />
-
-        <AdminStatsStrip
-          items={[
-            {
-              label: 'Featured in current view',
-              value: tours.filter((tour) => tour.isFeatured).length,
-              icon: Sparkles,
-              hint: 'Tours currently pushed onto discovery surfaces',
-            },
-            {
-              label: 'Low-rated tours',
-              value: tours.filter((tour) => (tour.rating ?? 0) > 0 && (tour.rating ?? 0) < 4)
-                .length,
-              icon: Star,
-              hint: 'Tours with ratings below 4.0 on the current page',
-            },
-            {
-              label: 'Content risk',
-              value: tours.filter((tour) => (tour.completeness?.issues.length ?? 0) > 0).length,
-              icon: Eye,
-              hint: 'Tours that still have missing media or content blocks',
-            },
-          ]}
-        />
-
-        <Card className="admin-panel-card">
-          <CardContent className="flex flex-col gap-4 p-4">
-            <div className="flex flex-wrap items-center gap-3">
-              <Select value={selectedView} onValueChange={applySavedView}>
-                <SelectTrigger className="w-[14rem]">
-                  <SelectValue placeholder="Saved views" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    <SelectItem value="all">Current custom view</SelectItem>
-                    {savedViews.map((view) => (
-                      <SelectItem key={view.name} value={view.name}>
-                        {view.name}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-
-              <Button variant="outline" size="sm" onClick={saveCurrentView}>
-                Save current view
-              </Button>
-
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  setSelectedView('all');
-                  setSavedViews([]);
-                  toast('Saved tour views cleared.', 'info');
-                }}
-              >
-                Clear saved views
-              </Button>
-            </div>
-
-            <div className="flex flex-wrap gap-3">
-              {Object.keys(DEFAULT_TOUR_COLUMNS).map((key) => (
-                <label
-                  key={key}
-                  className="flex items-center gap-2 rounded-full border border-slate-200/80 bg-white/85 px-3 py-1.5 text-sm text-slate-600"
-                >
-                  <Checkbox
-                    checked={columnVisibility[key] !== false}
-                    onCheckedChange={(value) =>
-                      setColumnVisibility((current) => ({
-                        ...current,
-                        [key]: Boolean(value),
-                      }))
-                    }
-                  />
-                  <span className="capitalize">{key}</span>
-                </label>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-
-        <AdminFiltersBar
-          trailing={
-            <div className="flex flex-wrap gap-2">
-              <Button
-                variant={urlFilters.hasMissingMedia === 'true' ? 'default' : 'outline'}
-                size="sm"
-                onClick={() => {
-                  setFilters({
-                    hasMissingMedia: urlFilters.hasMissingMedia === 'true' ? 'false' : 'true',
-                  });
-                }}
-              >
-                Missing media
-              </Button>
-              <Button
-                variant={urlFilters.missingHighlights === 'true' ? 'default' : 'outline'}
-                size="sm"
-                onClick={() => {
-                  setFilters({
-                    missingHighlights: urlFilters.missingHighlights === 'true' ? 'false' : 'true',
-                  });
-                }}
-              >
-                Missing highlights
-              </Button>
-              <Button
-                variant={urlFilters.hasMissingContent === 'true' ? 'default' : 'outline'}
-                size="sm"
-                onClick={() => {
-                  setFilters({
-                    hasMissingContent: urlFilters.hasMissingContent === 'true' ? 'false' : 'true',
-                  });
-                }}
-              >
-                Missing content
-              </Button>
-              <Button
-                variant={urlFilters.lowRated === 'true' ? 'default' : 'outline'}
-                size="sm"
-                onClick={() => {
-                  setFilters({
-                    lowRated: urlFilters.lowRated === 'true' ? 'false' : 'true',
-                  });
-                }}
-              >
-                Low rated
-              </Button>
-            </div>
-          }
-        >
-          <Select
-            value={urlFilters.status}
-            onValueChange={(value) => setFilters({ status: value })}
-          >
-            <SelectTrigger className="w-[11rem]">
-              <SelectValue placeholder="Status" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                <SelectItem value="all">All statuses</SelectItem>
-                <SelectItem value="active">Active</SelectItem>
-                <SelectItem value="draft">Draft</SelectItem>
-                <SelectItem value="inactive">Paused</SelectItem>
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-
-          <Select
-            value={urlFilters.categoryId}
-            onValueChange={(value) => setFilters({ categoryId: value })}
-          >
-            <SelectTrigger className="w-[12rem]">
-              <SelectValue placeholder="Category" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                <SelectItem value="all">All categories</SelectItem>
-                {(categoriesQuery.data ?? []).map((category) => (
-                  <SelectItem key={category.id} value={category.id}>
-                    {category.name}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-
-          <Select
-            value={urlFilters.locationId}
-            onValueChange={(value) => setFilters({ locationId: value })}
-          >
-            <SelectTrigger className="w-[12rem]">
-              <SelectValue placeholder="Location" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                <SelectItem value="all">All locations</SelectItem>
-                {locations.map((location) => (
-                  <SelectItem key={location.id} value={location.id}>
-                    {location.name}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-
-          <Select
-            value={urlFilters.featured}
-            onValueChange={(value) => setFilters({ featured: value })}
-          >
-            <SelectTrigger className="w-[10rem]">
-              <SelectValue placeholder="Featured" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                <SelectItem value="all">All tours</SelectItem>
-                <SelectItem value="true">Featured</SelectItem>
-                <SelectItem value="false">Not featured</SelectItem>
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-
-          <Select
-            value={urlFilters.pricingType}
-            onValueChange={(value) => setFilters({ pricingType: value })}
-          >
-            <SelectTrigger className="w-[11rem]">
-              <SelectValue placeholder="Pricing type" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                <SelectItem value="all">All pricing</SelectItem>
-                <SelectItem value="PER_PERSON">Per person</SelectItem>
-                <SelectItem value="PER_GROUP">Per group</SelectItem>
-                <SelectItem value="PER_HOUR">Per hour</SelectItem>
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-
-          <Select value={urlFilters.sort} onValueChange={(value) => setFilters({ sort: value })}>
-            <SelectTrigger className="w-[11rem]">
-              <SelectValue placeholder="Sort" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                <SelectItem value="updated_desc">Recently updated</SelectItem>
-                <SelectItem value="price_asc">Price low to high</SelectItem>
-                <SelectItem value="price_desc">Price high to low</SelectItem>
-                <SelectItem value="rating_desc">Highest rated</SelectItem>
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-        </AdminFiltersBar>
-
-        <AdminBulkActionsBar
-          count={selectedIds.length}
-          label={`${selectedIds.length} tours selected`}
-          onClear={() => setSelectedIds([])}
-          actions={
-            <>
-              <Button
-                size="sm"
-                onClick={() => {
-                  void handleBulkUpdate({ status: 'active' }, 'Selected tours published.');
-                }}
-              >
-                Publish
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => {
-                  void handleBulkUpdate({ status: 'inactive' }, 'Selected tours paused.');
-                }}
-              >
-                Pause
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => {
-                  void handleBulkUpdate({ isFeatured: true }, 'Selected tours featured.');
-                }}
-              >
-                Feature
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => {
-                  void handleBulkUpdate({ isFeatured: false }, 'Selected tours unfeatured.');
-                }}
-              >
-                Unfeature
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => {
-                  exportCSV(
-                    'selected-tours.csv',
-                    ['Title', 'Status', 'Completeness'],
-                    selectedTours.map((tour) => [
-                      tour.title,
-                      tour.status || '',
-                      String(tour.completeness?.score ?? 0),
-                    ])
-                  );
-                }}
-              >
-                Export selected
-              </Button>
-              <Button
-                size="sm"
-                variant="destructive"
-                onClick={() =>
-                  askConfirm(
-                    'Delete selected tours',
-                    `Delete ${selectedIds.length} selected tours? This action cannot be undone.`,
-                    async () => {
-                      try {
-                        await Promise.all(selectedIds.map((id) => toursApi.delete(id)));
-                        setSelectedIds([]);
-                        toast('Selected tours deleted.', 'success');
-                        await refreshTours();
-                      } catch {
-                        toast('Failed to delete selected tours.', 'error');
-                      }
-                    }
-                  )
-                }
-              >
-                Delete selected
-              </Button>
-            </>
-          }
-        />
-
-        <Card className="admin-panel-card">
-          <CardContent className="p-0">
-            <AdminDataTable
-              columns={visibleColumns}
-              data={tours}
-              emptyMessage="No tours match the current admin filters."
-            />
-            <PaginationBar
-              page={page}
-              total={toursQuery.data?.pagination?.total ?? 0}
-              perPage={20}
-              onPageChange={(nextPage) => {
-                setSelectedIds([]);
-                setPage(nextPage);
+      <AdminListScaffold
+        eyebrow="Catalog"
+        title="Tour Catalog"
+        description="Operate the tour inventory with quality scoring, saved merchandising views, and bulk actions for publishing."
+        meta={
+          <>
+            <Badge variant="secondary">
+              {toursQuery.data?.pagination?.total ?? 0} total tours
+            </Badge>
+            <Badge variant="outline">{averageCompleteness}% avg completeness</Badge>
+            {searchQuery ? <Badge variant="outline">Search: {searchQuery}</Badge> : null}
+          </>
+        }
+        actions={
+          <>
+            <Button asChild>
+              <Link href={adminRoutes.newTour()}>
+                <WandSparkles data-icon="inline-start" />
+                New tour
+              </Link>
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => {
+                exportCSV(
+                  'tour-inventory.csv',
+                  ['Title', 'Status', 'Category', 'Location', 'Price', 'Completeness'],
+                  tours.map((tour) => [
+                    tour.title,
+                    tour.status || '',
+                    tour.category?.name || '',
+                    tour.location?.name || '',
+                    String(tour.basePrice ?? tour.price ?? 0),
+                    String(tour.completeness?.score ?? 0),
+                  ])
+                );
               }}
-            />
-          </CardContent>
-        </Card>
-      </section>
+            >
+              <Download data-icon="inline-start" />
+              Export CSV
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => {
+                void refreshTours();
+              }}
+            >
+              <RefreshCw data-icon="inline-start" />
+              Refresh
+            </Button>
+          </>
+        }
+        stats={
+          <AdminStatsStrip
+            items={[
+              {
+                label: 'Featured in current view',
+                value: tours.filter((tour) => tour.isFeatured).length,
+                icon: Sparkles,
+                hint: 'Tours currently pushed onto discovery surfaces',
+              },
+              {
+                label: 'Low-rated tours',
+                value: tours.filter((tour) => (tour.rating ?? 0) > 0 && (tour.rating ?? 0) < 4)
+                  .length,
+                icon: Star,
+                hint: 'Tours with ratings below 4.0 on the current page',
+              },
+              {
+                label: 'Content risk',
+                value: tours.filter((tour) => (tour.completeness?.issues.length ?? 0) > 0).length,
+                icon: Eye,
+                hint: 'Tours that still have missing media or content blocks',
+              },
+            ]}
+          />
+        }
+        savedViews={
+          <Card className="admin-panel-card">
+            <CardContent className="flex flex-col gap-4 p-4">
+              <div className="flex flex-wrap items-center gap-3">
+                <Select value={selectedView} onValueChange={applySavedView}>
+                  <SelectTrigger className="w-[14rem]">
+                    <SelectValue placeholder="Saved views" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      <SelectItem value="all">Current custom view</SelectItem>
+                      {savedViews.map((view) => (
+                        <SelectItem key={view.name} value={view.name}>
+                          {view.name}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+
+                <Button variant="outline" size="sm" onClick={saveCurrentView}>
+                  Save current view
+                </Button>
+
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setSelectedView('all');
+                    setSavedViews([]);
+                    toast('Saved tour views cleared.', 'info');
+                  }}
+                >
+                  Clear saved views
+                </Button>
+              </div>
+
+              <div className="flex flex-wrap gap-3">
+                {Object.keys(DEFAULT_TOUR_COLUMNS).map((key) => (
+                  <label
+                    key={key}
+                    className="flex items-center gap-2 rounded-full border border-slate-200/80 bg-white/85 px-3 py-1.5 text-sm text-slate-600"
+                  >
+                    <Checkbox
+                      checked={columnVisibility[key] !== false}
+                      onCheckedChange={(value) =>
+                        setColumnVisibility((current) => ({
+                          ...current,
+                          [key]: Boolean(value),
+                        }))
+                      }
+                    />
+                    <span className="capitalize">{key}</span>
+                  </label>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        }
+        filters={
+          <AdminFiltersBar
+            trailing={
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant={urlFilters.hasMissingMedia === 'true' ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => {
+                    setFilters({
+                      hasMissingMedia: urlFilters.hasMissingMedia === 'true' ? 'false' : 'true',
+                    });
+                  }}
+                >
+                  Missing media
+                </Button>
+                <Button
+                  variant={urlFilters.missingHighlights === 'true' ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => {
+                    setFilters({
+                      missingHighlights: urlFilters.missingHighlights === 'true' ? 'false' : 'true',
+                    });
+                  }}
+                >
+                  Missing highlights
+                </Button>
+                <Button
+                  variant={urlFilters.hasMissingContent === 'true' ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => {
+                    setFilters({
+                      hasMissingContent: urlFilters.hasMissingContent === 'true' ? 'false' : 'true',
+                    });
+                  }}
+                >
+                  Missing content
+                </Button>
+                <Button
+                  variant={urlFilters.lowRated === 'true' ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => {
+                    setFilters({
+                      lowRated: urlFilters.lowRated === 'true' ? 'false' : 'true',
+                    });
+                  }}
+                >
+                  Low rated
+                </Button>
+              </div>
+            }
+          >
+            <Select
+              value={urlFilters.status}
+              onValueChange={(value) => setFilters({ status: value })}
+            >
+              <SelectTrigger className="w-[11rem]">
+                <SelectValue placeholder="Status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem value="all">All statuses</SelectItem>
+                  <SelectItem value="active">Active</SelectItem>
+                  <SelectItem value="draft">Draft</SelectItem>
+                  <SelectItem value="inactive">Paused</SelectItem>
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+
+            <Select
+              value={urlFilters.categoryId}
+              onValueChange={(value) => setFilters({ categoryId: value })}
+            >
+              <SelectTrigger className="w-[12rem]">
+                <SelectValue placeholder="Category" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem value="all">All categories</SelectItem>
+                  {(categoriesQuery.data ?? []).map((category) => (
+                    <SelectItem key={category.id} value={category.id}>
+                      {category.name}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+
+            <Select
+              value={urlFilters.locationId}
+              onValueChange={(value) => setFilters({ locationId: value })}
+            >
+              <SelectTrigger className="w-[12rem]">
+                <SelectValue placeholder="Location" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem value="all">All locations</SelectItem>
+                  {locations.map((location) => (
+                    <SelectItem key={location.id} value={location.id}>
+                      {location.name}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+
+            <Select
+              value={urlFilters.featured}
+              onValueChange={(value) => setFilters({ featured: value })}
+            >
+              <SelectTrigger className="w-[10rem]">
+                <SelectValue placeholder="Featured" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem value="all">All tours</SelectItem>
+                  <SelectItem value="true">Featured</SelectItem>
+                  <SelectItem value="false">Not featured</SelectItem>
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+
+            <Select
+              value={urlFilters.pricingType}
+              onValueChange={(value) => setFilters({ pricingType: value })}
+            >
+              <SelectTrigger className="w-[11rem]">
+                <SelectValue placeholder="Pricing type" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem value="all">All pricing</SelectItem>
+                  <SelectItem value="PER_PERSON">Per person</SelectItem>
+                  <SelectItem value="PER_GROUP">Per group</SelectItem>
+                  <SelectItem value="PER_HOUR">Per hour</SelectItem>
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+
+            <Select value={urlFilters.sort} onValueChange={(value) => setFilters({ sort: value })}>
+              <SelectTrigger className="w-[11rem]">
+                <SelectValue placeholder="Sort" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem value="updated_desc">Recently updated</SelectItem>
+                  <SelectItem value="price_asc">Price low to high</SelectItem>
+                  <SelectItem value="price_desc">Price high to low</SelectItem>
+                  <SelectItem value="rating_desc">Highest rated</SelectItem>
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          </AdminFiltersBar>
+        }
+        bulkActions={
+          <AdminBulkActionsBar
+            count={selectedIds.length}
+            label={`${selectedIds.length} tours selected`}
+            onClear={() => setSelectedIds([])}
+            actions={
+              <>
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    void handleBulkUpdate({ status: 'active' }, 'Selected tours published.');
+                  }}
+                >
+                  Publish
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    void handleBulkUpdate({ status: 'inactive' }, 'Selected tours paused.');
+                  }}
+                >
+                  Pause
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    void handleBulkUpdate({ isFeatured: true }, 'Selected tours featured.');
+                  }}
+                >
+                  Feature
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    void handleBulkUpdate({ isFeatured: false }, 'Selected tours unfeatured.');
+                  }}
+                >
+                  Unfeature
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    exportCSV(
+                      'selected-tours.csv',
+                      ['Title', 'Status', 'Completeness'],
+                      selectedTours.map((tour) => [
+                        tour.title,
+                        tour.status || '',
+                        String(tour.completeness?.score ?? 0),
+                      ])
+                    );
+                  }}
+                >
+                  Export selected
+                </Button>
+                <Button
+                  size="sm"
+                  variant="destructive"
+                  onClick={() =>
+                    askConfirm(
+                      'Delete selected tours',
+                      `Delete ${selectedIds.length} selected tours? This action cannot be undone.`,
+                      async () => {
+                        try {
+                          await Promise.all(selectedIds.map((id) => toursApi.delete(id)));
+                          setSelectedIds([]);
+                          toast('Selected tours deleted.', 'success');
+                          await refreshTours();
+                        } catch {
+                          toast('Failed to delete selected tours.', 'error');
+                        }
+                      }
+                    )
+                  }
+                >
+                  Delete selected
+                </Button>
+              </>
+            }
+          />
+        }
+        table={
+          <Card className="admin-panel-card">
+            <CardContent className="p-0">
+              <AdminDataTable
+                columns={visibleColumns}
+                data={tours}
+                emptyMessage="No tours match the current admin filters."
+              />
+              <PaginationBar
+                page={page}
+                total={toursQuery.data?.pagination?.total ?? 0}
+                perPage={20}
+                onPageChange={(nextPage) => {
+                  setSelectedIds([]);
+                  setPage(nextPage);
+                }}
+              />
+            </CardContent>
+          </Card>
+        }
+      />
       {confirmDialog}
     </>
   );

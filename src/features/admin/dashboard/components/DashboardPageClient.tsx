@@ -38,7 +38,7 @@ import { adminApi } from '@/lib/api-client';
 import {
   AdminActivityPanel,
   AdminLoadingState,
-  AdminPageHeader,
+  AdminPageScaffold,
   AdminProgressBar,
   AdminStatsStrip,
 } from '@/features/admin/shared/components';
@@ -204,91 +204,91 @@ export default function DashboardPageClient() {
   }
 
   return (
-    <section className="flex flex-col gap-6">
-      <AdminPageHeader
-        title="Operations Cockpit"
-        description="Track revenue, customer ops, content quality, and the queues that need attention next."
-        meta={
-          <>
-            <Badge variant="secondary">{resolveTotal(stats?.users)} total users</Badge>
-            <Badge variant="outline">{stats?.bookings?.today ?? 0} bookings today</Badge>
-            <Badge variant="outline">{attention?.pendingBookings ?? 0} pending bookings</Badge>
-          </>
-        }
-        actions={
-          <>
-            <Button asChild>
-              <Link href={adminRoutes.newTour()}>
-                <FolderKanban data-icon="inline-start" />
-                New tour
-              </Link>
-            </Button>
-            <Button variant="outline" asChild>
-              <Link href={adminRoutes.newPost()}>
-                <FileText data-icon="inline-start" />
-                New post
-              </Link>
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => {
-                void adminApi
-                  .processEmails()
-                  .then(async () => {
-                    toast('Email queue processed.', 'success');
-                    await refreshDashboard();
-                  })
-                  .catch(() => {
-                    toast('Failed to process the email queue.', 'error');
-                  });
-              }}
-            >
-              <Mail data-icon="inline-start" />
-              Process email queue
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => {
-                void adminApi
-                  .syncExternalReviews()
-                  .then(async () => {
-                    toast('External review snapshot refreshed.', 'success');
-                    await refreshDashboard();
-                  })
-                  .catch(() => {
-                    toast('Failed to refresh external review data.', 'error');
-                  });
-              }}
-            >
-              <Sparkles data-icon="inline-start" />
-              Sync external reviews
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => {
-                void adminApi
-                  .syncRates()
-                  .then(async () => {
-                    toast('Exchange rates synced successfully.', 'success');
-                    await refreshDashboard();
-                  })
-                  .catch(() => {
-                    toast('Failed to sync exchange rates.', 'error');
-                  });
-              }}
-            >
-              <RefreshCw data-icon="inline-start" />
-              Sync rates
-            </Button>
-            <Button variant="outline" asChild>
-              <Link href={adminRoutes.gallery()}>
-                <UploadCloud data-icon="inline-start" />
-                Upload media
-              </Link>
-            </Button>
-          </>
-        }
-      />
+    <AdminPageScaffold
+      eyebrow="Command Center"
+      title="Command Center"
+      description="Monitor revenue flow, customer queues, content readiness, and operational health from one steady control surface."
+      meta={
+        <>
+          <Badge variant="secondary">{resolveTotal(stats?.users)} total users</Badge>
+          <Badge variant="outline">{stats?.bookings?.today ?? 0} bookings today</Badge>
+          <Badge variant="outline">{attention?.pendingBookings ?? 0} pending bookings</Badge>
+        </>
+      }
+      actions={
+        <>
+          <Button asChild>
+            <Link href={adminRoutes.newTour()}>
+              <FolderKanban data-icon="inline-start" />
+              New tour
+            </Link>
+          </Button>
+          <Button variant="outline" asChild>
+            <Link href={adminRoutes.newPost()}>
+              <FileText data-icon="inline-start" />
+              New post
+            </Link>
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => {
+              void adminApi
+                .processEmails()
+                .then(async () => {
+                  toast('Email queue processed.', 'success');
+                  await refreshDashboard();
+                })
+                .catch(() => {
+                  toast('Failed to process the email queue.', 'error');
+                });
+            }}
+          >
+            <Mail data-icon="inline-start" />
+            Process email queue
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => {
+              void adminApi
+                .syncExternalReviews()
+                .then(async () => {
+                  toast('External review snapshot refreshed.', 'success');
+                  await refreshDashboard();
+                })
+                .catch(() => {
+                  toast('Failed to refresh external review data.', 'error');
+                });
+            }}
+          >
+            <Sparkles data-icon="inline-start" />
+            Sync external reviews
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => {
+              void adminApi
+                .syncRates()
+                .then(async () => {
+                  toast('Exchange rates synced successfully.', 'success');
+                  await refreshDashboard();
+                })
+                .catch(() => {
+                  toast('Failed to sync exchange rates.', 'error');
+                });
+            }}
+          >
+            <RefreshCw data-icon="inline-start" />
+            Sync rates
+          </Button>
+          <Button variant="outline" asChild>
+            <Link href={adminRoutes.gallery()}>
+              <UploadCloud data-icon="inline-start" />
+              Upload media
+            </Link>
+          </Button>
+        </>
+      }
+    >
 
       {failedPanels.length > 0 ? (
         <Alert className="border-amber-200 bg-amber-50/80 text-amber-950">
@@ -620,6 +620,6 @@ export default function DashboardPageClient() {
           />
         </div>
       </div>
-    </section>
+    </AdminPageScaffold>
   );
 }

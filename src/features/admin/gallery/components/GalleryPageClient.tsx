@@ -29,9 +29,9 @@ import {
   AdminEntityDrawer,
   AdminErrorState,
   AdminFiltersBar,
+  AdminListScaffold,
   AdminLoadingState,
   AdminUploadQueue,
-  AdminPageHeader,
   AdminStatsStrip,
 } from '@/features/admin/shared/components';
 import { useGalleryQuery } from '@/features/admin/gallery/queries';
@@ -640,342 +640,344 @@ export default function GalleryPageClient() {
 
   return (
     <>
-      <section className="flex flex-col gap-6">
-        <AdminPageHeader
-          title="Media Library"
-          description="Manage shared platform media, improve metadata hygiene, and inspect where assets are reused across tours, posts, and homepage surfaces."
-          meta={
-            <>
-              <Badge variant="secondary">{images.length} assets</Badge>
-              <Badge variant="outline">
-                {images.filter((image) => !image.isDeleted).length} active /{' '}
-                {images.filter((image) => image.isDeleted).length} archived
-              </Badge>
-              {searchQuery ? <Badge variant="outline">Search: {searchQuery}</Badge> : null}
-            </>
-          }
-          actions={
-            <>
-              <Button
-                variant="outline"
-                onClick={() => {
-                  exportCSV(
-                    'media-library.csv',
-                    ['URL', 'Alt', 'Category', 'Author', 'Usage Count', 'Uploaded'],
-                    filteredImages.map((image) => [
-                      image.url,
-                      image.alt || '',
-                      image.category || '',
-                      image.author || '',
-                      String((usageMap.get(image.url) ?? []).length),
-                      formatDate(image.createdAt),
-                    ])
-                  );
-                }}
-              >
-                <Download data-icon="inline-start" />
-                Export CSV
-              </Button>
-            </>
-          }
-        />
-
-        <AdminUploadQueue
-          title="Upload queue"
-          description="Launch-safe uploads with progress, retry, and automatic media-library registration."
-          onUploaded={(uploadedImages) => {
-            const uploadedImage = uploadedImages[0];
-            if (!uploadedImage) {
-              return;
-            }
-
-            setSelectedImageId(uploadedImage.id);
-            setDraft({
-              id: uploadedImage.id,
-              url: uploadedImage.url,
-              alt: uploadedImage.alt || '',
-              category: uploadedImage.category || '',
-              author: uploadedImage.author || '',
-              orderIndex: String(uploadedImage.orderIndex ?? 0),
-            });
-            toast('Image uploaded to the media library.', 'success');
-            void refreshGallery();
-          }}
-        />
-
-        <AdminStatsStrip
-          items={[
-            {
-              label: 'Unused assets',
-              value: images.filter((image) => (usageMap.get(image.url) ?? []).length === 0).length,
-              icon: FileImage,
-              hint: 'Candidates for cleanup or repurposing',
-            },
-            {
-              label: 'Missing alt text',
-              value: images.filter((image) => !image.alt?.trim()).length,
-              icon: Sparkles,
-              hint: 'Assets that still need accessibility metadata',
-            },
-            {
-              label: 'Archived assets',
-              value: images.filter((image) => image.isDeleted).length,
-              icon: Trash2,
-              hint: 'Assets kept in archive and ready to restore',
-            },
-            {
-              label: 'Homepage referenced',
-              value: images.filter((image) =>
-                (usageMap.get(image.url) ?? []).some((label) => label.startsWith('Homepage'))
-              ).length,
-              icon: LayoutTemplate,
-              hint: 'Assets currently serving homepage modules',
-            },
-          ]}
-          className="xl:grid-cols-4 2xl:grid-cols-4"
-        />
-
-        <AdminFiltersBar
-          trailing={
-            <div className="flex flex-wrap gap-2">
-              <Button
-                size="sm"
-                variant={filters.alt === 'all' ? 'default' : 'outline'}
-                onClick={() =>
-                  setFilters({ alt: filters.alt === 'missing-alt' ? 'all' : 'missing-alt' })
-                }
-              >
-                All alt states
-              </Button>
-              <Button
-                size="sm"
-                variant={filters.alt === 'missing-alt' ? 'default' : 'outline'}
-                onClick={() =>
-                  setFilters({ alt: filters.alt === 'missing-alt' ? 'all' : 'missing-alt' })
-                }
-              >
-                Missing alt
-              </Button>
-            </div>
-          }
-        >
-          <Select
-            value={filters.category}
-            onValueChange={(value) => setFilters({ category: value })}
-          >
-            <SelectTrigger className="w-[12rem]">
-              <SelectValue placeholder="Category" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                <SelectItem value="all">All categories</SelectItem>
-                {categoryOptions.map((category) => (
-                  <SelectItem key={category} value={category}>
-                    {category}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-
-          <Select
-            value={filters.uploadDate}
-            onValueChange={(value) => setFilters({ uploadDate: value })}
-          >
-            <SelectTrigger className="w-[12rem]">
-              <SelectValue placeholder="Upload date" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                <SelectItem value="all">All upload dates</SelectItem>
-                <SelectItem value="30d">Uploaded last 30 days</SelectItem>
-                <SelectItem value="90d">Uploaded last 90 days</SelectItem>
-                <SelectItem value="365d">Uploaded last year</SelectItem>
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-
-          <Select value={filters.aspect} onValueChange={(value) => setFilters({ aspect: value })}>
-            <SelectTrigger className="w-[12rem]">
-              <SelectValue placeholder="Aspect ratio" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                <SelectItem value="all">All aspect ratios</SelectItem>
-                <SelectItem value="landscape">Landscape</SelectItem>
-                <SelectItem value="portrait">Portrait</SelectItem>
-                <SelectItem value="square">Square</SelectItem>
-                <SelectItem value="unknown">Unknown ratio</SelectItem>
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-
+      <AdminListScaffold
+        eyebrow="Catalog"
+        title="Media Library"
+        description="Manage shared platform media, improve metadata hygiene, and inspect where assets are reused across tours, posts, and homepage surfaces."
+        meta={
+          <>
+            <Badge variant="secondary">{images.length} assets</Badge>
+            <Badge variant="outline">
+              {images.filter((image) => !image.isDeleted).length} active /{' '}
+              {images.filter((image) => image.isDeleted).length} archived
+            </Badge>
+            {searchQuery ? <Badge variant="outline">Search: {searchQuery}</Badge> : null}
+          </>
+        }
+        actions={
           <Button
-            size="sm"
-            variant={filters.status === 'active' ? 'default' : 'outline'}
-            onClick={() => setFilters({ status: 'active' })}
+            variant="outline"
+            onClick={() => {
+              exportCSV(
+                'media-library.csv',
+                ['URL', 'Alt', 'Category', 'Author', 'Usage Count', 'Uploaded'],
+                filteredImages.map((image) => [
+                  image.url,
+                  image.alt || '',
+                  image.category || '',
+                  image.author || '',
+                  String((usageMap.get(image.url) ?? []).length),
+                  formatDate(image.createdAt),
+                ])
+              );
+            }}
           >
-            Active
+            <Download data-icon="inline-start" />
+            Export CSV
           </Button>
-          <Button
-            size="sm"
-            variant={filters.status === 'archived' ? 'default' : 'outline'}
-            onClick={() => setFilters({ status: 'archived' })}
-          >
-            Archived
-          </Button>
-          <Button
-            size="sm"
-            variant={filters.status === 'all' ? 'default' : 'outline'}
-            onClick={() => setFilters({ status: 'all' })}
-          >
-            All states
-          </Button>
+        }
+        prelude={
+          <AdminUploadQueue
+            title="Upload queue"
+            description="Launch-safe uploads with progress, retry, and automatic media-library registration."
+            onUploaded={(uploadedImages) => {
+              const uploadedImage = uploadedImages[0];
+              if (!uploadedImage) {
+                return;
+              }
 
-          <Button
-            size="sm"
-            variant={filters.usage === 'all' ? 'default' : 'outline'}
-            onClick={() => setFilters({ usage: 'all' })}
-          >
-            All assets
-          </Button>
-          <Button
-            size="sm"
-            variant={filters.usage === 'used' ? 'default' : 'outline'}
-            onClick={() => setFilters({ usage: 'used' })}
-          >
-            In use
-          </Button>
-          <Button
-            size="sm"
-            variant={filters.usage === 'unused' ? 'default' : 'outline'}
-            onClick={() => setFilters({ usage: 'unused' })}
-          >
-            Unused
-          </Button>
-        </AdminFiltersBar>
-
-        <AdminBulkActionsBar
-          count={selectedIds.length}
-          label={`${selectedIds.length} asset${selectedIds.length === 1 ? '' : 's'} selected`}
-          onClear={() => setSelectedIds([])}
-          actions={
-            <div className="flex flex-wrap items-center gap-2">
-              <Input
-                value={bulkCategory}
-                onChange={(event) => setBulkCategory(event.target.value)}
-                placeholder="Bulk category"
-                className="h-9 w-[10rem]"
-              />
-              <Input
-                value={bulkAltPrefix}
-                onChange={(event) => setBulkAltPrefix(event.target.value)}
-                placeholder="Alt prefix"
-                className="h-9 w-[10rem]"
-              />
-              <Button size="sm" variant="outline" onClick={() => void applyBulkMetadata()}>
-                Apply metadata
-              </Button>
-              {selectedArchivedCount > 0 ? (
+              setSelectedImageId(uploadedImage.id);
+              setDraft({
+                id: uploadedImage.id,
+                url: uploadedImage.url,
+                alt: uploadedImage.alt || '',
+                category: uploadedImage.category || '',
+                author: uploadedImage.author || '',
+                orderIndex: String(uploadedImage.orderIndex ?? 0),
+              });
+              toast('Image uploaded to the media library.', 'success');
+              void refreshGallery();
+            }}
+          />
+        }
+        stats={
+          <AdminStatsStrip
+            items={[
+              {
+                label: 'Unused assets',
+                value: images.filter((image) => (usageMap.get(image.url) ?? []).length === 0).length,
+                icon: FileImage,
+                hint: 'Candidates for cleanup or repurposing',
+              },
+              {
+                label: 'Missing alt text',
+                value: images.filter((image) => !image.alt?.trim()).length,
+                icon: Sparkles,
+                hint: 'Assets that still need accessibility metadata',
+              },
+              {
+                label: 'Archived assets',
+                value: images.filter((image) => image.isDeleted).length,
+                icon: Trash2,
+                hint: 'Assets kept in archive and ready to restore',
+              },
+              {
+                label: 'Homepage referenced',
+                value: images.filter((image) =>
+                  (usageMap.get(image.url) ?? []).some((label) => label.startsWith('Homepage'))
+                ).length,
+                icon: LayoutTemplate,
+                hint: 'Assets currently serving homepage modules',
+              },
+            ]}
+            className="xl:grid-cols-4 2xl:grid-cols-4"
+          />
+        }
+        filters={
+          <AdminFiltersBar
+            trailing={
+              <div className="flex flex-wrap gap-2">
                 <Button
                   size="sm"
-                  variant="outline"
-                  onClick={async () => {
-                    try {
-                      await Promise.all(
-                        selectedImages
-                          .filter((image) => image.isDeleted)
-                          .map((image) =>
-                            galleryApi.update(image.id, { isDeleted: false, deletedAt: null })
-                          )
-                      );
-                      toast('Selected assets restored.', 'success');
-                      setSelectedIds([]);
-                      await refreshGallery();
-                    } catch {
-                      toast('Failed to restore selected assets.', 'error');
-                    }
-                  }}
+                  variant={filters.alt === 'all' ? 'default' : 'outline'}
+                  onClick={() =>
+                    setFilters({ alt: filters.alt === 'missing-alt' ? 'all' : 'missing-alt' })
+                  }
                 >
-                  Restore selected
+                  All alt states
                 </Button>
-              ) : null}
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => {
-                  exportCSV(
-                    'selected-media.csv',
-                    ['URL', 'Alt', 'Category', 'Status'],
-                    selectedImages.map((image) => [
-                      image.url,
-                      image.alt || '',
-                      image.category || '',
-                      image.isDeleted ? 'archived' : 'active',
-                    ])
-                  );
-                }}
-              >
-                Export selected
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() =>
-                  askConfirm(
-                    selectedArchivedCount > 0 && selectedArchivedCount === selectedImages.length
-                      ? 'Purge selected media'
-                      : 'Archive selected media',
-                    selectedArchivedCount > 0 && selectedArchivedCount === selectedImages.length
-                      ? 'Permanently delete the selected archived assets from storage?'
-                      : 'Archive the selected assets from the media library?',
-                    async () => {
+                <Button
+                  size="sm"
+                  variant={filters.alt === 'missing-alt' ? 'default' : 'outline'}
+                  onClick={() =>
+                    setFilters({ alt: filters.alt === 'missing-alt' ? 'all' : 'missing-alt' })
+                  }
+                >
+                  Missing alt
+                </Button>
+              </div>
+            }
+          >
+            <Select
+              value={filters.category}
+              onValueChange={(value) => setFilters({ category: value })}
+            >
+              <SelectTrigger className="w-[12rem]">
+                <SelectValue placeholder="Category" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem value="all">All categories</SelectItem>
+                  {categoryOptions.map((category) => (
+                    <SelectItem key={category} value={category}>
+                      {category}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+
+            <Select
+              value={filters.uploadDate}
+              onValueChange={(value) => setFilters({ uploadDate: value })}
+            >
+              <SelectTrigger className="w-[12rem]">
+                <SelectValue placeholder="Upload date" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem value="all">All upload dates</SelectItem>
+                  <SelectItem value="30d">Uploaded last 30 days</SelectItem>
+                  <SelectItem value="90d">Uploaded last 90 days</SelectItem>
+                  <SelectItem value="365d">Uploaded last year</SelectItem>
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+
+            <Select value={filters.aspect} onValueChange={(value) => setFilters({ aspect: value })}>
+              <SelectTrigger className="w-[12rem]">
+                <SelectValue placeholder="Aspect ratio" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem value="all">All aspect ratios</SelectItem>
+                  <SelectItem value="landscape">Landscape</SelectItem>
+                  <SelectItem value="portrait">Portrait</SelectItem>
+                  <SelectItem value="square">Square</SelectItem>
+                  <SelectItem value="unknown">Unknown ratio</SelectItem>
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+
+            <Button
+              size="sm"
+              variant={filters.status === 'active' ? 'default' : 'outline'}
+              onClick={() => setFilters({ status: 'active' })}
+            >
+              Active
+            </Button>
+            <Button
+              size="sm"
+              variant={filters.status === 'archived' ? 'default' : 'outline'}
+              onClick={() => setFilters({ status: 'archived' })}
+            >
+              Archived
+            </Button>
+            <Button
+              size="sm"
+              variant={filters.status === 'all' ? 'default' : 'outline'}
+              onClick={() => setFilters({ status: 'all' })}
+            >
+              All states
+            </Button>
+
+            <Button
+              size="sm"
+              variant={filters.usage === 'all' ? 'default' : 'outline'}
+              onClick={() => setFilters({ usage: 'all' })}
+            >
+              All assets
+            </Button>
+            <Button
+              size="sm"
+              variant={filters.usage === 'used' ? 'default' : 'outline'}
+              onClick={() => setFilters({ usage: 'used' })}
+            >
+              In use
+            </Button>
+            <Button
+              size="sm"
+              variant={filters.usage === 'unused' ? 'default' : 'outline'}
+              onClick={() => setFilters({ usage: 'unused' })}
+            >
+              Unused
+            </Button>
+          </AdminFiltersBar>
+        }
+        bulkActions={
+          <AdminBulkActionsBar
+            count={selectedIds.length}
+            label={`${selectedIds.length} asset${selectedIds.length === 1 ? '' : 's'} selected`}
+            onClear={() => setSelectedIds([])}
+            actions={
+              <div className="flex flex-wrap items-center gap-2">
+                <Input
+                  value={bulkCategory}
+                  onChange={(event) => setBulkCategory(event.target.value)}
+                  placeholder="Bulk category"
+                  className="h-9 w-[10rem]"
+                />
+                <Input
+                  value={bulkAltPrefix}
+                  onChange={(event) => setBulkAltPrefix(event.target.value)}
+                  placeholder="Alt prefix"
+                  className="h-9 w-[10rem]"
+                />
+                <Button size="sm" variant="outline" onClick={() => void applyBulkMetadata()}>
+                  Apply metadata
+                </Button>
+                {selectedArchivedCount > 0 ? (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={async () => {
                       try {
                         await Promise.all(
-                          selectedImages.map((image) =>
-                            image.isDeleted
-                              ? galleryApi.delete(image.id, {
-                                  force: (usageMap.get(image.url) ?? []).length > 0,
-                                  hard: true,
-                                })
-                              : galleryApi.delete(image.id)
-                          )
+                          selectedImages
+                            .filter((image) => image.isDeleted)
+                            .map((image) =>
+                              galleryApi.update(image.id, { isDeleted: false, deletedAt: null })
+                            )
                         );
-                        toast(
-                          selectedArchivedCount > 0 &&
-                            selectedArchivedCount === selectedImages.length
-                            ? 'Selected assets permanently deleted.'
-                            : 'Selected assets archived.',
-                          'success'
-                        );
+                        toast('Selected assets restored.', 'success');
                         setSelectedIds([]);
                         await refreshGallery();
                       } catch {
-                        toast('Failed to update selected assets.', 'error');
+                        toast('Failed to restore selected assets.', 'error');
                       }
-                    }
-                  )
-                }
-              >
-                <Trash2 data-icon="inline-start" />
-                {selectedArchivedCount > 0 && selectedArchivedCount === selectedImages.length
-                  ? 'Purge selected'
-                  : 'Archive selected'}
-              </Button>
-            </div>
-          }
-        />
-
-        <Card>
-          <CardContent className="p-0">
-            <AdminDataTable
-              columns={columns}
-              data={filteredImages}
-              emptyMessage="No media assets match the current filters."
-            />
-          </CardContent>
-        </Card>
-      </section>
+                    }}
+                  >
+                    Restore selected
+                  </Button>
+                ) : null}
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    exportCSV(
+                      'selected-media.csv',
+                      ['URL', 'Alt', 'Category', 'Status'],
+                      selectedImages.map((image) => [
+                        image.url,
+                        image.alt || '',
+                        image.category || '',
+                        image.isDeleted ? 'archived' : 'active',
+                      ])
+                    );
+                  }}
+                >
+                  Export selected
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() =>
+                    askConfirm(
+                      selectedArchivedCount > 0 && selectedArchivedCount === selectedImages.length
+                        ? 'Purge selected media'
+                        : 'Archive selected media',
+                      selectedArchivedCount > 0 && selectedArchivedCount === selectedImages.length
+                        ? 'Permanently delete the selected archived assets from storage?'
+                        : 'Archive the selected assets from the media library?',
+                      async () => {
+                        try {
+                          await Promise.all(
+                            selectedImages.map((image) =>
+                              image.isDeleted
+                                ? galleryApi.delete(image.id, {
+                                    force: (usageMap.get(image.url) ?? []).length > 0,
+                                    hard: true,
+                                  })
+                                : galleryApi.delete(image.id)
+                            )
+                          );
+                          toast(
+                            selectedArchivedCount > 0 &&
+                              selectedArchivedCount === selectedImages.length
+                              ? 'Selected assets permanently deleted.'
+                              : 'Selected assets archived.',
+                            'success'
+                          );
+                          setSelectedIds([]);
+                          await refreshGallery();
+                        } catch {
+                          toast('Failed to update selected assets.', 'error');
+                        }
+                      }
+                    )
+                  }
+                >
+                  <Trash2 data-icon="inline-start" />
+                  {selectedArchivedCount > 0 && selectedArchivedCount === selectedImages.length
+                    ? 'Purge selected'
+                    : 'Archive selected'}
+                </Button>
+              </div>
+            }
+          />
+        }
+        table={
+          <Card className="admin-panel-card">
+            <CardContent className="p-0">
+              <AdminDataTable
+                columns={columns}
+                data={filteredImages}
+                emptyMessage="No media assets match the current filters."
+              />
+            </CardContent>
+          </Card>
+        }
+      />
 
       <AdminEntityDrawer
         open={Boolean(selectedImage)}

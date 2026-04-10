@@ -27,8 +27,8 @@ import {
   AdminEntityDrawer,
   AdminErrorState,
   AdminFiltersBar,
+  AdminListScaffold,
   AdminLoadingState,
-  AdminPageHeader,
   AdminStatsStrip,
 } from '@/features/admin/shared/components';
 import { useAdminSearchQuery } from '@/features/admin/shared/hooks/use-admin-search-query';
@@ -443,241 +443,242 @@ export default function BookingsPageClient() {
 
   return (
     <>
-      <section className="flex flex-col gap-6">
-        <AdminPageHeader
-          title="Booking Operations"
-          description="Monitor booking flow, update operational statuses, and inspect customer details without leaving the queue."
-          meta={
-            <>
-              <Badge variant="secondary">
-                {bookingsQuery.data?.pagination?.total ?? 0} bookings
-              </Badge>
-              <Badge variant="outline">{filteredBookings.length} in current view</Badge>
-            </>
-          }
-          actions={
-            <Button
-              variant="outline"
-              onClick={() => {
-                exportCSV(
-                  'bookings.csv',
-                  ['Booking ID', 'Customer', 'Tour', 'Total', 'Status', 'Payment Status'],
-                  filteredBookings.map((booking) => [
-                    booking.id,
-                    booking.user?.name || '',
-                    booking.tour?.title || '',
-                    String(booking.totalPrice ?? 0),
-                    booking.status,
-                    booking.paymentStatus || '',
-                  ])
-                );
-              }}
-            >
-              <Download data-icon="inline-start" />
-              Export CSV
-            </Button>
-          }
-        />
-
-        <AdminStatsStrip
-          items={[
-            {
-              label: 'Pending',
-              value: bookingsQuery.data?.counts?.pending ?? 0,
-              icon: CalendarDays,
-              hint: 'Bookings still waiting for action',
-            },
-            {
-              label: 'Paid',
-              value: bookingsQuery.data?.counts?.paid ?? 0,
-              icon: Mail,
-              hint: 'Bookings with captured payment',
-            },
-            {
-              label: 'Risk',
-              value: bookingsQuery.data?.counts?.failedPayments ?? 0,
-              icon: ShieldAlert,
-              hint: 'Failed payment records in current view',
-            },
-          ]}
-        />
-
-        <AdminFiltersBar>
-          <Select value={filters.status} onValueChange={(value) => setFilters({ status: value })}>
-            <SelectTrigger className="w-[11rem]">
-              <SelectValue placeholder="Booking status" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                <SelectItem value="all">All statuses</SelectItem>
-                <SelectItem value="PENDING">Pending</SelectItem>
-                <SelectItem value="PAID">Paid</SelectItem>
-                <SelectItem value="FAILED">Failed</SelectItem>
-                <SelectItem value="EXPIRED">Expired</SelectItem>
-                <SelectItem value="CANCELLED">Cancelled</SelectItem>
-                <SelectItem value="REFUND_PENDING">Refund pending</SelectItem>
-                <SelectItem value="REFUNDED">Refunded</SelectItem>
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-          <Select
-            value={filters.paymentStatus}
-            onValueChange={(value) => setFilters({ paymentStatus: value })}
-          >
-            <SelectTrigger className="w-[11rem]">
-              <SelectValue placeholder="Payment status" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                <SelectItem value="all">All payments</SelectItem>
-                <SelectItem value="PAID">Paid</SelectItem>
-                <SelectItem value="PENDING">Pending</SelectItem>
-                <SelectItem value="FAILED">Failed</SelectItem>
-                <SelectItem value="REFUNDED">Refunded</SelectItem>
-                <SelectItem value="EXPIRED">Expired</SelectItem>
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-
-          <Select value={filters.tourId} onValueChange={(value) => setFilters({ tourId: value })}>
-            <SelectTrigger className="w-[14rem]">
-              <SelectValue placeholder="Tour" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                <SelectItem value="all">All tours</SelectItem>
-                {tourOptions.map((tour) => (
-                  <SelectItem key={tour.id} value={tour.id}>
-                    {tour.title}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-
-          <Select
-            value={filters.upcoming}
-            onValueChange={(value: 'all' | 'today' | 'tomorrow') => {
-              setFilters({ upcoming: value });
+      <AdminListScaffold
+        eyebrow="Revenue & Bookings"
+        title="Booking Operations"
+        description="Monitor booking flow, update operational statuses, and inspect customer details without leaving the queue."
+        meta={
+          <>
+            <Badge variant="secondary">{bookingsQuery.data?.pagination?.total ?? 0} bookings</Badge>
+            <Badge variant="outline">{filteredBookings.length} in current view</Badge>
+          </>
+        }
+        actions={
+          <Button
+            variant="outline"
+            onClick={() => {
+              exportCSV(
+                'bookings.csv',
+                ['Booking ID', 'Customer', 'Tour', 'Total', 'Status', 'Payment Status'],
+                filteredBookings.map((booking) => [
+                  booking.id,
+                  booking.user?.name || '',
+                  booking.tour?.title || '',
+                  String(booking.totalPrice ?? 0),
+                  booking.status,
+                  booking.paymentStatus || '',
+                ])
+              );
             }}
           >
-            <SelectTrigger className="w-[11rem]">
-              <SelectValue placeholder="Upcoming" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                <SelectItem value="all">All dates</SelectItem>
-                <SelectItem value="today">Today</SelectItem>
-                <SelectItem value="tomorrow">Tomorrow</SelectItem>
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-
-          <Input
-            type="date"
-            value={filters.dateFrom}
-            onChange={(event) => setFilters({ dateFrom: event.target.value })}
-            className="w-[11rem]"
+            <Download data-icon="inline-start" />
+            Export CSV
+          </Button>
+        }
+        stats={
+          <AdminStatsStrip
+            items={[
+              {
+                label: 'Pending',
+                value: bookingsQuery.data?.counts?.pending ?? 0,
+                icon: CalendarDays,
+                hint: 'Bookings still waiting for action',
+              },
+              {
+                label: 'Paid',
+                value: bookingsQuery.data?.counts?.paid ?? 0,
+                icon: Mail,
+                hint: 'Bookings with captured payment',
+              },
+              {
+                label: 'Risk',
+                value: bookingsQuery.data?.counts?.failedPayments ?? 0,
+                icon: ShieldAlert,
+                hint: 'Failed payment records in current view',
+              },
+            ]}
           />
+        }
+        filters={
+          <AdminFiltersBar>
+            <Select value={filters.status} onValueChange={(value) => setFilters({ status: value })}>
+              <SelectTrigger className="w-[11rem]">
+                <SelectValue placeholder="Booking status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem value="all">All statuses</SelectItem>
+                  <SelectItem value="PENDING">Pending</SelectItem>
+                  <SelectItem value="PAID">Paid</SelectItem>
+                  <SelectItem value="FAILED">Failed</SelectItem>
+                  <SelectItem value="EXPIRED">Expired</SelectItem>
+                  <SelectItem value="CANCELLED">Cancelled</SelectItem>
+                  <SelectItem value="REFUND_PENDING">Refund pending</SelectItem>
+                  <SelectItem value="REFUNDED">Refunded</SelectItem>
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+            <Select
+              value={filters.paymentStatus}
+              onValueChange={(value) => setFilters({ paymentStatus: value })}
+            >
+              <SelectTrigger className="w-[11rem]">
+                <SelectValue placeholder="Payment status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem value="all">All payments</SelectItem>
+                  <SelectItem value="PAID">Paid</SelectItem>
+                  <SelectItem value="PENDING">Pending</SelectItem>
+                  <SelectItem value="FAILED">Failed</SelectItem>
+                  <SelectItem value="REFUNDED">Refunded</SelectItem>
+                  <SelectItem value="EXPIRED">Expired</SelectItem>
+                </SelectGroup>
+              </SelectContent>
+            </Select>
 
-          <Input
-            type="date"
-            value={filters.dateTo}
-            onChange={(event) => setFilters({ dateTo: event.target.value })}
-            className="w-[11rem]"
-          />
+            <Select value={filters.tourId} onValueChange={(value) => setFilters({ tourId: value })}>
+              <SelectTrigger className="w-[14rem]">
+                <SelectValue placeholder="Tour" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem value="all">All tours</SelectItem>
+                  {tourOptions.map((tour) => (
+                    <SelectItem key={tour.id} value={tour.id}>
+                      {tour.title}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
 
-          <Input
-            value={filters.bookingId}
-            onChange={(event) => setFilters({ bookingId: event.target.value })}
-            placeholder="Booking ID"
-            className="w-[12rem]"
-          />
-        </AdminFiltersBar>
-
-        <AdminBulkActionsBar
-          count={selectedIds.length}
-          onClear={() => setSelectedIds([])}
-          actions={
-            <>
-              <Button
-                size="sm"
-                onClick={() => {
-                  void bulkUpdateStatus('PAID');
-                }}
-              >
-                Confirm
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => {
-                  void bulkUpdateStatus('CANCELLED');
-                }}
-              >
-                Cancel
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => {
-                  void bulkUpdateStatus('REFUND_PENDING');
-                }}
-              >
-                Mark refund pending
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => {
-                  void bulkUpdateStatus('', 'REFUNDED');
-                }}
-              >
-                Mark refunded
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => {
-                  void Promise.all(selectedIds.map((id) => bookingsApi.resendAdminEmail(id)))
-                    .then(async () => {
-                      toast('Booking emails resent.', 'success');
-                      await refreshBookings();
-                    })
-                    .catch((error) => {
-                      const message =
-                        error instanceof Error
-                          ? error.message
-                          : 'Failed to resend selected booking emails.';
-                      toast(message, 'error');
-                    });
-                }}
-              >
-                Resend email
-              </Button>
-            </>
-          }
-        />
-
-        <Card>
-          <CardContent className="p-0">
-            <AdminDataTable
-              columns={columns}
-              data={filteredBookings}
-              emptyMessage="No bookings match the current filters."
-            />
-            <PaginationBar
-              page={page}
-              total={bookingsQuery.data?.pagination?.total ?? 0}
-              perPage={25}
-              onPageChange={(nextPage) => {
-                setSelectedIds([]);
-                setPage(nextPage);
+            <Select
+              value={filters.upcoming}
+              onValueChange={(value: 'all' | 'today' | 'tomorrow') => {
+                setFilters({ upcoming: value });
               }}
+            >
+              <SelectTrigger className="w-[11rem]">
+                <SelectValue placeholder="Upcoming" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem value="all">All dates</SelectItem>
+                  <SelectItem value="today">Today</SelectItem>
+                  <SelectItem value="tomorrow">Tomorrow</SelectItem>
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+
+            <Input
+              type="date"
+              value={filters.dateFrom}
+              onChange={(event) => setFilters({ dateFrom: event.target.value })}
+              className="w-[11rem]"
             />
-          </CardContent>
-        </Card>
-      </section>
+
+            <Input
+              type="date"
+              value={filters.dateTo}
+              onChange={(event) => setFilters({ dateTo: event.target.value })}
+              className="w-[11rem]"
+            />
+
+            <Input
+              value={filters.bookingId}
+              onChange={(event) => setFilters({ bookingId: event.target.value })}
+              placeholder="Booking ID"
+              className="w-[12rem]"
+            />
+          </AdminFiltersBar>
+        }
+        bulkActions={
+          <AdminBulkActionsBar
+            count={selectedIds.length}
+            onClear={() => setSelectedIds([])}
+            actions={
+              <>
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    void bulkUpdateStatus('PAID');
+                  }}
+                >
+                  Confirm
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    void bulkUpdateStatus('CANCELLED');
+                  }}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    void bulkUpdateStatus('REFUND_PENDING');
+                  }}
+                >
+                  Mark refund pending
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    void bulkUpdateStatus('', 'REFUNDED');
+                  }}
+                >
+                  Mark refunded
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    void Promise.all(selectedIds.map((id) => bookingsApi.resendAdminEmail(id)))
+                      .then(async () => {
+                        toast('Booking emails resent.', 'success');
+                        await refreshBookings();
+                      })
+                      .catch((error) => {
+                        const message =
+                          error instanceof Error
+                            ? error.message
+                            : 'Failed to resend selected booking emails.';
+                        toast(message, 'error');
+                      });
+                  }}
+                >
+                  Resend email
+                </Button>
+              </>
+            }
+          />
+        }
+        table={
+          <Card className="admin-panel-card">
+            <CardContent className="p-0">
+              <AdminDataTable
+                columns={columns}
+                data={filteredBookings}
+                emptyMessage="No bookings match the current filters."
+              />
+              <PaginationBar
+                page={page}
+                total={bookingsQuery.data?.pagination?.total ?? 0}
+                perPage={25}
+                onPageChange={(nextPage) => {
+                  setSelectedIds([]);
+                  setPage(nextPage);
+                }}
+              />
+            </CardContent>
+          </Card>
+        }
+      />
 
       <AdminEntityDrawer
         open={Boolean(selectedBooking)}
