@@ -242,6 +242,8 @@ model CartItem {
   adultCount      Int              @default(1)
   childCount      Int              @default(0)
   infantCount     Int              @default(0)
+  hours           Int              @default(0)
+  pricingType     String           @default("PER_PERSON")
   date            String?
   time            String?
   language        String?

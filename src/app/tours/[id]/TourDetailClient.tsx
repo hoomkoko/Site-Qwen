@@ -424,13 +424,13 @@ export default function TourDetailClient() {
 
   /* Available languages */
   const availableLanguages: string[] = useMemo(() => {
-    if (!tour) return ['English'];
+    if (!tour) return [];
     const opts: any[] = (tour as any).options || (tour as any).tourOptions || [];
     const activeOpt = opts.length > 0 ? opts[selectedOptionId] : null;
     if (activeOpt?.languages?.length) return activeOpt.languages;
     if ((tour as any).guideInfo?.supportedLangs?.length)
       return (tour as any).guideInfo.supportedLangs.map((l: any) => l.language);
-    return ['English'];
+    return [];
   }, [tour, selectedOptionId]);
 
   /* Guest photos aggregated from reviews */
@@ -658,7 +658,7 @@ export default function TourDetailClient() {
       addonsTotal;
   }
 
-  const handleBooking = () => {
+  const handleBooking = async (): Promise<boolean> => {
     if (timeSlots.length > 0 && !selectedTime) {
       toast(uiText('select_time_first', 'Please select a time slot first.'), 'warning');
       return false;
@@ -678,7 +678,7 @@ export default function TourDetailClient() {
       return false;
     }
 
-    addToCart({
+    const success = await addToCart({
       tourId: data.id,
       title: data.title,
       image: data.mainImage,
@@ -692,12 +692,17 @@ export default function TourDetailClient() {
       total: totalPrice,
       time: selectedTime || undefined,
       language: selectedLang || undefined,
-      option: activeOption?.label || undefined,
+      option: activeOption
+        ? {
+            id: activeOption.id ? String(activeOption.id) : undefined,
+            label: activeOption.label || activeOption.title || String(selectedOptionId + 1),
+          }
+        : undefined,
       addons: selectedAddons,
       bookingAnswers,
     });
-    toast(uiText('added_to_cart', 'Added to cart!'), 'success');
-    return true;
+    if (success) toast(uiText('added_to_cart', 'Added to cart!'), 'success');
+    return success;
   };
 
   /* Lightbox & Video & Share */
@@ -1820,15 +1825,16 @@ export default function TourDetailClient() {
                   <button
                     type="button"
                     className="border-marine text-marine hover:bg-marine/5 rounded-xl border-2 px-4 py-3 text-sm font-bold transition-colors"
-                    onClick={handleBooking}
+                    onClick={() => void handleBooking()}
                   >
                     Add to Cart
                   </button>
                   <button
                     type="button"
                     className="bg-marine hover:bg-marine/90 rounded-xl px-4 py-3 text-sm font-bold text-white shadow-md transition-colors"
-                    onClick={() => {
-                      if (handleBooking()) router.push('/checkout');
+                    onClick={async () => {
+                      const success = await handleBooking();
+                      if (success) router.push('/checkout');
                     }}
                   >
                     Book Now
