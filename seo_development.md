@@ -1,7 +1,7 @@
 # SEO & GEO Development Roadmap — SeaLand Trip
 
 > **Last Updated:** April 4, 2026
-> **Project:** sealand-next (Next.js 16.1.6 · React 19 · Tailwind CSS v4 · Prisma 7.5 · PostgreSQL 17)
+> **Project:** sealand-next (Next.js 16.2.3 · React 19 · Tailwind CSS v4 · Prisma 7.5 · PostgreSQL 17)
 > **Temporary Domain:** `https://sitesealandtrip.duckdns.org/` → **Target Domain:** `https://sealandtrip.com`
 > **Infrastructure:** Docker (3-stage) · Coolify · Traefik (reverse proxy/SSL) · VPS Frankfurt · **No CDN** (Cloudflare planned for future)
 > **Objective:** Google organic ranking + trusted source citation in generative AI engines such as Gemini / ChatGPT / Perplexity (GEO)
