@@ -1,5 +1,18 @@
 'use client';
-import { Check, X, Star, MapPin, Clock, Info, Camera, Headphones } from 'lucide-react';
+import {
+  Check,
+  X,
+  Star,
+  MapPin,
+  Clock,
+  Info,
+  Camera,
+  Headphones,
+  PartyPopper,
+  Zap,
+  Ship,
+  Timer,
+} from 'lucide-react';
 import { humanizeLabel } from './pdpUtils';
 import { sanitizeHtml } from '@/lib/security';
 import Image from 'next/image';
@@ -679,9 +692,7 @@ export function MeetingPointSection({ meetingInfo, meetingMapNode, t }: MeetingP
               </div>
             ))}
             {(meetingInfo.meetingPoints ?? []).some((mp) => mp.lat && mp.lng) && (
-              <div className="mt-4 h-[280px] overflow-hidden rounded-xl">
-                {meetingMapNode}
-              </div>
+              <div className="mt-4 h-[280px] overflow-hidden rounded-xl">{meetingMapNode}</div>
             )}
           </div>
         )}
@@ -961,24 +972,24 @@ export function ActivityOverviewSection({
   isPrivate,
   instantConfirmation,
 }: ActivityOverviewProps) {
-  const items = [
+  const items: { icon: React.ReactNode; label: string; sub: string }[] = [
     {
-      icon: 'schedule',
+      icon: <Timer size={20} />,
       label: `Duration: ${duration || 'See options'}`,
       sub: 'Check availability to see starting times.',
     },
     {
-      icon: 'person_celebrating',
+      icon: <PartyPopper size={20} />,
       label: 'Live tour guide',
       sub: languages?.length ? languages.join(', ') : 'English',
     },
     {
-      icon: 'flash_on',
+      icon: <Zap size={20} />,
       label: instantConfirmation ? 'Instant confirmation' : 'Confirmation within 24h',
       sub: "Don't wait—get your tickets right away.",
     },
     {
-      icon: 'directions_boat',
+      icon: <Ship size={20} />,
       label: isPrivate ? 'Private group' : 'Small group',
       sub: isPrivate ? 'Only you and your party.' : 'Max group size applies.',
     },
@@ -987,13 +998,8 @@ export function ActivityOverviewSection({
     <section className="border-border mb-8 grid grid-cols-2 gap-4 rounded-2xl border bg-white p-5 md:grid-cols-4">
       {items.map((item) => (
         <div key={item.label} className="flex items-start gap-3">
-          <div className="bg-muted inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
-            <span
-              className="material-symbols-outlined"
-              style={{ color: '#0f172a', fontSize: '1.25rem' }}
-            >
-              {item.icon}
-            </span>
+          <div className="bg-muted text-foreground inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
+            {item.icon}
           </div>
           <div>
             <p className="text-foreground m-0 text-sm font-semibold">{item.label}</p>

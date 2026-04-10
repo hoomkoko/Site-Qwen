@@ -597,7 +597,14 @@ export default function TourDetailClient() {
     },
   ].filter((group) => group.items.length > 0);
 
-  const gallery = [data.mainImage, ...(data.gallery || [])].filter(Boolean);
+  const gallery = [
+    data.mainImage,
+    ...(data.gallery?.length
+      ? data.gallery
+      : data.images?.length
+        ? data.images
+        : data.sideImages || []),
+  ].filter(Boolean);
   const wishlisted = isInWishlist(data.id);
 
   /* Tour options (variant cards) */
@@ -953,7 +960,7 @@ export default function TourDetailClient() {
         </section>
 
         {/*  Two-column layout  */}
-        <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_360px]">
+        <div className="mt-6 grid gap-8 md:grid-cols-[1fr_360px]">
           {/*  LEFT COLUMN: Main Content  */}
           <div className="min-w-0">
             {/*  Tour Options  */}
