@@ -667,6 +667,7 @@ export default function HomepagePage() {
                 destinationOrderIds: moveId(current.destinationOrderIds, destinationId, direction),
               }))
             }
+            updateDraftState={updateDraftState}
           />
 
           <AdminDiffPreview

@@ -68,7 +68,7 @@ type ReviewLike = {
 type DestinationLike = {
   id: string;
   name: string;
-  tourCount?: number | null;
+  tourCount?: string | number | null;
   langKey?: string | null;
 };
 
@@ -78,7 +78,7 @@ type VersionLike = {
   status: string;
   publishedAt: string;
   createdByEmail?: string | null;
-  rolledBackFromVersion?: number | null;
+  rolledBackFromVersion?: string | number | null;
   changeSummary?: {
     changedSections?: string[];
   } | null;
