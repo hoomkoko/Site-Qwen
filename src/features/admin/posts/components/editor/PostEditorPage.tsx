@@ -656,19 +656,14 @@ function AddPostPageContent({ initialSlug }: { initialSlug?: string | null }) {
         sections={editorSections}
         headerMeta={
           <>
-            <Badge variant="secondary">{postCompleteness.score}% launch ready</Badge>
-            <Badge variant="outline">{diagnostics.wordCount} words</Badge>
-            <Badge variant="outline">{diagnostics.estimatedReadingMinutes} min read</Badge>
-            {diagnostics.publishErrors.length ? (
-              <Badge className="border-red-300 bg-red-50 text-red-700" variant="outline">
-                {diagnostics.publishErrors.length} blockers
-              </Badge>
-            ) : null}
-            {diagnostics.publishWarnings.length ? (
-              <Badge className="border-amber-300 bg-amber-50 text-amber-700" variant="outline">
-                {diagnostics.publishWarnings.length} warnings
-              </Badge>
-            ) : null}
+            <span className="admin-inline-meta-copy">{postCompleteness.score}% launch ready</span>
+            <span className="admin-inline-meta-copy">
+              {diagnostics.wordCount} words / {diagnostics.estimatedReadingMinutes} min read
+            </span>
+            <span className="admin-inline-meta-copy">
+              {diagnostics.publishErrors.length} blockers / {diagnostics.publishWarnings.length}{' '}
+              warnings
+            </span>
           </>
         }
         saveStatus={saveStatus}
@@ -693,13 +688,10 @@ function AddPostPageContent({ initialSlug }: { initialSlug?: string | null }) {
         footer={
           <PostEditorFooter
             canPublish={saveStatus !== 'saving' && !hasPublishErrors}
-            handlePreview={() => void handlePreview()}
-            handlePublish={handlePublish}
-            handleSave={() => {
-              void handleSave();
-            }}
-            isSaving={saveStatus === 'saving'}
             isPublished={post.status === 'published'}
+            publishErrors={diagnostics.publishErrors.length}
+            publishWarnings={diagnostics.publishWarnings.length}
+            wordCount={diagnostics.wordCount}
           />
         }
       />

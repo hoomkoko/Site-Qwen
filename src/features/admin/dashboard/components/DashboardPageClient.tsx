@@ -24,7 +24,6 @@ import { toast } from '@/components/Toast';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Table,
   TableBody,
@@ -289,7 +288,6 @@ export default function DashboardPageClient() {
         </>
       }
     >
-
       {failedPanels.length > 0 ? (
         <Alert className="border-amber-200 bg-amber-50/80 text-amber-950">
           <AlertTriangle className="size-4 text-amber-600" />
@@ -370,15 +368,15 @@ export default function DashboardPageClient() {
 
       <div className="grid gap-6 xl:grid-cols-[1.4fr_1fr]">
         <div className="grid gap-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>Attention queue</CardTitle>
-              <CardDescription>
+          <section className="admin-panel-card overflow-hidden">
+            <div className="border-b border-slate-200 px-5 py-4">
+              <h2 className="text-lg font-semibold text-slate-900">Attention queue</h2>
+              <p className="mt-1 text-sm text-slate-500">
                 These are the queues that will unblock revenue, customer care, and content quality
                 the fastest.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              </p>
+            </div>
+            <div className="divide-y divide-slate-200">
               {attentionCards.map((item) => {
                 const Icon = item.icon;
 
@@ -386,103 +384,104 @@ export default function DashboardPageClient() {
                   <Link
                     key={item.key}
                     href={item.href}
-                    className="group rounded-2xl border border-slate-200 bg-slate-50/70 p-4 transition hover:border-slate-300 hover:bg-white"
+                    className="group grid gap-3 px-5 py-4 transition hover:bg-slate-50 md:grid-cols-[minmax(0,1fr)_auto]"
                   >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="bg-primary/10 text-primary flex size-10 items-center justify-center rounded-full">
+                    <div className="flex min-w-0 items-start gap-3">
+                      <div className="bg-primary/10 text-primary mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full">
                         <Icon className="size-4" />
                       </div>
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="text-sm font-semibold text-slate-900">{item.title}</p>
+                          <Badge
+                            variant={item.value > 0 ? 'secondary' : 'outline'}
+                            className={item.value > 0 ? 'bg-amber-100 text-amber-800' : ''}
+                          >
+                            {item.value > 0 ? 'Needs action' : 'Clear'}
+                          </Badge>
+                        </div>
+                        <p className="mt-1 text-sm text-slate-500">{item.description}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between gap-3 md:justify-end">
+                      <span className="text-2xl font-semibold tracking-tight text-slate-900">
+                        {item.value}
+                      </span>
                       <ArrowUpRight className="size-4 text-slate-400 transition group-hover:text-slate-700" />
                     </div>
-                    <div className="mt-4 flex items-end justify-between gap-3">
-                      <div>
-                        <p className="text-sm font-medium text-slate-700">{item.title}</p>
-                        <p className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">
-                          {item.value}
-                        </p>
-                      </div>
-                      <Badge
-                        variant={item.value > 0 ? 'secondary' : 'outline'}
-                        className={item.value > 0 ? 'bg-amber-100 text-amber-800' : ''}
-                      >
-                        {item.value > 0 ? 'Needs action' : 'Clear'}
-                      </Badge>
-                    </div>
-                    <p className="mt-3 text-sm text-slate-500">{item.description}</p>
                   </Link>
                 );
               })}
-            </CardContent>
-          </Card>
+            </div>
+          </section>
 
           <div className="grid gap-6 xl:grid-cols-3">
-            <Card className="xl:col-span-2">
-              <CardHeader>
-                <CardTitle>Recent bookings</CardTitle>
-                <CardDescription>
+            <section className="admin-panel-card overflow-hidden xl:col-span-2">
+              <div className="border-b border-slate-200 px-5 py-4">
+                <h2 className="text-lg font-semibold text-slate-900">Recent bookings</h2>
+                <p className="mt-1 text-sm text-slate-500">
                   The latest orders flowing into the booking operations console.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="p-0">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Customer</TableHead>
-                      <TableHead>Tour</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead>Total</TableHead>
-                      <TableHead>Created</TableHead>
+                </p>
+              </div>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Customer</TableHead>
+                    <TableHead>Tour</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Total</TableHead>
+                    <TableHead>Created</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {recentBookings.map((booking) => (
+                    <TableRow key={booking.id}>
+                      <TableCell>
+                        <div className="flex flex-col gap-0.5">
+                          <span className="font-medium text-slate-900">
+                            {booking.user?.name || 'Guest booking'}
+                          </span>
+                          <span className="text-xs text-slate-500">{booking.user?.email}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-slate-600">
+                        {booking.tour?.title || 'Unknown tour'}
+                      </TableCell>
+                      <TableCell>
+                        <Badge className={bookingStatusTone(booking.status)} variant="outline">
+                          {booking.status}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="font-medium text-slate-900">
+                        {formatPrice(booking.totalPrice ?? 0)}
+                      </TableCell>
+                      <TableCell className="text-slate-500">
+                        {new Date(booking.createdAt).toLocaleString()}
+                      </TableCell>
                     </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {recentBookings.map((booking) => (
-                      <TableRow key={booking.id}>
-                        <TableCell>
-                          <div className="flex flex-col gap-0.5">
-                            <span className="font-medium text-slate-900">
-                              {booking.user?.name || 'Guest booking'}
-                            </span>
-                            <span className="text-xs text-slate-500">{booking.user?.email}</span>
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-slate-600">
-                          {booking.tour?.title || 'Unknown tour'}
-                        </TableCell>
-                        <TableCell>
-                          <Badge className={bookingStatusTone(booking.status)} variant="outline">
-                            {booking.status}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="font-medium text-slate-900">
-                          {formatPrice(booking.totalPrice ?? 0)}
-                        </TableCell>
-                        <TableCell className="text-slate-500">
-                          {new Date(booking.createdAt).toLocaleString()}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                    {recentBookings.length === 0 ? (
-                      <TableRow>
-                        <TableCell colSpan={5} className="py-10 text-center text-sm text-slate-500">
-                          No recent bookings yet.
-                        </TableCell>
-                      </TableRow>
-                    ) : null}
-                  </TableBody>
-                </Table>
-              </CardContent>
-            </Card>
+                  ))}
+                  {recentBookings.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={5} className="py-10 text-center text-sm text-slate-500">
+                        No recent bookings yet.
+                      </TableCell>
+                    </TableRow>
+                  ) : null}
+                </TableBody>
+              </Table>
+            </section>
 
-            <Card>
-              <CardHeader>
-                <CardTitle>Latest reviews</CardTitle>
-                <CardDescription>
-                  Recent customer sentiment coming in from live bookings.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-4">
+            <section className="admin-panel-card p-5">
+              <h2 className="text-lg font-semibold text-slate-900">Latest reviews</h2>
+              <p className="mt-1 text-sm text-slate-500">
+                Recent customer sentiment coming in from live bookings.
+              </p>
+              <div className="mt-4 flex flex-col gap-4">
                 {recentReviews.map((review) => (
-                  <div key={review.id} className="rounded-xl border border-slate-200 p-4">
+                  <div
+                    key={review.id}
+                    className="rounded-xl border border-slate-200 bg-slate-50/60 p-4"
+                  >
                     <div className="flex items-center justify-between gap-3">
                       <p className="font-medium text-slate-900">{review.user?.name || 'Guest'}</p>
                       <Badge variant="outline">
@@ -500,20 +499,18 @@ export default function DashboardPageClient() {
                 {recentReviews.length === 0 ? (
                   <p className="text-sm text-slate-500">No recent reviews yet.</p>
                 ) : null}
-              </CardContent>
-            </Card>
+              </div>
+            </section>
           </div>
         </div>
 
         <div className="grid gap-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>Performance snapshot</CardTitle>
-              <CardDescription>
-                Keep the operational story compact: top earners, demand sources, and wishlist pull.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="grid gap-5">
+          <section className="admin-panel-card p-5">
+            <h2 className="text-lg font-semibold text-slate-900">Performance snapshot</h2>
+            <p className="mt-1 text-sm text-slate-500">
+              Keep the operational story compact: top earners, demand sources, and wishlist pull.
+            </p>
+            <div className="mt-5 grid gap-5">
               <div>
                 <h3 className="text-sm font-semibold text-slate-900">Top tours by revenue</h3>
                 {(stats?.topRevenueTours ?? []).length > 0 ? (
@@ -610,8 +607,8 @@ export default function DashboardPageClient() {
                   </p>
                 )}
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </section>
 
           <AdminActivityPanel
             title="Recently edited content"

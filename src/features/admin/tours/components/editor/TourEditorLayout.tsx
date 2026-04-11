@@ -21,6 +21,9 @@ export interface TourEditorLayoutProps {
   onBack: () => void;
   onSave: () => void;
   onPreview?: () => void;
+  onPublish?: () => void;
+  publishDisabled?: boolean;
+  publishLabel?: string;
   hasTourOptions?: boolean;
   tourOptionsHref?: string;
   actions?: ReactNode;
@@ -36,6 +39,9 @@ export function TourEditorLayout({
   onBack,
   onSave,
   onPreview,
+  onPublish,
+  publishDisabled,
+  publishLabel,
   hasTourOptions,
   tourOptionsHref,
   actions,
@@ -69,6 +75,11 @@ export function TourEditorLayout({
           {hasTourOptions && tourOptionsHref ? (
             <Button variant="outline" size="sm" asChild>
               <a href={tourOptionsHref}>Tour Options</a>
+            </Button>
+          ) : null}
+          {onPublish ? (
+            <Button variant="outline" size="sm" onClick={onPublish} disabled={publishDisabled}>
+              {publishLabel ?? 'Publish'}
             </Button>
           ) : null}
           <Button size="sm" onClick={onSave} disabled={saveStatus === 'saving'}>

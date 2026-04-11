@@ -7,7 +7,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { categoriesApi, toursApi, locationsApi } from '@/lib/api-client';
 import { useAuth } from '@/context/AuthContext';
 import { toast } from '@/components/Toast';
-import { Copy, Eye } from 'lucide-react';
+import { Copy } from 'lucide-react';
 import { type TourBookingQuestion } from '@/features/admin/tours/components/editor/TourBookingQuestionsBuilder';
 import { type TourGuideInfo } from '@/features/admin/tours/components/editor/TourGuideLanguagesBuilder';
 import {
@@ -724,24 +724,13 @@ function AddTourPageContent({ initialTourId }: { initialTourId?: string | null }
     },
   ];
   const footer = (
-    <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+    <div className="flex flex-col gap-2">
       <div>
         <p className="text-sm font-semibold text-slate-900">Keep the tour release-ready.</p>
         <p className="text-sm text-slate-500">
-          Save the draft before previewing, publishing, or switching back to the list.
+          Save from the header as you work. Autosave runs every 30 seconds for saved tours, and
+          publish stays available once the release checklist is in place.
         </p>
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <Button variant="outline" size="sm" onClick={() => void handlePreview()}>
-          <Eye className="mr-1 size-3.5" />
-          Preview
-        </Button>
-        <Button size="sm" onClick={() => void handleSave()} disabled={saveStatus === 'saving'}>
-          {saveStatus === 'saving' ? 'Saving...' : 'Save tour'}
-        </Button>
-        <Button variant="outline" size="sm" onClick={handlePublish}>
-          Publish
-        </Button>
       </div>
     </div>
   );
@@ -756,6 +745,9 @@ function AddTourPageContent({ initialTourId }: { initialTourId?: string | null }
         onBack={handleBack}
         onSave={() => void handleSave()}
         onPreview={() => void handlePreview()}
+        onPublish={handlePublish}
+        publishDisabled={saveStatus === 'saving'}
+        publishLabel={product.status === 'active' ? 'Update live tour' : 'Publish'}
         hasTourOptions={!!product.id}
         tourOptionsHref={product.id ? adminRoutes.tourOptions(product.id) : undefined}
         inspector={<TourEditorInspector featuredCount={featuredCount} product={product} />}
@@ -768,10 +760,6 @@ function AddTourPageContent({ initialTourId }: { initialTourId?: string | null }
                 Clone
               </Button>
             )}
-            <Button variant="outline" size="sm" onClick={handlePublish}>
-              <Eye className="mr-1 size-3.5" />
-              Publish
-            </Button>
           </>
         }
       />

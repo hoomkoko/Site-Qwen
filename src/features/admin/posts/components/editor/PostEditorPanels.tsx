@@ -377,7 +377,7 @@ export function buildPostTabContent({
                 {post.title || 'Untitled post'}
               </h2>
               <p className="text-muted-foreground text-sm">
-                {post.author || 'Admin'} • {post.date || 'No publish date set'}
+                {post.author || 'Admin'} / {post.date || 'No publish date set'}
               </p>
             </div>
             {post.title.trim() ? (
@@ -604,18 +604,16 @@ export function PostEditorInspectorPanel({
 
 export function PostEditorFooter({
   canPublish,
-  handlePreview,
-  handlePublish,
-  handleSave,
-  isSaving,
   isPublished,
+  publishErrors,
+  publishWarnings,
+  wordCount,
 }: {
   canPublish: boolean;
-  handlePreview: () => void;
-  handlePublish: () => void;
-  handleSave: () => void;
-  isSaving: boolean;
   isPublished: boolean;
+  publishErrors: number;
+  publishWarnings: number;
+  wordCount: number;
 }) {
   return (
     <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -624,19 +622,16 @@ export function PostEditorFooter({
           Finish the editorial pass at the bottom.
         </p>
         <p className="text-sm text-slate-500">
-          Save the draft, preview it in the browser, or publish once blockers are cleared.
+          Save, preview, and publish from the header. The footer stays focused on release context.
         </p>
       </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <Button variant="outline" size="sm" onClick={handlePreview}>
-          Preview
-        </Button>
-        <Button variant="outline" size="sm" onClick={handleSave} disabled={isSaving}>
-          {isSaving ? 'Saving...' : 'Save draft'}
-        </Button>
-        <Button size="sm" onClick={handlePublish} disabled={!canPublish}>
-          {isPublished ? 'Update' : 'Publish'}
-        </Button>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-slate-500">
+        <span>{wordCount} words in draft</span>
+        <span>{publishWarnings} warnings</span>
+        <span>{publishErrors} blockers</span>
+        <span>
+          {canPublish ? (isPublished ? 'Ready to update' : 'Ready to publish') : 'Needs review'}
+        </span>
       </div>
     </div>
   );

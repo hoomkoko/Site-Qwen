@@ -9,7 +9,6 @@ import { PaginationBar, exportCSV } from '@/features/admin/shared/lib/admin-scre
 import { toast } from '@/components/Toast';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { useCurrency } from '@/context/CurrencyContext';
 import { useAdminConfirmDialog } from '@/features/admin/shared/hooks/use-admin-confirm-dialog';
 import { useAdminSearchQuery } from '@/features/admin/shared/hooks/use-admin-search-query';
@@ -118,6 +117,14 @@ export default function ToursPageClient() {
         tours.reduce((sum, tour) => sum + (tour.completeness?.score ?? 0), 0) / tours.length
       )
     : 0;
+  const activeToursCount = tours.filter((tour) => tour.status === 'active').length;
+  const draftToursCount = tours.filter((tour) => tour.status === 'draft').length;
+  const readyForMerchandisingCount = tours.filter(
+    (tour) => !tour.isFeatured && (tour.completeness?.score ?? 0) >= 80
+  ).length;
+  const contentRiskCount = tours.filter(
+    (tour) => (tour.completeness?.issues.length ?? 0) > 0
+  ).length;
 
   const {
     applySavedView,
@@ -290,6 +297,31 @@ export default function ToursPageClient() {
             </Button>
           </>
         }
+        prelude={
+          <div className="grid gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
+            <div className="admin-panel-card grid gap-4 p-4 md:grid-cols-3">
+              {[
+                ['Active tours', String(activeToursCount)],
+                ['Draft tours', String(draftToursCount)],
+                ['Featured in view', String(tours.filter((tour) => tour.isFeatured).length)],
+              ].map(([label, value]) => (
+                <div key={label} className="space-y-1">
+                  <p className="text-xs font-semibold tracking-[0.14em] text-slate-500 uppercase">
+                    {label}
+                  </p>
+                  <p className="text-2xl font-semibold tracking-tight text-slate-900">{value}</p>
+                </div>
+              ))}
+            </div>
+            <div className="admin-panel-card flex flex-col gap-2 p-4">
+              <p className="text-sm font-semibold text-slate-900">Merchandising queue</p>
+              <p className="text-sm text-slate-500">
+                {readyForMerchandisingCount} tour{readyForMerchandisingCount === 1 ? '' : 's'} are
+                ready for promotion and {contentRiskCount} still need content cleanup.
+              </p>
+            </div>
+          </div>
+        }
         stats={
           <ToursStatsSection
             featuredCount={tours.filter((tour) => tour.isFeatured).length}
@@ -395,24 +427,22 @@ export default function ToursPageClient() {
           />
         }
         table={
-          <Card className="admin-panel-card">
-            <CardContent className="p-0">
-              <AdminDataTable
-                columns={visibleColumns}
-                data={tours}
-                emptyMessage="No tours match the current admin filters."
-              />
-              <PaginationBar
-                page={page}
-                total={toursQuery.data?.pagination?.total ?? 0}
-                perPage={20}
-                onPageChange={(nextPage) => {
-                  setSelectedIds([]);
-                  setPage(nextPage);
-                }}
-              />
-            </CardContent>
-          </Card>
+          <div className="admin-panel-card overflow-hidden">
+            <AdminDataTable
+              columns={visibleColumns}
+              data={tours}
+              emptyMessage="No tours match the current admin filters."
+            />
+            <PaginationBar
+              page={page}
+              total={toursQuery.data?.pagination?.total ?? 0}
+              perPage={20}
+              onPageChange={(nextPage) => {
+                setSelectedIds([]);
+                setPage(nextPage);
+              }}
+            />
+          </div>
         }
       />
       {confirmDialog}
