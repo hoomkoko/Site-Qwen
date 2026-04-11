@@ -24,7 +24,12 @@ import {
   BookingsFiltersSection,
   BookingsStatsSection,
 } from '@/features/admin/bookings/components/BookingsPageSections';
-import { BOOKING_FILTER_DEFAULTS } from '@/features/admin/bookings/components/bookings-page-utils';
+import {
+  BOOKING_FILTER_DEFAULTS,
+  paymentTone,
+  statusTone,
+  inferSource,
+} from '@/features/admin/bookings/components/bookings-page-utils';
 import { useAdminSearchQuery } from '@/features/admin/shared/hooks/use-admin-search-query';
 import { useAdminUrlState } from '@/features/admin/shared/hooks/use-admin-url-state';
 import { adminQueryKeys } from '@/features/admin/shared/query/admin-query-keys';
