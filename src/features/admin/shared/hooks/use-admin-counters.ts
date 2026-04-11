@@ -14,7 +14,7 @@ export function useUnreadMessageCount() {
     staleTime: COUNTER_STALE_TIME,
     refetchInterval: COUNTER_REFETCH_INTERVAL,
     refetchOnWindowFocus: false,
-    select: (data) => data.counts?.unread ?? data.pagination?.total ?? 0,
+    select: (data) => data.counts?.unread ?? 0,
   });
 
   return data ?? 0;

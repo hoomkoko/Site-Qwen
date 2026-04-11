@@ -230,7 +230,10 @@ export default function ReviewsPageClient() {
             <Button
               size="sm"
               variant="outline"
-              onClick={() => setSelectedReviewId(row.original.id)}
+              onClick={() => {
+                setReplyDraft('');
+                setSelectedReviewId(row.original.id);
+              }}
             >
               Open
             </Button>
@@ -513,7 +516,6 @@ export default function ReviewsPageClient() {
         onOpenChange={(open) => {
           if (!open) {
             setSelectedReviewId(null);
-            setReplyDraft('');
           }
         }}
         title={selectedReview ? `${selectedReview.user?.name || 'Guest'} review` : 'Review details'}
@@ -525,12 +527,13 @@ export default function ReviewsPageClient() {
                 Close
               </Button>
               <Button
-                onClick={() => {
-                  void updateReview(
+                onClick={async () => {
+                  await updateReview(
                     selectedReview.id,
                     { adminReply: replyDraft.trim() },
                     'Admin reply saved.'
                   );
+                  setReplyDraft('');
                 }}
                 disabled={!replyDraft.trim()}
               >

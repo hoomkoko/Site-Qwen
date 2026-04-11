@@ -25,7 +25,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { toast } from 'sonner';
+import { toast } from '@/components/Toast';
 
 function statusBadge(status: string) {
   switch (status) {
@@ -131,10 +131,10 @@ export default function JobsPageClient() {
 
     try {
       await runAdminJob(jobKey);
-      toast.success('Job started and recorded in the sync history.');
+      toast('Job started and recorded in the sync history.', 'success');
       await refreshJobs();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Failed to run the selected job.');
+      toast(error instanceof Error ? error.message : 'Failed to run the selected job.', 'error');
       await refreshJobs();
     } finally {
       setRunningKeys((current) => {

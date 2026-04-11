@@ -6,7 +6,7 @@ import { useForm } from 'react-hook-form';
 import { useQueryClient } from '@tanstack/react-query';
 import { BarChart3, CalendarClock, Flag, PlusCircle, Rocket, Trash2 } from 'lucide-react';
 import { z } from 'zod';
-import { toast } from 'sonner';
+import { toast } from '@/components/Toast';
 
 import {
   AdminEmptyState,
@@ -200,6 +200,15 @@ function buildFormValues(flag?: AdminFeatureFlagRecord | null): FeatureFlagFormV
 function buildPayload(values: FeatureFlagFormValues) {
   const allocation = parseAllocation(values.allocationText);
 
+  let targetAudience: Record<string, unknown> | null = null;
+  if (values.targetAudienceText?.trim()) {
+    try {
+      targetAudience = JSON.parse(values.targetAudienceText) as Record<string, unknown>;
+    } catch {
+      // malformed JSON — omit the audience filter rather than crashing
+    }
+  }
+
   return {
     key: values.key,
     name: values.name,
@@ -209,9 +218,7 @@ function buildPayload(values: FeatureFlagFormValues) {
     isActive: values.isActive,
     startDate: fromDateTimeLocalValue(values.startDate),
     endDate: fromDateTimeLocalValue(values.endDate),
-    targetAudience: values.targetAudienceText?.trim()
-      ? (JSON.parse(values.targetAudienceText) as Record<string, unknown>)
-      : null,
+    targetAudience,
   };
 }
 
@@ -302,16 +309,16 @@ export default function FeatureFlagsPage() {
 
       if (selectedFlag) {
         await adminApi.updateFeatureFlag(selectedFlag.id, payload);
-        toast.success('Feature flag updated.');
+        toast('Feature flag updated.', 'success');
       } else {
         await adminApi.createFeatureFlag(payload);
-        toast.success('Feature flag created.');
+        toast('Feature flag created.', 'success');
       }
 
       await handleRefresh();
       handleCreateNew();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Failed to save feature flag.');
+      toast(error instanceof Error ? error.message : 'Failed to save feature flag.', 'error');
     } finally {
       setIsSaving(false);
     }
@@ -320,13 +327,13 @@ export default function FeatureFlagsPage() {
   const handleToggle = async (flag: AdminFeatureFlagRecord, nextValue: boolean) => {
     try {
       await adminApi.updateFeatureFlag(flag.id, { isActive: nextValue });
-      toast.success(nextValue ? 'Feature flag activated.' : 'Feature flag paused.');
+      toast(nextValue ? 'Feature flag activated.' : 'Feature flag paused.', 'success');
       await handleRefresh();
       if (selectedFlag?.id === flag.id) {
         setSelectedFlag({ ...flag, isActive: nextValue });
       }
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Failed to update feature flag.');
+      toast(error instanceof Error ? error.message : 'Failed to update feature flag.', 'error');
     }
   };
 
@@ -335,13 +342,13 @@ export default function FeatureFlagsPage() {
 
     try {
       await adminApi.deleteFeatureFlag(flag.id);
-      toast.success('Feature flag deleted.');
+      toast('Feature flag deleted.', 'success');
       await handleRefresh();
       if (selectedFlag?.id === flag.id) {
         handleCreateNew();
       }
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Failed to delete feature flag.');
+      toast(error instanceof Error ? error.message : 'Failed to delete feature flag.', 'error');
     } finally {
       setIsDeleting(null);
     }
