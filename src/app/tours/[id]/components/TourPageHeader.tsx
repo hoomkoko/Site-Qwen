@@ -4,6 +4,8 @@ import React from 'react';
 import Link from 'next/link';
 import { Star, MapPin, Clock, Heart, Share2, Play } from 'lucide-react';
 import { RenderStars } from './pdpUtils';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import type {
   PdpIdentity,
   PdpTrust,
@@ -66,12 +68,10 @@ export function TourPageHeader({
       <div className="mb-4">
         <div>
           {trust.badges.length > 0 && (
-            <span
-              className={`mb-3 inline-block rounded-full px-3 py-1 text-xs font-bold tracking-wide uppercase ${pricing.isGroupPackage ? 'bg-coral/10 text-coral' : 'bg-teal/10 text-teal'}`}
-            >
+            <Badge variant={pricing.isGroupPackage ? 'coral' : 'teal'} className="mb-3">
               {pricing.isGroupPackage && 'Combo: '}
               {trust.badges[0]}
-            </span>
+            </Badge>
           )}
           <h1 className="text-foreground mb-2 text-2xl leading-tight font-black md:text-3xl">
             {identity.title}
@@ -86,7 +86,7 @@ export function TourPageHeader({
                 <span className="font-bold">{avgRating}</span>
                 <RenderStars
                   rating={Number(avgRating)}
-                  className="flex gap-0.5 text-amber-400"
+                  className="flex gap-0.5 text-[var(--color-star)]"
                   size={13}
                 />
                 <span className="text-muted-foreground font-normal">
@@ -102,26 +102,35 @@ export function TourPageHeader({
             {/* Duration from summary is shown in quick facts, but also here for top-fold info */}
           </div>
           <div className="flex flex-wrap gap-2">
-            <button
-              className={`border-border hover:bg-muted inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-semibold transition-colors ${wishlisted ? 'text-coral' : 'text-muted-foreground'}`}
+            <Button
+              variant="outline"
+              size="sm"
+              pill
+              className={`gap-1.5 font-semibold ${wishlisted ? 'text-coral' : ''}`}
               onClick={onToggleWishlist}
             >
               <Heart size={16} fill={wishlisted ? 'currentColor' : 'none'} />{' '}
               {wishlisted ? uiText('saved', 'Saved') : uiText('save', 'Save')}
-            </button>
-            <button
-              className="border-border text-muted-foreground hover:bg-muted inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-semibold transition-colors"
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              pill
+              className="gap-1.5 font-semibold"
               onClick={onShareClick}
             >
               <Share2 size={16} /> {uiText('share', 'Share')}
-            </button>
+            </Button>
             {media.videoUrl && (
-              <button
-                className="border-border text-muted-foreground hover:bg-muted inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-semibold transition-colors"
+              <Button
+                variant="outline"
+                size="sm"
+                pill
+                className="gap-1.5 font-semibold"
                 onClick={onVideoClick}
               >
                 <Play size={16} /> {uiText('watch_video', 'Video')}
-              </button>
+              </Button>
             )}
           </div>
         </div>

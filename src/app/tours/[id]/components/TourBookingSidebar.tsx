@@ -15,6 +15,8 @@ import {
   MessageCircle,
   Link as LinkIcon,
 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { DatePicker } from './DatePicker';
 import { toast } from '@/components/Toast';
 import type { TourPdpViewModel } from '../lib/pdp-view-model';
@@ -78,7 +80,7 @@ export function TourBookingSidebar({
   return (
     <>
       <div
-        className="border-border rounded-2xl border bg-white p-6 shadow-xl ring-1 ring-black/5"
+        className="border-border bg-card rounded-2xl border p-6 shadow-[var(--shadow-card)]"
         data-booking-card
       >
         {/* Price header */}
@@ -122,12 +124,12 @@ export function TourBookingSidebar({
                         : '/ person'}
                   </span>
                   {otaP > 0 && otaP > finalPrice && (
-                    <span className="ml-auto rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-bold text-green-700">
+                    <span className="ml-auto rounded-full bg-[var(--bg-success)] px-2.5 py-0.5 text-xs font-bold text-[var(--color-success)]">
                       Save {Math.round((1 - finalPrice / otaP) * 100)}% direct
                     </span>
                   )}
                   {disc > 0 && !otaP && (
-                    <span className="ml-auto rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-bold text-green-700">
+                    <span className="ml-auto rounded-full bg-[var(--bg-success)] px-2.5 py-0.5 text-xs font-bold text-[var(--color-success)]">
                       SAVE {disc}%
                     </span>
                   )}
@@ -141,7 +143,7 @@ export function TourBookingSidebar({
             const pts = Math.floor(base * counts.adult * 10);
             if (pts <= 0) return null;
             return (
-              <div className="mt-2 flex items-center gap-1.5 rounded-lg bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-700">
+              <div className="mt-2 flex items-center gap-1.5 rounded-lg bg-[var(--bg-warning)] px-3 py-1.5 text-xs font-semibold text-[var(--color-warning)]">
                 <Trophy size={12} /> Earn <strong>{pts} SeaLand Club points</strong> with this
                 booking
               </div>
@@ -154,7 +156,7 @@ export function TourBookingSidebar({
           <button
             type="button"
             ref={guestsPillRef}
-            className={`focus-visible:ring-marine/40 flex w-full items-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-none ${guestsOpen ? 'border-marine bg-marine/5' : 'border-border hover:border-marine/50 bg-white'}`}
+            className={`focus-visible:ring-marine/40 flex w-full items-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-none ${guestsOpen ? 'border-marine bg-marine/5' : 'border-border hover:border-marine/50 bg-card'}`}
             onClick={() => {
               const opening = !guestsOpen;
               setGuestsOpen(opening);
@@ -184,7 +186,7 @@ export function TourBookingSidebar({
                   onClick={() => setGuestsOpen(false)}
                 />
                 <div style={{ ...guestsPos, zIndex: 100003 }}>
-                  <div className="border-border w-72 rounded-2xl border bg-white p-4 shadow-2xl">
+                  <div className="border-border bg-card w-72 rounded-2xl border p-4 shadow-[var(--shadow-card)]">
                     {vm.pricing.pricingType === 'PER_HOUR' ? (
                       <div className="flex items-center justify-between py-2">
                         <div>
@@ -265,7 +267,7 @@ export function TourBookingSidebar({
           <button
             type="button"
             ref={datePillRef}
-            className={`focus-visible:ring-marine/40 flex w-full items-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-none ${dateOpen ? 'border-marine bg-marine/5' : 'border-border hover:border-marine/50 bg-white'}`}
+            className={`focus-visible:ring-marine/40 flex w-full items-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-none ${dateOpen ? 'border-marine bg-marine/5' : 'border-border hover:border-marine/50 bg-card'}`}
             onClick={() => {
               const opening = !dateOpen;
               setDateOpen(opening);
@@ -312,7 +314,7 @@ export function TourBookingSidebar({
                   onClick={() => setDateOpen(false)}
                 />
                 <div style={{ ...datePos, zIndex: 100003 }}>
-                  <div className="border-border w-72 overflow-hidden rounded-2xl border bg-white shadow-2xl">
+                  <div className="border-border bg-card w-72 overflow-hidden rounded-2xl border shadow-[var(--shadow-card)]">
                     <DatePicker
                       value={bookDate}
                       min={today}
@@ -337,7 +339,7 @@ export function TourBookingSidebar({
           <button
             type="button"
             ref={langPillRef}
-            className={`focus-visible:ring-marine/40 flex w-full items-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-none ${langOpen ? 'border-marine bg-marine/5' : 'border-border hover:border-marine/50 bg-white'}`}
+            className={`focus-visible:ring-marine/40 flex w-full items-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-none ${langOpen ? 'border-marine bg-marine/5' : 'border-border hover:border-marine/50 bg-card'}`}
             onClick={() => {
               const opening = !langOpen;
               setLangOpen(opening);
@@ -364,7 +366,7 @@ export function TourBookingSidebar({
                   onClick={() => setLangOpen(false)}
                 />
                 <div style={{ ...langPos, zIndex: 100003 }}>
-                  <div className="border-border w-52 overflow-hidden rounded-2xl border bg-white shadow-2xl">
+                  <div className="border-border bg-card w-52 overflow-hidden rounded-2xl border shadow-[var(--shadow-card)]">
                     {availableLanguages.map((lang) => {
                       const active = (selectedLang || availableLanguages[0]) === lang;
                       return (
@@ -424,7 +426,7 @@ export function TourBookingSidebar({
                     <button
                       key={slot}
                       type="button"
-                      className={`rounded-lg border py-2 text-sm font-semibold transition-colors ${selectedTime === slot ? 'border-marine bg-marine text-white' : 'border-border text-foreground hover:border-marine/50 bg-white'}`}
+                      className={`rounded-lg border py-2 text-sm font-semibold transition-colors ${selectedTime === slot ? 'border-marine bg-marine text-white' : 'border-border text-foreground hover:border-marine/50 bg-card'}`}
                       onClick={() => setSelectedTime(slot)}
                     >
                       {slot}
@@ -456,7 +458,7 @@ export function TourBookingSidebar({
                         style={{ display: 'none' }}
                       />
                       <span
-                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border-2 transition-colors ${checked ? 'border-marine bg-marine' : 'border-border bg-white'}`}
+                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border-2 transition-colors ${checked ? 'border-marine bg-marine' : 'border-border bg-card'}`}
                       >
                         {checked && <Check size={10} strokeWidth={3} color="white" />}
                       </span>
@@ -538,7 +540,7 @@ export function TourBookingSidebar({
                       <span>
                         {counts.infant} Infant{counts.infant !== 1 ? 's' : ''}
                       </span>
-                      <span className="text-green-600">Free</span>
+                      <span className="text-[var(--color-success)]">Free</span>
                     </div>
                   )}
                 </>
@@ -562,20 +564,19 @@ export function TourBookingSidebar({
         {/* CTAs */}
         {availabilityChecked && (
           <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              className="border-marine text-marine hover:bg-marine/5 rounded-xl border-2 px-4 py-3 text-sm font-bold transition-colors"
+            <Button
+              variant="outline"
+              className="border-marine text-marine hover:bg-marine/5 rounded-xl border-2 px-4 py-3 text-sm font-bold"
               onClick={() => void onAddToCart()}
             >
               Add to Cart
-            </button>
-            <button
-              type="button"
-              className="bg-marine hover:bg-marine/90 rounded-xl px-4 py-3 text-sm font-bold text-white shadow-md transition-colors"
+            </Button>
+            <Button
+              className="bg-marine hover:bg-marine/90 rounded-xl px-4 py-3 text-sm font-bold text-white shadow-md"
               onClick={() => void onBookNow()}
             >
               Book Now
-            </button>
+            </Button>
           </div>
         )}
 
@@ -586,8 +587,11 @@ export function TourBookingSidebar({
             { title: 'Instant confirmation', sub: 'Your spot is secured immediately' },
             { title: 'No hidden fees', sub: 'Price shown is final' },
           ].map((item) => (
-            <div key={item.title} className="flex items-start gap-3 rounded-xl bg-green-50/80 p-3">
-              <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-green-100 text-green-600">
+            <div
+              key={item.title}
+              className="flex items-start gap-3 rounded-xl bg-[var(--bg-success)]/80 p-3"
+            >
+              <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--bg-success)] text-[var(--color-success)]">
                 <Check size={14} strokeWidth={2.5} />
               </span>
               <div>
@@ -600,7 +604,7 @@ export function TourBookingSidebar({
       </div>
 
       {/* Plan your adventure links */}
-      <div className="border-border mt-4 rounded-2xl border bg-white p-4">
+      <div className="border-border bg-card mt-4 rounded-2xl border p-4">
         <p className="text-foreground mb-2 text-sm font-bold">Plan your adventure:</p>
         <Link
           href="/contact"

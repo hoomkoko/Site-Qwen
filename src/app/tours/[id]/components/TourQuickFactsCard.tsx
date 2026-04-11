@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { Badge } from '@/components/ui/badge';
 import type { PdpFactItem } from '../lib/pdp-view-model';
 
 interface TourQuickFactsCardProps {
@@ -17,7 +18,7 @@ export function TourQuickFactsCard({ aboutActivityItems }: TourQuickFactsCardPro
         {aboutActivityItems.slice(0, 5).map((item) => (
           <div key={item.label} className="flex items-center gap-1.5 text-sm">
             <div
-              className={`flex h-7 w-7 items-center justify-center rounded-lg ${item.label.includes('Cancel') ? 'bg-green-50 text-green-600' : 'bg-muted text-muted-foreground'}`}
+              className={`flex h-7 w-7 items-center justify-center rounded-lg ${item.label.includes('Cancel') ? 'bg-[var(--bg-success)] text-[var(--color-success)]' : 'bg-muted text-muted-foreground'}`}
             >
               <item.icon size={16} />
             </div>
@@ -29,15 +30,12 @@ export function TourQuickFactsCard({ aboutActivityItems }: TourQuickFactsCardPro
       {/* Quick Facts Chips */}
       <div className="mb-6 flex flex-wrap gap-2">
         {aboutActivityItems.map((item) => (
-          <div
-            key={item.label}
-            className="bg-muted flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm"
-          >
+          <Badge key={item.label} variant="secondary" className="gap-1.5 px-3 py-1.5 text-sm">
             <item.icon size={14} className="text-muted-foreground" />
             <span>
               <strong>{item.label}:</strong> {item.value}
             </span>
-          </div>
+          </Badge>
         ))}
       </div>
     </>
