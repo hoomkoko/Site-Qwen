@@ -22,7 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { toast } from 'sonner';
+import { toast } from '@/components/Toast';
 import { adminRoleValues } from '@/features/admin/shared/schemas/admin-role-schema';
 import { getAdminRoleLabel } from '@/features/admin/shared/utils/permissions';
 
@@ -79,10 +79,10 @@ export default function UsersDetailPageClient({ userId }: { userId: string }) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.users.all });
       queryClient.invalidateQueries({ queryKey: ['admin', 'users', 'detail', userId] });
-      toast.success('User role updated');
+      toast('User role updated', 'success');
     },
     onError: (err: Error) => {
-      toast.error(err.message);
+      toast(err.message, 'error');
     },
   });
 

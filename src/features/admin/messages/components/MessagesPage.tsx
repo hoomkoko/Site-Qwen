@@ -113,7 +113,7 @@ export default function MessagesPage() {
   );
   const counts = messagesQuery.data?.counts;
   const selectedMessage = useMemo(
-    () => messages.find((message) => message.id === selectedMessageId) ?? messages[0] ?? null,
+    () => messages.find((message) => message.id === selectedMessageId) ?? null,
     [messages, selectedMessageId]
   );
 
