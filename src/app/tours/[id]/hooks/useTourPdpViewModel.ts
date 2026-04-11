@@ -213,7 +213,7 @@ function buildViewModel(
     reviews,
     similarTours: normalizeSimilarTours(allTours, currentId),
     guideInfo: normalizeGuideInfo(raw.guideInfo),
-    audioGuide: normalizeAudioGuide(raw.audioGuide),
+    audioGuide: normalizeAudioGuide(raw.audioGuide || (raw.guideInfo as any)?.audioGuide),
     schedule: {
       availableDays: raw.schedule?.days || raw.availableDays || [0, 1, 2, 3, 4, 5, 6],
       slots: raw.schedule?.slots || [],

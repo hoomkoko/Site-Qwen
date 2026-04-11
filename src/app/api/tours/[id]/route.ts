@@ -61,6 +61,7 @@ const publicTourDetailSelect = {
   addons: true,
   guideInfo: true,
   meetingInfo: true,
+  tourContent: true,
   startDate: true,
   endDate: true,
   status: true,
