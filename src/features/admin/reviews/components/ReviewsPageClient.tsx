@@ -10,7 +10,6 @@ import { toast } from '@/components/Toast';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import {
   Select,
@@ -117,6 +116,15 @@ export default function ReviewsPageClient() {
   const tours = useMemo(() => toursQuery.data?.tours ?? [], [toursQuery.data?.tours]);
 
   const filteredReviews = reviews;
+  const repliedCount = filteredReviews.filter((review) => Boolean(review.adminReply)).length;
+  const featuredCount = filteredReviews.filter((review) =>
+    Boolean((review as ApiReview & { isFeatured?: boolean }).isFeatured)
+  ).length;
+  const recoveryCount = filteredReviews.filter(
+    (review) =>
+      (review.rating ?? review.overallRating ?? 0) > 0 &&
+      (review.rating ?? review.overallRating ?? 0) <= 3
+  ).length;
 
   const selectedReview = useMemo(
     () => filteredReviews.find((review) => review.id === selectedReviewId) ?? null,
@@ -330,6 +338,31 @@ export default function ReviewsPageClient() {
             Export CSV
           </Button>
         }
+        prelude={
+          <div className="grid gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
+            <div className="admin-panel-card grid gap-4 p-4 md:grid-cols-3">
+              {[
+                ['Awaiting reply', String(filteredReviews.length - repliedCount)],
+                ['Replied', String(repliedCount)],
+                ['Featured', String(featuredCount)],
+              ].map(([label, value]) => (
+                <div key={label} className="space-y-1">
+                  <p className="text-xs font-semibold tracking-[0.14em] text-slate-500 uppercase">
+                    {label}
+                  </p>
+                  <p className="text-2xl font-semibold tracking-tight text-slate-900">{value}</p>
+                </div>
+              ))}
+            </div>
+            <div className="admin-panel-card flex flex-col gap-2 p-4">
+              <p className="text-sm font-semibold text-slate-900">Service-recovery focus</p>
+              <p className="text-sm text-slate-500">
+                {recoveryCount} low-score review{recoveryCount === 1 ? '' : 's'} need closer
+                moderation or a reply from the team.
+              </p>
+            </div>
+          </div>
+        }
         stats={
           <AdminStatsStrip
             items={[
@@ -490,24 +523,22 @@ export default function ReviewsPageClient() {
           />
         }
         table={
-          <Card className="admin-panel-card">
-            <CardContent className="p-0">
-              <AdminDataTable
-                columns={columns}
-                data={filteredReviews}
-                emptyMessage="No reviews match the current moderation filters."
-              />
-              <PaginationBar
-                page={page}
-                total={reviewsQuery.data?.pagination?.total ?? 0}
-                perPage={20}
-                onPageChange={(nextPage) => {
-                  setSelectedIds([]);
-                  setPage(nextPage);
-                }}
-              />
-            </CardContent>
-          </Card>
+          <div className="admin-panel-card overflow-hidden">
+            <AdminDataTable
+              columns={columns}
+              data={filteredReviews}
+              emptyMessage="No reviews match the current moderation filters."
+            />
+            <PaginationBar
+              page={page}
+              total={reviewsQuery.data?.pagination?.total ?? 0}
+              perPage={20}
+              onPageChange={(nextPage) => {
+                setSelectedIds([]);
+                setPage(nextPage);
+              }}
+            />
+          </div>
         }
       />
 

@@ -19,7 +19,6 @@ import { PaginationBar, exportCSV } from '@/features/admin/shared/lib/admin-scre
 import { toast } from '@/components/Toast';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
   Select,
@@ -258,6 +257,19 @@ export default function PostsPageClient() {
     const startIndex = (page - 1) * perPage;
     return posts.slice(startIndex, startIndex + perPage);
   }, [page, posts]);
+  const livePostsCount = posts.filter((post) => getPublicationState(post) === 'live').length;
+  const draftPostsCount = posts.filter((post) => getPublicationState(post) === 'draft').length;
+  const scheduledPostsCount = posts.filter(
+    (post) => getPublicationState(post) === 'scheduled'
+  ).length;
+  const packagingWatchCount = posts.filter(
+    (post) => !post.image || !post.metaDescription || (post.categories?.length ?? 0) === 0
+  ).length;
+  const searchWatchCount = posts.filter(
+    (post) =>
+      (post.seoScore || 'needs_improvement') !== 'good' ||
+      (post.readability || 'needs_improvement') !== 'good'
+  ).length;
 
   const selectedPost = useMemo(
     () => posts.find((post) => post.slug === selectedPostSlug) ?? null,
@@ -488,6 +500,32 @@ export default function PostsPageClient() {
             </Button>
           </>
         }
+        prelude={
+          <div className="grid gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
+            <div className="admin-panel-card grid gap-4 p-4 md:grid-cols-3">
+              {[
+                ['Live now', String(livePostsCount)],
+                ['Scheduled', String(scheduledPostsCount)],
+                ['Drafts', String(draftPostsCount)],
+              ].map(([label, value]) => (
+                <div key={label} className="space-y-1">
+                  <p className="text-xs font-semibold tracking-[0.14em] text-slate-500 uppercase">
+                    {label}
+                  </p>
+                  <p className="text-2xl font-semibold tracking-tight text-slate-900">{value}</p>
+                </div>
+              ))}
+            </div>
+            <div className="admin-panel-card flex flex-col gap-2 p-4">
+              <p className="text-sm font-semibold text-slate-900">Editorial watchlist</p>
+              <p className="text-sm text-slate-500">
+                {searchWatchCount} post{searchWatchCount === 1 ? '' : 's'} still need search or
+                readability work, and {packagingWatchCount} are missing packaging details like
+                media, categories, or meta copy.
+              </p>
+            </div>
+          </div>
+        }
         stats={
           <AdminStatsStrip
             items={[
@@ -664,7 +702,11 @@ export default function PostsPageClient() {
                 <Button size="sm" variant="outline" onClick={() => void bulkUpdateStatus('draft')}>
                   Move to draft
                 </Button>
-                <Button size="sm" variant="outline" onClick={() => void bulkUpdateStatus('trashed')}>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => void bulkUpdateStatus('trashed')}
+                >
                   Trash selected
                 </Button>
                 <Button
@@ -696,16 +738,14 @@ export default function PostsPageClient() {
           />
         }
         table={
-          <Card className="admin-panel-card">
-            <CardContent className="p-0">
-              <AdminDataTable
-                columns={columns}
-                data={paginatedPosts}
-                emptyMessage="No posts match the current editorial filters."
-              />
-              <PaginationBar page={page} total={posts.length} perPage={12} onPageChange={setPage} />
-            </CardContent>
-          </Card>
+          <div className="admin-panel-card overflow-hidden">
+            <AdminDataTable
+              columns={columns}
+              data={paginatedPosts}
+              emptyMessage="No posts match the current editorial filters."
+            />
+            <PaginationBar page={page} total={posts.length} perPage={12} onPageChange={setPage} />
+          </div>
         }
       />
 

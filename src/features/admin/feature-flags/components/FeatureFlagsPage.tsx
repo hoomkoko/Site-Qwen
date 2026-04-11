@@ -20,7 +20,6 @@ import { adminQueryKeys } from '@/features/admin/shared/query/admin-query-keys';
 import { adminApi, type AdminFeatureFlagRecord } from '@/lib/api-client';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Form,
   FormControl,
@@ -261,6 +260,23 @@ export default function FeatureFlagsPage() {
   const counts = flagsQuery.data?.counts;
   const flags = flagsQuery.data?.flags ?? [];
   const activeCount = counts?.active ?? 0;
+  const targetedCount = flags.filter(
+    (flag) => Boolean(flag.targetAudience) && Object.keys(flag.targetAudience ?? {}).length > 0
+  ).length;
+  const flagsWithTraffic = flags.filter((flag) =>
+    (flag.stats ?? []).some((stat) => stat.total > 0)
+  ).length;
+  const sortedFlags = useMemo(
+    () =>
+      [...flags].sort((left, right) => {
+        if (left.isActive !== right.isActive) {
+          return Number(right.isActive) - Number(left.isActive);
+        }
+
+        return left.name.localeCompare(right.name);
+      }),
+    [flags]
+  );
 
   const featuredStats = useMemo(
     () => [
@@ -390,15 +406,42 @@ export default function FeatureFlagsPage() {
     >
       <AdminStatsStrip items={featuredStats} className="xl:grid-cols-2 2xl:grid-cols-4" />
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
-        <Card className="admin-panel-card">
-          <CardHeader>
-            <CardTitle>{selectedFlag ? 'Edit feature flag' : 'Create feature flag'}</CardTitle>
-            <CardDescription>
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
+        <div className="admin-panel-card grid gap-4 p-4 md:grid-cols-3">
+          {[
+            ['Active now', String(activeCount)],
+            ['Audience targeted', String(targetedCount)],
+            ['Receiving traffic', String(flagsWithTraffic)],
+          ].map(([label, value]) => (
+            <div key={label} className="space-y-1">
+              <p className="text-xs font-semibold tracking-[0.14em] text-slate-500 uppercase">
+                {label}
+              </p>
+              <p className="text-2xl font-semibold tracking-tight text-slate-900">{value}</p>
+            </div>
+          ))}
+        </div>
+        <div className="admin-panel-card flex flex-col gap-2 p-4">
+          <p className="text-sm font-semibold text-slate-900">Rollout desk</p>
+          <p className="text-sm text-slate-500">
+            Keep configuration on the left and active experiments on the right so release control,
+            timing, and experiment traffic stay in one scan.
+          </p>
+        </div>
+      </div>
+
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,400px)_minmax(0,1fr)]">
+        <section className="admin-panel-card p-5 xl:sticky xl:top-[5.5rem] xl:self-start">
+          <div className="space-y-1">
+            <h2 className="text-lg font-semibold text-slate-900">
+              {selectedFlag ? 'Edit feature flag' : 'Create feature flag'}
+            </h2>
+            <p className="text-sm text-slate-500">
               Define rollout keys, experiment weights, timing windows, and optional audience JSON.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
+            </p>
+          </div>
+
+          <div className="mt-5">
             <Form {...form}>
               <form className="space-y-5" onSubmit={handleSubmit}>
                 <FormField
@@ -572,74 +615,74 @@ export default function FeatureFlagsPage() {
                 </div>
               </form>
             </Form>
-          </CardContent>
-        </Card>
+          </div>
+        </section>
 
         <div className="flex flex-col gap-4">
-          {flags.length === 0 ? (
-            <Card className="admin-panel-card">
-              <CardContent className="py-10">
-                <AdminEmptyState
-                  icon={Flag}
-                  title="No feature flags yet"
-                  description="Create the first rollout flag to start managing experiments from the admin panel."
-                />
-              </CardContent>
-            </Card>
+          {sortedFlags.length === 0 ? (
+            <div className="admin-panel-card py-10">
+              <AdminEmptyState
+                icon={Flag}
+                title="No feature flags yet"
+                description="Create the first rollout flag to start managing experiments from the admin panel."
+              />
+            </div>
           ) : (
-            flags.map((flag) => (
-              <Card key={flag.id} className="admin-panel-card">
-                <CardHeader className="gap-3">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <CardTitle>{flag.name}</CardTitle>
-                      <CardDescription className="mt-1">
-                        <span className="font-medium text-slate-700">{flag.key}</span>
-                        {flag.description ? ` • ${flag.description}` : ''}
-                      </CardDescription>
-                    </div>
-                    <Badge variant="outline" className={statusTone(flag)}>
-                      {flag.isActive ? 'Active' : 'Inactive'}
-                    </Badge>
-                  </div>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                    <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3">
-                      <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
-                        Variants
-                      </p>
-                      <p className="mt-2 text-sm text-slate-700">{flag.variants.join(', ')}</p>
-                    </div>
-                    <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3">
-                      <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
-                        Window start
-                      </p>
-                      <p className="mt-2 text-sm text-slate-700">{formatDate(flag.startDate)}</p>
-                    </div>
-                    <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3">
-                      <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
-                        Window end
-                      </p>
-                      <p className="mt-2 text-sm text-slate-700">{formatDate(flag.endDate)}</p>
-                    </div>
-                    <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3">
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
-                          Live rollout
-                        </p>
-                        <Switch
-                          checked={flag.isActive}
-                          onCheckedChange={(nextValue) => {
-                            void handleToggle(flag, nextValue);
-                          }}
-                          aria-label={`Toggle ${flag.name}`}
-                        />
+            sortedFlags.map((flag) => (
+              <section key={flag.id} className="admin-panel-card overflow-hidden">
+                <div className="flex flex-col gap-4 p-5">
+                  <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+                    <div className="space-y-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h2 className="text-lg font-semibold text-slate-900">{flag.name}</h2>
+                        <Badge variant="outline" className={statusTone(flag)}>
+                          {flag.isActive ? 'Active' : 'Inactive'}
+                        </Badge>
                       </div>
-                      <p className="mt-2 text-sm text-slate-700">
-                        {flag.isActive ? 'Serving variants' : 'Paused'}
+                      <p className="text-sm text-slate-500">
+                        <span className="font-medium text-slate-700">{flag.key}</span>
+                        {flag.description ? ` - ${flag.description}` : ''}
                       </p>
                     </div>
+                    <div className="flex items-center gap-3">
+                      <div className="text-right text-sm text-slate-500">
+                        <p>Live rollout</p>
+                        <p className="font-medium text-slate-700">
+                          {flag.isActive ? 'Serving variants' : 'Paused'}
+                        </p>
+                      </div>
+                      <Switch
+                        checked={flag.isActive}
+                        onCheckedChange={(nextValue) => {
+                          void handleToggle(flag, nextValue);
+                        }}
+                        aria-label={`Toggle ${flag.name}`}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                    {[
+                      ['Variants', flag.variants.join(', ')],
+                      ['Window start', formatDate(flag.startDate)],
+                      ['Window end', formatDate(flag.endDate)],
+                      [
+                        'Audience',
+                        flag.targetAudience && Object.keys(flag.targetAudience).length > 0
+                          ? 'Targeted'
+                          : 'All traffic',
+                      ],
+                    ].map(([label, value]) => (
+                      <div
+                        key={label}
+                        className="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-3"
+                      >
+                        <p className="text-xs font-semibold tracking-[0.14em] text-slate-500 uppercase">
+                          {label}
+                        </p>
+                        <p className="mt-2 text-sm text-slate-700">{value}</p>
+                      </div>
+                    ))}
                   </div>
 
                   {flag.stats && flag.stats.length > 0 ? (
@@ -698,8 +741,8 @@ export default function FeatureFlagsPage() {
                       Delete
                     </Button>
                   </div>
-                </CardContent>
-              </Card>
+                </div>
+              </section>
             ))
           )}
         </div>

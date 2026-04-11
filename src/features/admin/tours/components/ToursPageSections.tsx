@@ -3,7 +3,6 @@
 import { Eye, Sparkles, Star } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
   Select,
@@ -94,8 +93,15 @@ export function TourSavedViewsSection({
   selectedView: string;
 }) {
   return (
-    <Card className="admin-panel-card">
-      <CardContent className="flex flex-col gap-4 p-4">
+    <div className="admin-panel-card flex flex-col gap-4 p-4">
+      <div className="flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between">
+        <div className="space-y-1">
+          <p className="text-sm font-semibold text-slate-900">Saved catalog views</p>
+          <p className="text-sm text-slate-500">
+            Keep merchandising presets and column visibility close to the table instead of buried in
+            a settings layer.
+          </p>
+        </div>
         <div className="flex flex-wrap items-center gap-3">
           <Select value={selectedView} onValueChange={onApplySavedView}>
             <SelectTrigger className="w-[14rem]">
@@ -121,23 +127,23 @@ export function TourSavedViewsSection({
             Clear saved views
           </Button>
         </div>
+      </div>
 
-        <div className="flex flex-wrap gap-3">
-          {Object.keys(DEFAULT_TOUR_COLUMNS).map((key) => (
-            <label
-              key={key}
-              className="flex items-center gap-2 rounded-full border border-slate-200/80 bg-white/85 px-3 py-1.5 text-sm text-slate-600"
-            >
-              <Checkbox
-                checked={columnVisibility[key] !== false}
-                onCheckedChange={(value) => onToggleColumn(key, Boolean(value))}
-              />
-              <span className="capitalize">{key}</span>
-            </label>
-          ))}
-        </div>
-      </CardContent>
-    </Card>
+      <div className="grid gap-2 md:grid-cols-2 2xl:grid-cols-3">
+        {Object.keys(DEFAULT_TOUR_COLUMNS).map((key) => (
+          <label
+            key={key}
+            className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-sm text-slate-600"
+          >
+            <span className="font-medium text-slate-700 capitalize">{key}</span>
+            <Checkbox
+              checked={columnVisibility[key] !== false}
+              onCheckedChange={(value) => onToggleColumn(key, Boolean(value))}
+            />
+          </label>
+        ))}
+      </div>
+    </div>
   );
 }
 
