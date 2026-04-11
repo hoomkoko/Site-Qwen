@@ -90,6 +90,7 @@ export function evaluateHomepageCompleteness(source: {
   featuredTours?: Array<{ status?: string | null }>;
 }) {
   const customImageCount = source.hero.imageUrls.filter((value) => value.trim().length > 0).length;
+  const heroVideoUrl = source.hero.videoUrl?.trim() || '';
   const metaDescriptionLength = source.hero.metaDescription?.trim().length ?? 0;
   const inactiveFeaturedTours =
     source.featuredTours?.filter((tour) => (tour.status || '').toLowerCase() !== 'active').length ??
@@ -108,12 +109,16 @@ export function evaluateHomepageCompleteness(source: {
         complete:
           source.hero.imageMode === 'custom'
             ? customImageCount > 0
-            : isFilled(source.hero.galleryCategory),
+            : source.hero.imageMode === 'video'
+              ? isFilled(heroVideoUrl)
+              : isFilled(source.hero.galleryCategory),
         importance: 'critical',
         whenIncomplete:
           source.hero.imageMode === 'custom'
             ? 'Choose at least one custom hero image'
-            : 'Choose a hero gallery category',
+            : source.hero.imageMode === 'video'
+              ? 'Add a hero video URL'
+              : 'Choose a hero gallery category',
       },
       {
         label: 'Featured tours',

@@ -62,6 +62,7 @@ export function evaluateHomepageReadiness(source: HomepageSource): HomepageReadi
   const metaTitle = source.hero.metaTitle?.trim() || '';
   const metaDescription = source.hero.metaDescription?.trim() || '';
   const customImageCount = source.hero.imageUrls.filter((value) => value.trim().length > 0).length;
+  const heroVideoUrl = source.hero.videoUrl?.trim() || '';
   const featuredTourCount = source.featuredTourIds.length;
   const featuredReviewCount = source.featuredReviewIds.length;
   const orderedDestinationCount = source.destinationOrderIds.length;
@@ -84,6 +85,18 @@ export function evaluateHomepageReadiness(source: HomepageSource): HomepageReadi
 
   if (source.hero.imageMode === 'category' && !source.hero.galleryCategory.trim()) {
     heroBlockers.push('Choose a gallery category for the hero auto-rotation.');
+  }
+
+  if (source.hero.imageMode === 'video' && !heroVideoUrl) {
+    heroBlockers.push('Add a hero video URL before publishing in video mode.');
+  }
+
+  if (source.hero.imageMode === 'video' && heroVideoUrl) {
+    try {
+      new URL(heroVideoUrl);
+    } catch {
+      heroBlockers.push('Hero video URL must be a valid absolute URL.');
+    }
   }
 
   if (!metaTitle) {

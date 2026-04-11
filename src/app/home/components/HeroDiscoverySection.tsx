@@ -11,6 +11,8 @@ import type { HomeSearchSuggestion, HomeSearchSuggestionGroup } from '../types';
 
 interface HeroDiscoverySectionProps {
   images: string[];
+  mediaMode?: 'category' | 'custom' | 'video';
+  videoUrl?: string;
   currentSlide: number;
   visibleIndexes: number[];
   query: string;
@@ -32,6 +34,8 @@ interface HeroDiscoverySectionProps {
 
 export function HeroDiscoverySection({
   images,
+  mediaMode,
+  videoUrl,
   currentSlide,
   visibleIndexes,
   query,
@@ -65,6 +69,8 @@ export function HeroDiscoverySection({
     >
       <HeroMediaSlider
         images={images}
+        mediaMode={mediaMode}
+        videoUrl={videoUrl}
         currentSlide={currentSlide}
         visibleIndexes={visibleIndexes}
       />

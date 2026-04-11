@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import type { FieldErrors } from 'react-hook-form';
 import { ArrowDown, ArrowUp, Monitor, Smartphone } from 'lucide-react';
+import { getEmbedUrl } from '@/app/tours/tourUtils';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -46,6 +47,35 @@ function EmptyRankingState({ copy }: { copy: string }) {
       {copy}
     </div>
   );
+}
+
+function isDirectVideoAsset(url: string) {
+  return /\.(mp4|webm|ogg)(?:$|[?#])/i.test(url);
+}
+
+function getHeroPreviewEmbedUrl(url: string) {
+  const embedUrl = getEmbedUrl(url);
+
+  try {
+    const parsed = new URL(embedUrl);
+
+    if (parsed.hostname.includes('youtube.com')) {
+      const videoId = parsed.pathname.split('/').filter(Boolean).at(-1);
+      parsed.searchParams.set('autoplay', '1');
+      parsed.searchParams.set('mute', '1');
+      parsed.searchParams.set('controls', '0');
+      parsed.searchParams.set('loop', '1');
+      parsed.searchParams.set('playsinline', '1');
+
+      if (videoId) {
+        parsed.searchParams.set('playlist', videoId);
+      }
+    }
+
+    return parsed.toString();
+  } catch {
+    return embedUrl;
+  }
 }
 
 type TourLike = {
@@ -95,7 +125,7 @@ export interface HomepageEditorSectionsProps {
     warnings: string[];
     sections: HomepageReadinessSection[];
   };
-  setHeroImageMode: (mode: 'category' | 'custom') => void;
+  setHeroImageMode: (mode: 'category' | 'custom' | 'video') => void;
   toggleDestinationVisibility: (destinationId: string) => void;
   toggleFeaturedReview: (reviewId: string, checked: boolean) => void;
   toggleFeaturedTour: (tourId: string, checked: boolean) => void;
@@ -143,9 +173,15 @@ export function HomepageEditorSections({
     [readiness.sections]
   );
   const heroPreviewImage =
-    draft.hero.imageMode === 'custom'
+    draft.hero.imageMode === 'custom' || draft.hero.imageMode === 'video'
       ? (draft.hero.imageUrls.find((value) => value.trim().length > 0) ?? null)
       : null;
+  const heroVideoValue = draft.hero.videoUrl?.trim() || '';
+  const heroPreviewVideoUrl =
+    draft.hero.imageMode === 'video' && heroVideoValue.length > 0 ? heroVideoValue : null;
+  const heroPreviewUsesDirectVideo = heroPreviewVideoUrl
+    ? isDirectVideoAsset(heroPreviewVideoUrl)
+    : false;
 
   return (
     <>
@@ -194,7 +230,7 @@ export function HomepageEditorSections({
                   />
                 </div>
                 <div className="space-y-3">
-                  <Label>Image source</Label>
+                  <Label>Hero media source</Label>
                   <div className="flex flex-wrap gap-2">
                     <Button
                       variant={draft.hero.imageMode === 'category' ? 'default' : 'outline'}
@@ -207,6 +243,12 @@ export function HomepageEditorSections({
                       onClick={() => setHeroImageMode('custom')}
                     >
                       Curated gallery
+                    </Button>
+                    <Button
+                      variant={draft.hero.imageMode === 'video' ? 'default' : 'outline'}
+                      onClick={() => setHeroImageMode('video')}
+                    >
+                      Video background
                     </Button>
                   </div>
                 </div>
@@ -221,9 +263,37 @@ export function HomepageEditorSections({
                         hero: { ...current.hero, galleryCategory: event.target.value },
                       }))
                     }
-                    disabled={draft.hero.imageMode === 'custom'}
+                    disabled={draft.hero.imageMode !== 'category'}
                     placeholder="bosphorus-sunset"
                   />
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+                <div className="mb-4">
+                  <p className="text-sm font-semibold text-slate-900">Hero video</p>
+                  <p className="mt-1 text-sm text-slate-500">
+                    Use a direct MP4, WebM, or Ogg file when you want motion in the first fold. You
+                    can also paste a YouTube URL for embed playback.
+                  </p>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="hero-video-url">Video URL</Label>
+                  <Input
+                    id="hero-video-url"
+                    value={draft.hero.videoUrl || ''}
+                    onChange={(event) =>
+                      updateDraftState((current) => ({
+                        ...current,
+                        hero: { ...current.hero, videoUrl: event.target.value },
+                      }))
+                    }
+                    disabled={draft.hero.imageMode !== 'video'}
+                    placeholder="https://cdn.sealand.com/home/hero.mp4"
+                  />
+                  <p className="text-xs text-slate-500">
+                    Direct video files work best for a full-bleed hero background.
+                  </p>
                 </div>
               </div>
 
@@ -249,7 +319,7 @@ export function HomepageEditorSections({
                   <p className="text-sm font-semibold text-slate-900">Curated hero media</p>
                   <p className="mt-1 text-sm text-slate-500">
                     Select and reorder the images used when the homepage needs a specific editorial
-                    sequence.
+                    sequence, or add a poster image for video mode.
                   </p>
                 </div>
                 <AdminMediaCollectionField
@@ -261,10 +331,14 @@ export function HomepageEditorSections({
                       hero: { ...current.hero, imageUrls },
                     }))
                   }
-                  helperText="The first image becomes the default preview anchor."
+                  helperText={
+                    draft.hero.imageMode === 'video'
+                      ? 'Optional: the first image becomes the poster and fallback frame for the video hero.'
+                      : 'The first image becomes the default preview anchor.'
+                  }
                   pickerTitle="Choose homepage hero media"
                   pickerDescription="Select and reorder the images that should appear in the homepage hero."
-                  disabled={draft.hero.imageMode !== 'custom'}
+                  disabled={draft.hero.imageMode === 'category'}
                   showUrlFallback={false}
                 />
               </div>
@@ -316,6 +390,28 @@ export function HomepageEditorSections({
                         }
                   }
                 >
+                  {heroPreviewVideoUrl ? (
+                    heroPreviewUsesDirectVideo ? (
+                      <video
+                        className="absolute inset-0 h-full w-full object-cover"
+                        src={heroPreviewVideoUrl}
+                        autoPlay
+                        muted
+                        loop
+                        playsInline
+                        poster={heroPreviewImage ?? undefined}
+                      />
+                    ) : (
+                      <iframe
+                        src={getHeroPreviewEmbedUrl(heroPreviewVideoUrl)}
+                        title="Homepage hero video preview"
+                        className="absolute inset-0 h-full w-full border-0"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        allowFullScreen
+                      />
+                    )
+                  ) : null}
+                  <div className="absolute inset-0 bg-gradient-to-b from-[rgba(15,23,42,0.12)] via-transparent to-[rgba(15,23,42,0.74)]" />
                   <div className="absolute inset-x-0 top-0 flex items-center justify-between px-4 py-4 text-white/70">
                     <span className="text-[11px] font-semibold tracking-[0.12em] uppercase">
                       Sealand
@@ -324,7 +420,11 @@ export function HomepageEditorSections({
                   </div>
                   <div className="absolute inset-x-0 bottom-0 space-y-3 px-5 py-5 text-white">
                     <Badge variant="outline" className="border-white/20 bg-white/10 text-white">
-                      {draft.hero.imageMode === 'custom' ? 'Curated hero' : 'Auto category hero'}
+                      {draft.hero.imageMode === 'custom'
+                        ? 'Curated hero'
+                        : draft.hero.imageMode === 'video'
+                          ? 'Video hero'
+                          : 'Auto category hero'}
                     </Badge>
                     <div className="space-y-2">
                       <h3 className="text-2xl leading-tight font-semibold tracking-tight">
@@ -343,7 +443,11 @@ export function HomepageEditorSections({
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-slate-500">Media source</span>
                   <span className="font-medium text-slate-900">
-                    {draft.hero.imageMode === 'custom' ? 'Curated images' : 'Gallery category'}
+                    {draft.hero.imageMode === 'custom'
+                      ? 'Curated images'
+                      : draft.hero.imageMode === 'video'
+                        ? 'Video background'
+                        : 'Gallery category'}
                   </span>
                 </div>
                 <div className="flex items-center justify-between gap-3">
@@ -355,7 +459,15 @@ export function HomepageEditorSections({
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-slate-500">Category</span>
                   <span className="font-medium text-slate-900">
-                    {draft.hero.galleryCategory.trim() || 'Not set'}
+                    {draft.hero.imageMode === 'category'
+                      ? draft.hero.galleryCategory.trim() || 'Not set'
+                      : 'Not used'}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-slate-500">Video URL</span>
+                  <span className="max-w-[12rem] truncate font-medium text-slate-900">
+                    {draft.hero.videoUrl?.trim() || 'Not set'}
                   </span>
                 </div>
               </div>
