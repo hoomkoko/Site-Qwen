@@ -30,7 +30,7 @@ interface MegaTour {
   slug?: string | null;
   title: string;
   mainImage?: string | null;
-  price: number;
+  price?: number;
 }
 
 interface MegaPost {
