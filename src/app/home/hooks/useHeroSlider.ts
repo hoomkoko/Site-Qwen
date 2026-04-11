@@ -5,6 +5,7 @@ export function useHeroSlider(images: string[], delayMs = 7000) {
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const count = images.length;
+  const safeCurrent = count ? current % count : 0;
 
   const stop = useCallback(() => {
     if (timerRef.current) {
@@ -31,12 +32,8 @@ export function useHeroSlider(images: string[], delayMs = 7000) {
     [count, start]
   );
 
-  const next = useCallback(() => goTo(current + 1), [current, goTo]);
-  const prev = useCallback(() => goTo(current - 1), [current, goTo]);
-
-  useEffect(() => {
-    if (current >= count) setCurrent(0);
-  }, [count, current]);
+  const next = useCallback(() => goTo(safeCurrent + 1), [goTo, safeCurrent]);
+  const prev = useCallback(() => goTo(safeCurrent - 1), [goTo, safeCurrent]);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -49,11 +46,11 @@ export function useHeroSlider(images: string[], delayMs = 7000) {
 
   const visibleIndexes = useMemo(() => {
     if (!count) return [] as number[];
-    return [current, (current + 1) % count, (current - 1 + count) % count];
-  }, [count, current]);
+    return [safeCurrent, (safeCurrent + 1) % count, (safeCurrent - 1 + count) % count];
+  }, [count, safeCurrent]);
 
   return {
-    current,
+    current: safeCurrent,
     count,
     visibleIndexes,
     goTo,

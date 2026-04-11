@@ -15,9 +15,8 @@ import {
   AdminBulkActionsBar,
   AdminDataTable,
   AdminErrorState,
-  AdminFiltersBar,
+  AdminListScaffold,
   AdminLoadingState,
-  AdminPageHeader,
   AdminStatsStrip,
 } from '@/features/admin/shared/components';
 import { useAdminConfirmDialog } from '@/features/admin/shared/hooks/use-admin-confirm-dialog';
@@ -56,7 +55,7 @@ export default function NewsletterPageClient() {
     }
 
     return params;
-  }, [page, filters.recency, searchQuery]);
+  }, [filters.recency, page, searchQuery]);
   const newsletterQuery = useNewsletterQuery(newsletterParams);
   const { askConfirm, confirmDialog } = useAdminConfirmDialog();
 
@@ -204,155 +203,173 @@ export default function NewsletterPageClient() {
 
   return (
     <>
-      <section className="flex flex-col gap-6">
-        <AdminPageHeader
-          title="Newsletter Subscribers"
-          description="Keep the subscriber base clean, export campaign-ready lists, and quickly remove addresses when needed."
-          meta={
-            <>
-              <Badge variant="secondary">
-                {newsletterQuery.data?.counts?.total ?? 0} subscribers
-              </Badge>
-              <Badge variant="outline">{filteredSubscribers.length} in current view</Badge>
-              <Badge variant="outline">
-                {newsletterQuery.data?.counts?.suppressed ?? 0} suppressed historically
-              </Badge>
-            </>
-          }
-          actions={
+      <AdminListScaffold
+        eyebrow="Audience"
+        title="Newsletter Subscribers"
+        description="Keep the subscriber base clean, export campaign-ready lists, and quickly remove addresses when needed."
+        meta={
+          <>
+            <Badge variant="secondary">
+              {newsletterQuery.data?.counts?.total ?? 0} subscribers
+            </Badge>
+            <Badge variant="outline">{filteredSubscribers.length} in current view</Badge>
+            <Badge variant="outline">
+              {newsletterQuery.data?.counts?.suppressed ?? 0} suppressed historically
+            </Badge>
+          </>
+        }
+        actions={
+          <Button
+            variant="outline"
+            onClick={() => {
+              exportCSV(
+                'newsletter-subscribers.csv',
+                ['Email', 'Subscribed At', 'Source', 'Segment'],
+                filteredSubscribers.map((subscriber) => [
+                  subscriber.email,
+                  new Date(subscriber.subscribedAt).toISOString(),
+                  subscriber.source || '',
+                  subscriber.segment || '',
+                ])
+              );
+            }}
+          >
+            <Download data-icon="inline-start" />
+            Export CSV
+          </Button>
+        }
+        stats={
+          <AdminStatsStrip
+            items={[
+              {
+                label: 'Total subscribers',
+                value: newsletterQuery.data?.counts?.total ?? 0,
+                icon: Users,
+                hint: 'The complete addressable newsletter audience',
+              },
+              {
+                label: 'Recent signups',
+                value: newsletterQuery.data?.counts?.recent30Days ?? 0,
+                icon: Mail,
+                hint: 'Subscribers added in the last 30 days',
+              },
+              {
+                label: 'Suppressed',
+                value: newsletterQuery.data?.counts?.suppressed ?? 0,
+                icon: Mail,
+                hint: 'Historical removals recorded in the admin audit trail',
+              },
+            ]}
+          />
+        }
+        savedViews={
+          <div className="flex flex-wrap gap-2">
             <Button
-              variant="outline"
-              onClick={() => {
-                exportCSV(
-                  'newsletter-subscribers.csv',
-                  ['Email', 'Subscribed At', 'Source', 'Segment'],
-                  filteredSubscribers.map((subscriber) => [
-                    subscriber.email,
-                    new Date(subscriber.subscribedAt).toISOString(),
-                    subscriber.source || '',
-                    subscriber.segment || '',
-                  ])
-                );
-              }}
+              size="sm"
+              variant={filters.recency === 'all' ? 'default' : 'outline'}
+              onClick={() => setFilters({ recency: 'all' })}
             >
-              <Download data-icon="inline-start" />
-              Export CSV
+              All time
             </Button>
-          }
-        />
-
-        <AdminStatsStrip
-          items={[
-            {
-              label: 'Total subscribers',
-              value: newsletterQuery.data?.counts?.total ?? 0,
-              icon: Users,
-              hint: 'The complete addressable newsletter audience',
-            },
-            {
-              label: 'Recent signups',
-              value: newsletterQuery.data?.counts?.recent30Days ?? 0,
-              icon: Mail,
-              hint: 'Subscribers added in the last 30 days',
-            },
-            {
-              label: 'Suppressed',
-              value: newsletterQuery.data?.counts?.suppressed ?? 0,
-              icon: Mail,
-              hint: 'Historical removals recorded in the admin audit trail',
-            },
-          ]}
-        />
-
-        <AdminFiltersBar
-          trailing={
-            <div className="flex flex-wrap gap-2">
-              <Button
-                size="sm"
-                variant={filters.recency === 'all' ? 'default' : 'outline'}
-                onClick={() => setFilters({ recency: 'all' })}
-              >
-                All time
-              </Button>
-              <Button
-                size="sm"
-                variant={filters.recency === '30d' ? 'default' : 'outline'}
-                onClick={() => setFilters({ recency: '30d' })}
-              >
-                Last 30 days
-              </Button>
-              <Button
-                size="sm"
-                variant={filters.recency === '90d' ? 'default' : 'outline'}
-                onClick={() => setFilters({ recency: '90d' })}
-              >
-                Last 90 days
-              </Button>
-            </div>
-          }
-        />
-
-        <AdminBulkActionsBar
-          count={selectedIds.length}
-          label={`${selectedIds.length} subscriber${selectedIds.length === 1 ? '' : 's'} selected`}
-          onClear={() => setSelectedIds([])}
-          actions={
-            <>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => {
-                  const selectedRows = filteredSubscribers.filter((subscriber) =>
-                    selectedIds.includes(subscriber.id)
-                  );
-                  exportCSV(
-                    'selected-subscribers.csv',
-                    ['Email', 'Subscribed At', 'Source', 'Segment'],
-                    selectedRows.map((subscriber) => [
-                      subscriber.email,
-                      new Date(subscriber.subscribedAt).toISOString(),
-                      subscriber.source || '',
-                      subscriber.segment || '',
-                    ])
-                  );
-                }}
-              >
-                Export selected
-              </Button>
-              <Button
-                size="sm"
-                variant="destructive"
-                onClick={() =>
-                  askConfirm(
-                    'Unsubscribe selected emails',
-                    `Remove ${selectedIds.length} selected subscribers from the list?`,
-                    async () => {
-                      try {
-                        await adminApi.updateNewsletter({
-                          ids: selectedIds,
-                          action: 'unsubscribe',
-                        });
-                        setSelectedIds([]);
-                        toast('Selected subscribers removed.', 'success');
-                        await refreshNewsletter();
-                      } catch {
-                        toast('Failed to remove selected subscribers.', 'error');
+            <Button
+              size="sm"
+              variant={filters.recency === '30d' ? 'default' : 'outline'}
+              onClick={() => setFilters({ recency: '30d' })}
+            >
+              Last 30 days
+            </Button>
+            <Button
+              size="sm"
+              variant={filters.recency === '90d' ? 'default' : 'outline'}
+              onClick={() => setFilters({ recency: '90d' })}
+            >
+              Last 90 days
+            </Button>
+          </div>
+        }
+        bulkActions={
+          <AdminBulkActionsBar
+            count={selectedIds.length}
+            label={`${selectedIds.length} subscriber${selectedIds.length === 1 ? '' : 's'} selected`}
+            onClear={() => setSelectedIds([])}
+            actions={
+              <>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    const selectedRows = filteredSubscribers.filter((subscriber) =>
+                      selectedIds.includes(subscriber.id)
+                    );
+                    exportCSV(
+                      'selected-subscribers.csv',
+                      ['Email', 'Subscribed At', 'Source', 'Segment'],
+                      selectedRows.map((subscriber) => [
+                        subscriber.email,
+                        new Date(subscriber.subscribedAt).toISOString(),
+                        subscriber.source || '',
+                        subscriber.segment || '',
+                      ])
+                    );
+                  }}
+                >
+                  Export selected
+                </Button>
+                <Button
+                  size="sm"
+                  variant="destructive"
+                  onClick={() =>
+                    askConfirm(
+                      'Unsubscribe selected emails',
+                      `Remove ${selectedIds.length} selected subscribers from the list?`,
+                      async () => {
+                        try {
+                          await adminApi.updateNewsletter({
+                            ids: selectedIds,
+                            action: 'unsubscribe',
+                          });
+                          setSelectedIds([]);
+                          toast('Selected subscribers removed.', 'success');
+                          await refreshNewsletter();
+                        } catch {
+                          toast('Failed to remove selected subscribers.', 'error');
+                        }
                       }
-                    }
-                  )
-                }
-              >
-                Unsubscribe selected
-              </Button>
-            </>
-          }
-        />
-
-        <Card>
+                    )
+                  }
+                >
+                  Unsubscribe selected
+                </Button>
+              </>
+            }
+          />
+        }
+        table={
+          <Card className="admin-panel-card">
+            <CardContent className="p-0">
+              <AdminDataTable
+                columns={columns}
+                data={filteredSubscribers}
+                emptyMessage="No subscribers match the current filters."
+              />
+              <PaginationBar
+                page={page}
+                total={newsletterQuery.data?.pagination?.total ?? 0}
+                perPage={50}
+                onPageChange={(nextPage) => {
+                  setSelectedIds([]);
+                  setPage(nextPage);
+                }}
+              />
+            </CardContent>
+          </Card>
+        }
+      >
+        <Card className="admin-panel-card">
           <CardContent className="flex flex-wrap gap-2 p-4">
             {(newsletterQuery.data?.topDomains ?? []).slice(0, 8).map((domain) => (
               <Badge key={domain.domain} variant="outline">
-                {domain.domain} · {domain.count}
+                {domain.domain} - {domain.count}
               </Badge>
             ))}
             {(newsletterQuery.data?.topDomains ?? []).length === 0 ? (
@@ -360,26 +377,7 @@ export default function NewsletterPageClient() {
             ) : null}
           </CardContent>
         </Card>
-
-        <Card>
-          <CardContent className="p-0">
-            <AdminDataTable
-              columns={columns}
-              data={filteredSubscribers}
-              emptyMessage="No subscribers match the current filters."
-            />
-            <PaginationBar
-              page={page}
-              total={newsletterQuery.data?.pagination?.total ?? 0}
-              perPage={50}
-              onPageChange={(nextPage) => {
-                setSelectedIds([]);
-                setPage(nextPage);
-              }}
-            />
-          </CardContent>
-        </Card>
-      </section>
+      </AdminListScaffold>
       {confirmDialog}
     </>
   );

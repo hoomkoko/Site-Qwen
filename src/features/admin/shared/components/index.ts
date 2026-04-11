@@ -33,6 +33,7 @@ export * from '@/features/admin/shared/components/AdminStatsStrip';
 export * from '@/features/admin/shared/components/AdminStickySaveBar';
 export * from '@/features/admin/shared/components/AdminUnsavedChangesDialog';
 export * from '@/features/admin/shared/components/AdminUploadQueue';
+export * from '@/features/admin/shared/components/AdminValidationSummary';
 export * from '@/features/admin/shared/scaffolds/AdminListScaffold';
 export * from '@/features/admin/shared/scaffolds/AdminPageScaffold';
 export * from '@/features/admin/shared/scaffolds/AdminWorkspaceScaffold';

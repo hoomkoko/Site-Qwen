@@ -16,7 +16,12 @@ export function AdminBulkActionsBar({
   }
 
   return (
-    <div className="admin-bulk-actions-bar mb-3 flex flex-col gap-3 rounded-[1.4rem] border px-4 py-3.5 md:flex-row md:items-center md:justify-between">
+    <div
+      className="admin-bulk-actions-bar admin-panel-card mb-3 flex flex-col gap-3 px-4 py-3.5 md:flex-row md:items-center md:justify-between"
+      style={{
+        background: 'linear-gradient(180deg, rgba(240, 249, 255, 0.94), rgba(255, 255, 255, 0.92))',
+      }}
+    >
       <span className="text-sm font-medium text-slate-700" aria-live="polite">
         {label ?? `${count} item${count === 1 ? '' : 's'} selected`}
       </span>

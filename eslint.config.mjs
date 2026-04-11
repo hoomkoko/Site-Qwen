@@ -12,6 +12,12 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Generated / local artifacts that should not participate in source linting.
+    ".next-playwright/**",
+    "coverage/**",
+    "test-results/**",
+    "src/generated/prisma/**",
+    "public/uploads/**",
   ]),
 ]);
 

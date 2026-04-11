@@ -3,13 +3,23 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { type Resolver, useForm, useWatch } from 'react-hook-form';
 import { ExternalLink, MapPin, Save, Sparkles } from 'lucide-react';
+import { z } from 'zod';
 
 import { toast } from '@/components/Toast';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import {
@@ -20,10 +30,12 @@ import {
   AdminMapPreview,
   AdminStatsStrip,
   AdminUnsavedChangesDialog,
+  AdminValidationSummary,
   getAdminCollapsibleSectionId,
 } from '@/features/admin/shared/components';
 import { useAdminUnsavedChangesGuard } from '@/features/admin/shared/hooks/use-admin-unsaved-changes-guard';
 import { adminRoutes } from '@/features/admin/shared/lib/admin-routes';
+import { createTourOptionSchema } from '@/features/admin/tour-options/lib/tour-option-schema';
 import { tourOptionsAdminApi } from '@/features/admin/tour-options/lib/tour-options-api';
 import {
   createEmptyOptionDraft,
@@ -33,6 +45,12 @@ import {
   type TourOptionDraft,
 } from '@/features/admin/tour-options/lib/tour-option-types';
 import { toursApi } from '@/lib/api-client';
+
+const tourOptionFormSchema = createTourOptionSchema.extend({
+  id: z.string().optional(),
+});
+
+type TourOptionFormValues = TourOptionDraft;
 
 function listToLines(items: string[]) {
   return items.filter(Boolean).join('\n');
@@ -59,13 +77,50 @@ export default function TourOptionEditorPage({
   const router = useRouter();
   const searchParams = useSearchParams();
   const duplicateFrom = searchParams.get('from');
-  const [draft, setDraft] = useState<TourOptionDraft>(createEmptyOptionDraft());
-  const [baselineSnapshot, setBaselineSnapshot] = useState('');
   const [tourTitle, setTourTitle] = useState('Tour');
   const [tourSlug, setTourSlug] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const tourOptionResolver = zodResolver(
+    tourOptionFormSchema
+  ) as unknown as Resolver<TourOptionFormValues>;
+  const form = useForm<TourOptionFormValues>({
+    resolver: tourOptionResolver,
+    defaultValues: createEmptyOptionDraft(),
+    mode: 'onBlur',
+  });
+  const draft =
+    (useWatch({ control: form.control }) as TourOptionFormValues) ?? createEmptyOptionDraft();
+
+  const updateDraft = useCallback(
+    (key: keyof TourOptionFormValues, value: TourOptionFormValues[keyof TourOptionFormValues]) => {
+      form.setValue(key as never, value as never, {
+        shouldDirty: true,
+        shouldTouch: true,
+        shouldValidate: true,
+      });
+    },
+    [form]
+  );
+
+  const updateDraftState = useCallback(
+    (updater: (current: TourOptionFormValues) => TourOptionFormValues) => {
+      const current = form.getValues();
+      const next = updater(current);
+
+      (Object.keys(next) as Array<keyof TourOptionFormValues>).forEach((key) => {
+        if (next[key] !== current[key]) {
+          form.setValue(key as never, next[key] as never, {
+            shouldDirty: true,
+            shouldTouch: true,
+            shouldValidate: true,
+          });
+        }
+      });
+    },
+    [form]
+  );
 
   const load = useCallback(async () => {
     setIsLoading(true);
@@ -110,21 +165,20 @@ export default function TourOptionEditorPage({
         };
       }
 
-      setDraft(nextDraft);
-      setBaselineSnapshot(JSON.stringify(nextDraft));
+      form.reset(nextDraft);
     } catch {
       setHasError(true);
     } finally {
       setIsLoading(false);
     }
-  }, [duplicateFrom, optionId, tourId]);
+  }, [duplicateFrom, form, optionId, tourId]);
 
   useEffect(() => {
     void load();
   }, [load]);
 
   const readiness = useMemo(() => getOptionReadiness(draft), [draft]);
-  const isDirty = useMemo(() => JSON.stringify(draft) !== baselineSnapshot, [baselineSnapshot, draft]);
+  const isDirty = form.formState.isDirty;
   const saveStatus = isSaving ? 'saving' : isDirty ? 'unsaved' : 'saved';
   const mapHref =
     draft.meetingOverride?.mapUrl?.trim() ||
@@ -133,20 +187,23 @@ export default function TourOptionEditorPage({
       : '');
 
   const save = useCallback(async () => {
-    if (!draft.title.trim()) {
-      toast('Option title is required.', 'warning');
+    const isValid = await form.trigger();
+    if (!isValid) {
+      toast('Review the validation summary before saving this option.', 'warning');
       return false;
     }
 
     setIsSaving(true);
     try {
-      const payload = serializeOptionDraft(draft);
+      const currentDraft = form.getValues();
+      const payload = serializeOptionDraft(currentDraft as TourOptionDraft);
 
       if (optionId) {
         await tourOptionsAdminApi.update(tourId, optionId, payload);
         toast('Option updated.', 'success');
       } else {
         const created = await tourOptionsAdminApi.create(tourId, payload);
+        form.reset(normalizeOptionDraft(created, currentDraft.sortOrder));
         toast('Option created.', 'success');
         router.replace(adminRoutes.tourOptionEdit(tourId, created.id));
         return true;
@@ -160,7 +217,7 @@ export default function TourOptionEditorPage({
     } finally {
       setIsSaving(false);
     }
-  }, [draft, load, optionId, router, tourId]);
+  }, [form, load, optionId, router, tourId]);
   const unsavedChangesGuard = useAdminUnsavedChangesGuard({
     isDirty,
     onSave: save,
@@ -376,87 +433,80 @@ export default function TourOptionEditorPage({
           ]}
         />
 
+        <AdminValidationSummary
+          errors={form.formState.errors}
+          title="Fix these option details before saving or publishing."
+        />
+
         <div className="space-y-6">
           <div id={getAdminCollapsibleSectionId('tour-option-editor-section', 'basics')}>
             <AdminFormSection
               title="Basics"
               description="These are the core customer-facing details for the option."
             >
-            <div className="grid gap-4 md:grid-cols-2">
-              <div className="space-y-2 md:col-span-2">
-                <Label htmlFor="option-title">Title</Label>
-                <Input
-                  id="option-title"
-                  value={draft.title}
-                  onChange={(event) =>
-                    setDraft((current) => ({ ...current, title: event.target.value }))
-                  }
-                  placeholder="Sunset cruise with pickup"
-                />
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="space-y-2 md:col-span-2">
+                  <Label htmlFor="option-title">Title</Label>
+                  <Input
+                    id="option-title"
+                    value={draft.title}
+                    onChange={(event) => updateDraft('title', event.target.value)}
+                    placeholder="Sunset cruise with pickup"
+                  />
+                </div>
+                <div className="space-y-2 md:col-span-2">
+                  <Label htmlFor="option-description">Description</Label>
+                  <Textarea
+                    id="option-description"
+                    rows={5}
+                    value={draft.description || ''}
+                    onChange={(event) => updateDraft('description', event.target.value)}
+                    placeholder="Explain what this option includes and who it is best for."
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="option-status">Status</Label>
+                  <Select
+                    value={draft.status}
+                    onValueChange={(value) => updateDraft('status', value)}
+                  >
+                    <SelectTrigger id="option-status">
+                      <SelectValue placeholder="Select status" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="active">Active</SelectItem>
+                      <SelectItem value="draft">Draft</SelectItem>
+                      <SelectItem value="archived">Archived</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="option-sort-order">Sort order</Label>
+                  <Input
+                    id="option-sort-order"
+                    type="number"
+                    min="0"
+                    value={draft.sortOrder}
+                    onChange={(event) => updateDraft('sortOrder', Number(event.target.value) || 0)}
+                  />
+                </div>
               </div>
-              <div className="space-y-2 md:col-span-2">
-                <Label htmlFor="option-description">Description</Label>
-                <Textarea
-                  id="option-description"
-                  rows={5}
-                  value={draft.description || ''}
-                  onChange={(event) =>
-                    setDraft((current) => ({ ...current, description: event.target.value }))
-                  }
-                  placeholder="Explain what this option includes and who it is best for."
-                />
+              <div className="grid gap-3 md:grid-cols-2">
+                <label className="flex items-center justify-between rounded-xl border px-4 py-3 text-sm text-slate-700">
+                  <span>Popular option</span>
+                  <Switch
+                    checked={draft.isPopular}
+                    onCheckedChange={(checked) => updateDraft('isPopular', Boolean(checked))}
+                  />
+                </label>
+                <label className="flex items-center justify-between rounded-xl border px-4 py-3 text-sm text-slate-700">
+                  <span>Default option</span>
+                  <Switch
+                    checked={draft.isDefault}
+                    onCheckedChange={(checked) => updateDraft('isDefault', Boolean(checked))}
+                  />
+                </label>
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="option-status">Status</Label>
-                <select
-                  id="option-status"
-                  className="border-input bg-background h-10 w-full rounded-md border px-3 py-2 text-sm"
-                  value={draft.status}
-                  onChange={(event) =>
-                    setDraft((current) => ({ ...current, status: event.target.value }))
-                  }
-                >
-                  <option value="active">Active</option>
-                  <option value="draft">Draft</option>
-                  <option value="archived">Archived</option>
-                </select>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="option-sort-order">Sort order</Label>
-                <Input
-                  id="option-sort-order"
-                  type="number"
-                  min="0"
-                  value={draft.sortOrder}
-                  onChange={(event) =>
-                    setDraft((current) => ({
-                      ...current,
-                      sortOrder: Number(event.target.value) || 0,
-                    }))
-                  }
-                />
-              </div>
-            </div>
-            <div className="grid gap-3 md:grid-cols-2">
-              <label className="flex items-center justify-between rounded-xl border px-4 py-3 text-sm text-slate-700">
-                <span>Popular option</span>
-                <Switch
-                  checked={draft.isPopular}
-                  onCheckedChange={(checked) =>
-                    setDraft((current) => ({ ...current, isPopular: Boolean(checked) }))
-                  }
-                />
-              </label>
-              <label className="flex items-center justify-between rounded-xl border px-4 py-3 text-sm text-slate-700">
-                <span>Default option</span>
-                <Switch
-                  checked={draft.isDefault}
-                  onCheckedChange={(checked) =>
-                    setDraft((current) => ({ ...current, isDefault: Boolean(checked) }))
-                  }
-                />
-              </label>
-            </div>
             </AdminFormSection>
           </div>
 
@@ -465,108 +515,93 @@ export default function TourOptionEditorPage({
               title="Pricing"
               description="Configure the option-level price, child price, and policy settings."
             >
-            <div className="grid gap-4 md:grid-cols-2">
-              <div className="space-y-2">
-                <Label htmlFor="option-pricing-type">Pricing type</Label>
-                <select
-                  id="option-pricing-type"
-                  className="border-input bg-background h-10 w-full rounded-md border px-3 py-2 text-sm"
-                  value={draft.pricingType}
-                  onChange={(event) =>
-                    setDraft((current) => ({ ...current, pricingType: event.target.value }))
-                  }
-                >
-                  <option value="PER_PERSON">Per person</option>
-                  <option value="PER_GROUP">Per group</option>
-                  <option value="PER_HOUR">Per hour</option>
-                </select>
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="option-pricing-type">Pricing type</Label>
+                  <Select
+                    value={draft.pricingType}
+                    onValueChange={(value) => updateDraft('pricingType', value)}
+                  >
+                    <SelectTrigger id="option-pricing-type">
+                      <SelectValue placeholder="Select pricing type" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="PER_PERSON">Per person</SelectItem>
+                      <SelectItem value="PER_GROUP">Per group</SelectItem>
+                      <SelectItem value="PER_HOUR">Per hour</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="option-cancellation">Cancellation window (hours)</Label>
+                  <Input
+                    id="option-cancellation"
+                    type="number"
+                    min="0"
+                    value={draft.cancellationHrs ?? ''}
+                    onChange={(event) =>
+                      updateDraft('cancellationHrs', toNumberOrNull(event.target.value))
+                    }
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="option-price">Adult price</Label>
+                  <Input
+                    id="option-price"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={draft.price}
+                    onChange={(event) => updateDraft('price', Number(event.target.value) || 0)}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="option-child-price">Child price</Label>
+                  <Input
+                    id="option-child-price"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={draft.childPrice ?? ''}
+                    onChange={(event) =>
+                      updateDraft('childPrice', toNumberOrNull(event.target.value))
+                    }
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="option-original-price">Original price</Label>
+                  <Input
+                    id="option-original-price"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={draft.originalPrice ?? ''}
+                    onChange={(event) =>
+                      updateDraft('originalPrice', toNumberOrNull(event.target.value))
+                    }
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="option-discount">Discount %</Label>
+                  <Input
+                    id="option-discount"
+                    type="number"
+                    min="0"
+                    max="100"
+                    value={draft.discountPct ?? ''}
+                    onChange={(event) =>
+                      updateDraft('discountPct', toNumberOrNull(event.target.value))
+                    }
+                  />
+                </div>
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="option-cancellation">Cancellation window (hours)</Label>
-                <Input
-                  id="option-cancellation"
-                  type="number"
-                  min="0"
-                  value={draft.cancellationHrs ?? ''}
-                  onChange={(event) =>
-                    setDraft((current) => ({
-                      ...current,
-                      cancellationHrs: toNumberOrNull(event.target.value),
-                    }))
-                  }
+              <label className="flex items-center justify-between rounded-xl border px-4 py-3 text-sm text-slate-700">
+                <span>Reserve now, pay later</span>
+                <Switch
+                  checked={draft.reserveNowPay}
+                  onCheckedChange={(checked) => updateDraft('reserveNowPay', Boolean(checked))}
                 />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="option-price">Adult price</Label>
-                <Input
-                  id="option-price"
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  value={draft.price}
-                  onChange={(event) =>
-                    setDraft((current) => ({ ...current, price: Number(event.target.value) || 0 }))
-                  }
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="option-child-price">Child price</Label>
-                <Input
-                  id="option-child-price"
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  value={draft.childPrice ?? ''}
-                  onChange={(event) =>
-                    setDraft((current) => ({
-                      ...current,
-                      childPrice: toNumberOrNull(event.target.value),
-                    }))
-                  }
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="option-original-price">Original price</Label>
-                <Input
-                  id="option-original-price"
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  value={draft.originalPrice ?? ''}
-                  onChange={(event) =>
-                    setDraft((current) => ({
-                      ...current,
-                      originalPrice: toNumberOrNull(event.target.value),
-                    }))
-                  }
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="option-discount">Discount %</Label>
-                <Input
-                  id="option-discount"
-                  type="number"
-                  min="0"
-                  max="100"
-                  value={draft.discountPct ?? ''}
-                  onChange={(event) =>
-                    setDraft((current) => ({
-                      ...current,
-                      discountPct: toNumberOrNull(event.target.value),
-                    }))
-                  }
-                />
-              </div>
-            </div>
-            <label className="flex items-center justify-between rounded-xl border px-4 py-3 text-sm text-slate-700">
-              <span>Reserve now, pay later</span>
-              <Switch
-                checked={draft.reserveNowPay}
-                onCheckedChange={(checked) =>
-                  setDraft((current) => ({ ...current, reserveNowPay: Boolean(checked) }))
-                }
-              />
-            </label>
+              </label>
             </AdminFormSection>
           </div>
 
@@ -575,59 +610,45 @@ export default function TourOptionEditorPage({
               title="Languages and schedule"
               description="These option-specific settings are used by the booking widget first."
             >
-            <div className="space-y-2">
-              <Label htmlFor="option-greeting-language">Greeting language</Label>
-              <Input
-                id="option-greeting-language"
-                value={draft.greetingLang || ''}
-                onChange={(event) =>
-                  setDraft((current) => ({ ...current, greetingLang: event.target.value }))
-                }
-                placeholder="English"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="option-languages">Languages</Label>
-              <Textarea
-                id="option-languages"
-                rows={5}
-                value={listToLines(draft.languages)}
-                onChange={(event) =>
-                  setDraft((current) => ({
-                    ...current,
-                    languages: linesToList(event.target.value),
-                  }))
-                }
-                placeholder="One language per line"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="option-time-slots">Time slots</Label>
-              <Textarea
-                id="option-time-slots"
-                rows={5}
-                value={listToLines(draft.timeSlots)}
-                onChange={(event) =>
-                  setDraft((current) => ({
-                    ...current,
-                    timeSlots: linesToList(event.target.value),
-                  }))
-                }
-                placeholder="One time per line, for example 18:30"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="option-availability-note">Availability note</Label>
-              <Textarea
-                id="option-availability-note"
-                rows={3}
-                value={draft.availabilityNote || ''}
-                onChange={(event) =>
-                  setDraft((current) => ({ ...current, availabilityNote: event.target.value }))
-                }
-                placeholder="Any option-specific pickup or departure limitation."
-              />
-            </div>
+              <div className="space-y-2">
+                <Label htmlFor="option-greeting-language">Greeting language</Label>
+                <Input
+                  id="option-greeting-language"
+                  value={draft.greetingLang || ''}
+                  onChange={(event) => updateDraft('greetingLang', event.target.value)}
+                  placeholder="English"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="option-languages">Languages</Label>
+                <Textarea
+                  id="option-languages"
+                  rows={5}
+                  value={listToLines(draft.languages)}
+                  onChange={(event) => updateDraft('languages', linesToList(event.target.value))}
+                  placeholder="One language per line"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="option-time-slots">Time slots</Label>
+                <Textarea
+                  id="option-time-slots"
+                  rows={5}
+                  value={listToLines(draft.timeSlots)}
+                  onChange={(event) => updateDraft('timeSlots', linesToList(event.target.value))}
+                  placeholder="One time per line, for example 18:30"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="option-availability-note">Availability note</Label>
+                <Textarea
+                  id="option-availability-note"
+                  rows={3}
+                  value={draft.availabilityNote || ''}
+                  onChange={(event) => updateDraft('availabilityNote', event.target.value)}
+                  placeholder="Any option-specific pickup or departure limitation."
+                />
+              </div>
             </AdminFormSection>
           </div>
 
@@ -636,179 +657,174 @@ export default function TourOptionEditorPage({
               title="Meeting and merchandising"
               description="Use these fields to tailor the meeting message and sales copy for this option."
             >
-            <div className="space-y-2">
-              <Label htmlFor="option-meeting-point">Meeting point note</Label>
-              <Textarea
-                id="option-meeting-point"
-                rows={3}
-                value={draft.meetingPoint || ''}
-                onChange={(event) =>
-                  setDraft((current) => ({ ...current, meetingPoint: event.target.value }))
-                }
-                placeholder="Meet beside Kabatas Pier gate B."
-              />
-            </div>
-            <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-2">
-                <Label htmlFor="option-meeting-label">Override label</Label>
-                <Input
-                  id="option-meeting-label"
-                  value={draft.meetingOverride?.label || ''}
-                  onChange={(event) =>
-                    setDraft((current) => ({
-                      ...current,
-                      meetingOverride: {
-                        label: event.target.value,
-                        address: current.meetingOverride?.address || '',
-                        instructions: current.meetingOverride?.instructions || '',
-                        lat: current.meetingOverride?.lat || 0,
-                        lng: current.meetingOverride?.lng || 0,
-                        mapUrl: current.meetingOverride?.mapUrl || '',
-                      },
-                    }))
-                  }
-                  placeholder="Sunset departure point"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="option-meeting-address">Override address</Label>
-                <Input
-                  id="option-meeting-address"
-                  value={draft.meetingOverride?.address || ''}
-                  onChange={(event) =>
-                    setDraft((current) => ({
-                      ...current,
-                      meetingOverride: {
-                        label: current.meetingOverride?.label || '',
-                        address: event.target.value,
-                        instructions: current.meetingOverride?.instructions || '',
-                        lat: current.meetingOverride?.lat || 0,
-                        lng: current.meetingOverride?.lng || 0,
-                        mapUrl: current.meetingOverride?.mapUrl || '',
-                      },
-                    }))
-                  }
-                  placeholder="Kabatas Pier, Istanbul"
-                />
-              </div>
-              <div className="space-y-2 md:col-span-2">
-                <Label htmlFor="option-meeting-instructions">Override instructions</Label>
+                <Label htmlFor="option-meeting-point">Meeting point note</Label>
                 <Textarea
-                  id="option-meeting-instructions"
+                  id="option-meeting-point"
                   rows={3}
-                  value={draft.meetingOverride?.instructions || ''}
-                  onChange={(event) =>
-                    setDraft((current) => ({
-                      ...current,
-                      meetingOverride: {
-                        label: current.meetingOverride?.label || '',
-                        address: current.meetingOverride?.address || '',
-                        instructions: event.target.value,
-                        lat: current.meetingOverride?.lat || 0,
-                        lng: current.meetingOverride?.lng || 0,
-                        mapUrl: current.meetingOverride?.mapUrl || '',
-                      },
-                    }))
-                  }
-                  placeholder="Arrive 15 minutes early and look for the SeaLand host."
+                  value={draft.meetingPoint || ''}
+                  onChange={(event) => updateDraft('meetingPoint', event.target.value)}
+                  placeholder="Meet beside Kabatas Pier gate B."
                 />
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="option-meeting-lat">Latitude</Label>
-                <Input
-                  id="option-meeting-lat"
-                  type="number"
-                  step="any"
-                  value={draft.meetingOverride?.lat || ''}
-                  onChange={(event) =>
-                    setDraft((current) => ({
-                      ...current,
-                      meetingOverride: {
-                        label: current.meetingOverride?.label || '',
-                        address: current.meetingOverride?.address || '',
-                        instructions: current.meetingOverride?.instructions || '',
-                        lat: Number(event.target.value) || 0,
-                        lng: current.meetingOverride?.lng || 0,
-                        mapUrl: current.meetingOverride?.mapUrl || '',
-                      },
-                    }))
-                  }
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="option-meeting-lng">Longitude</Label>
-                <Input
-                  id="option-meeting-lng"
-                  type="number"
-                  step="any"
-                  value={draft.meetingOverride?.lng || ''}
-                  onChange={(event) =>
-                    setDraft((current) => ({
-                      ...current,
-                      meetingOverride: {
-                        label: current.meetingOverride?.label || '',
-                        address: current.meetingOverride?.address || '',
-                        instructions: current.meetingOverride?.instructions || '',
-                        lat: current.meetingOverride?.lat || 0,
-                        lng: Number(event.target.value) || 0,
-                        mapUrl: current.meetingOverride?.mapUrl || '',
-                      },
-                    }))
-                  }
-                />
-              </div>
-              <div className="space-y-2 md:col-span-2">
-                <Label htmlFor="option-meeting-map-url">Map URL</Label>
-                <Input
-                  id="option-meeting-map-url"
-                  value={draft.meetingOverride?.mapUrl || ''}
-                  onChange={(event) =>
-                    setDraft((current) => ({
-                      ...current,
-                      meetingOverride: {
-                        label: current.meetingOverride?.label || '',
-                        address: current.meetingOverride?.address || '',
-                        instructions: current.meetingOverride?.instructions || '',
-                        lat: current.meetingOverride?.lat || 0,
-                        lng: current.meetingOverride?.lng || 0,
-                        mapUrl: event.target.value,
-                      },
-                    }))
-                  }
-                  placeholder="https://maps.google.com/..."
-                />
-              </div>
-              {(draft.meetingOverride?.lat !== 0 || draft.meetingOverride?.lng !== 0) && (
-                <div className="md:col-span-2">
-                  <AdminMapPreview
-                    pins={[
-                      {
-                        lat: draft.meetingOverride?.lat || 0,
-                        lng: draft.meetingOverride?.lng || 0,
-                        label: draft.meetingOverride?.label || 'Meeting point',
-                        popupContent: draft.meetingOverride?.address || '',
-                      },
-                    ]}
-                    height="h-48"
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="option-meeting-label">Override label</Label>
+                  <Input
+                    id="option-meeting-label"
+                    value={draft.meetingOverride?.label || ''}
+                    onChange={(event) =>
+                      updateDraftState((current) => ({
+                        ...current,
+                        meetingOverride: {
+                          label: event.target.value,
+                          address: current.meetingOverride?.address || '',
+                          instructions: current.meetingOverride?.instructions || '',
+                          lat: current.meetingOverride?.lat || 0,
+                          lng: current.meetingOverride?.lng || 0,
+                          mapUrl: current.meetingOverride?.mapUrl || '',
+                        },
+                      }))
+                    }
+                    placeholder="Sunset departure point"
                   />
                 </div>
-              )}
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="option-summary-bullets">Summary bullets</Label>
-              <Textarea
-                id="option-summary-bullets"
-                rows={5}
-                value={listToLines(draft.summaryBullets)}
-                onChange={(event) =>
-                  setDraft((current) => ({
-                    ...current,
-                    summaryBullets: linesToList(event.target.value),
-                  }))
-                }
-                placeholder="One customer-facing bullet per line"
-              />
-            </div>
+                <div className="space-y-2">
+                  <Label htmlFor="option-meeting-address">Override address</Label>
+                  <Input
+                    id="option-meeting-address"
+                    value={draft.meetingOverride?.address || ''}
+                    onChange={(event) =>
+                      updateDraftState((current) => ({
+                        ...current,
+                        meetingOverride: {
+                          label: current.meetingOverride?.label || '',
+                          address: event.target.value,
+                          instructions: current.meetingOverride?.instructions || '',
+                          lat: current.meetingOverride?.lat || 0,
+                          lng: current.meetingOverride?.lng || 0,
+                          mapUrl: current.meetingOverride?.mapUrl || '',
+                        },
+                      }))
+                    }
+                    placeholder="Kabatas Pier, Istanbul"
+                  />
+                </div>
+                <div className="space-y-2 md:col-span-2">
+                  <Label htmlFor="option-meeting-instructions">Override instructions</Label>
+                  <Textarea
+                    id="option-meeting-instructions"
+                    rows={3}
+                    value={draft.meetingOverride?.instructions || ''}
+                    onChange={(event) =>
+                      updateDraftState((current) => ({
+                        ...current,
+                        meetingOverride: {
+                          label: current.meetingOverride?.label || '',
+                          address: current.meetingOverride?.address || '',
+                          instructions: event.target.value,
+                          lat: current.meetingOverride?.lat || 0,
+                          lng: current.meetingOverride?.lng || 0,
+                          mapUrl: current.meetingOverride?.mapUrl || '',
+                        },
+                      }))
+                    }
+                    placeholder="Arrive 15 minutes early and look for the SeaLand host."
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="option-meeting-lat">Latitude</Label>
+                  <Input
+                    id="option-meeting-lat"
+                    type="number"
+                    step="any"
+                    value={draft.meetingOverride?.lat || ''}
+                    onChange={(event) =>
+                      updateDraftState((current) => ({
+                        ...current,
+                        meetingOverride: {
+                          label: current.meetingOverride?.label || '',
+                          address: current.meetingOverride?.address || '',
+                          instructions: current.meetingOverride?.instructions || '',
+                          lat: Number(event.target.value) || 0,
+                          lng: current.meetingOverride?.lng || 0,
+                          mapUrl: current.meetingOverride?.mapUrl || '',
+                        },
+                      }))
+                    }
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="option-meeting-lng">Longitude</Label>
+                  <Input
+                    id="option-meeting-lng"
+                    type="number"
+                    step="any"
+                    value={draft.meetingOverride?.lng || ''}
+                    onChange={(event) =>
+                      updateDraftState((current) => ({
+                        ...current,
+                        meetingOverride: {
+                          label: current.meetingOverride?.label || '',
+                          address: current.meetingOverride?.address || '',
+                          instructions: current.meetingOverride?.instructions || '',
+                          lat: current.meetingOverride?.lat || 0,
+                          lng: Number(event.target.value) || 0,
+                          mapUrl: current.meetingOverride?.mapUrl || '',
+                        },
+                      }))
+                    }
+                  />
+                </div>
+                <div className="space-y-2 md:col-span-2">
+                  <Label htmlFor="option-meeting-map-url">Map URL</Label>
+                  <Input
+                    id="option-meeting-map-url"
+                    value={draft.meetingOverride?.mapUrl || ''}
+                    onChange={(event) =>
+                      updateDraftState((current) => ({
+                        ...current,
+                        meetingOverride: {
+                          label: current.meetingOverride?.label || '',
+                          address: current.meetingOverride?.address || '',
+                          instructions: current.meetingOverride?.instructions || '',
+                          lat: current.meetingOverride?.lat || 0,
+                          lng: current.meetingOverride?.lng || 0,
+                          mapUrl: event.target.value,
+                        },
+                      }))
+                    }
+                    placeholder="https://maps.google.com/..."
+                  />
+                </div>
+                {(draft.meetingOverride?.lat !== 0 || draft.meetingOverride?.lng !== 0) && (
+                  <div className="md:col-span-2">
+                    <AdminMapPreview
+                      pins={[
+                        {
+                          lat: draft.meetingOverride?.lat || 0,
+                          lng: draft.meetingOverride?.lng || 0,
+                          label: draft.meetingOverride?.label || 'Meeting point',
+                          popupContent: draft.meetingOverride?.address || '',
+                        },
+                      ]}
+                      height="h-48"
+                    />
+                  </div>
+                )}
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="option-summary-bullets">Summary bullets</Label>
+                <Textarea
+                  id="option-summary-bullets"
+                  rows={5}
+                  value={listToLines(draft.summaryBullets)}
+                  onChange={(event) =>
+                    updateDraft('summaryBullets', linesToList(event.target.value))
+                  }
+                  placeholder="One customer-facing bullet per line"
+                />
+              </div>
             </AdminFormSection>
           </div>
         </div>

@@ -12,7 +12,7 @@ import {
   AdminEmptyState,
   AdminErrorState,
   AdminLoadingState,
-  AdminPageHeader,
+  AdminPageScaffold,
   AdminStatsStrip,
 } from '@/features/admin/shared/components';
 import { useAdminFeatureFlagsQuery } from '@/features/admin/feature-flags/queries';
@@ -364,28 +364,27 @@ export default function FeatureFlagsPage() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <AdminPageHeader
-        title="Feature Flags"
-        description="Manage controlled rollouts, experiment allocations, and audience targeting from one admin registry."
-        actions={
-          <Button type="button" onClick={handleCreateNew}>
-            <PlusCircle data-icon="inline-start" />
-            New flag
-          </Button>
-        }
-        meta={
-          <>
-            <Badge variant="secondary">{flags.length} configured flags</Badge>
-            <Badge variant="outline">{activeCount} currently active</Badge>
-          </>
-        }
-      />
-
+    <AdminPageScaffold
+      eyebrow="Experiments"
+      title="Feature Flags"
+      description="Manage controlled rollouts, experiment allocations, and audience targeting from one admin registry."
+      actions={
+        <Button type="button" onClick={handleCreateNew}>
+          <PlusCircle data-icon="inline-start" />
+          New flag
+        </Button>
+      }
+      meta={
+        <>
+          <Badge variant="secondary">{flags.length} configured flags</Badge>
+          <Badge variant="outline">{activeCount} currently active</Badge>
+        </>
+      }
+    >
       <AdminStatsStrip items={featuredStats} className="xl:grid-cols-2 2xl:grid-cols-4" />
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
-        <Card>
+        <Card className="admin-panel-card">
           <CardHeader>
             <CardTitle>{selectedFlag ? 'Edit feature flag' : 'Create feature flag'}</CardTitle>
             <CardDescription>
@@ -571,7 +570,7 @@ export default function FeatureFlagsPage() {
 
         <div className="flex flex-col gap-4">
           {flags.length === 0 ? (
-            <Card>
+            <Card className="admin-panel-card">
               <CardContent className="py-10">
                 <AdminEmptyState
                   icon={Flag}
@@ -582,7 +581,7 @@ export default function FeatureFlagsPage() {
             </Card>
           ) : (
             flags.map((flag) => (
-              <Card key={flag.id}>
+              <Card key={flag.id} className="admin-panel-card">
                 <CardHeader className="gap-3">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
@@ -698,6 +697,6 @@ export default function FeatureFlagsPage() {
           )}
         </div>
       </div>
-    </div>
+    </AdminPageScaffold>
   );
 }

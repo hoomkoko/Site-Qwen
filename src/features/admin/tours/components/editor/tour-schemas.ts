@@ -13,7 +13,7 @@ export const tourBasicsSchema = z.object({
       /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
       'Slug may only contain lowercase letters, numbers, and hyphens'
     ),
-  status: z.enum(['active', 'draft', 'inactive']),
+  status: z.enum(['active', 'draft', 'inactive', 'archived']),
   category: z.string().min(1, 'Category is required'),
   duration: z.string().min(1, 'Duration is required'),
   pricingType: z.enum(['PER_PERSON', 'PER_HOUR', 'PER_GROUP']),

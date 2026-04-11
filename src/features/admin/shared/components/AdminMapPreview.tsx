@@ -105,7 +105,6 @@ export function AdminMapPreview({
   showControls = true,
   onMapClick,
 }: AdminMapPreviewProps) {
-  const [isClient, setIsClient] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const mapRef = useRef<L.Map | null>(null);
 
@@ -145,11 +144,6 @@ export function AdminMapPreview({
     }
   }, [pins]);
 
-  // Mark as client-only
-  useEffect(() => {
-    setIsClient(true);
-  }, []);
-
   const handleZoomIn = () => {
     mapRef.current?.zoomIn();
   };
@@ -161,8 +155,6 @@ export function AdminMapPreview({
   const toggleFullscreen = () => {
     setFullscreen((prev) => !prev);
   };
-
-  if (!isClient) return <MapSkeleton />;
 
   return (
     <div

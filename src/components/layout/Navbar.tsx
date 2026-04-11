@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
@@ -8,7 +8,7 @@ import { useI18n } from '@/context/I18nContext';
 import { useCurrency } from '@/context/CurrencyContext';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
-import { postsApi, toursApi } from '@/lib/api-client';
+import { postsApi, toursApi, type ApiPost, type ApiTour } from '@/lib/api-client';
 import {
   ChevronDown,
   Heart,
@@ -55,8 +55,6 @@ export default function Navbar() {
   const [mobOpen, setMobOpen] = useState(false);
   const [mobExpanded, setMobExpanded] = useState<string | null>(null);
   const [scrolled, setScrolled] = useState(false);
-  const [cartPulse, setCartPulse] = useState(false);
-  const prevCartCount = useRef(cartCount);
 
   const pathname = usePathname();
   const isHomePage = pathname === '/';
@@ -73,12 +71,9 @@ export default function Navbar() {
             ? 'rental_cars'
             : null;
 
-  useEffect(() => {
-    if (activeSection) setMegaTab(activeSection);
-  }, [activeSection]);
-
   const megaRef = useRef<HTMLDivElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
+  const resolvedMegaTab = activeSection || megaTab;
 
   /* scroll listener */
   useEffect(() => {
@@ -88,23 +83,14 @@ export default function Navbar() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  /* cart pulse on count increase */
-  useEffect(() => {
-    if (cartCount > prevCartCount.current) {
-      setCartPulse(true);
-      const timer = setTimeout(() => setCartPulse(false), 420);
-      prevCartCount.current = cartCount;
-      return () => clearTimeout(timer);
-    }
-    prevCartCount.current = cartCount;
-  }, [cartCount]);
-
   /* close everything on route change */
   useEffect(() => {
-    setMegaOpen(false);
-    setLangModalOpen(false);
-    setProfileOpen(false);
-    setMobOpen(false);
+    queueMicrotask(() => {
+      setMegaOpen(false);
+      setLangModalOpen(false);
+      setProfileOpen(false);
+      setMobOpen(false);
+    });
   }, [pathname]);
 
   useEffect(() => {
@@ -141,17 +127,15 @@ export default function Navbar() {
     };
   }, []);
 
-  const [recentPosts, setRecentPosts] = useState<any[]>([]);
-  const [featuredTours, setFeaturedTours] = useState<any[]>([]);
+  const [recentPosts, setRecentPosts] = useState<ApiPost[]>([]);
+  const [featuredTours, setFeaturedTours] = useState<ApiTour[]>([]);
 
   useEffect(() => {
     postsApi
       .list({ limit: '3', status: 'published' })
       .then((res) => {
         const posts = res.posts || res || [];
-        setRecentPosts(
-          posts.filter((p: { status?: string }) => p.status === 'published').slice(0, 3)
-        );
+        setRecentPosts(posts.filter((p: ApiPost) => p.status === 'published').slice(0, 3));
       })
       .catch(() => {});
   }, []);
@@ -161,13 +145,15 @@ export default function Navbar() {
       .list({ limit: '3', status: 'active' })
       .then((res) => {
         const tours = res.tours || res || [];
-        setFeaturedTours(Array.isArray(tours) ? tours.slice(0, 3) : []);
+        setFeaturedTours(Array.isArray(tours) ? (tours as ApiTour[]).slice(0, 3) : []);
       })
       .catch(() => {});
   }, []);
 
   const closeMob = useCallback(() => setMobOpen(false), []);
   const navClass = `navbar site-header${scrolled || !isHomePage ? ' scrolled' : ''}`;
+  const mobileCartBadgeKey = useMemo(() => `mobile-cart-${cartCount}`, [cartCount]);
+  const desktopCartBadgeKey = useMemo(() => `desktop-cart-${cartCount}`, [cartCount]);
 
   return (
     <>
@@ -215,7 +201,11 @@ export default function Navbar() {
             >
               <ShoppingCart size={20} color="white" />
               {cartCount > 0 && (
-                <span className={cn('mob-badge', { pulse: cartPulse })} aria-live="polite">
+                <span
+                  key={mobileCartBadgeKey}
+                  className={cn('mob-badge', 'pulse')}
+                  aria-live="polite"
+                >
                   {cartCount}
                 </span>
               )}
@@ -268,7 +258,7 @@ export default function Navbar() {
             </div>
             <MegaMenu
               megaOpen={megaOpen}
-              megaTab={megaTab}
+              megaTab={resolvedMegaTab}
               setMegaTab={setMegaTab}
               setMegaOpen={setMegaOpen}
               activeSection={activeSection}
@@ -354,7 +344,8 @@ export default function Navbar() {
                 <ShoppingCart size={20} />
                 {cartCount > 0 && (
                   <span
-                    className={cn('cart-badge', { pulse: cartPulse })}
+                    key={desktopCartBadgeKey}
+                    className={cn('cart-badge', 'pulse')}
                     aria-live="polite"
                     aria-atomic="true"
                   >

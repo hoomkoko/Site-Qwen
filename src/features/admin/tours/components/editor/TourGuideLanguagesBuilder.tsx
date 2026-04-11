@@ -3,6 +3,13 @@ import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 
 export interface TourGuideLanguage {
@@ -67,20 +74,21 @@ export function TourGuideLanguagesBuilder({
       <div className="grid gap-4 md:grid-cols-[1fr,auto]">
         <div className="space-y-2">
           <Label htmlFor="tour-guide-type">Guide provider type</Label>
-          <select
-            id="tour-guide-type"
-            className="border-input bg-background h-10 w-full rounded-md border px-3 py-2 text-sm"
+          <Select
             value={guideInfo.inPersonType}
-            onChange={(event) =>
-              updateGuideInfo({
-                inPersonType: event.target.value as TourGuideInfo['inPersonType'],
-              })
+            onValueChange={(value) =>
+              updateGuideInfo({ inPersonType: value as TourGuideInfo['inPersonType'] })
             }
           >
-            <option value="NONE">No dedicated in-person guide</option>
-            <option value="OFFICIAL">Official guide</option>
-            <option value="INDEPENDENT">Independent host</option>
-          </select>
+            <SelectTrigger id="tour-guide-type">
+              <SelectValue placeholder="Select guide provider type" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="NONE">No dedicated in-person guide</SelectItem>
+              <SelectItem value="OFFICIAL">Official guide</SelectItem>
+              <SelectItem value="INDEPENDENT">Independent host</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
         <div className="flex items-end">
           <div className="flex items-center justify-between gap-4 rounded-xl border px-4 py-3">

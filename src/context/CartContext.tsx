@@ -87,53 +87,61 @@ function extractWishlistItems(
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
-  const [cart, setCart] = useState<CheckoutCartItem[]>([]);
+  const [cart, setCart] = useState<CheckoutCartItem[]>(() => loadLocalCart());
   const [wishlist, setWishlist] = useState<string[]>([]);
   const prevUserRef = useRef<unknown>(null);
 
   useEffect(() => {
-    if (user) {
-      const localItems = loadLocalCart();
-      cartApi
-        .list()
-        .then(async (res) => {
-          let dbItems: ApiCartItem[] = res.items || [];
-          if (localItems.length > 0) {
-            try {
-              const mergeResult = await cartApi.merge(
-                localItems.map((local) => ({
-                  tourId: local.tourId,
-                  adultCount: local.adultCount,
-                  childCount: local.childCount,
-                  infantCount: local.infantCount,
-                  date: local.date || undefined,
-                  time: local.time || undefined,
-                  language: local.language || undefined,
-                  option: local.option ?? null,
-                  addons: local.addons,
-                  bookingAnswers: local.bookingAnswers,
-                }))
-              );
-              dbItems = mergeResult.items || dbItems;
-            } catch {
-              // Merge failed; fall back to server cart as-is
-            }
-            saveLocalCart([]);
-          }
-
-          setCart(dbItems.map(mapDbCartItem));
-        })
-        .catch(() => setCart(loadLocalCart()));
-    } else {
-      setCart(loadLocalCart());
+    if (!user) {
+      queueMicrotask(() => {
+        setCart(loadLocalCart());
+      });
+      prevUserRef.current = user;
+      return;
     }
+
+    const localItems = loadLocalCart();
+    cartApi
+      .list()
+      .then(async (res) => {
+        let dbItems: ApiCartItem[] = res.items || [];
+        if (localItems.length > 0) {
+          try {
+            const mergeResult = await cartApi.merge(
+              localItems.map((local) => ({
+                tourId: local.tourId,
+                adultCount: local.adultCount,
+                childCount: local.childCount,
+                infantCount: local.infantCount,
+                date: local.date || undefined,
+                time: local.time || undefined,
+                language: local.language || undefined,
+                option: local.option ?? null,
+                addons: local.addons,
+                bookingAnswers: local.bookingAnswers,
+              }))
+            );
+            dbItems = mergeResult.items || dbItems;
+          } catch {
+            // Merge failed; fall back to server cart as-is
+          }
+          saveLocalCart([]);
+        }
+
+        setCart(dbItems.map(mapDbCartItem));
+      })
+      .catch(() => {
+        setCart(loadLocalCart());
+      });
 
     prevUserRef.current = user;
   }, [user]);
 
   useEffect(() => {
     if (!user) {
-      setWishlist([]);
+      queueMicrotask(() => {
+        setWishlist([]);
+      });
       return;
     }
     wishlistApi

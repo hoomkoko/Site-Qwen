@@ -66,9 +66,8 @@ function ToolbarButton({
 }
 
 function Toolbar({ editor }: { editor: Editor | null }) {
-  if (!editor) return null;
-
   const setLink = useCallback(() => {
+    if (!editor) return;
     const url = window.prompt('Enter URL:');
     if (url) {
       editor.chain().focus().extendMarkRange('link').setLink({ href: url }).run();
@@ -76,8 +75,11 @@ function Toolbar({ editor }: { editor: Editor | null }) {
   }, [editor]);
 
   const unsetLink = useCallback(() => {
+    if (!editor) return;
     editor.chain().focus().unsetLink().run();
   }, [editor]);
+
+  if (!editor) return null;
 
   return (
     <div className="flex flex-wrap items-center gap-0.5 rounded-t-xl border border-b-0 bg-slate-50 px-2 py-1">

@@ -6,7 +6,7 @@ import { History, KeyRound, ShieldCheck, Users } from 'lucide-react';
 import {
   AdminErrorState,
   AdminLoadingState,
-  AdminPageHeader,
+  AdminPageScaffold,
   AdminStatsStrip,
 } from '@/features/admin/shared/components';
 import { useAdminRolesQuery } from '@/features/admin/roles/queries';
@@ -55,23 +55,22 @@ export default function RolesPage() {
   const recentAssignments = rolesQuery.data.recentAssignments ?? [];
 
   return (
-    <div className="flex flex-col gap-6">
-      <AdminPageHeader
-        title="Roles & Permissions"
-        description="Review the admin access matrix, see how each role maps to capabilities, and jump straight into account operations when staffing needs to change."
-        actions={
-          <Button asChild>
-            <Link href={adminRoutes.users()}>Manage users</Link>
-          </Button>
-        }
-        meta={
-          <>
-            <Badge variant="secondary">{roles.length} defined roles</Badge>
-            <Badge variant="outline">{recentAssignments.length} recent changes</Badge>
-          </>
-        }
-      />
-
+    <AdminPageScaffold
+      eyebrow="Governance"
+      title="Roles & Permissions"
+      description="Review the admin access matrix, see how each role maps to capabilities, and jump straight into account operations when staffing needs to change."
+      actions={
+        <Button asChild>
+          <Link href={adminRoutes.users()}>Manage users</Link>
+        </Button>
+      }
+      meta={
+        <>
+          <Badge variant="secondary">{roles.length} defined roles</Badge>
+          <Badge variant="outline">{recentAssignments.length} recent changes</Badge>
+        </>
+      }
+    >
       <AdminStatsStrip
         items={[
           {
@@ -104,7 +103,7 @@ export default function RolesPage() {
 
       <div className="grid gap-4 xl:grid-cols-2">
         {roles.map((role) => (
-          <Card key={role.role} className="overflow-hidden">
+          <Card key={role.role} className="admin-panel-card overflow-hidden">
             <CardHeader className="gap-3">
               <div className="flex items-start justify-between gap-3">
                 <div>
@@ -172,7 +171,7 @@ export default function RolesPage() {
         ))}
       </div>
 
-      <Card>
+      <Card className="admin-panel-card">
         <CardHeader>
           <CardTitle>Recent Permission Changes</CardTitle>
           <CardDescription>
@@ -226,6 +225,6 @@ export default function RolesPage() {
           </Table>
         </CardContent>
       </Card>
-    </div>
+    </AdminPageScaffold>
   );
 }

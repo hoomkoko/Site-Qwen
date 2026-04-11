@@ -1,7 +1,9 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+
 import { useAuth } from '@/context/AuthContext';
 import { useI18n } from '@/context/I18nContext';
 
@@ -56,7 +58,7 @@ export default function LoginPage() {
             <input
               type="password"
               name="password"
-              placeholder="••••••••"
+              placeholder="********"
               required
               className="focus:border-teal rounded-[15px] border border-gray-200 px-4 py-4 text-base outline-none focus:outline-none"
             />
@@ -74,9 +76,9 @@ export default function LoginPage() {
         </form>
 
         <p className="mt-6 text-center text-gray-500">
-          <a href="/" className="text-teal font-bold no-underline">
-            ← {t('go_home') || 'Ana Sayfa'}
-          </a>
+          <Link href="/" className="text-teal font-bold no-underline">
+            {'<-'} {t('go_home') || 'Ana Sayfa'}
+          </Link>
         </p>
       </div>
     </div>

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
 
 const RECENTLY_VIEWED_KEY = 'sealand_recently_viewed';
 const MAX_RECENTLY_VIEWED = 8;
@@ -27,7 +27,9 @@ const RecentlyViewedContext = createContext<RecentlyViewedContextType | null>(nu
 function readStoredItems(): RecentlyViewedItem[] {
   if (typeof window === 'undefined') return [];
   try {
-    const parsed = JSON.parse(localStorage.getItem(RECENTLY_VIEWED_KEY) || '[]') as RecentlyViewedItem[];
+    const parsed = JSON.parse(
+      localStorage.getItem(RECENTLY_VIEWED_KEY) || '[]'
+    ) as RecentlyViewedItem[];
     return Array.isArray(parsed) ? parsed : [];
   } catch {
     return [];
@@ -35,11 +37,7 @@ function readStoredItems(): RecentlyViewedItem[] {
 }
 
 export function RecentlyViewedProvider({ children }: { children: React.ReactNode }) {
-  const [items, setItems] = useState<RecentlyViewedItem[]>([]);
-
-  useEffect(() => {
-    setItems(readStoredItems());
-  }, []);
+  const [items, setItems] = useState<RecentlyViewedItem[]>(() => readStoredItems());
 
   const trackViewed = useCallback((item: Omit<RecentlyViewedItem, 'viewedAt'>) => {
     setItems((current) => {
@@ -61,11 +59,7 @@ export function RecentlyViewedProvider({ children }: { children: React.ReactNode
     [items, trackViewed, clearRecentlyViewed]
   );
 
-  return (
-    <RecentlyViewedContext.Provider value={value}>
-      {children}
-    </RecentlyViewedContext.Provider>
-  );
+  return <RecentlyViewedContext.Provider value={value}>{children}</RecentlyViewedContext.Provider>;
 }
 
 export function useRecentlyViewed() {

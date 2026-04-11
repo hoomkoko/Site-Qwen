@@ -60,7 +60,6 @@ export function AdminSlugGenerator({
 }: AdminSlugGeneratorProps) {
   const [isLinked, setIsLinked] = useState(autoGenerate && !value);
   const [hasBeenEdited, setHasBeenEdited] = useState(!!value);
-  const [generatedSlug, setGeneratedSlug] = useState('');
 
   const fieldId = id ?? 'admin-slug';
 
@@ -69,19 +68,14 @@ export function AdminSlugGenerator({
   // Auto-generate slug when source text changes (only if linked)
   useEffect(() => {
     if (isLinked && sourceText) {
-      const slug = slugify(sourceText);
-      setGeneratedSlug(slug);
-      onChange(slug);
+      onChange(slugify(sourceText));
     }
   }, [sourceText, isLinked, onChange]);
 
   // Initial auto-generation
   useEffect(() => {
     if (autoGenerate && !value && sourceText) {
-      const slug = slugify(sourceText);
-      setGeneratedSlug(slug);
-      onChange(slug);
-      setIsLinked(true);
+      onChange(slugify(sourceText));
     }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -103,7 +97,6 @@ export function AdminSlugGenerator({
     } else {
       // Switching to linked: regenerate from source
       const slug = slugify(sourceText);
-      setGeneratedSlug(slug);
       onChange(slug);
       setIsLinked(true);
     }
@@ -111,9 +104,7 @@ export function AdminSlugGenerator({
 
   const handleRegenerate = useCallback(() => {
     if (sourceText) {
-      const slug = slugify(sourceText);
-      setGeneratedSlug(slug);
-      onChange(slug);
+      onChange(slugify(sourceText));
     }
   }, [sourceText, onChange]);
 

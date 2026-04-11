@@ -244,14 +244,15 @@
   color: #16678b;
 }
 
-[data-admin-shell] .admin-rail-summary,
-[data-admin-shell] .admin-page-lead,
-[data-admin-shell] .admin-panel-card,
-[data-admin-shell] .admin-filters-bar,
-[data-admin-shell] .admin-bulk-actions-bar,
-[data-admin-shell] .admin-workspace-nav-inner,
-[data-admin-shell] .admin-workspace-canvas,
-[data-admin-shell] .admin-workspace-footer {
+[data-admin-shell]
+  :is(
+    .admin-rail-summary,
+    .admin-page-lead,
+    .admin-panel-card,
+    .admin-workspace-nav-inner,
+    .admin-workspace-canvas,
+    .admin-workspace-footer
+  ) {
   border: 1px solid var(--admin-border);
   border-radius: 1.35rem;
   background: var(--admin-surface);
@@ -263,10 +264,13 @@
   background: linear-gradient(180deg, rgba(240, 249, 255, 0.88), rgba(255, 255, 255, 0.9));
 }
 
-[data-admin-shell] .admin-rail-summary__eyebrow,
-[data-admin-shell] .admin-rail-footer-label,
-[data-admin-shell] .admin-page-kicker,
-[data-admin-shell] .admin-workspace-panel-label {
+[data-admin-shell]
+  :is(
+    .admin-rail-summary__eyebrow,
+    .admin-rail-footer-label,
+    .admin-page-kicker,
+    .admin-workspace-panel-label
+  ) {
   font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -300,16 +304,14 @@
     radial-gradient(circle at top right, rgba(27, 138, 182, 0.08), transparent 32%);
 }
 
-[data-admin-shell] .admin-page-title,
-[data-admin-shell] .admin-page-header__title {
+[data-admin-shell] :is(.admin-page-title, .admin-page-header__title) {
   font-size: clamp(2rem, 2.6vw, 2.75rem);
   font-weight: 700;
   letter-spacing: -0.035em;
   color: var(--admin-title);
 }
 
-[data-admin-shell] .admin-page-description,
-[data-admin-shell] .admin-page-header__description {
+[data-admin-shell] :is(.admin-page-description, .admin-page-header__description) {
   max-width: 56rem;
   font-size: 0.95rem;
   line-height: 1.65;
@@ -342,39 +344,6 @@
     rgba(27, 138, 182, 0.48),
     rgba(232, 115, 74, 0.18)
   );
-}
-
-[data-admin-shell] .admin-bulk-actions-bar {
-  background: linear-gradient(180deg, rgba(240, 249, 255, 0.94), rgba(255, 255, 255, 0.92));
-}
-
-[data-admin-shell] .admin-data-table {
-  overflow: hidden;
-  border: 1px solid var(--admin-border);
-  border-radius: 1.35rem;
-  background: var(--admin-surface-strong);
-  box-shadow: var(--admin-shadow-sm);
-}
-
-[data-admin-shell] .admin-data-table table {
-  border-collapse: separate;
-  border-spacing: 0;
-}
-
-[data-admin-shell] .admin-data-table thead {
-  background: linear-gradient(180deg, rgba(247, 250, 252, 0.96), rgba(242, 246, 249, 0.96));
-}
-
-[data-admin-shell] .admin-data-table tbody tr:nth-child(even) {
-  background: rgba(248, 251, 253, 0.7);
-}
-
-[data-admin-shell] .admin-data-table tbody tr:hover {
-  background: rgba(240, 249, 255, 0.94);
-}
-
-[data-admin-shell] .admin-form label {
-  color: var(--admin-title);
 }
 
 [data-admin-shell] .admin-workspace-grid {
