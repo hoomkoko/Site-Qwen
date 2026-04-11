@@ -37,6 +37,8 @@ function parseDestinationCount(value: string | null | undefined): number {
 
 const EMPTY_HOMEPAGE_DATA: HomePageData = {
   heroImages: HOME_HERO_FALLBACK,
+  heroMediaMode: 'category',
+  heroVideoUrl: undefined,
   destinations: [],
   categories: [],
   tours: [],
@@ -140,6 +142,7 @@ async function fetchHomepageData(): Promise<HomePageData> {
           'hero_subtitle',
           'hero_image_mode',
           'hero_image_urls',
+          'hero_video_url',
         ],
       },
     },
@@ -148,6 +151,7 @@ async function fetchHomepageData(): Promise<HomePageData> {
   const heroCategory = heroSettingsMap['hero_gallery_category'] || 'fotolar';
   const heroImageMode = heroSettingsMap['hero_image_mode'] || 'category';
   const customHeroImages = parseHeroImageUrls(heroSettingsMap['hero_image_urls']);
+  const heroVideoUrl = heroSettingsMap['hero_video_url'] || undefined;
 
   // Run all remaining DB queries in parallel.
   // toursRaw is now capped at 20 (search autocomplete only).
@@ -407,6 +411,9 @@ async function fetchHomepageData(): Promise<HomePageData> {
 
   return {
     heroImages: heroImages.length ? heroImages : HOME_HERO_FALLBACK,
+    heroMediaMode:
+      heroImageMode === 'custom' || heroImageMode === 'video' ? heroImageMode : 'category',
+    heroVideoUrl,
     heroTitle: heroSettingsMap['hero_title'] || undefined,
     heroSubtitle: heroSettingsMap['hero_subtitle'] || undefined,
     destinations,

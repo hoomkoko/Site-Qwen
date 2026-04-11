@@ -34,6 +34,8 @@ export function HomePageShell({ data }: HomePageShellProps) {
     <main className="home-page">
       <HeroClient
         images={data.heroImages}
+        mediaMode={data.heroMediaMode}
+        videoUrl={data.heroVideoUrl}
         tours={data.tours}
         destinations={data.destinations}
         categories={data.categories}

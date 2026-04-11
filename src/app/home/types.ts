@@ -99,6 +99,8 @@ export interface HomeSearchSuggestionGroup {
 
 export interface HomePageData {
   heroImages: string[];
+  heroMediaMode?: 'category' | 'custom' | 'video';
+  heroVideoUrl?: string;
   heroTitle?: string;
   heroSubtitle?: string;
   destinations: HomeDestination[];

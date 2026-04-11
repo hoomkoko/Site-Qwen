@@ -9,13 +9,23 @@ import type { HomeCategory, HomeDestination, HomeTour } from '../types';
 
 interface HeroClientProps {
   images: string[];
+  mediaMode?: 'category' | 'custom' | 'video';
+  videoUrl?: string;
   tours: HomeTour[];
   destinations: HomeDestination[];
   categories: HomeCategory[];
   heading: string;
 }
 
-export function HeroClient({ images, tours, destinations, categories, heading }: HeroClientProps) {
+export function HeroClient({
+  images,
+  mediaMode,
+  videoUrl,
+  tours,
+  destinations,
+  categories,
+  heading,
+}: HeroClientProps) {
   const slider = useHeroSlider(images, 7000);
   const search = useHomepageSearch({ tours, destinations, categories });
   const { t } = useI18n();
@@ -25,6 +35,8 @@ export function HeroClient({ images, tours, destinations, categories, heading }:
   return (
     <HeroDiscoverySection
       images={images}
+      mediaMode={mediaMode}
+      videoUrl={videoUrl}
       currentSlide={slider.current}
       visibleIndexes={slider.visibleIndexes}
       heading={translatedHeading}

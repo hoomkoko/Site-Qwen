@@ -6,6 +6,7 @@ const HERO_SUBTITLE_KEY = 'hero_subtitle';
 const HERO_GALLERY_CATEGORY_KEY = 'hero_gallery_category';
 const HERO_IMAGE_MODE_KEY = 'hero_image_mode';
 const HERO_IMAGE_URLS_KEY = 'hero_image_urls';
+const HERO_VIDEO_URL_KEY = 'hero_video_url';
 const META_TITLE_KEY = 'homepage_meta_title';
 const META_DESCRIPTION_KEY = 'homepage_meta_description';
 const PREVIEW_STATE_KEY = 'homepage_preview_state';
@@ -21,9 +22,10 @@ export type HomepagePreviewState = 'draft' | 'live';
 export type HomepageHeroState = {
   title: string;
   subtitle: string;
-  imageMode: 'category' | 'custom';
+  imageMode: 'category' | 'custom' | 'video';
   galleryCategory: string;
   imageUrls: string[];
+  videoUrl: string;
   metaTitle: string;
   metaDescription: string;
   previewState: HomepagePreviewState;
@@ -91,9 +93,13 @@ function normalizeHero(value: unknown, fallback?: HomepageHeroState): HomepageHe
   return {
     title: source.title ?? fallback?.title ?? '',
     subtitle: source.subtitle ?? fallback?.subtitle ?? '',
-    imageMode: source.imageMode === 'custom' ? 'custom' : (fallback?.imageMode ?? 'category'),
+    imageMode:
+      source.imageMode === 'custom' || source.imageMode === 'video'
+        ? source.imageMode
+        : (fallback?.imageMode ?? 'category'),
     galleryCategory: source.galleryCategory ?? fallback?.galleryCategory ?? 'fotolar',
     imageUrls: normalizeIdArray(source.imageUrls ?? fallback?.imageUrls ?? []),
+    videoUrl: source.videoUrl ?? fallback?.videoUrl ?? '',
     metaTitle: source.metaTitle ?? fallback?.metaTitle ?? '',
     metaDescription: source.metaDescription ?? fallback?.metaDescription ?? '',
     previewState: source.previewState === 'draft' ? 'draft' : (fallback?.previewState ?? 'live'),
@@ -122,10 +128,14 @@ export function normalizeHomepageSnapshot(
 }
 
 function buildHomepageHero(settingsMap: Record<string, string>): HomepageHeroState {
+  const storedImageMode = settingsMap[HERO_IMAGE_MODE_KEY];
+
   return {
     title: settingsMap[HERO_TITLE_KEY] ?? '',
     subtitle: settingsMap[HERO_SUBTITLE_KEY] ?? '',
-    imageMode: settingsMap[HERO_IMAGE_MODE_KEY] === 'custom' ? 'custom' : 'category',
+    imageMode:
+      storedImageMode === 'custom' || storedImageMode === 'video' ? storedImageMode : 'category',
+    videoUrl: settingsMap[HERO_VIDEO_URL_KEY] ?? '',
     galleryCategory: settingsMap[HERO_GALLERY_CATEGORY_KEY] ?? 'fotolar',
     imageUrls: parseStoredStringArray(settingsMap[HERO_IMAGE_URLS_KEY]),
     metaTitle: settingsMap[META_TITLE_KEY] ?? '',
@@ -144,6 +154,7 @@ async function readSettingsMap(tx: PrismaScope) {
           HERO_GALLERY_CATEGORY_KEY,
           HERO_IMAGE_MODE_KEY,
           HERO_IMAGE_URLS_KEY,
+          HERO_VIDEO_URL_KEY,
           META_TITLE_KEY,
           META_DESCRIPTION_KEY,
           PREVIEW_STATE_KEY,
@@ -278,7 +289,12 @@ async function hydrateHomepageState(tx: PrismaScope, snapshot: HomepageSnapshot)
 
 export function summarizeHomepageChange(before: HomepageSnapshot, after: HomepageSnapshot) {
   const changedSections = [
-    before.hero.title !== after.hero.title || before.hero.subtitle !== after.hero.subtitle
+    before.hero.title !== after.hero.title ||
+    before.hero.subtitle !== after.hero.subtitle ||
+    before.hero.imageMode !== after.hero.imageMode ||
+    before.hero.galleryCategory !== after.hero.galleryCategory ||
+    before.hero.videoUrl !== after.hero.videoUrl ||
+    JSON.stringify(before.hero.imageUrls) !== JSON.stringify(after.hero.imageUrls)
       ? 'hero'
       : null,
     JSON.stringify(before.featuredTourIds) !== JSON.stringify(after.featuredTourIds)
@@ -332,6 +348,7 @@ export async function applyHomepageSnapshot(tx: PrismaScope, snapshot: HomepageS
     upsertSiteSetting(tx, HERO_GALLERY_CATEGORY_KEY, snapshot.hero.galleryCategory),
     upsertSiteSetting(tx, HERO_IMAGE_MODE_KEY, snapshot.hero.imageMode),
     upsertSiteSetting(tx, HERO_IMAGE_URLS_KEY, JSON.stringify(snapshot.hero.imageUrls)),
+    upsertSiteSetting(tx, HERO_VIDEO_URL_KEY, snapshot.hero.videoUrl),
     upsertSiteSetting(tx, META_TITLE_KEY, snapshot.hero.metaTitle),
     upsertSiteSetting(tx, META_DESCRIPTION_KEY, snapshot.hero.metaDescription),
     upsertSiteSetting(tx, PREVIEW_STATE_KEY, snapshot.hero.previewState),

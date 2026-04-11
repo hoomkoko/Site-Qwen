@@ -39,9 +39,10 @@ const homepageDraftSchema = z
     hero: z.object({
       title: z.string().min(1, 'Hero title is required.'),
       subtitle: z.string().min(1, 'Hero subtitle is required.'),
-      imageMode: z.enum(['category', 'custom']),
+      imageMode: z.enum(['category', 'custom', 'video']),
       galleryCategory: z.string().default(''),
       imageUrls: z.array(z.string().min(1)).default([]),
+      videoUrl: z.string().default(''),
       metaTitle: z.string().max(70, 'Meta title should stay under 70 characters.').optional(),
       metaDescription: z
         .string()
@@ -73,6 +74,26 @@ const homepageDraftSchema = z
         message: 'Add at least one curated image when using custom hero media.',
       });
     }
+
+    if (value.hero.imageMode === 'video') {
+      if (!value.hero.videoUrl.trim()) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['hero', 'videoUrl'],
+          message: 'Add a hero video URL when video mode is selected.',
+        });
+      } else {
+        try {
+          new URL(value.hero.videoUrl);
+        } catch {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['hero', 'videoUrl'],
+            message: 'Hero video URL must be a valid absolute URL.',
+          });
+        }
+      }
+    }
   });
 
 function isDefined<T>(value: T | null | undefined): value is T {
@@ -87,6 +108,7 @@ function createEmptyHomepageDraft(): HomepageDraft {
       imageMode: 'category',
       galleryCategory: '',
       imageUrls: [],
+      videoUrl: '',
       metaTitle: '',
       metaDescription: '',
       previewState: 'live',
@@ -137,6 +159,7 @@ function buildDiffSnapshot(
     heroMode: draft.hero.imageMode,
     heroCategory: draft.hero.galleryCategory,
     heroImageCount: draft.hero.imageUrls.length,
+    heroVideoConfigured: Boolean(draft.hero.videoUrl?.trim()),
     previewState: draft.hero.previewState || 'live',
     metaTitle: draft.hero.metaTitle || '',
     metaDescriptionLength: draft.hero.metaDescription?.length ?? 0,
@@ -275,6 +298,7 @@ export default function HomepagePage() {
           imageMode: 'category',
           galleryCategory: '',
           imageUrls: [],
+          videoUrl: '',
           metaTitle: '',
           metaDescription: '',
           previewState: 'live',
@@ -320,6 +344,7 @@ export default function HomepagePage() {
           imageMode: 'category',
           galleryCategory: '',
           imageUrls: [],
+          videoUrl: '',
           metaTitle: '',
           metaDescription: '',
           previewState: 'live',
@@ -543,7 +568,7 @@ export default function HomepagePage() {
                 </Badge>
               )}
               <span className="text-xs text-slate-400">
-                {draft.featuredTourIds.length} tours · {draft.featuredReviewIds.length} reviews ·{' '}
+                {draft.featuredTourIds.length} tours / {draft.featuredReviewIds.length} reviews /{' '}
                 {draft.visibleDestinationIds.length} destinations
               </span>
             </>

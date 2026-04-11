@@ -656,9 +656,10 @@ export interface AdminToursResponse {
 export interface AdminHomepageHeroConfig {
   title: string;
   subtitle: string;
-  imageMode: 'category' | 'custom';
+  imageMode: 'category' | 'custom' | 'video';
   galleryCategory: string;
   imageUrls: string[];
+  videoUrl?: string;
   metaTitle?: string;
   metaDescription?: string;
   previewState?: 'draft' | 'live';
