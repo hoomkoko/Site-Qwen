@@ -1,0 +1,28 @@
+import type { Metadata } from 'next';
+import localFont from 'next/font/local';
+import './globals.css';
+
+const controlSans = localFont({
+  src: '../../../storefront/public/fonts/outfit-latin-var.woff2',
+  variable: '--font-control-sans',
+  display: 'swap',
+});
+
+const controlSerif = localFont({
+  src: '../../../storefront/public/fonts/playfair-latin-var.woff2',
+  variable: '--font-control-serif',
+  display: 'swap',
+});
+
+export const metadata: Metadata = {
+  title: 'SeaLand Control',
+  description: 'Super admin control plane for SeaLand.',
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en" className={`${controlSans.variable} ${controlSerif.variable}`}>
+      <body>{children}</body>
+    </html>
+  );
+}

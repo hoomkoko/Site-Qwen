@@ -2,6 +2,7 @@
 
 # dependencies
 /node_modules
+**/node_modules
 /.pnp
 .pnp.*
 .yarn/*
@@ -12,13 +13,17 @@
 
 # testing
 /coverage
+apps/*/coverage
 
 # next.js
 /.next/
 /out/
+apps/*/.next/
+apps/*/out/
 
 # production
 /build
+apps/*/build/
 
 # misc
 .DS_Store
@@ -41,9 +46,11 @@ yarn-error.log*
 next-env.d.ts
 
 /src/generated/prisma
+/apps/storefront/src/generated/prisma
 
 # uploaded files
 /public/uploads/
+/apps/storefront/public/uploads/
 
 # logs
 /logs/
@@ -54,7 +61,11 @@ next-env.d.ts
 /.tmp/
 /output/
 /test-results/
+apps/*/.tmp/
+apps/*/test-results/
 
 # playwright dev server artifacts
 /.next-playwright/
+apps/*/.next-playwright/
 /tmp-*.log
+.turbo/

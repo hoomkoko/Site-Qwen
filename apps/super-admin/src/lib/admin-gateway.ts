@@ -1,0 +1,82 @@
+import type { AdminGatewayErrorResponse } from '@sealand/admin-sdk';
+import { cookies } from 'next/headers';
+
+export class AdminGatewayError extends Error {
+  status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
+export function getAdminGatewayBaseUrl() {
+  const candidate =
+    process.env.SEALAND_ADMIN_GATEWAY_URL ??
+    process.env.STOREFRONT_INTERNAL_URL ??
+    process.env.NEXT_PUBLIC_STOREFRONT_URL ??
+    'http://127.0.0.1:3000';
+
+  return candidate.replace(/\/+$/, '');
+}
+
+async function buildForwardedCookieHeader() {
+  const cookieStore = await cookies();
+  const forwardedCookies = cookieStore.getAll();
+
+  if (!forwardedCookies.length) {
+    return null;
+  }
+
+  return forwardedCookies.map((cookie) => `${cookie.name}=${cookie.value}`).join('; ');
+}
+
+export async function fetchAdminGateway<T>(path: string, init?: RequestInit): Promise<T> {
+  const headers = new Headers(init?.headers);
+
+  if (!headers.has('accept')) {
+    headers.set('accept', 'application/json');
+  }
+
+  if (init?.body && !headers.has('content-type')) {
+    headers.set('content-type', 'application/json');
+  }
+
+  const forwardedCookies = await buildForwardedCookieHeader();
+
+  if (forwardedCookies) {
+    headers.set('cookie', forwardedCookies);
+  }
+
+  let response: Response;
+
+  try {
+    response = await fetch(`${getAdminGatewayBaseUrl()}${path}`, {
+      ...init,
+      headers,
+      cache: 'no-store',
+    });
+  } catch {
+    throw new AdminGatewayError('The storefront admin gateway is unavailable.', 503);
+  }
+
+  let payload: unknown = null;
+
+  try {
+    payload = await response.json();
+  } catch {
+    payload = null;
+  }
+
+  if (!response.ok) {
+    const errorPayload = payload as Partial<AdminGatewayErrorResponse> | null;
+    const message =
+      errorPayload && typeof errorPayload.error === 'string'
+        ? errorPayload.error
+        : 'The storefront admin gateway rejected the request.';
+
+    throw new AdminGatewayError(message, response.status);
+  }
+
+  return payload as T;
+}
