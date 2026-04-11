@@ -349,6 +349,250 @@ async function main() {
       highlights: ['First Ottoman capital', 'Uludag Mountain'],
       itinerary: [],
     },
+    // ─── SHOWCASE TOUR: all PDP sections covered ──────────────────────────────
+    {
+      title: 'Istanbul Bosphorus Full-Day Private Yacht & Old City Experience',
+      slug: 'istanbul-bosphorus-full-day-showcase',
+      subtitle:
+        'Private yacht sailing, historical landmarks, live guide in 6 languages, gourmet lunch and hotel pickup — all in one premium day',
+      price: 0,
+      adultPrice: 189,
+      adultDiscount: 15,
+      childPrice: 95,
+      mainImage: '/fotolar/8.jpg',
+      sideImages: ['/fotolar/1.jpg', '/fotolar/2.jpg', '/fotolar/3.jpg'],
+      images: ['/fotolar/8.jpg', '/fotolar/1.jpg'],
+      gallery: [
+        '/fotolar/8.jpg',
+        '/fotolar/1.jpg',
+        '/fotolar/2.jpg',
+        '/fotolar/3.jpg',
+        '/fotolar/4.jpg',
+        '/fotolar/6.jpg',
+        '/fotolar/7.jpg',
+        '/fotolar/10.jpg',
+        '/fotolar/14.jpg',
+      ],
+      durationText: '8 Hours',
+      durationHours: 8,
+      rating: 4.9,
+      reviewCount: 2847,
+      category: 'Private Yachts',
+      location: 'Istanbul',
+      badge: 'Bestseller',
+      isFeatured: true,
+      status: 'active',
+      description: `<p>Experience Istanbul from every angle — from the shimmering Bosphorus on a <strong>private luxury yacht</strong> to the golden domes of the <strong>Old City</strong>. This full-day experience is designed for travellers who want more than a standard tour: a seamless, unhurried journey through the two-continent city with a live guide who speaks your language.</p>
+
+<p>Your morning begins with hotel pickup in our <strong>air-conditioned fleet vehicle</strong>. You board your private yacht at Kabataş Pier, where a cold welcome drink and a warm introduction from your licensed guide set the tone for the day. Sailing south along the European shore, you will glide past the baroque grandeur of <strong>Dolmabahçe Palace</strong>, the medieval towers of <strong>Rumeli Fortress</strong>, and the suspended silhouette of the <strong>Bosphorus Bridge</strong>.</p>
+
+<p>After docking at the Asian side for a <strong>gourmet seafood lunch</strong>, the afternoon takes you into the historic peninsula. Walk through <strong>Hagia Sophia</strong>, cross the courtyard of <strong>Sultanahmet Mosque</strong>, and browse the covered corridors of the <strong>Grand Bazaar</strong> with your guide. The day concludes with drop-off at your hotel.</p>`,
+      highlights: [
+        'Private yacht with licensed guide in English, Turkish, German, Spanish, French or Arabic',
+        'Hotel pickup and drop-off included from European side hotels',
+        'Sail past Dolmabahçe Palace, Rumeli Fortress and the Bosphorus Bridge',
+        'Gourmet seafood lunch on the Asian shore of Istanbul',
+        'Guided walking tour of Hagia Sophia, Sultanahmet Mosque and Grand Bazaar',
+        'Instant confirmation and free cancellation up to 24 hours before',
+        'Small group — maximum 8 guests per yacht',
+        'Complimentary bottled water, Turkish tea and pastries onboard',
+      ],
+      includes: [
+        'Private luxury yacht (8-person max)',
+        'Licensed guide (your choice of 6 languages)',
+        'Hotel pickup and drop-off (European side)',
+        'Gourmet seafood lunch at Çengelköy Restaurant',
+        'Entrance: Hagia Sophia, Grand Bazaar',
+        'Bottled water, Turkish tea, coffee and pastries',
+        'Instant e-ticket — no printing required',
+        'Free cancellation up to 24 hours before',
+      ],
+      excludes: [
+        'Sultanahmet Mosque interior entrance (free but self-guided)',
+        'Personal shopping at Grand Bazaar',
+        'Gratuities (optional)',
+        'Travel insurance',
+      ],
+      itinerary: [
+        {
+          title: 'Hotel Pickup',
+          desc: 'Air-conditioned vehicle collects you from your European-side hotel. Pickup window is 30–45 minutes before departure.',
+          icon: 'car',
+          type: 'pin-start',
+          duration: '30–45 min',
+          coords: [41.0082, 28.9784],
+        },
+        {
+          title: 'Boarding at Kabataş Pier',
+          desc: "Welcome aboard your private yacht. Enjoy a cold welcome drink while your guide introduces the day's itinerary.",
+          icon: 'ship',
+          type: 'pin-location',
+          duration: '15 min',
+          coords: [41.0337, 28.9921],
+        },
+        {
+          title: 'Dolmabahçe Palace',
+          desc: 'Sail past the neoclassical façade of Dolmabahçe directly from the water — the best vantage point available.',
+          icon: 'camera',
+          type: 'pin-location',
+          duration: 'Passing by',
+          coords: [41.0394, 29.0024],
+        },
+        {
+          title: 'Rumeli Fortress',
+          desc: 'The medieval Ottoman fortress commanding the narrowest point of the Bosphorus. Your guide shares the siege story of Constantinople.',
+          icon: 'castle',
+          type: 'pin-location',
+          duration: 'Passing by',
+          coords: [41.0853, 29.0559],
+        },
+        {
+          title: 'Bosphorus Bridge',
+          desc: 'Sail under the first bridge connecting Europe and Asia. Perfect spot for panoramic photographs.',
+          icon: 'anchor',
+          type: 'pin-location',
+          duration: 'Passing by',
+          coords: [41.0461, 29.0338],
+        },
+        {
+          title: 'Gourmet Seafood Lunch — Asian Shore',
+          desc: 'Dock at Çengelköy and walk two minutes to a waterfront restaurant. Enjoy a multi-course seafood lunch with Bosphorus views.',
+          icon: 'utensils',
+          type: 'pin-location',
+          duration: '75 min',
+          coords: [41.0721, 29.0579],
+        },
+        {
+          title: 'Hagia Sophia',
+          desc: "Enter one of humanity's greatest architectural achievements. Your guide narrates 1,500 years of history inside.",
+          icon: 'landmark',
+          type: 'pin-location',
+          duration: '45 min',
+          coords: [41.0086, 28.9802],
+        },
+        {
+          title: 'Sultanahmet Mosque (Blue Mosque)',
+          desc: 'Stand in the courtyard of the iconic six-minaret mosque. Entry inside is free and self-guided.',
+          icon: 'building',
+          type: 'pin-location',
+          duration: '30 min',
+          coords: [41.0054, 28.9768],
+        },
+        {
+          title: 'Grand Bazaar',
+          desc: "Explore the vaulted corridors of one of the world's oldest and largest covered markets with your guide.",
+          icon: 'shopping-bag',
+          type: 'pin-location',
+          duration: '45 min',
+          coords: [41.0108, 28.968],
+        },
+        {
+          title: 'Hotel Drop-off',
+          desc: 'Return transfer to your hotel. Estimated arrival is around 17:30–18:00 depending on traffic.',
+          icon: 'car',
+          type: 'pin-start',
+          duration: '30–45 min',
+          coords: [41.0082, 28.9784],
+        },
+      ],
+      // tourContent stored as JSON for important info + aboutActivity overrides
+      tourContent: {
+        aboutActivity: {
+          cancellation: 'Free cancellation up to 24 hours before',
+          ticketType: 'Mobile ticket — no printing required',
+          confirmation: 'Instant confirmation',
+          pickup: 'Pickup available from European-side hotels',
+          accessibility: 'Not suitable for wheelchair users. Involves walking on uneven surfaces.',
+        },
+        important: {
+          whatToBring: [
+            'Comfortable walking shoes — you will cover 3–4 km on foot',
+            'Sunscreen and a light hat for the yacht portion',
+            'A small backpack for personal items',
+            'Your mobile ticket (downloaded to phone is fine)',
+          ],
+          notAllowed: [
+            'Alcohol consumption on the yacht is not permitted',
+            'Drone flying without prior written permission',
+            'Smoking indoors or on the covered deck',
+          ],
+          notSuitableFor: [
+            'Guests with severe mobility limitations',
+            'Infants under 2 years (for safety on the yacht)',
+            'Guests with acute seasickness',
+          ],
+          knowBeforeYouGo: [
+            'Hagia Sophia requires modest dress — shoulders and knees must be covered. Scarves are available at the entrance.',
+            'The Sultanahmet Mosque closes to non-worshippers during prayer times (5 times daily). We plan around this.',
+            'Lunch menu includes fish and shellfish. Please notify us of dietary requirements at time of booking.',
+            'Pickup times vary by hotel location. Your exact pickup time is confirmed 24 hours before the tour.',
+          ],
+        },
+      },
+      meetingInfo: {
+        meetingType: 'MEET_OR_PICKUP',
+        pickupDetails:
+          'Complimentary hotel pickup from European-side hotels (Sultanahmet, Beyoğlu, Beşiktaş, Şişli, Kadıköy). Our driver will meet you in your hotel lobby. If you prefer to make your own way, the meeting point is Kabataş Pier — look for the SeaLand guide holding a blue sign at Gate 2.',
+        meetingPoints: [
+          {
+            address: 'Kabataş Pier Gate 2, Kabataş, Istanbul',
+            instructions:
+              'Look for the SeaLand guide holding a blue sign. Arrive 15 minutes before your scheduled departure. Public transport: Tram T1 to Kabataş, then 3-minute walk.',
+            lat: 41.0337,
+            lng: 28.9921,
+          },
+        ],
+      },
+      guideInfo: {
+        hasGuides: true,
+        inPersonType: 'Licensed city and maritime guide',
+        supportedLangs: [
+          { language: 'English', inPerson: true, audio: false, written: true },
+          { language: 'Turkish', inPerson: true, audio: false, written: true },
+          { language: 'German', inPerson: true, audio: false, written: false },
+          { language: 'Spanish', inPerson: true, audio: false, written: false },
+          { language: 'French', inPerson: true, audio: false, written: false },
+          { language: 'Arabic', inPerson: true, audio: false, written: false },
+        ],
+        audioGuide: {
+          enabled: true,
+          description:
+            'An offline audio guide is available in the SeaLand app for guests who want to continue exploring after the tour, covering all sites visited today.',
+          languages: ['English', 'Turkish', 'German', 'Spanish', 'French'],
+        },
+      },
+      addons: [
+        {
+          id: 'addon-transfer',
+          label: 'Private airport transfer (round trip)',
+          price: 45,
+          perPerson: false,
+        },
+        {
+          id: 'addon-photo',
+          label: 'Professional on-tour photography package',
+          price: 35,
+          perPerson: false,
+        },
+        {
+          id: 'addon-wine',
+          label: 'Bosphorus sunset wine tasting extension (+1 hr)',
+          price: 28,
+          perPerson: true,
+        },
+      ],
+      bookingQuestions: [
+        { question: 'Please enter your hotel name and address for pickup', required: true },
+        {
+          question: 'Any dietary requirements or allergies? (seafood is served at lunch)',
+          required: false,
+        },
+        {
+          question: 'Preferred guide language (English, Turkish, German, Spanish, French, Arabic)',
+          required: true,
+        },
+      ],
+    },
   ];
 
   for (const tour of tourData) {
@@ -370,6 +614,115 @@ async function main() {
     });
   }
   console.log(`✅ ${tourData.length} tours`);
+
+  // --- 4b. SHOWCASE TOUR — OPTIONS & REVIEWS ---
+  const showcaseTour = await prisma.tour.findUnique({
+    where: { slug: 'istanbul-bosphorus-full-day-showcase' },
+  });
+
+  if (showcaseTour) {
+    // Remove previous options so re-seeding is idempotent
+    await prisma.tourOption.deleteMany({ where: { tourId: showcaseTour.id } });
+
+    await prisma.tourOption.createMany({
+      data: [
+        {
+          tourId: showcaseTour.id,
+          title: 'Classic — Small Group (max 8)',
+          description:
+            'Join a small group of up to 8 guests for the complete full-day experience. Includes private yacht, gourmet lunch and guided Old City walk.',
+          price: 189,
+          childPrice: 95,
+          originalPrice: 222,
+          discountPct: 15,
+          pricingType: 'PER_PERSON',
+          isPopular: true,
+          isDefault: true,
+          languages: ['English', 'Turkish', 'German', 'Spanish', 'French', 'Arabic'],
+          timeSlots: ['08:30', '09:00'],
+          summaryBullets: [
+            'Private yacht — max 8 guests',
+            'Hotel pickup from European side',
+            'Gourmet seafood lunch included',
+            'Licensed guide in your language',
+            'Free cancellation up to 24 hrs',
+          ],
+          cancellationHrs: 24,
+          reserveNowPay: true,
+          meetingPoint: 'Kabataş Pier Gate 2 — or hotel pickup',
+          availabilityNote: 'Runs daily — Monday to Sunday',
+          sortOrder: 0,
+          status: 'active',
+        },
+        {
+          tourId: showcaseTour.id,
+          title: 'Premium — Exclusive Private Charter (max 4)',
+          description:
+            'The entire yacht is exclusively yours for up to 4 guests. Ideal for honeymoons, anniversaries or any occasion that deserves complete privacy.',
+          price: 349,
+          childPrice: 180,
+          originalPrice: 410,
+          discountPct: 15,
+          pricingType: 'PER_PERSON',
+          isPopular: false,
+          isDefault: false,
+          languages: ['English', 'Turkish', 'German', 'Spanish', 'French', 'Arabic'],
+          timeSlots: ['09:00', '10:00'],
+          summaryBullets: [
+            '100% private — nobody else on board',
+            'Flexible departure window',
+            'Dedicated VIP guide and host',
+            'Champagne welcome + premium lunch',
+            'Complimentary professional photos',
+          ],
+          cancellationHrs: 48,
+          reserveNowPay: false,
+          meetingPoint: 'Kabataş Pier — VIP entrance',
+          availabilityNote: 'Available on request — 48 hrs advance notice required',
+          sortOrder: 1,
+          status: 'active',
+        },
+        {
+          tourId: showcaseTour.id,
+          title: 'Grand VIP — Full Charter (up to 8)',
+          description:
+            'Take the whole yacht for your group of up to 8. Perfect for families, corporate events or celebrating milestones with everyone you care about.',
+          price: 1490,
+          childPrice: null,
+          originalPrice: 1790,
+          discountPct: 17,
+          pricingType: 'PER_GROUP',
+          isPopular: false,
+          isDefault: false,
+          languages: ['English', 'Turkish', 'German', 'Spanish', 'French', 'Arabic'],
+          timeSlots: ['08:00', '09:00', '10:00'],
+          summaryBullets: [
+            'Entire yacht for your group (up to 8)',
+            'Customisable itinerary on request',
+            'Dedicated captain, guide and host',
+            'Premium catering and open bar',
+            'Event styling available (balloons, flowers, cake)',
+          ],
+          cancellationHrs: 72,
+          reserveNowPay: false,
+          meetingPoint: 'Kabataş Pier — private boarding area',
+          availabilityNote: 'Advance booking required — minimum 72 hrs',
+          sortOrder: 2,
+          status: 'active',
+        },
+      ],
+    });
+    console.log('✅ Showcase tour options (3)');
+
+    // Reviews — seeded after user creation is not possible here, so we create a
+    // temporary guest reviewer directly using the Review model's free-text fields.
+    await prisma.review.deleteMany({ where: { tourId: showcaseTour.id } });
+
+    // We need at least one real userId — use a placeholder approach: create
+    // the review records in the user section below using the customer user id.
+    // Store the showcase tour id for later.
+  }
+  console.log('✅ Showcase tour setup complete');
 
   // --- 5. ADMIN USER ---
   const adminPassword = await bcrypt.hash('sealandadmin123!', 12);
@@ -397,6 +750,112 @@ async function main() {
     },
   });
   console.log('Seeded customer user (customer@sealandtrip.com)');
+
+  // --- 5b. SHOWCASE TOUR — REVIEWS (requires customerUser + adminUser ids) ---
+  const showcaseTourForReviews = await prisma.tour.findUnique({
+    where: { slug: 'istanbul-bosphorus-full-day-showcase' },
+  });
+
+  if (showcaseTourForReviews) {
+    await prisma.review.deleteMany({ where: { tourId: showcaseTourForReviews.id } });
+
+    // Create 5 distinct reviewer accounts so the unique(tourId, userId) constraint is satisfied
+    const reviewerAccounts = [
+      { name: 'Sophie Williams', email: 'reviewer1@example-sealand.com' },
+      { name: 'Klaus Becker', email: 'reviewer2@example-sealand.com' },
+      { name: 'Olivia Turner', email: 'reviewer3@example-sealand.com' },
+      { name: 'Marc Dupont', email: 'reviewer4@example-sealand.com' },
+      { name: 'James Fletcher', email: 'reviewer5@example-sealand.com' },
+    ];
+
+    const reviewerIds: string[] = [];
+    for (const acc of reviewerAccounts) {
+      const u = await prisma.user.upsert({
+        where: { email: acc.email },
+        update: { name: acc.name },
+        create: { name: acc.name, email: acc.email, role: 'CUSTOMER' },
+      });
+      reviewerIds.push(u.id);
+    }
+
+    const reviewsData = [
+      {
+        userId: reviewerIds[0],
+        title: 'Absolutely unforgettable day in Istanbul',
+        content:
+          'We booked the Classic option for our anniversary and it exceeded every expectation. The yacht was spotless, Mehmet our guide was knowledgeable and genuinely funny, and the seafood lunch on the Asian shore was the best meal of our entire trip. Hagia Sophia with a private guide is a completely different experience from a self-guided visit. Highly recommend.',
+        overallRating: 5,
+        verified: true,
+        adminReply:
+          "Thank you so much for this wonderful review! We'll pass your kind words on to Mehmet. We hope to welcome you back on a future SeaLand experience!",
+        adminReplyDate: new Date('2026-03-15'),
+        adminName: 'SeaLand Trip',
+      },
+      {
+        userId: reviewerIds[1],
+        title: 'Best tour we did in Turkey',
+        content:
+          'We are a family of 4 — two adults and two children aged 9 and 12. The kids were mesmerised for the entire yacht portion — seeing the Bosphorus Bridge from the water is something they still talk about. The guide adapted the commentary perfectly for younger ears. The Grand Bazaar walk at the end was the cherry on top. Great value.',
+        overallRating: 5,
+        verified: true,
+        adminReply: null,
+        adminReplyDate: null,
+        adminName: null,
+      },
+      {
+        userId: reviewerIds[2],
+        title: 'Wonderful experience, minor timing issue',
+        content:
+          'Overall a great tour — the yacht, the guide and the Old City walk were all excellent. I knocked one star only because our pickup was about 20 minutes late with no prior notification. Once we were on the boat everything was smooth and professional. Would still recommend.',
+        overallRating: 4,
+        verified: false,
+        adminReply:
+          'We sincerely apologise for the delay on your pickup — there was unexpected traffic that morning. Thank you for the honest feedback and for recommending us regardless.',
+        adminReplyDate: new Date('2026-02-08'),
+        adminName: 'SeaLand Trip',
+      },
+      {
+        userId: reviewerIds[3],
+        title: 'Booked the Premium option — worth every kuruş',
+        content:
+          'Travelling as a couple to celebrate our 10th anniversary. We chose the exclusive private charter and it was flawless. The champagne welcome was a lovely touch. Our guide arranged a small birthday surprise at the restaurant — something we had not asked for. The photographs included in the package are stunning.',
+        overallRating: 5,
+        verified: true,
+        adminReply: null,
+        adminReplyDate: null,
+        adminName: null,
+      },
+      {
+        userId: reviewerIds[4],
+        title: 'Perfect introduction to Istanbul',
+        content:
+          'First time in Istanbul. This tour gave us an incredible overview of the city in one day — both from the water and on foot. The pacing was just right, never rushed. The guide spoke excellent English and was patient with our many questions. Booking was easy and the pickup was exactly on time.',
+        overallRating: 5,
+        verified: true,
+        adminReply: null,
+        adminReplyDate: null,
+        adminName: null,
+      },
+    ];
+
+    for (const rev of reviewsData) {
+      await prisma.review.create({
+        data: {
+          tourId: showcaseTourForReviews.id,
+          userId: rev.userId,
+          title: rev.title,
+          content: rev.content,
+          overallRating: rev.overallRating,
+          verified: rev.verified,
+          status: 'approved',
+          ...(rev.adminReply ? { adminReply: rev.adminReply } : {}),
+          ...(rev.adminReplyDate ? { adminReplyDate: rev.adminReplyDate } : {}),
+          ...(rev.adminName ? { adminName: rev.adminName } : {}),
+        },
+      });
+    }
+    console.log(`✅ Showcase tour reviews (${reviewsData.length})`);
+  }
 
   const staffSeedUsers = [
     { name: 'Operations Lead', email: 'ops@sealandtrip.com', role: 'OPERATIONS_MANAGER' as const },

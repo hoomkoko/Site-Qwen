@@ -27,13 +27,10 @@ import { TourSectionShell } from './components/TourSectionShell';
 
 // ─── Existing section components ────────────────────────────────────────────
 import { TourOptionsSection } from './components/TourOptionsSection';
-import { SimilarToursSection } from './components/SimilarToursSection';
-import {
-  CustomerPhotosSection,
-  ReviewsSummary,
-  ReviewCard,
-  ReviewComposer,
-} from './components/ReviewComponents';
+
+// ─── Phase 4 social proof components ────────────────────────────────────────
+import { TourReviewsSection } from './components/TourReviewsSection';
+import { TourSimilarExperiencesSection } from './components/TourSimilarExperiencesSection';
 import { humanizeLabel } from './components/pdpUtils';
 import { ReviewLightbox } from './components/ReviewLightbox';
 import { ShareModal } from './components/ShareModal';
@@ -654,72 +651,27 @@ export default function TourDetailClient() {
           )}
         </TourPdpLayout>
 
-        {/* ─── Reviews Section (full-width) ─── */}
-        <section className="border-border mx-auto max-w-[1280px] border-t px-8 py-20">
-          <h2 className="text-foreground mb-10 text-2xl font-black">
-            {uiText('reviews_title', 'Customer reviews')} ({rawReviews.length})
-          </h2>
-          {rawReviews.length > 0 ? (
-            <>
-              <CustomerPhotosSection
-                reviews={rawReviews}
-                onOpen={(imgs, idx) => {
-                  setReviewLightboxImages(imgs);
-                  setReviewLightboxIdx(idx);
-                  setReviewLightboxOpen(true);
-                }}
-              />
-              <ReviewsSummary
-                avgRating={avgRating}
-                count={rawReviews.length}
-                reviews={rawReviews}
-                t={t}
-              />
-              <div>
-                {rawReviews.map((rev: any, idx: number) => (
-                  <ReviewCard
-                    key={rev.id || idx}
-                    review={rev}
-                    index={idx}
-                    isAdmin={isAdmin}
-                    onOpenImages={(imgs, i) => {
-                      setReviewLightboxImages(imgs);
-                      setReviewLightboxIdx(i);
-                      setReviewLightboxOpen(true);
-                    }}
-                    onReplyPosted={refreshRawReviews}
-                    t={t}
-                  />
-                ))}
-              </div>
-              {vm.trust.reviewCount > rawReviews.length && (
-                <div className="mt-8 flex flex-wrap items-center gap-4">
-                  <button
-                    className="border-border bg-background hover:border-muted-foreground cursor-pointer rounded-full border-[1.5px] px-8 py-3 text-[0.9375rem] font-bold transition-colors"
-                    onClick={refreshRawReviews}
-                  >
-                    Show all {vm.trust.reviewCount} reviews
-                  </button>
-                </div>
-              )}
-            </>
-          ) : (
-            <p className="text-muted-foreground text-center text-sm">
-              {uiText('no_reviews_yet', 'No reviews yet — be the first to share your experience!')}
-            </p>
-          )}
-          {user && (
-            <ReviewComposer
-              tourId={vm.identity.id}
-              user={user}
-              onSubmitted={refreshRawReviews}
-              t={t}
-            />
-          )}
-        </section>
+        {/* ─── Phase 4: Reviews Section ─── */}
+        <TourReviewsSection
+          reviews={rawReviews}
+          reviewCount={vm.trust.reviewCount}
+          avgRating={avgRating}
+          isAdmin={isAdmin}
+          user={user}
+          tourId={vm.identity.id}
+          t={t}
+          onOpenImages={(imgs, i) => {
+            setReviewLightboxImages(imgs);
+            setReviewLightboxIdx(i);
+            setReviewLightboxOpen(true);
+          }}
+          onLoadMore={refreshRawReviews}
+          onReplyPosted={refreshRawReviews}
+          onReviewSubmitted={refreshRawReviews}
+        />
 
-        {/* ─── Similar Experiences ─── */}
-        <SimilarToursSection
+        {/* ─── Phase 4: Similar Experiences ─── */}
+        <TourSimilarExperiencesSection
           allTours={allTours}
           currentId={vm.identity.id}
           currentCategory={vm.identity.categoryName || ''}
