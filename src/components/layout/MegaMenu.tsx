@@ -37,8 +37,8 @@ interface MegaPost {
   id: string;
   slug: string;
   title: string;
-  image?: string;
-  date?: string;
+  image?: string | null;
+  date?: string | null;
   status?: string;
 }
 
