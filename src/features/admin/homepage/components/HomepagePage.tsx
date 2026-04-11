@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueries, useQueryClient } from '@tanstack/react-query';
 import { type Resolver, useForm, useWatch } from 'react-hook-form';
-import { Eye, Save, Sparkles, Star, Trophy } from 'lucide-react';
+import { Eye, Save } from 'lucide-react';
 import { z } from 'zod';
 
 import { toast } from '@/components/Toast';
@@ -18,7 +18,6 @@ import {
   AdminEditorShell,
   AdminErrorState,
   AdminLoadingState,
-  AdminStatsStrip,
   AdminStickySaveBar,
   AdminUnsavedChangesDialog,
 } from '@/features/admin/shared/components';
@@ -517,27 +516,26 @@ export default function HomepagePage() {
           backLabel="Back"
           headerMeta={
             <>
-              <Badge variant="secondary">
-                {liveDocument?.insights?.featuredTourCount ?? 0} live featured tours
-              </Badge>
-              <Badge variant="outline">
-                {liveDocument?.insights?.featuredReviewCount ?? 0} live featured reviews
-              </Badge>
-              <Badge variant="outline">
-                {liveDocument?.insights?.destinationCount ?? 0} destinations
-              </Badge>
-              <Badge variant="outline">{draft.hero.previewState || 'live'} preview state</Badge>
-              <Badge variant="outline">{versionHistory.length} versions</Badge>
               {readiness.blockers.length ? (
-                <Badge className="border-red-200 bg-red-50 text-red-700" variant="outline">
-                  {readiness.blockers.length} publish blockers
+                <Badge className="border-rose-200 bg-rose-50 text-rose-700" variant="outline">
+                  {readiness.blockers.length} blocker{readiness.blockers.length !== 1 ? 's' : ''}
                 </Badge>
-              ) : null}
-              {readiness.warnings.length ? (
+              ) : readiness.warnings.length ? (
                 <Badge className="border-amber-200 bg-amber-50 text-amber-700" variant="outline">
-                  {readiness.warnings.length} readiness warnings
+                  {readiness.warnings.length} warning{readiness.warnings.length !== 1 ? 's' : ''}
                 </Badge>
-              ) : null}
+              ) : (
+                <Badge
+                  className="border-emerald-200 bg-emerald-50 text-emerald-700"
+                  variant="outline"
+                >
+                  Ready to publish
+                </Badge>
+              )}
+              <span className="text-xs text-slate-400">
+                {draft.featuredTourIds.length} tours · {draft.featuredReviewIds.length} reviews ·{' '}
+                {draft.visibleDestinationIds.length} destinations
+              </span>
             </>
           }
           actions={
@@ -572,38 +570,6 @@ export default function HomepagePage() {
           }
           inspectorTitle="Release health"
         >
-          <AdminStatsStrip
-            items={[
-              {
-                label: 'Hero mode',
-                value: draft.hero.imageMode === 'custom' ? 'Curated media' : 'Gallery category',
-                icon: Sparkles,
-                hint:
-                  draft.hero.imageMode === 'custom'
-                    ? `${draft.hero.imageUrls.length} custom media URLs`
-                    : `Category: ${draft.hero.galleryCategory || 'fotolar'}`,
-              },
-              {
-                label: 'Featured tours',
-                value: draft.featuredTourIds.length,
-                icon: Trophy,
-                hint: 'Manual ordering is reflected on the homepage',
-              },
-              {
-                label: 'Social proof',
-                value: draft.featuredReviewIds.length,
-                icon: Star,
-                hint: 'Featured reviews currently highlighted on the homepage',
-              },
-              {
-                label: 'Visible destinations',
-                value: draft.visibleDestinationIds.length,
-                icon: Eye,
-                hint: 'Destinations still visible on discovery surfaces',
-              },
-            ]}
-          />
-
           <HomepageEditorSections
             allReviews={allReviews}
             allTours={allTours}

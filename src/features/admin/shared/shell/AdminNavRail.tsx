@@ -89,27 +89,18 @@ export default function AdminNavRail({
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
-
-        <div className="admin-rail-summary group-data-[collapsible=icon]:hidden">
-          <p className="admin-rail-summary__eyebrow">SeaLand Control</p>
-          <p className="admin-rail-summary__title">Travel operations workspace</p>
-          <p className="admin-rail-summary__copy">
-            Catalog, content, bookings, and system health in one calm operator surface.
-          </p>
-        </div>
       </SidebarHeader>
 
       <SidebarContent className="gap-5 px-2 pb-4">
         {navGroups.map((group) => (
           <SidebarGroup key={group.id} className="gap-2 px-0">
             <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
-            <p className="admin-nav-group-copy group-data-[collapsible=icon]:hidden">
-              {group.description}
-            </p>
             <SidebarGroupContent>
               <SidebarMenu>
                 {group.items.map((item) => {
-                  const isActive = item.exact ? pathname === item.href : pathname.startsWith(item.href);
+                  const isActive = item.exact
+                    ? pathname === item.href
+                    : pathname.startsWith(item.href);
                   const badgeCount =
                     item.badgeKey === 'bookings'
                       ? pendingBookingCount
@@ -139,10 +130,7 @@ export default function AdminNavRail({
 
       <SidebarFooter className="gap-3 px-3 py-3">
         {quickCreateItems.length > 0 ? (
-          <div className="flex flex-col gap-2">
-            <p className="admin-rail-footer-label group-data-[collapsible=icon]:hidden">
-              Quick create
-            </p>
+          <div className="flex flex-col gap-1">
             <SidebarMenu>
               {quickCreateItems.map((item) => (
                 <SidebarMenuItem key={item.href}>
