@@ -41,12 +41,31 @@
   --admin-dim: #708294;
   --admin-shadow-sm: 0 10px 24px rgba(15, 42, 74, 0.05);
 
+  /* Remap global typography tokens so h1-h6 and body text use admin palette */
+  --text-heading: var(--admin-title);
+  --text-body: var(--admin-copy);
+  --text-muted: var(--admin-dim);
+
   color: hsl(var(--foreground));
   font-family: var(--admin-font);
   background:
     radial-gradient(circle at top left, rgba(91, 178, 210, 0.12), transparent 24%),
     radial-gradient(circle at top right, rgba(15, 42, 74, 0.08), transparent 18%),
     linear-gradient(180deg, #f8fbfe 0%, #f2f7fb 48%, #ecf3f8 100%);
+}
+
+/* Prevent public-site cream background from bleeding behind the admin shell */
+body:has([data-admin-shell]) {
+  background: #ecf3f8;
+}
+
+/* Reset public-site link color so admin content links inherit the correct color */
+[data-admin-shell] a:not([class]):not([data-sidebar]) {
+  color: inherit;
+}
+[data-admin-shell] a:not([class]):not([data-sidebar]):hover {
+  color: inherit;
+  opacity: 0.8;
 }
 
 [data-admin-shell] main {
@@ -351,6 +370,11 @@
   gap: 1.5rem;
 }
 
+[data-admin-shell] .admin-workspace-nav,
+[data-admin-shell] .admin-workspace-inspector {
+  min-width: 0;
+}
+
 [data-admin-shell] .admin-workspace-nav-inner {
   padding: 1rem;
 }
@@ -466,6 +490,25 @@
   height: 1px;
   overflow: hidden;
   clip: rect(0, 0, 0, 0);
+}
+
+/* Mobile: stack canvas first, nav/inspector after */
+@media (max-width: 1023px) {
+  [data-admin-shell] .admin-workspace-grid {
+    grid-template-columns: 1fr;
+  }
+
+  [data-admin-shell] .admin-workspace-nav {
+    order: 2;
+  }
+
+  [data-admin-shell] .admin-workspace-canvas {
+    order: 1;
+  }
+
+  [data-admin-shell] .admin-workspace-inspector {
+    order: 3;
+  }
 }
 
 @media (min-width: 1024px) {

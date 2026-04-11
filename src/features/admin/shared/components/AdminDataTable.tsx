@@ -28,7 +28,7 @@ export function AdminDataTable<TData>({
   });
 
   return (
-    <div className="admin-data-table overflow-hidden rounded-[1.35rem] border border-[color:var(--admin-border)] bg-[var(--admin-surface-strong)] shadow-[var(--admin-shadow-sm)]">
+    <div className="admin-data-table overflow-hidden rounded-[1.35rem] border border-(--admin-border) bg-(--admin-surface-strong) shadow-(--admin-shadow-sm)">
       <Table className="border-separate border-spacing-0">
         <TableHeader className="bg-[linear-gradient(180deg,rgba(247,250,252,0.96),rgba(242,246,249,0.96))]">
           {table.getHeaderGroups().map((headerGroup) => (
