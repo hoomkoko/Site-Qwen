@@ -1,9 +1,8 @@
 'use client';
 
-import Link from 'next/link';
 import { useEffect, useState, useTransition } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { ExternalLink, LogOut, Plus, Search } from 'lucide-react';
+import { LogOut, Plus, Search } from 'lucide-react';
 
 import { AdminSidebarMobileTrigger } from '@/components/admin/AdminSidebarMobile';
 import AdminNotificationsMenu from '@/components/admin/AdminNotificationsMenu';
@@ -22,7 +21,6 @@ import {
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
 import { SidebarTrigger } from '@/components/ui/sidebar';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useAuth } from '@/context/AuthContext';
 import { AdminBreadcrumbs, AdminCommandMenu } from '@/features/admin/shared/components';
 import { getVisibleAdminQuickCreate } from '@/features/admin/shared/shell/admin-navigation';
@@ -115,26 +113,30 @@ export default function AdminTopbarV2({
   return (
     <>
       <header className="admin-topbar">
-        <div className="flex min-h-[4.5rem] flex-wrap items-center gap-3 px-4 py-3 lg:px-6">
+        <div className="flex min-h-[4.25rem] flex-wrap items-center gap-3 px-4 py-3 lg:px-6">
           <AdminSidebarMobileTrigger className="lg:hidden" adminRole={effectiveRole} />
           <SidebarTrigger className="-ml-1 hidden lg:flex" />
           <Separator orientation="vertical" className="mr-1 hidden h-4 lg:block" />
 
-          <div className="hidden min-w-0 flex-1 lg:block">
+          <div className="min-w-0 flex-1 lg:flex-none lg:basis-[18rem]">
             <AdminBreadcrumbs />
           </div>
 
-          <div className="relative hidden w-full min-w-[15rem] flex-1 xl:block xl:max-w-sm xl:flex-none">
+          <div className="relative hidden min-w-[16rem] flex-1 lg:block">
             <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" />
             <Input
               type="search"
               value={searchValue}
               onChange={(event) => updateSearch(event.target.value)}
-              placeholder="Search or filter this route..."
-              className="pl-10"
+              onFocus={() => setIsCommandOpen(false)}
+              placeholder="Search this workspace"
+              className="h-10 border-slate-200 bg-white pr-16 pl-10"
               aria-label="Search or filter the current admin page"
               data-pending={isPending}
             />
+            <span className="pointer-events-none absolute top-1/2 right-3 hidden -translate-y-1/2 rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[10px] text-slate-400 xl:inline-flex">
+              Ctrl K
+            </span>
           </div>
 
           <div className="ml-auto flex items-center gap-2">
@@ -171,48 +173,13 @@ export default function AdminTopbarV2({
               </DropdownMenu>
             ) : null}
 
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="hidden md:inline-flex"
-                    onClick={() => setIsCommandOpen(true)}
-                    aria-label="Command menu (Ctrl K)"
-                  >
-                    <Search className="size-4" />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>
-                  Command menu{' '}
-                  <span className="ml-1 rounded border border-slate-200 bg-slate-100 px-1 py-0.5 font-mono text-[10px]">
-                    Ctrl K
-                  </span>
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
-
             <AdminNotificationsMenu />
-
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button variant="ghost" size="icon" asChild>
-                    <Link href="/" aria-label="Open public site">
-                      <ExternalLink className="size-4" />
-                    </Link>
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>Open public site</TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
 
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
                   variant="ghost"
-                  className="relative flex items-center gap-2 rounded-2xl px-2"
+                  className="relative flex items-center gap-2 rounded-xl px-2"
                   aria-label="Admin menu"
                 >
                   <span className="hidden text-right text-sm sm:block">

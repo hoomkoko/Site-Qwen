@@ -1,7 +1,8 @@
 'use client';
 
+import { useMemo, useState } from 'react';
 import type { FieldErrors } from 'react-hook-form';
-import { ArrowDown, ArrowUp, RotateCcw } from 'lucide-react';
+import { ArrowDown, ArrowUp, Monitor, Smartphone } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -32,15 +33,19 @@ function getReadinessBadgeClassName(status: HomepageReadinessState) {
   }
 }
 
-function getSectionIssueCount(section: HomepageReadinessSection) {
-  return section.blockers.length + section.warnings.length;
-}
-
 function getNamedEntityName(
   value: { name?: string | null } | string | null | undefined,
   fallback: string
 ) {
   return typeof value === 'object' && value ? value.name || fallback : fallback;
+}
+
+function EmptyRankingState({ copy }: { copy: string }) {
+  return (
+    <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-10 text-center text-sm text-slate-500">
+      {copy}
+    </div>
+  );
 }
 
 type TourLike = {
@@ -72,33 +77,15 @@ type DestinationLike = {
   langKey?: string | null;
 };
 
-type VersionLike = {
-  id: string;
-  versionNumber: number;
-  status: string;
-  publishedAt: string;
-  createdByEmail?: string | null;
-  rolledBackFromVersion?: string | number | null;
-  changeSummary?: {
-    changedSections?: string[];
-  } | null;
-};
-
 export interface HomepageEditorSectionsProps {
+  activeTab?: string;
   allReviews: ReviewLike[];
   allTours: TourLike[];
   draft: HomepageDraft;
   formErrors: FieldErrors<HomepageDraft>;
-  liveInsights?: {
-    featuredTourCount?: number | null;
-    featuredReviewCount?: number | null;
-    destinationCount?: number | null;
-  } | null;
   onMoveDestination: (destinationId: string, direction: -1 | 1) => void;
   onMoveFeaturedReview: (reviewId: string, direction: -1 | 1) => void;
   onMoveFeaturedTour: (tourId: string, direction: -1 | 1) => void;
-  onOpenSection: (sectionKey: string) => void;
-  onRollback: (versionId: string) => void;
   orderedDestinations: DestinationLike[];
   orderedFeaturedReviews: ReviewLike[];
   orderedFeaturedTours: TourLike[];
@@ -108,16 +95,15 @@ export interface HomepageEditorSectionsProps {
     warnings: string[];
     sections: HomepageReadinessSection[];
   };
-  rollbackVersionId: string | null;
   setHeroImageMode: (mode: 'category' | 'custom') => void;
   toggleDestinationVisibility: (destinationId: string) => void;
   toggleFeaturedReview: (reviewId: string, checked: boolean) => void;
   toggleFeaturedTour: (tourId: string, checked: boolean) => void;
   updateDraftState: (updater: (current: HomepageDraft) => HomepageDraft) => void;
-  versionHistory: VersionLike[];
 }
 
 export function HomepageEditorSections({
+  activeTab,
   allReviews,
   allTours,
   draft,
@@ -125,296 +111,397 @@ export function HomepageEditorSections({
   onMoveDestination,
   onMoveFeaturedReview,
   onMoveFeaturedTour,
-  onOpenSection,
-  onRollback,
   orderedDestinations,
   orderedFeaturedReviews,
   orderedFeaturedTours,
   readiness,
-  rollbackVersionId,
   setHeroImageMode,
   toggleDestinationVisibility,
   toggleFeaturedReview,
   toggleFeaturedTour,
   updateDraftState,
-  versionHistory,
 }: HomepageEditorSectionsProps) {
+  const [previewDevice, setPreviewDevice] = useState<'desktop' | 'mobile'>('desktop');
+  const heroSection = useMemo(
+    () => readiness.sections.find((section) => section.key === 'hero'),
+    [readiness.sections]
+  );
+  const seoSection = useMemo(
+    () => readiness.sections.find((section) => section.key === 'seo'),
+    [readiness.sections]
+  );
+  const toursSection = useMemo(
+    () => readiness.sections.find((section) => section.key === 'featured-tours'),
+    [readiness.sections]
+  );
+  const reviewsSection = useMemo(
+    () => readiness.sections.find((section) => section.key === 'social-proof'),
+    [readiness.sections]
+  );
+  const destinationsSection = useMemo(
+    () => readiness.sections.find((section) => section.key === 'destinations'),
+    [readiness.sections]
+  );
+  const heroPreviewImage =
+    draft.hero.imageMode === 'custom'
+      ? (draft.hero.imageUrls.find((value) => value.trim().length > 0) ?? null)
+      : null;
+
   return (
     <>
-      <AdminFormSection
-        title="Launch readiness"
-        description="Review section-level confidence before you publish. Blockers stop release, warnings highlight areas worth tightening."
-      >
-        <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-5">
-          {readiness.sections.map((section) => (
-            <button
-              key={section.key}
-              type="button"
-              className="flex min-h-[10rem] flex-col rounded-2xl border border-slate-200 p-4 text-left transition hover:border-slate-300 hover:bg-slate-50"
-              onClick={() => onOpenSection(section.key)}
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="text-sm font-semibold text-slate-900">{section.label}</p>
-                  <p className="mt-1 text-xs text-slate-500">
-                    {getSectionIssueCount(section)} issue
-                    {getSectionIssueCount(section) === 1 ? '' : 's'}
+      <TabsContent value="hero" className={activeTab && activeTab !== 'hero' ? 'hidden' : 'mt-0'}>
+        <AdminFormSection
+          surface="plain"
+          title="Hero editor"
+          description="Write the opening message, choose the media strategy, and preview the first fold before you publish."
+          actions={
+            heroSection ? (
+              <Badge className={getReadinessBadgeClassName(heroSection.status)} variant="outline">
+                {heroSection.status}
+              </Badge>
+            ) : null
+          }
+        >
+          <div className="grid gap-6 xl:grid-cols-[minmax(0,1.12fr)_22rem]">
+            <div className="space-y-5">
+              <div className="grid gap-5 lg:grid-cols-2">
+                <div className="space-y-2 lg:col-span-2">
+                  <Label htmlFor="hero-title">Hero title</Label>
+                  <Input
+                    id="hero-title"
+                    value={draft.hero.title}
+                    onChange={(event) =>
+                      updateDraftState((current) => ({
+                        ...current,
+                        hero: { ...current.hero, title: event.target.value },
+                      }))
+                    }
+                    placeholder="Luxury yacht tours in Istanbul"
+                  />
+                </div>
+                <div className="space-y-2 lg:col-span-2">
+                  <Label htmlFor="hero-subtitle">Hero subtitle</Label>
+                  <Textarea
+                    id="hero-subtitle"
+                    value={draft.hero.subtitle}
+                    onChange={(event) =>
+                      updateDraftState((current) => ({
+                        ...current,
+                        hero: { ...current.hero, subtitle: event.target.value },
+                      }))
+                    }
+                    placeholder="Guide guests from skyline sunsets to private charters with one calm homepage story."
+                  />
+                </div>
+                <div className="space-y-3">
+                  <Label>Image source</Label>
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      variant={draft.hero.imageMode === 'category' ? 'default' : 'outline'}
+                      onClick={() => setHeroImageMode('category')}
+                    >
+                      Auto by category
+                    </Button>
+                    <Button
+                      variant={draft.hero.imageMode === 'custom' ? 'default' : 'outline'}
+                      onClick={() => setHeroImageMode('custom')}
+                    >
+                      Curated gallery
+                    </Button>
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="hero-category">Gallery category</Label>
+                  <Input
+                    id="hero-category"
+                    value={draft.hero.galleryCategory}
+                    onChange={(event) =>
+                      updateDraftState((current) => ({
+                        ...current,
+                        hero: { ...current.hero, galleryCategory: event.target.value },
+                      }))
+                    }
+                    disabled={draft.hero.imageMode === 'custom'}
+                    placeholder="bosphorus-sunset"
+                  />
+                </div>
+              </div>
+
+              {(heroSection?.blockers.length || heroSection?.warnings.length) && (
+                <div className="rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-4">
+                  <p className="text-[11px] font-semibold tracking-[0.12em] text-slate-500 uppercase">
+                    Hero checks
+                  </p>
+                  <ul className="mt-3 space-y-2">
+                    {[...(heroSection?.blockers ?? []), ...(heroSection?.warnings ?? [])].map(
+                      (issue) => (
+                        <li key={issue} className="text-sm text-slate-600">
+                          - {issue}
+                        </li>
+                      )
+                    )}
+                  </ul>
+                </div>
+              )}
+
+              <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+                <div className="mb-4">
+                  <p className="text-sm font-semibold text-slate-900">Curated hero media</p>
+                  <p className="mt-1 text-sm text-slate-500">
+                    Select and reorder the images used when the homepage needs a specific editorial
+                    sequence.
                   </p>
                 </div>
-                <Badge className={getReadinessBadgeClassName(section.status)} variant="outline">
-                  {section.status}
-                </Badge>
+                <AdminMediaCollectionField
+                  label="Custom hero media"
+                  value={draft.hero.imageUrls}
+                  onChange={(imageUrls) =>
+                    updateDraftState((current) => ({
+                      ...current,
+                      hero: { ...current.hero, imageUrls },
+                    }))
+                  }
+                  helperText="The first image becomes the default preview anchor."
+                  pickerTitle="Choose homepage hero media"
+                  pickerDescription="Select and reorder the images that should appear in the homepage hero."
+                  disabled={draft.hero.imageMode !== 'custom'}
+                  showUrlFallback={false}
+                />
               </div>
-              <p className="mt-4 text-sm text-slate-600">{section.summary}</p>
-              <span className="mt-auto pt-4 text-xs font-medium text-slate-500">
-                Open {section.label.toLowerCase()}
-              </span>
-            </button>
-          ))}
-        </div>
+            </div>
 
-        <div className="mt-4 flex flex-wrap gap-3">
-          <Badge className={getReadinessBadgeClassName(readiness.status)} variant="outline">
-            Homepage status: {readiness.status}
-          </Badge>
-          <Badge variant="outline">{readiness.blockers.length} blockers</Badge>
-          <Badge variant="outline">{readiness.warnings.length} warnings</Badge>
-        </div>
-      </AdminFormSection>
-
-      <AdminFormSection
-        title="Publish history"
-        description="Review recent homepage versions, see who published them, and roll back when a release needs to be reversed."
-      >
-        <div className="grid gap-3">
-          {versionHistory.length === 0 ? (
-            <p className="text-sm text-slate-500">
-              No published homepage versions yet. The first publish will start the version history.
-            </p>
-          ) : (
-            versionHistory.map((version) => {
-              const changedSections = Array.isArray(version.changeSummary?.changedSections)
-                ? version.changeSummary?.changedSections
-                : [];
-
-              return (
-                <div
-                  key={version.id}
-                  className="flex flex-col gap-3 rounded-2xl border border-slate-200 p-4 lg:flex-row lg:items-center lg:justify-between"
-                >
-                  <div className="min-w-0 space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Badge variant="secondary">v{version.versionNumber}</Badge>
-                      <Badge variant="outline">{version.status}</Badge>
-                      <span className="text-xs text-slate-500">
-                        Published {new Date(version.publishedAt).toLocaleString()}
-                      </span>
-                    </div>
-                    <p className="text-sm font-medium text-slate-900">
-                      {version.createdByEmail || 'Unknown admin'}
-                    </p>
-                    <p className="text-xs text-slate-500">
-                      Changed sections:{' '}
-                      {changedSections.length > 0
-                        ? changedSections.join(', ')
-                        : 'No summary available'}
-                    </p>
-                    {version.rolledBackFromVersion ? (
-                      <p className="text-xs text-slate-500">
-                        Rolled back from version {version.rolledBackFromVersion}
-                      </p>
-                    ) : null}
-                  </div>
-
+            <aside className="rounded-xl border border-slate-200 bg-slate-50/80 p-4">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-sm font-semibold text-slate-900">Live hero preview</p>
+                  <p className="text-xs text-slate-500">Check desktop and mobile balance.</p>
+                </div>
+                <div className="flex items-center gap-1">
                   <Button
-                    variant="outline"
-                    disabled={rollbackVersionId === version.id}
-                    onClick={() => onRollback(version.id)}
+                    size="icon-sm"
+                    variant={previewDevice === 'desktop' ? 'default' : 'outline'}
+                    onClick={() => setPreviewDevice('desktop')}
+                    aria-label="Desktop preview"
                   >
-                    <RotateCcw data-icon="inline-start" />
-                    {rollbackVersionId === version.id
-                      ? 'Rolling back...'
-                      : 'Rollback to this version'}
+                    <Monitor />
+                  </Button>
+                  <Button
+                    size="icon-sm"
+                    variant={previewDevice === 'mobile' ? 'default' : 'outline'}
+                    onClick={() => setPreviewDevice('mobile')}
+                    aria-label="Mobile preview"
+                  >
+                    <Smartphone />
                   </Button>
                 </div>
-              );
-            })
-          )}
-        </div>
-      </AdminFormSection>
+              </div>
 
-      <TabsContent value="hero" className="mt-0">
-        <AdminFormSection
-          title="Hero configuration"
-          description="Set the homepage headline, subtitle, and visual strategy for the first impression."
-        >
-          <div className="grid gap-6 lg:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="hero-title">Hero title</Label>
-              <Input
-                id="hero-title"
-                value={draft.hero.title}
-                onChange={(event) =>
-                  updateDraftState((current) => ({
-                    ...current,
-                    hero: { ...current.hero, title: event.target.value },
-                  }))
-                }
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="hero-category">Gallery category</Label>
-              <Input
-                id="hero-category"
-                value={draft.hero.galleryCategory}
-                onChange={(event) =>
-                  updateDraftState((current) => ({
-                    ...current,
-                    hero: { ...current.hero, galleryCategory: event.target.value },
-                  }))
-                }
-                disabled={draft.hero.imageMode === 'custom'}
-              />
-            </div>
-          </div>
+              <div
+                className={`mt-4 overflow-hidden rounded-[1.75rem] border border-slate-200 bg-slate-950 ${
+                  previewDevice === 'mobile' ? 'mx-auto max-w-[220px]' : ''
+                }`}
+              >
+                <div
+                  className={`relative ${previewDevice === 'mobile' ? 'min-h-[420px]' : 'min-h-[320px]'}`}
+                  style={
+                    heroPreviewImage
+                      ? {
+                          backgroundImage: `linear-gradient(180deg, rgba(15,23,42,0.12), rgba(15,23,42,0.74)), url(${heroPreviewImage})`,
+                          backgroundSize: 'cover',
+                          backgroundPosition: 'center',
+                        }
+                      : {
+                          background:
+                            'linear-gradient(180deg, rgba(15,23,42,0.08), rgba(15,23,42,0.82)), linear-gradient(135deg, #12344a, #0d719a 60%, #081722)',
+                        }
+                  }
+                >
+                  <div className="absolute inset-x-0 top-0 flex items-center justify-between px-4 py-4 text-white/70">
+                    <span className="text-[11px] font-semibold tracking-[0.12em] uppercase">
+                      Sealand
+                    </span>
+                    <span className="text-[11px]">{previewDevice}</span>
+                  </div>
+                  <div className="absolute inset-x-0 bottom-0 space-y-3 px-5 py-5 text-white">
+                    <Badge variant="outline" className="border-white/20 bg-white/10 text-white">
+                      {draft.hero.imageMode === 'custom' ? 'Curated hero' : 'Auto category hero'}
+                    </Badge>
+                    <div className="space-y-2">
+                      <h3 className="text-2xl leading-tight font-semibold tracking-tight">
+                        {draft.hero.title.trim() || 'Hero title'}
+                      </h3>
+                      <p className="max-w-[28ch] text-sm leading-6 text-white/78">
+                        {draft.hero.subtitle.trim() ||
+                          'Write a focused subtitle so the hero communicates the experience immediately.'}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="hero-subtitle">Hero subtitle</Label>
-            <Textarea
-              id="hero-subtitle"
-              value={draft.hero.subtitle}
-              onChange={(event) =>
-                updateDraftState((current) => ({
-                  ...current,
-                  hero: { ...current.hero, subtitle: event.target.value },
-                }))
-              }
-            />
-          </div>
-
-          <div className="flex flex-wrap gap-3">
-            <Button
-              variant={draft.hero.imageMode === 'category' ? 'default' : 'outline'}
-              onClick={() => setHeroImageMode('category')}
-            >
-              Auto by gallery category
-            </Button>
-            <Button
-              variant={draft.hero.imageMode === 'custom' ? 'default' : 'outline'}
-              onClick={() => setHeroImageMode('custom')}
-            >
-              Curated custom images
-            </Button>
-          </div>
-
-          <div className="space-y-2">
-            <AdminMediaCollectionField
-              label="Custom hero media"
-              value={draft.hero.imageUrls}
-              onChange={(imageUrls) =>
-                updateDraftState((current) => ({
-                  ...current,
-                  hero: {
-                    ...current.hero,
-                    imageUrls,
-                  },
-                }))
-              }
-              helperText="Use curated media when the homepage hero needs a specific storytelling order."
-              pickerTitle="Choose homepage hero media"
-              pickerDescription="Select and reorder the images that should appear in the homepage hero."
-              disabled={draft.hero.imageMode !== 'custom'}
-              showUrlFallback={false}
-            />
+              <div className="mt-4 grid gap-3 text-sm">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-slate-500">Media source</span>
+                  <span className="font-medium text-slate-900">
+                    {draft.hero.imageMode === 'custom' ? 'Curated images' : 'Gallery category'}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-slate-500">Images ready</span>
+                  <span className="font-medium text-slate-900">
+                    {draft.hero.imageUrls.filter((value) => value.trim()).length}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-slate-500">Category</span>
+                  <span className="font-medium text-slate-900">
+                    {draft.hero.galleryCategory.trim() || 'Not set'}
+                  </span>
+                </div>
+              </div>
+            </aside>
           </div>
         </AdminFormSection>
       </TabsContent>
 
-      <TabsContent value="seo" className="mt-0">
+      <TabsContent value="seo" className={activeTab && activeTab !== 'seo' ? 'hidden' : 'mt-0'}>
         <AdminFormSection
-          title="Homepage SEO and preview state"
-          description="Keep the homepage metadata aligned with search intent while controlling whether the admin preview represents draft or live content."
+          surface="plain"
+          title="SEO and preview"
+          description="Keep search metadata tight and decide whether preview links should open the draft or live homepage."
+          actions={
+            seoSection ? (
+              <Badge className={getReadinessBadgeClassName(seoSection.status)} variant="outline">
+                {seoSection.status}
+              </Badge>
+            ) : null
+          }
         >
-          <div className="grid gap-6 lg:grid-cols-2">
-            <div className="lg:col-span-2">
-              <AdminValidationSummary
-                errors={formErrors}
-                title="Fix these homepage fields before saving or publishing."
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="hero-meta-title">Meta title</Label>
-              <Input
-                id="hero-meta-title"
-                value={draft.hero.metaTitle || ''}
-                onChange={(event) =>
-                  updateDraftState((current) => ({
-                    ...current,
-                    hero: { ...current.hero, metaTitle: event.target.value },
-                  }))
-                }
-                placeholder="Homepage SEO title"
-              />
-            </div>
+          <AdminValidationSummary
+            errors={formErrors}
+            title="Fix these homepage fields before saving or publishing."
+          />
 
-            <div className="space-y-2">
-              <Label>Preview state</Label>
-              <div className="flex flex-wrap gap-3">
-                <Button
-                  variant={draft.hero.previewState !== 'draft' ? 'default' : 'outline'}
-                  onClick={() =>
+          <div className="grid gap-6 xl:grid-cols-[minmax(0,1.1fr)_20rem]">
+            <div className="space-y-5">
+              <div className="space-y-2">
+                <Label htmlFor="hero-meta-title">Meta title</Label>
+                <Input
+                  id="hero-meta-title"
+                  value={draft.hero.metaTitle || ''}
+                  onChange={(event) =>
                     updateDraftState((current) => ({
                       ...current,
-                      hero: { ...current.hero, previewState: 'live' },
+                      hero: { ...current.hero, metaTitle: event.target.value },
                     }))
                   }
-                >
-                  Live preview
-                </Button>
-                <Button
-                  variant={draft.hero.previewState === 'draft' ? 'default' : 'outline'}
-                  onClick={() =>
+                  placeholder="Homepage SEO title"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="hero-meta-description">Meta description</Label>
+                <Textarea
+                  id="hero-meta-description"
+                  value={draft.hero.metaDescription || ''}
+                  onChange={(event) =>
                     updateDraftState((current) => ({
                       ...current,
-                      hero: { ...current.hero, previewState: 'draft' },
+                      hero: { ...current.hero, metaDescription: event.target.value },
                     }))
                   }
-                >
-                  Draft preview
-                </Button>
+                  placeholder="Short, search-friendly summary of the homepage"
+                />
+                <p className="text-xs text-slate-500">
+                  {(draft.hero.metaDescription || '').length}/160 suggested characters
+                </p>
+              </div>
+
+              <div className="space-y-3">
+                <Label>Preview state</Label>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    variant={draft.hero.previewState !== 'draft' ? 'default' : 'outline'}
+                    onClick={() =>
+                      updateDraftState((current) => ({
+                        ...current,
+                        hero: { ...current.hero, previewState: 'live' },
+                      }))
+                    }
+                  >
+                    Live preview
+                  </Button>
+                  <Button
+                    variant={draft.hero.previewState === 'draft' ? 'default' : 'outline'}
+                    onClick={() =>
+                      updateDraftState((current) => ({
+                        ...current,
+                        hero: { ...current.hero, previewState: 'draft' },
+                      }))
+                    }
+                  >
+                    Draft preview
+                  </Button>
+                </div>
               </div>
             </div>
-          </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="hero-meta-description">Meta description</Label>
-            <Textarea
-              id="hero-meta-description"
-              value={draft.hero.metaDescription || ''}
-              onChange={(event) =>
-                updateDraftState((current) => ({
-                  ...current,
-                  hero: { ...current.hero, metaDescription: event.target.value },
-                }))
-              }
-              placeholder="Short, search-friendly summary of the homepage"
-            />
-            <p className="text-xs text-slate-500">
-              {(draft.hero.metaDescription || '').length}/160 suggested characters
-            </p>
+            <aside className="rounded-xl border border-slate-200 bg-slate-50/80 p-4">
+              <p className="text-sm font-semibold text-slate-900">Search preview</p>
+              <div className="mt-4 space-y-1 rounded-lg border border-slate-200 bg-white p-4">
+                <p className="text-sm text-emerald-700">sealand.com</p>
+                <p className="text-base font-medium text-sky-700">
+                  {draft.hero.metaTitle?.trim() || draft.hero.title.trim() || 'Homepage title'}
+                </p>
+                <p className="text-sm leading-6 text-slate-600">
+                  {draft.hero.metaDescription?.trim() ||
+                    draft.hero.subtitle.trim() ||
+                    'Add a focused meta description for search and social snippets.'}
+                </p>
+              </div>
+              {seoSection?.warnings.length ? (
+                <ul className="mt-4 space-y-2">
+                  {seoSection.warnings.map((issue) => (
+                    <li key={issue} className="text-sm text-slate-600">
+                      - {issue}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </aside>
           </div>
         </AdminFormSection>
       </TabsContent>
 
-      <TabsContent value="featured-tours" className="mt-0">
+      <TabsContent
+        value="featured-tours"
+        className={activeTab && activeTab !== 'featured-tours' ? 'hidden' : 'mt-0'}
+      >
         <AdminFormSection
+          surface="plain"
           title="Featured tours"
-          description="Select the tours to spotlight on the homepage and control their ranking."
+          description="Select the tours that belong in the homepage spotlight and control their order."
+          actions={
+            <div className="flex items-center gap-2">
+              <Badge variant="outline">{draft.featuredTourIds.length} selected</Badge>
+              {toursSection ? (
+                <Badge
+                  className={getReadinessBadgeClassName(toursSection.status)}
+                  variant="outline"
+                >
+                  {toursSection.status}
+                </Badge>
+              ) : null}
+            </div>
+          }
         >
-          <div className="grid gap-6 xl:grid-cols-[1.3fr_1fr]">
-            <div className="rounded-2xl border border-slate-200">
+          <div className="grid gap-5 xl:grid-cols-[1.25fr_0.95fr]">
+            <div className="rounded-xl border border-slate-200 bg-white">
               <div className="border-b border-slate-100 px-4 py-3">
                 <h3 className="text-sm font-semibold text-slate-900">Available tours</h3>
+                <p className="mt-1 text-xs text-slate-500">
+                  Choose the tours that should appear in the homepage merchandising lineup.
+                </p>
               </div>
               <div className="max-h-[28rem] space-y-2 overflow-y-auto p-4">
                 {allTours.map((tour) => {
@@ -442,54 +529,84 @@ export function HomepageEditorSections({
               </div>
             </div>
 
-            <div className="rounded-2xl border border-slate-200">
-              <div className="border-b border-slate-100 px-4 py-3">
+            <div className="rounded-xl border border-slate-200 bg-slate-50/70">
+              <div className="border-b border-slate-200 px-4 py-3">
                 <h3 className="text-sm font-semibold text-slate-900">Homepage ranking</h3>
+                <p className="mt-1 text-xs text-slate-500">
+                  Order the selected tours the way guests should see them.
+                </p>
               </div>
               <div className="max-h-[28rem] space-y-3 overflow-y-auto p-4">
-                {orderedFeaturedTours.map((tour) => (
-                  <div key={tour.id} className="rounded-xl border border-slate-200 p-4">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="truncate font-medium text-slate-900">{tour.title}</p>
-                        <p className="text-xs text-slate-500">
-                          {tour.rating ?? 0}/5 rating - {tour.reviewCount ?? 0} reviews
-                        </p>
-                      </div>
-                      <div className="flex gap-1">
-                        <Button
-                          size="icon-sm"
-                          variant="outline"
-                          onClick={() => onMoveFeaturedTour(tour.id, -1)}
-                        >
-                          <ArrowUp />
-                        </Button>
-                        <Button
-                          size="icon-sm"
-                          variant="outline"
-                          onClick={() => onMoveFeaturedTour(tour.id, 1)}
-                        >
-                          <ArrowDown />
-                        </Button>
+                {orderedFeaturedTours.length === 0 ? (
+                  <EmptyRankingState copy="Select at least one tour to build the homepage ranking." />
+                ) : (
+                  orderedFeaturedTours.map((tour, index) => (
+                    <div key={tour.id} className="rounded-xl border border-slate-200 bg-white p-4">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold tracking-[0.12em] text-slate-500 uppercase">
+                            Slot {index + 1}
+                          </p>
+                          <p className="truncate font-medium text-slate-900">{tour.title}</p>
+                          <p className="text-xs text-slate-500">
+                            {tour.rating ?? 0}/5 rating - {tour.reviewCount ?? 0} reviews
+                          </p>
+                        </div>
+                        <div className="flex gap-1">
+                          <Button
+                            size="icon-sm"
+                            variant="outline"
+                            onClick={() => onMoveFeaturedTour(tour.id, -1)}
+                          >
+                            <ArrowUp />
+                          </Button>
+                          <Button
+                            size="icon-sm"
+                            variant="outline"
+                            onClick={() => onMoveFeaturedTour(tour.id, 1)}
+                          >
+                            <ArrowDown />
+                          </Button>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))}
+                  ))
+                )}
               </div>
             </div>
           </div>
         </AdminFormSection>
       </TabsContent>
 
-      <TabsContent value="social-proof" className="mt-0">
+      <TabsContent
+        value="social-proof"
+        className={activeTab && activeTab !== 'social-proof' ? 'hidden' : 'mt-0'}
+      >
         <AdminFormSection
-          title="Featured reviews"
-          description="Curate the testimonials that carry the strongest social proof on the homepage."
+          surface="plain"
+          title="Social proof"
+          description="Curate the customer reviews that should support the homepage story."
+          actions={
+            <div className="flex items-center gap-2">
+              <Badge variant="outline">{draft.featuredReviewIds.length} selected</Badge>
+              {reviewsSection ? (
+                <Badge
+                  className={getReadinessBadgeClassName(reviewsSection.status)}
+                  variant="outline"
+                >
+                  {reviewsSection.status}
+                </Badge>
+              ) : null}
+            </div>
+          }
         >
-          <div className="grid gap-6 xl:grid-cols-[1.3fr_1fr]">
-            <div className="rounded-2xl border border-slate-200">
+          <div className="grid gap-5 xl:grid-cols-[1.22fr_0.98fr]">
+            <div className="rounded-xl border border-slate-200 bg-white">
               <div className="border-b border-slate-100 px-4 py-3">
                 <h3 className="text-sm font-semibold text-slate-900">Review pool</h3>
+                <p className="mt-1 text-xs text-slate-500">
+                  Pick the reviews that best reinforce the featured experience mix.
+                </p>
               </div>
               <div className="max-h-[28rem] space-y-2 overflow-y-auto p-4">
                 {allReviews.map((review) => {
@@ -529,58 +646,93 @@ export function HomepageEditorSections({
               </div>
             </div>
 
-            <div className="rounded-2xl border border-slate-200">
-              <div className="border-b border-slate-100 px-4 py-3">
+            <div className="rounded-xl border border-slate-200 bg-slate-50/70">
+              <div className="border-b border-slate-200 px-4 py-3">
                 <h3 className="text-sm font-semibold text-slate-900">Homepage review order</h3>
+                <p className="mt-1 text-xs text-slate-500">
+                  Move the strongest proof higher so it appears earlier in the page flow.
+                </p>
               </div>
               <div className="max-h-[28rem] space-y-3 overflow-y-auto p-4">
-                {orderedFeaturedReviews.map((review) => (
-                  <div key={review.id} className="rounded-xl border border-slate-200 p-4">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="font-medium text-slate-900">{review.user?.name || 'Guest'}</p>
-                        <p className="text-xs text-slate-500">
-                          {review.tour?.title || 'Tour review'} -{' '}
-                          {review.sourceLabel || (review.verified ? 'Verified' : 'Unverified')}
-                        </p>
-                      </div>
-                      <div className="flex gap-1">
-                        <Button
-                          size="icon-sm"
-                          variant="outline"
-                          onClick={() => onMoveFeaturedReview(review.id, -1)}
-                        >
-                          <ArrowUp />
-                        </Button>
-                        <Button
-                          size="icon-sm"
-                          variant="outline"
-                          onClick={() => onMoveFeaturedReview(review.id, 1)}
-                        >
-                          <ArrowDown />
-                        </Button>
+                {orderedFeaturedReviews.length === 0 ? (
+                  <EmptyRankingState copy="Select at least one review to build the homepage proof stack." />
+                ) : (
+                  orderedFeaturedReviews.map((review, index) => (
+                    <div
+                      key={review.id}
+                      className="rounded-xl border border-slate-200 bg-white p-4"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold tracking-[0.12em] text-slate-500 uppercase">
+                            Slot {index + 1}
+                          </p>
+                          <p className="font-medium text-slate-900">
+                            {review.user?.name || 'Guest'}
+                          </p>
+                          <p className="text-xs text-slate-500">
+                            {review.tour?.title || 'Tour review'} -{' '}
+                            {review.sourceLabel || (review.verified ? 'Verified' : 'Unverified')}
+                          </p>
+                        </div>
+                        <div className="flex gap-1">
+                          <Button
+                            size="icon-sm"
+                            variant="outline"
+                            onClick={() => onMoveFeaturedReview(review.id, -1)}
+                          >
+                            <ArrowUp />
+                          </Button>
+                          <Button
+                            size="icon-sm"
+                            variant="outline"
+                            onClick={() => onMoveFeaturedReview(review.id, 1)}
+                          >
+                            <ArrowDown />
+                          </Button>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))}
+                  ))
+                )}
               </div>
             </div>
           </div>
         </AdminFormSection>
       </TabsContent>
 
-      <TabsContent value="destinations" className="mt-0">
+      <TabsContent
+        value="destinations"
+        className={activeTab && activeTab !== 'destinations' ? 'hidden' : 'mt-0'}
+      >
         <AdminFormSection
-          title="Destination ordering"
-          description="Control how destinations appear in discovery modules and homepage exploration areas."
+          surface="plain"
+          title="Destinations"
+          description="Control which destinations stay visible and the order they appear in discovery modules."
+          actions={
+            <div className="flex items-center gap-2">
+              <Badge variant="outline">{draft.visibleDestinationIds.length} visible</Badge>
+              {destinationsSection ? (
+                <Badge
+                  className={getReadinessBadgeClassName(destinationsSection.status)}
+                  variant="outline"
+                >
+                  {destinationsSection.status}
+                </Badge>
+              ) : null}
+            </div>
+          }
         >
           <div className="grid gap-3">
-            {orderedDestinations.map((destination) => (
+            {orderedDestinations.map((destination, index) => (
               <div
                 key={destination.id}
-                className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-4"
+                className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4"
               >
                 <div>
+                  <p className="text-xs font-semibold tracking-[0.12em] text-slate-500 uppercase">
+                    Position {index + 1}
+                  </p>
                   <p className="font-medium text-slate-900">{destination.name}</p>
                   <p className="text-xs text-slate-500">
                     {destination.tourCount ?? 0} linked tours -{' '}
@@ -597,9 +749,6 @@ export function HomepageEditorSections({
                   >
                     {draft.visibleDestinationIds.includes(destination.id) ? 'Visible' : 'Hidden'}
                   </Button>
-                  <Badge variant="outline">
-                    #{draft.destinationOrderIds.indexOf(destination.id) + 1}
-                  </Badge>
                   <Button
                     size="icon-sm"
                     variant="outline"

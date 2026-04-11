@@ -41,7 +41,7 @@ const nextConfig: NextConfig = {
   output: 'standalone',
   ...(distDir ? { distDir } : {}),
   turbopack: {
-    root: path.resolve(__dirname),
+    root: path.resolve(process.cwd()),
   },
   outputFileTracingIncludes: {
     '/**': ['./src/generated/prisma/**/*'],

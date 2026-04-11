@@ -20,6 +20,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarRail,
+  SidebarSeparator,
 } from '@/components/ui/sidebar';
 import { useAuth } from '@/context/AuthContext';
 import { adminQueryKeys } from '@/features/admin/shared/query/admin-query-keys';
@@ -61,30 +62,29 @@ export default function AdminNavRail({
   const quickCreateItems = getVisibleAdminQuickCreate(effectiveRole);
 
   return (
-    <Sidebar variant="floating" collapsible={isMobile ? 'none' : 'icon'} className={cn(className)}>
-      <SidebarHeader className="gap-4 px-3 py-4">
+    <Sidebar variant="sidebar" collapsible={isMobile ? 'none' : 'icon'} className={cn(className)}>
+      <SidebarHeader className="gap-3 px-3 py-4">
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton
               size="lg"
-              className="rounded-2xl px-2.5 hover:bg-transparent active:bg-transparent"
+              className="rounded-xl px-2 hover:bg-transparent active:bg-transparent"
               asChild
             >
               <Link href="/admin">
-                <Image
-                  src="/logolar/SealandLogo.png"
-                  alt="SeaLand"
-                  width={124}
-                  height={40}
-                  className="h-auto w-auto object-contain group-data-[collapsible=icon]:hidden"
-                />
-                <Image
-                  src="/logolar/SealandLogo.png"
-                  alt="SeaLand"
-                  width={30}
-                  height={30}
-                  className="hidden h-auto w-auto object-contain group-data-[collapsible=icon]:block"
-                />
+                <div className="flex items-center gap-3">
+                  <Image
+                    src="/logolar/SealandLogo.png"
+                    alt="SeaLand"
+                    width={30}
+                    height={30}
+                    className="h-auto w-auto object-contain"
+                  />
+                  <div className="group-data-[collapsible=icon]:hidden">
+                    <p className="text-sm font-semibold text-slate-900">SeaLand Admin</p>
+                    <p className="text-xs text-slate-500">Operations workspace</p>
+                  </div>
+                </div>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
@@ -130,11 +130,14 @@ export default function AdminNavRail({
 
       <SidebarFooter className="gap-3 px-3 py-3">
         {quickCreateItems.length > 0 ? (
-          <div className="flex flex-col gap-1">
+          <div className="flex flex-col gap-2 group-data-[collapsible=icon]:hidden">
+            <p className="text-[11px] font-semibold tracking-[0.14em] text-slate-500 uppercase">
+              Quick create
+            </p>
             <SidebarMenu>
               {quickCreateItems.map((item) => (
                 <SidebarMenuItem key={item.href}>
-                  <SidebarMenuButton asChild variant="outline" tooltip={item.label}>
+                  <SidebarMenuButton asChild variant="outline" size="sm" tooltip={item.label}>
                     <Link href={item.href}>
                       <item.icon />
                       <span>{item.label}</span>
@@ -149,6 +152,8 @@ export default function AdminNavRail({
         <div className="group-data-[collapsible=icon]:hidden">
           <AdminSystemStatusFooter />
         </div>
+
+        <SidebarSeparator className="group-data-[collapsible=icon]:hidden" />
 
         <SidebarMenu>
           <SidebarMenuItem>

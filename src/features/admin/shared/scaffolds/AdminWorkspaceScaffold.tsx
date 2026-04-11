@@ -44,7 +44,18 @@ function AdminWorkspaceNavLink({
   isActive: boolean;
   onSelect?: () => void;
 }) {
-  const classes = cn('admin-workspace-nav-link', item.disabled && 'pointer-events-none opacity-50');
+  const content = (
+    <>
+      <span>{item.label}</span>
+      {item.status ? (
+        <span className="admin-section-nav-status" data-status={item.status}>
+          {item.status}
+        </span>
+      ) : null}
+    </>
+  );
+
+  const classes = cn('admin-section-nav-link', item.disabled && 'pointer-events-none opacity-50');
 
   if (item.href) {
     return (
@@ -55,8 +66,7 @@ function AdminWorkspaceNavLink({
         aria-current={isActive ? 'page' : undefined}
         onClick={onSelect}
       >
-        <span>{item.label}</span>
-        {item.status ? <span className="admin-workspace-nav-status">{item.status}</span> : null}
+        {content}
       </Link>
     );
   }
@@ -69,8 +79,7 @@ function AdminWorkspaceNavLink({
       onClick={onSelect ?? item.onSelect}
       disabled={item.disabled}
     >
-      <span>{item.label}</span>
-      {item.status ? <span className="admin-workspace-nav-status">{item.status}</span> : null}
+      {content}
     </button>
   );
 }
@@ -110,70 +119,70 @@ export function AdminWorkspaceScaffold({
   }, []);
 
   const renderedHeader =
-    (header ?? title) ? (
-      header ?? (
-        <div className={cn('admin-page-lead', headerClassName)}>
-          {eyebrow ? <div className="admin-page-kicker">{eyebrow}</div> : null}
-          <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
-            <div className="min-w-0 space-y-3">
-              <div className="space-y-2">
-                <h1 className="admin-page-title">{title}</h1>
-                {description ? <p className="admin-page-description">{description}</p> : null}
+    (header ?? title)
+      ? (header ?? (
+          <div className={cn('admin-page-lead', headerClassName)}>
+            {eyebrow ? <div className="admin-page-kicker">{eyebrow}</div> : null}
+            <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
+              <div className="min-w-0 space-y-3">
+                <div className="space-y-2">
+                  <h1 className="admin-page-title">{title}</h1>
+                  {description ? <p className="admin-page-description">{description}</p> : null}
+                </div>
+                {meta ? <div className="admin-inline-meta">{meta}</div> : null}
               </div>
-              {meta ? <div className="flex flex-wrap items-center gap-2">{meta}</div> : null}
+              {actions ? (
+                <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>
+              ) : null}
             </div>
-            {actions ? (
-              <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>
-            ) : null}
           </div>
-        </div>
-      )
-    ) : null;
+        ))
+      : null;
 
   return (
-    <section className={cn('admin-page-scaffold flex flex-col gap-6', className)}>
+    <section className={cn('admin-page-scaffold flex flex-col gap-4', className)}>
       {renderedHeader}
 
-      <div className={cn('admin-page-body flex flex-col gap-6', contentClassName)}>
-        <div className="admin-workspace-grid">
-          {navItems.length > 0 ? (
-            <aside className="admin-workspace-nav">
-              <div className="admin-workspace-nav-inner">
-                <p className="admin-workspace-panel-label">{navTitle}</p>
-                {navIntro ? <div className="text-sm text-slate-500">{navIntro}</div> : null}
-                <nav className="flex flex-col gap-2" aria-label={navTitle}>
-                  {navItems.map((item) => {
-                    const isActive =
-                      item.active ?? (item.href?.startsWith('#') ? item.href === activeHash : false);
+      {navItems.length > 0 ? (
+        <div className="admin-section-nav">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="admin-section-nav-label">{navTitle}</p>
+            {navIntro ? <div className="text-sm text-slate-500">{navIntro}</div> : null}
+          </div>
+          <nav className="admin-section-nav-inner" aria-label={navTitle}>
+            {navItems.map((item) => {
+              const isActive =
+                item.active ?? (item.href?.startsWith('#') ? item.href === activeHash : false);
 
-                    return (
-                      <AdminWorkspaceNavLink
-                        key={item.id}
-                        item={item}
-                        isActive={Boolean(isActive)}
-                        onSelect={
-                          item.href?.startsWith('#')
-                            ? () => {
-                                setActiveHash(item.href || '');
-                                item.onSelect?.();
-                              }
-                            : item.onSelect
+              return (
+                <AdminWorkspaceNavLink
+                  key={item.id}
+                  item={item}
+                  isActive={Boolean(isActive)}
+                  onSelect={
+                    item.href?.startsWith('#')
+                      ? () => {
+                          setActiveHash(item.href || '');
+                          item.onSelect?.();
                         }
-                      />
-                    );
-                  })}
-                </nav>
-              </div>
-            </aside>
-          ) : null}
+                      : item.onSelect
+                  }
+                />
+              );
+            })}
+          </nav>
+        </div>
+      ) : null}
 
+      <div className={cn('admin-page-body flex flex-col gap-4', contentClassName)}>
+        <div className="admin-workspace-grid">
           <div className={cn('admin-workspace-canvas', canvasClassName)}>{children}</div>
 
           {inspector ? (
             <aside className="admin-workspace-inspector">
-              <div className="admin-workspace-nav-inner">
+              <div className="admin-workspace-panel">
                 <p className="admin-workspace-panel-label">{inspectorTitle}</p>
-                {inspector}
+                <div className="admin-workspace-panel-stack">{inspector}</div>
               </div>
             </aside>
           ) : null}

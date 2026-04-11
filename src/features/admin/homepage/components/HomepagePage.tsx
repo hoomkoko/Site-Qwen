@@ -452,31 +452,41 @@ export default function HomepagePage() {
     [askConfirm, refreshHomepage]
   );
 
-  const handlePreview = useCallback(async () => {
-    if (!draft || isSaving || isPublishing) {
-      return;
-    }
-
-    const previewWindow = window.open('', '_blank', 'noopener,noreferrer');
-    const previewState = draft.hero.previewState === 'draft' ? 'draft' : 'live';
-
-    const opened = await unsavedChangesGuard.saveBeforeContinuing(() => {
-      const previewHref =
-        homepageQuery.data?.previewUrls?.[previewState] ??
-        `/api/admin/homepage/preview?state=${previewState}`;
-
-      if (previewWindow) {
-        previewWindow.location.href = previewHref;
+  const handlePreviewState = useCallback(
+    async (requestedState?: 'draft' | 'live') => {
+      if (isSaving || isPublishing) {
         return;
       }
 
-      window.open(previewHref, '_blank', 'noopener,noreferrer');
-    });
+      const previewWindow = window.open('', '_blank', 'noopener,noreferrer');
+      const previewState =
+        requestedState ?? (draft.hero.previewState === 'draft' ? 'draft' : 'live');
 
-    if (!opened) {
-      previewWindow?.close();
-    }
-  }, [draft, homepageQuery.data?.previewUrls, isPublishing, isSaving, unsavedChangesGuard]);
+      const opened = await unsavedChangesGuard.saveBeforeContinuing(() => {
+        const previewHref =
+          homepageQuery.data?.previewUrls?.[previewState] ??
+          `/api/admin/homepage/preview?state=${previewState}`;
+
+        if (previewWindow) {
+          previewWindow.location.href = previewHref;
+          return;
+        }
+
+        window.open(previewHref, '_blank', 'noopener,noreferrer');
+      });
+
+      if (!opened) {
+        previewWindow?.close();
+      }
+    },
+    [
+      draft.hero.previewState,
+      homepageQuery.data?.previewUrls,
+      isPublishing,
+      isSaving,
+      unsavedChangesGuard,
+    ]
+  );
 
   const handleBack = useCallback(() => {
     unsavedChangesGuard.requestTransition(() => router.push(adminRoutes.dashboard()));
@@ -540,7 +550,7 @@ export default function HomepagePage() {
           }
           actions={
             <>
-              <Button variant="outline" onClick={() => void handlePreview()}>
+              <Button variant="outline" onClick={() => void handlePreviewState()}>
                 <Eye data-icon="inline-start" />
                 Preview homepage
               </Button>
@@ -565,12 +575,22 @@ export default function HomepagePage() {
                 visibleDestinations: draft.visibleDestinationIds.length,
               }}
               homepageCompleteness={homepageCompleteness}
+              onPreview={(state) => {
+                void handlePreviewState(state);
+              }}
+              onRollback={(versionId) => {
+                void handleRollback(versionId);
+              }}
+              previewUrls={homepageQuery.data?.previewUrls}
               readiness={readiness}
+              rollbackVersionId={rollbackVersionId}
+              versionHistory={versionHistory}
             />
           }
-          inspectorTitle="Release health"
+          inspectorTitle="Release rail"
         >
           <HomepageEditorSections
+            activeTab={activeTab}
             allReviews={allReviews}
             allTours={allTours}
             draft={draft}
@@ -579,12 +599,6 @@ export default function HomepagePage() {
             orderedFeaturedReviews={orderedFeaturedReviews}
             orderedFeaturedTours={orderedFeaturedTours}
             readiness={readiness}
-            rollbackVersionId={rollbackVersionId}
-            versionHistory={versionHistory}
-            onOpenSection={setActiveTab}
-            onRollback={(versionId) => {
-              void handleRollback(versionId);
-            }}
             setHeroImageMode={(mode) =>
               updateDraftState((current) => ({
                 ...current,
