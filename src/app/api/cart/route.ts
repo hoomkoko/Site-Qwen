@@ -1,6 +1,6 @@
 export const dynamic = 'force-dynamic';
 import { NextRequest, NextResponse } from 'next/server';
-import { Prisma, Prisma as PrismaNamespace } from '@/generated/prisma';
+import { Prisma } from '@/generated/prisma';
 import { prisma } from '@/lib/prisma';
 import { requireAuth, AuthError } from '@/lib/auth';
 import { updateCartSchema, validateBody } from '@/lib/validations';
@@ -80,13 +80,13 @@ export async function POST(req: NextRequest) {
 
       const item = await prisma.$transaction(
         async (tx) => {
-          // Advisory lock: prevents concurrent slot allocation for same tour+date
-          // Explicit ::bigint cast avoids pg_advisory_xact_lock(bigint) vs (int,int) overload ambiguity
-          await tx.$queryRawUnsafe(
-            `SELECT pg_advisory_xact_lock(hashtext($1 || '-' || $2::text)::bigint)`,
-            tourId,
-            tourDate.toISOString()
-          );
+          // Uniqueness: tourId + date combination
+          const duplicate = await tx.cartItem.findFirst({
+            where: { userId: user.id, tourId, date },
+          });
+          if (duplicate) {
+            throw new Error('ALREADY_IN_CART');
+          }
 
           const availability = await tx.tourAvailability.findUnique({
             where: { tourId_date: { tourId, date: tourDate } },
@@ -164,11 +164,19 @@ export async function POST(req: NextRequest) {
           return created;
         },
         {
-          isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
+          isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
         }
       );
 
       return NextResponse.json({ item }, { status: 201 });
+    }
+
+    // No date — uniqueness: tourId + no date
+    const duplicate = await prisma.cartItem.findFirst({
+      where: { userId: user.id, tourId, date: null },
+    });
+    if (duplicate) {
+      return NextResponse.json({ error: 'Zaten sepette' }, { status: 409 });
     }
 
     // No date — just create CartItem without slot check
@@ -213,6 +221,9 @@ export async function POST(req: NextRequest) {
     if (err instanceof AuthError)
       return NextResponse.json({ error: err.message }, { status: err.status });
     if (err instanceof Error) {
+      if (err.message === 'ALREADY_IN_CART') {
+        return NextResponse.json({ error: 'Zaten sepette' }, { status: 409 });
+      }
       if (err.message === 'SLOT_BLOCKED') {
         return NextResponse.json({ error: 'Bu tarih müsait değil' }, { status: 409 });
       }
@@ -224,8 +235,12 @@ export async function POST(req: NextRequest) {
         );
       }
     }
-    if (err instanceof PrismaNamespace.PrismaClientKnownRequestError) {
+    if (err instanceof Prisma.PrismaClientKnownRequestError) {
       console.error('[CART_POST_ERROR] Prisma error', err.code, err.message);
+      // P2034 = transaction conflict (Serializable) — client should retry
+      if (err.code === 'P2034') {
+        return NextResponse.json({ error: 'Slot meşgul, lütfen tekrar deneyin.' }, { status: 409 });
+      }
       return NextResponse.json({ error: `Database error (${err.code})` }, { status: 500 });
     }
     console.error('[CART_POST_ERROR]', err);
