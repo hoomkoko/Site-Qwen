@@ -28,7 +28,7 @@ const TAB_ICONS: Record<string, React.ReactNode> = {
 interface MegaTour {
   id: string;
   slug?: string;
-  slug?: string; | null;
+  slug?: string | null;
   title: string;
   mainImage?: string;
   price: number;
