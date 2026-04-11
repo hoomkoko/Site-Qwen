@@ -82,31 +82,34 @@ export function TourMediaGallery({ media, title, uiText }: TourMediaGalleryProps
           ))}
         </div>
 
-        {/* Desktop mosaic */}
+        {/* Desktop GYG-style grid: hero left + 2×2 thumbnails right */}
         {(gallery.length > 0 || media.verticalVideo) && (
           <div
-            className={[
-              'relative hidden gap-2 md:grid',
-              media.verticalVideo
-                ? 'grid-cols-[1fr_2fr]'
+            className="relative hidden gap-1 overflow-hidden rounded-2xl md:grid md:h-[340px] lg:h-[420px]"
+            style={{
+              gridTemplateColumns: media.verticalVideo
+                ? '1fr 2fr'
                 : gallery.length >= 5
-                  ? 'grid-cols-[2fr_1fr_1fr]'
-                  : 'grid-cols-[2fr_1fr]',
-            ].join(' ')}
+                  ? '3fr 1fr 1fr'
+                  : gallery.length >= 3
+                    ? '3fr 2fr'
+                    : '1fr',
+              gridTemplateRows: '1fr 1fr',
+            }}
           >
             {/* Hero / main image or vertical video */}
             {media.verticalVideo ? (
               <div
-                className="relative aspect-[9/16] cursor-pointer overflow-hidden rounded-2xl"
+                className="relative row-span-2 cursor-pointer overflow-hidden"
                 onClick={() => setVideoModalOpen(true)}
               >
                 <video
                   src={media.verticalVideo}
+                  className="h-full w-full object-cover"
                   muted
                   loop
                   autoPlay
                   playsInline
-                  style={{ objectFit: 'cover' }}
                 />
                 <div className="absolute inset-0 flex items-center justify-center bg-black/20">
                   <div className="text-foreground flex h-12 w-12 items-center justify-center rounded-full bg-white/90 shadow-lg">
@@ -116,49 +119,72 @@ export function TourMediaGallery({ media, title, uiText }: TourMediaGalleryProps
               </div>
             ) : (
               <div
-                className={`relative cursor-pointer overflow-hidden rounded-2xl ${gallery.length >= 5 ? 'aspect-[4/3]' : 'aspect-video'}`}
+                className="relative row-span-2 cursor-pointer overflow-hidden"
                 onClick={() => openLightbox(0)}
               >
                 <Image
                   src={resolveImage(media.hero)}
                   alt={title}
                   fill
-                  sizes="(min-width:768px) 55vw, 100vw"
+                  sizes="(min-width:768px) 60vw, 100vw"
                   style={{ objectFit: 'cover' }}
                   priority
                 />
               </div>
             )}
 
-            {/* Side thumbnails */}
+            {/* Thumbnails – up to 4 in a 2×2 grid on the right */}
             {(media.verticalVideo ? gallery : gallery.slice(1))
-              .slice(0, gallery.length >= 5 ? 4 : 2)
-              .map((img, i) => (
-                <div
-                  key={i}
-                  className="relative aspect-square cursor-pointer overflow-hidden rounded-xl"
-                  onClick={() => openLightbox(media.verticalVideo ? i : i + 1)}
-                >
-                  <Image
-                    src={resolveImage(img)}
-                    alt={`${title} - ${i + 2}`}
-                    fill
-                    sizes="(min-width:768px) 25vw, 50vw"
-                    style={{ objectFit: 'cover' }}
-                  />
-                  {/* Video badge on first thumbnail */}
-                  {i === 0 && media.videoUrl && !media.verticalVideo && (
-                    <div className="absolute inset-0 flex items-center justify-center bg-black/20">
-                      <div className="text-foreground flex h-10 w-10 items-center justify-center rounded-full bg-white/90 shadow">
-                        <Play size={20} />
+              .slice(0, gallery.length >= 5 ? 4 : gallery.length - 1)
+              .map((img, i) => {
+                const lbIdx = media.verticalVideo ? i : i + 1;
+                const isLast =
+                  i ===
+                  Math.min((media.verticalVideo ? gallery.length : gallery.length - 1) - 1, 3);
+                return (
+                  <div
+                    key={i}
+                    className="relative cursor-pointer overflow-hidden"
+                    onClick={() => openLightbox(lbIdx)}
+                  >
+                    <Image
+                      src={resolveImage(img)}
+                      alt={`${title} - ${i + 2}`}
+                      fill
+                      sizes="(min-width:768px) 20vw, 50vw"
+                      style={{ objectFit: 'cover' }}
+                    />
+                    {/* Video badge on first thumbnail */}
+                    {i === 0 && media.videoUrl && !media.verticalVideo && (
+                      <div className="absolute inset-0 flex items-center justify-center bg-black/20">
+                        <div className="text-foreground flex h-10 w-10 items-center justify-center rounded-full bg-white/90 shadow">
+                          <Play size={20} />
+                        </div>
                       </div>
-                    </div>
-                  )}
-                </div>
-              ))}
+                    )}
+                    {/* "See all photos" overlay on last visible thumbnail */}
+                    {isLast && gallery.length > 5 && (
+                      <button
+                        className="absolute inset-0 flex items-center justify-center bg-black/40 text-white transition-colors hover:bg-black/50"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setLightboxIdx(0);
+                          setLightboxOpen(true);
+                          setLightboxGridView(true);
+                        }}
+                      >
+                        <span className="inline-flex items-center gap-1.5 rounded-lg bg-white/90 px-4 py-2 text-sm font-semibold text-gray-900 shadow-md backdrop-blur-sm">
+                          <LayoutGrid size={14} />
+                          {uiText('seeAllPhotos', 'See all photos')} ({gallery.length})
+                        </span>
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
 
-            {/* View all photos button */}
-            {gallery.length > 3 && (
+            {/* Floating "See all photos" button when 4–5 images (no overlay) */}
+            {gallery.length >= 4 && gallery.length <= 5 && (
               <button
                 className="text-foreground absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-sm font-semibold shadow-md backdrop-blur-sm transition-colors hover:bg-white"
                 onClick={() => {
