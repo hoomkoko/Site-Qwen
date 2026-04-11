@@ -1,4 +1,5 @@
 import React from 'react';
+import { Card } from '@/components/ui/card';
 
 export type SectionTone = 'plain' | 'carded' | 'soft';
 export type SectionDensity = 'tight' | 'default' | 'airy';
@@ -21,12 +22,6 @@ const densityMap: Record<SectionDensity, string> = {
   airy: 'mb-14 pb-14',
 };
 
-const toneMap: Record<SectionTone, string> = {
-  plain: 'border-border border-b',
-  carded: 'border-border rounded-2xl border bg-[var(--bg-card)] p-5 shadow-[var(--shadow-card)]',
-  soft: 'rounded-xl bg-[var(--bg-section-alt)] p-5',
-};
-
 export function TourSectionShell({
   id,
   title,
@@ -38,23 +33,28 @@ export function TourSectionShell({
   tone = 'plain',
   className,
 }: TourSectionShellProps) {
+  const header = title ? (
+    <SectionHeader title={title} icon={icon} description={description} action={action} />
+  ) : null;
+
   return (
     <section
       id={id}
-      className={`${densityMap[density]} ${tone === 'plain' ? toneMap.plain : ''} ${className ?? ''}`}
+      className={`${densityMap[density]} ${tone === 'plain' ? 'border-border border-b' : ''} ${className ?? ''}`}
     >
-      {tone !== 'plain' ? (
-        <div className={toneMap[tone]}>
-          {title && (
-            <SectionHeader title={title} icon={icon} description={description} action={action} />
-          )}
+      {tone === 'carded' ? (
+        <Card className="rounded-2xl p-5 shadow-[var(--shadow-card)]">
+          {header}
+          {children}
+        </Card>
+      ) : tone === 'soft' ? (
+        <div className="rounded-xl bg-[var(--bg-section-alt)] p-5">
+          {header}
           {children}
         </div>
       ) : (
         <>
-          {title && (
-            <SectionHeader title={title} icon={icon} description={description} action={action} />
-          )}
+          {header}
           {children}
         </>
       )}

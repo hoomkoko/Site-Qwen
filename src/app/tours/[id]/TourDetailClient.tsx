@@ -23,15 +23,11 @@ import { TourBookingSidebar } from './components/TourBookingSidebar';
 import { TourStickyMobileBar } from './components/TourStickyMobileBar';
 import { TourQuickFactsCard } from './components/TourQuickFactsCard';
 import { TourPdpLayout } from './components/TourPdpLayout';
+import { TourSectionShell } from './components/TourSectionShell';
 
 // ─── Existing section components ────────────────────────────────────────────
 import { TourOptionsSection } from './components/TourOptionsSection';
 import { SimilarToursSection } from './components/SimilarToursSection';
-import {
-  ActivityOverviewSection,
-  ExperienceSection,
-  ItinerarySection,
-} from './components/ContentSections';
 import {
   CustomerPhotosSection,
   ReviewsSummary,
@@ -44,11 +40,20 @@ import { ShareModal } from './components/ShareModal';
 import { useTouchSwipe } from './hooks/useTouchSwipe';
 import { getSectionPresence } from './lib/pdp-view-model';
 
+// ─── Phase 3 extracted section components ───────────────────────────────────
+import { TourAboutActivity } from './components/TourAboutActivity';
+import { TourHighlightsSection } from './components/TourHighlightsSection';
+import { TourDescriptionSection } from './components/TourDescriptionSection';
+import { TourIncludesExcludesSection } from './components/TourIncludesExcludesSection';
+import { TourItinerarySection } from './components/TourItinerarySection';
+import { TourMeetingSection } from './components/TourMeetingSection';
+import { TourImportantInfoSection } from './components/TourImportantInfoSection';
+
 // ─── New hooks ──────────────────────────────────────────────────────────────
 import { useTourPdpViewModel } from './hooks/useTourPdpViewModel';
 import { useBookingSelection } from './hooks/useBookingSelection';
 
-import { MapPin, Check, SearchX, Info, Headphones, Clock } from 'lucide-react';
+import { SearchX, Clock, Check, Info, Headphones } from 'lucide-react';
 
 export default function TourDetailClient() {
   const params = useParams();
@@ -343,20 +348,6 @@ export default function TourDetailClient() {
     coords: item.coords,
   }));
 
-  // Important info groups
-  const importantGroups = [
-    { title: uiText('what_to_bring', 'What to bring'), items: vm.content.important.whatToBring },
-    { title: uiText('not_allowed', 'Not allowed'), items: vm.content.important.notAllowed },
-    {
-      title: uiText('not_suitable_for', 'Not suitable for'),
-      items: vm.content.important.notSuitableFor,
-    },
-    {
-      title: uiText('know_before_you_go', 'Know before you go'),
-      items: vm.content.important.knowBeforeYouGo,
-    },
-  ].filter((group) => group.items.length > 0);
-
   // Review stats
   const avgRating =
     rawReviews.length > 0
@@ -439,7 +430,7 @@ export default function TourDetailClient() {
           <TourQuickFactsCard aboutActivityItems={vm.content.aboutActivityItems} />
 
           {/* ─── Activity Overview ─── */}
-          <ActivityOverviewSection
+          <TourAboutActivity
             duration={vm.summary.durationLabel || ''}
             languages={booking.availableLanguages}
             isPrivate={vm.pricing.pricingType === 'PER_GROUP'}
@@ -448,18 +439,28 @@ export default function TourDetailClient() {
             }
           />
 
-          {/* ─── Experience (Highlights + Description + Inclusions) ─── */}
-          <ExperienceSection
-            highlights={vm.content.highlights}
-            fullDesc={vm.content.descriptionHtml || ''}
-            inclusions={vm.content.inclusions}
-            exclusions={vm.content.exclusions}
-            t={t}
-          />
+          {/* ─── Highlights ─── */}
+          {vm.content.highlights.length > 0 && (
+            <TourHighlightsSection highlights={vm.content.highlights} uiText={uiText} />
+          )}
+
+          {/* ─── Full Description ─── */}
+          {vm.content.descriptionHtml && (
+            <TourDescriptionSection descriptionHtml={vm.content.descriptionHtml} uiText={uiText} />
+          )}
+
+          {/* ─── Includes / Excludes ─── */}
+          {(vm.content.inclusions.length > 0 || vm.content.exclusions.length > 0) && (
+            <TourIncludesExcludesSection
+              inclusions={vm.content.inclusions}
+              exclusions={vm.content.exclusions}
+              uiText={uiText}
+            />
+          )}
 
           {/* ─── Itinerary ─── */}
           {sp.itinerary && (
-            <ItinerarySection
+            <TourItinerarySection
               steps={itineraryItems}
               mapNode={
                 normalizedStops.length > 0 ? (
@@ -468,7 +469,7 @@ export default function TourDetailClient() {
               }
               itineraryRef={itineraryRef}
               mapLoaded={normalizedStops.length > 0}
-              t={t}
+              uiText={uiText}
             />
           )}
 
@@ -498,7 +499,7 @@ export default function TourDetailClient() {
                       <div className="text-foreground font-semibold">{pt.title}</div>
                       <span className="text-muted-foreground flex items-center gap-1 text-sm">
                         <Clock size={14} /> {pt.duration} &bull;{' '}
-                        <span style={{ textDecoration: 'line-through' }}>
+                        <span className="line-through">
                           {formatPrice(pt.price || pt.basePrice)}
                         </span>
                       </span>
@@ -511,78 +512,38 @@ export default function TourDetailClient() {
 
           {/* ─── Important Information ─── */}
           {sp.important && (
-            <section className="border-border mb-10 border-b pb-10">
-              <h3 className="text-foreground mb-4 flex items-center gap-2 text-lg font-bold">
-                <Info size={22} /> {uiText('important_info', 'Important information')}
-              </h3>
-              <div className="flex flex-col gap-5">
-                {importantGroups.map((group) => (
-                  <div key={group.title} className="bg-muted/30 rounded-xl p-4">
-                    <div className="text-foreground mb-2 font-semibold">{group.title}</div>
-                    <ul className="flex flex-col gap-2">
-                      {group.items.map((info: string, idx: number) => (
-                        <li
-                          key={`${group.title}-${idx}`}
-                          className="flex items-start gap-2 text-sm"
-                        >
-                          <div className="bg-marine/10 text-marine flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-bold">
-                            {idx + 1}
-                          </div>
-                          <span>{humanizeLabel(info)}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
-              </div>
-            </section>
+            <TourImportantInfoSection
+              whatToBring={vm.content.important.whatToBring}
+              notAllowed={vm.content.important.notAllowed}
+              notSuitableFor={vm.content.important.notSuitableFor}
+              knowBeforeYouGo={vm.content.important.knowBeforeYouGo}
+              uiText={uiText}
+            />
           )}
 
           {/* ─── Meeting Point ─── */}
           {sp.meeting && raw.meetingInfo && (
-            <section className="border-border mb-10 border-b pb-10">
-              <h3 className="text-foreground mb-4 flex items-center gap-2 text-lg font-bold">
-                <MapPin size={22} /> {uiText('meeting_pickup', 'Meeting & pickup')}
-              </h3>
-              <div className="border-border bg-muted/30 rounded-2xl border p-5">
-                {raw.meetingInfo.meetingType && (
-                  <div className="text-marine mb-2 flex items-center gap-1.5 text-sm font-semibold">
-                    <MapPin size={14} /> {humanizeLabel(raw.meetingInfo.meetingType)}
-                  </div>
-                )}
-                {raw.meetingInfo.pickupDetails && (
-                  <p className="text-muted-foreground text-sm">{raw.meetingInfo.pickupDetails}</p>
-                )}
-                {raw.meetingInfo.meetingPoints?.length > 0 && (
-                  <div>
-                    {raw.meetingInfo.meetingPoints.map((mp: any, i: number) => (
-                      <div key={i} className="mt-3">
-                        <div className="text-foreground font-semibold">{mp.address}</div>
-                        {mp.instructions && (
-                          <div className="text-muted-foreground text-sm">{mp.instructions}</div>
-                        )}
-                      </div>
-                    ))}
-                    {raw.meetingInfo.meetingPoints.some((mp: any) => mp.lat && mp.lng) && (
-                      <div className="mt-4 h-[280px] overflow-hidden rounded-xl">
-                        <MeetingPointMap points={normalizedMeetingPts} />
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            </section>
+            <TourMeetingSection
+              meetingInfo={raw.meetingInfo}
+              meetingMapNode={
+                normalizedMeetingPts.length > 0 ? (
+                  <MeetingPointMap points={normalizedMeetingPts} />
+                ) : null
+              }
+              uiText={uiText}
+            />
           )}
 
           {/* ─── Guide Options ─── */}
           {sp.guideOptions && (
-            <section className="border-border mb-10 border-b pb-10">
-              <h3 className="text-foreground mb-4 flex items-center gap-2 text-lg font-bold">
-                <Check size={22} /> {uiText('guide_options', 'Guide options')}
-              </h3>
+            <TourSectionShell
+              id="guide"
+              title={uiText('guide_options', 'Guide options')}
+              icon={<Check size={22} />}
+            >
               <div className="border-border rounded-2xl border p-5">
                 {vm.guideInfo.inPersonType === 'OFFICIAL' && (
-                  <div className="mb-4 flex items-center gap-2 rounded-xl bg-green-50 px-4 py-2.5 text-sm font-semibold text-green-700">
+                  <div className="mb-4 flex items-center gap-2 rounded-xl bg-[var(--bg-success)] px-4 py-2.5 text-sm font-semibold text-[var(--color-success)]">
                     <Check size={18} /> {uiText('official_guide', 'Official guide available')}
                   </div>
                 )}
@@ -644,58 +605,58 @@ export default function TourDetailClient() {
                   </div>
                 )}
               </div>
-            </section>
+            </TourSectionShell>
           )}
 
           {/* ─── Audio Guide ─── */}
           {sp.audioGuide && (
-            <section className="border-border mb-10 border-b pb-10">
-              <div className="bg-muted/30 rounded-2xl p-5">
-                <div className="text-foreground mb-2 flex items-center gap-2 text-lg font-bold">
-                  <Headphones size={22} /> {uiText('audio_guide', 'Audio guide')}
+            <TourSectionShell
+              id="audio"
+              tone="soft"
+              title={uiText('audio_guide', 'Audio guide')}
+              icon={<Headphones size={22} />}
+              density="tight"
+            >
+              {vm.audioGuide.description && (
+                <p className="text-muted-foreground text-sm">{vm.audioGuide.description}</p>
+              )}
+              {vm.audioGuide.languages.length > 0 && (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {vm.audioGuide.languages.map((lang, i) => (
+                    <span
+                      key={i}
+                      className="bg-marine/10 text-marine rounded-full px-3 py-1 text-xs font-semibold"
+                    >
+                      {lang}
+                    </span>
+                  ))}
                 </div>
-                {vm.audioGuide.description && (
-                  <p className="text-muted-foreground text-sm">{vm.audioGuide.description}</p>
-                )}
-                {vm.audioGuide.languages.length > 0 && (
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {vm.audioGuide.languages.map((lang, i) => (
-                      <span
-                        key={i}
-                        className="bg-marine/10 text-marine rounded-full px-3 py-1 text-xs font-semibold"
-                      >
-                        {lang}
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </section>
+              )}
+            </TourSectionShell>
           )}
 
           {/* ─── FAQs & Policies ─── */}
           {sp.faqs && (
-            <section className="border-border mb-10 border-b pb-10">
-              <h3 className="text-foreground mb-4 flex items-center gap-2 text-lg font-bold">
-                <Info size={22} /> {uiText('faqs_policies', 'FAQs & policies')}
-              </h3>
+            <TourSectionShell
+              id="faqs"
+              title={uiText('faqs_policies', 'FAQs & policies')}
+              icon={<Info size={22} />}
+            >
               <div className="flex flex-col gap-4">
                 {vm.policyFaqs.map((item) => (
                   <div key={item.q} className="bg-muted/30 rounded-xl p-4">
                     <div className="text-foreground mb-1 font-semibold">{item.q}</div>
-                    <p style={{ color: 'var(--text-body)', lineHeight: 1.6, margin: 0 }}>
-                      {item.a}
-                    </p>
+                    <p className="m-0 leading-relaxed text-[var(--text-body)]">{item.a}</p>
                   </div>
                 ))}
               </div>
-            </section>
+            </TourSectionShell>
           )}
         </TourPdpLayout>
 
         {/* ─── Reviews Section (full-width) ─── */}
-        <section className="mx-auto max-w-[1280px] border-t border-slate-100 px-8 py-20">
-          <h2 className="mb-10 text-2xl font-black text-slate-900">
+        <section className="border-border mx-auto max-w-[1280px] border-t px-8 py-20">
+          <h2 className="text-foreground mb-10 text-2xl font-black">
             {uiText('reviews_title', 'Customer reviews')} ({rawReviews.length})
           </h2>
           {rawReviews.length > 0 ? (
@@ -734,7 +695,7 @@ export default function TourDetailClient() {
               {vm.trust.reviewCount > rawReviews.length && (
                 <div className="mt-8 flex flex-wrap items-center gap-4">
                   <button
-                    className="cursor-pointer rounded-full border-[1.5px] border-slate-200 bg-white px-8 py-3 text-[0.9375rem] font-bold transition-colors hover:border-slate-400"
+                    className="border-border bg-background hover:border-muted-foreground cursor-pointer rounded-full border-[1.5px] px-8 py-3 text-[0.9375rem] font-bold transition-colors"
                     onClick={refreshRawReviews}
                   >
                     Show all {vm.trust.reviewCount} reviews

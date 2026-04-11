@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { ChevronDown, ChevronUp, Check, CreditCard, Languages, MapPin } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 interface TourOption {
   id: string;
@@ -50,7 +51,7 @@ export function TourOptionsSection({
   if (!options.length) return null;
 
   return (
-    <section className="scroll-mt-24" id="options" style={{ marginBottom: '3rem' }}>
+    <section className="mb-12 scroll-mt-24" id="options">
       <h2 className="text-foreground mb-4 text-xl font-bold">
         Choose from {options.length} available option{options.length !== 1 ? 's' : ''}
       </h2>
@@ -60,7 +61,7 @@ export function TourOptionsSection({
           return (
             <div
               key={option.id}
-              className={`relative cursor-pointer rounded-2xl border bg-white p-5 transition-all ${isExpanded ? 'border-marine shadow-md' : 'border-border hover:border-marine/40'}`}
+              className={`bg-card relative cursor-pointer rounded-2xl border p-5 transition-all ${isExpanded ? 'border-marine shadow-[var(--shadow-card)]' : 'border-border hover:border-marine/40'}`}
               onClick={() => {
                 setExpandedId(option.id);
                 onSelectOption(option.id);
@@ -72,7 +73,7 @@ export function TourOptionsSection({
                 </span>
               ) : null}
               {option.isDefault ? (
-                <span className="absolute -top-2.5 right-4 rounded-full bg-white px-3 py-0.5 text-[0.68rem] font-bold text-slate-700 shadow-sm">
+                <span className="bg-card text-foreground absolute -top-2.5 right-4 rounded-full px-3 py-0.5 text-[0.68rem] font-bold shadow-sm">
                   Default
                 </span>
               ) : null}
@@ -123,21 +124,21 @@ export function TourOptionsSection({
                         {option.summaryBullets?.slice(0, 3).map((bullet) => (
                           <div
                             key={bullet}
-                            className="flex items-center gap-2 text-sm text-slate-700"
+                            className="text-foreground flex items-center gap-2 text-sm"
                           >
-                            <Check size={16} className="shrink-0 text-green-700" />
+                            <Check size={16} className="shrink-0 text-[var(--color-success)]" />
                             <span>{bullet}</span>
                           </div>
                         ))}
                       </div>
                     ) : null}
                     {(option.timeSlots?.length ?? 0) > 0 && !selectedTime ? (
-                      <div className="rounded-xl bg-slate-50 px-3 py-2 text-sm text-slate-700">
+                      <div className="bg-muted/50 text-foreground rounded-xl px-3 py-2 text-sm">
                         Available times: {option.timeSlots?.join(', ')}
                       </div>
                     ) : null}
                     {option.availabilityNote ? (
-                      <div className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                      <div className="rounded-xl bg-[var(--bg-warning)] px-3 py-2 text-sm text-[var(--color-warning)]">
                         {option.availabilityNote}
                       </div>
                     ) : null}
@@ -161,7 +162,7 @@ export function TourOptionsSection({
                     ) : null}
                     <div className="mt-1 flex flex-col gap-1.5">
                       {option.cancellationHrs ? (
-                        <div className="flex items-center gap-2 text-sm text-green-700">
+                        <div className="flex items-center gap-2 text-sm text-[var(--color-success)]">
                           <Check size={20} className="shrink-0" />
                           <span>
                             Cancel before {option.cancellationHrs}h prior for a full refund
@@ -203,15 +204,15 @@ export function TourOptionsSection({
                         </p>
                       ) : null}
                     </div>
-                    <button
-                      className="bg-marine rounded-xl px-6 py-2.5 font-bold text-white transition-opacity hover:opacity-90"
+                    <Button
+                      className="bg-marine rounded-xl px-6 py-2.5 font-bold text-white"
                       onClick={(event) => {
                         event.stopPropagation();
                         onContinue(option.id);
                       }}
                     >
                       Continue
-                    </button>
+                    </Button>
                   </div>
                 </>
               ) : null}

@@ -97,8 +97,7 @@ export function TourMediaGallery({ media, title, uiText }: TourMediaGalleryProps
             {/* Hero / main image or vertical video */}
             {media.verticalVideo ? (
               <div
-                className="relative cursor-pointer overflow-hidden rounded-2xl"
-                style={{ aspectRatio: '9/16' }}
+                className="relative aspect-[9/16] cursor-pointer overflow-hidden rounded-2xl"
                 onClick={() => setVideoModalOpen(true)}
               >
                 <video
@@ -117,8 +116,7 @@ export function TourMediaGallery({ media, title, uiText }: TourMediaGalleryProps
               </div>
             ) : (
               <div
-                className="relative cursor-pointer overflow-hidden rounded-2xl"
-                style={{ aspectRatio: gallery.length >= 5 ? '4/3' : '16/9' }}
+                className={`relative cursor-pointer overflow-hidden rounded-2xl ${gallery.length >= 5 ? 'aspect-[4/3]' : 'aspect-video'}`}
                 onClick={() => openLightbox(0)}
               >
                 <Image
@@ -138,8 +136,7 @@ export function TourMediaGallery({ media, title, uiText }: TourMediaGalleryProps
               .map((img, i) => (
                 <div
                   key={i}
-                  className="relative cursor-pointer overflow-hidden rounded-xl"
-                  style={{ aspectRatio: '1' }}
+                  className="relative aspect-square cursor-pointer overflow-hidden rounded-xl"
                   onClick={() => openLightbox(media.verticalVideo ? i : i + 1)}
                 >
                   <Image
