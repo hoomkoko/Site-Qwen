@@ -171,17 +171,27 @@ export default function AdminTopbarV2({
               </DropdownMenu>
             ) : null}
 
-            <Button
-              variant="outline"
-              className="hidden items-center gap-2 md:inline-flex"
-              onClick={() => setIsCommandOpen(true)}
-            >
-              <Search data-icon="inline-start" />
-              Command Menu
-              <span className="rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[11px] text-slate-500">
-                Ctrl K
-              </span>
-            </Button>
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="hidden md:inline-flex"
+                    onClick={() => setIsCommandOpen(true)}
+                    aria-label="Command menu (Ctrl K)"
+                  >
+                    <Search className="size-4" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                  Command menu{' '}
+                  <span className="ml-1 rounded border border-slate-200 bg-slate-100 px-1 py-0.5 font-mono text-[10px]">
+                    Ctrl K
+                  </span>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
 
             <AdminNotificationsMenu />
 

@@ -1,4 +1,9 @@
-import { Badge } from '@/components/ui/badge';
+'use client';
+
+import { useState } from 'react';
+import { ChevronDown, ChevronUp } from 'lucide-react';
+
+import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
 import {
@@ -6,21 +11,26 @@ import {
   type AdminEntityCompletenessStatus,
 } from '@/features/admin/shared/lib/entity-completeness';
 
-function statusTone(status: AdminEntityCompletenessStatus) {
+function statusDot(status: AdminEntityCompletenessStatus) {
   switch (status) {
     case 'ready':
-      return 'border-emerald-200 bg-emerald-50 text-emerald-700';
+      return 'bg-emerald-500';
     case 'warning':
-      return 'border-amber-200 bg-amber-50 text-amber-700';
+      return 'bg-amber-400';
     default:
-      return 'border-rose-200 bg-rose-50 text-rose-700';
+      return 'bg-rose-500';
   }
 }
 
-function listTone(kind: 'critical' | 'recommended') {
-  return kind === 'critical'
-    ? 'border-rose-200 bg-rose-50/70 text-rose-800'
-    : 'border-amber-200 bg-amber-50/70 text-amber-800';
+function statusLabel(status: AdminEntityCompletenessStatus) {
+  switch (status) {
+    case 'ready':
+      return 'Ready';
+    case 'warning':
+      return 'Warnings';
+    default:
+      return 'Blocked';
+  }
 }
 
 export function AdminEntityCompleteness({
@@ -34,79 +44,108 @@ export function AdminEntityCompleteness({
   description?: string;
   className?: string;
 }) {
+  const [expanded, setExpanded] = useState(false);
+
+  const hasIssues =
+    report.missingCriticalFields.length > 0 || report.missingRecommendedFields.length > 0;
+
   return (
-    <div className={cn('rounded-3xl border border-slate-200 bg-white p-6 shadow-sm', className)}>
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1">
-          <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
-          <p className="text-sm text-slate-500">{description || report.summary}</p>
+    <div className={cn('rounded-lg border border-slate-200 bg-white', className)}>
+      {/* Compact summary row */}
+      <div className="flex items-center gap-3 px-4 py-3">
+        <span
+          className={cn('inline-block size-2 shrink-0 rounded-full', statusDot(report.status))}
+          aria-hidden="true"
+        />
+        <div className="min-w-0 flex-1">
+          <span className="text-sm font-medium text-slate-800">{title}</span>
+          {description ? <span className="ml-2 text-xs text-slate-400">{description}</span> : null}
         </div>
-        <div className="flex items-center gap-2">
-          <Badge className={statusTone(report.status)} variant="outline">
-            {report.status}
-          </Badge>
-          <Badge variant="secondary">{report.score}%</Badge>
-        </div>
-      </div>
-
-      <div className="mt-5">
-        <Progress value={report.score} className="h-2.5 bg-slate-100" />
-      </div>
-
-      <div className="mt-5 grid gap-3 sm:grid-cols-3">
-        <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-          <p className="text-xs font-medium tracking-[0.12em] text-slate-500 uppercase">Score</p>
-          <p className="mt-2 text-2xl font-semibold text-slate-900">{report.score}%</p>
-        </div>
-        <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-          <p className="text-xs font-medium tracking-[0.12em] text-slate-500 uppercase">Critical</p>
-          <p className="mt-2 text-2xl font-semibold text-slate-900">
-            {report.requiredComplete}/{report.requiredTotal}
-          </p>
-        </div>
-        <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-          <p className="text-xs font-medium tracking-[0.12em] text-slate-500 uppercase">
-            Recommended
-          </p>
-          <p className="mt-2 text-2xl font-semibold text-slate-900">
-            {report.recommendedComplete}/{report.recommendedTotal}
-          </p>
-        </div>
-      </div>
-
-      <div className="mt-5 grid gap-4 lg:grid-cols-2">
-        <div className={cn('rounded-2xl border p-4', listTone('critical'))}>
-          <div className="flex items-center justify-between gap-3">
-            <h4 className="text-sm font-semibold">Launch blockers</h4>
-            <Badge variant="outline">{report.missingCriticalFields.length}</Badge>
-          </div>
+        <div className="flex shrink-0 items-center gap-3 text-xs text-slate-500">
+          <span>
+            <span className="font-semibold text-slate-800">{report.score}%</span> complete
+          </span>
+          <span
+            className={cn(
+              'font-medium',
+              report.status === 'blocked'
+                ? 'text-rose-600'
+                : report.status === 'warning'
+                  ? 'text-amber-600'
+                  : 'text-emerald-600'
+            )}
+          >
+            {statusLabel(report.status)}
+          </span>
           {report.missingCriticalFields.length > 0 ? (
-            <ul className="mt-3 space-y-2 text-sm">
-              {report.missingCriticalFields.map((field) => (
-                <li key={field}>{field}</li>
-              ))}
-            </ul>
-          ) : (
-            <p className="mt-3 text-sm">All critical fields are ready.</p>
-          )}
-        </div>
-
-        <div className={cn('rounded-2xl border p-4', listTone('recommended'))}>
-          <div className="flex items-center justify-between gap-3">
-            <h4 className="text-sm font-semibold">Recommended next</h4>
-            <Badge variant="outline">{report.missingRecommendedFields.length}</Badge>
-          </div>
+            <span className="text-rose-600">
+              {report.missingCriticalFields.length} blocker
+              {report.missingCriticalFields.length !== 1 ? 's' : ''}
+            </span>
+          ) : null}
           {report.missingRecommendedFields.length > 0 ? (
-            <ul className="mt-3 space-y-2 text-sm">
-              {report.missingRecommendedFields.map((field) => (
-                <li key={field}>{field}</li>
-              ))}
-            </ul>
-          ) : (
-            <p className="mt-3 text-sm">No recommended gaps remain.</p>
-          )}
+            <span className="text-amber-600">
+              {report.missingRecommendedFields.length} recommended
+            </span>
+          ) : null}
         </div>
+        {hasIssues ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-7 gap-1 px-2 text-xs"
+            onClick={() => setExpanded((v) => !v)}
+            aria-expanded={expanded}
+          >
+            {expanded ? (
+              <>
+                Hide <ChevronUp className="size-3.5" />
+              </>
+            ) : (
+              <>
+                Checklist <ChevronDown className="size-3.5" />
+              </>
+            )}
+          </Button>
+        ) : null}
       </div>
+
+      {/* Progress bar */}
+      <div className="px-4 pb-3">
+        <Progress value={report.score} className="h-1.5 bg-slate-100" />
+      </div>
+
+      {/* Expandable checklist */}
+      {expanded && hasIssues ? (
+        <div className="border-t border-slate-100 px-4 py-3">
+          <div className="grid gap-3 sm:grid-cols-2">
+            {report.missingCriticalFields.length > 0 ? (
+              <div>
+                <p className="mb-1.5 text-xs font-semibold text-rose-700">Launch blockers</p>
+                <ul className="space-y-1">
+                  {report.missingCriticalFields.map((field) => (
+                    <li key={field} className="text-xs text-slate-600">
+                      · {field}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+            {report.missingRecommendedFields.length > 0 ? (
+              <div>
+                <p className="mb-1.5 text-xs font-semibold text-amber-700">Recommended next</p>
+                <ul className="space-y-1">
+                  {report.missingRecommendedFields.map((field) => (
+                    <li key={field} className="text-xs text-slate-600">
+                      · {field}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

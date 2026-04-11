@@ -28,18 +28,18 @@ export function AdminDataTable<TData>({
   });
 
   return (
-    <div className="admin-data-table overflow-hidden rounded-[1.35rem] border border-(--admin-border) bg-(--admin-surface-strong) shadow-(--admin-shadow-sm)">
+    <div className="admin-data-table overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
       <Table className="border-separate border-spacing-0">
-        <TableHeader className="bg-[linear-gradient(180deg,rgba(247,250,252,0.96),rgba(242,246,249,0.96))]">
+        <TableHeader className="bg-slate-50/80">
           {table.getHeaderGroups().map((headerGroup) => (
             <TableRow
               key={headerGroup.id}
-              className="border-b border-slate-200/80 hover:bg-transparent"
+              className="border-b border-slate-200 hover:bg-transparent"
             >
               {headerGroup.headers.map((header) => (
                 <TableHead
                   key={header.id}
-                  className="px-4 py-3 text-left text-[11px] font-semibold tracking-[0.12em] text-slate-500 uppercase"
+                  className="px-4 py-2.5 text-left text-[11px] font-semibold tracking-widest text-slate-500 uppercase"
                 >
                   {header.isPlaceholder
                     ? null
@@ -56,12 +56,12 @@ export function AdminDataTable<TData>({
                 key={row.id}
                 className={
                   index % 2 === 1
-                    ? 'border-b border-slate-200/70 bg-[rgba(248,251,253,0.7)] hover:bg-[rgba(240,249,255,0.94)]'
-                    : 'border-b border-slate-200/70 hover:bg-[rgba(240,249,255,0.94)]'
+                    ? 'border-b border-slate-100 bg-slate-50/40 hover:bg-slate-50'
+                    : 'border-b border-slate-100 hover:bg-slate-50'
                 }
               >
                 {row.getVisibleCells().map((cell) => (
-                  <TableCell key={cell.id} className="px-4 py-4 align-top">
+                  <TableCell key={cell.id} className="px-4 py-3 align-top">
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
                   </TableCell>
                 ))}
@@ -71,7 +71,7 @@ export function AdminDataTable<TData>({
             <TableRow>
               <TableCell
                 colSpan={columns.length}
-                className="px-4 py-12 text-center text-sm text-slate-400"
+                className="px-4 py-10 text-center text-sm text-slate-400"
               >
                 {emptyMessage}
               </TableCell>

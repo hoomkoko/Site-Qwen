@@ -16,7 +16,7 @@ export function AdminFiltersBar({
   return (
     <div
       className={cn(
-        'admin-filters-bar admin-panel-card mb-4 flex flex-col gap-3 p-3.5 md:flex-row md:items-center md:justify-between',
+        'admin-filters-bar mb-3 flex flex-col gap-2.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 md:flex-row md:items-center md:justify-between',
         className
       )}
     >

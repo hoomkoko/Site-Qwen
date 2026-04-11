@@ -46,17 +46,22 @@
   --text-body: var(--admin-copy);
   --text-muted: var(--admin-dim);
 
+  --admin-bg: #f5f7fa;
+  --admin-surface: #ffffff;
+  --admin-surface-strong: #ffffff;
+  --admin-surface-muted: #fbfcfd;
+  --admin-border: #e4e9ef;
+  --admin-shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.03);
+  --admin-shadow-md: 0 4px 12px rgba(15, 23, 42, 0.06);
+
   color: hsl(var(--foreground));
   font-family: var(--admin-font);
-  background:
-    radial-gradient(circle at top left, rgba(91, 178, 210, 0.12), transparent 24%),
-    radial-gradient(circle at top right, rgba(15, 42, 74, 0.08), transparent 18%),
-    linear-gradient(180deg, #f8fbfe 0%, #f2f7fb 48%, #ecf3f8 100%);
+  background: var(--admin-bg);
 }
 
 /* Prevent public-site cream background from bleeding behind the admin shell */
 body:has([data-admin-shell]) {
-  background: #ecf3f8;
+  background: var(--admin-bg, #f5f7fa);
 }
 
 /* Reset public-site link color so admin content links inherit the correct color */
@@ -109,19 +114,15 @@ body:has([data-admin-shell]) {
   position: sticky;
   top: 0;
   z-index: 30;
-  border-bottom: 1px solid rgba(188, 201, 215, 0.78);
-  background: rgba(255, 255, 255, 0.78);
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.9),
-    0 12px 30px rgba(15, 42, 74, 0.05);
-  backdrop-filter: blur(18px);
+  border-bottom: 1px solid var(--admin-border);
+  background: #ffffff;
+  box-shadow: 0 1px 0 var(--admin-border);
 }
 
 [data-admin-shell] [data-sidebar='sidebar'] {
-  border: 1px solid rgba(188, 201, 215, 0.74);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(246, 250, 253, 0.94));
-  box-shadow: 0 22px 52px rgba(15, 42, 74, 0.08);
-  backdrop-filter: blur(16px);
+  border-right: 1px solid var(--admin-border);
+  background: #ffffff;
+  box-shadow: none;
 }
 
 [data-admin-shell] [data-sidebar='header'] {
@@ -146,26 +147,18 @@ body:has([data-admin-shell]) {
 }
 
 [data-admin-shell] [data-sidebar='menu-button'] {
-  min-height: 2.85rem;
-  border-radius: 1rem;
+  min-height: 2.5rem;
+  border-radius: 0.5rem;
   color: #24445f;
   transition:
     background-color 160ms ease,
-    color 160ms ease,
-    transform 160ms ease,
-    box-shadow 160ms ease;
-}
-
-[data-admin-shell] [data-sidebar='menu-button']:hover {
-  transform: translateX(1px);
+    color 160ms ease;
 }
 
 [data-admin-shell] [data-sidebar='menu-button'][data-active='true'] {
-  background: linear-gradient(135deg, rgba(27, 138, 182, 0.14), rgba(224, 242, 254, 0.9));
-  box-shadow:
-    inset 0 0 0 1px rgba(27, 138, 182, 0.12),
-    0 10px 18px rgba(27, 138, 182, 0.12);
-  color: var(--admin-title);
+  background: rgba(19, 135, 184, 0.08);
+  color: #0e6f9a;
+  font-weight: 600;
 }
 
 [data-admin-shell] [data-sidebar='menu-badge'] {
@@ -176,11 +169,9 @@ body:has([data-admin-shell]) {
 
 [data-admin-shell] [data-slot='card'] {
   border-color: var(--admin-border);
-  border-radius: 1.25rem;
-  background: linear-gradient(180deg, var(--admin-surface-strong), rgba(247, 251, 254, 0.95));
-  box-shadow:
-    0 14px 34px rgba(15, 42, 74, 0.06),
-    inset 0 1px 0 rgba(255, 255, 255, 0.84);
+  border-radius: 0.75rem;
+  background: #ffffff;
+  box-shadow: var(--admin-shadow-sm);
 }
 
 [data-admin-shell] [data-slot='card-title'] {
@@ -193,26 +184,23 @@ body:has([data-admin-shell]) {
 
 [data-admin-shell] [data-slot='input'],
 [data-admin-shell] [data-slot='select-trigger'] {
-  min-height: 2.75rem;
+  min-height: 2.5rem;
   border-color: var(--admin-border);
-  border-radius: 0.95rem;
-  background: rgba(255, 255, 255, 0.92);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.82);
+  border-radius: 0.625rem;
+  background: #ffffff;
 }
 
 [data-admin-shell] [data-slot='input']:focus-visible,
 [data-admin-shell] [data-slot='select-trigger']:focus-visible {
-  border-color: rgba(27, 138, 182, 0.58);
-  box-shadow:
-    0 0 0 4px rgba(27, 138, 182, 0.12),
-    inset 0 1px 0 rgba(255, 255, 255, 0.84) !important;
+  border-color: rgba(19, 135, 184, 0.6);
+  box-shadow: 0 0 0 3px rgba(19, 135, 184, 0.1) !important;
 }
 
 [data-admin-shell] [data-slot='select-content'] {
   border-color: var(--admin-border);
-  border-radius: 1rem;
-  background: rgba(255, 255, 255, 0.98);
-  box-shadow: 0 18px 40px rgba(15, 42, 74, 0.12);
+  border-radius: 0.625rem;
+  background: #ffffff;
+  box-shadow: var(--admin-shadow-md);
 }
 
 [data-admin-shell] [data-slot='select-item'] {
@@ -220,31 +208,28 @@ body:has([data-admin-shell]) {
 }
 
 [data-admin-shell] [data-slot='button'] {
-  border-radius: 0.95rem;
+  border-radius: 0.625rem;
   font-weight: 600;
   transition:
     background-color 160ms ease,
     border-color 160ms ease,
-    transform 160ms ease,
     box-shadow 160ms ease;
 }
 
-[data-admin-shell] [data-slot='button']:hover {
-  transform: translateY(-1px);
+[data-admin-shell] [data-slot='button'][data-variant='default'] {
+  background: #1387b8;
+  box-shadow: none;
 }
 
-[data-admin-shell] [data-slot='button'][data-variant='default'] {
-  background: linear-gradient(135deg, #1b8ab6, #309fc9);
-  box-shadow:
-    0 10px 24px rgba(27, 138, 182, 0.24),
-    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+[data-admin-shell] [data-slot='button'][data-variant='default']:hover {
+  background: #0f7aa8;
 }
 
 [data-admin-shell] [data-slot='button'][data-variant='outline'] {
   border-color: var(--admin-border);
-  background: rgba(255, 255, 255, 0.9);
+  background: #ffffff;
   color: #28465e;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.82);
+  box-shadow: none;
 }
 
 [data-admin-shell] [data-slot='button'][data-variant='ghost'] {
@@ -273,14 +258,14 @@ body:has([data-admin-shell]) {
     .admin-workspace-footer
   ) {
   border: 1px solid var(--admin-border);
-  border-radius: 1.35rem;
-  background: var(--admin-surface);
+  border-radius: 0.75rem;
+  background: #ffffff;
   box-shadow: var(--admin-shadow-sm);
 }
 
 [data-admin-shell] .admin-rail-summary {
   padding: 1rem;
-  background: linear-gradient(180deg, rgba(240, 249, 255, 0.88), rgba(255, 255, 255, 0.9));
+  background: #f8fafc;
 }
 
 [data-admin-shell]
@@ -317,10 +302,8 @@ body:has([data-admin-shell]) {
 }
 
 [data-admin-shell] .admin-page-lead {
-  padding: 1.4rem 1.45rem;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(246, 250, 253, 0.92)),
-    radial-gradient(circle at top right, rgba(27, 138, 182, 0.08), transparent 32%);
+  padding: 1.25rem 1.5rem;
+  background: #ffffff;
 }
 
 [data-admin-shell] :is(.admin-page-title, .admin-page-header__title) {
@@ -348,21 +331,6 @@ body:has([data-admin-shell]) {
 [data-admin-shell] .admin-stat-card {
   position: relative;
   overflow: hidden;
-}
-
-[data-admin-shell] .admin-stat-card::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  right: 1.25rem;
-  left: 1.25rem;
-  height: 1px;
-  background: linear-gradient(
-    90deg,
-    rgba(27, 138, 182, 0.14),
-    rgba(27, 138, 182, 0.48),
-    rgba(232, 115, 74, 0.18)
-  );
 }
 
 [data-admin-shell] .admin-workspace-grid {
@@ -393,27 +361,24 @@ body:has([data-admin-shell]) {
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  border-radius: 1rem;
-  padding: 0.8rem 0.95rem;
-  font-size: 0.95rem;
-  font-weight: 600;
+  border-radius: 0.5rem;
+  padding: 0.6rem 0.75rem;
+  font-size: 0.9rem;
+  font-weight: 500;
   color: #27445d;
   transition:
     background-color 160ms ease,
-    color 160ms ease,
-    box-shadow 160ms ease,
-    transform 160ms ease;
+    color 160ms ease;
 }
 
 [data-admin-shell] .admin-workspace-nav-link:hover {
-  background: rgba(240, 249, 255, 0.9);
-  transform: translateX(1px);
+  background: #f0f6fa;
 }
 
 [data-admin-shell] .admin-workspace-nav-link[data-active='true'] {
-  background: linear-gradient(135deg, rgba(27, 138, 182, 0.12), rgba(224, 242, 254, 0.88));
-  box-shadow: inset 0 0 0 1px rgba(27, 138, 182, 0.12);
-  color: var(--admin-title);
+  background: rgba(19, 135, 184, 0.08);
+  color: #0e6f9a;
+  font-weight: 600;
 }
 
 [data-admin-shell] .admin-workspace-nav-status {
@@ -544,9 +509,7 @@ body:has([data-admin-shell]) {
     scroll-behavior: auto !important;
   }
 
-  [data-admin-shell] [data-sidebar='menu-button']:hover,
-  [data-admin-shell] [data-slot='button']:hover,
-  [data-admin-shell] .admin-workspace-nav-link:hover {
+  [data-admin-shell] [data-slot='button']:hover {
     transform: none;
   }
 }
