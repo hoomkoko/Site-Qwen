@@ -26,7 +26,6 @@ export default function CartTimer({ itemCount, onExpired }: CartTimerProps) {
   useEffect(() => {
     if (itemCount === 0) {
       localStorage.removeItem(HOLD_KEY);
-      setRemaining(HOLD_MINUTES * 60);
       return;
     }
 
@@ -54,13 +53,24 @@ export default function CartTimer({ itemCount, onExpired }: CartTimerProps) {
   const isUrgent = remaining < 300; // < 5 min
 
   return (
-    <div className="cart-hold-banner" style={isUrgent ? { background: '#fef2f2', borderColor: '#fecaca', color: '#991b1b' } : undefined}>
+    <div
+      className="cart-hold-banner"
+      style={
+        isUrgent ? { background: '#fef2f2', borderColor: '#fecaca', color: '#991b1b' } : undefined
+      }
+    >
       {isUrgent ? <AlertTriangle size={15} /> : <Clock size={15} />}
       <span>
-        {remaining > 0
-          ? <>We&apos;ll hold your spot for <strong>{String(mins).padStart(2, '0')}:{String(secs).padStart(2, '0')} minutes.</strong></>
-          : <strong>Your hold has expired. Items may no longer be reserved.</strong>
-        }
+        {remaining > 0 ? (
+          <>
+            We&apos;ll hold your spot for{' '}
+            <strong>
+              {String(mins).padStart(2, '0')}:{String(secs).padStart(2, '0')} minutes.
+            </strong>
+          </>
+        ) : (
+          <strong>Your hold has expired. Items may no longer be reserved.</strong>
+        )}
       </span>
     </div>
   );

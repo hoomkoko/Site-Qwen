@@ -3,6 +3,13 @@ import { ArrowDown, ArrowUp, MapPin, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { AdminMapPreview, type MapPinData } from '@/features/admin/shared/components';
@@ -120,20 +127,21 @@ export function TourMeetingInfoBuilder({
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="tour-meeting-type">Meeting type</Label>
-          <select
-            id="tour-meeting-type"
-            className="border-input bg-background h-10 w-full rounded-md border px-3 py-2 text-sm"
+          <Select
             value={meetingInfo.meetingType}
-            onChange={(event) =>
-              updateMeetingInfo({
-                meetingType: event.target.value as TourMeetingInfo['meetingType'],
-              })
+            onValueChange={(value) =>
+              updateMeetingInfo({ meetingType: value as TourMeetingInfo['meetingType'] })
             }
           >
-            <option value="MEET_AT_POINT">Meet at point</option>
-            <option value="PICKUP_ONLY">Pickup only</option>
-            <option value="MEET_OR_PICKUP">Meet or pickup</option>
-          </select>
+            <SelectTrigger id="tour-meeting-type">
+              <SelectValue placeholder="Select meeting type" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="MEET_AT_POINT">Meet at point</SelectItem>
+              <SelectItem value="PICKUP_ONLY">Pickup only</SelectItem>
+              <SelectItem value="MEET_OR_PICKUP">Meet or pickup</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
         <div className="space-y-2">
           <Label htmlFor="tour-pickup-details">Pickup details</Label>
@@ -205,19 +213,22 @@ export function TourMeetingInfoBuilder({
         </div>
         <div className="space-y-2">
           <Label htmlFor="tour-pickup-start-unit">Pickup unit</Label>
-          <select
-            id="tour-pickup-start-unit"
-            className="border-input bg-background h-10 w-full rounded-md border px-3 py-2 text-sm"
+          <Select
             value={meetingInfo.pickupStartUnit}
-            onChange={(event) =>
+            onValueChange={(value) =>
               updateMeetingInfo({
-                pickupStartUnit: event.target.value as TourMeetingInfo['pickupStartUnit'],
+                pickupStartUnit: value as TourMeetingInfo['pickupStartUnit'],
               })
             }
           >
-            <option value="minutes">Minutes before</option>
-            <option value="hours">Hours before</option>
-          </select>
+            <SelectTrigger id="tour-pickup-start-unit">
+              <SelectValue placeholder="Select pickup unit" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="minutes">Minutes before</SelectItem>
+              <SelectItem value="hours">Hours before</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
       </div>
 

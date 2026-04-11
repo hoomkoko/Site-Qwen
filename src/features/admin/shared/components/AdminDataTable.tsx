@@ -28,9 +28,9 @@ export function AdminDataTable<TData>({
   });
 
   return (
-    <div className="admin-data-table">
-      <Table>
-        <TableHeader>
+    <div className="admin-data-table overflow-hidden rounded-[1.35rem] border border-[color:var(--admin-border)] bg-[var(--admin-surface-strong)] shadow-[var(--admin-shadow-sm)]">
+      <Table className="border-separate border-spacing-0">
+        <TableHeader className="bg-[linear-gradient(180deg,rgba(247,250,252,0.96),rgba(242,246,249,0.96))]">
           {table.getHeaderGroups().map((headerGroup) => (
             <TableRow
               key={headerGroup.id}
@@ -51,8 +51,15 @@ export function AdminDataTable<TData>({
         </TableHeader>
         <TableBody>
           {table.getRowModel().rows.length ? (
-            table.getRowModel().rows.map((row) => (
-              <TableRow key={row.id} className="border-b border-slate-200/70">
+            table.getRowModel().rows.map((row, index) => (
+              <TableRow
+                key={row.id}
+                className={
+                  index % 2 === 1
+                    ? 'border-b border-slate-200/70 bg-[rgba(248,251,253,0.7)] hover:bg-[rgba(240,249,255,0.94)]'
+                    : 'border-b border-slate-200/70 hover:bg-[rgba(240,249,255,0.94)]'
+                }
+              >
                 {row.getVisibleCells().map((cell) => (
                   <TableCell key={cell.id} className="px-4 py-4 align-top">
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}

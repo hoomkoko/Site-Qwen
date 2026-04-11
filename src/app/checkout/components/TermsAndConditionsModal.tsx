@@ -20,9 +20,13 @@ export function TermsAndConditionsModal({
   const sentinelRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
+  const handleClose = () => {
+    setScrolledEnd(false);
+    onClose();
+  };
+
   useEffect(() => {
     if (!isOpen) return;
-    setScrolledEnd(false);
     const el = sentinelRef.current;
     if (!el) return;
     const obs = new IntersectionObserver(
@@ -41,7 +45,7 @@ export function TermsAndConditionsModal({
     <div
       className={styles.tcOverlay}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget) handleClose();
       }}
       role="dialog"
       aria-modal="true"
@@ -49,7 +53,7 @@ export function TermsAndConditionsModal({
       <div className={styles.tcModal}>
         <div className={styles.tcModalHeader}>
           <h2 className={styles.tcModalTitle}>Terms and Conditions</h2>
-          <button className={styles.tcModalClose} onClick={onClose} aria-label="Close">
+          <button className={styles.tcModalClose} onClick={handleClose} aria-label="Close">
             <X size={20} />
           </button>
         </div>
@@ -96,7 +100,7 @@ export function TermsAndConditionsModal({
             <p className={styles.tcMustScroll}>\u2193 Scroll to bottom to enable Agree</p>
           )}
           <div className={styles.tcFooterBtns}>
-            <button type="button" className={styles.tcBtnDecline} onClick={onClose}>
+            <button type="button" className={styles.tcBtnDecline} onClick={handleClose}>
               Decline
             </button>
             <button
@@ -105,7 +109,7 @@ export function TermsAndConditionsModal({
               disabled={!scrolledEnd}
               onClick={() => {
                 onAgree();
-                onClose();
+                handleClose();
               }}
             >
               <Check size={15} /> I Agree

@@ -66,6 +66,21 @@ test.describe('Bookings', () => {
     }
   });
 
+  test('booking detail shows customer, tour, and payment cards', async ({ page }) => {
+    await loginAsAdmin(page);
+    await page.goto('/admin/bookings');
+
+    const openButton = page.getByRole('button', { name: /^open$/i }).first();
+    if (await openButton.isVisible()) {
+      await openButton.click();
+      await expect(page.getByRole('heading', { name: /booking detail/i })).toBeVisible();
+      await expect(page.getByText(/^customer$/i)).toBeVisible();
+      await expect(page.getByText(/^tour$/i)).toBeVisible();
+      await expect(page.getByText(/^payment$/i)).toBeVisible();
+      await expect(page.getByRole('link', { name: /back to bookings/i })).toBeVisible();
+    }
+  });
+
   test('booking filters update URL', async ({ page }) => {
     await loginAsAdmin(page);
     await page.goto('/admin/bookings');
@@ -75,6 +90,28 @@ test.describe('Bookings', () => {
       await statusFilter.click();
       await page.getByRole('option', { name: 'Pending' }).click();
       await expect(page).toHaveURL(/status=PENDING/);
+    }
+  });
+});
+
+test.describe('Gallery', () => {
+  test('gallery page loads with upload queue', async ({ page }) => {
+    await loginAsAdmin(page);
+    await page.goto('/admin/gallery');
+    await expect(page.getByRole('heading', { name: /media library/i })).toBeVisible();
+    await expect(page.getByText(/upload queue/i)).toBeVisible();
+  });
+
+  test('gallery asset drawer opens from table', async ({ page }) => {
+    await loginAsAdmin(page);
+    await page.goto('/admin/gallery');
+
+    const openButton = page.getByRole('button', { name: /^open$/i }).first();
+    if (await openButton.isVisible()) {
+      await openButton.click();
+      await expect(page.getByLabel(/alt text/i)).toBeVisible();
+      await expect(page.getByLabel(/asset url/i)).toBeVisible();
+      await expect(page.getByText(/usage references/i)).toBeVisible();
     }
   });
 });

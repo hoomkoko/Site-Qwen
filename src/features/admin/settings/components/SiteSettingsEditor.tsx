@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type HTMLInputTypeAttribute } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { BriefcaseBusiness, Globe, Link2, Search } from 'lucide-react';
 import { useForm, useWatch } from 'react-hook-form';
@@ -18,16 +18,15 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import {
   AdminDiffPreview,
   AdminErrorState,
   AdminFormSection,
   AdminLoadingState,
-  AdminPageHeader,
   AdminStickySaveBar,
   AdminUnsavedChangesDialog,
+  AdminWorkspaceScaffold,
 } from '@/features/admin/shared/components';
 import { useAdminSettingsMutation, useAdminSettingsQuery } from '@/features/admin/settings/queries';
 
@@ -64,7 +63,7 @@ type SettingsField = {
   placeholder?: string;
   description?: string;
   input?: 'input' | 'textarea';
-  type?: React.HTMLInputTypeAttribute;
+  type?: HTMLInputTypeAttribute;
 };
 
 type SettingsSection = {
@@ -220,16 +219,16 @@ function maskValue(value: string) {
   }
 
   if (value.length <= 4) {
-    return '••••';
+    return '****';
   }
 
-  return `${value.slice(0, 2)}••••${value.slice(-2)}`;
+  return `${value.slice(0, 2)}****${value.slice(-2)}`;
 }
 
 export default function SiteSettingsEditor() {
   const settingsQuery = useAdminSettingsQuery();
   const saveSettingsMutation = useAdminSettingsMutation();
-  const [activeTab, setActiveTab] = useState(SETTINGS_SECTIONS[0]?.id ?? 'general');
+  const [activeSectionId, setActiveSectionId] = useState(SETTINGS_SECTIONS[0]?.id ?? 'general');
   const [showUnsavedDialog, setShowUnsavedDialog] = useState(false);
   const [lastSavedAt, setLastSavedAt] = useState<Date | null>(null);
 
@@ -320,6 +319,50 @@ export default function SiteSettingsEditor() {
   }, [lastSavedAt, settingsQuery.dataUpdatedAt]);
 
   const settingsHistory = settingsQuery.data?.history ?? [];
+  const activeSection = useMemo(
+    () =>
+      SETTINGS_SECTIONS.find((section) => section.id === activeSectionId) ?? SETTINGS_SECTIONS[0],
+    [activeSectionId]
+  );
+  const activeSectionDirtyCount = useMemo(
+    () => activeSection.fields.filter((field) => dirtyKeys.includes(field.key)).length,
+    [activeSection.fields, dirtyKeys]
+  );
+  const publicFieldCount = useMemo(
+    () => SETTINGS_KEYS.filter((key) => settingsQuery.data?.descriptors?.[key]?.isPublic).length,
+    [settingsQuery.data?.descriptors]
+  );
+  const privateFieldCount = SETTINGS_KEYS.length - publicFieldCount;
+  const maskedFieldCount = useMemo(
+    () => SETTINGS_KEYS.filter((key) => settingsQuery.data?.descriptors?.[key]?.masked).length,
+    [settingsQuery.data?.descriptors]
+  );
+  const latestHistoryEntry = settingsHistory[0] ?? null;
+  const latestChangedKeys = useMemo(() => {
+    const metadata = (latestHistoryEntry?.metadata ?? {}) as Record<string, unknown>;
+    return Array.isArray(metadata.keys) ? metadata.keys.map((value) => String(value)) : [];
+  }, [latestHistoryEntry]);
+  const navItems = useMemo(
+    () =>
+      SETTINGS_SECTIONS.map((section) => {
+        const Icon = section.icon;
+        const dirtyCount = section.fields.filter((field) => dirtyKeys.includes(field.key)).length;
+
+        return {
+          id: section.id,
+          label: (
+            <span className="flex items-center gap-2">
+              <Icon className="size-4" />
+              <span>{section.title}</span>
+            </span>
+          ),
+          active: section.id === activeSection.id,
+          status: dirtyCount > 0 ? `${dirtyCount} changed` : undefined,
+          onSelect: () => setActiveSectionId(section.id),
+        };
+      }),
+    [activeSection.id, dirtyKeys]
+  );
 
   if (settingsQuery.isPending) {
     return <AdminLoadingState label="Loading site settings..." />;
@@ -338,8 +381,9 @@ export default function SiteSettingsEditor() {
   }
 
   return (
-    <section className="pb-4">
-      <AdminPageHeader
+    <>
+      <AdminWorkspaceScaffold
+        eyebrow="Configuration"
         title="Site Settings"
         description="Keep your contact, SEO, business, and partner defaults aligned across the storefront and admin."
         meta={
@@ -353,231 +397,268 @@ export default function SiteSettingsEditor() {
             )}
           </>
         }
-      />
+        navItems={navItems}
+        navTitle="Setting sections"
+        navIntro="Move through site defaults, SEO, business, and partner integrations from one shared config workspace."
+        inspectorTitle="Config status"
+        inspector={
+          <div className="space-y-4">
+            <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+              <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
+                Sync status
+              </p>
+              <div className="mt-3 space-y-2 text-sm text-slate-600">
+                <p>
+                  {dirtyKeys.length > 0
+                    ? `${dirtyKeys.length} unsaved fields`
+                    : 'All changes saved'}
+                </p>
+                <p>
+                  Last saved:{' '}
+                  {effectiveLastSavedAt
+                    ? effectiveLastSavedAt.toLocaleString()
+                    : 'Not yet recorded'}
+                </p>
+              </div>
+            </div>
 
-      <Form {...form}>
-        <form
-          className="flex flex-col gap-6"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void handleSave();
-          }}
-        >
-          <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col gap-4">
-            <TabsList className="h-auto w-full justify-start gap-1 overflow-x-auto rounded-2xl bg-slate-100/80 p-1">
-              {SETTINGS_SECTIONS.map((section) => {
-                const Icon = section.icon;
-                const dirtyCount = section.fields.filter((field) =>
-                  dirtyKeys.includes(field.key)
-                ).length;
+            <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+              <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
+                Field coverage
+              </p>
+              <div className="mt-3 space-y-2 text-sm text-slate-600">
+                <p>{publicFieldCount} public fields</p>
+                <p>{privateFieldCount} private fields</p>
+                <p>{maskedFieldCount} masked values</p>
+              </div>
+            </div>
 
-                return (
-                  <TabsTrigger
-                    key={section.id}
-                    value={section.id}
-                    className="gap-2 rounded-xl px-4 py-2"
-                  >
-                    <Icon className="size-4" />
-                    <span>{section.title}</span>
-                    {dirtyCount > 0 ? (
-                      <span className="rounded-full bg-slate-900 px-1.5 py-0.5 text-[11px] font-semibold text-white">
-                        {dirtyCount}
-                      </span>
-                    ) : null}
-                  </TabsTrigger>
-                );
-              })}
-            </TabsList>
+            <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
+                  Active section
+                </p>
+                <Badge variant="secondary">{activeSection.fields.length} fields</Badge>
+              </div>
+              <div className="mt-3 space-y-2">
+                <p className="font-medium text-slate-900">{activeSection.title}</p>
+                <p className="text-sm text-slate-600">{activeSection.description}</p>
+                {activeSectionDirtyCount > 0 ? (
+                  <Badge variant="outline">{activeSectionDirtyCount} changed</Badge>
+                ) : null}
+              </div>
+            </div>
 
-            {SETTINGS_SECTIONS.map((section) => {
-              const dirtyCount = section.fields.filter((field) =>
-                dirtyKeys.includes(field.key)
-              ).length;
-
-              return (
-                <TabsContent key={section.id} value={section.id} className="mt-0">
-                  <AdminFormSection
-                    title={section.title}
-                    description={section.description}
-                    actions={
-                      <>
-                        <Badge variant="secondary">{section.fields.length} fields</Badge>
-                        {dirtyCount > 0 ? (
-                          <Badge variant="outline">{dirtyCount} changed</Badge>
-                        ) : null}
-                      </>
-                    }
-                    footer={
-                      <p className="text-sm text-slate-500">
-                        These values are persisted through the shared admin settings API and
-                        immediately become the new source of truth for connected surfaces.
-                      </p>
-                    }
-                  >
-                    <div className="grid gap-4 md:grid-cols-2">
-                      {section.fields.map((fieldDefinition) => (
-                        <FormField
-                          key={fieldDefinition.key}
-                          control={form.control}
-                          name={fieldDefinition.key}
-                          render={({ field }) =>
-                            (() => {
-                              const descriptor =
-                                settingsQuery.data?.descriptors?.[fieldDefinition.key];
-
-                              return (
-                                <FormItem
-                                  className={
-                                    fieldDefinition.input === 'textarea'
-                                      ? 'md:col-span-2'
-                                      : undefined
-                                  }
-                                >
-                                  <div className="flex flex-wrap items-center gap-2">
-                                    <FormLabel>{fieldDefinition.label}</FormLabel>
-                                    {descriptor?.isPublic ? (
-                                      <Badge variant="outline">Public</Badge>
-                                    ) : (
-                                      <Badge variant="secondary">Private</Badge>
-                                    )}
-                                    {descriptor?.source ? (
-                                      <Badge variant="outline">{descriptor.source}</Badge>
-                                    ) : null}
-                                    {descriptor?.masked ? (
-                                      <Badge variant="outline">Masked</Badge>
-                                    ) : null}
-                                  </div>
-                                  <FormControl>
-                                    {fieldDefinition.input === 'textarea' ? (
-                                      <Textarea
-                                        {...field}
-                                        placeholder={fieldDefinition.placeholder}
-                                        className="min-h-[112px] resize-y"
-                                      />
-                                    ) : (
-                                      <Input
-                                        {...field}
-                                        type={
-                                          descriptor?.masked
-                                            ? 'password'
-                                            : (fieldDefinition.type ?? 'text')
-                                        }
-                                        placeholder={fieldDefinition.placeholder}
-                                        autoComplete="off"
-                                      />
-                                    )}
-                                  </FormControl>
-                                  {fieldDefinition.description ? (
-                                    <FormDescription>{fieldDefinition.description}</FormDescription>
-                                  ) : null}
-                                  {descriptor ? (
-                                    <p className="text-xs text-slate-500">
-                                      {descriptor.description || 'Shared admin setting'}
-                                      {descriptor.envVar ? ` · Env var: ${descriptor.envVar}` : ''}
-                                      {descriptor.masked && field.value
-                                        ? ` · Preview: ${maskValue(String(field.value))}`
-                                        : ''}
-                                    </p>
-                                  ) : null}
-                                  <FormMessage />
-                                </FormItem>
-                              );
-                            })()
-                          }
-                        />
-                      ))}
-                    </div>
-                  </AdminFormSection>
-                </TabsContent>
-              );
-            })}
-          </Tabs>
-
-          <AdminFormSection
-            title="Recent settings history"
-            description="Review the latest admin-side settings writes and the keys that changed."
-          >
-            <div className="grid gap-3">
-              {settingsHistory.length > 0 ? (
-                settingsHistory.map((entry) => {
-                  const metadata = (entry.metadata ?? {}) as Record<string, unknown>;
-                  const changedKeys = Array.isArray(metadata.keys)
-                    ? metadata.keys.map((value) => String(value))
-                    : [];
-
-                  return (
-                    <div
-                      key={entry.id}
-                      className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                          <p className="font-medium text-slate-900">
-                            {entry.userEmail || 'Unknown admin'}
-                          </p>
-                          <p className="text-xs text-slate-500">
-                            {entry.createdAt
-                              ? new Date(entry.createdAt).toLocaleString()
-                              : 'Unknown time'}
-                          </p>
-                        </div>
-                        <div className="flex flex-wrap gap-2">
-                          <Badge variant="secondary">{entry.action}</Badge>
-                          {entry.sourceTag ? (
-                            <Badge variant="outline">{entry.sourceTag}</Badge>
-                          ) : null}
-                        </div>
-                      </div>
-                      <div className="mt-3 flex flex-wrap gap-2">
-                        {changedKeys.length > 0 ? (
-                          changedKeys.map((key) => (
-                            <Badge key={key} variant="outline">
-                              {toDiffLabel(key)}
-                            </Badge>
-                          ))
-                        ) : (
-                          <span className="text-sm text-slate-500">
-                            No field-level diff was stored for this change.
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })
-              ) : (
-                <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50/70 p-6 text-sm text-slate-500">
-                  No recent settings history has been recorded yet.
+            <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+              <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
+                Latest write
+              </p>
+              {latestHistoryEntry ? (
+                <div className="mt-3 space-y-2 text-sm text-slate-600">
+                  <p className="font-medium text-slate-900">
+                    {latestHistoryEntry.userEmail || 'Unknown admin'}
+                  </p>
+                  <p>
+                    {latestHistoryEntry.createdAt
+                      ? new Date(latestHistoryEntry.createdAt).toLocaleString()
+                      : 'Unknown time'}
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <Badge variant="secondary">{latestHistoryEntry.action}</Badge>
+                    {latestChangedKeys.slice(0, 3).map((key) => (
+                      <Badge key={key} variant="outline">
+                        {toDiffLabel(key)}
+                      </Badge>
+                    ))}
+                  </div>
                 </div>
+              ) : (
+                <p className="mt-3 text-sm text-slate-500">
+                  No recent settings history has been recorded yet.
+                </p>
               )}
             </div>
-          </AdminFormSection>
-
-          {dirtyKeys.length > 0 ? (
-            <AdminDiffPreview
-              before={diffBefore}
-              after={diffAfter}
-              title="Pending settings changes"
-            />
-          ) : null}
-
-          <AdminStickySaveBar
-            isDirty={form.formState.isDirty}
-            isSaving={saveSettingsMutation.isPending}
-            lastSavedAt={effectiveLastSavedAt}
-            onSave={() => {
+          </div>
+        }
+      >
+        <Form {...form}>
+          <form
+            className="flex flex-col gap-6"
+            onSubmit={(event) => {
+              event.preventDefault();
               void handleSave();
             }}
-            onReset={() => {
-              if (!form.formState.isDirty) {
-                return;
+          >
+            <AdminFormSection
+              title={activeSection.title}
+              description={activeSection.description}
+              actions={
+                <>
+                  <Badge variant="secondary">{activeSection.fields.length} fields</Badge>
+                  {activeSectionDirtyCount > 0 ? (
+                    <Badge variant="outline">{activeSectionDirtyCount} changed</Badge>
+                  ) : null}
+                </>
               }
+              footer={
+                <p className="text-sm text-slate-500">
+                  These values are persisted through the shared admin settings API and immediately
+                  become the new source of truth for connected surfaces.
+                </p>
+              }
+            >
+              <div className="grid gap-4 md:grid-cols-2">
+                {activeSection.fields.map((fieldDefinition) => (
+                  <FormField
+                    key={fieldDefinition.key}
+                    control={form.control}
+                    name={fieldDefinition.key}
+                    render={({ field }) => {
+                      const descriptor = settingsQuery.data?.descriptors?.[fieldDefinition.key];
 
-              setShowUnsavedDialog(true);
-            }}
-            saveLabel="Save settings"
-          />
-        </form>
-      </Form>
+                      return (
+                        <FormItem
+                          className={
+                            fieldDefinition.input === 'textarea' ? 'md:col-span-2' : undefined
+                          }
+                        >
+                          <div className="flex flex-wrap items-center gap-2">
+                            <FormLabel>{fieldDefinition.label}</FormLabel>
+                            {descriptor?.isPublic ? (
+                              <Badge variant="outline">Public</Badge>
+                            ) : (
+                              <Badge variant="secondary">Private</Badge>
+                            )}
+                            {descriptor?.source ? (
+                              <Badge variant="outline">{descriptor.source}</Badge>
+                            ) : null}
+                            {descriptor?.masked ? <Badge variant="outline">Masked</Badge> : null}
+                          </div>
+                          <FormControl>
+                            {fieldDefinition.input === 'textarea' ? (
+                              <Textarea
+                                {...field}
+                                placeholder={fieldDefinition.placeholder}
+                                className="min-h-[112px] resize-y"
+                              />
+                            ) : (
+                              <Input
+                                {...field}
+                                type={
+                                  descriptor?.masked ? 'password' : (fieldDefinition.type ?? 'text')
+                                }
+                                placeholder={fieldDefinition.placeholder}
+                                autoComplete="off"
+                              />
+                            )}
+                          </FormControl>
+                          {fieldDefinition.description ? (
+                            <FormDescription>{fieldDefinition.description}</FormDescription>
+                          ) : null}
+                          {descriptor ? (
+                            <p className="text-xs text-slate-500">
+                              {descriptor.description || 'Shared admin setting'}
+                              {descriptor.envVar ? ` - Env var: ${descriptor.envVar}` : ''}
+                              {descriptor.masked && field.value
+                                ? ` - Preview: ${maskValue(String(field.value))}`
+                                : ''}
+                            </p>
+                          ) : null}
+                          <FormMessage />
+                        </FormItem>
+                      );
+                    }}
+                  />
+                ))}
+              </div>
+            </AdminFormSection>
+
+            <AdminFormSection
+              title="Recent settings history"
+              description="Review the latest admin-side settings writes and the keys that changed."
+            >
+              <div className="grid gap-3">
+                {settingsHistory.length > 0 ? (
+                  settingsHistory.map((entry) => {
+                    const metadata = (entry.metadata ?? {}) as Record<string, unknown>;
+                    const changedKeys = Array.isArray(metadata.keys)
+                      ? metadata.keys.map((value) => String(value))
+                      : [];
+
+                    return (
+                      <div
+                        key={entry.id}
+                        className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <p className="font-medium text-slate-900">
+                              {entry.userEmail || 'Unknown admin'}
+                            </p>
+                            <p className="text-xs text-slate-500">
+                              {entry.createdAt
+                                ? new Date(entry.createdAt).toLocaleString()
+                                : 'Unknown time'}
+                            </p>
+                          </div>
+                          <div className="flex flex-wrap gap-2">
+                            <Badge variant="secondary">{entry.action}</Badge>
+                            {entry.sourceTag ? (
+                              <Badge variant="outline">{entry.sourceTag}</Badge>
+                            ) : null}
+                          </div>
+                        </div>
+                        <div className="mt-3 flex flex-wrap gap-2">
+                          {changedKeys.length > 0 ? (
+                            changedKeys.map((key) => (
+                              <Badge key={key} variant="outline">
+                                {toDiffLabel(key)}
+                              </Badge>
+                            ))
+                          ) : (
+                            <span className="text-sm text-slate-500">
+                              No field-level diff was stored for this change.
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })
+                ) : (
+                  <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50/70 p-6 text-sm text-slate-500">
+                    No recent settings history has been recorded yet.
+                  </div>
+                )}
+              </div>
+            </AdminFormSection>
+
+            {dirtyKeys.length > 0 ? (
+              <AdminDiffPreview
+                before={diffBefore}
+                after={diffAfter}
+                title="Pending settings changes"
+              />
+            ) : null}
+
+            <AdminStickySaveBar
+              isDirty={form.formState.isDirty}
+              isSaving={saveSettingsMutation.isPending}
+              lastSavedAt={effectiveLastSavedAt}
+              onSave={() => {
+                void handleSave();
+              }}
+              onReset={() => {
+                if (!form.formState.isDirty) {
+                  return;
+                }
+
+                setShowUnsavedDialog(true);
+              }}
+              saveLabel="Save settings"
+            />
+          </form>
+        </Form>
+      </AdminWorkspaceScaffold>
 
       <AdminUnsavedChangesDialog
         open={showUnsavedDialog}
@@ -592,6 +673,6 @@ export default function SiteSettingsEditor() {
         saveLabel="Save settings"
         discardLabel="Reset without saving"
       />
-    </section>
+    </>
   );
 }

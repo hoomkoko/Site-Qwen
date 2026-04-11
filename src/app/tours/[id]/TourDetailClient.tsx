@@ -1,4 +1,5 @@
 'use client';
+/* eslint-disable @typescript-eslint/no-explicit-any */
 
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { createPortal } from 'react-dom';
@@ -446,7 +447,7 @@ export default function TourDetailClient() {
   const normalizedStops = useMemo(() => normalizeItinerary(tour?.itinerary), [tour?.itinerary]);
   const normalizedMeetingPts = useMemo(
     () => normalizeMeetingPoints((tour as any)?.meetingInfo?.meetingPoints),
-    [(tour as any)?.meetingInfo?.meetingPoints]
+    [tour?.meetingInfo?.meetingPoints]
   );
 
   if (loading)
@@ -611,7 +612,7 @@ export default function TourDetailClient() {
   const tourOptions: any[] = data.options || data.tourOptions || [];
   const activeOption = tourOptions.length > 0 ? tourOptions[selectedOptionId] : null;
 
-  let originalPrice = 0;
+  const originalPrice = 0;
   const packageToursList: any[] = [];
   // Package pricing would require additional API call; skip for now
   // if (data.isGroupPackage && data.packageTourIds?.length) { ... }

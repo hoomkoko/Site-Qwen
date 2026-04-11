@@ -10,6 +10,13 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import {
   AdminColorSwatch,
@@ -417,19 +424,18 @@ export default function CategoriesPage() {
 
             <div className="space-y-2">
               <Label htmlFor="replacement-category">Replacement category</Label>
-              <select
-                id="replacement-category"
-                className="border-input bg-background h-10 w-full rounded-md border px-3 text-sm"
-                value={replacementCategoryId}
-                onChange={(event) => setReplacementCategoryId(event.target.value)}
-              >
-                <option value="">Select a replacement category</option>
-                {replacementCategories.map((category) => (
-                  <option key={category.id} value={category.id}>
-                    {category.name}
-                  </option>
-                ))}
-              </select>
+              <Select value={replacementCategoryId} onValueChange={setReplacementCategoryId}>
+                <SelectTrigger id="replacement-category">
+                  <SelectValue placeholder="Select a replacement category" />
+                </SelectTrigger>
+                <SelectContent>
+                  {replacementCategories.map((category) => (
+                    <SelectItem key={category.id} value={category.id}>
+                      {category.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
               {replacementCategories.length === 0 ? (
                 <p className="text-sm text-slate-500">
                   Create another category before deleting this one.

@@ -25,8 +25,8 @@ import {
   AdminEntityDrawer,
   AdminErrorState,
   AdminFiltersBar,
+  AdminListScaffold,
   AdminLoadingState,
-  AdminPageHeader,
   AdminStatsStrip,
   AdminDataTable,
 } from '@/features/admin/shared/components';
@@ -296,212 +296,217 @@ export default function ReviewsPageClient() {
 
   return (
     <>
-      <section className="flex flex-col gap-6">
-        <AdminPageHeader
-          title="Review Moderation"
-          description="Moderate public sentiment, surface problem patterns, and respond without leaving the admin workspace."
-          meta={
-            <>
-              <Badge variant="secondary">{reviewsQuery.data?.pagination?.total ?? 0} reviews</Badge>
-              <Badge variant="outline">{filteredReviews.length} in current view</Badge>
-            </>
-          }
-          actions={
-            <Button
-              variant="outline"
-              onClick={() => {
-                exportCSV(
-                  'reviews.csv',
-                  ['Reviewer', 'Tour', 'Rating', 'Status', 'Verified'],
-                  filteredReviews.map((review) => [
-                    review.user?.name || '',
-                    review.tour?.title || '',
-                    String(review.rating ?? review.overallRating ?? 0),
-                    review.status || '',
-                    review.verified ? 'Yes' : 'No',
-                  ])
-                );
+      <AdminListScaffold
+        eyebrow="Reputation"
+        title="Review Moderation"
+        description="Moderate public sentiment, surface problem patterns, and respond without leaving the admin workspace."
+        meta={
+          <>
+            <Badge variant="secondary">{reviewsQuery.data?.pagination?.total ?? 0} reviews</Badge>
+            <Badge variant="outline">{filteredReviews.length} in current view</Badge>
+          </>
+        }
+        actions={
+          <Button
+            variant="outline"
+            onClick={() => {
+              exportCSV(
+                'reviews.csv',
+                ['Reviewer', 'Tour', 'Rating', 'Status', 'Verified'],
+                filteredReviews.map((review) => [
+                  review.user?.name || '',
+                  review.tour?.title || '',
+                  String(review.rating ?? review.overallRating ?? 0),
+                  review.status || '',
+                  review.verified ? 'Yes' : 'No',
+                ])
+              );
+            }}
+          >
+            <Download data-icon="inline-start" />
+            Export CSV
+          </Button>
+        }
+        stats={
+          <AdminStatsStrip
+            items={[
+              {
+                label: 'Pending',
+                value: reviewsQuery.data?.counts?.pending ?? 0,
+                icon: MessageSquareQuote,
+                hint: 'Reviews waiting for moderation',
+              },
+              {
+                label: 'Low score',
+                value: reviewsQuery.data?.counts?.lowScore ?? 0,
+                icon: Star,
+                hint: 'Potential service-recovery items',
+              },
+              {
+                label: 'Verified',
+                value: reviewsQuery.data?.counts?.verified ?? 0,
+                icon: Star,
+                hint: 'Reviews tied to a verified booking',
+              },
+            ]}
+          />
+        }
+        filters={
+          <AdminFiltersBar
+            trailing={
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  size="sm"
+                  variant={filters.onlyVerified === 'true' ? 'default' : 'outline'}
+                  onClick={() =>
+                    setFilters({ onlyVerified: filters.onlyVerified === 'true' ? 'false' : 'true' })
+                  }
+                >
+                  Verified only
+                </Button>
+                <Button
+                  size="sm"
+                  variant={filters.onlyLowScore === 'true' ? 'default' : 'outline'}
+                  onClick={() =>
+                    setFilters({ onlyLowScore: filters.onlyLowScore === 'true' ? 'false' : 'true' })
+                  }
+                >
+                  Low score
+                </Button>
+              </div>
+            }
+          >
+            <Select
+              value={filters.status}
+              onValueChange={(value) => {
+                setFilters({ status: value });
               }}
             >
-              <Download data-icon="inline-start" />
-              Export CSV
-            </Button>
-          }
-        />
-
-        <AdminStatsStrip
-          items={[
-            {
-              label: 'Pending',
-              value: reviewsQuery.data?.counts?.pending ?? 0,
-              icon: MessageSquareQuote,
-              hint: 'Reviews waiting for moderation',
-            },
-            {
-              label: 'Low score',
-              value: reviewsQuery.data?.counts?.lowScore ?? 0,
-              icon: Star,
-              hint: 'Potential service-recovery items',
-            },
-            {
-              label: 'Verified',
-              value: reviewsQuery.data?.counts?.verified ?? 0,
-              icon: Star,
-              hint: 'Reviews tied to a verified booking',
-            },
-          ]}
-        />
-
-        <AdminFiltersBar
-          trailing={
-            <div className="flex flex-wrap gap-2">
-              <Button
-                size="sm"
-                variant={filters.onlyVerified === 'true' ? 'default' : 'outline'}
-                onClick={() =>
-                  setFilters({ onlyVerified: filters.onlyVerified === 'true' ? 'false' : 'true' })
-                }
-              >
-                Verified only
-              </Button>
-              <Button
-                size="sm"
-                variant={filters.onlyLowScore === 'true' ? 'default' : 'outline'}
-                onClick={() =>
-                  setFilters({ onlyLowScore: filters.onlyLowScore === 'true' ? 'false' : 'true' })
-                }
-              >
-                Low score
-              </Button>
-            </div>
-          }
-        >
-          <Select
-            value={filters.status}
-            onValueChange={(value) => {
-              setFilters({ status: value });
-            }}
-          >
-            <SelectTrigger className="w-[11rem]">
-              <SelectValue placeholder="Status" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                <SelectItem value="all">All statuses</SelectItem>
-                <SelectItem value="approved">Approved</SelectItem>
-                <SelectItem value="pending">Pending</SelectItem>
-                <SelectItem value="rejected">Rejected</SelectItem>
-                <SelectItem value="hidden">Hidden</SelectItem>
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-          <Select
-            value={filters.tourId}
-            onValueChange={(value) => {
-              setFilters({ tourId: value });
-            }}
-          >
-            <SelectTrigger className="w-[14rem]">
-              <SelectValue placeholder="Tour" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                <SelectItem value="all">All tours</SelectItem>
-                {tours.map((tour) => (
-                  <SelectItem key={tour.id} value={tour.id}>
-                    {tour.title}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-        </AdminFiltersBar>
-
-        <AdminBulkActionsBar
-          count={selectedIds.length}
-          onClear={() => setSelectedIds([])}
-          actions={
-            <>
-              <Button
-                size="sm"
-                onClick={async () => {
-                  try {
-                    await Promise.all(
-                      selectedIds.map((id) =>
-                        reviewsApi.update(id, { moderationState: 'approved' })
-                      )
-                    );
-                    setSelectedIds([]);
-                    toast('Selected reviews approved.', 'success');
-                    await refreshReviews();
-                  } catch {
-                    toast('Failed to approve selected reviews.', 'error');
-                  }
-                }}
-              >
-                Approve selected
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={async () => {
-                  try {
-                    await Promise.all(
-                      selectedIds.map((id) => reviewsApi.update(id, { moderationState: 'pending' }))
-                    );
-                    setSelectedIds([]);
-                    toast('Selected reviews moved back to pending.', 'success');
-                    await refreshReviews();
-                  } catch {
-                    toast('Failed to update selected reviews.', 'error');
-                  }
-                }}
-              >
-                Move to pending
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={async () => {
-                  try {
-                    await Promise.all(
-                      selectedIds.map((id) =>
-                        reviewsApi.update(id, { moderationState: 'rejected' })
-                      )
-                    );
-                    setSelectedIds([]);
-                    toast('Selected reviews rejected.', 'success');
-                    await refreshReviews();
-                  } catch {
-                    toast('Failed to reject selected reviews.', 'error');
-                  }
-                }}
-              >
-                Reject selected
-              </Button>
-            </>
-          }
-        />
-
-        <Card>
-          <CardContent className="p-0">
-            <AdminDataTable
-              columns={columns}
-              data={filteredReviews}
-              emptyMessage="No reviews match the current moderation filters."
-            />
-            <PaginationBar
-              page={page}
-              total={reviewsQuery.data?.pagination?.total ?? 0}
-              perPage={20}
-              onPageChange={(nextPage) => {
-                setSelectedIds([]);
-                setPage(nextPage);
+              <SelectTrigger className="w-[11rem]">
+                <SelectValue placeholder="Status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem value="all">All statuses</SelectItem>
+                  <SelectItem value="approved">Approved</SelectItem>
+                  <SelectItem value="pending">Pending</SelectItem>
+                  <SelectItem value="rejected">Rejected</SelectItem>
+                  <SelectItem value="hidden">Hidden</SelectItem>
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+            <Select
+              value={filters.tourId}
+              onValueChange={(value) => {
+                setFilters({ tourId: value });
               }}
-            />
-          </CardContent>
-        </Card>
-      </section>
+            >
+              <SelectTrigger className="w-[14rem]">
+                <SelectValue placeholder="Tour" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem value="all">All tours</SelectItem>
+                  {tours.map((tour) => (
+                    <SelectItem key={tour.id} value={tour.id}>
+                      {tour.title}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          </AdminFiltersBar>
+        }
+        bulkActions={
+          <AdminBulkActionsBar
+            count={selectedIds.length}
+            onClear={() => setSelectedIds([])}
+            actions={
+              <>
+                <Button
+                  size="sm"
+                  onClick={async () => {
+                    try {
+                      await Promise.all(
+                        selectedIds.map((id) =>
+                          reviewsApi.update(id, { moderationState: 'approved' })
+                        )
+                      );
+                      setSelectedIds([]);
+                      toast('Selected reviews approved.', 'success');
+                      await refreshReviews();
+                    } catch {
+                      toast('Failed to approve selected reviews.', 'error');
+                    }
+                  }}
+                >
+                  Approve selected
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={async () => {
+                    try {
+                      await Promise.all(
+                        selectedIds.map((id) =>
+                          reviewsApi.update(id, { moderationState: 'pending' })
+                        )
+                      );
+                      setSelectedIds([]);
+                      toast('Selected reviews moved back to pending.', 'success');
+                      await refreshReviews();
+                    } catch {
+                      toast('Failed to update selected reviews.', 'error');
+                    }
+                  }}
+                >
+                  Move to pending
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={async () => {
+                    try {
+                      await Promise.all(
+                        selectedIds.map((id) =>
+                          reviewsApi.update(id, { moderationState: 'rejected' })
+                        )
+                      );
+                      setSelectedIds([]);
+                      toast('Selected reviews rejected.', 'success');
+                      await refreshReviews();
+                    } catch {
+                      toast('Failed to reject selected reviews.', 'error');
+                    }
+                  }}
+                >
+                  Reject selected
+                </Button>
+              </>
+            }
+          />
+        }
+        table={
+          <Card className="admin-panel-card">
+            <CardContent className="p-0">
+              <AdminDataTable
+                columns={columns}
+                data={filteredReviews}
+                emptyMessage="No reviews match the current moderation filters."
+              />
+              <PaginationBar
+                page={page}
+                total={reviewsQuery.data?.pagination?.total ?? 0}
+                perPage={20}
+                onPageChange={(nextPage) => {
+                  setSelectedIds([]);
+                  setPage(nextPage);
+                }}
+              />
+            </CardContent>
+          </Card>
+        }
+      />
 
       <AdminEntityDrawer
         open={Boolean(selectedReview)}

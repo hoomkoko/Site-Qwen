@@ -1,22 +1,13 @@
 ﻿'use client';
 
-import { useEffect, useState, useCallback, Suspense, useRef, useMemo, type ReactNode } from 'react';
+import { useEffect, useState, useCallback, Suspense, useRef, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import Image from 'next/image';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useForm, useWatch } from 'react-hook-form';
 import { postsApi } from '@/lib/api-client';
 import { useAuth } from '@/context/AuthContext';
 import { toast } from '@/components/Toast';
-import {
-  Plus,
-  Trash2,
-  ChevronUp,
-  ChevronDown,
-  Search,
-  CheckCircle,
-  AlertCircle,
-  XCircle,
-  X,
-} from 'lucide-react';
+import { Plus, Trash2, ChevronUp, ChevronDown, X } from 'lucide-react';
 import {
   PostEditorLayout,
   type PostEditorTabKey,
@@ -32,12 +23,13 @@ import {
   analyzePostDraft,
   buildPostPayload,
   normalizePostForEditor,
-  type PostCheckStatus,
-  type PostDiagnosticCheck,
 } from '@/features/admin/posts/components/editor/post-editor-diagnostics';
 import {
-  AdminChangeHistoryPanel,
-  AdminEntityCompleteness,
+  buildPostTabContent,
+  PostEditorFooter,
+  PostEditorInspectorPanel,
+} from '@/features/admin/posts/components/editor/PostEditorPanels';
+import {
   AdminLoadingState,
   AdminMediaCollectionField,
   AdminMediaField,
@@ -49,10 +41,21 @@ import { adminRoutes } from '@/features/admin/shared/lib/admin-routes';
 import { hasAdminCapability } from '@/features/admin/shared/utils/permissions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { Switch } from '@/components/ui/switch';
+import { z } from 'zod';
+import {
+  postBasicsSchema,
+  postMediaSchema,
+  postSeoSchema,
+} from '@/features/admin/posts/components/editor/post-schemas';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export default function PostEditorPage({ initialSlug }: { initialSlug?: string | null } = {}) {
@@ -69,18 +72,39 @@ function getErrorMessage(error: unknown, fallback: string) {
   return error instanceof Error && error.message ? error.message : fallback;
 }
 
+const postEditorFormSchema = z.object({
+  id: z.string().nullable().optional(),
+  content: z.string().default('[]'),
+  ...postBasicsSchema.shape,
+  ...postMediaSchema.shape,
+  ...postSeoSchema.shape,
+});
+
+type PostEditorFormValues = PostData;
+
 function AddPostPageContent({ initialSlug }: { initialSlug?: string | null }) {
   const router = useRouter();
   const params = useSearchParams();
   const { user, isAdmin, loading } = useAuth();
-  const [post, setPost] = useState<PostData>(defaultPost());
   const [blocks, setBlocks] = useState<Block[]>([]);
+  const [savedBlocksSnapshot, setSavedBlocksSnapshot] = useState(() => JSON.stringify([]));
   const [activeTab, setActiveTab] = useState<PostEditorTabKey>('editor');
   const [originalSlug, setOriginalSlug] = useState('');
   const [isSlugLocked, setIsSlugLocked] = useState(true);
-  const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | 'unsaved'>('saved');
-  const lastSavedRef = useRef<string>('');
+  const [isSaving, setIsSaving] = useState(false);
   const autoSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const form = useForm<PostEditorFormValues>({
+    resolver: zodResolver(postEditorFormSchema) as any,
+    defaultValues: defaultPost(),
+    mode: 'onBlur',
+  });
+  const post = (useWatch({ control: form.control }) as PostEditorFormValues) ?? defaultPost();
+  const blocksAreDirty = useMemo(
+    () => JSON.stringify(blocks) !== savedBlocksSnapshot,
+    [blocks, savedBlocksSnapshot]
+  );
+  const isDirty = form.formState.isDirty || blocksAreDirty;
+  const saveStatus = isSaving ? 'saving' : isDirty ? 'unsaved' : 'saved';
 
   useEffect(() => {
     if (loading) return;
@@ -96,28 +120,39 @@ function AddPostPageContent({ initialSlug }: { initialSlug?: string | null }) {
             const normalized = normalizePostForEditor(found, user.name || 'Admin');
             setOriginalSlug(found.slug || editSlug);
             setIsSlugLocked(false);
-            setPost(normalized.post);
+            form.reset(normalized.post);
             setBlocks(normalized.blocks);
+            setSavedBlocksSnapshot(JSON.stringify(normalized.blocks));
           }
         })
         .catch((error) => {
           toast(getErrorMessage(error, 'Post not found'), 'error');
         });
+    } else {
+      const nextPost = defaultPost({ name: user?.name || 'Admin' });
+      form.reset(nextPost);
+      setBlocks([]);
+      setSavedBlocksSnapshot(JSON.stringify([]));
     }
-  }, [user, isAdmin, initialSlug, loading, params]);
+  }, [form, user, isAdmin, initialSlug, loading, params]);
 
   const updatePost = useCallback(
     (key: keyof PostData, value: any) => {
-      setSaveStatus('unsaved');
-      setPost((prev) => {
-        const updated = { ...prev, [key]: value };
-        if (key === 'title' && isSlugLocked) {
-          updated.slug = slugifyPostTitle(String(value));
-        }
-        return updated;
+      form.setValue(key as never, value as never, {
+        shouldDirty: true,
+        shouldTouch: true,
+        shouldValidate: true,
       });
+
+      if (key === 'title' && isSlugLocked) {
+        form.setValue('slug', slugifyPostTitle(String(value)), {
+          shouldDirty: true,
+          shouldTouch: true,
+          shouldValidate: true,
+        });
+      }
     },
-    [isSlugLocked]
+    [form, isSlugLocked]
   );
 
   const updateSlug = useCallback(
@@ -141,17 +176,14 @@ function AddPostPageContent({ initialSlug }: { initialSlug?: string | null }) {
     };
 
     setBlocks((prev) => [...prev, { type, value: blockMap[type] }]);
-    setSaveStatus('unsaved');
   }, []);
 
   const updateBlock = useCallback((idx: number, value: any) => {
     setBlocks((prev) => prev.map((b, i) => (i === idx ? { ...b, value } : b)));
-    setSaveStatus('unsaved');
   }, []);
 
   const removeBlock = useCallback((idx: number) => {
     setBlocks((prev) => prev.filter((_, i) => i !== idx));
-    setSaveStatus('unsaved');
   }, []);
 
   const moveBlock = useCallback((idx: number, direction: -1 | 1) => {
@@ -162,7 +194,6 @@ function AddPostPageContent({ initialSlug }: { initialSlug?: string | null }) {
       [newBlocks[idx], newBlocks[newIdx]] = [newBlocks[newIdx], newBlocks[idx]];
       return newBlocks;
     });
-    setSaveStatus('unsaved');
   }, []);
 
   const diagnostics = useMemo(() => analyzePostDraft(post, blocks), [blocks, post]);
@@ -175,47 +206,40 @@ function AddPostPageContent({ initialSlug }: { initialSlug?: string | null }) {
 
   const handleSave = useCallback(
     async (isAutosave = false) => {
-      if (!post.title.trim()) {
-        if (!isAutosave) toast('Post title is required.', 'error');
+      const isValid = await form.trigger();
+      if (!isValid) {
+        if (!isAutosave) toast('Review the post validation summary before saving.', 'error');
         return;
       }
 
       try {
-        setSaveStatus('saving');
-        const payload = buildPostPayload(post, blocks, diagnostics);
+        setIsSaving(true);
+        const currentPost = form.getValues();
+        const payload = buildPostPayload(currentPost, blocks, diagnostics);
 
         let savedSlug = payload.slug;
 
-        if (!post.id) {
+        if (!currentPost.id) {
           const res: any = await postsApi.create(payload);
           const newPost = res.post || res;
           savedSlug = newPost?.slug || payload.slug;
-          const normalized = normalizePostForEditor(newPost, user?.name || post.author);
-          setPost(normalized.post);
+          const normalized = normalizePostForEditor(newPost, user?.name || currentPost.author);
+          form.reset(normalized.post);
           setBlocks(normalized.blocks);
+          setSavedBlocksSnapshot(JSON.stringify(normalized.blocks));
           setOriginalSlug(savedSlug);
           router.replace(adminRoutes.post(savedSlug));
         } else {
-          await postsApi.update(post.slug || originalSlug, payload);
-          setPost((current) => ({
-            ...current,
+          await postsApi.update(currentPost.slug || originalSlug, payload);
+          form.reset({
+            ...currentPost,
             slug: savedSlug,
             seo_score: diagnostics.seoScore,
             readability_score: diagnostics.readabilityScore,
-          }));
+          });
+          setSavedBlocksSnapshot(JSON.stringify(blocks));
           setOriginalSlug(savedSlug);
         }
-
-        lastSavedRef.current = JSON.stringify({
-          post: {
-            ...post,
-            slug: savedSlug,
-            seo_score: diagnostics.seoScore,
-            readability_score: diagnostics.readabilityScore,
-          },
-          blocks,
-        });
-        setSaveStatus('saved');
 
         if (!isAutosave) {
           toast('Post saved!', 'success');
@@ -223,22 +247,24 @@ function AddPostPageContent({ initialSlug }: { initialSlug?: string | null }) {
 
         return savedSlug;
       } catch (error) {
-        setSaveStatus('unsaved');
         if (!isAutosave) toast(getErrorMessage(error, 'Failed to save post.'), 'error');
         return null;
+      } finally {
+        setIsSaving(false);
       }
     },
-    [post, blocks, diagnostics, user, router, originalSlug]
+    [blocks, diagnostics, form, user, router, originalSlug]
   );
 
   const unsavedChangesGuard = useAdminUnsavedChangesGuard({
-    isDirty: saveStatus === 'unsaved',
+    isDirty,
     onSave: async () => Boolean(await handleSave()),
   });
 
   const handlePublish = useCallback(async () => {
-    if (!post.title.trim()) {
-      toast('Post title is required.', 'error');
+    const isValid = await form.trigger();
+    if (!isValid) {
+      toast('Review the post validation summary before publishing.', 'error');
       return;
     }
 
@@ -249,59 +275,52 @@ function AddPostPageContent({ initialSlug }: { initialSlug?: string | null }) {
     }
 
     try {
-      setSaveStatus('saving');
+      setIsSaving(true);
+      const currentPost = form.getValues();
       const payload = {
-        ...buildPostPayload(post, blocks, diagnostics),
+        ...buildPostPayload(currentPost, blocks, diagnostics),
         status: 'published',
       };
 
-      if (!post.id) {
+      if (!currentPost.id) {
         const res: any = await postsApi.create(payload);
         const newPost = res.post || res;
-        const normalized = normalizePostForEditor(newPost, user?.name || post.author);
-        setPost(normalized.post);
+        const normalized = normalizePostForEditor(newPost, user?.name || currentPost.author);
+        form.reset(normalized.post);
         setBlocks(normalized.blocks);
+        setSavedBlocksSnapshot(JSON.stringify(normalized.blocks));
         setOriginalSlug(newPost?.slug || payload.slug);
       } else {
-        await postsApi.update(post.slug || originalSlug, payload);
-      }
-
-      setPost((prev) => ({
-        ...prev,
-        slug: payload.slug,
-        status: 'published',
-        seo_score: diagnostics.seoScore,
-        readability_score: diagnostics.readabilityScore,
-      }));
-      lastSavedRef.current = JSON.stringify({
-        post: {
-          ...post,
+        await postsApi.update(currentPost.slug || originalSlug, payload);
+        form.reset({
+          ...currentPost,
           slug: payload.slug,
           status: 'published',
           seo_score: diagnostics.seoScore,
           readability_score: diagnostics.readabilityScore,
-        },
-        blocks,
-      });
-      setSaveStatus('saved');
+        });
+        setSavedBlocksSnapshot(JSON.stringify(blocks));
+      }
+
       toast('Post published!', 'success');
       router.push(adminRoutes.posts());
     } catch (error) {
-      setSaveStatus('unsaved');
       toast(getErrorMessage(error, 'Failed to publish post.'), 'error');
+    } finally {
+      setIsSaving(false);
     }
-  }, [post, blocks, diagnostics, hasPublishErrors, user, originalSlug, router]);
+  }, [blocks, diagnostics, form, hasPublishErrors, user, originalSlug, router]);
 
   // Autosave every 30s
   useEffect(() => {
-    if (saveStatus === 'unsaved' && post.id) {
+    if (isDirty && post.id) {
       const timer = setTimeout(() => {
         void handleSave(true);
       }, 30_000);
       autoSaveTimer.current = timer;
       return () => clearTimeout(timer);
     }
-  }, [post, blocks, saveStatus, handleSave]);
+  }, [isDirty, post.id, handleSave]);
 
   const handleBack = () => {
     unsavedChangesGuard.requestTransition(() => router.push(adminRoutes.posts()));
@@ -348,49 +367,6 @@ function AddPostPageContent({ initialSlug }: { initialSlug?: string | null }) {
 
     window.open(previewHref, '_blank', 'noopener,noreferrer');
   }, [handleSave, originalSlug, post.id, post.slug, post.title, saveStatus]);
-
-  const seoScoreBadge = useCallback((score: PostCheckStatus) => {
-    switch (score) {
-      case 'good':
-        return (
-          <Badge className="border-green-300 bg-green-50 text-green-700" variant="outline">
-            Good
-          </Badge>
-        );
-      case 'ok':
-        return (
-          <Badge className="border-amber-300 bg-amber-50 text-amber-700" variant="outline">
-            OK
-          </Badge>
-        );
-      default:
-        return (
-          <Badge className="border-red-300 bg-red-50 text-red-700" variant="outline">
-            Needs Improvement
-          </Badge>
-        );
-    }
-  }, []);
-
-  const renderDiagnosticChecks = useCallback(
-    (checks: PostDiagnosticCheck[]) => (
-      <div className="grid gap-3">
-        {checks.map((check) => (
-          <div
-            key={check.label}
-            className="flex flex-col gap-2 rounded-lg border border-slate-200 p-4 md:flex-row md:items-center md:justify-between"
-          >
-            <div>
-              <p className="text-sm font-semibold text-slate-900">{check.label}</p>
-              <p className="mt-1 text-sm text-slate-600">{check.detail}</p>
-            </div>
-            {seoScoreBadge(check.status)}
-          </div>
-        ))}
-      </div>
-    ),
-    [seoScoreBadge]
-  );
 
   const editorSections = [
     {
@@ -477,18 +453,22 @@ function AddPostPageContent({ initialSlug }: { initialSlug?: string | null }) {
                     placeholder="Heading text…"
                     className="flex-1"
                   />
-                  <select
-                    value={block.value.level || 2}
-                    onChange={(e) =>
-                      updateBlock(idx, { ...block.value, level: Number(e.target.value) })
+                  <Select
+                    value={String(block.value.level || 2)}
+                    onValueChange={(value) =>
+                      updateBlock(idx, { ...block.value, level: Number(value) })
                     }
-                    className="border-input rounded-md border px-2 py-2 text-sm"
                   >
-                    <option value={1}>H1</option>
-                    <option value={2}>H2</option>
-                    <option value={3}>H3</option>
-                    <option value={4}>H4</option>
-                  </select>
+                    <SelectTrigger className="w-24">
+                      <SelectValue placeholder="H2" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="1">H1</SelectItem>
+                      <SelectItem value="2">H2</SelectItem>
+                      <SelectItem value="3">H3</SelectItem>
+                      <SelectItem value="4">H4</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
               )}
 
@@ -640,482 +620,34 @@ function AddPostPageContent({ initialSlug }: { initialSlug?: string | null }) {
     },
   ];
 
-  const tabContent = useMemo(() => {
-    const SeoStatusIcon =
-      diagnostics.seoScore === 'good'
-        ? CheckCircle
-        : diagnostics.seoScore === 'ok'
-          ? AlertCircle
-          : XCircle;
-    const ReadabilityStatusIcon =
-      diagnostics.readabilityScore === 'good'
-        ? CheckCircle
-        : diagnostics.readabilityScore === 'ok'
-          ? AlertCircle
-          : XCircle;
-
-    return {
-      seo: (
-        <>
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="bg-card rounded-lg border p-5 shadow-sm">
-              <div className="flex items-center gap-3">
-                <div className="rounded-full bg-slate-100 p-2 text-slate-600">
-                  <Search className="size-4" />
-                </div>
-                <div>
-                  <p className="text-sm font-semibold">SEO health</p>
-                  <p className="text-muted-foreground text-sm">
-                    {diagnostics.seoChecks.length} launch checks reviewed for this draft.
-                  </p>
-                </div>
-              </div>
-              <div className="mt-4 flex items-center gap-3">
-                <SeoStatusIcon className="size-4 text-slate-600" />
-                {seoScoreBadge(diagnostics.seoScore)}
-              </div>
-            </div>
-            <div className="bg-card rounded-lg border p-5 shadow-sm">
-              <div className="flex items-center gap-3">
-                <div className="rounded-full bg-slate-100 p-2 text-slate-600">
-                  <ReadabilityStatusIcon className="size-4" />
-                </div>
-                <div>
-                  <p className="text-sm font-semibold">Readability</p>
-                  <p className="text-muted-foreground text-sm">
-                    {diagnostics.readabilityChecks.length} readability checks tracked for this
-                    draft.
-                  </p>
-                </div>
-              </div>
-              <div className="mt-4 flex items-center gap-3">
-                <ReadabilityStatusIcon className="size-4 text-slate-600" />
-                {seoScoreBadge(diagnostics.readabilityScore)}
-              </div>
-            </div>
-          </div>
-
-          <div className="grid gap-4 lg:grid-cols-2">
-            <div className="bg-card rounded-lg border p-5 shadow-sm">
-              <p className="text-sm font-semibold text-slate-900">SEO checklist</p>
-              <div className="mt-4">{renderDiagnosticChecks(diagnostics.seoChecks)}</div>
-            </div>
-            <div className="bg-card rounded-lg border p-5 shadow-sm">
-              <p className="text-sm font-semibold text-slate-900">Readability checklist</p>
-              <div className="mt-4">{renderDiagnosticChecks(diagnostics.readabilityChecks)}</div>
-            </div>
-          </div>
-
-          <div className="grid gap-4 lg:grid-cols-2">
-            <div className="bg-card rounded-lg border p-5 shadow-sm">
-              <Label htmlFor="focus-keyphrase">Focus keyphrase</Label>
-              <Input
-                id="focus-keyphrase"
-                className="mt-2"
-                value={post.focus_keyphrase}
-                onChange={(event) => updatePost('focus_keyphrase', event.target.value)}
-                placeholder="Main keyword for this post"
-              />
-            </div>
-            <div className="bg-card rounded-lg border p-5 shadow-sm">
-              <Label htmlFor="canonical-url">Canonical URL</Label>
-              <Input
-                id="canonical-url"
-                className="mt-2"
-                value={post.canonical_url}
-                onChange={(event) => updatePost('canonical_url', event.target.value)}
-                placeholder="https://www.sealandtrip.com/blog/..."
-              />
-            </div>
-          </div>
-
-          <div className="bg-card rounded-lg border p-5 shadow-sm">
-            <Label htmlFor="meta-description">Meta description</Label>
-            <Textarea
-              id="meta-description"
-              className="mt-2"
-              value={post.meta_description}
-              onChange={(event) => updatePost('meta_description', event.target.value)}
-              placeholder="Short, search-friendly summary for search engines and social previews"
-              rows={4}
-            />
-            <p className="text-muted-foreground mt-2 text-xs">
-              {post.meta_description.length}/160 characters
-            </p>
-          </div>
-        </>
-      ),
-      media: (
-        <div className="grid gap-4 lg:grid-cols-2">
-          <div className="bg-card rounded-lg border p-5 shadow-sm">
-            <AdminMediaField
-              label="Featured image"
-              value={post.image}
-              onChange={(image) => updatePost('image', image)}
-              helperText="Choose the primary image used on article cards and the public blog detail page."
-              pickerTitle="Choose featured image"
-              pickerDescription="Select the featured image used for this post across blog surfaces."
-              showUrlFallback={false}
-            />
-          </div>
-
-          <div className="bg-card rounded-lg border p-5 shadow-sm">
-            <AdminMediaField
-              label="Open Graph image"
-              value={post.og_image}
-              onChange={(image) => updatePost('og_image', image)}
-              helperText="Choose the social/share image used when this article is previewed outside the site."
-              pickerTitle="Choose Open Graph image"
-              pickerDescription="Select the social image that should represent this post."
-              showUrlFallback={false}
-            />
-          </div>
-        </div>
-      ),
-      metadata: (
-        <>
-          <div className="grid gap-4 lg:grid-cols-2">
-            <div className="bg-card rounded-lg border p-5 shadow-sm">
-              <Label htmlFor="post-title">Post title</Label>
-              <Input
-                id="post-title"
-                className="mt-2"
-                value={post.title}
-                onChange={(event) => updatePost('title', event.target.value)}
-                placeholder="Enter post title"
-              />
-            </div>
-            <div className="bg-card rounded-lg border p-5 shadow-sm">
-              <div className="flex items-center justify-between gap-3">
-                <Label htmlFor="post-slug">Slug</Label>
-                <div className="text-muted-foreground flex items-center gap-2 text-xs">
-                  <span>Auto-generate</span>
-                  <Switch
-                    checked={isSlugLocked}
-                    onCheckedChange={(checked) => setIsSlugLocked(Boolean(checked))}
-                  />
-                </div>
-              </div>
-              <Input
-                id="post-slug"
-                className="mt-2"
-                value={post.slug}
-                onChange={(event) => updateSlug(event.target.value)}
-                placeholder="post-slug"
-              />
-            </div>
-          </div>
-
-          <div className="grid gap-4 lg:grid-cols-3">
-            <div className="bg-card rounded-lg border p-5 shadow-sm">
-              <p className="text-sm font-semibold text-slate-900">Author</p>
-              <p className="mt-2 text-sm text-slate-600">{post.author || user?.name || 'Admin'}</p>
-              <p className="mt-3 text-xs text-slate-500">
-                Author assignment comes from the saved post record or the signed-in editor.
-              </p>
-            </div>
-            <div className="bg-card rounded-lg border p-5 shadow-sm">
-              <Label htmlFor="post-date">Publish date</Label>
-              <Input
-                id="post-date"
-                className="mt-2"
-                type="date"
-                value={post.date}
-                onChange={(event) => updatePost('date', event.target.value)}
-              />
-            </div>
-            <div className="bg-card rounded-lg border p-5 shadow-sm">
-              <Label htmlFor="post-status">Status</Label>
-              <select
-                id="post-status"
-                className="border-input bg-background mt-2 h-10 w-full rounded-md border px-3 py-2 text-sm"
-                value={post.status}
-                onChange={(event) => updatePost('status', event.target.value)}
-              >
-                <option value="draft">Draft</option>
-                <option value="published">Published</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="grid gap-4 lg:grid-cols-[2fr,1fr]">
-            <div className="bg-card rounded-lg border p-5 shadow-sm">
-              <Label htmlFor="post-categories">Categories</Label>
-              <Input
-                id="post-categories"
-                className="mt-2"
-                value={post.categories.join(', ')}
-                onChange={(event) =>
-                  updatePost(
-                    'categories',
-                    event.target.value
-                      .split(',')
-                      .map((value) => value.trim())
-                      .filter(Boolean)
-                  )
-                }
-                placeholder="Travel, Istanbul, Tips"
-              />
-            </div>
-            <div className="bg-card rounded-lg border p-5 shadow-sm">
-              <div className="flex items-center justify-between gap-3">
-                <Label htmlFor="cornerstone-toggle">Cornerstone article</Label>
-                <Switch
-                  id="cornerstone-toggle"
-                  checked={post.is_cornerstone}
-                  onCheckedChange={(checked) => updatePost('is_cornerstone', Boolean(checked))}
-                />
-              </div>
-              <p className="text-muted-foreground mt-3 text-sm">
-                Highlight this article as foundational evergreen content.
-              </p>
-            </div>
-          </div>
-        </>
-      ),
-      preview: (
-        <div className="flex flex-col gap-4">
-          <AdminEntityCompleteness
-            report={postCompleteness}
-            title="Production readiness"
-            description="Keep the article publishable with all critical editorial fields in place."
-          />
-
-          {canReadAudit && post.id ? (
-            <AdminChangeHistoryPanel
-              targetType="Post"
-              targetId={post.id}
-              entityLabel={post.title || 'post'}
-              description="Recent save, publish, and delete actions recorded for this post."
-            />
-          ) : null}
-
-          <div className="bg-card rounded-lg border p-6 shadow-sm">
-            <div className="grid gap-4 md:grid-cols-3">
-              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-                <p className="text-sm font-semibold text-slate-900">Publish blockers</p>
-                <p className="mt-2 text-2xl font-semibold text-slate-900">
-                  {diagnostics.publishErrors.length}
-                </p>
-                <p className="mt-2 text-sm text-slate-600">
-                  {diagnostics.publishErrors[0] || 'No blocking issues detected.'}
-                </p>
-              </div>
-              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-                <p className="text-sm font-semibold text-slate-900">Editorial warnings</p>
-                <p className="mt-2 text-2xl font-semibold text-slate-900">
-                  {diagnostics.publishWarnings.length}
-                </p>
-                <p className="mt-2 text-sm text-slate-600">
-                  {diagnostics.publishWarnings[0] || 'No editorial warnings right now.'}
-                </p>
-              </div>
-              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-                <p className="text-sm font-semibold text-slate-900">Reading profile</p>
-                <p className="mt-2 text-2xl font-semibold text-slate-900">
-                  {diagnostics.estimatedReadingMinutes} min
-                </p>
-                <p className="mt-2 text-sm text-slate-600">
-                  {diagnostics.wordCount} words detected.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div className="space-y-2">
-                <Badge variant="outline">{post.status || 'draft'}</Badge>
-                <h2 className="text-3xl font-semibold text-slate-900">
-                  {post.title || 'Untitled post'}
-                </h2>
-                <p className="text-muted-foreground text-sm">
-                  {post.author || 'Admin'} • {post.date || 'No publish date set'}
-                </p>
-              </div>
-              {post.title.trim() ? (
-                <Button variant="outline" onClick={() => void handlePreview()}>
-                  Open browser preview
-                </Button>
-              ) : null}
-            </div>
-
-            {post.image ? (
-              <div className="mt-6 overflow-hidden rounded-2xl border">
-                <Image
-                  src={post.image}
-                  alt={post.title || 'Post preview image'}
-                  width={1400}
-                  height={840}
-                  className="h-72 w-full object-cover"
-                />
-              </div>
-            ) : null}
-
-            {post.meta_description ? (
-              <p className="mt-6 max-w-3xl text-base text-slate-600">{post.meta_description}</p>
-            ) : null}
-
-            {post.categories.length > 0 ? (
-              <div className="mt-4 flex flex-wrap gap-2">
-                {post.categories.map((category) => (
-                  <Badge key={category} variant="secondary">
-                    {category}
-                  </Badge>
-                ))}
-              </div>
-            ) : null}
-
-            <div className="mt-8 space-y-6">
-              {blocks.length > 0 ? (
-                blocks.map((block, index) => {
-                  if (block.type === 'text') {
-                    return (
-                      <p
-                        key={index}
-                        className="text-base leading-7 whitespace-pre-wrap text-slate-700"
-                      >
-                        {block.value.text || 'Empty text block'}
-                      </p>
-                    );
-                  }
-
-                  if (block.type === 'heading') {
-                    const level = Number(block.value.level || 2);
-                    const headingClassName =
-                      level === 1
-                        ? 'text-3xl'
-                        : level === 2
-                          ? 'text-2xl'
-                          : level === 3
-                            ? 'text-xl'
-                            : 'text-lg';
-                    return (
-                      <div
-                        key={index}
-                        className={`font-semibold text-slate-900 ${headingClassName}`}
-                      >
-                        {block.value.text || 'Untitled heading'}
-                      </div>
-                    );
-                  }
-
-                  if (block.type === 'image' && block.value.url) {
-                    return (
-                      <div key={index} className="overflow-hidden rounded-xl border">
-                        <Image
-                          src={block.value.url}
-                          alt={block.value.alt || `Content image ${index + 1}`}
-                          width={1200}
-                          height={720}
-                          className="h-80 w-full object-cover"
-                        />
-                      </div>
-                    );
-                  }
-
-                  if (
-                    (block.type === 'gallery' || block.type === 'slider') &&
-                    block.value.images?.length
-                  ) {
-                    return (
-                      <div
-                        key={index}
-                        className={`grid gap-3 ${block.type === 'slider' ? 'md:grid-cols-2' : 'md:grid-cols-3'}`}
-                      >
-                        {block.value.images.map((url: string, imageIndex: number) => (
-                          <div
-                            key={`${url}-${imageIndex}`}
-                            className="overflow-hidden rounded-xl border"
-                          >
-                            <Image
-                              src={url}
-                              alt={`${block.type} image ${imageIndex + 1}`}
-                              width={1200}
-                              height={720}
-                              className="h-56 w-full object-cover"
-                            />
-                          </div>
-                        ))}
-                      </div>
-                    );
-                  }
-
-                  if (block.type === 'quote') {
-                    return (
-                      <blockquote
-                        key={index}
-                        className="border-l-4 border-slate-300 pl-4 text-lg text-slate-700 italic"
-                      >
-                        <p>{block.value.text || 'Empty quote block'}</p>
-                        {block.value.author ? (
-                          <footer className="text-muted-foreground mt-2 text-sm not-italic">
-                            {block.value.author}
-                          </footer>
-                        ) : null}
-                      </blockquote>
-                    );
-                  }
-
-                  if (block.type === 'list') {
-                    return (
-                      <ul key={index} className="list-disc space-y-2 pl-6 text-slate-700">
-                        {(block.value.items || []).map((item: string, itemIndex: number) => (
-                          <li key={itemIndex}>{item || 'Empty list item'}</li>
-                        ))}
-                      </ul>
-                    );
-                  }
-
-                  if (block.type === 'faq') {
-                    return (
-                      <div key={index} className="space-y-3">
-                        {(block.value.items || []).map((item: any, itemIndex: number) => (
-                          <div key={itemIndex} className="rounded-xl border p-4">
-                            <p className="font-medium text-slate-900">
-                              {item.q || 'Untitled question'}
-                            </p>
-                            <p className="mt-2 text-sm text-slate-600">
-                              {item.a || 'No answer added yet.'}
-                            </p>
-                          </div>
-                        ))}
-                      </div>
-                    );
-                  }
-
-                  return (
-                    <div
-                      key={index}
-                      className="text-muted-foreground rounded-xl border border-dashed p-4 text-sm"
-                    >
-                      {block.type} block configured with {Object.keys(block.value || {}).length}{' '}
-                      field(s).
-                    </div>
-                  );
-                })
-              ) : (
-                <div className="text-muted-foreground rounded-xl border border-dashed p-10 text-center">
-                  No preview content yet. Add some blocks in the editor tab.
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      ),
-    } satisfies Partial<Record<PostEditorTabKey, ReactNode>>;
-  }, [
-    blocks,
-    canReadAudit,
-    diagnostics,
-    isSlugLocked,
-    post,
-    postCompleteness,
-    renderDiagnosticChecks,
-    seoScoreBadge,
-    user?.name,
-    updatePost,
-    updateSlug,
-  ]);
-
+  const tabContent = useMemo(
+    () =>
+      buildPostTabContent({
+        blocks,
+        diagnostics,
+        formErrors: form.formState.errors,
+        handlePreview: () => {
+          void handlePreview();
+        },
+        isSlugLocked,
+        post,
+        setIsSlugLocked,
+        updatePost,
+        updateSlug,
+        userName: user?.name,
+      }),
+    [
+      blocks,
+      diagnostics,
+      form.formState.errors,
+      handlePreview,
+      isSlugLocked,
+      post,
+      updatePost,
+      updateSlug,
+      user?.name,
+    ]
+  );
   return (
     <>
       <PostEditorLayout
@@ -1149,6 +681,27 @@ function AddPostPageContent({ initialSlug }: { initialSlug?: string | null }) {
         activeTab={activeTab}
         onTabChange={setActiveTab}
         tabContent={tabContent}
+        inspector={
+          <PostEditorInspectorPanel
+            canReadAudit={canReadAudit}
+            diagnostics={diagnostics}
+            post={post}
+            postCompleteness={postCompleteness}
+            blocksCount={blocks.length}
+          />
+        }
+        footer={
+          <PostEditorFooter
+            canPublish={saveStatus !== 'saving' && !hasPublishErrors}
+            handlePreview={() => void handlePreview()}
+            handlePublish={handlePublish}
+            handleSave={() => {
+              void handleSave();
+            }}
+            isSaving={saveStatus === 'saving'}
+            isPublished={post.status === 'published'}
+          />
+        }
       />
 
       <AdminUnsavedChangesDialog

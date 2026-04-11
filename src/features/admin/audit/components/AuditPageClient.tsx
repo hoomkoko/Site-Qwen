@@ -25,8 +25,8 @@ import {
   AdminEntityDrawer,
   AdminErrorState,
   AdminFiltersBar,
+  AdminListScaffold,
   AdminLoadingState,
-  AdminPageHeader,
   AdminStatsStrip,
 } from '@/features/admin/shared/components';
 import {
@@ -235,205 +235,200 @@ export default function AuditPageClient() {
 
   return (
     <>
-      <section className="flex flex-col gap-6">
-        <AdminPageHeader
-          title="Audit Console"
-          description="Inspect actor history, trace operational changes, and review stored metadata for critical admin actions."
-          meta={
-            <>
-              <Badge variant="secondary">
-                {auditQuery.data?.pagination?.total ?? 0} total log entries
-              </Badge>
-              <Badge variant="outline">{filteredLogs.length} entries in current view</Badge>
-            </>
-          }
-          actions={
-            <Button
-              variant="outline"
-              onClick={() => {
-                exportCSV(
-                  'audit-log.csv',
-                  ['Actor', 'Action', 'Target Type', 'Target ID', 'IP', 'Created At'],
-                  filteredLogs.map((log) => [
-                    log.userEmail || '',
-                    log.action,
-                    log.targetType || '',
-                    log.targetId || '',
-                    log.ip || '',
-                    log.createdAt || '',
-                  ])
-                );
+      <AdminListScaffold
+        eyebrow="Governance"
+        title="Audit Console"
+        description="Inspect actor history, trace operational changes, and review stored metadata for critical admin actions."
+        meta={
+          <>
+            <Badge variant="secondary">
+              {auditQuery.data?.pagination?.total ?? 0} total log entries
+            </Badge>
+            <Badge variant="outline">{filteredLogs.length} entries in current view</Badge>
+          </>
+        }
+        actions={
+          <Button
+            variant="outline"
+            onClick={() => {
+              exportCSV(
+                'audit-log.csv',
+                ['Actor', 'Action', 'Target Type', 'Target ID', 'IP', 'Created At'],
+                filteredLogs.map((log) => [
+                  log.userEmail || '',
+                  log.action,
+                  log.targetType || '',
+                  log.targetId || '',
+                  log.ip || '',
+                  log.createdAt || '',
+                ])
+              );
+            }}
+          >
+            <Download data-icon="inline-start" />
+            Export CSV
+          </Button>
+        }
+        stats={
+          <AdminStatsStrip
+            items={[
+              {
+                label: 'Destructive actions',
+                value: logs.filter((log) => log.action.includes('DELETE')).length,
+                icon: ShieldAlert,
+                hint: 'Deletes and other high-risk actions on this page',
+              },
+              {
+                label: 'Actor coverage',
+                value: logs.filter((log) => Boolean(log.userEmail)).length,
+                icon: UserRound,
+                hint: 'Entries with an attributed actor email',
+              },
+              {
+                label: 'Recent activity',
+                value: logs.filter((log) => {
+                  if (!log.createdAt) {
+                    return false;
+                  }
+
+                  return (
+                    nowTimestamp - new Date(log.createdAt).getTime() <= 7 * 24 * 60 * 60 * 1000
+                  );
+                }).length,
+                icon: History,
+                hint: 'Entries created in the last 7 days',
+              },
+            ]}
+            className="xl:grid-cols-3 2xl:grid-cols-3"
+          />
+        }
+        filters={
+          <AdminFiltersBar>
+            <Select
+              value={filters.action}
+              onValueChange={(value) => {
+                setPage(1);
+                setFilters({ action: value });
               }}
             >
-              <Download data-icon="inline-start" />
-              Export CSV
-            </Button>
-          }
-        />
+              <SelectTrigger className="w-[11rem]">
+                <SelectValue placeholder="All actions" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem value="all">All actions</SelectItem>
+                  {actionOptions.map((action) => (
+                    <SelectItem key={action} value={action}>
+                      {action}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
 
-        <AdminStatsStrip
-          items={[
-            {
-              label: 'Destructive actions',
-              value: logs.filter((log) => log.action.includes('DELETE')).length,
-              icon: ShieldAlert,
-              hint: 'Deletes and other high-risk actions on this page',
-            },
-            {
-              label: 'Actor coverage',
-              value: logs.filter((log) => Boolean(log.userEmail)).length,
-              icon: UserRound,
-              hint: 'Entries with an attributed actor email',
-            },
-            {
-              label: 'Recent activity',
-              value: logs.filter((log) => {
-                if (!log.createdAt) {
-                  return false;
-                }
+            <Select
+              value={filters.targetType}
+              onValueChange={(value) => {
+                setPage(1);
+                setFilters({ targetType: value });
+              }}
+            >
+              <SelectTrigger className="w-[11rem]">
+                <SelectValue placeholder="All targets" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem value="all">All targets</SelectItem>
+                  {typeOptions.map((type) => (
+                    <SelectItem key={type} value={type}>
+                      {type}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
 
-                return nowTimestamp - new Date(log.createdAt).getTime() <= 7 * 24 * 60 * 60 * 1000;
-              }).length,
-              icon: History,
-              hint: 'Entries created in the last 7 days',
-            },
-          ]}
-          className="xl:grid-cols-3 2xl:grid-cols-3"
-        />
-
-        <AdminFiltersBar>
-          {/* NOTE: actionOptions are derived from paginated data (current page only).
-              Filter options only show values from the current page. Fixing this requires
-              a separate API endpoint that returns all distinct actions. */}
-          <Select
-            value={filters.action}
-            onValueChange={(value) => {
-              setPage(1);
-              setFilters({ action: value });
-            }}
-          >
-            <SelectTrigger className="w-[11rem]">
-              <SelectValue placeholder="All actions" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                <SelectItem value="all">All actions</SelectItem>
-                {actionOptions.map((action) => (
-                  <SelectItem key={action} value={action}>
-                    {action}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-
-          {/* NOTE: typeOptions are derived from paginated data (current page only).
-              Filter options only show values from the current page. Fixing this requires
-              a separate API endpoint that returns all distinct target types. */}
-          <Select
-            value={filters.targetType}
-            onValueChange={(value) => {
-              setPage(1);
-              setFilters({ targetType: value });
-            }}
-          >
-            <SelectTrigger className="w-[11rem]">
-              <SelectValue placeholder="All targets" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                <SelectItem value="all">All targets</SelectItem>
-                {typeOptions.map((type) => (
-                  <SelectItem key={type} value={type}>
-                    {type}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-
-          <Input
-            value={actorFilter}
-            onChange={(event) => {
-              setPage(1);
-              setActorFilter(event.target.value);
-            }}
-            placeholder="Filter by actor email"
-            className="w-[14rem]"
-          />
-
-          <Input
-            value={filters.targetId}
-            onChange={(event) => {
-              setPage(1);
-              setFilters({ targetId: event.target.value });
-            }}
-            placeholder="Filter by target ID"
-            className="w-[14rem]"
-          />
-
-          {/* NOTE: sourceOptions are derived from paginated data (current page only).
-              Filter options only show values from the current page. Fixing this requires
-              a separate API endpoint that returns all distinct source tags. */}
-          <Select
-            value={filters.sourceTag}
-            onValueChange={(value) => {
-              setPage(1);
-              setFilters({ sourceTag: value });
-            }}
-          >
-            <SelectTrigger className="w-[11rem]">
-              <SelectValue placeholder="All sources" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                <SelectItem value="all">All sources</SelectItem>
-                {sourceOptions.map((source) => (
-                  <SelectItem key={source} value={source}>
-                    {source}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-
-          <Input
-            type="date"
-            value={filters.dateFrom}
-            onChange={(event) => {
-              setPage(1);
-              setFilters({ dateFrom: event.target.value });
-            }}
-            className="w-[11rem]"
-          />
-
-          <Input
-            type="date"
-            value={filters.dateTo}
-            onChange={(event) => {
-              setPage(1);
-              setFilters({ dateTo: event.target.value });
-            }}
-            className="w-[11rem]"
-          />
-        </AdminFiltersBar>
-
-        <Card>
-          <CardContent className="p-0">
-            <AdminDataTable
-              columns={columns}
-              data={filteredLogs}
-              emptyMessage="No audit entries match the current filters."
+            <Input
+              value={actorFilter}
+              onChange={(event) => {
+                setPage(1);
+                setActorFilter(event.target.value);
+              }}
+              placeholder="Filter by actor email"
+              className="w-[14rem]"
             />
-            <PaginationBar
-              page={page}
-              total={auditQuery.data?.pagination?.total ?? 0}
-              perPage={50}
-              onPageChange={setPage}
+
+            <Input
+              value={filters.targetId}
+              onChange={(event) => {
+                setPage(1);
+                setFilters({ targetId: event.target.value });
+              }}
+              placeholder="Filter by target ID"
+              className="w-[14rem]"
             />
-          </CardContent>
-        </Card>
-      </section>
+
+            <Select
+              value={filters.sourceTag}
+              onValueChange={(value) => {
+                setPage(1);
+                setFilters({ sourceTag: value });
+              }}
+            >
+              <SelectTrigger className="w-[11rem]">
+                <SelectValue placeholder="All sources" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem value="all">All sources</SelectItem>
+                  {sourceOptions.map((source) => (
+                    <SelectItem key={source} value={source}>
+                      {source}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+
+            <Input
+              type="date"
+              value={filters.dateFrom}
+              onChange={(event) => {
+                setPage(1);
+                setFilters({ dateFrom: event.target.value });
+              }}
+              className="w-[11rem]"
+            />
+
+            <Input
+              type="date"
+              value={filters.dateTo}
+              onChange={(event) => {
+                setPage(1);
+                setFilters({ dateTo: event.target.value });
+              }}
+              className="w-[11rem]"
+            />
+          </AdminFiltersBar>
+        }
+        table={
+          <Card className="admin-panel-card">
+            <CardContent className="p-0">
+              <AdminDataTable
+                columns={columns}
+                data={filteredLogs}
+                emptyMessage="No audit entries match the current filters."
+              />
+              <PaginationBar
+                page={page}
+                total={auditQuery.data?.pagination?.total ?? 0}
+                perPage={50}
+                onPageChange={setPage}
+              />
+            </CardContent>
+          </Card>
+        }
+      />
 
       <AdminEntityDrawer
         open={Boolean(selectedLog)}

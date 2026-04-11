@@ -26,8 +26,8 @@ import {
   AdminDataTable,
   AdminEntityDrawer,
   AdminFiltersBar,
+  AdminListScaffold,
   AdminLoadingState,
-  AdminPageHeader,
   AdminStatsStrip,
 } from '@/features/admin/shared/components';
 import { adminRoleValues } from '@/features/admin/shared/schemas/admin-role-schema';
@@ -260,153 +260,152 @@ export default function UsersPageClient() {
 
   return (
     <>
-      <section className="flex flex-col gap-6">
-        <AdminPageHeader
-          title="User Operations"
-          description="Monitor account health, role permissions, and customer engagement from a shared admin queue."
-          meta={
-            <>
-              <Badge variant="secondary">
-                {usersQuery.data?.pagination?.total ?? 0} total users
-              </Badge>
-              <Badge variant="outline">{users.length} on this page</Badge>
-            </>
-          }
-          actions={
-            <Button
-              variant="outline"
-              onClick={() => {
-                exportCSV(
-                  'users.csv',
-                  ['Name', 'Email', 'Phone', 'Role', 'Joined', 'Bookings', 'Reviews'],
-                  users.map((user) => [
-                    user.name || '',
-                    user.email || '',
-                    user.phone || '',
-                    user.role || 'CUSTOMER',
-                    formatDate(user.createdAt),
-                    String(user._count?.bookings ?? 0),
-                    String(user._count?.reviews ?? 0),
-                  ])
-                );
-              }}
+      <AdminListScaffold
+        eyebrow="Operations"
+        title="User Operations"
+        description="Monitor account health, role permissions, and customer engagement from a shared admin queue."
+        meta={
+          <>
+            <Badge variant="secondary">{usersQuery.data?.pagination?.total ?? 0} total users</Badge>
+            <Badge variant="outline">{users.length} on this page</Badge>
+          </>
+        }
+        actions={
+          <Button
+            variant="outline"
+            onClick={() => {
+              exportCSV(
+                'users.csv',
+                ['Name', 'Email', 'Phone', 'Role', 'Joined', 'Bookings', 'Reviews'],
+                users.map((user) => [
+                  user.name || '',
+                  user.email || '',
+                  user.phone || '',
+                  user.role || 'CUSTOMER',
+                  formatDate(user.createdAt),
+                  String(user._count?.bookings ?? 0),
+                  String(user._count?.reviews ?? 0),
+                ])
+              );
+            }}
+          >
+            <Download data-icon="inline-start" />
+            Export CSV
+          </Button>
+        }
+        prelude={
+          isUsersDegraded || hasUsersError ? (
+            <Alert className="border-amber-200 bg-amber-50/80 text-amber-950">
+              <AlertTriangle className="size-4 text-amber-600" />
+              <AlertTitle>Live user data is temporarily unavailable</AlertTitle>
+              <AlertDescription className="flex flex-col gap-3">
+                <p>{usersUnavailableMessage}</p>
+                <div>
+                  <Button variant="outline" size="sm" onClick={() => void refreshUsers()}>
+                    <RefreshCw data-icon="inline-start" />
+                    Retry user data
+                  </Button>
+                </div>
+              </AlertDescription>
+            </Alert>
+          ) : null
+        }
+        stats={
+          <AdminStatsStrip
+            items={[
+              {
+                label: 'Elevated accounts',
+                value: users.filter((user) => user.role !== 'CUSTOMER').length,
+                icon: ShieldCheck,
+                hint: 'Staff accounts with admin or guided operational access',
+              },
+              {
+                label: 'Active customers',
+                value: users.filter((user) => (user._count?.bookings ?? 0) > 0).length,
+                icon: Users,
+                hint: 'Registered users with at least one booking',
+              },
+              {
+                label: 'Guest accounts',
+                value: users.filter((user) => user.isGuest).length,
+                icon: Star,
+                hint: 'Guest checkout profiles that can be separated from registered users',
+              },
+            ]}
+            className="xl:grid-cols-3 2xl:grid-cols-3"
+          />
+        }
+        filters={
+          <AdminFiltersBar>
+            <Select value={filters.role} onValueChange={(value) => setFilters({ role: value })}>
+              <SelectTrigger className="w-[10rem]">
+                <SelectValue placeholder="Role" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem value="all">All roles</SelectItem>
+                  {ROLE_OPTIONS.map((role) => (
+                    <SelectItem key={role} value={role}>
+                      {getAdminRoleLabel(role)}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+
+            <Select
+              value={filters.accountType}
+              onValueChange={(value) => setFilters({ accountType: value })}
             >
-              <Download data-icon="inline-start" />
-              Export CSV
-            </Button>
-          }
-        />
+              <SelectTrigger className="w-[11rem]">
+                <SelectValue placeholder="Account type" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem value="all">All accounts</SelectItem>
+                  <SelectItem value="registered">Registered</SelectItem>
+                  <SelectItem value="guest">Guest</SelectItem>
+                </SelectGroup>
+              </SelectContent>
+            </Select>
 
-        {isUsersDegraded || hasUsersError ? (
-          <Alert className="border-amber-200 bg-amber-50/80 text-amber-950">
-            <AlertTriangle className="size-4 text-amber-600" />
-            <AlertTitle>Live user data is temporarily unavailable</AlertTitle>
-            <AlertDescription className="flex flex-col gap-3">
-              <p>{usersUnavailableMessage}</p>
-              <div>
-                <Button variant="outline" size="sm" onClick={() => void refreshUsers()}>
-                  <RefreshCw data-icon="inline-start" />
-                  Retry user data
-                </Button>
-              </div>
-            </AlertDescription>
-          </Alert>
-        ) : null}
+            <Select
+              value={filters.engagement}
+              onValueChange={(value) => setFilters({ engagement: value })}
+            >
+              <SelectTrigger className="w-[13rem]">
+                <SelectValue placeholder="Engagement" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem value="all">All users</SelectItem>
+                  <SelectItem value="with-bookings">With bookings</SelectItem>
+                  <SelectItem value="with-reviews">With reviews</SelectItem>
+                  <SelectItem value="active-customers">Active customers</SelectItem>
+                </SelectGroup>
+              </SelectContent>
+            </Select>
 
-        <AdminStatsStrip
-          items={[
-            {
-              label: 'Elevated accounts',
-              value: users.filter((user) => user.role !== 'CUSTOMER').length,
-              icon: ShieldCheck,
-              hint: 'Staff accounts with admin or guided operational access',
-            },
-            {
-              label: 'Active customers',
-              value: users.filter((user) => (user._count?.bookings ?? 0) > 0).length,
-              icon: Users,
-              hint: 'Registered users with at least one booking',
-            },
-            {
-              label: 'Guest accounts',
-              value: users.filter((user) => user.isGuest).length,
-              icon: Star,
-              hint: 'Guest checkout profiles that can be separated from registered users',
-            },
-          ]}
-          className="xl:grid-cols-3 2xl:grid-cols-3"
-        />
-
-        <AdminFiltersBar>
-          <Select value={filters.role} onValueChange={(value) => setFilters({ role: value })}>
-            <SelectTrigger className="w-[10rem]">
-              <SelectValue placeholder="Role" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                <SelectItem value="all">All roles</SelectItem>
-                {ROLE_OPTIONS.map((role) => (
-                  <SelectItem key={role} value={role}>
-                    {getAdminRoleLabel(role)}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-
-          <Select
-            value={filters.accountType}
-            onValueChange={(value) => setFilters({ accountType: value })}
-          >
-            <SelectTrigger className="w-[11rem]">
-              <SelectValue placeholder="Account type" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                <SelectItem value="all">All accounts</SelectItem>
-                <SelectItem value="registered">Registered</SelectItem>
-                <SelectItem value="guest">Guest</SelectItem>
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-
-          <Select
-            value={filters.engagement}
-            onValueChange={(value) => setFilters({ engagement: value })}
-          >
-            <SelectTrigger className="w-[13rem]">
-              <SelectValue placeholder="Engagement" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                <SelectItem value="all">All users</SelectItem>
-                <SelectItem value="with-bookings">With bookings</SelectItem>
-                <SelectItem value="with-reviews">With reviews</SelectItem>
-                <SelectItem value="active-customers">Active customers</SelectItem>
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-
-          <Select value={filters.joined} onValueChange={(value) => setFilters({ joined: value })}>
-            <SelectTrigger className="w-[11rem]">
-              <SelectValue placeholder="Joined" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                <SelectItem value="all">All time</SelectItem>
-                <SelectItem value="30d">Last 30 days</SelectItem>
-                <SelectItem value="90d">Last 90 days</SelectItem>
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-        </AdminFiltersBar>
-
-        <AdminBulkActionsBar
-          count={selectedIds.length}
-          label={`${selectedIds.length} user${selectedIds.length === 1 ? '' : 's'} selected`}
-          onClear={() => setSelectedIds([])}
-          actions={
-            <>
+            <Select value={filters.joined} onValueChange={(value) => setFilters({ joined: value })}>
+              <SelectTrigger className="w-[11rem]">
+                <SelectValue placeholder="Joined" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem value="all">All time</SelectItem>
+                  <SelectItem value="30d">Last 30 days</SelectItem>
+                  <SelectItem value="90d">Last 90 days</SelectItem>
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          </AdminFiltersBar>
+        }
+        bulkActions={
+          <AdminBulkActionsBar
+            count={selectedIds.length}
+            label={`${selectedIds.length} user${selectedIds.length === 1 ? '' : 's'} selected`}
+            onClear={() => setSelectedIds([])}
+            actions={
               <Button
                 size="sm"
                 variant="outline"
@@ -422,30 +421,31 @@ export default function UsersPageClient() {
               >
                 Export selected
               </Button>
-            </>
-          }
-        />
-
-        <Card>
-          <CardContent className="p-0">
-            <AdminDataTable
-              columns={columns}
-              data={users}
-              emptyMessage={
-                isUsersDegraded || hasUsersError
-                  ? 'Live user data is unavailable right now. Retry when the database connection is restored.'
-                  : 'No users match the current filters.'
-              }
-            />
-            <PaginationBar
-              page={page}
-              total={usersQuery.data?.pagination?.total ?? 0}
-              perPage={20}
-              onPageChange={setPage}
-            />
-          </CardContent>
-        </Card>
-      </section>
+            }
+          />
+        }
+        table={
+          <Card className="admin-panel-card">
+            <CardContent className="p-0">
+              <AdminDataTable
+                columns={columns}
+                data={users}
+                emptyMessage={
+                  isUsersDegraded || hasUsersError
+                    ? 'Live user data is unavailable right now. Retry when the database connection is restored.'
+                    : 'No users match the current filters.'
+                }
+              />
+              <PaginationBar
+                page={page}
+                total={usersQuery.data?.pagination?.total ?? 0}
+                perPage={20}
+                onPageChange={setPage}
+              />
+            </CardContent>
+          </Card>
+        }
+      />
 
       <AdminEntityDrawer
         open={Boolean(selectedUser)}

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
 
 const DISCOVERY_PREFERENCES_KEY = 'sealand_discovery_preferences';
 const MAX_INTENTS = 6;
@@ -26,11 +26,15 @@ const DiscoveryPreferencesContext = createContext<DiscoveryPreferencesContextTyp
 function readStoredPreferences(): DiscoveryPreferencesState {
   if (typeof window === 'undefined') return DEFAULT_STATE;
   try {
-    const parsed = JSON.parse(localStorage.getItem(DISCOVERY_PREFERENCES_KEY) || 'null') as DiscoveryPreferencesState | null;
+    const parsed = JSON.parse(
+      localStorage.getItem(DISCOVERY_PREFERENCES_KEY) || 'null'
+    ) as DiscoveryPreferencesState | null;
     if (!parsed) return DEFAULT_STATE;
     return {
       lastSearch: parsed.lastSearch || '',
-      preferredIntents: Array.isArray(parsed.preferredIntents) ? parsed.preferredIntents.slice(0, MAX_INTENTS) : [],
+      preferredIntents: Array.isArray(parsed.preferredIntents)
+        ? parsed.preferredIntents.slice(0, MAX_INTENTS)
+        : [],
     };
   } catch {
     return DEFAULT_STATE;
@@ -38,31 +42,36 @@ function readStoredPreferences(): DiscoveryPreferencesState {
 }
 
 export function DiscoveryPreferencesProvider({ children }: { children: React.ReactNode }) {
-  const [state, setState] = useState<DiscoveryPreferencesState>(DEFAULT_STATE);
-
-  useEffect(() => {
-    setState(readStoredPreferences());
-  }, []);
+  const [state, setState] = useState<DiscoveryPreferencesState>(() => readStoredPreferences());
 
   const persist = useCallback((next: DiscoveryPreferencesState) => {
     localStorage.setItem(DISCOVERY_PREFERENCES_KEY, JSON.stringify(next));
     setState(next);
   }, []);
 
-  const setLastSearch = useCallback((value: string) => {
-    const next = { ...state, lastSearch: value };
-    persist(next);
-  }, [persist, state]);
+  const setLastSearch = useCallback(
+    (value: string) => {
+      const next = { ...state, lastSearch: value };
+      persist(next);
+    },
+    [persist, state]
+  );
 
-  const togglePreferredIntent = useCallback((value: string) => {
-    const normalized = value.trim();
-    if (!normalized) return;
-    const hasIntent = state.preferredIntents.includes(normalized);
-    const preferredIntents = hasIntent
-      ? state.preferredIntents.filter((entry) => entry !== normalized)
-      : [normalized, ...state.preferredIntents.filter((entry) => entry !== normalized)].slice(0, MAX_INTENTS);
-    persist({ ...state, preferredIntents });
-  }, [persist, state]);
+  const togglePreferredIntent = useCallback(
+    (value: string) => {
+      const normalized = value.trim();
+      if (!normalized) return;
+      const hasIntent = state.preferredIntents.includes(normalized);
+      const preferredIntents = hasIntent
+        ? state.preferredIntents.filter((entry) => entry !== normalized)
+        : [normalized, ...state.preferredIntents.filter((entry) => entry !== normalized)].slice(
+            0,
+            MAX_INTENTS
+          );
+      persist({ ...state, preferredIntents });
+    },
+    [persist, state]
+  );
 
   const resetDiscoveryPreferences = useCallback(() => {
     localStorage.removeItem(DISCOVERY_PREFERENCES_KEY);
@@ -88,6 +97,7 @@ export function DiscoveryPreferencesProvider({ children }: { children: React.Rea
 
 export function useDiscoveryPreferences() {
   const context = useContext(DiscoveryPreferencesContext);
-  if (!context) throw new Error('useDiscoveryPreferences must be used within DiscoveryPreferencesProvider');
+  if (!context)
+    throw new Error('useDiscoveryPreferences must be used within DiscoveryPreferencesProvider');
   return context;
 }

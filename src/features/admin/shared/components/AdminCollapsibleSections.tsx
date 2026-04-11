@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
@@ -21,8 +21,16 @@ export interface AdminCollapsibleSectionsProps {
   idPrefix?: string;
 }
 
+function sanitizeSectionKey(key: string) {
+  return key.replace(/[^a-zA-Z0-9_-]/g, '-');
+}
+
+export function getAdminCollapsibleSectionId(idPrefix: string, key: string) {
+  return `${idPrefix}-${sanitizeSectionKey(key)}`;
+}
+
 function buildSectionContentId(idPrefix: string, key: string) {
-  return `${idPrefix}-${key.replace(/[^a-zA-Z0-9_-]/g, '-')}-content`;
+  return `${getAdminCollapsibleSectionId(idPrefix, key)}-content`;
 }
 
 export function AdminCollapsibleSections({
@@ -34,6 +42,42 @@ export function AdminCollapsibleSections({
   idPrefix = 'admin-collapsible-section',
 }: AdminCollapsibleSectionsProps) {
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set(defaultCollapsedKeys));
+
+  useEffect(() => {
+    const openSectionFromHash = () => {
+      const hash = decodeURIComponent(window.location.hash.replace(/^#/, ''));
+
+      if (!hash) {
+        return;
+      }
+
+      const matchedSection = sections.find((section) => {
+        const sectionId = getAdminCollapsibleSectionId(idPrefix, section.key);
+        return hash === sectionId || hash === buildSectionContentId(idPrefix, section.key);
+      });
+
+      if (!matchedSection) {
+        return;
+      }
+
+      setCollapsed((previous) => {
+        if (!previous.has(matchedSection.key)) {
+          return previous;
+        }
+
+        const next = new Set(previous);
+        next.delete(matchedSection.key);
+        return next;
+      });
+    };
+
+    openSectionFromHash();
+    window.addEventListener('hashchange', openSectionFromHash);
+
+    return () => {
+      window.removeEventListener('hashchange', openSectionFromHash);
+    };
+  }, [idPrefix, sections]);
 
   const toggleSection = (key: string) => {
     setCollapsed((previous) => {
@@ -58,6 +102,7 @@ export function AdminCollapsibleSections({
         return (
           <div
             key={section.key}
+            id={getAdminCollapsibleSectionId(idPrefix, section.key)}
             className={cn('bg-card rounded-lg border shadow-sm', sectionClassName)}
           >
             <button

@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -10,7 +10,6 @@ import {
   type AdminCollapsibleSection,
   type AdminEditorSaveStatus,
 } from '@/features/admin/shared/components';
-import { cn } from '@/lib/utils';
 
 export type PostEditorTabKey = 'editor' | 'seo' | 'media' | 'metadata' | 'preview';
 
@@ -31,6 +30,8 @@ export interface PostEditorLayoutProps {
   activeTab: PostEditorTabKey;
   onTabChange: (tab: PostEditorTabKey) => void;
   tabContent?: Partial<Record<PostEditorTabKey, ReactNode>>;
+  inspector?: ReactNode;
+  footer?: ReactNode;
 }
 
 const TABS: Array<{ key: PostEditorTabKey; label: string }> = [
@@ -56,8 +57,20 @@ export function PostEditorLayout({
   activeTab,
   onTabChange,
   tabContent,
+  inspector,
+  footer,
 }: PostEditorLayoutProps) {
   const activeTabContent = activeTab === 'editor' ? null : tabContent?.[activeTab];
+  const navItems = useMemo(
+    () =>
+      TABS.map((tab) => ({
+        id: tab.key,
+        label: tab.label,
+        active: activeTab === tab.key,
+        onSelect: () => onTabChange(tab.key),
+      })),
+    [activeTab, onTabChange]
+  );
 
   return (
     <AdminEditorShell
@@ -94,25 +107,11 @@ export function PostEditorLayout({
         </>
       }
       headerMeta={headerMeta}
-      tabs={
-        <div className="flex gap-1 border-b">
-          {TABS.map((tab) => (
-            <button
-              key={tab.key}
-              type="button"
-              className={cn(
-                'border-b-2 px-4 py-2 text-sm font-medium transition-colors',
-                activeTab === tab.key
-                  ? 'border-primary text-primary'
-                  : 'text-muted-foreground hover:text-foreground border-transparent'
-              )}
-              onClick={() => onTabChange(tab.key)}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-      }
+      navItems={navItems}
+      navTitle="Post workflow"
+      inspector={inspector}
+      inspectorTitle="Publishing"
+      footer={footer}
     >
       {activeTab === 'editor' ? (
         <AdminCollapsibleSections sections={sections} idPrefix="post-editor-section" />

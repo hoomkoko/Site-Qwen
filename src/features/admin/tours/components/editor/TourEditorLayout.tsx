@@ -1,11 +1,12 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 
 import { Button } from '@/components/ui/button';
 import {
   AdminCollapsibleSections,
   AdminEditorShell,
+  getAdminCollapsibleSectionId,
   type AdminCollapsibleSection,
   type AdminEditorSaveStatus,
 } from '@/features/admin/shared/components';
@@ -23,6 +24,8 @@ export interface TourEditorLayoutProps {
   hasTourOptions?: boolean;
   tourOptionsHref?: string;
   actions?: ReactNode;
+  inspector?: ReactNode;
+  footer?: ReactNode;
 }
 
 export function TourEditorLayout({
@@ -36,7 +39,19 @@ export function TourEditorLayout({
   hasTourOptions,
   tourOptionsHref,
   actions,
+  inspector,
+  footer,
 }: TourEditorLayoutProps) {
+  const navItems = useMemo(
+    () =>
+      sections.map((section) => ({
+        id: section.key,
+        label: section.label,
+        href: `#${getAdminCollapsibleSectionId('tour-editor-section', section.key)}`,
+      })),
+    [sections]
+  );
+
   return (
     <AdminEditorShell
       title={title}
@@ -62,6 +77,11 @@ export function TourEditorLayout({
         </>
       }
       belowHeaderContent={actions}
+      navItems={navItems}
+      navTitle="Tour build"
+      inspector={inspector}
+      inspectorTitle="Overview"
+      footer={footer}
     >
       <AdminCollapsibleSections sections={sections} idPrefix="tour-editor-section" />
     </AdminEditorShell>

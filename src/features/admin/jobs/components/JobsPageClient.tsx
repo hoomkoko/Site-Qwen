@@ -9,7 +9,7 @@ import {
   AdminEmptyState,
   AdminErrorState,
   AdminLoadingState,
-  AdminPageHeader,
+  AdminPageScaffold,
   AdminStatsStrip,
 } from '@/features/admin/shared/components';
 import { adminQueryKeys } from '@/features/admin/shared/query/admin-query-keys';
@@ -162,12 +162,22 @@ export default function JobsPageClient() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <AdminPageHeader
-        title="Jobs & Sync Center"
-        description="Trigger admin operations and review their persisted history, outcomes, and retry posture from one durable control center."
-      />
-
+    <AdminPageScaffold
+      eyebrow="Automation"
+      title="Jobs & Sync Center"
+      description="Trigger admin operations and review their persisted history, outcomes, and retry posture from one durable control center."
+      meta={
+        <>
+          <Badge variant="secondary">{adminJobCatalog.length} runnable jobs</Badge>
+          <Badge variant="outline">{recentRuns.length} recent runs</Badge>
+        </>
+      }
+      actions={
+        <Button variant="outline" onClick={() => void refreshJobs()}>
+          Refresh history
+        </Button>
+      }
+    >
       <AdminStatsStrip items={stats} />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -177,7 +187,7 @@ export default function JobsPageClient() {
           const isRunning = runningKeys.has(job.key);
 
           return (
-            <Card key={job.key}>
+            <Card key={job.key} className="admin-panel-card">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-base">
                   <Icon className="size-4" />
@@ -237,7 +247,7 @@ export default function JobsPageClient() {
         })}
       </div>
 
-      <Card>
+      <Card className="admin-panel-card">
         <CardHeader>
           <CardTitle>Recent Activity</CardTitle>
           <CardDescription>
@@ -311,6 +321,6 @@ export default function JobsPageClient() {
           )}
         </CardContent>
       </Card>
-    </div>
+    </AdminPageScaffold>
   );
 }
