@@ -24,8 +24,7 @@ export function AdminStickySaveBar({
   return (
     <div
       className={cn(
-        'sticky bottom-4 z-20 mt-6 flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white/95 px-4 py-3 shadow-lg backdrop-blur supports-[backdrop-filter]:bg-white/80',
-        !isDirty && !isSaving ? 'opacity-90' : '',
+        'sticky bottom-4 z-20 mt-6 flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white/96 px-4 py-3 shadow-[0_10px_24px_rgba(15,23,42,0.08)] backdrop-blur',
         className
       )}
     >
@@ -38,7 +37,7 @@ export function AdminStickySaveBar({
             ? 'Saving the latest updates...'
             : lastSavedAt
               ? `Last saved ${lastSavedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
-              : 'Save when you are ready to publish the latest updates.'}
+              : 'Save when you are ready to lock in the latest updates.'}
         </p>
       </div>
       <div className="flex items-center gap-2">

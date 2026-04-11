@@ -26,7 +26,7 @@ export function AdminPageScaffold({
   contentClassName,
 }: AdminPageScaffoldProps) {
   return (
-    <section className={cn('admin-page-scaffold flex flex-col gap-6', className)}>
+    <section className={cn('admin-page-scaffold flex flex-col gap-4', className)}>
       <div className={cn('admin-page-lead', headerClassName)}>
         {eyebrow ? <div className="admin-page-kicker">{eyebrow}</div> : null}
         <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
@@ -35,13 +35,15 @@ export function AdminPageScaffold({
               <h1 className="admin-page-title">{title}</h1>
               {description ? <p className="admin-page-description">{description}</p> : null}
             </div>
-            {meta ? <div className="flex flex-wrap items-center gap-2">{meta}</div> : null}
+            {meta ? <div className="admin-inline-meta">{meta}</div> : null}
           </div>
-          {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
+          {actions ? (
+            <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>
+          ) : null}
         </div>
       </div>
 
-      <div className={cn('admin-page-body flex flex-col gap-6', contentClassName)}>{children}</div>
+      <div className={cn('admin-page-body flex flex-col gap-4', contentClassName)}>{children}</div>
     </section>
   );
 }

@@ -22,17 +22,22 @@ export function AdminStatsStrip({
         const Icon = item.icon;
 
         return (
-          <div
-            key={item.label}
-            className="admin-stat-card flex items-start gap-3 rounded-lg border border-slate-200 bg-white px-4 py-3"
-          >
-            {Icon ? <Icon className="mt-0.5 size-4 shrink-0 text-slate-400" /> : null}
+          <div key={item.label} className="admin-stat-card flex items-start gap-3">
+            {Icon ? (
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500">
+                <Icon className="size-4" />
+              </div>
+            ) : null}
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-medium text-slate-500">{item.label}</p>
-              <p className="mt-0.5 text-lg leading-tight font-semibold text-slate-900">
+              <p className="text-[11px] font-semibold tracking-[0.12em] text-slate-500 uppercase">
+                {item.label}
+              </p>
+              <p className="mt-1 text-xl leading-tight font-semibold text-slate-900">
                 {item.value}
               </p>
-              {item.hint ? <p className="mt-0.5 text-xs text-slate-400">{item.hint}</p> : null}
+              {item.hint ? (
+                <p className="mt-1 text-xs leading-5 text-slate-500">{item.hint}</p>
+              ) : null}
             </div>
           </div>
         );

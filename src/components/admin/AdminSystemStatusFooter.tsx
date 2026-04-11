@@ -5,20 +5,19 @@ import { Database, Mail, RefreshCw } from 'lucide-react';
 
 import { adminQueryKeys } from '@/features/admin/shared/query/admin-query-keys';
 import { adminApi, systemApi } from '@/lib/api-client';
-import { cn } from '@/lib/utils';
 
 function getTone(state: 'healthy' | 'warning' | 'quiet') {
   switch (state) {
     case 'healthy':
-      return 'border-emerald-200 bg-emerald-50 text-emerald-700';
+      return 'bg-emerald-500';
     case 'warning':
-      return 'border-amber-200 bg-amber-50 text-amber-700';
+      return 'bg-amber-500';
     default:
-      return 'border-slate-200 bg-slate-50 text-slate-600';
+      return 'bg-slate-300';
   }
 }
 
-function StatusPill({
+function StatusRow({
   icon: Icon,
   label,
   value,
@@ -30,12 +29,13 @@ function StatusPill({
   state: 'healthy' | 'warning' | 'quiet';
 }) {
   return (
-    <div className={cn('rounded-2xl border px-3 py-2', getTone(state))}>
-      <div className="flex items-center gap-2 text-[11px] font-semibold tracking-wide uppercase">
-        <Icon className="size-3.5" />
-        {label}
+    <div className="flex items-center justify-between gap-3 text-xs">
+      <div className="flex items-center gap-2 text-slate-600">
+        <span className={`inline-flex size-2 rounded-full ${getTone(state)}`} aria-hidden="true" />
+        <Icon className="size-3.5 text-slate-400" />
+        <span className="font-medium">{label}</span>
       </div>
-      <p className="mt-1 text-xs">{value}</p>
+      <span className="text-right text-slate-500">{value}</span>
     </div>
   );
 }
@@ -79,31 +79,39 @@ export default function AdminSystemStatusFooter() {
         : 'quiet';
 
   return (
-    <div className="grid gap-2">
-      <StatusPill
-        icon={Database}
-        label="DB"
-        value={
-          dbState === 'healthy'
-            ? `Connected${healthQuery.data?.dbLatencyMs ? ` • ${healthQuery.data.dbLatencyMs}ms` : ''}`
-            : healthQuery.data
-              ? 'Degraded'
-              : 'Checking'
-        }
-        state={dbState}
-      />
-      <StatusPill
-        icon={Mail}
-        label="Email"
-        value={emailJob?.status ? emailJob.status.toLowerCase() : 'Idle'}
-        state={emailState}
-      />
-      <StatusPill
-        icon={RefreshCw}
-        label="Sync"
-        value={ratesJob?.status || reviewsJob?.status ? 'Recent activity tracked' : 'Idle'}
-        state={syncState}
-      />
+    <div className="rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-3">
+      <div className="mb-2 flex items-center justify-between gap-3">
+        <p className="text-[11px] font-semibold tracking-[0.14em] text-slate-500 uppercase">
+          System health
+        </p>
+        <span className="text-[11px] text-slate-400">Live</span>
+      </div>
+      <div className="grid gap-2">
+        <StatusRow
+          icon={Database}
+          label="DB"
+          value={
+            dbState === 'healthy'
+              ? `Connected${healthQuery.data?.dbLatencyMs ? ` - ${healthQuery.data.dbLatencyMs}ms` : ''}`
+              : healthQuery.data
+                ? 'Degraded'
+                : 'Checking'
+          }
+          state={dbState}
+        />
+        <StatusRow
+          icon={Mail}
+          label="Email"
+          value={emailJob?.status ? emailJob.status.toLowerCase() : 'Idle'}
+          state={emailState}
+        />
+        <StatusRow
+          icon={RefreshCw}
+          label="Sync"
+          value={ratesJob?.status || reviewsJob?.status ? 'Recent activity tracked' : 'Idle'}
+          state={syncState}
+        />
+      </div>
     </div>
   );
 }

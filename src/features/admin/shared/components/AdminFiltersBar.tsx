@@ -16,14 +16,14 @@ export function AdminFiltersBar({
   return (
     <div
       className={cn(
-        'admin-filters-bar mb-3 flex flex-col gap-2.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 md:flex-row md:items-center md:justify-between',
+        'admin-filters-bar flex flex-col gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 md:flex-row md:items-center md:justify-between',
         className
       )}
     >
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2.5">
         {leading ?? (
-          <div className="flex items-center gap-2 text-sm font-medium text-slate-500">
-            <Filter className="size-4" />
+          <div className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.12em] text-slate-500 uppercase">
+            <Filter className="size-3.5" />
             <span>Filters</span>
           </div>
         )}
