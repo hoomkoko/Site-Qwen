@@ -152,7 +152,7 @@ export async function POST(req: NextRequest) {
 
     let review;
     if (existing) {
-      // Update the existing review and reset to pending so it can be re-approved
+      // Update the existing review and auto-approve
       await prisma.reviewRating.deleteMany({ where: { reviewId: existing.id } });
       review = await prisma.review.update({
         where: { id: existing.id },
@@ -162,7 +162,7 @@ export async function POST(req: NextRequest) {
           content: content.trim(),
           language: language || null,
           verified,
-          status: 'pending',
+          status: 'approved',
           ratings: {
             create: normalizedRatings,
           },
@@ -184,6 +184,7 @@ export async function POST(req: NextRequest) {
           content: content.trim(),
           language: language || null,
           verified,
+          status: 'approved',
           ratings: {
             create: normalizedRatings,
           },
@@ -196,6 +197,17 @@ export async function POST(req: NextRequest) {
         },
       });
     }
+
+    // Recalculate tour rating and review count
+    const agg = await prisma.review.aggregate({
+      where: { tourId, status: 'approved' },
+      _avg: { overallRating: true },
+      _count: { _all: true },
+    });
+    await prisma.tour.update({
+      where: { id: tourId },
+      data: { rating: agg._avg.overallRating ?? 0, reviewCount: agg._count._all },
+    });
 
     const response = successResponse(serializeReview(review), existing ? 200 : 201);
     logApiTrace(trace, {
