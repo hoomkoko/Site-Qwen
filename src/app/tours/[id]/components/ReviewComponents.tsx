@@ -19,19 +19,17 @@ export function CustomerPhotosSection({
   const photos = reviews.flatMap((r) => r.photos?.map((p: any) => p.url) || []).slice(0, 10);
   if (!photos.length) return null;
   return (
-    <div style={{ marginBottom: '4rem' }}>
-      <h3 style={{ fontSize: '1.125rem', fontWeight: 700, marginBottom: '1.5rem' }}>
-        Customer photos
-      </h3>
-      <div style={{ display: 'flex', gap: '1rem', overflowX: 'auto', paddingBottom: '1rem' }}>
+    <div className="mb-16">
+      <h3 className="mb-6 text-lg font-bold">Customer photos</h3>
+      <div className="flex gap-3 overflow-x-auto pb-4">
         {photos.slice(0, 9).map((url, i) => (
           <Image
             key={i}
             src={url}
             onClick={() => onOpen(photos, i)}
-            width={160}
-            height={160}
-            style={{ objectFit: 'cover', borderRadius: '1rem', flexShrink: 0, cursor: 'pointer' }}
+            width={112}
+            height={112}
+            className="h-28 w-28 shrink-0 cursor-pointer rounded-2xl object-cover transition-transform hover:scale-105"
             alt={`Customer photo ${i + 1}`}
             loading="lazy"
             unoptimized
@@ -40,20 +38,7 @@ export function CustomerPhotosSection({
         {photos.length > 9 && (
           <div
             onClick={() => onOpen(photos, 9)}
-            style={{
-              width: 160,
-              height: 160,
-              background: '#f1f5f9',
-              borderRadius: '1rem',
-              flexShrink: 0,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontWeight: 700,
-              color: '#64748b',
-              cursor: 'pointer',
-              fontSize: '1rem',
-            }}
+            className="flex h-28 w-28 shrink-0 cursor-pointer items-center justify-center rounded-2xl bg-slate-100 text-base font-bold text-slate-500"
           >
             +{photos.length - 9} photos
           </div>
@@ -73,22 +58,12 @@ interface ReviewsSummaryProps {
 
 export function ReviewsSummary({ avgRating, count, reviews, t }: ReviewsSummaryProps) {
   return (
-    <div
-      style={{
-        display: 'flex',
-        gap: '4rem',
-        alignItems: 'flex-start',
-        marginBottom: '3rem',
-        flexWrap: 'wrap',
-      }}
-    >
+    <div className="mb-12 flex flex-wrap items-start gap-16">
       {/* Left: big number + stars + count */}
-      <div style={{ minWidth: 160 }}>
-        <div style={{ fontSize: '4rem', fontWeight: 900, color: '#0f172a', lineHeight: 1 }}>
-          {avgRating}
-        </div>
+      <div className="min-w-[160px]">
+        <div className="text-foreground text-7xl leading-none font-black">{avgRating}</div>
         <RenderStars rating={Number(avgRating)} className="flex gap-0.5 text-amber-400" size={16} />
-        <p style={{ fontSize: '0.875rem', color: '#64748b', marginTop: '0.5rem' }}>
+        <p className="text-muted-foreground mt-2 text-sm">
           {t('based_on_reviews') && t('based_on_reviews') !== 'based_on_reviews'
             ? t('based_on_reviews').replace('{count}', String(count))
             : `Based on ${count} reviews`}
@@ -96,9 +71,7 @@ export function ReviewsSummary({ avgRating, count, reviews, t }: ReviewsSummaryP
       </div>
 
       {/* Right: star bars */}
-      <div
-        style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '0.5rem', minWidth: 200 }}
-      >
+      <div className="flex min-w-[200px] flex-1 flex-col gap-2">
         {[5, 4, 3, 2, 1].map((star) => {
           const pct =
             count > 0
@@ -107,38 +80,15 @@ export function ReviewsSummary({ avgRating, count, reviews, t }: ReviewsSummaryP
                 )
               : 0;
           return (
-            <div key={star} style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-              <span
-                style={{
-                  width: 12,
-                  fontWeight: 700,
-                  fontSize: '0.875rem',
-                  color: '#475569',
-                  textAlign: 'right',
-                }}
-              >
-                {star}
-              </span>
-              <div
-                style={{
-                  flex: 1,
-                  height: 8,
-                  background: '#f1f5f9',
-                  borderRadius: 9999,
-                  overflow: 'hidden',
-                }}
-              >
+            <div key={star} className="flex items-center gap-3">
+              <span className="w-3 text-right text-sm font-bold text-slate-500">{star}</span>
+              <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-slate-100">
                 <div
-                  style={{
-                    width: `${pct}%`,
-                    height: '100%',
-                    background: 'var(--color-secondary)',
-                    borderRadius: 9999,
-                    transition: 'width 0.5s ease',
-                  }}
+                  className="h-full rounded-full bg-amber-400 transition-[width] duration-500 ease-out"
+                  style={{ width: `${pct}%` }}
                 />
               </div>
-              <span style={{ width: 32, fontSize: '0.75rem', color: '#94a3b8' }}>{pct}%</span>
+              <span className="w-8 text-xs text-slate-400">{pct}%</span>
             </div>
           );
         })}
@@ -207,49 +157,22 @@ export function ReviewCard({
   };
 
   return (
-    <div style={{ paddingTop: '2rem', paddingBottom: '2rem', borderBottom: '1px solid #f1f5f9' }}>
+    <div className="mb-4 rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
       {/* Header: avatar + name/date + stars */}
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'flex-start',
-          marginBottom: '1rem',
-        }}
-      >
-        <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
+      <div className="mb-4 flex items-start justify-between">
+        <div className="flex items-center gap-3">
           <div
-            style={{
-              width: 40,
-              height: 40,
-              borderRadius: '50%',
-              background: avatarBg,
-              color: avatarColor,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontWeight: 900,
-              fontSize: '0.875rem',
-              flexShrink: 0,
-            }}
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-black"
+            style={{ background: avatarBg, color: avatarColor }}
           >
             {initials}
           </div>
           <div>
-            <div style={{ fontWeight: 700, color: '#0f172a', fontSize: '0.9375rem' }}>
+            <div className="text-foreground text-[0.9375rem] font-bold">
               {rev.user?.name || rev.userName || 'Guest'}
             </div>
             {subLabel && (
-              <div
-                style={{
-                  fontSize: '0.6875rem',
-                  fontWeight: 700,
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.06em',
-                  color: '#94a3b8',
-                  marginTop: '0.125rem',
-                }}
-              >
+              <div className="mt-0.5 text-[0.6875rem] font-bold tracking-[0.06em] text-slate-400 uppercase">
                 {subLabel}
               </div>
             )}
@@ -263,15 +186,7 @@ export function ReviewCard({
       </div>
 
       {/* Review text — italic with outer quotes */}
-      <p
-        style={{
-          color: '#475569',
-          lineHeight: 1.75,
-          fontStyle: 'italic',
-          margin: '0 0 1rem',
-          fontSize: '0.9375rem',
-        }}
-      >
+      <p className="mb-4 text-[0.9375rem] leading-[1.75] text-slate-600 italic">
         &ldquo;{rev.content || rev.text}&rdquo;
       </p>
 
@@ -312,23 +227,7 @@ export function ReviewCard({
             /* ignore */
           }
         }}
-        style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: '0.375rem',
-          fontSize: '0.8125rem',
-          color: helpful ? 'var(--color-primary)' : '#94a3b8',
-          background: 'none',
-          border: 'none',
-          cursor: 'pointer',
-          padding: 0,
-          fontWeight: 600,
-          transition: 'color 150ms',
-        }}
-        onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--color-primary)')}
-        onMouseLeave={(e) => {
-          if (!helpful) e.currentTarget.style.color = '#94a3b8';
-        }}
+        className={`inline-flex cursor-pointer items-center gap-1.5 border-none bg-transparent p-0 text-[0.8125rem] font-semibold transition-colors duration-150 hover:text-[var(--color-primary)] ${helpful ? 'text-[var(--color-primary)]' : 'text-slate-400'}`}
       >
         <ThumbsUp size={16} />
         Helpful

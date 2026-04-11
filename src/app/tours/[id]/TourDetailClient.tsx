@@ -1298,7 +1298,7 @@ export default function TourDetailClient() {
           {/*  RIGHT COLUMN: Sticky Booking Card  */}
           <aside className="tour-detail-sidebar tour-detail-sidebar-offset lg:sticky lg:self-start">
             <div
-              className="border-border rounded-2xl border bg-white p-5 shadow-lg"
+              className="border-border rounded-2xl border bg-white p-6 shadow-xl ring-1 ring-black/5"
               data-booking-card
             >
               {/* Price header */}
@@ -1332,7 +1332,7 @@ export default function TourDetailClient() {
                           </span>
                         )}
                         <span
-                          className={`text-3xl font-black ${data.isGroupPackage ? 'text-coral' : 'text-foreground'}`}
+                          className={`text-4xl font-black ${data.isGroupPackage ? 'text-coral' : 'text-foreground'}`}
                         >
                           {formatPrice(finalPrice)}
                         </span>
@@ -1378,7 +1378,7 @@ export default function TourDetailClient() {
                 <button
                   type="button"
                   ref={guestsPillRef}
-                  className={`flex w-full items-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold transition-colors ${guestsOpen ? 'border-marine bg-marine/5' : 'border-border hover:border-marine/50 bg-white'}`}
+                  className={`focus-visible:ring-marine/40 flex w-full items-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-none ${guestsOpen ? 'border-marine bg-marine/5' : 'border-border hover:border-marine/50 bg-white'}`}
                   onClick={() => {
                     const opening = !guestsOpen;
                     setGuestsOpen(opening);
@@ -1492,7 +1492,7 @@ export default function TourDetailClient() {
                 <button
                   type="button"
                   ref={datePillRef}
-                  className={`flex w-full items-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold transition-colors ${dateOpen ? 'border-marine bg-marine/5' : 'border-border hover:border-marine/50 bg-white'}`}
+                  className={`focus-visible:ring-marine/40 flex w-full items-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-none ${dateOpen ? 'border-marine bg-marine/5' : 'border-border hover:border-marine/50 bg-white'}`}
                   onClick={() => {
                     const opening = !dateOpen;
                     setDateOpen(opening);
@@ -1567,7 +1567,7 @@ export default function TourDetailClient() {
                 <button
                   type="button"
                   ref={langPillRef}
-                  className={`flex w-full items-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold transition-colors ${langOpen ? 'border-marine bg-marine/5' : 'border-border hover:border-marine/50 bg-white'}`}
+                  className={`focus-visible:ring-marine/40 flex w-full items-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-none ${langOpen ? 'border-marine bg-marine/5' : 'border-border hover:border-marine/50 bg-white'}`}
                   onClick={() => {
                     const opening = !langOpen;
                     setLangOpen(opening);
@@ -1844,13 +1844,16 @@ export default function TourDetailClient() {
               )}
 
               {/* Trust signals */}
-              <div className="border-border mt-4 flex flex-col gap-3 border-t pt-4">
+              <div className="border-border mt-5 flex flex-col gap-2 border-t pt-5">
                 {[
                   { title: 'Free cancellation', sub: 'Up to 24h before - full refund' },
                   { title: 'Instant confirmation', sub: 'Your spot is secured immediately' },
                   { title: 'No hidden fees', sub: 'Price shown is final' },
                 ].map((item) => (
-                  <div key={item.title} className="flex items-start gap-2">
+                  <div
+                    key={item.title}
+                    className="flex items-start gap-3 rounded-xl bg-green-50/80 p-3"
+                  >
                     <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-green-100 text-green-600">
                       <Check size={14} strokeWidth={2.5} />
                     </span>
