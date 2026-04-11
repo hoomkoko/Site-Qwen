@@ -29,7 +29,7 @@ interface MegaTour {
   id: string;
   slug?: string | null;
   title: string;
-  mainImage?: string;
+  mainImage?: string | null;
   price: number;
 }
 
