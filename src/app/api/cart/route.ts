@@ -80,6 +80,14 @@ export async function POST(req: NextRequest) {
 
       const item = await prisma.$transaction(
         async (tx) => {
+          // Uniqueness: tourId + date combination
+          const duplicate = await tx.cartItem.findFirst({
+            where: { userId: user.id, tourId, date },
+          });
+          if (duplicate) {
+            throw new Error('ALREADY_IN_CART');
+          }
+
           const availability = await tx.tourAvailability.findUnique({
             where: { tourId_date: { tourId, date: tourDate } },
           });
@@ -163,6 +171,14 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ item }, { status: 201 });
     }
 
+    // No date — uniqueness: tourId + no date
+    const duplicate = await prisma.cartItem.findFirst({
+      where: { userId: user.id, tourId, date: null },
+    });
+    if (duplicate) {
+      return NextResponse.json({ error: 'Zaten sepette' }, { status: 409 });
+    }
+
     // No date — just create CartItem without slot check
     const item = await prisma.cartItem.create({
       data: {
@@ -205,6 +221,9 @@ export async function POST(req: NextRequest) {
     if (err instanceof AuthError)
       return NextResponse.json({ error: err.message }, { status: err.status });
     if (err instanceof Error) {
+      if (err.message === 'ALREADY_IN_CART') {
+        return NextResponse.json({ error: 'Zaten sepette' }, { status: 409 });
+      }
       if (err.message === 'SLOT_BLOCKED') {
         return NextResponse.json({ error: 'Bu tarih müsait değil' }, { status: 409 });
       }
