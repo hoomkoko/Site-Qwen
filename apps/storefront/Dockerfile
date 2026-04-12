@@ -72,8 +72,11 @@ COPY --from=builder --chown=nextjs:nodejs /app/apps/storefront/prisma.config.ts 
 # the deps stage below so the builder never re-fetches them.
 RUN npm install -g --ignore-scripts prisma@7.5.0
 
-# Copy pre-built engine binaries from deps into the global install location
-# so prisma can find them without downloading.
+# Copy pre-built engine binaries to where the global prisma install actually
+# looks for them. npm nests @prisma/engines inside prisma's own node_modules
+# rather than hoisting it, so both locations are covered.
+COPY --from=deps /app/node_modules/@prisma/engines /usr/local/lib/node_modules/prisma/node_modules/@prisma/engines
+COPY --from=deps /app/node_modules/@prisma/engines-version /usr/local/lib/node_modules/prisma/node_modules/@prisma/engines-version
 COPY --from=deps /app/node_modules/@prisma/engines /usr/local/lib/node_modules/@prisma/engines
 COPY --from=deps /app/node_modules/@prisma/engines-version /usr/local/lib/node_modules/@prisma/engines-version
 
