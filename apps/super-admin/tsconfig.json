@@ -6,7 +6,6 @@
         "name": "next"
       }
     ],
-    "baseUrl": ".",
     "paths": {
       "@/*": ["./src/*"],
       "@sealand/admin-sdk": ["../../packages/admin-sdk/src/index.ts"],
