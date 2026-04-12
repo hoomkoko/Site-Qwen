@@ -9,7 +9,7 @@ log() {
 # Coolify creates host directories as root; the app runs as nextjs (uid 1001).
 # This entrypoint runs as root, fixes permissions, then drops to nextjs.
 log "Fixing runtime directory ownership..."
-chown -R nextjs:nodejs /app/public/uploads /app/public/fotolar /app/public/logolar 2>/dev/null || true
+chown -R nextjs:nodejs /app/apps/storefront/public/uploads /app/apps/storefront/public/fotolar /app/apps/storefront/public/logolar 2>/dev/null || true
 
 # Validate that DATABASE_URL is set before attempting anything.
 if [ -z "$DATABASE_URL" ]; then
@@ -59,7 +59,7 @@ log "Running prisma migrate deploy..."
 su-exec nextjs prisma migrate deploy
 
 log "Starting background cron loop..."
-su-exec nextjs sh -c '(while true; do sleep ${CRON_INTERVAL_SECONDS:-1800}; node /app/cron.js || true; done) &'
+su-exec nextjs sh -c '(while true; do sleep ${CRON_INTERVAL_SECONDS:-1800}; node /app/apps/storefront/cron.js || true; done) &'
 
 log "Starting Next.js standalone server..."
-exec su-exec nextjs node server.js
+exec su-exec nextjs node /app/apps/storefront/server.js

@@ -59,15 +59,11 @@ RUN apk add --no-cache su-exec wget curl
 RUN addgroup --system --gid 1001 nodejs && \
     adduser --system --uid 1001 nextjs
 
-COPY --from=builder /app/apps/storefront/public ./public
-# In a monorepo build Next.js standalone preserves the directory structure, so
-# server.js lives at apps/storefront/ inside the standalone output, not at root.
-# Copy the app-level subtree to /app so server.js is at /app/server.js.
-COPY --from=builder --chown=nextjs:nodejs /app/apps/storefront/.next/standalone/apps/storefront/ ./
-# Copy the shared node_modules produced by standalone (minimal production set).
-COPY --from=builder --chown=nextjs:nodejs /app/apps/storefront/.next/standalone/node_modules ./node_modules
-COPY --from=builder --chown=nextjs:nodejs /app/apps/storefront/.next/static ./.next/static
-COPY --from=builder --chown=nextjs:nodejs /app/apps/storefront/src/generated ./src/generated
+# Preserve the standalone monorepo directory structure exactly as Next.js emits
+# it. Turbopack creates hashed symlinks under apps/storefront/.next/node_modules
+# that resolve correctly only when the original apps/storefront path is kept.
+COPY --from=builder --chown=nextjs:nodejs /app/apps/storefront/.next/standalone ./
+COPY --from=builder --chown=nextjs:nodejs /app/apps/storefront/.next/static ./apps/storefront/.next/static
 COPY --from=deps --chown=nextjs:nodejs /app/apps/storefront/prisma ./prisma
 COPY --from=builder --chown=nextjs:nodejs /app/apps/storefront/prisma.config.ts ./prisma.config.ts
 
@@ -90,10 +86,6 @@ COPY --from=deps /app/node_modules/@prisma/engines-version /usr/local/lib/node_m
 RUN mkdir -p /app/node_modules && \
     ln -s /usr/local/lib/node_modules/prisma /app/node_modules/prisma
 
-# Packages in serverExternalPackages are not bundled by Next.js and must be
-# present in node_modules at runtime.
-COPY --from=deps --chown=nextjs:nodejs /app/node_modules/iyzipay ./node_modules/iyzipay
-
 # Keep pg-driver packages needed by Next.js standalone runtime.
 COPY --from=deps --chown=nextjs:nodejs /app/node_modules/postgres ./node_modules/postgres
 COPY --from=deps --chown=nextjs:nodejs /app/node_modules/mysql2 ./node_modules/mysql2
@@ -102,15 +94,15 @@ COPY apps/storefront/entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 
 # cron.js uses Node.js built-in http — no curl/wget needed for cleanup job
-COPY --chown=nextjs:nodejs apps/storefront/cron.js /app/cron.js
+COPY --chown=nextjs:nodejs apps/storefront/cron.js /app/apps/storefront/cron.js
 
-RUN mkdir -p /app/public/uploads /app/public/fotolar /app/public/logolar /app/logs && \
-    chown -R nextjs:nodejs /app/public/uploads /app/public/fotolar /app/public/logolar /app/logs
+RUN mkdir -p /app/apps/storefront/public/uploads /app/apps/storefront/public/fotolar /app/apps/storefront/public/logolar /app/logs && \
+    chown -R nextjs:nodejs /app/apps/storefront/public/uploads /app/apps/storefront/public/fotolar /app/apps/storefront/public/logolar /app/logs
 
 # Mark upload directory as a volume for runtime persistence.
 # Do NOT volume-mount fotolar/ and logolar/ — they contain static assets
 # baked into the image at build time. Mounting a volume hides them.
-VOLUME ["/app/public/uploads"]
+VOLUME ["/app/apps/storefront/public/uploads"]
 
 EXPOSE 3000
 
