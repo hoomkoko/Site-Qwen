@@ -34,14 +34,16 @@ const checkoutContactSchema = z.object({
   email: z.string().email('A valid email is required'),
   phone: z
     .string()
-    .min(8, 'Phone number is too short')
+    .min(3, 'Phone number is too short')
     .max(30)
     .refine(
       (val) => {
-        const digits = val.replace(/\D/g, '');
+        const match = val.match(/^(\+\d{1,4})\s+(.+)$/);
+        const raw = match ? match[2] : val;
+        const digits = raw.replace(/\D/g, '');
         return digits.length >= 7 && digits.length <= 15;
       },
-      { message: 'Phone must contain 7-15 digits' }
+      { message: 'Phone number does not match the expected format for the selected country' }
     ),
 });
 
