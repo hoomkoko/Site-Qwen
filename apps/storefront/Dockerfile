@@ -90,6 +90,11 @@ COPY --from=deps /app/node_modules/@prisma/engines-version /usr/local/lib/node_m
 RUN mkdir -p /app/node_modules && \
     ln -s /usr/local/lib/node_modules/prisma /app/node_modules/prisma
 
+# Packages in serverExternalPackages are not bundled by Next.js and must be
+# present in node_modules at runtime.
+COPY --from=deps --chown=nextjs:nodejs /app/node_modules/@prisma/client-runtime-utils ./node_modules/@prisma/client-runtime-utils
+COPY --from=deps --chown=nextjs:nodejs /app/node_modules/iyzipay ./node_modules/iyzipay
+
 # Keep pg-driver packages needed by Next.js standalone runtime.
 COPY --from=deps --chown=nextjs:nodejs /app/node_modules/postgres ./node_modules/postgres
 COPY --from=deps --chown=nextjs:nodejs /app/node_modules/mysql2 ./node_modules/mysql2
