@@ -5,6 +5,7 @@
 - Deploy `apps/storefront` first (gateway + APIs + auth + Prisma runtime).
 - Deploy `apps/super-admin` second with gateway URL pointed to deployed storefront.
 - Prefer `STOREFRONT_INTERNAL_URL` or `SEALAND_ADMIN_GATEWAY_URL` for server-to-server traffic.
+- In Coolify, keep the build context at the repo root and point the Dockerfile location to `apps/super-admin/Dockerfile`.
 
 ## Build order
 
@@ -18,10 +19,14 @@
   - `docker build -f apps/super-admin/Dockerfile -t sealand-super-admin .`
 - Runtime port:
   - `3002`
+- Public origin:
+  - set `NEXT_PUBLIC_BASE_URL` to the super-admin domain
 - Required runtime gateway variable:
   - `SEALAND_ADMIN_GATEWAY_URL` or `STOREFRONT_INTERNAL_URL`
 - Fallback variable:
   - `NEXT_PUBLIC_STOREFRONT_URL`
+- Cookie domain:
+  - leave `SEALAND_STAFF_COOKIE_DOMAIN` unset when storefront and super-admin use different public hostnames
 - Health endpoint:
   - `GET /api/health`
   - returns `200` only when the super-admin boots successfully and the storefront health endpoint is reachable
@@ -43,3 +48,4 @@
 - storefront reads published/live rows only
 - audit entries are generated for sensitive actions
 - super-admin container boots with standalone output and passes `/api/health`
+- if storefront and super-admin are on sibling DuckDNS domains, browser sessions are separate by design

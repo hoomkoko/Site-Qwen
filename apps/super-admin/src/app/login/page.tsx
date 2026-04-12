@@ -67,7 +67,7 @@ export default async function LoginPage({
             <span>Next routes</span>
             <strong>What this scaffold now includes</strong>
             <ul className="support-list">
-              <li>Protected shell on shared staff auth</li>
+              <li>Protected shell on storefront-issued staff auth</li>
               <li>Overview, catalog, releases, and audit route structure</li>
               <li>Tour catalog wired to the real admin gateway</li>
             </ul>

@@ -13,6 +13,7 @@
 
 - Production deployments should set `SEALAND_ADMIN_GATEWAY_URL` or `STOREFRONT_INTERNAL_URL`.
 - `NEXT_PUBLIC_STOREFRONT_URL` is supported as a fallback, but it should not be the primary server-to-server configuration.
+- `NEXT_PUBLIC_BASE_URL` should match the public super-admin origin.
 - `apps/super-admin/entrypoint.sh` fails fast if none of the gateway variables are present.
 - `GET /api/health` reports whether the resolved storefront gateway is reachable.
 
@@ -31,4 +32,6 @@
 ## Session/auth cookies
 
 - Shared staff session cookie is managed by `@sealand/auth`.
-- Super-admin login uses storefront auth APIs and reuses shared session cookie semantics.
+- `SEALAND_STAFF_COOKIE_DOMAIN` is optional.
+- Leave `SEALAND_STAFF_COOKIE_DOMAIN` unset when storefront and super-admin are deployed on different hostnames, including sibling DuckDNS hosts.
+- In that setup, each surface stores its own browser cookie, but super-admin still authenticates against storefront and forwards the token to the admin gateway server-side.
