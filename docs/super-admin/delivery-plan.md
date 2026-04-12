@@ -1,0 +1,30 @@
+# Super Admin Delivery Plan
+
+## Phase status
+
+1. Repo audit and implementation decision: complete
+2. Product architecture and route map: complete
+3. Shared foundations and gateway model: complete (current scope)
+4. Super-admin shell: complete
+5. Tour catalog and editor vertical slice: complete foundation
+6. Options studio foundation: complete
+7. Media and merchandising versioning extension: complete foundation
+8. Release/audit/governance baseline: complete foundation
+9. Pricing and availability governance views: complete foundation
+
+## In-progress expansion areas
+
+- Structured QA issue lifecycle persistence (beyond computed feed).
+- Release approval data-model hardening (beyond version statuses).
+- Channel mapping model and workflow surface.
+
+## Cutover posture
+
+- Strategic editing in legacy storefront `/admin` for tours/options/homepage/gallery: redirected to super-admin.
+- Storefront remains operational surface for day-to-day ops modules.
+
+## Quality gate
+
+- Monorepo build passes after current delivery set.
+- New API contracts and super-admin routes compile and ship.
+

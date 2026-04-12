@@ -1,0 +1,27 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./src/*"],
+      "@sealand/admin-sdk": ["../../packages/admin-sdk/src/index.ts"],
+      "@sealand/auth": ["../../packages/auth/src/index.ts"],
+      "@sealand/catalog-types": ["../../packages/catalog-types/src/index.ts"],
+      "@sealand/ui": ["../../packages/ui/src/index.tsx"],
+      "@sealand/validation": ["../../packages/validation/src/index.ts"]
+    }
+  },
+  "include": [
+    "next-env.d.ts",
+    "**/*.ts",
+    "**/*.tsx",
+    ".next/types/**/*.ts",
+    ".next/dev/types/**/*.ts"
+  ],
+  "exclude": ["node_modules"]
+}

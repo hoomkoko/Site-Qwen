@@ -1,0 +1,117 @@
+import type { NextConfig } from 'next';
+import { withSentryConfig } from '@sentry/nextjs';
+import path from 'path';
+
+const securityHeaders = [
+  { key: 'X-DNS-Prefetch-Control', value: 'on' },
+  { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+  { key: 'X-Content-Type-Options', value: 'nosniff' },
+  { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+  {
+    key: 'Permissions-Policy',
+    value: 'camera=(), microphone=(), geolocation=()',
+  },
+  {
+    key: 'Strict-Transport-Security',
+    value: 'max-age=63072000; includeSubDomains; preload',
+  },
+  { key: 'X-Permitted-Cross-Domain-Policies', value: 'none' },
+  { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
+  { key: 'Cross-Origin-Resource-Policy', value: 'same-origin' },
+  {
+    key: 'Content-Security-Policy',
+    value: [
+      "default-src 'self'",
+      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://hcaptcha.com https://*.hcaptcha.com https://sandbox-static.iyzipay.com https://static.iyzipay.com https://maps.googleapis.com",
+      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com https://hcaptcha.com https://*.hcaptcha.com",
+      "font-src 'self' https://fonts.gstatic.com",
+      "img-src 'self' data: blob: https://*.tile.openstreetmap.org https://flagcdn.com https://maps.gstatic.com https://maps.googleapis.com https://*.google.com https://*.googleusercontent.com",
+      "connect-src 'self' https://hcaptcha.com https://*.hcaptcha.com https://sandbox-api.iyzipay.com https://api.iyzipay.com https://*.sentry.io https://*.ingest.sentry.io https://maps.googleapis.com",
+      "worker-src 'self' blob:",
+      'frame-src https://hcaptcha.com https://*.hcaptcha.com https://sandbox-api.iyzipay.com https://api.iyzipay.com',
+      "frame-ancestors 'none'",
+    ].join('; '),
+  },
+];
+
+const origin = process.env.NEXT_PUBLIC_BASE_URL ?? '';
+const distDir = process.env.NEXT_DIST_DIR?.trim();
+
+const nextConfig: NextConfig = {
+  output: 'standalone',
+  ...(distDir ? { distDir } : {}),
+  transpilePackages: [
+    '@sealand/admin-sdk',
+    '@sealand/auth',
+    '@sealand/catalog-types',
+    '@sealand/ui',
+    '@sealand/validation',
+  ],
+  turbopack: {
+    root: path.resolve(process.cwd(), '../..'),
+  },
+  outputFileTracingIncludes: {
+    '/**': ['./src/generated/prisma/**/*'],
+  },
+  serverExternalPackages: ['iyzipay', '@prisma/client-runtime-utils'],
+  images: {
+    formats: ['image/avif', 'image/webp'],
+    deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2560, 3840],
+    qualities: [75, 90],
+    remotePatterns: [{ protocol: 'https', hostname: '**' }],
+  },
+  async redirects() {
+    // HTTP → HTTPS: second safety layer behind Traefik. Only active when
+    // NEXT_PUBLIC_BASE_URL is set and starts with https://.
+    if (!origin.startsWith('https://')) return [];
+    return [
+      {
+        source: '/:path*',
+        has: [{ type: 'header', key: 'x-forwarded-proto', value: 'http' }],
+        destination: `${origin}/:path*`,
+        permanent: true,
+      },
+    ];
+  },
+  async rewrites() {
+    return {
+      beforeFiles: [
+        {
+          source: '/uploads/:path*',
+          destination: '/api/serve-upload/:path*',
+        },
+      ],
+      afterFiles: [],
+      fallback: [],
+    };
+  },
+  async headers() {
+    return [
+      {
+        source: '/(.*)',
+        headers: securityHeaders,
+      },
+      {
+        // Restrict API routes to same origin
+        source: '/api/:path*',
+        headers: [
+          {
+            key: 'Access-Control-Allow-Origin',
+            value: origin || 'same-origin',
+          },
+          { key: 'Access-Control-Allow-Methods', value: 'GET, POST, PUT, DELETE, OPTIONS' },
+          { key: 'Access-Control-Allow-Headers', value: 'Content-Type, Authorization' },
+        ],
+      },
+    ];
+  },
+};
+
+export default withSentryConfig(nextConfig, {
+  org: process.env.SENTRY_ORG,
+  project: process.env.SENTRY_PROJECT,
+  silent: !process.env.CI,
+  widenClientFileUpload: true,
+  disableLogger: true,
+  automaticVercelMonitors: false,
+});

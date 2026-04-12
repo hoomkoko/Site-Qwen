@@ -1,0 +1,524 @@
+import type {
+  AdminGatewayAuditLogRecord,
+  AdminGatewayAuditLogsResponse,
+  AdminGatewayCatalogVersionRecord,
+  AdminGatewayCatalogVersionsResponse,
+  AdminGatewayTourRecord,
+  AdminGatewayToursResponse,
+} from '@sealand/admin-sdk';
+
+import { fetchAdminGateway } from './admin-gateway';
+
+export type TourLifecycleState = 'draft' | 'validated' | 'published' | 'qa-blocked';
+export type ReadinessState = 'ready' | 'watch' | 'blocked';
+
+export interface TourReadinessItem {
+  label: string;
+  state: ReadinessState;
+}
+
+export interface SuperAdminTourRecord {
+  id: string;
+  title: string;
+  city: string;
+  category: string;
+  updatedLabel: string;
+  optionsCount: number;
+  lifecycle: TourLifecycleState;
+  readinessScore: number;
+  priceBand: string;
+  statusLabel: string;
+  publishStatus: string;
+  channelMappingStatus: string;
+  ownerLabel: string;
+  bookingsCount: number;
+  wishlistCount: number;
+  nextAction: string;
+  highlights: string[];
+  readiness: TourReadinessItem[];
+  missingIndicators: string[];
+  hasScheduledRelease: boolean;
+  hasUnpublishedChanges: boolean;
+}
+
+export interface ReleaseQueueItem {
+  id: string;
+  title: string;
+  entity: string;
+  owner: string;
+  window: string;
+  state: 'ready' | 'review' | 'scheduled';
+  note: string;
+}
+
+export interface AuditFeedItem {
+  id: string;
+  actor: string;
+  action: string;
+  target: string;
+  timestamp: string;
+  surface: string;
+  targetType?: string;
+  targetId?: string;
+}
+
+function formatCurrency(amount: number) {
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'TRY',
+    maximumFractionDigits: 0,
+  }).format(amount);
+}
+
+function formatPriceBand(record: AdminGatewayTourRecord) {
+  const values = [record.price, record.adultPrice, record.childPrice]
+    .filter((value): value is number => typeof value === 'number' && Number.isFinite(value))
+    .sort((left, right) => left - right);
+
+  if (!values.length) {
+    return 'Pricing needs review';
+  }
+
+  if (values[0] === values[values.length - 1]) {
+    return formatCurrency(values[0]);
+  }
+
+  return `${formatCurrency(values[0])} to ${formatCurrency(values[values.length - 1])}`;
+}
+
+function formatUpdatedLabel(updatedAt?: string) {
+  if (!updatedAt) {
+    return 'Update time unavailable';
+  }
+
+  const date = new Date(updatedAt);
+
+  if (Number.isNaN(date.getTime())) {
+    return 'Update time unavailable';
+  }
+
+  return new Intl.DateTimeFormat('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(date);
+}
+
+function formatStatusLabel(status?: string | null) {
+  if (!status) {
+    return 'Status unavailable';
+  }
+
+  return status.replaceAll('_', ' ').replace(/\b\w/g, (char) => char.toUpperCase());
+}
+
+function deriveLifecycle(record: AdminGatewayTourRecord): TourLifecycleState {
+  const status = record.status?.toLowerCase() ?? '';
+  const completenessScore = record.completeness?.score ?? 0;
+  const issues = new Set(record.completeness?.issues ?? []);
+
+  if (issues.has('Meeting points configured') || issues.has('Pricing mode set')) {
+    return 'qa-blocked';
+  }
+
+  if (status === 'active') {
+    return completenessScore >= 90 ? 'published' : 'validated';
+  }
+
+  if (status === 'draft') {
+    return 'draft';
+  }
+
+  return completenessScore >= 75 ? 'validated' : 'draft';
+}
+
+function deriveReadiness(record: AdminGatewayTourRecord): TourReadinessItem[] {
+  const issues = new Set(record.completeness?.issues ?? []);
+
+  return [
+    {
+      label: 'Copy',
+      state: issues.has('Slug ready') || issues.has('Highlights filled') ? 'watch' : 'ready',
+    },
+    {
+      label: 'Pricing',
+      state: issues.has('Pricing mode set') ? 'blocked' : 'ready',
+    },
+    {
+      label: 'Media',
+      state:
+        issues.has('Main image set') || issues.has('Gallery has 5+ images') ? 'blocked' : 'ready',
+    },
+    {
+      label: 'QA',
+      state:
+        issues.has('Meeting points configured') || issues.has('Itinerary exists')
+          ? 'watch'
+          : 'ready',
+    },
+  ];
+}
+
+function deriveMissingIndicators(record: AdminGatewayTourRecord) {
+  const issues = new Set(record.completeness?.issues ?? []);
+  const indicators: string[] = [];
+
+  if (issues.has('Main image set')) indicators.push('Missing hero media');
+  if (issues.has('Itinerary exists')) indicators.push('Missing itinerary');
+  if (issues.has('Highlights filled')) indicators.push('Missing highlights');
+  if (issues.has('Meeting points configured')) indicators.push('Missing meeting info');
+  if ((record._count?.tourOptions ?? 0) === 0) indicators.push('No default option');
+  if ((record.completeness?.score ?? 0) < 75) indicators.push('Low completeness');
+
+  return indicators;
+}
+
+function derivePublishStatus(lifecycle: TourLifecycleState) {
+  switch (lifecycle) {
+    case 'published':
+      return 'Published';
+    case 'validated':
+      return 'Ready for release';
+    case 'qa-blocked':
+      return 'Blocked from publish';
+    default:
+      return 'Draft';
+  }
+}
+
+function deriveChannelMappingStatus(record: AdminGatewayTourRecord) {
+  if ((record.completeness?.score ?? 0) >= 90) {
+    return 'Ready for mapping';
+  }
+
+  if ((record._count?.tourOptions ?? 0) > 0) {
+    return 'Needs channel setup';
+  }
+
+  return 'Not mapped';
+}
+
+function deriveNextAction(record: AdminGatewayTourRecord, lifecycle: TourLifecycleState) {
+  const issues = record.completeness?.issues ?? [];
+
+  if (lifecycle === 'qa-blocked') {
+    const issueSummary = issues.slice(0, 2).join(' and ').toLowerCase();
+    return `Resolve ${issueSummary || 'the blocking checks'} before release review.`;
+  }
+
+  if (lifecycle === 'draft') {
+    return issues.length
+      ? `Finish ${issues[0].toLowerCase()} to move this record into validation.`
+      : 'Complete the missing content checks before validation.';
+  }
+
+  if (lifecycle === 'published') {
+    return 'Monitor the live record and protect its storefront quality bar.';
+  }
+
+  return 'Review the validation package and prepare the publish decision.';
+}
+
+function mapGatewayTour(record: AdminGatewayTourRecord): SuperAdminTourRecord {
+  const lifecycle = deriveLifecycle(record);
+  const hasScheduledRelease = releaseQueue.some((item) => item.title === record.title);
+
+  return {
+    id: record.id,
+    title: record.title,
+    city: record.location?.name ?? 'Unassigned location',
+    category: record.category?.name ?? 'Uncategorized',
+    updatedLabel: formatUpdatedLabel(record.updatedAt),
+    optionsCount: record._count?.tourOptions ?? 0,
+    lifecycle,
+    readinessScore: record.completeness?.score ?? 0,
+    priceBand: formatPriceBand(record),
+    statusLabel: formatStatusLabel(record.status),
+    publishStatus: derivePublishStatus(lifecycle),
+    channelMappingStatus: deriveChannelMappingStatus(record),
+    ownerLabel: 'Unassigned',
+    bookingsCount: record._count?.bookings ?? 0,
+    wishlistCount: record._count?.wishlist ?? 0,
+    nextAction: deriveNextAction(record, lifecycle),
+    highlights:
+      record.highlights && record.highlights.length
+        ? record.highlights.slice(0, 3)
+        : ['Category assigned', 'Completeness tracked', 'Ready for structured review'],
+    readiness: deriveReadiness(record),
+    missingIndicators: deriveMissingIndicators(record),
+    hasScheduledRelease,
+    hasUnpublishedChanges: lifecycle !== 'published',
+  };
+}
+
+function formatRelativeTimestamp(value: string) {
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return 'Unknown time';
+  }
+
+  const diffMs = Date.now() - date.getTime();
+  const diffMinutes = Math.max(1, Math.round(diffMs / 60000));
+
+  if (diffMinutes < 60) return `${diffMinutes} minutes ago`;
+  const diffHours = Math.round(diffMinutes / 60);
+  if (diffHours < 24) return `${diffHours} hours ago`;
+  const diffDays = Math.round(diffHours / 24);
+  return `${diffDays} days ago`;
+}
+
+function mapAuditSurface(log: AdminGatewayAuditLogRecord) {
+  const source = log.sourceTag?.toLowerCase();
+  if (source === 'catalog') return 'Catalog';
+  if (source === 'media') return 'Media';
+  if (source === 'operations') return 'Operations';
+  if (source === 'system') return 'System';
+  if (source === 'reputation') return 'Reviews';
+  if (source === 'editorial') return 'Editorial';
+  return 'Governance';
+}
+
+function formatAuditAction(action: string) {
+  return action
+    .toLowerCase()
+    .split('_')
+    .map((segment) => segment.charAt(0).toUpperCase() + segment.slice(1))
+    .join(' ');
+}
+
+function mapAuditEvent(log: AdminGatewayAuditLogRecord): AuditFeedItem {
+  return {
+    id: log.id,
+    actor: log.userEmail || 'SeaLand staff',
+    action: formatAuditAction(log.action),
+    target: `${log.targetType} ${log.targetId}`,
+    timestamp: formatRelativeTimestamp(log.createdAt),
+    surface: mapAuditSurface(log),
+    targetType: log.targetType,
+    targetId: log.targetId,
+  };
+}
+
+function mapVersionQueueItem(version: AdminGatewayCatalogVersionRecord): ReleaseQueueItem {
+  const snapshot = version.snapshot ?? {};
+  const changedFields = Array.isArray(version.diffSummary?.changedFields)
+    ? version.diffSummary.changedFields
+    : [];
+  const title =
+    typeof snapshot.title === 'string' && snapshot.title.trim().length > 0
+      ? snapshot.title
+      : `${version.entityType} ${version.entityId}`;
+
+  const scheduledAt =
+    version.scheduledFor && !Number.isNaN(new Date(version.scheduledFor).getTime())
+      ? new Intl.DateTimeFormat('en-GB', {
+          day: '2-digit',
+          month: 'short',
+          hour: '2-digit',
+          minute: '2-digit',
+        }).format(new Date(version.scheduledFor))
+      : formatRelativeTimestamp(version.createdAt);
+
+  return {
+    id: version.id,
+    title,
+    entity:
+      version.parentEntityType && version.parentEntityId
+        ? `${version.entityType} in ${version.parentEntityType}`
+        : version.entityType,
+    owner: version.createdByEmail || 'SeaLand staff',
+    window: version.status === 'scheduled' ? scheduledAt : `Recorded ${scheduledAt}`,
+    state:
+      version.status === 'scheduled'
+        ? 'scheduled'
+        : version.status === 'published'
+          ? 'ready'
+          : 'review',
+    note: version.changeNote || changedFields.slice(0, 3).join(', ') || 'Catalog version recorded.',
+  };
+}
+
+function mapReleaseQueueItem(release: {
+  id: string;
+  entityType: string;
+  entityId: string;
+  sourceVersionId?: string | null;
+  status: string;
+  changeNote?: string | null;
+  scheduledFor?: string | null;
+  createdAt: string;
+  requestedByEmail?: string | null;
+}): ReleaseQueueItem {
+  const scheduledAt =
+    release.scheduledFor && !Number.isNaN(new Date(release.scheduledFor).getTime())
+      ? new Intl.DateTimeFormat('en-GB', {
+          day: '2-digit',
+          month: 'short',
+          hour: '2-digit',
+          minute: '2-digit',
+        }).format(new Date(release.scheduledFor))
+      : formatRelativeTimestamp(release.createdAt);
+
+  return {
+    id: release.sourceVersionId || release.id,
+    title: `${release.entityType} ${release.entityId}`,
+    entity: release.entityType,
+    owner: release.requestedByEmail || 'SeaLand staff',
+    window: release.status === 'scheduled' ? scheduledAt : `Recorded ${scheduledAt}`,
+    state:
+      release.status === 'scheduled'
+        ? 'scheduled'
+        : release.status === 'published'
+          ? 'ready'
+          : 'review',
+    note: release.changeNote || `Release status is ${release.status}.`,
+  };
+}
+
+export async function listSuperAdminTours() {
+  const firstPage = await fetchAdminGateway<AdminGatewayToursResponse>(
+    '/api/admin/tours?limit=100&page=1'
+  );
+  const firstBatch = firstPage.tours.map(mapGatewayTour);
+  const totalPages = firstPage.pagination?.totalPages ?? 1;
+
+  if (totalPages <= 1) {
+    return firstBatch;
+  }
+
+  const remainingPages = await Promise.all(
+    Array.from({ length: totalPages - 1 }, (_, index) =>
+      fetchAdminGateway<AdminGatewayToursResponse>(`/api/admin/tours?limit=100&page=${index + 2}`)
+    )
+  );
+
+  return [...firstBatch, ...remainingPages.flatMap((page) => page.tours.map(mapGatewayTour))];
+}
+
+export async function listSuperAdminAuditFeed(limit = 12) {
+  const response = await fetchAdminGateway<AdminGatewayAuditLogsResponse>(
+    `/api/admin/audit-logs?limit=${limit}&page=1`
+  );
+
+  return response.data.map(mapAuditEvent);
+}
+
+export async function listSuperAdminReleaseQueue(limit = 12) {
+  const releaseResponse = await fetchAdminGateway<{
+    releases: Array<{
+      id: string;
+      entityType: string;
+      entityId: string;
+      sourceVersionId?: string | null;
+      status: string;
+      changeNote?: string | null;
+      scheduledFor?: string | null;
+      createdAt: string;
+      requestedByEmail?: string | null;
+    }>;
+  }>(`/api/admin/catalog/releases?entityType=Tour&limit=${limit}`);
+
+  const releases = releaseResponse.releases.filter((release) =>
+    ['in_review', 'approved', 'scheduled', 'published'].includes(release.status)
+  );
+
+  if (releases.length) {
+    return releases.map(mapReleaseQueueItem);
+  }
+
+  const versionResponse = await fetchAdminGateway<AdminGatewayCatalogVersionsResponse>(
+    `/api/admin/catalog/versions?entityType=Tour&limit=${limit}`
+  );
+
+  return versionResponse.versions
+    .filter((version) =>
+      ['in_review', 'approved', 'scheduled', 'published'].includes(version.status)
+    )
+    .map(mapVersionQueueItem);
+}
+
+export const releaseQueue: readonly ReleaseQueueItem[] = [
+  {
+    id: 'release-1',
+    title: 'Bosphorus Dawn Yacht',
+    entity: 'Tour + options',
+    owner: 'Aylin Kaya',
+    window: 'Today, 16:00',
+    state: 'ready',
+    note: 'Waiting for final super-admin approval.',
+  },
+  {
+    id: 'release-2',
+    title: 'Sunset Skyline Helicopter',
+    entity: 'Pricing + media update',
+    owner: 'Ece Yildiz',
+    window: 'Tomorrow, 11:30',
+    state: 'scheduled',
+    note: 'Homepage merchandising slot already reserved.',
+  },
+  {
+    id: 'release-3',
+    title: 'Ottoman Terrace Dinner',
+    entity: 'Tour draft',
+    owner: 'Selim Aras',
+    window: 'Needs copy review',
+    state: 'review',
+    note: 'Policy section still incomplete for publish-safe launch.',
+  },
+] as const;
+
+export const auditFeed: readonly AuditFeedItem[] = [
+  {
+    id: 'audit-1',
+    actor: 'Aylin Kaya',
+    action: 'Validated Release Package',
+    target: 'Bosphorus Dawn Yacht',
+    timestamp: '5 minutes ago',
+    surface: 'Catalog',
+  },
+  {
+    id: 'audit-2',
+    actor: 'Mina Demir',
+    action: 'Blocked Launch',
+    target: 'Princes Islands Private RIB',
+    timestamp: '19 minutes ago',
+    surface: 'QA',
+  },
+  {
+    id: 'audit-3',
+    actor: 'SeaLand Control',
+    action: 'Published Homepage Placement',
+    target: 'Sunset Skyline Helicopter',
+    timestamp: '43 minutes ago',
+    surface: 'Merchandising',
+  },
+  {
+    id: 'audit-4',
+    actor: 'Deniz Er',
+    action: 'Reordered Gallery',
+    target: 'Old City Photo Walk',
+    timestamp: '2 hours ago',
+    surface: 'Media',
+  },
+] as const;
+
+export const catalogLanes = [
+  {
+    title: 'Tours',
+    description: 'Architect the sellable experience, release state, and readiness rules.',
+    href: '/catalog/tours',
+  },
+  {
+    title: 'Options and Pricing',
+    description: 'Keep option design first-class, margin-safe, and ready for publish workflows.',
+    href: '/catalog/options',
+  },
+  {
+    title: 'Media and Merchandising',
+    description:
+      'Control visuals, ranking, and discovery placement without touching operations pages.',
+    href: '/merchandising/homepage',
+  },
+] as const;
