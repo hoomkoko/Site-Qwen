@@ -300,9 +300,6 @@ export default function TourDetailClient() {
         {/* ─── Hero Media Gallery ─── */}
         <TourMediaGallery media={vm.media} title={vm.identity.title} uiText={uiText} />
 
-        {/* ─── Anchor Navigation ─── */}
-        <TourAnchorNav presence={sp} uiText={uiText} />
-
         {/* ─── Two-column Layout ─── */}
         <TourPdpLayout
           sidebar={

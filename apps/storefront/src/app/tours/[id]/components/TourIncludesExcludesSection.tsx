@@ -27,9 +27,6 @@ export function TourIncludesExcludesSection({
       <div className="grid gap-8 sm:grid-cols-2">
         {inclusions.length > 0 && (
           <div>
-            <div className="mb-3 font-bold text-[var(--color-success)]">
-              {uiText('included', 'Included')}
-            </div>
             {inclusions.map((item, i) => (
               <div key={i} className="mb-2 flex items-start gap-2 text-sm">
                 <Check size={16} className="mt-0.5 shrink-0 text-[var(--color-success)]" />
@@ -40,9 +37,6 @@ export function TourIncludesExcludesSection({
         )}
         {exclusions.length > 0 && (
           <div>
-            <div className="mb-3 font-bold text-[var(--color-error)]">
-              {uiText('not_included', 'Not included')}
-            </div>
             {exclusions.map((item, i) => (
               <div key={i} className="mb-2 flex items-start gap-2 text-sm">
                 <X size={16} className="mt-0.5 shrink-0 text-[var(--color-error)]" />
