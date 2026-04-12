@@ -92,7 +92,6 @@ RUN mkdir -p /app/node_modules && \
 
 # Packages in serverExternalPackages are not bundled by Next.js and must be
 # present in node_modules at runtime.
-COPY --from=deps --chown=nextjs:nodejs /app/node_modules/@prisma/client-runtime-utils ./node_modules/@prisma/client-runtime-utils
 COPY --from=deps --chown=nextjs:nodejs /app/node_modules/iyzipay ./node_modules/iyzipay
 
 # Keep pg-driver packages needed by Next.js standalone runtime.
