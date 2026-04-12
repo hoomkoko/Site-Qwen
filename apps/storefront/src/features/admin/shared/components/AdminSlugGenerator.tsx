@@ -67,7 +67,9 @@ export function AdminSlugGenerator({
 
   // Keep a stable ref to onChange to avoid infinite re-render loops
   const onChangeRef = useRef(onChange);
-  onChangeRef.current = onChange;
+  useEffect(() => {
+    onChangeRef.current = onChange;
+  }, [onChange]);
 
   // Auto-generate slug when source text changes (only if linked)
   useEffect(() => {

@@ -196,6 +196,26 @@ export default async function OptionsStudioPage({
           <section className="workspace-panel studio-section">
             <div className="panel-head">
               <div>
+                <span className="panel-kicker">Option intelligence</span>
+                <h2>Release-critical package warnings</h2>
+              </div>
+              <StatusBadge tone={workspace.summary.issues.length ? 'watch' : 'ready'}>
+                {workspace.summary.issues.length ? 'Needs review' : 'Clean'}
+              </StatusBadge>
+            </div>
+
+            <ul className="support-list">
+              {workspace.summary.issues.length ? (
+                workspace.summary.issues.map((issue) => <li key={issue}>{issue}</li>)
+              ) : (
+                <li>Default option, pricing, schedule, and meeting posture look healthy.</li>
+              )}
+            </ul>
+          </section>
+
+          <section className="workspace-panel studio-section">
+            <div className="panel-head">
+              <div>
                 <span className="panel-kicker">Selected tour</span>
                 <h2>{workspace.selectedTour.title}</h2>
               </div>

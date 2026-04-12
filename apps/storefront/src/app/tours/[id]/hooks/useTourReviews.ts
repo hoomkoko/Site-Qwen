@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback } from 'react';
 import { toursApi } from '@/lib/api-client';
 import { useTouchSwipe } from './useTouchSwipe';
 
@@ -28,20 +28,17 @@ export function useTourReviews(
   tourId: string | null,
   initialReviews: any[] | undefined
 ): UseTourReviewsResult {
-  const [rawReviews, setRawReviews] = useState<any[]>([]);
+  const [fetchedReviews, setFetchedReviews] = useState<any[] | null>(null);
   const [reviewLightboxOpen, setReviewLightboxOpen] = useState(false);
   const [reviewLightboxImages, setReviewLightboxImages] = useState<string[]>([]);
   const [reviewLightboxIdx, setReviewLightboxIdx] = useState(0);
-
-  useEffect(() => {
-    if (initialReviews) setRawReviews(initialReviews);
-  }, [initialReviews]);
+  const rawReviews = fetchedReviews ?? initialReviews ?? [];
 
   const refreshRawReviews = useCallback(async () => {
     if (!tourId) return;
     const res = await toursApi.get(tourId);
     const fresh = res.tour || res;
-    setRawReviews(fresh?.reviews || []);
+    setFetchedReviews(fresh?.reviews || []);
   }, [tourId]);
 
   const openReviewImages = useCallback((imgs: string[], idx: number) => {

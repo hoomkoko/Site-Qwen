@@ -89,24 +89,73 @@ export const superAdminTourReleaseActionSchema = z.object({
 export const superAdminTourStudioUpdateSchema = z.object({
   tourId: z.string().min(1),
   title: z.string().trim().min(3).max(300),
+  slug: z.string().trim().max(300).optional().nullable(),
   subtitle: z.string().trim().max(500).optional().nullable(),
   status: superAdminTourStatusSchema,
   price: z.coerce.number().min(0),
   adultPrice: z.coerce.number().min(0).optional().nullable(),
   childPrice: z.coerce.number().min(0).optional().nullable(),
+  infantPrice: z.coerce.number().min(0).optional().nullable(),
+  adultDiscount: z.coerce.number().min(0).max(100).optional().nullable(),
+  childDiscount: z.coerce.number().min(0).max(100).optional().nullable(),
+  infantDiscount: z.coerce.number().min(0).max(100).optional().nullable(),
+  basePriceDiscount: z.coerce.number().min(0).max(100).optional().nullable(),
+  otaPrice: z.coerce.number().min(0).optional().nullable(),
   durationText: z.string().trim().max(200).optional().nullable(),
+  durationHours: z.coerce.number().min(0).optional().nullable(),
   pricingType: z.string().trim().min(1).max(100),
+  currency: z.string().trim().min(1).max(10).default('TRY'),
+  capacity: z.coerce.number().int().min(1).max(500).default(20),
   mainImage: z.string().trim().max(4000).optional().nullable(),
+  videoUrl: z.string().trim().url().or(z.literal('')).optional().nullable(),
+  verticalVideo: z.string().trim().url().or(z.literal('')).optional().nullable(),
+  sideImages: z.array(z.string().trim().min(1)).max(20).default([]),
+  gallery: z.array(z.string().trim().min(1)).max(30).default([]),
+  badge: z.string().trim().max(100).optional().nullable(),
+  customTag: z.string().trim().max(100).optional().nullable(),
   isFeatured: z.boolean().default(false),
+  isGroupPackage: z.boolean().default(false),
+  packageTourIds: z.array(z.string().trim().min(1)).max(30).default([]),
+  comboDiscount: z.coerce.number().min(0).max(100).optional().nullable(),
+  categoryId: z.string().trim().min(1).optional().nullable(),
+  locationId: z.string().trim().min(1).optional().nullable(),
+  startDate: z.string().trim().optional().nullable(),
+  endDate: z.string().trim().optional().nullable(),
   description: z.string().trim().max(10000).optional().nullable(),
   highlights: multilineItemsSchema,
   includes: multilineItemsSchema,
   excludes: multilineItemsSchema,
   importantInfo: multilineItemsSchema,
+  itinerary: z.unknown().optional().nullable(),
+  bookingQuestions: z.unknown().optional().nullable(),
+  addons: z.unknown().optional().nullable(),
+  guideInfo: z.unknown().optional().nullable(),
+  meetingInfo: z.unknown().optional().nullable(),
+  tourContent: z.unknown().optional().nullable(),
+  durationParams: z.unknown().optional().nullable(),
 });
 
 export const superAdminTourStudioCreateSchema = superAdminTourStudioUpdateSchema.omit({
   tourId: true,
+});
+
+const superAdminOptionMeetingOverrideSchema = z
+  .object({
+    label: z.string().trim().max(160).optional().nullable(),
+    address: z.string().trim().max(500).optional().nullable(),
+    instructions: z.string().trim().max(1000).optional().nullable(),
+    lat: z.number().min(-90).max(90).optional().nullable(),
+    lng: z.number().min(-180).max(180).optional().nullable(),
+    mapUrl: z.string().trim().url().optional().nullable(),
+  })
+  .nullable()
+  .optional();
+
+const superAdminOptionPricingTierSchema = z.object({
+  label: z.string().trim().min(1).max(160),
+  amount: z.number().min(0),
+  kind: z.string().trim().min(1).max(100),
+  description: z.string().trim().max(500).optional().nullable(),
 });
 
 export const superAdminOptionStudioUpdateSchema = z.object({
@@ -117,14 +166,22 @@ export const superAdminOptionStudioUpdateSchema = z.object({
   status: z.string().trim().min(1).max(50),
   price: z.coerce.number().min(0),
   childPrice: z.coerce.number().min(0).optional().nullable(),
+  originalPrice: z.coerce.number().min(0).optional().nullable(),
+  discountPct: z.coerce.number().int().min(0).max(100).optional().nullable(),
+  pricingType: z.string().trim().min(1).max(100).default('PER_PERSON'),
   isDefault: z.boolean().default(false),
   isPopular: z.boolean().default(false),
   reserveNowPay: z.boolean().default(true),
+  greetingLang: z.string().trim().max(100).optional().nullable(),
   meetingPoint: z.string().trim().max(500).optional().nullable(),
   cancellationHrs: z.coerce.number().int().min(0).optional().nullable(),
+  sortOrder: z.coerce.number().int().min(0).optional().nullable(),
+  availabilityNote: z.string().trim().max(500).optional().nullable(),
   languages: multilineItemsSchema,
   timeSlots: multilineItemsSchema,
   summaryBullets: z.array(z.string().trim().min(1)).max(10).default([]),
+  meetingOverride: superAdminOptionMeetingOverrideSchema,
+  pricingTiers: z.array(superAdminOptionPricingTierSchema).max(12).default([]),
 });
 
 export const superAdminOptionStudioCreateSchema = superAdminOptionStudioUpdateSchema.omit({

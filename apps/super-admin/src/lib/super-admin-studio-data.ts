@@ -18,14 +18,28 @@ interface PublicTourDetailRecord {
   price?: number | null;
   adultPrice?: number | null;
   childPrice?: number | null;
+  infantPrice?: number | null;
+  adultDiscount?: number | null;
+  childDiscount?: number | null;
+  infantDiscount?: number | null;
+  basePriceDiscount?: number | null;
+  otaPrice?: number | null;
   currency?: string | null;
   durationText?: string | null;
+  durationHours?: number | null;
   pricingType?: string | null;
   isFeatured?: boolean | null;
+  isGroupPackage?: boolean | null;
+  packageTourIds?: string[] | null;
+  comboDiscount?: number | null;
   badge?: string | null;
   customTag?: string | null;
   mainImage?: string | null;
+  sideImages?: string[] | null;
   gallery?: string[] | null;
+  videoUrl?: string | null;
+  verticalVideo?: string | null;
+  capacity?: number | null;
   highlights?: string[] | null;
   includes?: string[] | null;
   excludes?: string[] | null;
@@ -35,8 +49,14 @@ interface PublicTourDetailRecord {
   guideInfo?: unknown;
   bookingQuestions?: unknown;
   addons?: unknown;
-  category?: { name?: string | null } | null;
-  location?: { name?: string | null } | null;
+  tourContent?: unknown;
+  durationParams?: unknown;
+  startDate?: string | null;
+  endDate?: string | null;
+  categoryId?: string | null;
+  locationId?: string | null;
+  category?: { id?: string | null; name?: string | null } | null;
+  location?: { id?: string | null; name?: string | null } | null;
   updatedAt?: string | null;
   versions?: AdminGatewayCatalogVersionRecord[] | null;
 }
@@ -49,6 +69,7 @@ interface AdminGatewayTourOptionRecord {
   price?: number | null;
   childPrice?: number | null;
   originalPrice?: number | null;
+  discountPct?: number | null;
   pricingType?: string | null;
   isPopular?: boolean | null;
   isDefault?: boolean | null;
@@ -62,6 +83,8 @@ interface AdminGatewayTourOptionRecord {
   timeSlots?: string[] | null;
   summaryBullets?: string[] | null;
   availabilityNote?: string | null;
+  meetingOverride?: unknown;
+  pricingTiers?: unknown;
 }
 
 export interface StudioStep {
@@ -78,12 +101,16 @@ export interface TourStudioOptionCard {
   status: string;
   price: number;
   childPrice: number | null;
+  originalPrice: number | null;
+  discountPct: number | null;
+  pricingType: string | null;
   priceLabel: string;
   readinessScore: number;
   state: ReadinessState;
   isDefault: boolean;
   isPopular: boolean;
   reserveNowPay: boolean;
+  greetingLang: string | null;
   scheduleSummary: string;
   languageSummary: string;
   meetingSummary: string;
@@ -94,6 +121,10 @@ export interface TourStudioOptionCard {
   summaryBullets: string[];
   meetingPoint: string | null;
   cancellationHrs: number | null;
+  sortOrder: number;
+  availabilityNote: string | null;
+  meetingOverride: unknown;
+  pricingTiers: unknown;
   nextAction: string;
 }
 
@@ -105,15 +136,43 @@ export interface SuperAdminTourStudio {
   price: number;
   adultPrice: number | null;
   childPrice: number | null;
+  infantPrice: number | null;
+  adultDiscount: number | null;
+  childDiscount: number | null;
+  infantDiscount: number | null;
+  basePriceDiscount: number | null;
+  otaPrice: number | null;
   durationText: string | null;
+  durationHours: number | null;
   pricingType: string | null;
+  currency: string | null;
+  capacity: number | null;
   isFeatured: boolean;
+  isGroupPackage: boolean;
+  packageTourIds: string[];
+  comboDiscount: number | null;
+  categoryId: string | null;
+  locationId: string | null;
+  startDate: string | null;
+  endDate: string | null;
   description: string | null;
   heroImage: string | null;
+  sideImages: string[];
   gallery: string[];
+  videoUrl: string | null;
+  verticalVideo: string | null;
+  badge: string | null;
+  customTag: string | null;
   includes: string[];
   excludes: string[];
   importantInfo: string[];
+  itinerary: unknown;
+  bookingQuestions: unknown;
+  addons: unknown;
+  guideInfo: unknown;
+  meetingInfo: unknown;
+  tourContent: unknown;
+  durationParams: unknown;
   guideLanguages: string[];
   itineraryStops: string[];
   meetingMode: string;
@@ -142,6 +201,7 @@ export interface OptionsStudioWorkspace {
     popularCount: number;
     readyCount: number;
     averageReadiness: number;
+    issues: string[];
   };
 }
 
@@ -161,12 +221,16 @@ export function createEmptyOptionCard(
     status: partial?.status ?? 'draft',
     price: partial?.price ?? 0,
     childPrice: partial?.childPrice ?? null,
+    originalPrice: partial?.originalPrice ?? null,
+    discountPct: partial?.discountPct ?? null,
+    pricingType: partial?.pricingType ?? 'PER_PERSON',
     priceLabel: partial?.priceLabel ?? 'Pricing needs review',
     readinessScore: partial?.readinessScore ?? 18,
     state: partial?.state ?? 'blocked',
     isDefault: partial?.isDefault ?? false,
     isPopular: partial?.isPopular ?? false,
     reserveNowPay: partial?.reserveNowPay ?? true,
+    greetingLang: partial?.greetingLang ?? null,
     scheduleSummary: partial?.scheduleSummary ?? 'Schedule needed',
     languageSummary: partial?.languageSummary ?? 'Language setup needed',
     meetingSummary: partial?.meetingSummary ?? 'Meeting override needed',
@@ -177,6 +241,10 @@ export function createEmptyOptionCard(
     summaryBullets: partial?.summaryBullets ?? [],
     meetingPoint: partial?.meetingPoint ?? null,
     cancellationHrs: partial?.cancellationHrs ?? null,
+    sortOrder: partial?.sortOrder ?? 0,
+    availabilityNote: partial?.availabilityNote ?? null,
+    meetingOverride: partial?.meetingOverride ?? null,
+    pricingTiers: partial?.pricingTiers ?? [],
     nextAction:
       partial?.nextAction ?? 'Complete identity, pricing, and schedule details before release.',
   };
@@ -331,12 +399,16 @@ function mapOptionCard(
     status: option.status ?? 'active',
     price: option.price ?? 0,
     childPrice: option.childPrice ?? null,
+    originalPrice: option.originalPrice ?? null,
+    discountPct: option.discountPct ?? null,
+    pricingType: asString(option.pricingType),
     priceLabel: formatPriceLabel(option.price, option.childPrice, option.originalPrice, currency),
     readinessScore: readiness.score,
     state: readiness.state,
     isDefault: Boolean(option.isDefault),
     isPopular: Boolean(option.isPopular),
     reserveNowPay: Boolean(option.reserveNowPay),
+    greetingLang: asString(option.greetingLang),
     scheduleSummary: slots.length ? `${slots.length} time slots configured` : 'Schedule needed',
     languageSummary: languages.length
       ? languages.join(', ')
@@ -351,8 +423,49 @@ function mapOptionCard(
     summaryBullets: bullets.slice(0, 3),
     meetingPoint: asString(option.meetingPoint),
     cancellationHrs: option.cancellationHrs ?? null,
+    sortOrder: option.sortOrder ?? 0,
+    availabilityNote: asString(option.availabilityNote),
+    meetingOverride: option.meetingOverride ?? null,
+    pricingTiers: option.pricingTiers ?? [],
     nextAction: readiness.nextAction,
   };
+}
+
+function buildOptionWorkspaceIssues(options: readonly TourStudioOptionCard[]) {
+  const issues = new Set<string>();
+  const defaultCount = options.filter((option) => option.isDefault).length;
+  const normalizedTitles = new Map<string, number>();
+
+  options.forEach((option) => {
+    const normalizedTitle = option.title.trim().toLowerCase();
+    if (normalizedTitle) {
+      normalizedTitles.set(normalizedTitle, (normalizedTitles.get(normalizedTitle) ?? 0) + 1);
+    }
+  });
+
+  if (defaultCount === 0) {
+    issues.add('Exactly one default option is required before release.');
+  } else if (defaultCount > 1) {
+    issues.add('Multiple default options are active. Reduce the package to one default option.');
+  }
+
+  if (options.some((option) => option.status !== 'inactive' && option.price <= 0)) {
+    issues.add('An active option is missing a valid price.');
+  }
+
+  if (options.some((option) => option.status !== 'inactive' && option.timeSlots.length === 0)) {
+    issues.add('One or more active options still need schedule coverage.');
+  }
+
+  if (options.some((option) => option.status !== 'inactive' && !option.meetingPoint)) {
+    issues.add('Meeting text is missing on at least one active option.');
+  }
+
+  if ([...normalizedTitles.values()].some((count) => count > 1)) {
+    issues.add('Possible near-duplicate option titles need review.');
+  }
+
+  return [...issues];
 }
 
 function getTourBlockers(
@@ -598,15 +711,43 @@ export function createEmptyTourStudio() {
     price: 0,
     adultPrice: null,
     childPrice: null,
+    infantPrice: null,
+    adultDiscount: null,
+    childDiscount: null,
+    infantDiscount: null,
+    basePriceDiscount: null,
+    otaPrice: null,
     durationText: null,
+    durationHours: null,
     pricingType: 'PER_PERSON',
+    currency: 'TRY',
+    capacity: 20,
     isFeatured: false,
+    isGroupPackage: false,
+    packageTourIds: [],
+    comboDiscount: null,
+    categoryId: null,
+    locationId: null,
+    startDate: null,
+    endDate: null,
     description: null,
     heroImage: null,
+    sideImages: [],
     gallery: [],
+    videoUrl: null,
+    verticalVideo: null,
+    badge: null,
+    customTag: null,
     includes: [],
     excludes: [],
     importantInfo: [],
+    itinerary: null,
+    bookingQuestions: null,
+    addons: null,
+    guideInfo: null,
+    meetingInfo: null,
+    tourContent: null,
+    durationParams: null,
     guideLanguages: [],
     itineraryStops: [],
     meetingMode: 'Not configured',
@@ -685,15 +826,43 @@ export async function getSuperAdminTourStudio(
     price: detail.price ?? 0,
     adultPrice: detail.adultPrice ?? null,
     childPrice: detail.childPrice ?? null,
+    infantPrice: detail.infantPrice ?? null,
+    adultDiscount: detail.adultDiscount ?? null,
+    childDiscount: detail.childDiscount ?? null,
+    infantDiscount: detail.infantDiscount ?? null,
+    basePriceDiscount: detail.basePriceDiscount ?? null,
+    otaPrice: detail.otaPrice ?? null,
     durationText: asString(detail.durationText),
+    durationHours: detail.durationHours ?? null,
     pricingType: asString(detail.pricingType),
+    currency: asString(detail.currency),
+    capacity: detail.capacity ?? null,
     isFeatured: Boolean(detail.isFeatured),
+    isGroupPackage: Boolean(detail.isGroupPackage),
+    packageTourIds: asStringList(detail.packageTourIds),
+    comboDiscount: detail.comboDiscount ?? null,
+    categoryId: asString(detail.categoryId ?? detail.category?.id),
+    locationId: asString(detail.locationId ?? detail.location?.id),
+    startDate: asString(detail.startDate),
+    endDate: asString(detail.endDate),
     description: asString(detail.description),
     heroImage: asString(detail.mainImage),
+    sideImages: asStringList(detail.sideImages),
     gallery: asStringList(detail.gallery),
+    videoUrl: asString(detail.videoUrl),
+    verticalVideo: asString(detail.verticalVideo),
+    badge: asString(detail.badge),
+    customTag: asString(detail.customTag),
     includes: asStringList(detail.includes),
     excludes: asStringList(detail.excludes),
     importantInfo: asStringList(detail.importantInfo),
+    itinerary: detail.itinerary ?? null,
+    bookingQuestions: detail.bookingQuestions ?? null,
+    addons: detail.addons ?? null,
+    guideInfo: detail.guideInfo ?? null,
+    meetingInfo: detail.meetingInfo ?? null,
+    tourContent: detail.tourContent ?? null,
+    durationParams: detail.durationParams ?? null,
     guideLanguages: extractGuideLanguages(detail.guideInfo),
     itineraryStops: extractItineraryStops(detail.itinerary),
     meetingMode: extractMeetingMode(detail.meetingInfo),
@@ -781,6 +950,7 @@ export async function getOptionsStudioWorkspace(params?: {
   const averageReadiness = Math.round(
     options.reduce((sum, option) => sum + option.readinessScore, 0) / options.length
   );
+  const issues = buildOptionWorkspaceIssues(options);
 
   return {
     tours: visibleTours,
@@ -793,6 +963,7 @@ export async function getOptionsStudioWorkspace(params?: {
       popularCount,
       readyCount,
       averageReadiness,
+      issues,
     },
   };
 }

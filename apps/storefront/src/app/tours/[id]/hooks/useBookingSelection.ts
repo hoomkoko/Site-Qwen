@@ -69,7 +69,7 @@ export function useBookingSelection(vm: TourPdpViewModel | null): UseBookingSele
 
   const [counts, setCounts] = useState<BookingCounts>({ adult: 2, child: 0, infant: 0, hours: 1 });
   const [bookDate, setBookDate] = useState(today);
-  const [selectedOptionIdx, setSelectedOptionIdx] = useState(0);
+  const [selectedOptionIdxOverride, setSelectedOptionIdxOverride] = useState<number | null>(null);
   const [availabilityChecked, setAvailabilityChecked] = useState(false);
   const [selectedTime, setSelectedTime] = useState<string | null>(null);
   const [selectedLang, setSelectedLang] = useState<string | null>(null);
@@ -87,35 +87,49 @@ export function useBookingSelection(vm: TourPdpViewModel | null): UseBookingSele
   const datePillRef = useRef<HTMLButtonElement>(null);
   const langPillRef = useRef<HTMLButtonElement>(null);
 
-  // Set default option when vm loads
-  useEffect(() => {
-    if (!vm) return;
-    if (vm.options.length === 0) {
-      setSelectedOptionIdx(0);
-      return;
+  const defaultOptionIdx = useMemo(() => {
+    if (!vm || vm.options.length === 0) {
+      return 0;
     }
-    const defaultIdx = vm.options.findIndex((o) => o.isDefault);
-    const popularIdx = vm.options.findIndex((o) => o.isPopular);
-    setSelectedOptionIdx(defaultIdx >= 0 ? defaultIdx : popularIdx >= 0 ? popularIdx : 0);
-  }, [vm?.options]);
+
+    const defaultIdx = vm.options.findIndex((option) => option.isDefault);
+    const popularIdx = vm.options.findIndex((option) => option.isPopular);
+
+    return defaultIdx >= 0 ? defaultIdx : popularIdx >= 0 ? popularIdx : 0;
+  }, [vm]);
+
+  const selectedOptionIdx = useMemo(() => {
+    if (!vm || vm.options.length === 0) {
+      return 0;
+    }
+
+    if (
+      typeof selectedOptionIdxOverride === 'number' &&
+      selectedOptionIdxOverride >= 0 &&
+      selectedOptionIdxOverride < vm.options.length
+    ) {
+      return selectedOptionIdxOverride;
+    }
+
+    return defaultOptionIdx;
+  }, [defaultOptionIdx, selectedOptionIdxOverride, vm]);
+
+  const setSelectedOptionIdx = useCallback((idx: number) => {
+    setSelectedOptionIdxOverride(idx);
+  }, []);
 
   const activeOption = useMemo(() => {
     if (!vm || vm.options.length === 0) return null;
     return vm.options[selectedOptionIdx] ?? null;
   }, [vm, selectedOptionIdx]);
 
-  const timeSlots = useMemo(() => {
-    if (activeOption?.timeSlots?.length) return activeOption.timeSlots;
-    if (vm?.schedule?.slots?.length) return vm.schedule.slots;
-    return [];
-  }, [activeOption, vm?.schedule?.slots]);
+  const timeSlots = activeOption?.timeSlots?.length
+    ? activeOption.timeSlots
+    : (vm?.schedule?.slots ?? []);
 
-  const availableLanguages = useMemo(() => {
-    if (activeOption?.languages?.length) return activeOption.languages;
-    if (vm?.guideInfo?.supportedLangs?.length)
-      return vm.guideInfo.supportedLangs.map((l) => l.language);
-    return [];
-  }, [activeOption, vm?.guideInfo?.supportedLangs]);
+  const availableLanguages = activeOption?.languages?.length
+    ? activeOption.languages
+    : (vm?.guideInfo?.supportedLangs?.map((language) => language.language) ?? []);
 
   const updateCount = useCallback((type: string, inc: boolean) => {
     setCounts((prev) => {
@@ -161,7 +175,7 @@ export function useBookingSelection(vm: TourPdpViewModel | null): UseBookingSele
     }
 
     return { totalPrice: total, addonsTotal: addonsSum };
-  }, [vm, counts, selectedOptionIdx, selectedAddons, activeOption]);
+  }, [vm, counts, selectedAddons, activeOption]);
 
   // Dropdown helpers with auto-position
   const setGuestsOpen = useCallback((v: boolean) => {

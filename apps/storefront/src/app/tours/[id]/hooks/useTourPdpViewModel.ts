@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useParams } from 'next/navigation';
-import { toursApi, reviewsApi } from '@/lib/api-client';
+import { toursApi } from '@/lib/api-client';
 import { Clock, Languages, Check, Ticket, MapPin, Users } from 'lucide-react';
 import { humanizeLabel } from '../components/pdpUtils';
 import type {
@@ -22,9 +22,6 @@ import type {
 interface UseTourPdpViewModelResult {
   vm: TourPdpViewModel | null;
   loading: boolean;
-  reviews: ReviewViewModel[];
-  setReviews: React.Dispatch<React.SetStateAction<ReviewViewModel[]>>;
-  refreshReviews: () => void;
   /** Raw allTours array for backward-compat with SimilarToursSection */
   allTours: any[];
 }
@@ -36,7 +33,6 @@ export function useTourPdpViewModel(t: (key: string) => string): UseTourPdpViewM
   const [raw, setRaw] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [allTours, setAllTours] = useState<any[]>([]);
-  const [reviews, setReviews] = useState<ReviewViewModel[]>([]);
 
   const uiText = useCallback(
     (key: string, fallback: string) => {
@@ -63,28 +59,14 @@ export function useTourPdpViewModel(t: (key: string) => string): UseTourPdpViewM
       .catch(() => {});
   }, []);
 
-  // Sync reviews from raw tour data
-  useEffect(() => {
-    if (raw) setReviews(normalizeReviews(raw.reviews || []));
-  }, [raw]);
-
-  const refreshReviews = useCallback(() => {
-    if (!paramId) return;
-    toursApi
-      .get(paramId)
-      .then((res) => {
-        const tour = res.tour || res;
-        setReviews(normalizeReviews(tour.reviews || []));
-      })
-      .catch(() => {});
-  }, [paramId]);
+  const reviews = useMemo<ReviewViewModel[]>(() => normalizeReviews(raw?.reviews || []), [raw]);
 
   const vm = useMemo<TourPdpViewModel | null>(() => {
     if (!raw) return null;
     return buildViewModel(raw, allTours, reviews, paramId, uiText);
   }, [raw, allTours, reviews, paramId, uiText]);
 
-  return { vm, loading, reviews, setReviews, refreshReviews, allTours };
+  return { vm, loading, allTours };
 }
 
 // ─── Normalization Helpers ────────────────────────────────────────────────────

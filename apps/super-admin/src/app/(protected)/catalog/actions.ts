@@ -19,6 +19,16 @@ export interface StudioMutationState {
   message: string;
 }
 
+interface PayloadBuildSuccess<T> {
+  ok: true;
+  payload: T;
+}
+
+interface PayloadBuildFailure {
+  ok: false;
+  message: string;
+}
+
 function parseOptionalNumber(value: FormDataEntryValue | null) {
   if (typeof value !== 'string' || value.trim().length === 0) {
     return null;
@@ -32,42 +42,153 @@ function parseCheckbox(value: FormDataEntryValue | null) {
   return value === 'on' || value === 'true' || value === '1';
 }
 
-function buildTourPayload(formData: FormData) {
+function parseOptionalText(value: FormDataEntryValue | null) {
+  if (typeof value !== 'string') {
+    return null;
+  }
+
+  const normalized = value.trim();
+  return normalized.length ? normalized : null;
+}
+
+function parseOptionalJsonField(
+  value: FormDataEntryValue | null,
+  label: string
+): PayloadBuildSuccess<unknown | null> | PayloadBuildFailure {
+  if (typeof value !== 'string' || value.trim().length === 0) {
+    return { ok: true, payload: null };
+  }
+
+  try {
+    return {
+      ok: true,
+      payload: JSON.parse(value),
+    };
+  } catch {
+    return {
+      ok: false,
+      message: `${label} must be valid JSON.`,
+    };
+  }
+}
+
+function buildTourPayload(
+  formData: FormData
+): PayloadBuildSuccess<Record<string, unknown>> | PayloadBuildFailure {
+  const itinerary = parseOptionalJsonField(formData.get('itinerary'), 'Itinerary');
+  if (!itinerary.ok) return itinerary;
+
+  const bookingQuestions = parseOptionalJsonField(
+    formData.get('bookingQuestions'),
+    'Booking questions'
+  );
+  if (!bookingQuestions.ok) return bookingQuestions;
+
+  const addons = parseOptionalJsonField(formData.get('addons'), 'Add-ons');
+  if (!addons.ok) return addons;
+
+  const guideInfo = parseOptionalJsonField(formData.get('guideInfo'), 'Guide info');
+  if (!guideInfo.ok) return guideInfo;
+
+  const meetingInfo = parseOptionalJsonField(formData.get('meetingInfo'), 'Meeting & pickup');
+  if (!meetingInfo.ok) return meetingInfo;
+
+  const tourContent = parseOptionalJsonField(formData.get('tourContent'), 'Tour content');
+  if (!tourContent.ok) return tourContent;
+
+  const durationParams = parseOptionalJsonField(formData.get('durationParams'), 'Duration params');
+  if (!durationParams.ok) return durationParams;
+
   return {
-    title: formData.get('title'),
-    subtitle: formData.get('subtitle'),
-    status: formData.get('status'),
-    price: formData.get('price'),
-    adultPrice: parseOptionalNumber(formData.get('adultPrice')),
-    childPrice: parseOptionalNumber(formData.get('childPrice')),
-    durationText: formData.get('durationText'),
-    pricingType: formData.get('pricingType'),
-    mainImage: formData.get('mainImage'),
-    isFeatured: parseCheckbox(formData.get('isFeatured')),
-    description: formData.get('description'),
-    highlights: normalizeMultilineInput(formData.get('highlights')),
-    includes: normalizeMultilineInput(formData.get('includes')),
-    excludes: normalizeMultilineInput(formData.get('excludes')),
-    importantInfo: normalizeMultilineInput(formData.get('importantInfo')),
+    ok: true,
+    payload: {
+      title: formData.get('title'),
+      slug: parseOptionalText(formData.get('slug')),
+      subtitle: parseOptionalText(formData.get('subtitle')),
+      status: formData.get('status'),
+      price: formData.get('price'),
+      adultPrice: parseOptionalNumber(formData.get('adultPrice')),
+      childPrice: parseOptionalNumber(formData.get('childPrice')),
+      infantPrice: parseOptionalNumber(formData.get('infantPrice')),
+      adultDiscount: parseOptionalNumber(formData.get('adultDiscount')),
+      childDiscount: parseOptionalNumber(formData.get('childDiscount')),
+      infantDiscount: parseOptionalNumber(formData.get('infantDiscount')),
+      basePriceDiscount: parseOptionalNumber(formData.get('basePriceDiscount')),
+      otaPrice: parseOptionalNumber(formData.get('otaPrice')),
+      durationText: parseOptionalText(formData.get('durationText')),
+      durationHours: parseOptionalNumber(formData.get('durationHours')),
+      pricingType: formData.get('pricingType'),
+      currency: formData.get('currency'),
+      capacity: formData.get('capacity'),
+      mainImage: parseOptionalText(formData.get('mainImage')),
+      videoUrl: parseOptionalText(formData.get('videoUrl')),
+      verticalVideo: parseOptionalText(formData.get('verticalVideo')),
+      sideImages: normalizeMultilineInput(formData.get('sideImages')),
+      gallery: normalizeMultilineInput(formData.get('gallery')),
+      badge: parseOptionalText(formData.get('badge')),
+      customTag: parseOptionalText(formData.get('customTag')),
+      isFeatured: parseCheckbox(formData.get('isFeatured')),
+      isGroupPackage: parseCheckbox(formData.get('isGroupPackage')),
+      packageTourIds: normalizeMultilineInput(formData.get('packageTourIds')),
+      comboDiscount: parseOptionalNumber(formData.get('comboDiscount')),
+      categoryId: parseOptionalText(formData.get('categoryId')),
+      locationId: parseOptionalText(formData.get('locationId')),
+      startDate: parseOptionalText(formData.get('startDate')),
+      endDate: parseOptionalText(formData.get('endDate')),
+      description: parseOptionalText(formData.get('description')),
+      highlights: normalizeMultilineInput(formData.get('highlights')),
+      includes: normalizeMultilineInput(formData.get('includes')),
+      excludes: normalizeMultilineInput(formData.get('excludes')),
+      importantInfo: normalizeMultilineInput(formData.get('importantInfo')),
+      itinerary: itinerary.payload,
+      bookingQuestions: bookingQuestions.payload,
+      addons: addons.payload,
+      guideInfo: guideInfo.payload,
+      meetingInfo: meetingInfo.payload,
+      tourContent: tourContent.payload,
+      durationParams: durationParams.payload,
+    },
   };
 }
 
-function buildOptionPayload(formData: FormData) {
+function buildOptionPayload(
+  formData: FormData
+): PayloadBuildSuccess<Record<string, unknown>> | PayloadBuildFailure {
+  const meetingOverride = parseOptionalJsonField(
+    formData.get('meetingOverride'),
+    'Meeting override'
+  );
+  if (!meetingOverride.ok) return meetingOverride;
+
+  const pricingTiers = parseOptionalJsonField(formData.get('pricingTiers'), 'Pricing tiers');
+  if (!pricingTiers.ok) return pricingTiers;
+
   return {
-    tourId: formData.get('tourId'),
-    title: formData.get('title'),
-    description: formData.get('description'),
-    status: formData.get('status'),
-    price: formData.get('price'),
-    childPrice: parseOptionalNumber(formData.get('childPrice')),
-    isDefault: parseCheckbox(formData.get('isDefault')),
-    isPopular: parseCheckbox(formData.get('isPopular')),
-    reserveNowPay: parseCheckbox(formData.get('reserveNowPay')),
-    meetingPoint: formData.get('meetingPoint'),
-    cancellationHrs: parseOptionalNumber(formData.get('cancellationHrs')),
-    languages: normalizeMultilineInput(formData.get('languages')),
-    timeSlots: normalizeMultilineInput(formData.get('timeSlots')),
-    summaryBullets: normalizeMultilineInput(formData.get('summaryBullets')),
+    ok: true,
+    payload: {
+      tourId: formData.get('tourId'),
+      title: formData.get('title'),
+      description: parseOptionalText(formData.get('description')),
+      status: formData.get('status'),
+      price: formData.get('price'),
+      childPrice: parseOptionalNumber(formData.get('childPrice')),
+      originalPrice: parseOptionalNumber(formData.get('originalPrice')),
+      discountPct: parseOptionalNumber(formData.get('discountPct')),
+      pricingType: formData.get('pricingType'),
+      isDefault: parseCheckbox(formData.get('isDefault')),
+      isPopular: parseCheckbox(formData.get('isPopular')),
+      reserveNowPay: parseCheckbox(formData.get('reserveNowPay')),
+      greetingLang: parseOptionalText(formData.get('greetingLang')),
+      meetingPoint: parseOptionalText(formData.get('meetingPoint')),
+      cancellationHrs: parseOptionalNumber(formData.get('cancellationHrs')),
+      sortOrder: parseOptionalNumber(formData.get('sortOrder')),
+      availabilityNote: parseOptionalText(formData.get('availabilityNote')),
+      languages: normalizeMultilineInput(formData.get('languages')),
+      timeSlots: normalizeMultilineInput(formData.get('timeSlots')),
+      summaryBullets: normalizeMultilineInput(formData.get('summaryBullets')),
+      meetingOverride: meetingOverride.payload,
+      pricingTiers: pricingTiers.payload ?? [],
+    },
   };
 }
 
@@ -96,7 +217,16 @@ export async function createTourStudioAction(
   _previousState: StudioMutationState,
   formData: FormData
 ): Promise<StudioMutationState> {
-  const parsed = superAdminTourStudioCreateSchema.safeParse(buildTourPayload(formData));
+  const payload = buildTourPayload(formData);
+
+  if (!payload.ok) {
+    return {
+      status: 'error',
+      message: payload.message,
+    };
+  }
+
+  const parsed = superAdminTourStudioCreateSchema.safeParse(payload.payload);
 
   if (!parsed.success) {
     return {
@@ -110,10 +240,7 @@ export async function createTourStudioAction(
       method: 'POST',
       body: JSON.stringify({
         ...parsed.data,
-        subtitle: parsed.data.subtitle || null,
-        durationText: parsed.data.durationText || null,
-        mainImage: parsed.data.mainImage || null,
-        description: parsed.data.description || null,
+        slug: parsed.data.slug || undefined,
       }),
     });
 
@@ -134,9 +261,18 @@ export async function updateTourStudioAction(
   _previousState: StudioMutationState,
   formData: FormData
 ): Promise<StudioMutationState> {
+  const payload = buildTourPayload(formData);
+
+  if (!payload.ok) {
+    return {
+      status: 'error',
+      message: payload.message,
+    };
+  }
+
   const parsed = superAdminTourStudioUpdateSchema.safeParse({
     tourId: formData.get('tourId'),
-    ...buildTourPayload(formData),
+    ...payload.payload,
   });
 
   if (!parsed.success) {
@@ -150,21 +286,9 @@ export async function updateTourStudioAction(
     await fetchAdminGateway(`/api/admin/tours/${parsed.data.tourId}`, {
       method: 'PUT',
       body: JSON.stringify({
-        title: parsed.data.title,
-        subtitle: parsed.data.subtitle || null,
-        status: parsed.data.status,
-        price: parsed.data.price,
-        adultPrice: parsed.data.adultPrice,
-        childPrice: parsed.data.childPrice,
-        durationText: parsed.data.durationText || null,
-        pricingType: parsed.data.pricingType,
-        mainImage: parsed.data.mainImage || null,
-        isFeatured: parsed.data.isFeatured,
-        description: parsed.data.description || null,
-        highlights: parsed.data.highlights,
-        includes: parsed.data.includes,
-        excludes: parsed.data.excludes,
-        importantInfo: parsed.data.importantInfo,
+        ...parsed.data,
+        slug: parsed.data.slug || undefined,
+        tourId: undefined,
       }),
     });
 
@@ -189,7 +313,16 @@ export async function createOptionStudioAction(
   _previousState: StudioMutationState,
   formData: FormData
 ): Promise<StudioMutationState> {
-  const parsed = superAdminOptionStudioCreateSchema.safeParse(buildOptionPayload(formData));
+  const payload = buildOptionPayload(formData);
+
+  if (!payload.ok) {
+    return {
+      status: 'error',
+      message: payload.message,
+    };
+  }
+
+  const parsed = superAdminOptionStudioCreateSchema.safeParse(payload.payload);
 
   if (!parsed.success) {
     return {
@@ -204,19 +337,8 @@ export async function createOptionStudioAction(
       {
         method: 'POST',
         body: JSON.stringify({
-          title: parsed.data.title,
-          description: parsed.data.description || null,
-          status: parsed.data.status,
-          price: parsed.data.price,
-          childPrice: parsed.data.childPrice,
-          isDefault: parsed.data.isDefault,
-          isPopular: parsed.data.isPopular,
-          reserveNowPay: parsed.data.reserveNowPay,
-          meetingPoint: parsed.data.meetingPoint || null,
-          cancellationHrs: parsed.data.cancellationHrs,
-          languages: parsed.data.languages,
-          timeSlots: parsed.data.timeSlots,
-          summaryBullets: parsed.data.summaryBullets,
+          ...parsed.data,
+          sortOrder: parsed.data.sortOrder ?? undefined,
         }),
       }
     );
@@ -238,9 +360,18 @@ export async function updateOptionStudioAction(
   _previousState: StudioMutationState,
   formData: FormData
 ): Promise<StudioMutationState> {
+  const payload = buildOptionPayload(formData);
+
+  if (!payload.ok) {
+    return {
+      status: 'error',
+      message: payload.message,
+    };
+  }
+
   const parsed = superAdminOptionStudioUpdateSchema.safeParse({
     optionId: formData.get('optionId'),
-    ...buildOptionPayload(formData),
+    ...payload.payload,
   });
 
   if (!parsed.success) {
@@ -256,19 +387,10 @@ export async function updateOptionStudioAction(
       {
         method: 'PUT',
         body: JSON.stringify({
-          title: parsed.data.title,
-          description: parsed.data.description || null,
-          status: parsed.data.status,
-          price: parsed.data.price,
-          childPrice: parsed.data.childPrice,
-          isDefault: parsed.data.isDefault,
-          isPopular: parsed.data.isPopular,
-          reserveNowPay: parsed.data.reserveNowPay,
-          meetingPoint: parsed.data.meetingPoint || null,
-          cancellationHrs: parsed.data.cancellationHrs,
-          languages: parsed.data.languages,
-          timeSlots: parsed.data.timeSlots,
-          summaryBullets: parsed.data.summaryBullets,
+          ...parsed.data,
+          sortOrder: parsed.data.sortOrder ?? undefined,
+          tourId: undefined,
+          optionId: undefined,
         }),
       }
     );

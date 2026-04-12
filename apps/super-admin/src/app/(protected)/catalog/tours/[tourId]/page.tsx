@@ -11,6 +11,7 @@ import {
 } from '@/app/(protected)/catalog/actions';
 import { TourStudioEditorForm } from '@/components/studio/tour-studio-editor-form';
 import { AdminGatewayError, fetchAdminGateway } from '@/lib/admin-gateway';
+import { getCatalogEditorReferenceData } from '@/lib/super-admin-control-data';
 import { getSuperAdminTourStudio } from '@/lib/super-admin-studio-data';
 
 function toneForChecklist(count: number, positiveTone: string) {
@@ -36,13 +37,25 @@ function compareSnapshots(before: unknown, after: unknown) {
 export default async function TourStudioPage({ params }: { params: Promise<{ tourId: string }> }) {
   const { tourId } = await params;
 
-  const studio = await getSuperAdminTourStudio(tourId).catch((error) => {
-    if (error instanceof AdminGatewayError) {
-      return error;
-    }
+  const [studio, referenceData] = await Promise.all([
+    getSuperAdminTourStudio(tourId).catch((error) => {
+      if (error instanceof AdminGatewayError) {
+        return error;
+      }
 
-    throw error;
-  });
+      throw error;
+    }),
+    getCatalogEditorReferenceData().catch((error) => {
+      if (error instanceof AdminGatewayError) {
+        return {
+          categories: [],
+          locations: [],
+        };
+      }
+
+      throw error;
+    }),
+  ]);
 
   if (studio instanceof AdminGatewayError) {
     return (
@@ -160,7 +173,11 @@ export default async function TourStudioPage({ params }: { params: Promise<{ tou
 
         <div className="studio-canvas">
           <section className="workspace-panel studio-section">
-            <TourStudioEditorForm studio={studio} />
+            <TourStudioEditorForm
+              studio={studio}
+              categories={referenceData.categories}
+              locations={referenceData.locations}
+            />
           </section>
 
           <section className="workspace-panel studio-section">

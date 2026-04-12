@@ -353,6 +353,29 @@ export async function getLocationGovernanceData() {
   };
 }
 
+export async function getCatalogEditorReferenceData() {
+  const [categories, locations] = await Promise.all([
+    fetchAdminGateway<CategoryRecord[]>('/api/categories'),
+    fetchAdminGateway<LocationRecord[]>('/api/locations'),
+  ]);
+
+  return {
+    categories: categories
+      .map((category) => ({
+        id: category.id,
+        name: category.name,
+      }))
+      .sort((left, right) => left.name.localeCompare(right.name)),
+    locations: locations
+      .map((location) => ({
+        id: location.id,
+        name: location.name,
+        country: location.country ?? null,
+      }))
+      .sort((left, right) => left.name.localeCompare(right.name)),
+  };
+}
+
 export async function getMediaLibraryData() {
   const response = await fetchAdminGateway<GalleryResponse>(
     '/api/gallery?page=1&limit=200&includeDeleted=1'
