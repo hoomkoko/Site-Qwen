@@ -1,4 +1,4 @@
-import TourEditorPage from '@/features/admin/tours/components/editor/TourEditorPage';
+import { redirect } from 'next/navigation';
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -6,6 +6,6 @@ type Props = {
 
 export default async function AdminTourPage({ params }: Props) {
   const { id } = await params;
-
-  return <TourEditorPage initialTourId={id} />;
+  const superAdminBaseUrl = process.env.NEXT_PUBLIC_SUPER_ADMIN_URL || 'http://localhost:3002';
+  redirect(`${superAdminBaseUrl}/catalog/tours/${id}`);
 }

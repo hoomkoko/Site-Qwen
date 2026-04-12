@@ -1,22 +1,14 @@
 export const dynamic = 'force-dynamic';
 import { NextRequest } from 'next/server';
-import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/prisma';
-import { Prisma } from '@/generated/prisma';
-import { requireAdminCapability } from '@/lib/auth';
 import {
   errorResponse,
   successResponse,
   parsePagination,
-  safeJsonParse,
-  safeParseDate,
-  generateSlug,
-  handlePrismaUniqueError,
   logApiTrace,
   startRequestTrace,
   withTraceHeaders,
 } from '@/lib/api-utils';
-import { createTourSchema, validateBody } from '@/lib/validations';
 import { log } from '@/lib/logger';
 
 // Full select — used for fields=full (default)
@@ -223,7 +215,7 @@ export async function GET(req: NextRequest) {
       const tours =
         tourIds.length > 0
           ? await prisma.tour.findMany({
-              where: { id: { in: tourIds } },
+              where: { id: { in: tourIds }, status: 'active' },
               select: selectObj,
             })
           : [];
@@ -312,93 +304,6 @@ export async function GET(req: NextRequest) {
       level: 'error',
       details: { error: String(err) },
     });
-    return errorResponse('Internal server error', 500);
-  }
-}
-
-// POST /api/tours — admin only
-export async function POST(req: NextRequest) {
-  try {
-    await requireAdminCapability('tours:write');
-
-    const body = await safeJsonParse(req);
-    if (!body) return errorResponse('Invalid JSON body', 400);
-
-    const validation = validateBody(createTourSchema, body);
-    if (!validation.success) return validation.response;
-
-    const data = validation.data;
-    const slug = data.slug || generateSlug(data.title);
-
-    const startDate = data.startDate ? safeParseDate(data.startDate) : null;
-    const endDate = data.endDate ? safeParseDate(data.endDate) : null;
-    if (data.startDate && !startDate) return errorResponse('Invalid startDate format', 400);
-    if (data.endDate && !endDate) return errorResponse('Invalid endDate format', 400);
-
-    const tour = await prisma.tour.create({
-      data: {
-        title: data.title,
-        slug,
-        status: data.status,
-        subtitle: data.subtitle || null,
-        videoUrl: data.videoUrl || null,
-        verticalVideo: data.verticalVideo || null,
-        description: data.description || null,
-        price: data.price,
-        durationText: data.durationText || null,
-        durationHours: data.durationHours ?? null,
-        currency: data.currency,
-        capacity: data.capacity,
-        mainImage: data.mainImage || null,
-        sideImages: data.sideImages || [],
-        images: data.images || [],
-        gallery: data.gallery || [],
-        badge: data.badge || null,
-        highlights: data.highlights || [],
-        itinerary: data.itinerary || Prisma.DbNull,
-        includes: data.includes || [],
-        excludes: data.excludes || [],
-        pricingType: data.pricingType,
-        customTag: data.customTag ?? null,
-        adultPrice: data.adultPrice ?? null,
-        adultDiscount: data.adultDiscount ?? null,
-        childPrice: data.childPrice ?? null,
-        childDiscount: data.childDiscount ?? null,
-        infantPrice: data.infantPrice ?? null,
-        infantDiscount: data.infantDiscount ?? null,
-        basePriceDiscount: data.basePriceDiscount ?? null,
-        isGroupPackage: data.isGroupPackage,
-        isFeatured: data.isFeatured ?? false,
-        packageTourIds: data.packageTourIds || [],
-        comboDiscount: data.comboDiscount ?? null,
-        otaPrice: data.otaPrice ?? null,
-        importantInfo: data.importantInfo || [],
-        bookingQuestions: data.bookingQuestions || Prisma.DbNull,
-        addons: data.addons || Prisma.DbNull,
-        guideInfo: data.guideInfo || Prisma.DbNull,
-        meetingInfo: data.meetingInfo || Prisma.DbNull,
-        tourContent: data.tourContent || Prisma.DbNull,
-        durationParams: data.durationParams || Prisma.DbNull,
-        startDate,
-        endDate,
-        categoryId: data.categoryId || null,
-        locationId: data.locationId || null,
-      },
-      include: { category: true, location: true },
-    });
-
-    // Invalidate ISR cache so homepage & tour pages reflect new tour immediately
-    revalidatePath('/');
-    revalidatePath('/tours');
-
-    return successResponse(tour, 201);
-  } catch (err: unknown) {
-    const uniqueErr = handlePrismaUniqueError(err);
-    if (uniqueErr) return uniqueErr;
-    if (err && typeof err === 'object' && 'status' in err) {
-      const authErr = err as { message: string; status: number };
-      return errorResponse(authErr.message, authErr.status);
-    }
     return errorResponse('Internal server error', 500);
   }
 }

@@ -11,6 +11,7 @@ import {
   getHomepageAdminState,
   getHomepageVersionSnapshot,
 } from '@/features/admin/homepage/lib/homepage-admin-store';
+import { createCatalogEntityVersion } from '@/features/admin/catalog/lib/catalog-version-store';
 
 export async function POST(req: NextRequest) {
   try {
@@ -28,10 +29,10 @@ export async function POST(req: NextRequest) {
 
     const currentState = await getHomepageAdminState();
 
-    const version = await prisma.$transaction(async (tx) => {
+    const result = await prisma.$transaction(async (tx) => {
       await applyHomepageSnapshot(tx, targetSnapshot);
 
-      return createHomepageVersion({
+      const homepageVersion = await createHomepageVersion({
         tx,
         snapshot: targetSnapshot,
         status: 'rollback',
@@ -40,6 +41,21 @@ export async function POST(req: NextRequest) {
         createdByEmail: admin.email,
         rolledBackFromVersion: body.versionId,
       });
+
+      const catalogVersion = await createCatalogEntityVersion({
+        tx,
+        entityType: 'Homepage',
+        entityId: 'homepage',
+        snapshot: targetSnapshot,
+        before: currentState.liveSnapshot,
+        status: 'rollback',
+        changeNote: 'Homepage rollback applied from selected version.',
+        createdById: admin.id,
+        createdByEmail: admin.email,
+        rolledBackFromVersion: body.versionId,
+      });
+
+      return { homepageVersion, catalogVersion };
     });
 
     await logAudit({
@@ -47,20 +63,22 @@ export async function POST(req: NextRequest) {
       userEmail: admin.email ?? '',
       action: 'ROLLBACK_HOMEPAGE',
       targetType: 'Homepage',
-      targetId: version.id,
+      targetId: result.homepageVersion.id,
       metadata: {
-        version,
+        version: result.homepageVersion,
+        catalogVersion: result.catalogVersion,
         before: currentState.liveSnapshot,
         after: targetSnapshot,
         rolledBackFromVersion: body.versionId,
-        summary: version.changeSummary,
+        summary: result.homepageVersion.changeSummary,
       },
       ip: getClientIp(req),
     });
 
     return successResponse({
       message: 'Homepage rolled back to the selected version.',
-      version,
+      version: result.homepageVersion,
+      catalogVersion: result.catalogVersion,
       homepage: await getHomepageAdminState(),
     });
   } catch (err: unknown) {

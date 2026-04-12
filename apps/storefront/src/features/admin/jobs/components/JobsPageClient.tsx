@@ -72,6 +72,8 @@ async function runAdminJob(jobKey: AdminJobKey) {
       return adminApi.syncExternalReviews();
     case 'process-emails':
       return adminApi.processEmails();
+    case 'process-catalog-releases':
+      return adminApi.processCatalogReleases();
     default:
       throw new Error(`Unsupported admin job: ${jobKey}`);
   }

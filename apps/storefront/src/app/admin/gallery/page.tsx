@@ -1,5 +1,6 @@
-import GalleryPageClient from '@/features/admin/gallery/components/GalleryPageClient';
+import { redirect } from 'next/navigation';
 
 export default function AdminGalleryPage() {
-  return <GalleryPageClient />;
+  const superAdminBaseUrl = process.env.NEXT_PUBLIC_SUPER_ADMIN_URL || 'http://localhost:3002';
+  redirect(`${superAdminBaseUrl}/content-media/library`);
 }

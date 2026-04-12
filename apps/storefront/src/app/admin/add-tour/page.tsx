@@ -1,7 +1,6 @@
 import { redirect } from 'next/navigation';
 
-import { adminRoutes } from '@/features/admin/shared/lib/admin-routes';
-
 export default function LegacyAdminAddTourPage() {
-  redirect(adminRoutes.newTour());
+  const superAdminBaseUrl = process.env.NEXT_PUBLIC_SUPER_ADMIN_URL || 'http://localhost:3002';
+  redirect(`${superAdminBaseUrl}/catalog/tours/new`);
 }

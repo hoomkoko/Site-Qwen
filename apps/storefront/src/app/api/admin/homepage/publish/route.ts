@@ -11,6 +11,7 @@ import {
   getHomepageAdminState,
 } from '@/features/admin/homepage/lib/homepage-admin-store';
 import { evaluateHomepageReadiness } from '@/features/admin/homepage/lib/homepage-readiness';
+import { createCatalogEntityVersion } from '@/features/admin/catalog/lib/catalog-version-store';
 
 export async function POST(req: NextRequest) {
   try {
@@ -22,10 +23,10 @@ export async function POST(req: NextRequest) {
       return errorResponse(readiness.blockers[0], 400);
     }
 
-    const version = await prisma.$transaction(async (tx) => {
+    const result = await prisma.$transaction(async (tx) => {
       await applyHomepageSnapshot(tx, currentState.draftSnapshot);
 
-      return createHomepageVersion({
+      const homepageVersion = await createHomepageVersion({
         tx,
         snapshot: currentState.draftSnapshot,
         status: 'published',
@@ -33,6 +34,21 @@ export async function POST(req: NextRequest) {
         createdById: admin.id,
         createdByEmail: admin.email,
       });
+
+      const catalogVersion = await createCatalogEntityVersion({
+        tx,
+        entityType: 'Homepage',
+        entityId: 'homepage',
+        snapshot: currentState.draftSnapshot,
+        before: currentState.liveSnapshot,
+        status: 'published',
+        changeNote: 'Homepage draft published to live merchandising surfaces.',
+        createdById: admin.id,
+        createdByEmail: admin.email,
+        publishedAt: new Date(),
+      });
+
+      return { homepageVersion, catalogVersion };
     });
 
     await logAudit({
@@ -40,19 +56,21 @@ export async function POST(req: NextRequest) {
       userEmail: admin.email ?? '',
       action: 'PUBLISH_HOMEPAGE',
       targetType: 'Homepage',
-      targetId: version.id,
+      targetId: result.homepageVersion.id,
       metadata: {
-        version,
+        version: result.homepageVersion,
+        catalogVersion: result.catalogVersion,
         before: currentState.liveSnapshot,
         after: currentState.draftSnapshot,
-        summary: version.changeSummary,
+        summary: result.homepageVersion.changeSummary,
       },
       ip: getClientIp(req),
     });
 
     return successResponse({
       message: 'Homepage changes published.',
-      version,
+      version: result.homepageVersion,
+      catalogVersion: result.catalogVersion,
       homepage: await getHomepageAdminState(),
     });
   } catch (err: unknown) {

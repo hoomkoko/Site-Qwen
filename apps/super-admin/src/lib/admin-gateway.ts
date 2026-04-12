@@ -33,12 +33,13 @@ async function buildForwardedCookieHeader() {
 
 export async function fetchAdminGateway<T>(path: string, init?: RequestInit): Promise<T> {
   const headers = new Headers(init?.headers);
+  const isFormDataBody = typeof FormData !== 'undefined' && init?.body instanceof FormData;
 
   if (!headers.has('accept')) {
     headers.set('accept', 'application/json');
   }
 
-  if (init?.body && !headers.has('content-type')) {
+  if (init?.body && !headers.has('content-type') && !isFormDataBody) {
     headers.set('content-type', 'application/json');
   }
 

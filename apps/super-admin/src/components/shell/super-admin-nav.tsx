@@ -12,7 +12,7 @@ function isActive(pathname: string, href: string, match: 'exact' | 'prefix') {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function SuperAdminNav() {
+export function SuperAdminNav({ role }: { role: string }) {
   const pathname = usePathname();
 
   return (
@@ -31,7 +31,12 @@ export function SuperAdminNav() {
                   className="control-nav-link"
                   data-active={active ? 'true' : 'false'}
                 >
-                  <span>{item.label}</span>
+                  <span>
+                    {item.label}
+                    {item.status === 'scaffold' ? (
+                      <small className="nav-status-pill">Scaffold</small>
+                    ) : null}
+                  </span>
                   <small>{item.description}</small>
                 </Link>
               );
@@ -39,6 +44,18 @@ export function SuperAdminNav() {
           </div>
         </section>
       ))}
+
+      <section className="control-nav-group">
+        <p className="control-nav-title">Role</p>
+        <div className="control-nav-list">
+          <div className="control-nav-link control-nav-link-static">
+            <span>{role.replaceAll('_', ' ')}</span>
+            <small>
+              Current visibility is capability-aware and ready for broader RBAC expansion.
+            </small>
+          </div>
+        </div>
+      </section>
     </nav>
   );
 }

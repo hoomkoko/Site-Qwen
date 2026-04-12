@@ -1,5 +1,6 @@
-import HomepagePage from '@/features/admin/homepage/components/HomepagePage';
+import { redirect } from 'next/navigation';
 
 export default function AdminHomepagePage() {
-  return <HomepagePage />;
+  const superAdminBaseUrl = process.env.NEXT_PUBLIC_SUPER_ADMIN_URL || 'http://localhost:3002';
+  redirect(`${superAdminBaseUrl}/merchandising/homepage`);
 }

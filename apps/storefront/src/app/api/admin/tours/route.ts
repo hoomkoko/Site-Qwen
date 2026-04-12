@@ -1,10 +1,27 @@
 export const dynamic = 'force-dynamic';
 
 import { NextRequest } from 'next/server';
+import { revalidatePath } from 'next/cache';
 
 import { prisma } from '@/lib/prisma';
-import { requireAdmin, AuthError } from '@/lib/auth';
-import { errorResponse, parsePagination, successResponse } from '@/lib/api-utils';
+import { Prisma } from '@/generated/prisma';
+import { requireAdmin, requireAdminCapability, AuthError } from '@/lib/auth';
+import {
+  errorResponse,
+  generateSlug,
+  getClientIp,
+  handlePrismaUniqueError,
+  logAudit,
+  parsePagination,
+  safeJsonParse,
+  safeParseDate,
+  successResponse,
+} from '@/lib/api-utils';
+import { createTourSchema, validateBody } from '@/lib/validations';
+import {
+  catalogDraftWorkspaceStatuses,
+  createCatalogEntityVersion,
+} from '@/features/admin/catalog/lib/catalog-version-store';
 
 function hasMeaningfulText(value: unknown) {
   return typeof value === 'string' && value.trim().length > 0;
@@ -185,11 +202,42 @@ export async function GET(req: NextRequest) {
       prisma.tour.count({ where }),
     ]);
 
+    const latestDraftByTourId = new Map<string, Record<string, unknown>>();
+
+    if (tours.length) {
+      const draftVersions = await prisma.catalogEntityVersion.findMany({
+        where: {
+          entityType: 'Tour',
+          entityId: { in: tours.map((tour) => tour.id) },
+          status: { in: [...catalogDraftWorkspaceStatuses] },
+        },
+        orderBy: [{ createdAt: 'desc' }, { versionNumber: 'desc' }],
+      });
+
+      for (const version of draftVersions) {
+        if (!latestDraftByTourId.has(version.entityId)) {
+          latestDraftByTourId.set(version.entityId, version.snapshot as Record<string, unknown>);
+        }
+      }
+    }
+
     const enrichedTours = tours.map((tour) => {
-      const completeness = getCompletenessMeta(tour);
+      const draftSnapshot = latestDraftByTourId.get(tour.id);
+      const mergedTour = draftSnapshot
+        ? {
+            ...tour,
+            ...draftSnapshot,
+            id: tour.id,
+            category: tour.category,
+            location: tour.location,
+            _count: tour._count,
+          }
+        : tour;
+
+      const completeness = getCompletenessMeta(mergedTour);
 
       return {
-        ...tour,
+        ...mergedTour,
         completeness,
       };
     });
@@ -208,6 +256,118 @@ export async function GET(req: NextRequest) {
       return errorResponse(err.message, err.status);
     }
 
+    return errorResponse('Internal server error', 500);
+  }
+}
+
+export async function POST(req: NextRequest) {
+  try {
+    const admin = await requireAdminCapability('tours:write');
+
+    const body = await safeJsonParse(req);
+    if (!body) return errorResponse('Invalid JSON body', 400);
+
+    const validation = validateBody(createTourSchema, body);
+    if (!validation.success) return validation.response;
+
+    const data = validation.data;
+    const slug = data.slug || generateSlug(data.title);
+
+    const startDate = data.startDate ? safeParseDate(data.startDate) : null;
+    const endDate = data.endDate ? safeParseDate(data.endDate) : null;
+    if (data.startDate && !startDate) return errorResponse('Invalid startDate format', 400);
+    if (data.endDate && !endDate) return errorResponse('Invalid endDate format', 400);
+
+    const result = await prisma.$transaction(async (tx) => {
+      const tour = await tx.tour.create({
+        data: {
+          title: data.title,
+          slug,
+          status: 'draft',
+          subtitle: data.subtitle || null,
+          videoUrl: data.videoUrl || null,
+          verticalVideo: data.verticalVideo || null,
+          description: data.description || null,
+          price: data.price,
+          durationText: data.durationText || null,
+          durationHours: data.durationHours ?? null,
+          currency: data.currency,
+          capacity: data.capacity,
+          mainImage: data.mainImage || null,
+          sideImages: data.sideImages || [],
+          images: data.images || [],
+          gallery: data.gallery || [],
+          badge: data.badge || null,
+          highlights: data.highlights || [],
+          itinerary: data.itinerary || Prisma.DbNull,
+          includes: data.includes || [],
+          excludes: data.excludes || [],
+          pricingType: data.pricingType,
+          customTag: data.customTag ?? null,
+          adultPrice: data.adultPrice ?? null,
+          adultDiscount: data.adultDiscount ?? null,
+          childPrice: data.childPrice ?? null,
+          childDiscount: data.childDiscount ?? null,
+          infantPrice: data.infantPrice ?? null,
+          infantDiscount: data.infantDiscount ?? null,
+          basePriceDiscount: data.basePriceDiscount ?? null,
+          isGroupPackage: data.isGroupPackage,
+          isFeatured: data.isFeatured ?? false,
+          packageTourIds: data.packageTourIds || [],
+          comboDiscount: data.comboDiscount ?? null,
+          otaPrice: data.otaPrice ?? null,
+          importantInfo: data.importantInfo || [],
+          bookingQuestions: data.bookingQuestions || Prisma.DbNull,
+          addons: data.addons || Prisma.DbNull,
+          guideInfo: data.guideInfo || Prisma.DbNull,
+          meetingInfo: data.meetingInfo || Prisma.DbNull,
+          tourContent: data.tourContent || Prisma.DbNull,
+          durationParams: data.durationParams || Prisma.DbNull,
+          startDate,
+          endDate,
+          categoryId: data.categoryId || null,
+          locationId: data.locationId || null,
+        },
+        include: { category: true, location: true },
+      });
+
+      const version = await createCatalogEntityVersion({
+        tx,
+        entityType: 'Tour',
+        entityId: tour.id,
+        snapshot: tour,
+        status: data.status === 'inactive' ? 'archived' : 'draft',
+        createdById: admin.id,
+        createdByEmail: admin.email,
+      });
+
+      return { tour, version };
+    });
+
+    await logAudit({
+      userId: admin.id,
+      userEmail: admin.email ?? '',
+      action: 'CREATE_TOUR',
+      targetType: 'Tour',
+      targetId: result.tour.id,
+      metadata: {
+        after: result.tour,
+        version: result.version,
+        summary: result.version.diffSummary,
+      },
+      ip: getClientIp(req),
+    });
+
+    revalidatePath('/');
+    revalidatePath('/tours');
+
+    return successResponse(result.tour, 201);
+  } catch (err: unknown) {
+    const uniqueErr = handlePrismaUniqueError(err);
+    if (uniqueErr) return uniqueErr;
+    if (err instanceof AuthError) {
+      return errorResponse(err.message, err.status);
+    }
     return errorResponse('Internal server error', 500);
   }
 }

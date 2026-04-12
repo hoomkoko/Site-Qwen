@@ -2,8 +2,115 @@ export const catalogEntityKinds = ['tour', 'tour-option', 'media-asset', 'homepa
 
 export type CatalogEntityKind = (typeof catalogEntityKinds)[number];
 
+export const catalogLifecycleStates = [
+  'draft',
+  'in_review',
+  'approved',
+  'scheduled',
+  'published',
+  'archived',
+  'qa_blocked',
+] as const;
+
+export type CatalogLifecycleState = (typeof catalogLifecycleStates)[number];
+
+export const catalogSignalStates = ['ready', 'watch', 'blocked'] as const;
+
+export type CatalogSignalState = (typeof catalogSignalStates)[number];
+
 export interface CatalogReleaseDescriptor {
   entity: CatalogEntityKind;
   version: string;
   status: 'draft' | 'validated' | 'published';
+}
+
+export interface CatalogStatusFact {
+  label: string;
+  state: CatalogSignalState;
+  detail?: string;
+}
+
+export interface CatalogSavedView {
+  id: string;
+  label: string;
+  description: string;
+}
+
+export const defaultTourCatalogSavedViews: readonly CatalogSavedView[] = [
+  {
+    id: 'all',
+    label: 'All tours',
+    description: 'Complete inventory across every catalog state.',
+  },
+  {
+    id: 'ready',
+    label: 'Ready to release',
+    description: 'High-readiness tours with clean publish posture.',
+  },
+  {
+    id: 'missing-hero',
+    label: 'Missing hero media',
+    description: 'Tours that still lack a usable hero asset.',
+  },
+  {
+    id: 'no-default-option',
+    label: 'Missing default option',
+    description: 'Tours whose sellable option architecture is incomplete.',
+  },
+  {
+    id: 'unpublished',
+    label: 'Unpublished changes',
+    description: 'Catalog records that still need release attention.',
+  },
+] as const;
+
+export const tourStudioStepDefinitions = [
+  'Basics',
+  'Taxonomy',
+  'Media',
+  'Summary & Badges',
+  'Booking Basics',
+  'Options',
+  'Itinerary',
+  'Meeting & Pickup',
+  'Inclusions / Exclusions',
+  'Important Info',
+  'FAQs / Policies',
+  'SEO / Metadata',
+  'Channel Mapping',
+  'Preview & QA',
+  'Release',
+] as const;
+
+export const optionStudioStepDefinitions = [
+  'Identity',
+  'Sellable Summary',
+  'Pricing',
+  'Schedule & Availability',
+  'Capacity Rules',
+  'Languages & Guide Mode',
+  'Meeting Override',
+  'Add-ons & Questions',
+  'Policies',
+  'Preview & Release',
+] as const;
+
+export type TourStudioStepLabel = (typeof tourStudioStepDefinitions)[number];
+export type OptionStudioStepLabel = (typeof optionStudioStepDefinitions)[number];
+
+export interface ChannelMappingSnapshot {
+  supplierCode?: string | null;
+  gygId?: string | null;
+  viatorId?: string | null;
+  klookId?: string | null;
+  notes?: string | null;
+  syncEnabled?: boolean | null;
+}
+
+export interface ReleaseSnapshot {
+  lifecycle: CatalogLifecycleState;
+  owner?: string | null;
+  note?: string | null;
+  scheduledFor?: string | null;
+  publishedAt?: string | null;
 }

@@ -654,6 +654,30 @@ export interface AdminToursResponse {
   pagination?: ApiPagination;
 }
 
+export interface AdminCatalogVersionRecord {
+  id: string;
+  entityType: string;
+  entityId: string;
+  parentEntityType?: string | null;
+  parentEntityId?: string | null;
+  versionNumber: number;
+  status: string;
+  snapshot: Record<string, unknown>;
+  diffSummary?: Record<string, unknown> | null;
+  changeNote?: string | null;
+  createdById?: string | null;
+  createdByEmail?: string | null;
+  publishedAt?: string | null;
+  scheduledFor?: string | null;
+  rolledBackFromVersion?: string | null;
+  createdAt: string;
+}
+
+export interface AdminCatalogVersionsResponse {
+  versions: AdminCatalogVersionRecord[];
+  latestVersion?: AdminCatalogVersionRecord | null;
+}
+
 export interface AdminHomepageHeroConfig {
   title: string;
   subtitle: string;
@@ -933,6 +957,26 @@ export interface AdminProcessEmailsResponse {
   };
 }
 
+export interface AdminProcessCatalogReleasesResponse {
+  scanned: number;
+  published: number;
+  failed: number;
+  executedAt: string;
+  results: Array<{
+    versionId: string;
+    tourId: string;
+    status: 'published' | 'failed';
+    error?: string;
+  }>;
+  jobRun?: {
+    id: string;
+    status: string;
+    recordsTouched?: number | null;
+    startedAt?: string;
+    completedAt?: string | null;
+  };
+}
+
 export interface AdminSyncExternalReviewsResponse extends ApiMessageResponse {
   total?: number;
   recentSyncCount?: number;
@@ -1017,15 +1061,19 @@ export const toursApi = {
   get: (idOrSlug: string) => request<TourGetResponse>(`/api/tours/${encodeURIComponent(idOrSlug)}`),
 
   create: (data: Record<string, unknown>) =>
-    request<TourMutationResponse>('/api/tours', { method: 'POST', body: JSON.stringify(data) }),
+    request<TourMutationResponse>('/api/admin/tours', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
 
   update: (id: string, data: Record<string, unknown>) =>
-    request<TourMutationResponse>(`/api/tours/${id}`, {
+    request<TourMutationResponse>(`/api/admin/tours/${id}`, {
       method: 'PUT',
       body: JSON.stringify(data),
     }),
 
-  delete: (id: string) => request<ApiMessageResponse>(`/api/tours/${id}`, { method: 'DELETE' }),
+  delete: (id: string) =>
+    request<ApiMessageResponse>(`/api/admin/tours/${id}`, { method: 'DELETE' }),
 };
 
 // ─── BOOKINGS ───────────────────────────────────────────────
@@ -1381,6 +1429,11 @@ export const adminApi = {
   processEmails: () =>
     request<AdminProcessEmailsResponse>('/api/admin/process-emails', { method: 'POST' }),
 
+  processCatalogReleases: () =>
+    request<AdminProcessCatalogReleasesResponse>('/api/admin/process-catalog-releases', {
+      method: 'POST',
+    }),
+
   syncExternalReviews: () =>
     request<AdminSyncExternalReviewsResponse>('/api/admin/sync-external-reviews', {
       method: 'POST',
@@ -1390,6 +1443,29 @@ export const adminApi = {
     const qs = params ? '?' + new URLSearchParams(params).toString() : '';
     return request<AdminToursResponse>(`/api/admin/tours${qs}`);
   },
+
+  tourVersions: (id: string, params?: Record<string, string>) => {
+    const qs = params ? '?' + new URLSearchParams(params).toString() : '';
+    return request<AdminCatalogVersionsResponse>(`/api/admin/tours/${id}/versions${qs}`);
+  },
+
+  releaseTour: (
+    id: string,
+    data: {
+      action: 'submit' | 'approve' | 'schedule' | 'publish';
+      changeNote?: string | null;
+      scheduledFor?: string | null;
+    }
+  ) =>
+    request<{
+      message: string;
+      action: 'submit' | 'approve' | 'schedule' | 'publish';
+      tour: ApiTour;
+      version: AdminCatalogVersionRecord;
+    }>(`/api/admin/tours/${id}/release`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
 
   posts: (params?: Record<string, string>) => {
     const qs = params ? '?' + new URLSearchParams(params).toString() : '';

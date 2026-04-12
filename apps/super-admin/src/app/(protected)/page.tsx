@@ -2,13 +2,22 @@ import Link from 'next/link';
 
 import { StatusBadge } from '@/components/shell/status-badge';
 import { AdminGatewayError } from '@/lib/admin-gateway';
-import { auditFeed, listSuperAdminTours, releaseQueue } from '@/lib/super-admin-data';
+import {
+  auditFeed,
+  listSuperAdminAuditFeed,
+  listSuperAdminTours,
+  releaseQueue,
+} from '@/lib/super-admin-data';
 
 export default async function OverviewPage() {
   let tours = [] as Awaited<ReturnType<typeof listSuperAdminTours>>;
+  let recentAudit = auditFeed;
 
   try {
-    tours = await listSuperAdminTours();
+    [tours, recentAudit] = await Promise.all([
+      listSuperAdminTours(),
+      listSuperAdminAuditFeed().catch(() => auditFeed),
+    ]);
   } catch (error) {
     if (error instanceof AdminGatewayError) {
       return (
@@ -79,7 +88,7 @@ export default async function OverviewPage() {
               <span className="panel-kicker">Release focus</span>
               <h2>Queue that needs a decision</h2>
             </div>
-            <Link href="/releases" className="panel-link">
+            <Link href="/governance/releases" className="panel-link">
               Open releases
             </Link>
           </div>
@@ -137,13 +146,13 @@ export default async function OverviewPage() {
               <span className="panel-kicker">Audit pulse</span>
               <h2>Most recent control-surface activity</h2>
             </div>
-            <Link href="/audit" className="panel-link">
+            <Link href="/governance/audit" className="panel-link">
               Open audit feed
             </Link>
           </div>
 
           <div className="stack-list">
-            {auditFeed.map((item) => (
+            {recentAudit.map((item) => (
               <div key={item.id} className="stack-row">
                 <div className="stack-row-copy">
                   <strong>

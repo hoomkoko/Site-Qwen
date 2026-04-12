@@ -11,6 +11,7 @@ import {
   saveHomepageDraft,
   summarizeHomepageChange,
 } from '@/features/admin/homepage/lib/homepage-admin-store';
+import { createCatalogEntityVersion } from '@/features/admin/catalog/lib/catalog-version-store';
 
 function extractSnapshotPatch(body: unknown) {
   const source = body && typeof body === 'object' ? (body as Record<string, unknown>) : {};
@@ -55,8 +56,20 @@ export async function PUT(req: NextRequest) {
       currentState.draftSnapshot
     );
 
-    await prisma.$transaction(async (tx) => {
+    const draftVersion = await prisma.$transaction(async (tx) => {
       await saveHomepageDraft(tx, nextDraft);
+
+      return createCatalogEntityVersion({
+        tx,
+        entityType: 'Homepage',
+        entityId: 'homepage',
+        snapshot: nextDraft,
+        before: currentState.draftSnapshot,
+        status: 'draft',
+        changeNote: 'Homepage draft saved.',
+        createdById: admin.id,
+        createdByEmail: admin.email,
+      });
     });
 
     await logAudit({
@@ -69,6 +82,7 @@ export async function PUT(req: NextRequest) {
         before: currentState.draftSnapshot,
         after: nextDraft,
         summary: summarizeHomepageChange(currentState.draftSnapshot, nextDraft),
+        version: draftVersion,
       },
       ip: getClientIp(req),
     });

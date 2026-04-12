@@ -1,0 +1,137 @@
+export const dynamic = 'force-dynamic';
+
+import { NextRequest } from 'next/server';
+
+import { requireAdminCapability, AuthError } from '@/lib/auth';
+import {
+  errorResponse,
+  getClientIp,
+  logAudit,
+  safeJsonParse,
+  successResponse,
+} from '@/lib/api-utils';
+import { prisma } from '@/lib/prisma';
+import {
+  recordCatalogReleaseApproval,
+  upsertCatalogReleaseBySourceVersion,
+} from '@/features/admin/catalog/lib/catalog-release-store';
+
+export async function POST(req: NextRequest) {
+  try {
+    const admin = await requireAdminCapability('tours:write');
+    const body = await safeJsonParse(req);
+
+    if (!body || typeof body !== 'object') {
+      return errorResponse('Invalid JSON body', 400);
+    }
+
+    const payload = body as Record<string, unknown>;
+    const rawVersionIds = payload.versionIds;
+    const versionIds = Array.isArray(rawVersionIds)
+      ? rawVersionIds.filter((id): id is string => typeof id === 'string' && id.trim().length > 0)
+      : [];
+
+    if (!versionIds.length) {
+      return errorResponse('At least one version id is required.', 400);
+    }
+
+    if (versionIds.length > 100) {
+      return errorResponse('Batch approve supports up to 100 versions at a time.', 400);
+    }
+
+    const versions = await prisma.catalogEntityVersion.findMany({
+      where: {
+        id: { in: versionIds },
+        entityType: 'Tour',
+        status: { in: ['draft', 'in_review', 'approved'] },
+      },
+      select: {
+        id: true,
+        entityType: true,
+        entityId: true,
+        status: true,
+        changeNote: true,
+      },
+    });
+
+    if (!versions.length) {
+      return successResponse({
+        approved: 0,
+        skipped: versionIds.length,
+        ids: [],
+      });
+    }
+
+    const rawChangeNote = payload.changeNote;
+    const normalizedNote =
+      typeof rawChangeNote === 'string' && rawChangeNote.trim().length > 0
+        ? rawChangeNote.trim()
+        : null;
+
+    const releaseIds = await prisma.$transaction(async (tx) => {
+      const ids: string[] = [];
+
+      for (const version of versions) {
+        await tx.catalogEntityVersion.update({
+          where: { id: version.id },
+          data: {
+            status: 'approved',
+            changeNote: normalizedNote ?? version.changeNote,
+          },
+        });
+
+        const release = await upsertCatalogReleaseBySourceVersion({
+          tx,
+          entityType: version.entityType,
+          entityId: version.entityId,
+          sourceVersionId: version.id,
+          status: 'approved',
+          changeNote: normalizedNote ?? version.changeNote,
+          actor: { id: admin.id, email: admin.email },
+          metadata: { action: 'batch-approve' },
+        });
+
+        ids.push(release.id);
+
+        await recordCatalogReleaseApproval({
+          tx,
+          releaseId: release.id,
+          decision: 'approved',
+          note: normalizedNote ?? 'Batch-approved from release queue.',
+          actor: { id: admin.id, email: admin.email },
+          metadata: { action: 'batch-approve', sourceVersionId: version.id },
+        });
+      }
+
+      return ids;
+    });
+
+    await logAudit({
+      userId: admin.id,
+      userEmail: admin.email ?? '',
+      action: 'BATCH_APPROVE_CATALOG_RELEASES',
+      targetType: 'CatalogRelease',
+      targetId: 'batch',
+      metadata: {
+        versionIds: versions.map((version) => version.id),
+        tourIds: versions.map((version) => version.entityId),
+        releaseIds,
+        changeNote: normalizedNote,
+      },
+      ip: getClientIp(req),
+    });
+
+    return successResponse({
+      approved: versions.length,
+      skipped: versionIds.length - versions.length,
+      ids: versions.map((version) => version.id),
+      releaseIds,
+    });
+  } catch (error: unknown) {
+    if (error instanceof AuthError) {
+      return errorResponse(error.message, error.status);
+    }
+
+    return errorResponse('Internal server error', 500);
+  }
+}

@@ -1,7 +1,16 @@
 import { StatusBadge } from '@/components/shell/status-badge';
-import { auditFeed } from '@/lib/super-admin-data';
+import { AdminGatewayError } from '@/lib/admin-gateway';
+import { auditFeed, listSuperAdminAuditFeed } from '@/lib/super-admin-data';
 
-export default function AuditPage() {
+export default async function AuditPage() {
+  const events = await listSuperAdminAuditFeed().catch((error) => {
+    if (error instanceof AdminGatewayError) {
+      return auditFeed;
+    }
+
+    throw error;
+  });
+
   return (
     <div className="workspace-page">
       <section className="workspace-header">
@@ -24,7 +33,7 @@ export default function AuditPage() {
         </div>
 
         <div className="stack-list">
-          {auditFeed.map((item) => (
+          {events.map((item) => (
             <div key={item.id} className="stack-row">
               <div className="stack-row-copy">
                 <strong>

@@ -7,6 +7,7 @@ import { updateGallerySchema, validateBody } from '@/lib/validations';
 import { log } from '@/lib/logger';
 import { unlink } from 'fs/promises';
 import { join } from 'path';
+import { createCatalogEntityVersion } from '@/features/admin/catalog/lib/catalog-version-store';
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -79,7 +80,7 @@ async function findUsageReferences(url: string) {
 // PUT /api/gallery/[id] — admin update
 export async function PUT(req: NextRequest, { params }: Params) {
   try {
-    await requireAdminCapability('gallery:manage');
+    const admin = await requireAdminCapability('gallery:manage');
     const { id } = await params;
     const body = await req.json();
 
@@ -90,29 +91,45 @@ export async function PUT(req: NextRequest, { params }: Params) {
     if (!validation.success) return validation.response;
     const data = validation.data;
 
-    const image = await prisma.galleryImage.update({
-      where: { id },
-      data: {
-        url: data.url ?? existing.url,
-        alt: data.alt !== undefined ? data.alt : existing.alt,
-        category: data.category !== undefined ? data.category : existing.category,
-        orderIndex: data.orderIndex ?? existing.orderIndex,
-        author: data.author !== undefined ? data.author : existing.author,
-        width: data.width !== undefined ? data.width : existing.width,
-        height: data.height !== undefined ? data.height : existing.height,
-        fileSize: data.fileSize !== undefined ? data.fileSize : existing.fileSize,
-        mimeType: data.mimeType !== undefined ? data.mimeType : existing.mimeType,
-        uploadSource: data.uploadSource !== undefined ? data.uploadSource : existing.uploadSource,
-        isDeleted: data.isDeleted !== undefined ? data.isDeleted : existing.isDeleted,
-        deletedAt:
-          data.isDeleted === false
-            ? null
-            : data.deletedAt !== undefined
-              ? data.deletedAt
-                ? new Date(data.deletedAt)
-                : null
-              : existing.deletedAt,
-      },
+    const image = await prisma.$transaction(async (tx) => {
+      const updated = await tx.galleryImage.update({
+        where: { id },
+        data: {
+          url: data.url ?? existing.url,
+          alt: data.alt !== undefined ? data.alt : existing.alt,
+          category: data.category !== undefined ? data.category : existing.category,
+          orderIndex: data.orderIndex ?? existing.orderIndex,
+          author: data.author !== undefined ? data.author : existing.author,
+          width: data.width !== undefined ? data.width : existing.width,
+          height: data.height !== undefined ? data.height : existing.height,
+          fileSize: data.fileSize !== undefined ? data.fileSize : existing.fileSize,
+          mimeType: data.mimeType !== undefined ? data.mimeType : existing.mimeType,
+          uploadSource: data.uploadSource !== undefined ? data.uploadSource : existing.uploadSource,
+          isDeleted: data.isDeleted !== undefined ? data.isDeleted : existing.isDeleted,
+          deletedAt:
+            data.isDeleted === false
+              ? null
+              : data.deletedAt !== undefined
+                ? data.deletedAt
+                  ? new Date(data.deletedAt)
+                  : null
+                : existing.deletedAt,
+        },
+      });
+
+      await createCatalogEntityVersion({
+        tx,
+        entityType: 'GalleryImage',
+        entityId: id,
+        snapshot: updated,
+        before: existing,
+        status: updated.isDeleted ? 'archived' : 'published',
+        createdById: admin.id,
+        createdByEmail: admin.email,
+        publishedAt: updated.isDeleted ? null : new Date(),
+      });
+
+      return updated;
     });
 
     return successResponse(image);
@@ -145,12 +162,28 @@ export async function DELETE(req: NextRequest, { params }: Params) {
     }
 
     if (!hardDelete) {
-      const archived = await prisma.galleryImage.update({
-        where: { id },
-        data: {
-          isDeleted: true,
-          deletedAt: new Date(),
-        },
+      const archived = await prisma.$transaction(async (tx) => {
+        const updated = await tx.galleryImage.update({
+          where: { id },
+          data: {
+            isDeleted: true,
+            deletedAt: new Date(),
+          },
+        });
+
+        await createCatalogEntityVersion({
+          tx,
+          entityType: 'GalleryImage',
+          entityId: id,
+          snapshot: updated,
+          before: existing,
+          status: 'archived',
+          changeNote: 'Media archived in catalog workspace.',
+          createdById: admin.id,
+          createdByEmail: admin.email,
+        });
+
+        return updated;
       });
 
       await logAudit({
@@ -179,7 +212,21 @@ export async function DELETE(req: NextRequest, { params }: Params) {
       });
     }
 
-    await prisma.galleryImage.delete({ where: { id } });
+    await prisma.$transaction(async (tx) => {
+      await createCatalogEntityVersion({
+        tx,
+        entityType: 'GalleryImage',
+        entityId: id,
+        snapshot: { ...existing, isDeleted: true, deletedAt: new Date().toISOString() },
+        before: existing,
+        status: 'archived',
+        changeNote: 'Media permanently deleted from the library.',
+        createdById: admin.id,
+        createdByEmail: admin.email,
+      });
+
+      await tx.galleryImage.delete({ where: { id } });
+    });
 
     await logAudit({
       userId: admin.id,

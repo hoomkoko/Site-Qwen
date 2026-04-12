@@ -1,7 +1,11 @@
 import type { ComponentType } from 'react';
-import { Mail, RefreshCw, Star } from 'lucide-react';
+import { Mail, RefreshCw, Rocket, Star } from 'lucide-react';
 
-export type AdminJobKey = 'sync-rates' | 'sync-reviews' | 'process-emails';
+export type AdminJobKey =
+  | 'sync-rates'
+  | 'sync-reviews'
+  | 'process-emails'
+  | 'process-catalog-releases';
 
 export type AdminJobDefinition = {
   key: AdminJobKey;
@@ -32,6 +36,14 @@ export const adminJobCatalog: readonly AdminJobDefinition[] = [
     description: 'Process scheduled emails and abandoned cart reminders in the current queue.',
     endpoint: '/api/admin/process-emails',
     icon: Mail,
+  },
+  {
+    key: 'process-catalog-releases',
+    label: 'Process Catalog Releases',
+    description:
+      'Apply due scheduled tour releases to live catalog snapshots and record publish history.',
+    endpoint: '/api/admin/process-catalog-releases',
+    icon: Rocket,
   },
 ] as const;
 

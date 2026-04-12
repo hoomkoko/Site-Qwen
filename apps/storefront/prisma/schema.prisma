@@ -554,6 +554,121 @@ model HomepageVersion {
   @@index([status, publishedAt])
 }
 
+model CatalogEntityVersion {
+  id                    String   @id @default(cuid())
+  entityType            String
+  entityId              String
+  parentEntityType      String?
+  parentEntityId        String?
+  versionNumber         Int
+  status                String   @default("draft")
+  snapshot              Json
+  diffSummary           Json?
+  changeNote            String?
+  createdById           String?
+  createdByEmail        String?
+  publishedAt           DateTime?
+  scheduledFor          DateTime?
+  rolledBackFromVersion String?
+  createdAt             DateTime @default(now())
+  sourceReleases        CatalogRelease[] @relation("CatalogReleaseSourceVersion")
+
+  @@unique([entityType, entityId, versionNumber])
+  @@index([entityType, entityId, createdAt])
+  @@index([parentEntityType, parentEntityId, createdAt])
+  @@index([status, scheduledFor])
+}
+
+model CatalogRelease {
+  id              String                 @id @default(cuid())
+  entityType      String
+  entityId        String
+  sourceVersionId String?                @unique
+  sourceVersion   CatalogEntityVersion?  @relation("CatalogReleaseSourceVersion", fields: [sourceVersionId], references: [id], onDelete: SetNull)
+  status          String                 @default("draft")
+  changeNote      String?
+  scheduledFor    DateTime?
+  requestedById   String?
+  requestedByEmail String?
+  approvedById    String?
+  approvedByEmail String?
+  publishedById   String?
+  publishedByEmail String?
+  publishedAt     DateTime?
+  lastError       String?
+  metadata        Json?
+  approvals       CatalogReleaseApproval[]
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @updatedAt
+
+  @@index([entityType, entityId, createdAt])
+  @@index([status, scheduledFor])
+}
+
+model CatalogReleaseApproval {
+  id         String         @id @default(cuid())
+  releaseId  String
+  release    CatalogRelease @relation(fields: [releaseId], references: [id], onDelete: Cascade)
+  decision   String
+  note       String?
+  actorId    String?
+  actorEmail String?
+  metadata   Json?
+  createdAt  DateTime       @default(now())
+
+  @@index([releaseId, createdAt])
+  @@index([decision, createdAt])
+}
+
+model CatalogQaIssue {
+  id             String   @id @default(cuid())
+  issueKey       String   @unique
+  entityType     String
+  entityId       String
+  parentEntityId String?
+  severity       String
+  section        String
+  message        String
+  status         String   @default("open")
+  firstDetectedAt DateTime @default(now())
+  lastDetectedAt DateTime @default(now())
+  resolvedAt     DateTime?
+  resolutionNote String?
+  resolvedById   String?
+  resolvedByEmail String?
+  metadata       Json?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([entityType, entityId, status])
+  @@index([severity, status, updatedAt])
+  @@index([status, lastDetectedAt])
+}
+
+model CatalogChannelMapping {
+  id            String   @id @default(cuid())
+  entityType    String
+  entityId      String
+  parentEntityId String?
+  channelCode   String
+  externalRef   String
+  mappingStatus String   @default("pending")
+  readiness     String   @default("watch")
+  notes         String?
+  attributes    Json?
+  createdById   String?
+  createdByEmail String?
+  updatedById   String?
+  updatedByEmail String?
+  lastSyncedAt  DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([entityType, entityId, channelCode])
+  @@index([parentEntityId, entityType, updatedAt])
+  @@index([channelCode, mappingStatus, updatedAt])
+}
+
 // --- PASSWORD RESET ---
 
 model PasswordReset {

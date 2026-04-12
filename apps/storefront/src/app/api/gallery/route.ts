@@ -5,6 +5,7 @@ import { requireAdminCapability, AuthError } from '@/lib/auth';
 import { errorResponse, successResponse, parsePagination } from '@/lib/api-utils';
 import { createGallerySchema, validateBody } from '@/lib/validations';
 import { log } from '@/lib/logger';
+import { createCatalogEntityVersion } from '@/features/admin/catalog/lib/catalog-version-store';
 
 // GET /api/gallery — public list
 export async function GET(req: NextRequest) {
@@ -52,7 +53,7 @@ export async function GET(req: NextRequest) {
 // POST /api/gallery — admin: add image
 export async function POST(req: NextRequest) {
   try {
-    await requireAdminCapability('gallery:manage');
+    const admin = await requireAdminCapability('gallery:manage');
     const body = await req.json();
 
     const validation = validateBody(createGallerySchema, body);
@@ -70,19 +71,34 @@ export async function POST(req: NextRequest) {
       uploadSource,
     } = validation.data;
 
-    const image = await prisma.galleryImage.create({
-      data: {
-        url,
-        alt: alt || null,
-        category: category || null,
-        orderIndex,
-        author: author || null,
-        width: width ?? null,
-        height: height ?? null,
-        fileSize: fileSize ?? null,
-        mimeType: mimeType || null,
-        uploadSource: uploadSource || null,
-      },
+    const image = await prisma.$transaction(async (tx) => {
+      const created = await tx.galleryImage.create({
+        data: {
+          url,
+          alt: alt || null,
+          category: category || null,
+          orderIndex,
+          author: author || null,
+          width: width ?? null,
+          height: height ?? null,
+          fileSize: fileSize ?? null,
+          mimeType: mimeType || null,
+          uploadSource: uploadSource || null,
+        },
+      });
+
+      await createCatalogEntityVersion({
+        tx,
+        entityType: 'GalleryImage',
+        entityId: created.id,
+        snapshot: created,
+        status: 'published',
+        createdById: admin.id,
+        createdByEmail: admin.email,
+        publishedAt: new Date(),
+      });
+
+      return created;
     });
 
     return successResponse(image, 201);

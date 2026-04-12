@@ -1,4 +1,4 @@
-import TourOptionEditorPage from '@/features/admin/tour-options/components/TourOptionEditorPage';
+import { redirect } from 'next/navigation';
 
 export default async function AdminTourOptionEditPage({
   params,
@@ -6,6 +6,6 @@ export default async function AdminTourOptionEditPage({
   params: Promise<{ id: string; optionId: string }>;
 }) {
   const { id, optionId } = await params;
-
-  return <TourOptionEditorPage tourId={id} optionId={optionId} />;
+  const superAdminBaseUrl = process.env.NEXT_PUBLIC_SUPER_ADMIN_URL || 'http://localhost:3002';
+  redirect(`${superAdminBaseUrl}/catalog/options/${optionId}?tour=${id}`);
 }

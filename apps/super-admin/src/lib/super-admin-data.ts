@@ -1,4 +1,11 @@
-import type { AdminGatewayTourRecord, AdminGatewayToursResponse } from '@sealand/admin-sdk';
+import type {
+  AdminGatewayAuditLogRecord,
+  AdminGatewayAuditLogsResponse,
+  AdminGatewayCatalogVersionRecord,
+  AdminGatewayCatalogVersionsResponse,
+  AdminGatewayTourRecord,
+  AdminGatewayToursResponse,
+} from '@sealand/admin-sdk';
 
 import { fetchAdminGateway } from './admin-gateway';
 
@@ -21,11 +28,17 @@ export interface SuperAdminTourRecord {
   readinessScore: number;
   priceBand: string;
   statusLabel: string;
+  publishStatus: string;
+  channelMappingStatus: string;
+  ownerLabel: string;
   bookingsCount: number;
   wishlistCount: number;
   nextAction: string;
   highlights: string[];
   readiness: TourReadinessItem[];
+  missingIndicators: string[];
+  hasScheduledRelease: boolean;
+  hasUnpublishedChanges: boolean;
 }
 
 export interface ReleaseQueueItem {
@@ -45,6 +58,8 @@ export interface AuditFeedItem {
   target: string;
   timestamp: string;
   surface: string;
+  targetType?: string;
+  targetId?: string;
 }
 
 function formatCurrency(amount: number) {
@@ -145,6 +160,45 @@ function deriveReadiness(record: AdminGatewayTourRecord): TourReadinessItem[] {
   ];
 }
 
+function deriveMissingIndicators(record: AdminGatewayTourRecord) {
+  const issues = new Set(record.completeness?.issues ?? []);
+  const indicators: string[] = [];
+
+  if (issues.has('Main image set')) indicators.push('Missing hero media');
+  if (issues.has('Itinerary exists')) indicators.push('Missing itinerary');
+  if (issues.has('Highlights filled')) indicators.push('Missing highlights');
+  if (issues.has('Meeting points configured')) indicators.push('Missing meeting info');
+  if ((record._count?.tourOptions ?? 0) === 0) indicators.push('No default option');
+  if ((record.completeness?.score ?? 0) < 75) indicators.push('Low completeness');
+
+  return indicators;
+}
+
+function derivePublishStatus(lifecycle: TourLifecycleState) {
+  switch (lifecycle) {
+    case 'published':
+      return 'Published';
+    case 'validated':
+      return 'Ready for release';
+    case 'qa-blocked':
+      return 'Blocked from publish';
+    default:
+      return 'Draft';
+  }
+}
+
+function deriveChannelMappingStatus(record: AdminGatewayTourRecord) {
+  if ((record.completeness?.score ?? 0) >= 90) {
+    return 'Ready for mapping';
+  }
+
+  if ((record._count?.tourOptions ?? 0) > 0) {
+    return 'Needs channel setup';
+  }
+
+  return 'Not mapped';
+}
+
 function deriveNextAction(record: AdminGatewayTourRecord, lifecycle: TourLifecycleState) {
   const issues = record.completeness?.issues ?? [];
 
@@ -168,6 +222,7 @@ function deriveNextAction(record: AdminGatewayTourRecord, lifecycle: TourLifecyc
 
 function mapGatewayTour(record: AdminGatewayTourRecord): SuperAdminTourRecord {
   const lifecycle = deriveLifecycle(record);
+  const hasScheduledRelease = releaseQueue.some((item) => item.title === record.title);
 
   return {
     id: record.id,
@@ -180,6 +235,9 @@ function mapGatewayTour(record: AdminGatewayTourRecord): SuperAdminTourRecord {
     readinessScore: record.completeness?.score ?? 0,
     priceBand: formatPriceBand(record),
     statusLabel: formatStatusLabel(record.status),
+    publishStatus: derivePublishStatus(lifecycle),
+    channelMappingStatus: deriveChannelMappingStatus(record),
+    ownerLabel: 'Unassigned',
     bookingsCount: record._count?.bookings ?? 0,
     wishlistCount: record._count?.wishlist ?? 0,
     nextAction: deriveNextAction(record, lifecycle),
@@ -188,6 +246,134 @@ function mapGatewayTour(record: AdminGatewayTourRecord): SuperAdminTourRecord {
         ? record.highlights.slice(0, 3)
         : ['Category assigned', 'Completeness tracked', 'Ready for structured review'],
     readiness: deriveReadiness(record),
+    missingIndicators: deriveMissingIndicators(record),
+    hasScheduledRelease,
+    hasUnpublishedChanges: lifecycle !== 'published',
+  };
+}
+
+function formatRelativeTimestamp(value: string) {
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return 'Unknown time';
+  }
+
+  const diffMs = Date.now() - date.getTime();
+  const diffMinutes = Math.max(1, Math.round(diffMs / 60000));
+
+  if (diffMinutes < 60) return `${diffMinutes} minutes ago`;
+  const diffHours = Math.round(diffMinutes / 60);
+  if (diffHours < 24) return `${diffHours} hours ago`;
+  const diffDays = Math.round(diffHours / 24);
+  return `${diffDays} days ago`;
+}
+
+function mapAuditSurface(log: AdminGatewayAuditLogRecord) {
+  const source = log.sourceTag?.toLowerCase();
+  if (source === 'catalog') return 'Catalog';
+  if (source === 'media') return 'Media';
+  if (source === 'operations') return 'Operations';
+  if (source === 'system') return 'System';
+  if (source === 'reputation') return 'Reviews';
+  if (source === 'editorial') return 'Editorial';
+  return 'Governance';
+}
+
+function formatAuditAction(action: string) {
+  return action
+    .toLowerCase()
+    .split('_')
+    .map((segment) => segment.charAt(0).toUpperCase() + segment.slice(1))
+    .join(' ');
+}
+
+function mapAuditEvent(log: AdminGatewayAuditLogRecord): AuditFeedItem {
+  return {
+    id: log.id,
+    actor: log.userEmail || 'SeaLand staff',
+    action: formatAuditAction(log.action),
+    target: `${log.targetType} ${log.targetId}`,
+    timestamp: formatRelativeTimestamp(log.createdAt),
+    surface: mapAuditSurface(log),
+    targetType: log.targetType,
+    targetId: log.targetId,
+  };
+}
+
+function mapVersionQueueItem(version: AdminGatewayCatalogVersionRecord): ReleaseQueueItem {
+  const snapshot = version.snapshot ?? {};
+  const changedFields = Array.isArray(version.diffSummary?.changedFields)
+    ? version.diffSummary.changedFields
+    : [];
+  const title =
+    typeof snapshot.title === 'string' && snapshot.title.trim().length > 0
+      ? snapshot.title
+      : `${version.entityType} ${version.entityId}`;
+
+  const scheduledAt =
+    version.scheduledFor && !Number.isNaN(new Date(version.scheduledFor).getTime())
+      ? new Intl.DateTimeFormat('en-GB', {
+          day: '2-digit',
+          month: 'short',
+          hour: '2-digit',
+          minute: '2-digit',
+        }).format(new Date(version.scheduledFor))
+      : formatRelativeTimestamp(version.createdAt);
+
+  return {
+    id: version.id,
+    title,
+    entity:
+      version.parentEntityType && version.parentEntityId
+        ? `${version.entityType} in ${version.parentEntityType}`
+        : version.entityType,
+    owner: version.createdByEmail || 'SeaLand staff',
+    window: version.status === 'scheduled' ? scheduledAt : `Recorded ${scheduledAt}`,
+    state:
+      version.status === 'scheduled'
+        ? 'scheduled'
+        : version.status === 'published'
+          ? 'ready'
+          : 'review',
+    note: version.changeNote || changedFields.slice(0, 3).join(', ') || 'Catalog version recorded.',
+  };
+}
+
+function mapReleaseQueueItem(release: {
+  id: string;
+  entityType: string;
+  entityId: string;
+  sourceVersionId?: string | null;
+  status: string;
+  changeNote?: string | null;
+  scheduledFor?: string | null;
+  createdAt: string;
+  requestedByEmail?: string | null;
+}): ReleaseQueueItem {
+  const scheduledAt =
+    release.scheduledFor && !Number.isNaN(new Date(release.scheduledFor).getTime())
+      ? new Intl.DateTimeFormat('en-GB', {
+          day: '2-digit',
+          month: 'short',
+          hour: '2-digit',
+          minute: '2-digit',
+        }).format(new Date(release.scheduledFor))
+      : formatRelativeTimestamp(release.createdAt);
+
+  return {
+    id: release.sourceVersionId || release.id,
+    title: `${release.entityType} ${release.entityId}`,
+    entity: release.entityType,
+    owner: release.requestedByEmail || 'SeaLand staff',
+    window: release.status === 'scheduled' ? scheduledAt : `Recorded ${scheduledAt}`,
+    state:
+      release.status === 'scheduled'
+        ? 'scheduled'
+        : release.status === 'published'
+          ? 'ready'
+          : 'review',
+    note: release.changeNote || `Release status is ${release.status}.`,
   };
 }
 
@@ -209,6 +395,48 @@ export async function listSuperAdminTours() {
   );
 
   return [...firstBatch, ...remainingPages.flatMap((page) => page.tours.map(mapGatewayTour))];
+}
+
+export async function listSuperAdminAuditFeed(limit = 12) {
+  const response = await fetchAdminGateway<AdminGatewayAuditLogsResponse>(
+    `/api/admin/audit-logs?limit=${limit}&page=1`
+  );
+
+  return response.data.map(mapAuditEvent);
+}
+
+export async function listSuperAdminReleaseQueue(limit = 12) {
+  const releaseResponse = await fetchAdminGateway<{
+    releases: Array<{
+      id: string;
+      entityType: string;
+      entityId: string;
+      sourceVersionId?: string | null;
+      status: string;
+      changeNote?: string | null;
+      scheduledFor?: string | null;
+      createdAt: string;
+      requestedByEmail?: string | null;
+    }>;
+  }>(`/api/admin/catalog/releases?entityType=Tour&limit=${limit}`);
+
+  const releases = releaseResponse.releases.filter((release) =>
+    ['in_review', 'approved', 'scheduled', 'published'].includes(release.status)
+  );
+
+  if (releases.length) {
+    return releases.map(mapReleaseQueueItem);
+  }
+
+  const versionResponse = await fetchAdminGateway<AdminGatewayCatalogVersionsResponse>(
+    `/api/admin/catalog/versions?entityType=Tour&limit=${limit}`
+  );
+
+  return versionResponse.versions
+    .filter((version) =>
+      ['in_review', 'approved', 'scheduled', 'published'].includes(version.status)
+    )
+    .map(mapVersionQueueItem);
 }
 
 export const releaseQueue: readonly ReleaseQueueItem[] = [
@@ -245,7 +473,7 @@ export const auditFeed: readonly AuditFeedItem[] = [
   {
     id: 'audit-1',
     actor: 'Aylin Kaya',
-    action: 'validated release package',
+    action: 'Validated Release Package',
     target: 'Bosphorus Dawn Yacht',
     timestamp: '5 minutes ago',
     surface: 'Catalog',
@@ -253,7 +481,7 @@ export const auditFeed: readonly AuditFeedItem[] = [
   {
     id: 'audit-2',
     actor: 'Mina Demir',
-    action: 'blocked launch',
+    action: 'Blocked Launch',
     target: 'Princes Islands Private RIB',
     timestamp: '19 minutes ago',
     surface: 'QA',
@@ -261,7 +489,7 @@ export const auditFeed: readonly AuditFeedItem[] = [
   {
     id: 'audit-3',
     actor: 'SeaLand Control',
-    action: 'published homepage placement',
+    action: 'Published Homepage Placement',
     target: 'Sunset Skyline Helicopter',
     timestamp: '43 minutes ago',
     surface: 'Merchandising',
@@ -269,7 +497,7 @@ export const auditFeed: readonly AuditFeedItem[] = [
   {
     id: 'audit-4',
     actor: 'Deniz Er',
-    action: 'reordered gallery',
+    action: 'Reordered Gallery',
     target: 'Old City Photo Walk',
     timestamp: '2 hours ago',
     surface: 'Media',
@@ -285,12 +513,12 @@ export const catalogLanes = [
   {
     title: 'Options and Pricing',
     description: 'Keep option design first-class, margin-safe, and ready for publish workflows.',
-    href: '/releases',
+    href: '/catalog/options',
   },
   {
     title: 'Media and Merchandising',
     description:
       'Control visuals, ranking, and discovery placement without touching operations pages.',
-    href: '/audit',
+    href: '/merchandising/homepage',
   },
 ] as const;

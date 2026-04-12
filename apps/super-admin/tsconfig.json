@@ -8,7 +8,12 @@
     ],
     "baseUrl": ".",
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@sealand/admin-sdk": ["../../packages/admin-sdk/src/index.ts"],
+      "@sealand/auth": ["../../packages/auth/src/index.ts"],
+      "@sealand/catalog-types": ["../../packages/catalog-types/src/index.ts"],
+      "@sealand/ui": ["../../packages/ui/src/index.tsx"],
+      "@sealand/validation": ["../../packages/validation/src/index.ts"]
     }
   },
   "include": [

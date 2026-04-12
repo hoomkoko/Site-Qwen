@@ -1,7 +1,6 @@
 export const dynamic = 'force-dynamic';
 import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { Prisma } from '@/generated/prisma';
 import { requireAdminCapability, AuthError } from '@/lib/auth';
 import {
   errorResponse,
@@ -11,6 +10,11 @@ import {
   getClientIp,
 } from '@/lib/api-utils';
 import { updateTourOptionSchema } from '@/features/admin/tour-options/lib/tour-option-schema';
+import {
+  catalogDraftWorkspaceStatuses,
+  createCatalogEntityVersion,
+  getLatestCatalogEntityVersion,
+} from '@/features/admin/catalog/lib/catalog-version-store';
 
 type Params = { params: Promise<{ id: string; optionId: string }> };
 
@@ -25,7 +29,17 @@ export async function GET(_req: NextRequest, { params }: Params) {
     });
     if (!option) return errorResponse('Option not found', 404);
 
-    return successResponse(option);
+    const draftVersion = await getLatestCatalogEntityVersion({
+      entityType: 'TourOption',
+      entityId: optionId,
+      statuses: [...catalogDraftWorkspaceStatuses, 'archived'],
+    });
+
+    const merged = draftVersion?.snapshot
+      ? { ...option, ...(draftVersion.snapshot as Record<string, unknown>), id: option.id, tourId }
+      : option;
+
+    return successResponse(merged);
   } catch (err) {
     if (err instanceof AuthError) return errorResponse(err.message, err.status);
     return errorResponse('Internal server error', 500);
@@ -51,56 +65,75 @@ export async function PUT(req: NextRequest, { params }: Params) {
       const msg = parsed.error.issues.map((i) => i.message).join(', ');
       return errorResponse(msg, 400);
     }
-    const { meetingOverride, pricingTiers, ...restData } = parsed.data;
-    const updateData = {
-      ...restData,
-      ...(meetingOverride !== undefined
-        ? {
-            meetingOverride:
-              meetingOverride === null ? Prisma.DbNull : (meetingOverride as Prisma.InputJsonValue),
-          }
-        : {}),
-      ...(pricingTiers !== undefined
-        ? {
-            pricingTiers:
-              pricingTiers.length > 0 ? (pricingTiers as Prisma.InputJsonValue) : Prisma.DbNull,
-          }
-        : {}),
-    };
+    const latestDraftVersion = await getLatestCatalogEntityVersion({
+      entityType: 'TourOption',
+      entityId: optionId,
+      statuses: [...catalogDraftWorkspaceStatuses, 'archived'],
+    });
 
-    const option = await prisma.$transaction(async (tx) => {
-      if (parsed.data.isDefault === true) {
-        await tx.tourOption.updateMany({
-          where: { tourId, id: { not: optionId }, isDefault: true },
-          data: { isDefault: false },
-        });
-      }
+    const result = await prisma.$transaction(async (tx) => {
+      const baseSnapshot = {
+        ...(latestDraftVersion?.snapshot as Record<string, unknown> | undefined),
+        ...existing,
+        id: optionId,
+        tourId,
+      };
 
-      const updated = await tx.tourOption.update({
-        where: { id: optionId },
-        data: updateData,
+      const updated = {
+        ...baseSnapshot,
+        title: parsed.data.title ?? baseSnapshot.title ?? existing.title,
+        description:
+          parsed.data.description !== undefined
+            ? parsed.data.description
+            : baseSnapshot.description,
+        status: parsed.data.status ?? baseSnapshot.status ?? existing.status,
+        price: parsed.data.price ?? baseSnapshot.price ?? existing.price,
+        childPrice:
+          parsed.data.childPrice !== undefined ? parsed.data.childPrice : baseSnapshot.childPrice,
+        isDefault:
+          parsed.data.isDefault !== undefined ? parsed.data.isDefault : baseSnapshot.isDefault,
+        isPopular:
+          parsed.data.isPopular !== undefined ? parsed.data.isPopular : baseSnapshot.isPopular,
+        reserveNowPay:
+          parsed.data.reserveNowPay !== undefined
+            ? parsed.data.reserveNowPay
+            : baseSnapshot.reserveNowPay,
+        meetingPoint:
+          parsed.data.meetingPoint !== undefined
+            ? parsed.data.meetingPoint
+            : baseSnapshot.meetingPoint,
+        cancellationHrs:
+          parsed.data.cancellationHrs !== undefined
+            ? parsed.data.cancellationHrs
+            : baseSnapshot.cancellationHrs,
+        languages: parsed.data.languages ?? baseSnapshot.languages ?? existing.languages,
+        timeSlots: parsed.data.timeSlots ?? baseSnapshot.timeSlots ?? existing.timeSlots,
+        summaryBullets:
+          parsed.data.summaryBullets ?? baseSnapshot.summaryBullets ?? existing.summaryBullets,
+        meetingOverride:
+          parsed.data.meetingOverride !== undefined
+            ? parsed.data.meetingOverride
+            : (baseSnapshot.meetingOverride ?? null),
+        pricingTiers:
+          parsed.data.pricingTiers !== undefined
+            ? parsed.data.pricingTiers
+            : (baseSnapshot.pricingTiers ?? null),
+      };
+
+      const version = await createCatalogEntityVersion({
+        tx,
+        entityType: 'TourOption',
+        entityId: optionId,
+        parentEntityType: 'Tour',
+        parentEntityId: tourId,
+        snapshot: updated,
+        before: latestDraftVersion?.snapshot ?? existing,
+        status: updated.status === 'inactive' ? 'archived' : 'draft',
+        createdById: admin.id,
+        createdByEmail: admin.email,
       });
 
-      if (existing.isDefault && parsed.data.isDefault === false) {
-        const replacement = await tx.tourOption.findFirst({
-          where: { tourId, id: { not: optionId } },
-          orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
-        });
-
-        if (replacement) {
-          await tx.tourOption.update({
-            where: { id: replacement.id },
-            data: { isDefault: true },
-          });
-        } else {
-          return tx.tourOption.update({
-            where: { id: optionId },
-            data: { isDefault: true },
-          });
-        }
-      }
-
-      return updated;
+      return { option: updated, version };
     });
 
     await logAudit({
@@ -109,11 +142,17 @@ export async function PUT(req: NextRequest, { params }: Params) {
       action: 'UPDATE_TOUR_OPTION',
       targetType: 'TourOption',
       targetId: optionId,
-      metadata: { tourId, ...parsed.data },
+      metadata: {
+        tourId,
+        before: existing,
+        after: result.option,
+        changes: parsed.data,
+        version: result.version,
+      },
       ip: getClientIp(req),
     });
 
-    return successResponse(option);
+    return successResponse(result.option);
   } catch (err) {
     if (err instanceof AuthError) return errorResponse(err.message, err.status);
     return errorResponse('Internal server error', 500);
@@ -131,21 +170,27 @@ export async function DELETE(req: NextRequest, { params }: Params) {
     });
     if (!existing) return errorResponse('Option not found', 404);
 
-    await prisma.tourOption.delete({ where: { id: optionId } });
+    const version = await prisma.$transaction(async (tx) => {
+      const archivedSnapshot = {
+        ...existing,
+        status: 'inactive',
+        isDefault: false,
+      };
 
-    if (existing.isDefault) {
-      const replacement = await prisma.tourOption.findFirst({
-        where: { tourId },
-        orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+      return createCatalogEntityVersion({
+        tx,
+        entityType: 'TourOption',
+        entityId: optionId,
+        parentEntityType: 'Tour',
+        parentEntityId: tourId,
+        snapshot: archivedSnapshot,
+        before: existing,
+        status: 'archived',
+        changeNote: 'Option archived in draft workspace. Publish to apply live removal.',
+        createdById: admin.id,
+        createdByEmail: admin.email,
       });
-
-      if (replacement) {
-        await prisma.tourOption.update({
-          where: { id: replacement.id },
-          data: { isDefault: true },
-        });
-      }
-    }
+    });
 
     await logAudit({
       userId: admin.id,
@@ -153,11 +198,11 @@ export async function DELETE(req: NextRequest, { params }: Params) {
       action: 'DELETE_TOUR_OPTION',
       targetType: 'TourOption',
       targetId: optionId,
-      metadata: { tourId, title: existing.title },
+      metadata: { tourId, title: existing.title, before: existing, version },
       ip: getClientIp(req),
     });
 
-    return successResponse({ message: 'Option deleted' });
+    return successResponse({ message: 'Option moved to archived draft state.' });
   } catch (err) {
     if (err instanceof AuthError) return errorResponse(err.message, err.status);
     return errorResponse('Internal server error', 500);
