@@ -77,6 +77,11 @@ RUN npm install -g --ignore-scripts prisma@7.5.0
 COPY --from=deps /app/node_modules/@prisma/engines /usr/local/lib/node_modules/@prisma/engines
 COPY --from=deps /app/node_modules/@prisma/engines-version /usr/local/lib/node_modules/@prisma/engines-version
 
+# Symlink global prisma into /app/node_modules so that prisma.config.ts can
+# resolve `prisma/config` when prisma runs with CWD=/app at runtime.
+RUN mkdir -p /app/node_modules && \
+    ln -s /usr/local/lib/node_modules/prisma /app/node_modules/prisma
+
 # Keep pg-driver packages needed by Next.js standalone runtime.
 COPY --from=deps --chown=nextjs:nodejs /app/node_modules/postgres ./node_modules/postgres
 COPY --from=deps --chown=nextjs:nodejs /app/node_modules/mysql2 ./node_modules/mysql2
