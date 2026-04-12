@@ -119,28 +119,38 @@ function buildViewModel(
 
   const aboutActivityItems: PdpFactItem[] = [
     {
+      id: 'duration',
       icon: Clock,
       label: uiText('duration', 'Duration'),
       value: raw.durationText || raw.duration || '',
     },
     {
+      id: 'language',
       icon: Languages,
       label: uiText('language', 'Language'),
       value: availableLanguages.join(', '),
     },
     {
+      id: 'cancellation',
       icon: Check,
       label: uiText('cancellation', 'Cancellation'),
       value: aboutActivity.cancellation,
     },
-    { icon: Ticket, label: uiText('ticket_type', 'Ticket type'), value: aboutActivity.ticketType },
     {
+      id: 'ticket_type',
+      icon: Ticket,
+      label: uiText('ticket_type', 'Ticket type'),
+      value: aboutActivity.ticketType,
+    },
+    {
+      id: 'confirmation',
       icon: Check,
       label: uiText('confirmation', 'Confirmation'),
       value: aboutActivity.confirmation,
     },
-    { icon: MapPin, label: uiText('pickup', 'Pickup'), value: aboutActivity.pickup },
+    { id: 'pickup', icon: MapPin, label: uiText('pickup', 'Pickup'), value: aboutActivity.pickup },
     {
+      id: 'accessibility',
       icon: Users,
       label: uiText('accessibility', 'Accessibility'),
       value: aboutActivity.accessibility,
