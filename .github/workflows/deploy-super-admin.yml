@@ -1,0 +1,41 @@
+name: Deploy Super Admin
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'apps/super-admin/**'
+      - 'packages/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'turbo.json'
+      - 'tsconfig.base.json'
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-super-admin-production
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    name: Trigger Coolify Super Admin Deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Validate secrets
+        env:
+          COOLIFY_WEBHOOK: ${{ secrets.COOLIFY_SUPER_ADMIN_WEBHOOK }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_SUPER_ADMIN_TOKEN }}
+        run: |
+          test -n "$COOLIFY_WEBHOOK" || { echo "Missing COOLIFY_SUPER_ADMIN_WEBHOOK secret"; exit 1; }
+          test -n "$COOLIFY_TOKEN" || { echo "Missing COOLIFY_SUPER_ADMIN_TOKEN secret"; exit 1; }
+
+      - name: Trigger super-admin deployment
+        env:
+          COOLIFY_WEBHOOK: ${{ secrets.COOLIFY_SUPER_ADMIN_WEBHOOK }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_SUPER_ADMIN_TOKEN }}
+        run: |
+          curl --fail --show-error --silent \
+            --request GET "$COOLIFY_WEBHOOK" \
+            --header "Authorization: Bearer $COOLIFY_TOKEN"

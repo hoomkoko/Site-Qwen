@@ -1,0 +1,41 @@
+name: Deploy Storefront
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'apps/storefront/**'
+      - 'packages/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'turbo.json'
+      - 'tsconfig.base.json'
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-storefront-production
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    name: Trigger Coolify Storefront Deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Validate secrets
+        env:
+          COOLIFY_WEBHOOK: ${{ secrets.COOLIFY_STOREFRONT_WEBHOOK }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_STOREFRONT_TOKEN }}
+        run: |
+          test -n "$COOLIFY_WEBHOOK" || { echo "Missing COOLIFY_STOREFRONT_WEBHOOK secret"; exit 1; }
+          test -n "$COOLIFY_TOKEN" || { echo "Missing COOLIFY_STOREFRONT_TOKEN secret"; exit 1; }
+
+      - name: Trigger storefront deployment
+        env:
+          COOLIFY_WEBHOOK: ${{ secrets.COOLIFY_STOREFRONT_WEBHOOK }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_STOREFRONT_TOKEN }}
+        run: |
+          curl --fail --show-error --silent \
+            --request GET "$COOLIFY_WEBHOOK" \
+            --header "Authorization: Bearer $COOLIFY_TOKEN"
