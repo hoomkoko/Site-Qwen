@@ -73,6 +73,7 @@ COPY --from=deps --chown=nextjs:nodejs /app/node_modules/@prisma/engines ./node_
 COPY --from=deps --chown=nextjs:nodejs /app/node_modules/@prisma/config ./node_modules/@prisma/config
 COPY --from=deps --chown=nextjs:nodejs /app/node_modules/@prisma/debug ./node_modules/@prisma/debug
 COPY --from=deps --chown=nextjs:nodejs /app/node_modules/@prisma/dev ./node_modules/@prisma/dev
+COPY --from=deps --chown=nextjs:nodejs /app/node_modules/valibot ./node_modules/valibot
 COPY --from=deps --chown=nextjs:nodejs /app/node_modules/@prisma/engines-version ./node_modules/@prisma/engines-version
 COPY --from=deps --chown=nextjs:nodejs /app/node_modules/@prisma/fetch-engine ./node_modules/@prisma/fetch-engine
 COPY --from=deps --chown=nextjs:nodejs /app/node_modules/@prisma/get-platform ./node_modules/@prisma/get-platform
