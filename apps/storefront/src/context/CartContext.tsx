@@ -20,7 +20,7 @@ const CART_KEY = 'sealand_cart';
 interface CartContextType {
   cart: CheckoutCartItem[];
   wishlist: string[];
-  addToCart: (item: CheckoutCartItemInput) => void;
+  addToCart: (item: CheckoutCartItemInput) => Promise<boolean>;
   removeFromCart: (cartId: string | number) => void;
   clearCart: () => void;
   toggleWishlist: (tourId: string) => Promise<boolean>;
@@ -154,35 +154,39 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [user]);
 
   const addToCart = useCallback(
-    (item: CheckoutCartItemInput) => {
+    async (item: CheckoutCartItemInput): Promise<boolean> => {
       const normalized = normalizeCheckoutCartItem(item);
       if (user) {
-        cartApi
-          .add({
+        try {
+          const res = await cartApi.add({
             tourId: normalized.tourId,
             adultCount: normalized.adultCount,
             childCount: normalized.childCount,
             infantCount: normalized.infantCount,
+            hours: (item as { hours?: number }).hours ?? 0,
+            pricingType: (item as { pricingType?: string }).pricingType ?? 'PER_PERSON',
             date: normalized.date,
             time: normalized.time,
             language: normalized.language,
             option: normalized.option ?? null,
             addons: normalized.addons,
             bookingAnswers: normalized.bookingAnswers,
-          })
-          .then((res) => {
-            if (!res.item) return;
-            setCart((prev) => [...prev, mapDbCartItem(res.item)]);
-          })
-          .catch(() => {
-            toast('Sepete eklenemedi', 'error');
           });
+          if (!res.item) return false;
+          setCart((prev) => [...prev, mapDbCartItem(res.item)]);
+          return true;
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : 'Sepete eklenemedi';
+          toast(msg, 'error');
+          return false;
+        }
       } else {
         setCart((prev) => {
           const newCart = [...prev, normalized];
           saveLocalCart(newCart);
           return newCart;
         });
+        return true;
       }
     },
     [user]

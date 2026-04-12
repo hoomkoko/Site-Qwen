@@ -14,6 +14,8 @@ export const checkoutCartItemSchema = z.object({
   adultCount: z.coerce.number().int().min(1).default(1),
   childCount: z.coerce.number().int().nonnegative().default(0),
   infantCount: z.coerce.number().int().nonnegative().default(0),
+  hours: z.coerce.number().int().nonnegative().default(0),
+  pricingType: z.string().default('PER_PERSON'),
   date: z.string().optional().nullable(),
   time: z.string().optional().nullable(),
   language: z.string().optional().nullable(),

@@ -74,16 +74,16 @@ export default function ToursLoading() {
         <div className="tours-toolbar__container sl-container sl-container--catalog">
           <div className="tours-toolbar__row flex flex-col gap-3">
             <div className="tours-toolbar__filters flex flex-wrap items-center gap-2.5">
-              {FILTER_WIDTHS.map((width) => (
-                <FilterChipSkeleton key={width} width={width} />
+              {FILTER_WIDTHS.map((width, index) => (
+                <FilterChipSkeleton key={index} width={width} />
               ))}
               <Skeleton className="bg-border h-7 w-px shrink-0 rounded-none" />
               <Skeleton className="border-border/70 bg-card h-[2.75rem] min-w-[16rem] flex-1 rounded-full border" />
               <Skeleton className="border-border/70 bg-card h-[2.75rem] w-28 rounded-full border" />
             </div>
             <div className="tours-toolbar__quick-chips flex flex-wrap gap-2">
-              {QUICK_CHIP_WIDTHS.map((width) => (
-                <FilterChipSkeleton key={width} width={width} />
+              {QUICK_CHIP_WIDTHS.map((width, index) => (
+                <FilterChipSkeleton key={index} width={width} />
               ))}
             </div>
           </div>
@@ -112,8 +112,8 @@ export default function ToursLoading() {
               <Skeleton className="bg-muted h-10 w-28 rounded-full" />
             </div>
             <div className="flex flex-wrap gap-2">
-              {ACTIVE_FILTER_WIDTHS.map((width) => (
-                <FilterChipSkeleton key={width} width={width} />
+              {ACTIVE_FILTER_WIDTHS.map((width, index) => (
+                <FilterChipSkeleton key={index} width={width} />
               ))}
             </div>
           </div>

@@ -53,6 +53,8 @@ export async function POST(req: NextRequest) {
       adultCount,
       childCount,
       infantCount,
+      hours,
+      pricingType,
       date,
       time,
       language,
@@ -60,6 +62,11 @@ export async function POST(req: NextRequest) {
       addons,
       bookingAnswers,
     } = validation.data;
+
+    // Encode PER_HOUR metadata into bookingAnswers so it survives cart persistence
+    const enrichedAnswers: Record<string, string> = { ...(bookingAnswers ?? {}) };
+    if (pricingType) enrichedAnswers['__pricingType__'] = pricingType;
+    if (hours && hours > 0) enrichedAnswers['__hours__'] = String(hours);
 
     const tour = await prisma.tour.findUnique({
       where: { id: tourId },
@@ -79,6 +86,14 @@ export async function POST(req: NextRequest) {
             tourId,
             tourDate.toISOString()
           );
+
+          // Uniqueness: tourId + date combination
+          const duplicate = await tx.cartItem.findFirst({
+            where: { userId: user.id, tourId, date },
+          });
+          if (duplicate) {
+            throw new Error('ALREADY_IN_CART');
+          }
 
           const availability = await tx.tourAvailability.findUnique({
             where: { tourId_date: { tourId, date: tourDate } },
@@ -114,7 +129,7 @@ export async function POST(req: NextRequest) {
               language: language || null,
               option: option ?? Prisma.JsonNull,
               addons: addons ?? [],
-              bookingAnswers: bookingAnswers ?? {},
+              bookingAnswers: enrichedAnswers,
             },
             include: {
               tour: {
@@ -163,6 +178,14 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ item }, { status: 201 });
     }
 
+    // No date — uniqueness: tourId + no date
+    const duplicate = await prisma.cartItem.findFirst({
+      where: { userId: user.id, tourId, date: null },
+    });
+    if (duplicate) {
+      return NextResponse.json({ error: 'Zaten sepette' }, { status: 409 });
+    }
+
     // No date — just create CartItem without slot check
     const item = await prisma.cartItem.create({
       data: {
@@ -176,7 +199,7 @@ export async function POST(req: NextRequest) {
         language: language || null,
         option: option ?? Prisma.JsonNull,
         addons: addons ?? [],
-        bookingAnswers: bookingAnswers ?? {},
+        bookingAnswers: enrichedAnswers,
       },
       include: {
         tour: {
@@ -205,6 +228,9 @@ export async function POST(req: NextRequest) {
     if (err instanceof AuthError)
       return NextResponse.json({ error: err.message }, { status: err.status });
     if (err instanceof Error) {
+      if (err.message === 'ALREADY_IN_CART') {
+        return NextResponse.json({ error: 'Zaten sepette' }, { status: 409 });
+      }
       if (err.message === 'SLOT_BLOCKED') {
         return NextResponse.json({ error: 'Bu tarih müsait değil' }, { status: 409 });
       }
@@ -216,7 +242,19 @@ export async function POST(req: NextRequest) {
         );
       }
     }
-    return NextResponse.json({ error: 'Server error' }, { status: 500 });
+    if (err instanceof Prisma.PrismaClientKnownRequestError) {
+      console.error('[CART_POST_ERROR] Prisma error', err.code, err.message);
+      // P2034 = transaction conflict (Serializable) — client should retry
+      if (err.code === 'P2034') {
+        return NextResponse.json({ error: 'Slot meşgul, lütfen tekrar deneyin.' }, { status: 409 });
+      }
+      return NextResponse.json({ error: `Database error (${err.code})` }, { status: 500 });
+    }
+    console.error('[CART_POST_ERROR]', err);
+    // Surface the actual error in development; generic in production
+    const isDev = process.env.NODE_ENV !== 'production';
+    const message = err instanceof Error ? err.message : 'Server error';
+    return NextResponse.json({ error: isDev ? message : 'Server error' }, { status: 500 });
   }
 }
 

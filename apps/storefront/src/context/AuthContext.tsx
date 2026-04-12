@@ -100,6 +100,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    // Bootstrap CSRF cookie if middleware hasn't set it yet (e.g. first paint)
+    if (!getCsrfToken()) {
+      fetch('/api/auth/csrf', { credentials: 'include' }).catch(() => {});
+    }
     refreshUser();
   }, [refreshUser]);
 
