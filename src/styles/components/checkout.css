@@ -171,6 +171,22 @@
   color: #b0bcc9;
 }
 
+/* ── Phone input row ── */
+.co-phone-row {
+  display: flex;
+  gap: 0.5rem;
+}
+.co-phone-code {
+  flex: 0 0 110px;
+  padding-right: 0.25rem;
+  cursor: pointer;
+  appearance: auto;
+}
+.co-phone-number {
+  flex: 1;
+  min-width: 0;
+}
+
 .co-textarea {
   padding: 0.75rem 1rem;
   border: 1.5px solid #e2e8f0;

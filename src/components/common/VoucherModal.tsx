@@ -1,8 +1,8 @@
 'use client';
 
 import React from 'react';
-import Image from 'next/image';
 import { Ticket, Download, Share2, X } from 'lucide-react';
+import { QRCodeDisplay } from '@/app/checkout/components/QRCodeDisplay';
 
 import type { ApiBooking } from '@/lib/api-client';
 
@@ -23,16 +23,7 @@ export default function VoucherModal({ booking, onClose }: VoucherModalProps) {
       })
     : '';
 
-  const qrData = `SEALAND:${refId}:${tourTitle}:${bookingDate}`;
-  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(qrData)}&bgcolor=ffffff&color=1e3a5f`;
-
-  const handleDownload = () => {
-    const a = document.createElement('a');
-    a.href = qrUrl;
-    a.download = `sealand-${refId}.png`;
-    a.target = '_blank';
-    a.click();
-  };
+  const qrValue = booking.id ?? refId;
 
   return (
     <div
@@ -68,17 +59,25 @@ export default function VoucherModal({ booking, onClose }: VoucherModalProps) {
               <p>💰 Total: ₺{booking.totalPrice?.toFixed(2)}</p>
               <span className="prof-voucher-status">✓ {booking.status}</span>
             </div>
-            <Image
-              src={qrUrl}
-              alt="QR Code"
-              className="prof-voucher-qr"
-              width={220}
-              height={220}
-              unoptimized
-            />
+            <div className="prof-voucher-qr">
+              <QRCodeDisplay value={qrValue} size={180} />
+            </div>
           </div>
           <div className="prof-voucher-footer">
-            <button className="prof-voucher-action" onClick={handleDownload}>
+            <button
+              className="prof-voucher-action"
+              onClick={() => {
+                const svg = document.querySelector('.prof-voucher-qr svg');
+                if (!svg) return;
+                const svgData = new XMLSerializer().serializeToString(svg);
+                const blob = new Blob([svgData], { type: 'image/svg+xml' });
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = `sealand-${refId}.svg`;
+                a.click();
+                URL.revokeObjectURL(a.href);
+              }}
+            >
               <Download size={14} /> Download
             </button>
             <button

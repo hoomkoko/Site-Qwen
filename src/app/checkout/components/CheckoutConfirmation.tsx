@@ -38,7 +38,7 @@ interface CheckoutConfirmationProps {
 export function CheckoutConfirmation({ booking, formatPrice, isGuest }: CheckoutConfirmationProps) {
   const router = useRouter();
 
-  const qrValue = `${booking.orderId}|${booking.customer?.name}|${booking.items?.[0]?.title}|${booking.items?.[0]?.date}`;
+  const qrValue = booking.orderId;
 
   const buildIcal = () => {
     const item = booking.items?.[0];

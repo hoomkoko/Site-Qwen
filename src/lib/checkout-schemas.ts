@@ -32,7 +32,17 @@ const checkoutContactSchema = z.object({
   firstName: z.string().min(1, 'First name is required').max(100),
   lastName: z.string().max(100).optional().default(''),
   email: z.string().email('A valid email is required'),
-  phone: z.string().min(5, 'Phone must be at least 5 characters').max(30),
+  phone: z
+    .string()
+    .min(8, 'Phone number is too short')
+    .max(30)
+    .refine(
+      (val) => {
+        const digits = val.replace(/\D/g, '');
+        return digits.length >= 7 && digits.length <= 15;
+      },
+      { message: 'Phone must contain 7-15 digits' }
+    ),
 });
 
 export const createCheckoutBookingSchema = checkoutCartItemSchema

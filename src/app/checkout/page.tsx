@@ -32,7 +32,9 @@ export default function CheckoutPage() {
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
+  const [countryCode, setCountryCode] = useState('+90');
+  const [phoneNumber, setPhoneNumber] = useState('');
+  const phone = `${countryCode} ${phoneNumber}`.trim();
   const [isGuest, setIsGuest] = useState(!user);
 
   // Booking questions
@@ -222,12 +224,17 @@ export default function CheckoutPage() {
 
   // Step navigation
   const handleS1 = () => {
-    if (!firstName || !email || !phone) {
+    if (!firstName || !email || !phoneNumber) {
       toast('Fill in all required fields.', 'warning');
       return;
     }
     if (!isValidEmail(email)) {
       toast('Invalid email address.', 'error');
+      return;
+    }
+    const digitsOnly = phoneNumber.replace(/\D/g, '');
+    if (digitsOnly.length < 7 || digitsOnly.length > 15) {
+      toast('Please enter a valid phone number (7-15 digits).', 'warning');
       return;
     }
     setStep(hasQ ? 2 : 3);
@@ -481,13 +488,44 @@ export default function CheckoutPage() {
                   <label className="co-label">
                     Phone <span className="co-required">*</span>
                   </label>
-                  <input
-                    className="co-input"
-                    type="tel"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="+90 555 123 4567"
-                  />
+                  <div className="co-phone-row">
+                    <select
+                      className="co-input co-phone-code"
+                      value={countryCode}
+                      onChange={(e) => setCountryCode(e.target.value)}
+                    >
+                      <option value="+90">🇹🇷 +90</option>
+                      <option value="+1">🇺🇸 +1</option>
+                      <option value="+44">🇬🇧 +44</option>
+                      <option value="+49">🇩🇪 +49</option>
+                      <option value="+33">🇫🇷 +33</option>
+                      <option value="+39">🇮🇹 +39</option>
+                      <option value="+34">🇪🇸 +34</option>
+                      <option value="+31">🇳🇱 +31</option>
+                      <option value="+7">🇷🇺 +7</option>
+                      <option value="+966">🇸🇦 +966</option>
+                      <option value="+971">🇦🇪 +971</option>
+                      <option value="+86">🇨🇳 +86</option>
+                      <option value="+81">🇯🇵 +81</option>
+                      <option value="+82">🇰🇷 +82</option>
+                      <option value="+91">🇮🇳 +91</option>
+                      <option value="+55">🇧🇷 +55</option>
+                      <option value="+61">🇦🇺 +61</option>
+                      <option value="+30">🇬🇷 +30</option>
+                      <option value="+380">🇺🇦 +380</option>
+                      <option value="+48">🇵🇱 +48</option>
+                    </select>
+                    <input
+                      className="co-input co-phone-number"
+                      type="tel"
+                      value={phoneNumber}
+                      onChange={(e) => {
+                        const val = e.target.value.replace(/[^\d\s\-()]/g, '');
+                        setPhoneNumber(val);
+                      }}
+                      placeholder="555 123 4567"
+                    />
+                  </div>
                 </div>
               </div>
               <button
