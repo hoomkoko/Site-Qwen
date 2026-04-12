@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { Link2, Unlink2, RefreshCw } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -65,29 +65,30 @@ export function AdminSlugGenerator({
 
   const fullPrefix = prefix ? `${prefix}/` : '';
 
+  // Keep a stable ref to onChange to avoid infinite re-render loops
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+
   // Auto-generate slug when source text changes (only if linked)
   useEffect(() => {
     if (isLinked && sourceText) {
-      onChange(slugify(sourceText));
+      onChangeRef.current(slugify(sourceText));
     }
-  }, [sourceText, isLinked, onChange]);
+  }, [sourceText, isLinked]);
 
   // Initial auto-generation
   useEffect(() => {
     if (autoGenerate && !value && sourceText) {
-      onChange(slugify(sourceText));
+      onChangeRef.current(slugify(sourceText));
     }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const handleManualChange = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      const newSlug = slugify(e.target.value);
-      setHasBeenEdited(true);
-      setIsLinked(false);
-      onChange(newSlug);
-    },
-    [onChange]
-  );
+  const handleManualChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const newSlug = slugify(e.target.value);
+    setHasBeenEdited(true);
+    setIsLinked(false);
+    onChangeRef.current(newSlug);
+  }, []);
 
   const handleToggleLinked = useCallback(() => {
     if (isLinked) {
@@ -97,16 +98,16 @@ export function AdminSlugGenerator({
     } else {
       // Switching to linked: regenerate from source
       const slug = slugify(sourceText);
-      onChange(slug);
+      onChangeRef.current(slug);
       setIsLinked(true);
     }
-  }, [isLinked, sourceText, onChange]);
+  }, [isLinked, sourceText]);
 
   const handleRegenerate = useCallback(() => {
     if (sourceText) {
-      onChange(slugify(sourceText));
+      onChangeRef.current(slugify(sourceText));
     }
-  }, [sourceText, onChange]);
+  }, [sourceText]);
 
   return (
     <div className="space-y-2">

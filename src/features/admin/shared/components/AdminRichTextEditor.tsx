@@ -5,7 +5,6 @@ import { useEditor, EditorContent, type Editor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Underline from '@tiptap/extension-underline';
 import Link from '@tiptap/extension-link';
-import ListItem from '@tiptap/extension-list-item';
 import CharacterCount from '@tiptap/extension-character-count';
 import {
   Bold,
@@ -221,7 +220,6 @@ export function AdminRichTextEditor({
           class: 'text-primary underline',
         },
       }),
-      ListItem,
       CharacterCount.configure({
         limit: 10000,
       }),

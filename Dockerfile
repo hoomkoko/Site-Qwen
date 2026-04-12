@@ -61,12 +61,17 @@ COPY --from=builder --chown=nextjs:nodejs /app/src/generated ./src/generated
 COPY --from=deps --chown=nextjs:nodejs /app/prisma ./prisma
 COPY --from=builder --chown=nextjs:nodejs /app/prisma.config.ts ./prisma.config.ts
 
-# Install prisma CLI globally and symlink it into local node_modules so that
-# prisma.config.ts (which does `import { defineConfig } from "prisma/config"`)
-# can resolve the "prisma" package at runtime.
-RUN npm install -g prisma@7.5.0 && \
-    mkdir -p /app/node_modules && \
-    ln -s "$(npm root -g)/prisma" /app/node_modules/prisma
+# Copy prisma CLI and its dependencies from deps stage instead of installing
+# globally (avoids re-downloading engines which can OOM on constrained builders).
+COPY --from=deps --chown=nextjs:nodejs /app/node_modules/prisma ./node_modules/prisma
+COPY --from=deps --chown=nextjs:nodejs /app/node_modules/@prisma/engines ./node_modules/@prisma/engines
+COPY --from=deps --chown=nextjs:nodejs /app/node_modules/@prisma/config ./node_modules/@prisma/config
+COPY --from=deps --chown=nextjs:nodejs /app/node_modules/@prisma/dev ./node_modules/@prisma/dev
+COPY --from=deps --chown=nextjs:nodejs /app/node_modules/@prisma/studio-core ./node_modules/@prisma/studio-core
+COPY --from=deps --chown=nextjs:nodejs /app/node_modules/postgres ./node_modules/postgres
+COPY --from=deps --chown=nextjs:nodejs /app/node_modules/mysql2 ./node_modules/mysql2
+RUN ln -s /app/node_modules/prisma/build/index.js /usr/local/bin/prisma && \
+    chmod +x /app/node_modules/prisma/build/index.js
 
 COPY entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
