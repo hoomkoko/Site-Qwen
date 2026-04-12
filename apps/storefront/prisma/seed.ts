@@ -724,7 +724,20 @@ async function main() {
   }
   console.log('✅ Showcase tour setup complete');
 
-  // --- 5. ADMIN USER ---
+  // --- 5. PRIVILEGED USERS ---
+  const superAdminPassword = await bcrypt.hash('sealandsuperadmin123!', 12);
+  await prisma.user.upsert({
+    where: { email: 'superadmin@sealandtrip.com' },
+    update: { password: superAdminPassword, role: 'SUPER_ADMIN', name: 'Platform Super Admin' },
+    create: {
+      name: 'Platform Super Admin',
+      email: 'superadmin@sealandtrip.com',
+      password: superAdminPassword,
+      role: 'SUPER_ADMIN',
+    },
+  });
+  console.log('✅ Super admin user (superadmin@sealandtrip.com)');
+
   const adminPassword = await bcrypt.hash('sealandadmin123!', 12);
   const adminUser = await prisma.user.upsert({
     where: { email: 'admin@sealandtrip.com' },
