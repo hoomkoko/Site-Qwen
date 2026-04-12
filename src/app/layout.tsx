@@ -73,7 +73,7 @@ export const metadata: Metadata = {
     description: 'Premium Bosphorus cruises and private yacht tours in Istanbul.',
   },
   icons: {
-    icon: '/images/favicon.ico',
+    icon: '/favicon.ico',
   },
   other: {
     'theme-color': '#4D7C8A',

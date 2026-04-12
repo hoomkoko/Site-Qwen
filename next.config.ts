@@ -40,6 +40,9 @@ const distDir = process.env.NEXT_DIST_DIR?.trim();
 const nextConfig: NextConfig = {
   output: 'standalone',
   ...(distDir ? { distDir } : {}),
+  experimental: {
+    cssChunking: 'strict',
+  },
   turbopack: {
     root: path.resolve(process.cwd()),
   },

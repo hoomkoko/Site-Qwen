@@ -67,6 +67,10 @@ export function HeroMediaSlider({
             muted
             loop
             playsInline
+            onError={(e) => {
+              const el = e.currentTarget;
+              el.style.display = 'none';
+            }}
           />
         ) : (
           <iframe
