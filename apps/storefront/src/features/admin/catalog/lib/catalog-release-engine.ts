@@ -22,12 +22,6 @@ type ReleaseActor = {
   email?: string | null;
 };
 
-function asRecord(value: unknown) {
-  return value && typeof value === 'object' && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : null;
-}
-
 function asString(value: unknown) {
   return typeof value === 'string' && value.trim().length > 0 ? value.trim() : null;
 }
@@ -208,10 +202,13 @@ function buildOptionCreateData(
     availabilityNote: asString(snapshot.availabilityNote),
     meetingOverride: asJsonValue(snapshot.meetingOverride),
     pricingTiers: asJsonValue(snapshot.pricingTiers),
+    scheduleRules: asJsonValue(snapshot.scheduleRules),
+    capacityRules: asJsonValue(snapshot.capacityRules),
+    policyOverrides: asJsonValue(snapshot.policyOverrides),
   } satisfies Prisma.TourOptionUncheckedCreateInput;
 }
 
-function buildOptionUpdateData(snapshot: Record<string, unknown>, _tourId: string) {
+function buildOptionUpdateData(snapshot: Record<string, unknown>) {
   return {
     title: asString(snapshot.title) ?? 'Untitled option',
     description: asString(snapshot.description),
@@ -240,6 +237,9 @@ function buildOptionUpdateData(snapshot: Record<string, unknown>, _tourId: strin
     availabilityNote: asString(snapshot.availabilityNote),
     meetingOverride: asJsonValue(snapshot.meetingOverride),
     pricingTiers: asJsonValue(snapshot.pricingTiers),
+    scheduleRules: asJsonValue(snapshot.scheduleRules),
+    capacityRules: asJsonValue(snapshot.capacityRules),
+    policyOverrides: asJsonValue(snapshot.policyOverrides),
   } satisfies Prisma.TourOptionUncheckedUpdateInput;
 }
 
@@ -345,7 +345,7 @@ export async function applyTourPublishFromSnapshot(params: {
 
     const option = await params.tx.tourOption.upsert({
       where: { id: optionId },
-      update: buildOptionUpdateData(snapshot, params.tourId),
+      update: buildOptionUpdateData(snapshot),
       create: buildOptionCreateData(snapshot, optionId, params.tourId),
     });
 

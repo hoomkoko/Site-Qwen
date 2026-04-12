@@ -25,21 +25,17 @@ interface PublicTourDetailRecord {
   basePriceDiscount?: number | null;
   otaPrice?: number | null;
   currency?: string | null;
+  capacity?: number | null;
   durationText?: string | null;
   durationHours?: number | null;
   pricingType?: string | null;
   isFeatured?: boolean | null;
   isGroupPackage?: boolean | null;
-  packageTourIds?: string[] | null;
   comboDiscount?: number | null;
   badge?: string | null;
   customTag?: string | null;
   mainImage?: string | null;
-  sideImages?: string[] | null;
   gallery?: string[] | null;
-  videoUrl?: string | null;
-  verticalVideo?: string | null;
-  capacity?: number | null;
   highlights?: string[] | null;
   includes?: string[] | null;
   excludes?: string[] | null;
@@ -50,13 +46,14 @@ interface PublicTourDetailRecord {
   bookingQuestions?: unknown;
   addons?: unknown;
   tourContent?: unknown;
-  durationParams?: unknown;
-  startDate?: string | null;
-  endDate?: string | null;
   categoryId?: string | null;
   locationId?: string | null;
   category?: { id?: string | null; name?: string | null } | null;
   location?: { id?: string | null; name?: string | null } | null;
+  videoUrl?: string | null;
+  verticalVideo?: string | null;
+  startDate?: string | null;
+  endDate?: string | null;
   updatedAt?: string | null;
   versions?: AdminGatewayCatalogVersionRecord[] | null;
 }
@@ -85,6 +82,63 @@ interface AdminGatewayTourOptionRecord {
   availabilityNote?: string | null;
   meetingOverride?: unknown;
   pricingTiers?: unknown;
+  scheduleRules?: unknown;
+  capacityRules?: unknown;
+  policyOverrides?: unknown;
+}
+
+interface CategoryRecord {
+  id: string;
+  name: string;
+}
+
+interface LocationRecord {
+  id: string;
+  name: string;
+  country?: string | null;
+}
+
+interface DestinationRecord {
+  id: string;
+  name: string;
+}
+
+interface DestinationsResponse {
+  destinations: DestinationRecord[];
+}
+
+export interface TourEditorCategoryOption {
+  id: string;
+  name: string;
+}
+
+export interface TourEditorLocationOption {
+  id: string;
+  name: string;
+  country: string | null;
+}
+
+export interface TourEditorDestinationOption {
+  id: string;
+  name: string;
+}
+
+export interface TourEditorQuestion {
+  question: string;
+  required: boolean;
+}
+
+export interface TourEditorAddon {
+  id?: string;
+  label: string;
+  price: number;
+  perPerson: boolean;
+}
+
+export interface TourEditorReferenceData {
+  categories: TourEditorCategoryOption[];
+  locations: TourEditorLocationOption[];
+  destinations: TourEditorDestinationOption[];
 }
 
 export interface StudioStep {
@@ -92,6 +146,11 @@ export interface StudioStep {
   label: string;
   summary: string;
   state: ReadinessState;
+}
+
+export interface TourStudioAlert {
+  tone: ReadinessState;
+  message: string;
 }
 
 export interface TourStudioOptionCard {
@@ -103,15 +162,21 @@ export interface TourStudioOptionCard {
   childPrice: number | null;
   originalPrice: number | null;
   discountPct: number | null;
-  pricingType: string | null;
+  pricingType: string;
   priceLabel: string;
   readinessScore: number;
   state: ReadinessState;
   isDefault: boolean;
   isPopular: boolean;
   reserveNowPay: boolean;
+  sortOrder: number | null;
   greetingLang: string | null;
+  availabilityNote: string | null;
   scheduleSummary: string;
+  recurrenceSummary: string;
+  blackoutSummary: string;
+  capacitySummary: string;
+  policySummary: string;
   languageSummary: string;
   meetingSummary: string;
   cancellationSummary: string;
@@ -120,11 +185,13 @@ export interface TourStudioOptionCard {
   timeSlots: string[];
   summaryBullets: string[];
   meetingPoint: string | null;
+  meetingOverride: Record<string, unknown> | null;
+  pricingTiers: Array<Record<string, unknown>>;
+  scheduleRules: Record<string, unknown> | null;
+  capacityRules: Record<string, unknown> | null;
+  policyOverrides: Record<string, unknown> | null;
   cancellationHrs: number | null;
-  sortOrder: number;
-  availabilityNote: string | null;
-  meetingOverride: unknown;
-  pricingTiers: unknown;
+  differenceSummary: string[];
   nextAction: string;
 }
 
@@ -142,44 +209,40 @@ export interface SuperAdminTourStudio {
   infantDiscount: number | null;
   basePriceDiscount: number | null;
   otaPrice: number | null;
+  currency: string;
+  capacity: number | null;
   durationText: string | null;
   durationHours: number | null;
   pricingType: string | null;
-  currency: string | null;
-  capacity: number | null;
   isFeatured: boolean;
   isGroupPackage: boolean;
-  packageTourIds: string[];
   comboDiscount: number | null;
   categoryId: string | null;
   locationId: string | null;
-  startDate: string | null;
-  endDate: string | null;
+  destinationId: string | null;
   description: string | null;
   heroImage: string | null;
-  sideImages: string[];
   gallery: string[];
-  videoUrl: string | null;
-  verticalVideo: string | null;
   badge: string | null;
   customTag: string | null;
+  videoUrl: string | null;
+  verticalVideo: string | null;
+  startDate: string | null;
+  endDate: string | null;
+  highlights: string[];
   includes: string[];
   excludes: string[];
   importantInfo: string[];
-  itinerary: unknown;
-  bookingQuestions: unknown;
-  addons: unknown;
-  guideInfo: unknown;
-  meetingInfo: unknown;
-  tourContent: unknown;
-  durationParams: unknown;
   guideLanguages: string[];
   itineraryStops: string[];
+  itineraryDraft: Array<Record<string, unknown>>;
   meetingMode: string;
   meetingPointsCount: number;
   pickupSummary: string | null;
   bookingQuestionsCount: number;
+  bookingQuestions: TourEditorQuestion[];
   addonsCount: number;
+  addons: TourEditorAddon[];
   badges: string[];
   blockers: string[];
   warnings: string[];
@@ -188,6 +251,12 @@ export interface SuperAdminTourStudio {
   previewSurfaces: string[];
   releaseFacts: { label: string; value: string }[];
   versions: AdminGatewayCatalogVersionRecord[];
+  tourContent: Record<string, unknown> | null;
+  guideInfo: Record<string, unknown> | null;
+  meetingInfo: Record<string, unknown> | null;
+  categories: TourEditorCategoryOption[];
+  locations: TourEditorLocationOption[];
+  destinations: TourEditorDestinationOption[];
 }
 
 export interface OptionsStudioWorkspace {
@@ -195,13 +264,13 @@ export interface OptionsStudioWorkspace {
   selectedTour: SuperAdminTourRecord;
   options: TourStudioOptionCard[];
   selectedOption: TourStudioOptionCard;
+  alerts: TourStudioAlert[];
   summary: {
     total: number;
     defaultCount: number;
     popularCount: number;
     readyCount: number;
     averageReadiness: number;
-    issues: string[];
   };
 }
 
@@ -209,6 +278,29 @@ export interface ReleaseConsoleData {
   ready: SuperAdminTourRecord[];
   review: SuperAdminTourRecord[];
   blocked: SuperAdminTourRecord[];
+}
+
+export async function getTourEditorReferenceData(): Promise<TourEditorReferenceData> {
+  const [categories, locations, destinationsResponse] = await Promise.all([
+    fetchAdminGateway<CategoryRecord[]>('/api/categories').catch(() => []),
+    fetchAdminGateway<LocationRecord[]>('/api/locations').catch(() => []),
+    fetchAdminGateway<DestinationsResponse>('/api/destinations?page=1&limit=200').catch(() => ({
+      destinations: [],
+    })),
+  ]);
+
+  return {
+    categories: categories.map((category) => ({ id: category.id, name: category.name })),
+    locations: locations.map((location) => ({
+      id: location.id,
+      name: location.name,
+      country: location.country ?? null,
+    })),
+    destinations: destinationsResponse.destinations.map((destination) => ({
+      id: destination.id,
+      name: destination.name,
+    })),
+  };
 }
 
 export function createEmptyOptionCard(
@@ -230,8 +322,14 @@ export function createEmptyOptionCard(
     isDefault: partial?.isDefault ?? false,
     isPopular: partial?.isPopular ?? false,
     reserveNowPay: partial?.reserveNowPay ?? true,
+    sortOrder: partial?.sortOrder ?? null,
     greetingLang: partial?.greetingLang ?? null,
+    availabilityNote: partial?.availabilityNote ?? null,
     scheduleSummary: partial?.scheduleSummary ?? 'Schedule needed',
+    recurrenceSummary: partial?.recurrenceSummary ?? 'No recurrence model',
+    blackoutSummary: partial?.blackoutSummary ?? 'No blackout rules',
+    capacitySummary: partial?.capacitySummary ?? 'Capacity model needed',
+    policySummary: partial?.policySummary ?? 'Using default tour policies',
     languageSummary: partial?.languageSummary ?? 'Language setup needed',
     meetingSummary: partial?.meetingSummary ?? 'Meeting override needed',
     cancellationSummary: partial?.cancellationSummary ?? 'Cancellation summary needed',
@@ -240,11 +338,13 @@ export function createEmptyOptionCard(
     timeSlots: partial?.timeSlots ?? [],
     summaryBullets: partial?.summaryBullets ?? [],
     meetingPoint: partial?.meetingPoint ?? null,
-    cancellationHrs: partial?.cancellationHrs ?? null,
-    sortOrder: partial?.sortOrder ?? 0,
-    availabilityNote: partial?.availabilityNote ?? null,
     meetingOverride: partial?.meetingOverride ?? null,
     pricingTiers: partial?.pricingTiers ?? [],
+    scheduleRules: partial?.scheduleRules ?? null,
+    capacityRules: partial?.capacityRules ?? null,
+    policyOverrides: partial?.policyOverrides ?? null,
+    cancellationHrs: partial?.cancellationHrs ?? null,
+    differenceSummary: partial?.differenceSummary ?? [],
     nextAction:
       partial?.nextAction ?? 'Complete identity, pricing, and schedule details before release.',
   };
@@ -289,10 +389,26 @@ function asStringList(value: unknown) {
     : [];
 }
 
+function asNumber(value: unknown) {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null;
+}
+
+function asBoolean(value: unknown) {
+  return typeof value === 'boolean' ? value : null;
+}
+
 function asRecord(value: unknown) {
   return value && typeof value === 'object' && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : null;
+}
+
+function asRecordArray(value: unknown) {
+  return Array.isArray(value)
+    ? value
+        .map((item) => asRecord(item))
+        .filter((item): item is Record<string, unknown> => Boolean(item))
+    : [];
 }
 
 function humanizeLabel(value: string) {
@@ -304,10 +420,13 @@ function extractMeetingMode(meetingInfo: unknown) {
   return humanizeLabel(asString(record?.meetingType) ?? 'Not configured');
 }
 
-function extractMeetingPointsCount(meetingInfo: unknown) {
+function extractMeetingPoints(meetingInfo: unknown) {
   const record = asRecord(meetingInfo);
-  const points = record?.meetingPoints;
-  return Array.isArray(points) ? points.length : 0;
+  return asRecordArray(record?.meetingPoints);
+}
+
+function extractMeetingPointsCount(meetingInfo: unknown) {
+  return extractMeetingPoints(meetingInfo).length;
 }
 
 function extractPickupSummary(meetingInfo: unknown) {
@@ -324,26 +443,213 @@ function extractGuideLanguages(guideInfo: unknown) {
     .filter((item): item is string => Boolean(item));
 }
 
-function extractItineraryStops(itinerary: unknown) {
-  if (!Array.isArray(itinerary)) {
-    return [];
-  }
+function extractItineraryRows(itinerary: unknown) {
+  return asRecordArray(itinerary);
+}
 
-  return itinerary
-    .map((item, index) => {
-      const record = asRecord(item);
+function extractItineraryStops(itinerary: unknown) {
+  return extractItineraryRows(itinerary)
+    .map((record, index) => {
       return (
-        asString(record?.title) ??
-        asString(record?.label) ??
-        asString(record?.description) ??
+        asString(record.title) ??
+        asString(record.label) ??
+        asString(record.description) ??
         `Stop ${index + 1}`
       );
     })
     .slice(0, 8);
 }
 
+function extractTourContent(detail: PublicTourDetailRecord) {
+  return asRecord(detail.tourContent);
+}
+
+function extractTaxonomyContent(detail: PublicTourDetailRecord) {
+  return asRecord(extractTourContent(detail)?.taxonomy);
+}
+
+function extractDestinationId(detail: PublicTourDetailRecord) {
+  return asString(extractTaxonomyContent(detail)?.destinationId);
+}
+
+function normalizeQuestionRows(value: unknown): TourEditorQuestion[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+
+  return value
+    .map((item) => {
+      if (typeof item === 'string') {
+        const normalized = item.trim();
+        return normalized ? { question: normalized, required: true } : null;
+      }
+
+      const record = asRecord(item);
+      const question = asString(record?.question);
+      if (!question) {
+        return null;
+      }
+
+      return {
+        question,
+        required: asBoolean(record?.required) ?? true,
+      };
+    })
+    .filter((item): item is TourEditorQuestion => Boolean(item));
+}
+
+function normalizeAddonRows(value: unknown): TourEditorAddon[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+
+  const addons: TourEditorAddon[] = [];
+
+  for (const item of value) {
+    const record = asRecord(item);
+    const label = asString(record?.label);
+    if (!label) {
+      continue;
+    }
+
+    const addon: TourEditorAddon = {
+      label,
+      price: asNumber(record?.price) ?? 0,
+      perPerson: asBoolean(record?.perPerson) ?? false,
+    };
+    const id = asString(record?.id);
+
+    if (id) {
+      addon.id = id;
+    }
+
+    addons.push(addon);
+  }
+
+  return addons;
+}
+
 function countJsonItems(value: unknown) {
   return Array.isArray(value) ? value.length : 0;
+}
+
+function getScheduleRules(option: AdminGatewayTourOptionRecord | TourStudioOptionCard) {
+  return asRecord(option.scheduleRules);
+}
+
+function getCapacityRules(option: AdminGatewayTourOptionRecord | TourStudioOptionCard) {
+  return asRecord(option.capacityRules);
+}
+
+function getPolicyOverrides(option: AdminGatewayTourOptionRecord | TourStudioOptionCard) {
+  return asRecord(option.policyOverrides);
+}
+
+function hasStructuredSchedule(option: AdminGatewayTourOptionRecord) {
+  const rules = getScheduleRules(option);
+  const recurrence = asRecord(rules?.recurrence);
+  const operatingWindows = asRecordArray(rules?.operatingWindows);
+  const blackoutDates = asRecordArray(rules?.blackoutDates);
+
+  return Boolean(
+    operatingWindows.length ||
+    blackoutDates.length ||
+    recurrence ||
+    asString(option.availabilityNote) ||
+    asStringList(option.timeSlots).length
+  );
+}
+
+function hasCapacityCoverage(option: AdminGatewayTourOptionRecord) {
+  const rules = getCapacityRules(option);
+  return Boolean(rules);
+}
+
+function hasPolicyCoverage(option: AdminGatewayTourOptionRecord) {
+  return Boolean(getPolicyOverrides(option) || typeof option.cancellationHrs === 'number');
+}
+
+function buildRecurrenceSummary(option: AdminGatewayTourOptionRecord) {
+  const recurrence = asRecord(getScheduleRules(option)?.recurrence);
+  if (!recurrence) {
+    return 'No recurrence model';
+  }
+
+  const frequency = humanizeLabel(asString(recurrence.frequency) ?? 'manual');
+  const days = asStringList(recurrence.daysOfWeek);
+  const window = [asString(recurrence.startDate), asString(recurrence.endDate)]
+    .filter((value): value is string => Boolean(value))
+    .join(' to ');
+
+  const parts = [frequency, days.length ? days.join(', ') : null, window || null].filter(
+    (value): value is string => Boolean(value)
+  );
+
+  return parts.length ? parts.join(' · ') : 'No recurrence model';
+}
+
+function buildBlackoutSummary(option: AdminGatewayTourOptionRecord) {
+  const blackouts = asRecordArray(getScheduleRules(option)?.blackoutDates);
+  if (!blackouts.length) {
+    return 'No blackout rules';
+  }
+
+  return `${blackouts.length} blackout date${blackouts.length === 1 ? '' : 's'} configured`;
+}
+
+function buildCapacitySummary(option: AdminGatewayTourOptionRecord) {
+  const rules = getCapacityRules(option);
+  if (!rules) {
+    return 'Capacity model needed';
+  }
+
+  const mode = humanizeLabel(asString(rules.mode) ?? 'inherits_tour');
+  const maxGuests = asNumber(rules.maxGuests);
+  const slotOverrides = asRecordArray(rules.slotOverrides);
+
+  if (slotOverrides.length) {
+    return `${mode} · ${slotOverrides.length} slot override${slotOverrides.length === 1 ? '' : 's'}`;
+  }
+
+  if (maxGuests !== null) {
+    return `${mode} · max ${maxGuests} guests`;
+  }
+
+  return mode;
+}
+
+function buildPolicySummary(option: AdminGatewayTourOptionRecord) {
+  const rules = getPolicyOverrides(option);
+  if (!rules) {
+    return 'Using default tour policies';
+  }
+
+  const freeCancelHours = asNumber(rules.freeCancelHours);
+  const noteCount = [
+    rules.weatherPolicy,
+    rules.childPolicy,
+    rules.accessibilityPolicy,
+    rules.lateArrivalPolicy,
+    rules.idRequirements,
+    rules.reschedulePolicy,
+    rules.privateBookingPolicy,
+  ].filter((value) => asString(value)).length;
+
+  if (freeCancelHours !== null) {
+    return `Custom cancellation until ${freeCancelHours}h before start`;
+  }
+
+  if (noteCount > 0) {
+    return `${noteCount} override note${noteCount === 1 ? '' : 's'} drafted`;
+  }
+
+  return 'Policy override drafted';
+}
+
+function hasMeetingCoverage(option: AdminGatewayTourOptionRecord) {
+  return Boolean(
+    asString(option.meetingPoint) || asString(asRecord(option.meetingOverride)?.address)
+  );
 }
 
 function getOptionReadiness(option: AdminGatewayTourOptionRecord) {
@@ -353,15 +659,23 @@ function getOptionReadiness(option: AdminGatewayTourOptionRecord) {
     { label: 'Summary', pass: asStringList(option.summaryBullets).length > 0 },
     {
       label: 'Schedule',
-      pass: asStringList(option.timeSlots).length > 0 || Boolean(asString(option.availabilityNote)),
+      pass: hasStructuredSchedule(option),
     },
     {
       label: 'Language',
       pass: asStringList(option.languages).length > 0 || Boolean(asString(option.greetingLang)),
     },
     {
+      label: 'Capacity',
+      pass: hasCapacityCoverage(option),
+    },
+    {
+      label: 'Policies',
+      pass: hasPolicyCoverage(option),
+    },
+    {
       label: 'Meeting',
-      pass: Boolean(asString(option.meetingPoint)),
+      pass: hasMeetingCoverage(option),
     },
   ];
 
@@ -378,6 +692,45 @@ function getOptionReadiness(option: AdminGatewayTourOptionRecord) {
   };
 }
 
+function buildOptionDifferenceSummary(
+  option: TourStudioOptionCard,
+  defaultOption: TourStudioOptionCard | null
+) {
+  if (!defaultOption || option.id === defaultOption.id) {
+    return [];
+  }
+
+  const differences: string[] = [];
+
+  if (option.price !== defaultOption.price) {
+    differences.push(
+      `Price differs from default (${option.priceLabel} vs ${defaultOption.priceLabel})`
+    );
+  }
+
+  if (option.languageSummary !== defaultOption.languageSummary) {
+    differences.push('Language coverage differs from the default option.');
+  }
+
+  if (option.scheduleSummary !== defaultOption.scheduleSummary) {
+    differences.push('Schedule setup differs from the default option.');
+  }
+
+  if (option.meetingSummary !== defaultOption.meetingSummary) {
+    differences.push('Meeting setup differs from the default option.');
+  }
+
+  if (option.capacitySummary !== defaultOption.capacitySummary) {
+    differences.push('Capacity controls differ from the default option.');
+  }
+
+  if (option.policySummary !== defaultOption.policySummary) {
+    differences.push('Policy overrides differ from the default option.');
+  }
+
+  return differences;
+}
+
 function mapOptionCard(
   option: AdminGatewayTourOptionRecord,
   currency: string | null | undefined
@@ -386,6 +739,14 @@ function mapOptionCard(
   const languages = asStringList(option.languages);
   const slots = asStringList(option.timeSlots);
   const bullets = asStringList(option.summaryBullets);
+  const scheduleRules = getScheduleRules(option);
+  const capacityRules = getCapacityRules(option);
+  const policyOverrides = getPolicyOverrides(option);
+  const recurrenceSummary = buildRecurrenceSummary(option);
+  const blackoutSummary = buildBlackoutSummary(option);
+  const capacitySummary = buildCapacitySummary(option);
+  const policySummary = buildPolicySummary(option);
+  const operatingWindows = asRecordArray(scheduleRules?.operatingWindows);
   const merchandisingBadges = [
     option.isDefault ? 'Default' : null,
     option.isPopular ? 'Popular' : null,
@@ -401,71 +762,154 @@ function mapOptionCard(
     childPrice: option.childPrice ?? null,
     originalPrice: option.originalPrice ?? null,
     discountPct: option.discountPct ?? null,
-    pricingType: asString(option.pricingType),
+    pricingType: option.pricingType ?? 'PER_PERSON',
     priceLabel: formatPriceLabel(option.price, option.childPrice, option.originalPrice, currency),
     readinessScore: readiness.score,
     state: readiness.state,
     isDefault: Boolean(option.isDefault),
     isPopular: Boolean(option.isPopular),
     reserveNowPay: Boolean(option.reserveNowPay),
+    sortOrder: option.sortOrder ?? null,
     greetingLang: asString(option.greetingLang),
-    scheduleSummary: slots.length ? `${slots.length} time slots configured` : 'Schedule needed',
+    availabilityNote: asString(option.availabilityNote),
+    scheduleSummary: slots.length
+      ? `${slots.length} time slots configured`
+      : operatingWindows.length
+        ? `${operatingWindows.length} schedule windows configured`
+        : recurrenceSummary !== 'No recurrence model'
+          ? recurrenceSummary
+          : blackoutSummary !== 'No blackout rules'
+            ? blackoutSummary
+            : 'Schedule needed',
+    recurrenceSummary,
+    blackoutSummary,
+    capacitySummary,
+    policySummary,
     languageSummary: languages.length
       ? languages.join(', ')
       : (asString(option.greetingLang) ?? 'Language setup needed'),
-    meetingSummary: asString(option.meetingPoint) ?? 'Meeting override needed',
-    cancellationSummary: option.cancellationHrs
-      ? `Free cancellation until ${option.cancellationHrs}h before start`
-      : 'Cancellation summary needed',
+    meetingSummary:
+      asString(option.meetingPoint) ??
+      asString(asRecord(option.meetingOverride)?.address) ??
+      'Meeting override needed',
+    cancellationSummary:
+      asNumber(policyOverrides?.freeCancelHours) !== null
+        ? `Free cancellation until ${asNumber(policyOverrides?.freeCancelHours)}h before start`
+        : option.cancellationHrs
+          ? `Free cancellation until ${option.cancellationHrs}h before start`
+          : 'Cancellation summary needed',
     merchandisingBadges,
     languages,
     timeSlots: slots,
-    summaryBullets: bullets.slice(0, 3),
+    summaryBullets: bullets,
     meetingPoint: asString(option.meetingPoint),
+    meetingOverride: asRecord(option.meetingOverride),
+    pricingTiers: asRecordArray(option.pricingTiers),
+    scheduleRules,
+    capacityRules,
+    policyOverrides,
     cancellationHrs: option.cancellationHrs ?? null,
-    sortOrder: option.sortOrder ?? 0,
-    availabilityNote: asString(option.availabilityNote),
-    meetingOverride: option.meetingOverride ?? null,
-    pricingTiers: option.pricingTiers ?? [],
+    differenceSummary: [],
     nextAction: readiness.nextAction,
   };
 }
 
-function buildOptionWorkspaceIssues(options: readonly TourStudioOptionCard[]) {
-  const issues = new Set<string>();
+function applyOptionComparisons(options: TourStudioOptionCard[]) {
+  const defaultOption = options.find((option) => option.isDefault) ?? null;
+
+  return options.map((option) => ({
+    ...option,
+    differenceSummary: buildOptionDifferenceSummary(option, defaultOption),
+  }));
+}
+
+function buildOptionAlerts(options: readonly TourStudioOptionCard[]) {
+  const alerts: TourStudioAlert[] = [];
+  const activeOptions = options.filter((option) => option.status !== 'inactive');
   const defaultCount = options.filter((option) => option.isDefault).length;
-  const normalizedTitles = new Map<string, number>();
 
-  options.forEach((option) => {
-    const normalizedTitle = option.title.trim().toLowerCase();
-    if (normalizedTitle) {
-      normalizedTitles.set(normalizedTitle, (normalizedTitles.get(normalizedTitle) ?? 0) + 1);
+  if (defaultCount !== 1) {
+    alerts.push({
+      tone: 'blocked',
+      message:
+        defaultCount === 0
+          ? 'No default option is assigned. Every sellable tour needs exactly one default option.'
+          : 'Multiple default options detected. Reduce this to one before release.',
+    });
+  }
+
+  const missingPrice = activeOptions.filter((option) => option.price <= 0);
+  if (missingPrice.length) {
+    alerts.push({
+      tone: 'blocked',
+      message: `${missingPrice.length} active option(s) are missing valid pricing.`,
+    });
+  }
+
+  const missingSchedule = activeOptions.filter(
+    (option) =>
+      !option.timeSlots.length &&
+      option.scheduleSummary === 'Schedule needed' &&
+      !option.availabilityNote
+  );
+  if (missingSchedule.length) {
+    alerts.push({
+      tone: 'blocked',
+      message: `${missingSchedule.length} active option(s) have no schedule or availability note.`,
+    });
+  }
+
+  const missingMeeting = activeOptions.filter(
+    (option) => !option.meetingPoint && !asString(option.meetingOverride?.address)
+  );
+  if (missingMeeting.length) {
+    alerts.push({
+      tone: 'watch',
+      message: `${missingMeeting.length} active option(s) still need meeting copy or an override.`,
+    });
+  }
+
+  const missingCapacity = activeOptions.filter((option) => !option.capacityRules);
+  if (missingCapacity.length) {
+    alerts.push({
+      tone: 'watch',
+      message: `${missingCapacity.length} active option(s) still need explicit capacity modelling.`,
+    });
+  }
+
+  const missingPolicyOverrides = activeOptions.filter(
+    (option) => !option.policyOverrides && option.cancellationHrs === null
+  );
+  if (missingPolicyOverrides.length) {
+    alerts.push({
+      tone: 'watch',
+      message: `${missingPolicyOverrides.length} active option(s) still rely on implicit policy defaults.`,
+    });
+  }
+
+  const duplicateGroups = new Map<string, TourStudioOptionCard[]>();
+  for (const option of options) {
+    const key = option.title.trim().toLowerCase();
+    if (!key) {
+      continue;
     }
-  });
 
-  if (defaultCount === 0) {
-    issues.add('Exactly one default option is required before release.');
-  } else if (defaultCount > 1) {
-    issues.add('Multiple default options are active. Reduce the package to one default option.');
+    const existing = duplicateGroups.get(key) ?? [];
+    existing.push(option);
+    duplicateGroups.set(key, existing);
   }
 
-  if (options.some((option) => option.status !== 'inactive' && option.price <= 0)) {
-    issues.add('An active option is missing a valid price.');
+  const duplicates = [...duplicateGroups.values()].filter((group) => group.length > 1);
+  if (duplicates.length) {
+    alerts.push({
+      tone: 'watch',
+      message: `Possible duplicate options detected: ${duplicates
+        .map((group) => group.map((option) => option.title).join(' / '))
+        .join(', ')}.`,
+    });
   }
 
-  if (options.some((option) => option.status !== 'inactive' && option.timeSlots.length === 0)) {
-    issues.add('One or more active options still need schedule coverage.');
-  }
-
-  if (options.some((option) => option.status !== 'inactive' && !option.meetingPoint)) {
-    issues.add('Meeting text is missing on at least one active option.');
-  }
-
-  if ([...normalizedTitles.values()].some((count) => count > 1)) {
-    issues.add('Possible near-duplicate option titles need review.');
-  }
-
-  return [...issues];
+  return alerts;
 }
 
 function getTourBlockers(
@@ -481,7 +925,7 @@ function getTourBlockers(
   if (!extractItineraryStops(detail.itinerary).length) blockers.add('Itinerary is not configured.');
   if (!extractMeetingPointsCount(detail.meetingInfo)) blockers.add('Meeting points are missing.');
   if (!options.length) blockers.add('At least one sellable option is required.');
-  if (!options.some((option) => option.merchandisingBadges.includes('Default'))) {
+  if (!options.some((option) => option.isDefault)) {
     blockers.add('A default option must be assigned.');
   }
 
@@ -522,11 +966,9 @@ function buildStudioSteps(input: {
   const gallery = asStringList(input.detail.gallery);
   const guideLanguages = extractGuideLanguages(input.detail.guideInfo);
   const importantInfo = asStringList(input.detail.importantInfo);
-  const hasDefaultOption = input.options.some((option) =>
-    option.merchandisingBadges.includes('Default')
-  );
+  const hasDefaultOption = input.options.some((option) => option.isDefault);
 
-  const steps: StudioStep[] = [
+  return [
     {
       id: 'basics',
       label: tourStudioStepDefinitions[0],
@@ -665,12 +1107,12 @@ function buildStudioSteps(input: {
         : 'Ready for release review and approval notes.',
       state: input.blockers.length ? 'blocked' : 'ready',
     },
-  ];
-
-  return steps;
+  ] satisfies StudioStep[];
 }
 
-export function createEmptyTourStudio() {
+export function createEmptyTourStudio(
+  references?: Partial<TourEditorReferenceData>
+): SuperAdminTourStudio {
   return {
     tour: {
       id: '',
@@ -717,44 +1159,40 @@ export function createEmptyTourStudio() {
     infantDiscount: null,
     basePriceDiscount: null,
     otaPrice: null,
+    currency: 'TRY',
+    capacity: 20,
     durationText: null,
     durationHours: null,
     pricingType: 'PER_PERSON',
-    currency: 'TRY',
-    capacity: 20,
     isFeatured: false,
     isGroupPackage: false,
-    packageTourIds: [],
     comboDiscount: null,
     categoryId: null,
     locationId: null,
-    startDate: null,
-    endDate: null,
+    destinationId: null,
     description: null,
     heroImage: null,
-    sideImages: [],
     gallery: [],
-    videoUrl: null,
-    verticalVideo: null,
     badge: null,
     customTag: null,
+    videoUrl: null,
+    verticalVideo: null,
+    startDate: null,
+    endDate: null,
+    highlights: [],
     includes: [],
     excludes: [],
     importantInfo: [],
-    itinerary: null,
-    bookingQuestions: null,
-    addons: null,
-    guideInfo: null,
-    meetingInfo: null,
-    tourContent: null,
-    durationParams: null,
     guideLanguages: [],
     itineraryStops: [],
+    itineraryDraft: [],
     meetingMode: 'Not configured',
     meetingPointsCount: 0,
     pickupSummary: null,
     bookingQuestionsCount: 0,
+    bookingQuestions: [],
     addonsCount: 0,
+    addons: [],
     badges: [],
     blockers: [
       'Public title and slug are still missing.',
@@ -789,7 +1227,13 @@ export function createEmptyTourStudio() {
       { label: 'Demand pulse', value: '0 bookings' },
     ],
     versions: [],
-  } satisfies SuperAdminTourStudio;
+    tourContent: null,
+    guideInfo: null,
+    meetingInfo: null,
+    categories: references?.categories ?? [],
+    locations: references?.locations ?? [],
+    destinations: references?.destinations ?? [],
+  };
 }
 
 export async function getSuperAdminTourStudio(
@@ -802,19 +1246,21 @@ export async function getSuperAdminTourStudio(
     return null;
   }
 
-  const [detail, rawOptions] = await Promise.all([
+  const [detail, rawOptions, references] = await Promise.all([
     fetchAdminGateway<PublicTourDetailRecord>(`/api/admin/tours/${tourId}`),
     fetchAdminGateway<AdminGatewayTourOptionRecord[]>(`/api/admin/tours/${tourId}/options`),
+    getTourEditorReferenceData(),
   ]);
 
-  const options = rawOptions.map((option) => mapOptionCard(option, detail.currency));
+  const options = applyOptionComparisons(
+    rawOptions.map((option) => mapOptionCard(option, detail.currency))
+  );
   const blockers = getTourBlockers(selectedTour, detail, options);
   const warnings = getTourWarnings(detail, options);
   const steps = buildStudioSteps({ detail, options, blockers, warnings });
   const badges = [detail.badge, detail.customTag]
     .map((item) => asString(item))
     .filter((item): item is string => Boolean(item));
-
   const versions = detail.versions ?? [];
   const latestVersion = versions[0] ?? null;
 
@@ -832,44 +1278,40 @@ export async function getSuperAdminTourStudio(
     infantDiscount: detail.infantDiscount ?? null,
     basePriceDiscount: detail.basePriceDiscount ?? null,
     otaPrice: detail.otaPrice ?? null,
+    currency: detail.currency ?? 'TRY',
+    capacity: detail.capacity ?? null,
     durationText: asString(detail.durationText),
     durationHours: detail.durationHours ?? null,
     pricingType: asString(detail.pricingType),
-    currency: asString(detail.currency),
-    capacity: detail.capacity ?? null,
     isFeatured: Boolean(detail.isFeatured),
     isGroupPackage: Boolean(detail.isGroupPackage),
-    packageTourIds: asStringList(detail.packageTourIds),
     comboDiscount: detail.comboDiscount ?? null,
     categoryId: asString(detail.categoryId ?? detail.category?.id),
     locationId: asString(detail.locationId ?? detail.location?.id),
-    startDate: asString(detail.startDate),
-    endDate: asString(detail.endDate),
+    destinationId: extractDestinationId(detail),
     description: asString(detail.description),
     heroImage: asString(detail.mainImage),
-    sideImages: asStringList(detail.sideImages),
     gallery: asStringList(detail.gallery),
-    videoUrl: asString(detail.videoUrl),
-    verticalVideo: asString(detail.verticalVideo),
     badge: asString(detail.badge),
     customTag: asString(detail.customTag),
+    videoUrl: asString(detail.videoUrl),
+    verticalVideo: asString(detail.verticalVideo),
+    startDate: asString(detail.startDate),
+    endDate: asString(detail.endDate),
+    highlights: asStringList(detail.highlights),
     includes: asStringList(detail.includes),
     excludes: asStringList(detail.excludes),
     importantInfo: asStringList(detail.importantInfo),
-    itinerary: detail.itinerary ?? null,
-    bookingQuestions: detail.bookingQuestions ?? null,
-    addons: detail.addons ?? null,
-    guideInfo: detail.guideInfo ?? null,
-    meetingInfo: detail.meetingInfo ?? null,
-    tourContent: detail.tourContent ?? null,
-    durationParams: detail.durationParams ?? null,
     guideLanguages: extractGuideLanguages(detail.guideInfo),
     itineraryStops: extractItineraryStops(detail.itinerary),
+    itineraryDraft: extractItineraryRows(detail.itinerary),
     meetingMode: extractMeetingMode(detail.meetingInfo),
     meetingPointsCount: extractMeetingPointsCount(detail.meetingInfo),
     pickupSummary: extractPickupSummary(detail.meetingInfo),
     bookingQuestionsCount: countJsonItems(detail.bookingQuestions),
+    bookingQuestions: normalizeQuestionRows(detail.bookingQuestions),
     addonsCount: countJsonItems(detail.addons),
+    addons: normalizeAddonRows(detail.addons),
     badges,
     blockers,
     warnings,
@@ -902,6 +1344,12 @@ export async function getSuperAdminTourStudio(
       },
     ],
     versions,
+    tourContent: extractTourContent(detail),
+    guideInfo: asRecord(detail.guideInfo),
+    meetingInfo: asRecord(detail.meetingInfo),
+    categories: references.categories,
+    locations: references.locations,
+    destinations: references.destinations,
   };
 }
 
@@ -933,37 +1381,34 @@ export async function getOptionsStudioWorkspace(params?: {
   const rawOptions = await fetchAdminGateway<AdminGatewayTourOptionRecord[]>(
     `/api/admin/tours/${selectedTour.id}/options`
   );
-  const options = rawOptions.map((option) => mapOptionCard(option, detail.currency));
+  const options = applyOptionComparisons(
+    rawOptions.map((option) => mapOptionCard(option, detail.currency))
+  );
   const selectedOption = options.find((option) => option.id === params?.optionId) ?? options[0];
 
   if (!selectedOption) {
     return null;
   }
 
-  const defaultCount = options.filter((option) =>
-    option.merchandisingBadges.includes('Default')
-  ).length;
-  const popularCount = options.filter((option) =>
-    option.merchandisingBadges.includes('Popular')
-  ).length;
+  const defaultCount = options.filter((option) => option.isDefault).length;
+  const popularCount = options.filter((option) => option.isPopular).length;
   const readyCount = options.filter((option) => option.state === 'ready').length;
   const averageReadiness = Math.round(
     options.reduce((sum, option) => sum + option.readinessScore, 0) / options.length
   );
-  const issues = buildOptionWorkspaceIssues(options);
 
   return {
     tours: visibleTours,
     selectedTour,
     options,
     selectedOption,
+    alerts: buildOptionAlerts(options),
     summary: {
       total: options.length,
       defaultCount,
       popularCount,
       readyCount,
       averageReadiness,
-      issues,
     },
   };
 }
@@ -976,7 +1421,9 @@ export async function getOptionStudioDetail(optionId: string) {
     const rawOptions = await fetchAdminGateway<AdminGatewayTourOptionRecord[]>(
       `/api/admin/tours/${tour.id}/options`
     );
-    const options = rawOptions.map((option) => mapOptionCard(option, detail.currency));
+    const options = applyOptionComparisons(
+      rawOptions.map((option) => mapOptionCard(option, detail.currency))
+    );
     const selectedOption = options.find((option) => option.id === optionId);
 
     if (selectedOption) {

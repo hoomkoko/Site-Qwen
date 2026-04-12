@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { StatusBadge } from '@/components/shell/status-badge';
+import { EditorSessionPresence } from '@/components/studio/editor-session-presence';
 import {
   applyCatalogVersionAction,
   createChannelMappingAction,
@@ -34,8 +35,25 @@ function compareSnapshots(before: unknown, after: unknown) {
   );
 }
 
-export default async function TourStudioPage({ params }: { params: Promise<{ tourId: string }> }) {
+export default async function TourStudioPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ tourId: string }>;
+  searchParams: Promise<{ releaseStatus?: string; releaseMessage?: string }>;
+}) {
   const { tourId } = await params;
+  const feedback = await searchParams;
+  const releaseFeedbackStatus =
+    feedback.releaseStatus === 'success'
+      ? 'success'
+      : feedback.releaseStatus === 'error'
+        ? 'error'
+        : null;
+  const releaseFeedbackMessage =
+    typeof feedback.releaseMessage === 'string' && feedback.releaseMessage.trim().length > 0
+      ? feedback.releaseMessage.trim()
+      : null;
 
   const [studio, referenceData] = await Promise.all([
     getSuperAdminTourStudio(tourId).catch((error) => {
@@ -105,6 +123,37 @@ export default async function TourStudioPage({ params }: { params: Promise<{ tou
   }>(
     `/api/admin/catalog/channel-mappings?entityType=Tour&entityId=${studio.tour.id}&limit=40`
   ).catch(() => ({ mappings: [] }));
+  const qaIssues = await fetchAdminGateway<{
+    issues: Array<{
+      id: string;
+      severity: 'blocker' | 'warning';
+      section: string;
+      message: string;
+      status: 'open' | 'acknowledged' | 'resolved' | 'ignored';
+    }>;
+    counts: {
+      total: number;
+      blockers: number;
+      warnings: number;
+      byStatus: {
+        open: number;
+        acknowledged: number;
+        resolved: number;
+        ignored: number;
+      };
+    };
+  }>(`/api/admin/catalog/qa-issues?entityId=${studio.tour.id}&includeChildren=1&limit=40`).catch(
+    () => ({
+      issues: [],
+      counts: {
+        total: 0,
+        blockers: 0,
+        warnings: 0,
+        byStatus: { open: 0, acknowledged: 0, resolved: 0, ignored: 0 },
+      },
+    })
+  );
+  const publishGateBlocked = qaIssues.counts.blockers > 0;
 
   return (
     <div className="workspace-page">
@@ -118,6 +167,10 @@ export default async function TourStudioPage({ params }: { params: Promise<{ tou
           first-class, and decide whether the release package is safe enough for publish.
         </p>
       </section>
+
+      {releaseFeedbackStatus && releaseFeedbackMessage ? (
+        <p className={`form-alert form-alert-${releaseFeedbackStatus}`}>{releaseFeedbackMessage}</p>
+      ) : null}
 
       <section className="filter-strip">
         <div className="tour-studio-header-links">
@@ -172,6 +225,12 @@ export default async function TourStudioPage({ params }: { params: Promise<{ tou
         </aside>
 
         <div className="studio-canvas">
+          <EditorSessionPresence
+            entityType="Tour"
+            entityId={studio.tour.id}
+            entityLabel={studio.tour.title}
+          />
+
           <section className="workspace-panel studio-section">
             <TourStudioEditorForm
               studio={studio}
@@ -611,6 +670,52 @@ export default async function TourStudioPage({ params }: { params: Promise<{ tou
               </div>
             </div>
 
+            <div className="studio-fact-grid">
+              <div>
+                <span>QA blockers</span>
+                <strong>{qaIssues.counts.blockers}</strong>
+              </div>
+              <div>
+                <span>QA warnings</span>
+                <strong>{qaIssues.counts.warnings}</strong>
+              </div>
+              <div>
+                <span>Open findings</span>
+                <strong>{qaIssues.counts.byStatus.open}</strong>
+              </div>
+              <div>
+                <span>Gate status</span>
+                <strong>{publishGateBlocked ? 'Blocked' : 'Clear for release actions'}</strong>
+              </div>
+            </div>
+
+            <div className="studio-grid-two">
+              <div>
+                <span className="inspector-label">Release QA findings</span>
+                <ul className="support-list">
+                  {qaIssues.issues.length ? (
+                    qaIssues.issues.slice(0, 6).map((issue) => (
+                      <li key={issue.id}>
+                        [{issue.severity}] {issue.section}: {issue.message}
+                      </li>
+                    ))
+                  ) : (
+                    <li>No scoped QA findings remain on this release package.</li>
+                  )}
+                </ul>
+              </div>
+              <div>
+                <span className="inspector-label">Gate behavior</span>
+                <ul className="support-list">
+                  <li>Submit for review stays available even when blockers exist.</li>
+                  <li>Approve, schedule, and publish are stopped by blocker-grade QA issues.</li>
+                  <li>
+                    Warnings stay visible, but they do not stop release movement by themselves.
+                  </li>
+                </ul>
+              </div>
+            </div>
+
             <div className="inspector-actions">
               <Link href="/governance/releases" className="control-primary-link">
                 Submit for release review
@@ -648,7 +753,11 @@ export default async function TourStudioPage({ params }: { params: Promise<{ tou
                   <span>Change note</span>
                   <input type="text" name="changeNote" placeholder="Reason for scheduled release" />
                 </label>
-                <button type="submit" className="control-secondary-link">
+                <button
+                  type="submit"
+                  className="control-secondary-link"
+                  disabled={publishGateBlocked}
+                >
                   Schedule release
                 </button>
               </form>
@@ -660,7 +769,11 @@ export default async function TourStudioPage({ params }: { params: Promise<{ tou
                   <span>Publish note</span>
                   <input type="text" name="changeNote" placeholder="Why this is safe to go live" />
                 </label>
-                <button type="submit" className="control-primary-link">
+                <button
+                  type="submit"
+                  className="control-primary-link"
+                  disabled={publishGateBlocked}
+                >
                   Publish now
                 </button>
               </form>

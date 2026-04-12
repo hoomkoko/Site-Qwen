@@ -18,6 +18,10 @@ import {
 
 type Params = { params: Promise<{ id: string }> };
 
+function toJsonField(value: unknown) {
+  return value === null || value === undefined ? Prisma.DbNull : (value as Prisma.InputJsonValue);
+}
+
 // GET /api/admin/tours/[id]/options
 export async function GET(_req: NextRequest, { params }: Params) {
   try {
@@ -97,13 +101,19 @@ export async function POST(req: NextRequest, { params }: Params) {
     const createData = {
       ...nextData,
       meetingOverride:
-        nextData.meetingOverride === null
+        nextData.meetingOverride === undefined
           ? Prisma.DbNull
-          : (nextData.meetingOverride as Prisma.InputJsonValue | undefined),
+          : toJsonField(nextData.meetingOverride),
       pricingTiers:
-        nextData.pricingTiers.length > 0
-          ? (nextData.pricingTiers as Prisma.InputJsonValue)
-          : Prisma.DbNull,
+        nextData.pricingTiers.length > 0 ? toJsonField(nextData.pricingTiers) : Prisma.DbNull,
+      scheduleRules:
+        nextData.scheduleRules === undefined ? Prisma.DbNull : toJsonField(nextData.scheduleRules),
+      capacityRules:
+        nextData.capacityRules === undefined ? Prisma.DbNull : toJsonField(nextData.capacityRules),
+      policyOverrides:
+        nextData.policyOverrides === undefined
+          ? Prisma.DbNull
+          : toJsonField(nextData.policyOverrides),
     };
 
     const result = await prisma.$transaction(async (tx) => {

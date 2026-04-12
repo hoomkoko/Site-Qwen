@@ -1,13 +1,9 @@
 import { TourStudioEditorForm } from '@/components/studio/tour-studio-editor-form';
-import { getCatalogEditorReferenceData } from '@/lib/super-admin-control-data';
-import { createEmptyTourStudio } from '@/lib/super-admin-studio-data';
+import { createEmptyTourStudio, getTourEditorReferenceData } from '@/lib/super-admin-studio-data';
 
 export default async function NewTourStudioPage() {
-  const studio = createEmptyTourStudio();
-  const referenceData = await getCatalogEditorReferenceData().catch(() => ({
-    categories: [],
-    locations: [],
-  }));
+  const references = await getTourEditorReferenceData();
+  const studio = createEmptyTourStudio(references);
 
   return (
     <div className="workspace-page">
@@ -47,11 +43,7 @@ export default async function NewTourStudioPage() {
 
         <div className="studio-canvas">
           <section className="workspace-panel studio-section">
-            <TourStudioEditorForm
-              studio={studio}
-              categories={referenceData.categories}
-              locations={referenceData.locations}
-            />
+            <TourStudioEditorForm studio={studio} />
           </section>
         </div>
 

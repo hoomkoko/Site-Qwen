@@ -1,8 +1,9 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
 
-import { fetchAdminGateway } from '@/lib/admin-gateway';
+import { AdminGatewayError, fetchAdminGateway } from '@/lib/admin-gateway';
 
 export interface MediaUploadQueueState {
   status: 'idle' | 'success' | 'error';
@@ -32,6 +33,50 @@ interface UploadResponse {
   fileSize?: number;
   mimeType?: string;
   uploadSource?: string;
+  aspectRatio?: number | null;
+  aspectLabel?: string | null;
+  dominantOrientation?: string | null;
+  contentHash?: string | null;
+  perceptualHash?: string | null;
+  automation?: Record<string, unknown> | null;
+}
+
+function parseOptionalText(value: FormDataEntryValue | null) {
+  if (typeof value !== 'string') {
+    return null;
+  }
+
+  const normalized = value.trim();
+  return normalized.length ? normalized : null;
+}
+
+function parseCheckbox(value: FormDataEntryValue | null) {
+  return value === 'on' || value === 'true' || value === '1';
+}
+
+function parseJsonRecord(value: FormDataEntryValue | null) {
+  if (typeof value !== 'string' || value.trim().length === 0) {
+    return null;
+  }
+
+  try {
+    const parsed = JSON.parse(value);
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+      ? (parsed as Record<string, unknown>)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function buildLibraryRedirectPath(status: 'success' | 'error', message: string) {
+  return `/content-media/library?mediaStatus=${encodeURIComponent(status)}&mediaMessage=${encodeURIComponent(message)}`;
+}
+
+function revalidateMediaLibraryPaths() {
+  revalidatePath('/content-media/library');
+  revalidatePath('/catalog/tours');
+  revalidatePath('/merchandising/homepage');
 }
 
 function deriveAltFromFilename(filename: string) {
@@ -89,6 +134,12 @@ export async function uploadMediaQueueAction(
           fileSize: upload.fileSize ?? null,
           mimeType: upload.mimeType ?? null,
           uploadSource: upload.uploadSource ?? 'super-admin-upload-queue',
+          aspectRatio: upload.aspectRatio ?? null,
+          aspectLabel: upload.aspectLabel ?? null,
+          dominantOrientation: upload.dominantOrientation ?? null,
+          contentHash: upload.contentHash ?? null,
+          perceptualHash: upload.perceptualHash ?? null,
+          automation: upload.automation ?? null,
         }),
       });
 
@@ -108,9 +159,7 @@ export async function uploadMediaQueueAction(
     }
   }
 
-  revalidatePath('/content-media/library');
-  revalidatePath('/catalog/tours');
-  revalidatePath('/merchandising/homepage');
+  revalidateMediaLibraryPaths();
 
   if (processed === 0) {
     return {
@@ -131,4 +180,106 @@ export async function uploadMediaQueueAction(
     failed,
     items: results,
   };
+}
+
+export async function updateMediaReviewAction(formData: FormData) {
+  const imageId = parseOptionalText(formData.get('imageId'));
+
+  if (!imageId) {
+    redirect(buildLibraryRedirectPath('error', 'Media review could not identify the asset.'));
+  }
+
+  const currentAutomation = parseJsonRecord(formData.get('currentAutomation')) ?? {};
+  const currentReview = parseJsonRecord(
+    typeof currentAutomation.review === 'object' && currentAutomation.review
+      ? JSON.stringify(currentAutomation.review)
+      : null
+  ) ?? {
+    status: 'pending',
+  };
+  const reviewStatus = parseOptionalText(formData.get('reviewStatus')) ?? 'pending';
+  const reviewNotes = parseOptionalText(formData.get('reviewNotes'));
+  const reviewHeroApproved = parseCheckbox(formData.get('reviewHeroApproved'));
+  const reviewVerticalApproved = parseCheckbox(formData.get('reviewVerticalApproved'));
+
+  try {
+    await fetchAdminGateway(`/api/gallery/${imageId}`, {
+      method: 'PUT',
+      body: JSON.stringify({
+        alt: parseOptionalText(formData.get('alt')),
+        category: parseOptionalText(formData.get('category')),
+        author: parseOptionalText(formData.get('author')),
+        automation: {
+          ...currentAutomation,
+          review: {
+            ...currentReview,
+            status: reviewStatus,
+            notes: reviewNotes,
+            heroApproved: reviewHeroApproved,
+            verticalApproved: reviewVerticalApproved,
+            reviewedAt: new Date().toISOString(),
+            source: 'super-admin-library',
+          },
+        },
+      }),
+    });
+
+    revalidateMediaLibraryPaths();
+    redirect(buildLibraryRedirectPath('success', 'Media review details saved.'));
+  } catch (error) {
+    const message =
+      error instanceof AdminGatewayError
+        ? error.message
+        : 'Media review could not be saved right now.';
+
+    redirect(buildLibraryRedirectPath('error', message));
+  }
+}
+
+export async function archiveMediaAssetAction(formData: FormData) {
+  const imageId = parseOptionalText(formData.get('imageId'));
+
+  if (!imageId) {
+    redirect(buildLibraryRedirectPath('error', 'Media archive action is missing an asset id.'));
+  }
+
+  try {
+    await fetchAdminGateway(`/api/gallery/${imageId}`, {
+      method: 'DELETE',
+    });
+
+    revalidateMediaLibraryPaths();
+    redirect(buildLibraryRedirectPath('success', 'Asset archived from the shared library.'));
+  } catch (error) {
+    const message =
+      error instanceof AdminGatewayError ? error.message : 'Asset archive failed right now.';
+
+    redirect(buildLibraryRedirectPath('error', message));
+  }
+}
+
+export async function restoreMediaAssetAction(formData: FormData) {
+  const imageId = parseOptionalText(formData.get('imageId'));
+
+  if (!imageId) {
+    redirect(buildLibraryRedirectPath('error', 'Media restore action is missing an asset id.'));
+  }
+
+  try {
+    await fetchAdminGateway(`/api/gallery/${imageId}`, {
+      method: 'PUT',
+      body: JSON.stringify({
+        isDeleted: false,
+        deletedAt: null,
+      }),
+    });
+
+    revalidateMediaLibraryPaths();
+    redirect(buildLibraryRedirectPath('success', 'Asset restored to the active library.'));
+  } catch (error) {
+    const message =
+      error instanceof AdminGatewayError ? error.message : 'Asset restore failed right now.';
+
+    redirect(buildLibraryRedirectPath('error', message));
+  }
 }

@@ -17,6 +17,7 @@
 - Structured QA issue lifecycle persistence (beyond computed feed).
 - Release approval data-model hardening (beyond version statuses).
 - Channel mapping model and workflow surface.
+- Super-admin visual density normalization (reduced oversized shell typography/spacing and calmer panel rhythm in `apps/super-admin/src/app/globals.css`).
 
 ## Cutover posture
 
@@ -28,3 +29,9 @@
 - Monorepo build passes after current delivery set.
 - New API contracts and super-admin routes compile and ship.
 
+## Verification update (2026-04-12)
+
+- Re-ran `npm run lint`, `npm run typecheck`, and `npm test` from monorepo root.
+- Lint now completes with no errors (storefront still has non-blocking warnings).
+- Typecheck passes across all workspaces.
+- Storefront test suite passes (`7` files, `78` tests).

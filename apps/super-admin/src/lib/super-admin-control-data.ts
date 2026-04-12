@@ -53,6 +53,12 @@ interface GalleryImageRecord {
   fileSize?: number | null;
   mimeType?: string | null;
   uploadSource?: string | null;
+  aspectRatio?: number | null;
+  aspectLabel?: string | null;
+  dominantOrientation?: string | null;
+  contentHash?: string | null;
+  perceptualHash?: string | null;
+  automation?: Record<string, unknown> | null;
   isDeleted: boolean;
   deletedAt?: string | null;
   createdAt: string;
@@ -274,6 +280,116 @@ function toIsoDate(value: Date) {
   return value.toISOString().split('T')[0];
 }
 
+function asRecord(value: unknown) {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+function asString(value: unknown) {
+  return typeof value === 'string' && value.trim().length > 0 ? value.trim() : null;
+}
+
+function asNumber(value: unknown) {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null;
+}
+
+function asBoolean(value: unknown) {
+  return typeof value === 'boolean' ? value : null;
+}
+
+function asRecordArray(value: unknown) {
+  return Array.isArray(value)
+    ? value
+        .map((item) => asRecord(item))
+        .filter((item): item is Record<string, unknown> => Boolean(item))
+    : [];
+}
+
+function getGalleryAutomation(image: GalleryImageRecord) {
+  return asRecord(image.automation);
+}
+
+function getGalleryReview(image: GalleryImageRecord) {
+  return asRecord(getGalleryAutomation(image)?.review);
+}
+
+function getGalleryWarnings(image: GalleryImageRecord) {
+  const warnings = getGalleryAutomation(image)?.warnings;
+  return Array.isArray(warnings)
+    ? warnings.filter((value): value is string => typeof value === 'string')
+    : [];
+}
+
+function getGalleryQualityScore(image: GalleryImageRecord) {
+  return asNumber(getGalleryAutomation(image)?.qualityScore);
+}
+
+function getDuplicateConfidence(image: GalleryImageRecord) {
+  return asString(getGalleryAutomation(image)?.duplicateConfidence);
+}
+
+function getDuplicateOfId(image: GalleryImageRecord) {
+  return asString(getGalleryAutomation(image)?.duplicateOfId);
+}
+
+function getDuplicateCandidateIds(image: GalleryImageRecord) {
+  const raw = getGalleryAutomation(image)?.duplicateCandidateIds;
+  return Array.isArray(raw)
+    ? raw.map((value) => asString(value)).filter((value): value is string => Boolean(value))
+    : [];
+}
+
+function hasHeroAutomation(image: GalleryImageRecord) {
+  const automation = getGalleryAutomation(image);
+  if (typeof automation?.heroSuitable === 'boolean') {
+    return automation.heroSuitable;
+  }
+
+  const width = image.width ?? 0;
+  const height = image.height ?? 0;
+  return width >= 1400 && height >= 800;
+}
+
+function hasVerticalAutomation(image: GalleryImageRecord) {
+  const automation = getGalleryAutomation(image);
+  if (typeof automation?.verticalSuitable === 'boolean') {
+    return automation.verticalSuitable;
+  }
+
+  const width = image.width ?? 0;
+  const height = image.height ?? 0;
+  return width >= 800 && height >= 1400;
+}
+
+function hasDuplicateAutomation(image: GalleryImageRecord) {
+  const automation = getGalleryAutomation(image);
+  return Boolean(
+    asString(automation?.duplicateOfId) ||
+    asRecordArray(automation?.duplicateCandidateIds).length ||
+    (Array.isArray(automation?.duplicateCandidateIds) &&
+      automation?.duplicateCandidateIds.length > 0)
+  );
+}
+
+function needsMediaReview(image: GalleryImageRecord) {
+  const review = getGalleryReview(image);
+  const warnings = getGalleryWarnings(image);
+  const qualityScore = getGalleryQualityScore(image);
+
+  return Boolean(
+    !image.isDeleted &&
+    (!asString(image.alt) ||
+      !asString(review?.status) ||
+      hasDuplicateAutomation(image) ||
+      warnings.includes('quality-review') ||
+      warnings.includes('resolution-low') ||
+      warnings.includes('crop-risk-panorama') ||
+      warnings.includes('crop-risk-extreme-vertical') ||
+      (qualityScore !== null && qualityScore < 70))
+  );
+}
+
 export async function getCategoryGovernanceData() {
   const [categories, tours] = await Promise.all([
     fetchAdminGateway<CategoryRecord[]>('/api/categories'),
@@ -381,17 +497,49 @@ export async function getMediaLibraryData() {
     '/api/gallery?page=1&limit=200&includeDeleted=1'
   );
 
-  const images = response.images;
+  const images = response.images.map((image) => {
+    const review = getGalleryReview(image);
+    const warnings = getGalleryWarnings(image);
+    const qualityScore = getGalleryQualityScore(image);
+    const heroReady = hasHeroAutomation(image);
+    const verticalReady = hasVerticalAutomation(image);
+    const duplicateWatch = hasDuplicateAutomation(image);
+    const reviewStatus = asString(review?.status);
+    const reviewNotes = asString(review?.notes);
+    const reviewHeroApproved = asBoolean(review?.heroApproved) ?? false;
+    const reviewVerticalApproved = asBoolean(review?.verticalApproved) ?? false;
+
+    return {
+      ...image,
+      heroReady,
+      verticalReady,
+      duplicateWatch,
+      duplicateConfidence: getDuplicateConfidence(image),
+      duplicateOfId: getDuplicateOfId(image),
+      duplicateCandidateIds: getDuplicateCandidateIds(image),
+      automationWarnings: warnings,
+      qualityScore,
+      reviewStatus,
+      reviewNotes,
+      reviewHeroApproved,
+      reviewVerticalApproved,
+      needsReview: needsMediaReview(image),
+    };
+  });
   const activeImages = images.filter((image) => !image.isDeleted);
   const deletedImages = images.filter((image) => image.isDeleted);
   const missingAlt = activeImages.filter(
     (image) => !image.alt || image.alt.trim().length === 0
   ).length;
-  const heroReady = activeImages.filter((image) => {
-    const width = image.width ?? 0;
-    const height = image.height ?? 0;
-    return width >= 1400 && height >= 800;
-  }).length;
+  const heroReady = activeImages.filter((image) => image.heroReady).length;
+  const verticalReady = activeImages.filter((image) => image.verticalReady).length;
+  const duplicates = activeImages.filter((image) => image.duplicateWatch).length;
+  const needsReviewCount = activeImages.filter((image) => image.needsReview).length;
+  const qualityWatch = activeImages.filter(
+    (image) =>
+      image.automationWarnings.includes('quality-review') ||
+      image.automationWarnings.includes('resolution-low')
+  ).length;
 
   const categories = [...new Set(activeImages.map((image) => image.category).filter(Boolean))];
 
@@ -404,6 +552,10 @@ export async function getMediaLibraryData() {
       archived: deletedImages.length,
       missingAlt,
       heroReady,
+      verticalReady,
+      duplicates,
+      needsReview: needsReviewCount,
+      qualityWatch,
     },
   };
 }

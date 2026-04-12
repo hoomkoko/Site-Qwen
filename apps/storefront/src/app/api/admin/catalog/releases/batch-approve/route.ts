@@ -11,6 +11,7 @@ import {
   successResponse,
 } from '@/lib/api-utils';
 import { prisma } from '@/lib/prisma';
+import { syncCatalogQaIssuesForTour } from '@/features/admin/catalog/lib/catalog-qa-issue-store';
 import {
   recordCatalogReleaseApproval,
   upsertCatalogReleaseBySourceVersion,
@@ -67,11 +68,43 @@ export async function POST(req: NextRequest) {
       typeof rawChangeNote === 'string' && rawChangeNote.trim().length > 0
         ? rawChangeNote.trim()
         : null;
+    const uniqueTourIds = [...new Set(versions.map((version) => version.entityId))];
+    const blockerCountsByTour = new Map<string, number>();
+
+    for (const tourId of uniqueTourIds) {
+      await syncCatalogQaIssuesForTour(tourId);
+
+      const blockerCount = await prisma.catalogQaIssue.count({
+        where: {
+          severity: 'blocker',
+          status: { in: ['open', 'acknowledged'] },
+          OR: [{ entityType: 'Tour', entityId: tourId }, { parentEntityId: tourId }],
+        },
+      });
+
+      blockerCountsByTour.set(tourId, blockerCount);
+    }
+
+    const eligibleVersions = versions.filter(
+      (version) => (blockerCountsByTour.get(version.entityId) ?? 0) === 0
+    );
+    const blockedVersions = versions.filter(
+      (version) => (blockerCountsByTour.get(version.entityId) ?? 0) > 0
+    );
+
+    if (!eligibleVersions.length) {
+      return successResponse({
+        approved: 0,
+        skipped: versionIds.length,
+        ids: [],
+        blockedTourIds: [...new Set(blockedVersions.map((version) => version.entityId))],
+      });
+    }
 
     const releaseIds = await prisma.$transaction(async (tx) => {
       const ids: string[] = [];
 
-      for (const version of versions) {
+      for (const version of eligibleVersions) {
         await tx.catalogEntityVersion.update({
           where: { id: version.id },
           data: {
@@ -113,19 +146,21 @@ export async function POST(req: NextRequest) {
       targetType: 'CatalogRelease',
       targetId: 'batch',
       metadata: {
-        versionIds: versions.map((version) => version.id),
-        tourIds: versions.map((version) => version.entityId),
+        versionIds: eligibleVersions.map((version) => version.id),
+        tourIds: eligibleVersions.map((version) => version.entityId),
         releaseIds,
         changeNote: normalizedNote,
+        blockedTourIds: [...new Set(blockedVersions.map((version) => version.entityId))],
       },
       ip: getClientIp(req),
     });
 
     return successResponse({
-      approved: versions.length,
-      skipped: versionIds.length - versions.length,
-      ids: versions.map((version) => version.id),
+      approved: eligibleVersions.length,
+      skipped: versionIds.length - eligibleVersions.length,
+      ids: eligibleVersions.map((version) => version.id),
       releaseIds,
+      blockedTourIds: [...new Set(blockedVersions.map((version) => version.entityId))],
     });
   } catch (error: unknown) {
     if (error instanceof AuthError) {

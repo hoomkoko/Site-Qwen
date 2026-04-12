@@ -1,11 +1,43 @@
 export const dynamic = 'force-dynamic';
 import { NextRequest } from 'next/server';
+import { Prisma } from '@/generated/prisma';
 import { prisma } from '@/lib/prisma';
 import { requireAdminCapability, AuthError } from '@/lib/auth';
 import { errorResponse, successResponse, parsePagination } from '@/lib/api-utils';
 import { createGallerySchema, validateBody } from '@/lib/validations';
 import { log } from '@/lib/logger';
 import { createCatalogEntityVersion } from '@/features/admin/catalog/lib/catalog-version-store';
+import { attachDuplicateInsights } from '@/lib/media-automation';
+
+function toJsonField(value: Record<string, unknown> | null | undefined) {
+  return value ? (value as Prisma.InputJsonValue) : Prisma.DbNull;
+}
+
+async function buildAutomationWithDuplicates(input: {
+  automation?: Record<string, unknown> | null;
+  contentHash?: string | null;
+  perceptualHash?: string | null;
+}) {
+  if (!input.automation && !input.contentHash && !input.perceptualHash) {
+    return null;
+  }
+
+  const candidates = await prisma.galleryImage.findMany({
+    where: { isDeleted: false },
+    select: {
+      id: true,
+      contentHash: true,
+      perceptualHash: true,
+    },
+  });
+
+  return attachDuplicateInsights({
+    baseAutomation: input.automation,
+    contentHash: input.contentHash,
+    perceptualHash: input.perceptualHash,
+    candidates,
+  });
+}
 
 // GET /api/gallery — public list
 export async function GET(req: NextRequest) {
@@ -69,7 +101,18 @@ export async function POST(req: NextRequest) {
       fileSize,
       mimeType,
       uploadSource,
+      aspectRatio,
+      aspectLabel,
+      dominantOrientation,
+      contentHash,
+      perceptualHash,
+      automation,
     } = validation.data;
+    const enrichedAutomation = await buildAutomationWithDuplicates({
+      automation: automation ?? null,
+      contentHash: contentHash ?? null,
+      perceptualHash: perceptualHash ?? null,
+    });
 
     const image = await prisma.$transaction(async (tx) => {
       const created = await tx.galleryImage.create({
@@ -84,6 +127,12 @@ export async function POST(req: NextRequest) {
           fileSize: fileSize ?? null,
           mimeType: mimeType || null,
           uploadSource: uploadSource || null,
+          aspectRatio: aspectRatio ?? null,
+          aspectLabel: aspectLabel || null,
+          dominantOrientation: dominantOrientation || null,
+          contentHash: contentHash || null,
+          perceptualHash: perceptualHash || null,
+          automation: toJsonField(enrichedAutomation),
         },
       });
 

@@ -14,6 +14,8 @@ import { join } from 'path';
 import { randomBytes } from 'crypto';
 import sharp from 'sharp';
 
+import { analyzeImageAutomation } from '@/lib/media-automation';
+
 const UPLOAD_DIR = join(process.cwd(), 'public', 'uploads');
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/gif'];
@@ -109,6 +111,13 @@ export async function POST(req: NextRequest) {
     await writeFile(join(UPLOAD_DIR, outputFilename), optimized);
 
     const url = `/uploads/${outputFilename}`;
+    const automation = await analyzeImageAutomation({
+      buffer: optimized,
+      width: optimizedMetadata.width ?? null,
+      height: optimizedMetadata.height ?? null,
+      fileSize: optimized.length,
+      mimeType: 'image/webp',
+    });
 
     const response = successResponse(
       {
@@ -119,6 +128,12 @@ export async function POST(req: NextRequest) {
         fileSize: optimized.length,
         mimeType: 'image/webp',
         uploadSource: 'admin-upload',
+        aspectRatio: automation.aspectRatio,
+        aspectLabel: automation.aspectLabel,
+        dominantOrientation: automation.dominantOrientation,
+        contentHash: automation.contentHash,
+        perceptualHash: automation.perceptualHash,
+        automation: automation.automation,
       },
       201
     );

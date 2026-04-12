@@ -455,6 +455,12 @@ export interface ApiGalleryImage {
   fileSize?: number | null;
   mimeType?: string | null;
   uploadSource?: string | null;
+  aspectRatio?: number | null;
+  aspectLabel?: string | null;
+  dominantOrientation?: string | null;
+  contentHash?: string | null;
+  perceptualHash?: string | null;
+  automation?: Record<string, unknown> | null;
   usage?: string[];
   isDeleted?: boolean;
   deletedAt?: string | null;
@@ -1347,6 +1353,12 @@ export const galleryApi = {
     fileSize?: number | null;
     mimeType?: string | null;
     uploadSource?: string | null;
+    aspectRatio?: number | null;
+    aspectLabel?: string | null;
+    dominantOrientation?: string | null;
+    contentHash?: string | null;
+    perceptualHash?: string | null;
+    automation?: Record<string, unknown> | null;
   }) => request<ApiGalleryImage>('/api/gallery', { method: 'POST', body: JSON.stringify(data) }),
 
   update: (id: string, data: Record<string, unknown>) =>
@@ -1707,6 +1719,12 @@ export const uploadApi = {
     fileSize?: number;
     mimeType?: string;
     uploadSource?: string;
+    aspectRatio?: number | null;
+    aspectLabel?: string | null;
+    dominantOrientation?: string | null;
+    contentHash?: string | null;
+    perceptualHash?: string | null;
+    automation?: Record<string, unknown> | null;
   }> => {
     const formData = new FormData();
     formData.append('file', file);
