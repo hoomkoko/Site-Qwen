@@ -3,16 +3,20 @@ FROM node:22-alpine AS deps
 RUN apk add --no-cache libc6-compat
 WORKDIR /app
 
+# Monorepo: copy workspace manifests for dependency resolution
 COPY package.json package-lock.json* ./
-COPY prisma ./prisma/
-COPY prisma.config.ts ./
+COPY packages/ ./packages/
+COPY apps/storefront/package.json ./apps/storefront/package.json
+COPY apps/storefront/prisma ./apps/storefront/prisma/
+COPY apps/storefront/prisma.config.ts ./apps/storefront/
 
-# Install all dependencies (dev + prod) for build.
+# Install all workspace dependencies (dev + prod) for build.
 # Using npm install instead of npm ci because the lock file is generated on
 # Windows which omits Linux-specific optional deps (@emnapi/runtime, etc.).
 RUN npm install
 
-# Generate Prisma Client
+# Generate Prisma Client (must run from storefront dir so prisma.config.ts resolves correctly)
+WORKDIR /app/apps/storefront
 RUN npx prisma generate
 
 # ── Stage 2: Build ────────────────────────────────────────
@@ -34,8 +38,9 @@ ENV NEXT_TELEMETRY_DISABLED=1
 
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-COPY --from=deps /app/src/generated ./src/generated
+COPY --from=deps /app/apps/storefront/src/generated ./apps/storefront/src/generated
 
+WORKDIR /app/apps/storefront
 RUN npm run build
 
 # ── Stage 3: Production Runner ────────────────────────────
@@ -54,12 +59,12 @@ RUN apk add --no-cache su-exec wget curl
 RUN addgroup --system --gid 1001 nodejs && \
     adduser --system --uid 1001 nextjs
 
-COPY --from=builder /app/public ./public
-COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
-COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
-COPY --from=builder --chown=nextjs:nodejs /app/src/generated ./src/generated
-COPY --from=deps --chown=nextjs:nodejs /app/prisma ./prisma
-COPY --from=builder --chown=nextjs:nodejs /app/prisma.config.ts ./prisma.config.ts
+COPY --from=builder /app/apps/storefront/public ./public
+COPY --from=builder --chown=nextjs:nodejs /app/apps/storefront/.next/standalone ./
+COPY --from=builder --chown=nextjs:nodejs /app/apps/storefront/.next/static ./.next/static
+COPY --from=builder --chown=nextjs:nodejs /app/apps/storefront/src/generated ./src/generated
+COPY --from=deps --chown=nextjs:nodejs /app/apps/storefront/prisma ./prisma
+COPY --from=builder --chown=nextjs:nodejs /app/apps/storefront/prisma.config.ts ./prisma.config.ts
 
 # Copy prisma CLI and its dependencies from deps stage instead of installing
 # globally (avoids re-downloading engines which can OOM on constrained builders).
@@ -77,11 +82,11 @@ COPY --from=deps --chown=nextjs:nodejs /app/node_modules/mysql2 ./node_modules/m
 RUN ln -s /app/node_modules/prisma/build/index.js /usr/local/bin/prisma && \
     chmod +x /app/node_modules/prisma/build/index.js
 
-COPY entrypoint.sh /entrypoint.sh
+COPY apps/storefront/entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 
 # cron.js uses Node.js built-in http — no curl/wget needed for cleanup job
-COPY --chown=nextjs:nodejs cron.js /app/cron.js
+COPY --chown=nextjs:nodejs apps/storefront/cron.js /app/cron.js
 
 RUN mkdir -p /app/public/uploads /app/public/fotolar /app/public/logolar /app/logs && \
     chown -R nextjs:nodejs /app/public/uploads /app/public/fotolar /app/public/logolar /app/logs
