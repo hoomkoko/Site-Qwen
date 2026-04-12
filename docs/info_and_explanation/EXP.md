@@ -4,7 +4,7 @@
 > **Version:** 0.1.0  
 > **Generated:** 28 March 2026  
 > **Last Updated:** 4 April 2026  
-> **Repository:** `https://github.com/erencankur/sealand-next` (private)  
+> **Repository:** `https://github.com/erencankur/sealand-next` (private)
 > **Status:** Production — deployed on Coolify (VPS)
 
 ---
