@@ -66,22 +66,20 @@ COPY --from=builder --chown=nextjs:nodejs /app/apps/storefront/src/generated ./s
 COPY --from=deps --chown=nextjs:nodejs /app/apps/storefront/prisma ./prisma
 COPY --from=builder --chown=nextjs:nodejs /app/apps/storefront/prisma.config.ts ./prisma.config.ts
 
-# Copy prisma CLI and its dependencies from deps stage instead of installing
-# globally (avoids re-downloading engines which can OOM on constrained builders).
-COPY --from=deps --chown=nextjs:nodejs /app/node_modules/prisma ./node_modules/prisma
-COPY --from=deps --chown=nextjs:nodejs /app/node_modules/@prisma/engines ./node_modules/@prisma/engines
-COPY --from=deps --chown=nextjs:nodejs /app/node_modules/@prisma/config ./node_modules/@prisma/config
-COPY --from=deps --chown=nextjs:nodejs /app/node_modules/@prisma/debug ./node_modules/@prisma/debug
-COPY --from=deps --chown=nextjs:nodejs /app/node_modules/@prisma/dev ./node_modules/@prisma/dev
-COPY --from=deps --chown=nextjs:nodejs /app/node_modules/valibot ./node_modules/valibot
-COPY --from=deps --chown=nextjs:nodejs /app/node_modules/@prisma/engines-version ./node_modules/@prisma/engines-version
-COPY --from=deps --chown=nextjs:nodejs /app/node_modules/@prisma/fetch-engine ./node_modules/@prisma/fetch-engine
-COPY --from=deps --chown=nextjs:nodejs /app/node_modules/@prisma/get-platform ./node_modules/@prisma/get-platform
-COPY --from=deps --chown=nextjs:nodejs /app/node_modules/@prisma/studio-core ./node_modules/@prisma/studio-core
+# Install prisma CLI globally with ALL transitive deps (including @prisma/dev and
+# its many deps like valibot, pathe, hono, etc.). --ignore-scripts skips the
+# postinstall that downloads engine binaries (~50 MB each) — we copy those from
+# the deps stage below so the builder never re-fetches them.
+RUN npm install -g --ignore-scripts prisma@7.5.0
+
+# Copy pre-built engine binaries from deps into the global install location
+# so prisma can find them without downloading.
+COPY --from=deps /app/node_modules/@prisma/engines /usr/local/lib/node_modules/@prisma/engines
+COPY --from=deps /app/node_modules/@prisma/engines-version /usr/local/lib/node_modules/@prisma/engines-version
+
+# Keep pg-driver packages needed by Next.js standalone runtime.
 COPY --from=deps --chown=nextjs:nodejs /app/node_modules/postgres ./node_modules/postgres
 COPY --from=deps --chown=nextjs:nodejs /app/node_modules/mysql2 ./node_modules/mysql2
-RUN ln -s /app/node_modules/prisma/build/index.js /usr/local/bin/prisma && \
-    chmod +x /app/node_modules/prisma/build/index.js
 
 COPY apps/storefront/entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
