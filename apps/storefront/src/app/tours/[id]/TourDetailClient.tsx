@@ -318,6 +318,19 @@ export default function TourDetailClient() {
             />
           }
         >
+          {/* ─── Trust Meta + Quick Facts ─── */}
+          <TourQuickFactsCard aboutActivityItems={vm.content.aboutActivityItems} />
+
+          {/* ─── Activity Overview ─── */}
+          <TourAboutActivity
+            duration={vm.summary.durationLabel || ''}
+            languages={booking.availableLanguages}
+            isPrivate={vm.pricing.pricingType === 'PER_GROUP'}
+            instantConfirmation={
+              vm.summary.confirmationLabel?.toLowerCase().includes('instant') ?? false
+            }
+          />
+
           {/* ─── Tour Options ─── */}
           {sp.options && (
             <TourOptionsSection
@@ -346,19 +359,6 @@ export default function TourDetailClient() {
               }}
             />
           )}
-
-          {/* ─── Trust Meta + Quick Facts ─── */}
-          <TourQuickFactsCard aboutActivityItems={vm.content.aboutActivityItems} />
-
-          {/* ─── Activity Overview ─── */}
-          <TourAboutActivity
-            duration={vm.summary.durationLabel || ''}
-            languages={booking.availableLanguages}
-            isPrivate={vm.pricing.pricingType === 'PER_GROUP'}
-            instantConfirmation={
-              vm.summary.confirmationLabel?.toLowerCase().includes('instant') ?? false
-            }
-          />
 
           {/* ─── Highlights ─── */}
           {vm.content.highlights.length > 0 && (
