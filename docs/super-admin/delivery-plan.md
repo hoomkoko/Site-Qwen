@@ -17,6 +17,7 @@
 - Structured QA issue lifecycle persistence (beyond computed feed).
 - Release approval data-model hardening (beyond version statuses).
 - Channel mapping model and workflow surface.
+- Super-admin visual density normalization (reduced oversized shell typography/spacing and calmer panel rhythm in `apps/super-admin/src/app/globals.css`).
 
 ## Cutover posture
 
