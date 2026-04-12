@@ -46,7 +46,8 @@ import { useTourPdpViewModel } from './hooks/useTourPdpViewModel';
 import { useBookingSelection } from './hooks/useBookingSelection';
 import { useTourReviews } from './hooks/useTourReviews';
 
-import { Clock, Check, Info, Headphones } from 'lucide-react';
+import { Clock, Check, Info, Headphones, ChevronDown } from 'lucide-react';
+import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '@/components/ui/collapsible';
 import {
   Accordion,
   AccordionContent,
@@ -565,28 +566,38 @@ export default function TourDetailClient() {
 
           {/* ─── FAQs & Policies ─── */}
           {sp.faqs && (
-            <TourSectionShell
-              id="faqs"
-              title={uiText('faqs_policies', 'FAQs & policies')}
-              icon={<Info size={22} />}
-            >
-              <Accordion type="single" collapsible className="flex flex-col gap-3">
-                {vm.policyFaqs.map((item, i) => (
-                  <AccordionItem
-                    key={item.q}
-                    value={String(i)}
-                    className="bg-muted/30 rounded-xl border-none px-4"
-                  >
-                    <AccordionTrigger className="text-foreground font-semibold hover:no-underline">
-                      {item.q}
-                    </AccordionTrigger>
-                    <AccordionContent className="leading-relaxed text-[var(--text-body)]">
-                      {item.a}
-                    </AccordionContent>
-                  </AccordionItem>
-                ))}
-              </Accordion>
-            </TourSectionShell>
+            <section id="faqs" className="border-border mb-10 border-b pb-10">
+              <Collapsible>
+                <CollapsibleTrigger className="group flex w-full items-center justify-between gap-2">
+                  <h3 className="text-foreground flex items-center gap-2 text-lg font-bold">
+                    <Info size={22} />
+                    {uiText('faqs_policies', 'FAQs & policies')}
+                  </h3>
+                  <ChevronDown
+                    size={20}
+                    className="text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180"
+                  />
+                </CollapsibleTrigger>
+                <CollapsibleContent className="mt-4">
+                  <Accordion type="single" collapsible className="flex flex-col gap-3">
+                    {vm.policyFaqs.map((item, i) => (
+                      <AccordionItem
+                        key={item.q}
+                        value={String(i)}
+                        className="bg-muted/30 rounded-xl border-none px-4"
+                      >
+                        <AccordionTrigger className="text-foreground font-semibold hover:no-underline">
+                          {item.q}
+                        </AccordionTrigger>
+                        <AccordionContent className="leading-relaxed text-[var(--text-body)]">
+                          {item.a}
+                        </AccordionContent>
+                      </AccordionItem>
+                    ))}
+                  </Accordion>
+                </CollapsibleContent>
+              </Collapsible>
+            </section>
           )}
         </TourPdpLayout>
 
