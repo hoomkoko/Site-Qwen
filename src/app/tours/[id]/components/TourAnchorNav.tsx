@@ -38,13 +38,18 @@ export function TourAnchorNav({ presence, uiText }: TourAnchorNavProps) {
   const sectionIds = useMemo(() => sections.map((s) => s.id), [sections]);
   const { activeId, showNav, scrollTo } = useTourAnchors(sectionIds);
 
-  // Auto-scroll the active tab into view in the scrollable bar
+  // Auto-scroll the active tab into view in the horizontal bar
+  // Uses container.scrollBy instead of scrollIntoView to avoid hijacking page scroll
   useEffect(() => {
     if (!activeId || !scrollRef.current) return;
-    const active = scrollRef.current.querySelector(`[data-anchor="${activeId}"]`) as HTMLElement;
-    if (active) {
-      active.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
-    }
+    const container = scrollRef.current;
+    const active = container.querySelector(`[data-anchor="${activeId}"]`) as HTMLElement;
+    if (!active) return;
+    const containerRect = container.getBoundingClientRect();
+    const activeRect = active.getBoundingClientRect();
+    const offset =
+      activeRect.left - containerRect.left - container.clientWidth / 2 + active.offsetWidth / 2;
+    container.scrollBy({ left: offset, behavior: 'smooth' });
   }, [activeId]);
 
   if (sections.length < 2 || !showNav) return null;

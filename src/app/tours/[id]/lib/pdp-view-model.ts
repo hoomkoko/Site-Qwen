@@ -56,6 +56,7 @@ export interface PdpSummary {
 }
 
 export interface PdpFactItem {
+  id: string;
   icon: LucideIcon;
   label: string;
   value: string;
