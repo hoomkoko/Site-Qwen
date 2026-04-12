@@ -60,7 +60,12 @@ RUN addgroup --system --gid 1001 nodejs && \
     adduser --system --uid 1001 nextjs
 
 COPY --from=builder /app/apps/storefront/public ./public
-COPY --from=builder --chown=nextjs:nodejs /app/apps/storefront/.next/standalone ./
+# In a monorepo build Next.js standalone preserves the directory structure, so
+# server.js lives at apps/storefront/ inside the standalone output, not at root.
+# Copy the app-level subtree to /app so server.js is at /app/server.js.
+COPY --from=builder --chown=nextjs:nodejs /app/apps/storefront/.next/standalone/apps/storefront/ ./
+# Copy the shared node_modules produced by standalone (minimal production set).
+COPY --from=builder --chown=nextjs:nodejs /app/apps/storefront/.next/standalone/node_modules ./node_modules
 COPY --from=builder --chown=nextjs:nodejs /app/apps/storefront/.next/static ./.next/static
 COPY --from=builder --chown=nextjs:nodejs /app/apps/storefront/src/generated ./src/generated
 COPY --from=deps --chown=nextjs:nodejs /app/apps/storefront/prisma ./prisma
