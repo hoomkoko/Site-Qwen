@@ -106,26 +106,27 @@ export default function WishlistPage() {
 
   return (
     <div className={styles.page}>
-      {/* Hero header */}
-      <section className={styles.hero}>
-        <span className={styles.heroEyebrow}>{t('saved_experiences') || 'Saved experiences'}</span>
-        <h1 className={styles.heroTitle}>{t('my_wishlist') || 'My Wishlist'}</h1>
-        <p className={styles.heroCount}>
-          {tours.length} {tours.length === 1 ? 'tour' : 'tours'} {t('saved') || 'saved'}
-        </p>
-      </section>
-
-      {/* Price / availability reminder */}
-      {tours.length > 0 && (
-        <div className={styles.reminder}>
-          <div className={styles.reminderInner}>
-            <Bell size={14} />
-            <span>Prices and availability may change. Book soon to secure your spot.</span>
-          </div>
-        </div>
-      )}
-
       <div className={styles.shell}>
+        {/* Page header card */}
+        <header className={styles.header}>
+          <span className={styles.heroEyebrow}>
+            {t('saved_experiences') || 'Saved experiences'}
+          </span>
+          <h1 className={styles.heroTitle}>{t('my_wishlist') || 'My Wishlist'}</h1>
+          <p className={styles.heroCount}>
+            {tours.length} {tours.length === 1 ? 'tour' : 'tours'} {t('saved') || 'saved'}
+          </p>
+        </header>
+
+        {/* Price / availability reminder */}
+        {tours.length > 0 && (
+          <div className={styles.reminder}>
+            <div className={styles.reminderInner}>
+              <Bell size={14} />
+              <span>Prices and availability may change. Book soon to secure your spot.</span>
+            </div>
+          </div>
+        )}
         {tours.length === 0 ? (
           <div className={styles.emptyWrap}>
             <div className={styles.emptyIcon}>

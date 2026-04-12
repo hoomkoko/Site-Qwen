@@ -47,6 +47,12 @@ import { useBookingSelection } from './hooks/useBookingSelection';
 import { useTourReviews } from './hooks/useTourReviews';
 
 import { Clock, Check, Info, Headphones } from 'lucide-react';
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from '@/components/ui/accordion';
 
 export default function TourDetailClient() {
   const params = useParams();
@@ -527,34 +533,33 @@ export default function TourDetailClient() {
                     </div>
                   </div>
                 )}
+                {sp.audioGuide &&
+                  (vm.audioGuide.description || vm.audioGuide.languages.length > 0) && (
+                    <div className="border-border mt-4 border-t pt-4">
+                      <div className="mb-2 flex items-center gap-2 text-sm font-semibold">
+                        <Headphones size={16} className="text-muted-foreground" />
+                        {uiText('audio_guide', 'Audio guide')}
+                      </div>
+                      {vm.audioGuide.description && (
+                        <p className="text-muted-foreground mb-3 text-sm">
+                          {vm.audioGuide.description}
+                        </p>
+                      )}
+                      {vm.audioGuide.languages.length > 0 && (
+                        <div className="flex flex-wrap gap-2">
+                          {vm.audioGuide.languages.map((lang, i) => (
+                            <span
+                              key={i}
+                              className="bg-marine/10 text-marine rounded-full px-3 py-1 text-xs font-semibold"
+                            >
+                              {lang}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
               </div>
-            </TourSectionShell>
-          )}
-
-          {/* ─── Audio Guide ─── */}
-          {sp.audioGuide && (
-            <TourSectionShell
-              id="audio"
-              tone="soft"
-              title={uiText('audio_guide', 'Audio guide')}
-              icon={<Headphones size={22} />}
-              density="tight"
-            >
-              {vm.audioGuide.description && (
-                <p className="text-muted-foreground text-sm">{vm.audioGuide.description}</p>
-              )}
-              {vm.audioGuide.languages.length > 0 && (
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {vm.audioGuide.languages.map((lang, i) => (
-                    <span
-                      key={i}
-                      className="bg-marine/10 text-marine rounded-full px-3 py-1 text-xs font-semibold"
-                    >
-                      {lang}
-                    </span>
-                  ))}
-                </div>
-              )}
             </TourSectionShell>
           )}
 
@@ -565,14 +570,22 @@ export default function TourDetailClient() {
               title={uiText('faqs_policies', 'FAQs & policies')}
               icon={<Info size={22} />}
             >
-              <div className="flex flex-col gap-4">
-                {vm.policyFaqs.map((item) => (
-                  <div key={item.q} className="bg-muted/30 rounded-xl p-4">
-                    <div className="text-foreground mb-1 font-semibold">{item.q}</div>
-                    <p className="m-0 leading-relaxed text-[var(--text-body)]">{item.a}</p>
-                  </div>
+              <Accordion type="single" collapsible className="flex flex-col gap-3">
+                {vm.policyFaqs.map((item, i) => (
+                  <AccordionItem
+                    key={item.q}
+                    value={String(i)}
+                    className="bg-muted/30 rounded-xl border-none px-4"
+                  >
+                    <AccordionTrigger className="text-foreground font-semibold hover:no-underline">
+                      {item.q}
+                    </AccordionTrigger>
+                    <AccordionContent className="leading-relaxed text-[var(--text-body)]">
+                      {item.a}
+                    </AccordionContent>
+                  </AccordionItem>
                 ))}
-              </div>
+              </Accordion>
             </TourSectionShell>
           )}
         </TourPdpLayout>
