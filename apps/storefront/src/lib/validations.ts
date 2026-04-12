@@ -455,6 +455,12 @@ export const createGallerySchema = z.object({
   fileSize: z.number().int().nonnegative().optional().nullable(),
   mimeType: z.string().max(120).optional().nullable(),
   uploadSource: z.string().max(120).optional().nullable(),
+  aspectRatio: z.number().positive().optional().nullable(),
+  aspectLabel: z.string().max(60).optional().nullable(),
+  dominantOrientation: z.string().max(40).optional().nullable(),
+  contentHash: z.string().max(128).optional().nullable(),
+  perceptualHash: z.string().max(64).optional().nullable(),
+  automation: z.record(z.string(), z.unknown()).optional().nullable(),
   isDeleted: z.boolean().optional(),
   deletedAt: z.string().optional().nullable(),
 });

@@ -208,6 +208,9 @@ model TourOption {
   availabilityNote String?
   meetingOverride Json?
   pricingTiers    Json?
+  scheduleRules   Json?
+  capacityRules   Json?
+  policyOverrides Json?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
@@ -427,23 +430,32 @@ model Post {
 // --- GALLERY ---
 
 model GalleryImage {
-  id           String    @id @default(cuid())
-  url          String    @unique
-  alt          String?
-  category     String?
-  author       String?
-  width        Int?
-  height       Int?
-  fileSize     Int?
-  mimeType     String?
-  uploadSource String?
-  isDeleted    Boolean   @default(false)
-  deletedAt    DateTime?
-  orderIndex   Int       @default(0)
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  id                 String    @id @default(cuid())
+  url                String    @unique
+  alt                String?
+  category           String?
+  author             String?
+  width              Int?
+  height             Int?
+  fileSize           Int?
+  mimeType           String?
+  uploadSource       String?
+  aspectRatio        Float?
+  aspectLabel        String?
+  dominantOrientation String?
+  contentHash        String?
+  perceptualHash     String?
+  automation         Json?
+  isDeleted          Boolean   @default(false)
+  deletedAt          DateTime?
+  orderIndex         Int       @default(0)
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
 
   @@index([isDeleted, createdAt])
+  @@index([contentHash])
+  @@index([perceptualHash])
+  @@index([aspectLabel, dominantOrientation])
 }
 
 // --- NEWSLETTER ---
@@ -667,6 +679,26 @@ model CatalogChannelMapping {
   @@unique([entityType, entityId, channelCode])
   @@index([parentEntityId, entityType, updatedAt])
   @@index([channelCode, mappingStatus, updatedAt])
+}
+
+model CatalogEditorSession {
+  id             String   @id @default(cuid())
+  entityType     String
+  entityId       String
+  userId         String
+  userEmail      String?
+  userName       String?
+  status         String   @default("active")
+  leaseExpiresAt DateTime
+  lastHeartbeatAt DateTime @default(now())
+  metadata       Json?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([entityType, entityId, userId])
+  @@index([entityType, entityId, leaseExpiresAt])
+  @@index([status, leaseExpiresAt])
+  @@index([userId, leaseExpiresAt])
 }
 
 // --- PASSWORD RESET ---

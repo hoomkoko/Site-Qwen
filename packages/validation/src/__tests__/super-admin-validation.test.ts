@@ -36,6 +36,156 @@ test('super-admin quick action schema rejects unsupported actions', async () => 
   assert.equal(parsed.success, false);
 });
 
+test('super-admin tour update schema accepts rich studio payloads', async () => {
+  const { superAdminTourStudioUpdateSchema } = require('../index.ts');
+
+  const parsed = superAdminTourStudioUpdateSchema.safeParse({
+    tourId: 'tour_123',
+    title: 'Bosphorus Sunset Cruise',
+    slug: 'bosphorus-sunset-cruise',
+    subtitle: 'Golden hour skyline views',
+    status: 'draft',
+    price: 75,
+    adultPrice: 75,
+    childPrice: 45,
+    infantPrice: 0,
+    adultDiscount: 10,
+    basePriceDiscount: 10,
+    durationText: '2 hours',
+    durationHours: 2,
+    pricingType: 'PER_PERSON',
+    currency: 'TRY',
+    capacity: 24,
+    mainImage: 'https://example.com/hero.jpg',
+    gallery: ['https://example.com/hero.jpg', 'https://example.com/gallery-1.jpg'],
+    badge: 'Best Seller',
+    customTag: 'Likely to sell out',
+    videoUrl: 'https://example.com/video.mp4',
+    verticalVideo: 'https://example.com/vertical.mp4',
+    isFeatured: true,
+    isGroupPackage: false,
+    comboDiscount: 5,
+    categoryId: 'cat_1',
+    locationId: 'loc_1',
+    description: 'A calm premium cruise with skyline views.',
+    highlights: ['Sunset timing', 'Premium deck', 'Welcome drink'],
+    includes: ['Cruise', 'Welcome drink'],
+    excludes: ['Hotel pickup'],
+    importantInfo: ['Arrive 15 minutes early'],
+    itinerary: [{ title: 'Harbor', description: 'Board the yacht' }],
+    bookingQuestions: [{ question: 'Guest full name', required: true }],
+    addons: [{ label: 'Hotel pickup', price: 15, perPerson: false }],
+    guideInfo: { hasGuides: true, supportedLangs: [{ language: 'English', inPerson: true }] },
+    meetingInfo: { meetingType: 'MEETING_POINT', meetingPoints: [{ address: 'Kabatas Pier' }] },
+    tourContent: { seo: { metaTitle: 'Bosphorus Sunset Cruise | SeaLand' } },
+    startDate: '2026-04-20',
+    endDate: '2026-11-01',
+  });
+
+  assert.equal(parsed.success, true);
+});
+
+test('super-admin option update schema accepts release-grade pricing metadata', async () => {
+  const { superAdminOptionStudioUpdateSchema } = require('../index.ts');
+
+  const parsed = superAdminOptionStudioUpdateSchema.safeParse({
+    tourId: 'tour_123',
+    optionId: 'opt_456',
+    title: 'Sunset deck seating',
+    description: 'Front-row skyline views with welcome drink.',
+    status: 'draft',
+    price: 95,
+    childPrice: 55,
+    originalPrice: 110,
+    discountPct: 14,
+    pricingType: 'PER_PERSON',
+    isDefault: true,
+    isPopular: true,
+    reserveNowPay: true,
+    sortOrder: 0,
+    greetingLang: 'English',
+    meetingPoint: 'Kabatas Pier',
+    cancellationHrs: 24,
+    languages: ['English', 'Turkish'],
+    timeSlots: ['18:00', '20:00'],
+    summaryBullets: ['Best skyline angle', 'Priority boarding'],
+    availabilityNote: 'Runs daily except storm conditions.',
+    meetingOverride: {
+      label: 'VIP boarding point',
+      address: 'Kabatas Pier Gate 3',
+      instructions: 'Show voucher to the dock staff.',
+      lat: 41.0311,
+      lng: 28.9876,
+      mapUrl: 'https://example.com/map',
+      pickupOverrideEnabled: false,
+    },
+    pricingTiers: [
+      { label: 'Adult', amount: 95, kind: 'adult', description: 'Standard adult price' },
+      {
+        label: 'Capacity warning threshold',
+        amount: 8,
+        kind: 'capacity-rule',
+        metadata: { threshold: 8 },
+      },
+    ],
+    scheduleRules: {
+      timezone: 'Europe/Istanbul',
+      recurrence: {
+        frequency: 'selected_days',
+        interval: 1,
+        daysOfWeek: ['MO', 'WE', 'FR'],
+        startDate: '2026-05-01',
+        endDate: '2026-10-31',
+        bookingCutoffHours: 6,
+      },
+      operatingWindows: [
+        {
+          label: 'Sunset boarding',
+          startTime: '18:30',
+          endTime: '20:30',
+          daysOfWeek: ['MO', 'WE', 'FR'],
+          note: 'Primary evening departure',
+        },
+      ],
+      blackoutDates: [
+        {
+          startDate: '2026-07-20',
+          endDate: '2026-07-22',
+          reason: 'Fleet maintenance',
+          scope: 'no-sale',
+        },
+      ],
+    },
+    capacityRules: {
+      mode: 'per_time_slot',
+      minGuests: 2,
+      maxGuests: 24,
+      perBookingMax: 8,
+      oversellBuffer: 1,
+      releaseWindowHours: 48,
+      sharedPoolKey: 'bosphorus-evening-deck',
+      waitlistEnabled: true,
+      slotOverrides: [{ slot: '18:30', capacity: 24, note: 'Peak sailing' }],
+    },
+    policyOverrides: {
+      cancellationMode: 'custom',
+      freeCancelHours: 48,
+      partialRefundHours: 24,
+      partialRefundPct: 50,
+      noRefundHours: 12,
+      weatherPolicy: 'Option can shift to indoor lounge seating in heavy wind.',
+      childPolicy: 'Children under 6 must remain with an adult at all times.',
+      accessibilityPolicy: 'Wheelchair boarding requires 24h notice.',
+      lateArrivalPolicy: 'Boarding closes 10 minutes before departure.',
+      idRequirements: 'Passport or local ID required for pier security.',
+      reschedulePolicy: 'One free reschedule up to 24h before departure.',
+      privateBookingPolicy: 'Private buyout requests require manual review.',
+    },
+  });
+
+  assert.equal(parsed.success, true);
+});
+
 test('normalizeMultilineInput trims blank rows', async () => {
   const { normalizeMultilineInput } = require('../index.ts');
 

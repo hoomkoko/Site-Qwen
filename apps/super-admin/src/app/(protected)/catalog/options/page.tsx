@@ -193,6 +193,26 @@ export default async function OptionsStudioPage({
             </article>
           </section>
 
+          {workspace.alerts.length ? (
+            <section className="workspace-panel studio-section">
+              <div className="panel-head">
+                <div>
+                  <span className="panel-kicker">Option intelligence</span>
+                  <h2>Release warnings</h2>
+                </div>
+              </div>
+
+              <div className="readiness-grid">
+                {workspace.alerts.map((alert) => (
+                  <div key={alert.message} className="readiness-cell">
+                    <span>{alert.message}</span>
+                    <StatusBadge tone={alert.tone}>{alert.tone}</StatusBadge>
+                  </div>
+                ))}
+              </div>
+            </section>
+          ) : null}
+
           <section className="workspace-panel studio-section">
             <div className="panel-head">
               <div>
@@ -304,6 +324,13 @@ export default async function OptionsStudioPage({
                 <li>Summary bullets still need copy.</li>
               )}
             </ul>
+            {editorOption.differenceSummary.length ? (
+              <ul className="support-list">
+                {editorOption.differenceSummary.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            ) : null}
           </div>
 
           <div className="inspector-section">

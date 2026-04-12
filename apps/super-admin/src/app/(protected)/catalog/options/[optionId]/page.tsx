@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { StatusBadge } from '@/components/shell/status-badge';
+import { EditorSessionPresence } from '@/components/studio/editor-session-presence';
 import { OptionStudioEditorForm } from '@/components/studio/option-studio-editor-form';
 import {
   applyCatalogVersionAction,
@@ -83,8 +84,38 @@ export default async function OptionEditorPage({
   }>(
     `/api/admin/catalog/channel-mappings?entityType=TourOption&entityId=${optionId}&limit=40`
   ).catch(() => ({ mappings: [] }));
-
   const option = detail.selectedOption;
+  const qaIssues = await fetchAdminGateway<{
+    issues: Array<{
+      id: string;
+      severity: 'blocker' | 'warning';
+      section: string;
+      message: string;
+      status: 'open' | 'acknowledged' | 'resolved' | 'ignored';
+    }>;
+    counts: {
+      total: number;
+      blockers: number;
+      warnings: number;
+      byStatus: {
+        open: number;
+        acknowledged: number;
+        resolved: number;
+        ignored: number;
+      };
+    };
+  }>(`/api/admin/catalog/qa-issues?entityType=TourOption&entityId=${option.id}&limit=20`).catch(
+    () => ({
+      issues: [],
+      counts: {
+        total: 0,
+        blockers: 0,
+        warnings: 0,
+        byStatus: { open: 0, acknowledged: 0, resolved: 0, ignored: 0 },
+      },
+    })
+  );
+
   const badges = option.merchandisingBadges.length ? option.merchandisingBadges : ['No badges'];
   const optionVersions =
     versionsResponse instanceof AdminGatewayError ? [] : versionsResponse.versions;
@@ -136,6 +167,12 @@ export default async function OptionEditorPage({
         </aside>
 
         <div className="studio-canvas">
+          <EditorSessionPresence
+            entityType="TourOption"
+            entityId={option.id}
+            entityLabel={option.title}
+          />
+
           <section className="workspace-panel studio-section">
             <OptionStudioEditorForm tourId={detail.selectedTour.id} option={option} />
           </section>
@@ -165,6 +202,25 @@ export default async function OptionEditorPage({
               <div>
                 <span>Languages</span>
                 <strong>{option.languageSummary}</strong>
+              </div>
+            </div>
+
+            <div className="studio-fact-grid">
+              <div>
+                <span>Recurrence</span>
+                <strong>{option.recurrenceSummary}</strong>
+              </div>
+              <div>
+                <span>Blackouts</span>
+                <strong>{option.blackoutSummary}</strong>
+              </div>
+              <div>
+                <span>Capacity</span>
+                <strong>{option.capacitySummary}</strong>
+              </div>
+              <div>
+                <span>Policies</span>
+                <strong>{option.policySummary}</strong>
               </div>
             </div>
 
@@ -206,6 +262,39 @@ export default async function OptionEditorPage({
                 </span>
               ))}
             </div>
+
+            <div className="studio-fact-grid">
+              <div>
+                <span>QA blockers</span>
+                <strong>{qaIssues.counts.blockers}</strong>
+              </div>
+              <div>
+                <span>QA warnings</span>
+                <strong>{qaIssues.counts.warnings}</strong>
+              </div>
+              <div>
+                <span>Open findings</span>
+                <strong>{qaIssues.counts.byStatus.open}</strong>
+              </div>
+              <div>
+                <span>Gate posture</span>
+                <strong>
+                  {qaIssues.counts.blockers ? 'Needs fixes' : 'No blocker-grade issues'}
+                </strong>
+              </div>
+            </div>
+
+            <ul className="support-list">
+              {qaIssues.issues.length ? (
+                qaIssues.issues.slice(0, 5).map((issue) => (
+                  <li key={issue.id}>
+                    [{issue.severity}] {issue.section}: {issue.message}
+                  </li>
+                ))
+              ) : (
+                <li>No option-specific QA findings remain.</li>
+              )}
+            </ul>
           </section>
 
           <section className="workspace-panel studio-section">

@@ -1,5 +1,6 @@
 export const dynamic = 'force-dynamic';
 import { NextRequest, NextResponse } from 'next/server';
+import { Prisma } from '@/generated/prisma';
 import { prisma } from '@/lib/prisma';
 import { requireAdminCapability, AuthError } from '@/lib/auth';
 import { errorResponse, successResponse, logAudit, getClientIp } from '@/lib/api-utils';
@@ -8,8 +9,43 @@ import { log } from '@/lib/logger';
 import { unlink } from 'fs/promises';
 import { join } from 'path';
 import { createCatalogEntityVersion } from '@/features/admin/catalog/lib/catalog-version-store';
+import { attachDuplicateInsights } from '@/lib/media-automation';
 
 type Params = { params: Promise<{ id: string }> };
+
+function toJsonField(value: Record<string, unknown> | null | undefined) {
+  return value ? (value as Prisma.InputJsonValue) : Prisma.DbNull;
+}
+
+async function buildAutomationWithDuplicates(input: {
+  imageId: string;
+  automation?: Record<string, unknown> | null;
+  contentHash?: string | null;
+  perceptualHash?: string | null;
+}) {
+  if (!input.automation && !input.contentHash && !input.perceptualHash) {
+    return null;
+  }
+
+  const candidates = await prisma.galleryImage.findMany({
+    where: {
+      isDeleted: false,
+      id: { not: input.imageId },
+    },
+    select: {
+      id: true,
+      contentHash: true,
+      perceptualHash: true,
+    },
+  });
+
+  return attachDuplicateInsights({
+    baseAutomation: input.automation,
+    contentHash: input.contentHash,
+    perceptualHash: input.perceptualHash,
+    candidates,
+  });
+}
 
 async function findUsageReferences(url: string) {
   const [posts, tours, homepageSettings] = await Promise.all([
@@ -90,6 +126,17 @@ export async function PUT(req: NextRequest, { params }: Params) {
     const validation = validateBody(updateGallerySchema, body);
     if (!validation.success) return validation.response;
     const data = validation.data;
+    const enrichedAutomation = await buildAutomationWithDuplicates({
+      imageId: id,
+      automation:
+        data.automation !== undefined
+          ? (data.automation as Record<string, unknown> | null)
+          : ((existing.automation as Record<string, unknown> | null | undefined) ?? null),
+      contentHash:
+        data.contentHash !== undefined ? data.contentHash : (existing.contentHash ?? null),
+      perceptualHash:
+        data.perceptualHash !== undefined ? data.perceptualHash : (existing.perceptualHash ?? null),
+    });
 
     const image = await prisma.$transaction(async (tx) => {
       const updated = await tx.galleryImage.update({
@@ -105,6 +152,16 @@ export async function PUT(req: NextRequest, { params }: Params) {
           fileSize: data.fileSize !== undefined ? data.fileSize : existing.fileSize,
           mimeType: data.mimeType !== undefined ? data.mimeType : existing.mimeType,
           uploadSource: data.uploadSource !== undefined ? data.uploadSource : existing.uploadSource,
+          aspectRatio: data.aspectRatio !== undefined ? data.aspectRatio : existing.aspectRatio,
+          aspectLabel: data.aspectLabel !== undefined ? data.aspectLabel : existing.aspectLabel,
+          dominantOrientation:
+            data.dominantOrientation !== undefined
+              ? data.dominantOrientation
+              : existing.dominantOrientation,
+          contentHash: data.contentHash !== undefined ? data.contentHash : existing.contentHash,
+          perceptualHash:
+            data.perceptualHash !== undefined ? data.perceptualHash : existing.perceptualHash,
+          automation: toJsonField(enrichedAutomation),
           isDeleted: data.isDeleted !== undefined ? data.isDeleted : existing.isDeleted,
           deletedAt:
             data.isDeleted === false

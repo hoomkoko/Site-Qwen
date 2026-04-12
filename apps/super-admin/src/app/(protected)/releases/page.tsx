@@ -52,6 +52,7 @@ export default async function ReleasesPage() {
         id: string;
         entityType: string;
         entityId: string;
+        parentEntityId?: string | null;
         severity: 'blocker' | 'warning';
         section: string;
         message: string;
@@ -68,7 +69,7 @@ export default async function ReleasesPage() {
           ignored: number;
         };
       };
-    }>('/api/admin/catalog/qa-issues?limit=12').catch((error) => {
+    }>('/api/admin/catalog/qa-issues?limit=80').catch((error) => {
       if (error instanceof AdminGatewayError) {
         return {
           issues: [],
@@ -129,6 +130,35 @@ export default async function ReleasesPage() {
   const reviewQueueVersionIds = liveQueue
     .filter((item) => item.state === 'review' && !item.id.startsWith('release-'))
     .map((item) => item.id);
+  const qaByReleaseTarget = new Map<
+    string,
+    {
+      blockers: number;
+      warnings: number;
+      firstMessage: string | null;
+    }
+  >();
+
+  for (const issue of qaIssues.issues) {
+    const key = issue.parentEntityId || issue.entityId;
+    const existing = qaByReleaseTarget.get(key) ?? {
+      blockers: 0,
+      warnings: 0,
+      firstMessage: null,
+    };
+
+    if (issue.severity === 'blocker') {
+      existing.blockers += 1;
+    } else {
+      existing.warnings += 1;
+    }
+
+    if (!existing.firstMessage) {
+      existing.firstMessage = issue.message;
+    }
+
+    qaByReleaseTarget.set(key, existing);
+  }
 
   return (
     <div className="workspace-page">
@@ -194,23 +224,33 @@ export default async function ReleasesPage() {
             </div>
 
             <div className="stack-list">
-              {releaseData[lane.key].map((tour) => (
-                <div key={tour.id} className="stack-row">
-                  <div className="stack-row-copy">
-                    <strong>{tour.title}</strong>
-                    <span>
-                      {tour.city} · {tour.category} · {tour.optionsCount} options
-                    </span>
+              {releaseData[lane.key].map((tour) => {
+                const qaSummary = qaByReleaseTarget.get(tour.id);
+
+                return (
+                  <div key={tour.id} className="stack-row">
+                    <div className="stack-row-copy">
+                      <strong>{tour.title}</strong>
+                      <span>
+                        {tour.city} · {tour.category} · {tour.optionsCount} options
+                      </span>
+                      {qaSummary ? (
+                        <small>
+                          {qaSummary.blockers} blocker(s), {qaSummary.warnings} warning(s)
+                          {qaSummary.firstMessage ? ` · ${qaSummary.firstMessage}` : ''}
+                        </small>
+                      ) : null}
+                    </div>
+                    <div className="stack-row-meta">
+                      <StatusBadge tone={tour.lifecycle}>{tour.lifecycle}</StatusBadge>
+                      <small>{tour.nextAction}</small>
+                      <Link href={`/catalog/tours/${tour.id}`} className="panel-link">
+                        Open studio
+                      </Link>
+                    </div>
                   </div>
-                  <div className="stack-row-meta">
-                    <StatusBadge tone={tour.lifecycle}>{tour.lifecycle}</StatusBadge>
-                    <small>{tour.nextAction}</small>
-                    <Link href={`/catalog/tours/${tour.id}`} className="panel-link">
-                      Open studio
-                    </Link>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </article>
         ))}

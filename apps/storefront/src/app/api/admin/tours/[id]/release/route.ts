@@ -1,12 +1,16 @@
 export const dynamic = 'force-dynamic';
 
-import { NextRequest } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 
 import { prisma } from '@/lib/prisma';
 import { requireAdminCapability, AuthError } from '@/lib/auth';
 import { errorResponse, getClientIp, logAudit, successResponse } from '@/lib/api-utils';
 import { applyTourPublishFromSnapshot } from '@/features/admin/catalog/lib/catalog-release-engine';
+import {
+  serializeCatalogQaIssue,
+  syncCatalogQaIssuesForTour,
+} from '@/features/admin/catalog/lib/catalog-qa-issue-store';
 import {
   catalogDraftWorkspaceStatuses,
   createCatalogEntityVersion,
@@ -95,6 +99,54 @@ export async function POST(req: NextRequest, { params }: Params) {
     const existing = await prisma.tour.findUnique({ where: { id } });
     if (!existing) {
       return errorResponse('Tour not found', 404);
+    }
+
+    const qaSync = await syncCatalogQaIssuesForTour(id);
+    const activeQaIssues = await prisma.catalogQaIssue.findMany({
+      where: {
+        status: { in: ['open', 'acknowledged'] },
+        OR: [{ entityType: 'Tour', entityId: id }, { parentEntityId: id }],
+      },
+      orderBy: [{ severity: 'asc' }, { lastDetectedAt: 'desc' }, { createdAt: 'desc' }],
+    });
+    const blockerIssues = activeQaIssues.filter((issue) => issue.severity === 'blocker');
+    const warningIssues = activeQaIssues.filter((issue) => issue.severity === 'warning');
+    const qaSummary = {
+      syncedAt: qaSync.syncedAt,
+      counts: {
+        total: activeQaIssues.length,
+        blockers: blockerIssues.length,
+        warnings: warningIssues.length,
+      },
+      issues: activeQaIssues.map((issue) => serializeCatalogQaIssue(issue)),
+    };
+
+    if (action !== 'submit' && blockerIssues.length) {
+      await logAudit({
+        userId: admin.id,
+        userEmail: admin.email ?? '',
+        action: 'BLOCK_TOUR_RELEASE_QA_GATE',
+        targetType: 'Tour',
+        targetId: id,
+        metadata: {
+          attemptedAction: action,
+          blockerCount: blockerIssues.length,
+          blockers: blockerIssues.map((issue) => ({
+            issueId: issue.id,
+            section: issue.section,
+            message: issue.message,
+          })),
+        },
+        ip: getClientIp(req),
+      });
+
+      return NextResponse.json(
+        {
+          error: `Release blocked by ${blockerIssues.length} open catalog QA issue${blockerIssues.length === 1 ? '' : 's'}.`,
+          qa: qaSummary,
+        },
+        { status: 409 }
+      );
     }
 
     const latestDraftVersion = await getLatestCatalogEntityVersion({
@@ -244,6 +296,7 @@ export async function POST(req: NextRequest, { params }: Params) {
       tour: result.tour,
       version: result.version,
       release: result.release,
+      qa: qaSummary,
     });
   } catch (err: unknown) {
     if (err instanceof AuthError) {

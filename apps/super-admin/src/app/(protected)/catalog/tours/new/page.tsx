@@ -1,8 +1,9 @@
 import { TourStudioEditorForm } from '@/components/studio/tour-studio-editor-form';
-import { createEmptyTourStudio } from '@/lib/super-admin-studio-data';
+import { createEmptyTourStudio, getTourEditorReferenceData } from '@/lib/super-admin-studio-data';
 
-export default function NewTourStudioPage() {
-  const studio = createEmptyTourStudio();
+export default async function NewTourStudioPage() {
+  const references = await getTourEditorReferenceData();
+  const studio = createEmptyTourStudio(references);
 
   return (
     <div className="workspace-page">

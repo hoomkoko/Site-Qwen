@@ -8,6 +8,7 @@ import { prisma } from '@/lib/prisma';
 import {
   serializeCatalogQaIssue,
   syncCatalogQaIssues,
+  syncCatalogQaIssuesForTour,
 } from '@/features/admin/catalog/lib/catalog-qa-issue-store';
 
 function parseStatus(value: string | null) {
@@ -31,20 +32,33 @@ export async function GET(req: NextRequest) {
     const statusFilter = parseStatus(req.nextUrl.searchParams.get('status'));
     const severityFilter = parseSeverity(req.nextUrl.searchParams.get('severity'));
     const entityTypeFilter = req.nextUrl.searchParams.get('entityType');
+    const entityIdFilter = req.nextUrl.searchParams.get('entityId')?.trim() || null;
+    const includeChildren = req.nextUrl.searchParams.get('includeChildren') === '1';
     const syncRequested = req.nextUrl.searchParams.get('sync') !== '0';
+    const where = {
+      ...(statusFilter ? { status: statusFilter } : {}),
+      ...(severityFilter ? { severity: severityFilter } : {}),
+      ...(entityTypeFilter ? { entityType: entityTypeFilter } : {}),
+      ...(entityIdFilter
+        ? includeChildren
+          ? {
+              OR: [{ entityId: entityIdFilter }, { parentEntityId: entityIdFilter }],
+            }
+          : { entityId: entityIdFilter }
+        : {}),
+    };
 
     let syncSummary: { computed: number; syncedAt: string } | null = null;
 
     if (syncRequested) {
-      syncSummary = await syncCatalogQaIssues(150);
+      syncSummary =
+        entityIdFilter && includeChildren
+          ? await syncCatalogQaIssuesForTour(entityIdFilter)
+          : await syncCatalogQaIssues(150);
     }
 
     const issues = await prisma.catalogQaIssue.findMany({
-      where: {
-        ...(statusFilter ? { status: statusFilter } : {}),
-        ...(severityFilter ? { severity: severityFilter } : {}),
-        ...(entityTypeFilter ? { entityType: entityTypeFilter } : {}),
-      },
+      where,
       orderBy: [
         { status: 'asc' },
         { severity: 'asc' },
@@ -56,6 +70,7 @@ export async function GET(req: NextRequest) {
 
     const counts = await prisma.catalogQaIssue.groupBy({
       by: ['status', 'severity'],
+      where,
       _count: { _all: true },
     });
 

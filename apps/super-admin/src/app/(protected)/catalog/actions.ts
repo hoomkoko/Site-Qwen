@@ -32,27 +32,458 @@ function parseCheckbox(value: FormDataEntryValue | null) {
   return value === 'on' || value === 'true' || value === '1';
 }
 
+function parseOptionalText(value: FormDataEntryValue | null) {
+  if (typeof value !== 'string') {
+    return null;
+  }
+
+  const normalized = value.trim();
+  return normalized.length ? normalized : null;
+}
+
+function parseOptionalInteger(value: FormDataEntryValue | null) {
+  const parsed = parseOptionalNumber(value);
+  return parsed === null ? null : Math.round(parsed);
+}
+
+function parseDelimitedRows(
+  value: FormDataEntryValue | null,
+  mapper: (parts: string[], index: number) => Record<string, unknown> | null
+) {
+  return normalizeMultilineInput(value)
+    .map((line, index) =>
+      mapper(
+        line.split('|').map((part) => part.trim()),
+        index
+      )
+    )
+    .filter((item): item is Record<string, unknown> => Boolean(item));
+}
+
+function parseBookingQuestions(value: FormDataEntryValue | null) {
+  return normalizeMultilineInput(value).map((line) => {
+    const [question, requiredFlag] = line.split('|').map((part) => part.trim());
+    return {
+      question,
+      required: requiredFlag ? requiredFlag.toLowerCase() !== 'optional' : true,
+    };
+  });
+}
+
+function parseAddons(value: FormDataEntryValue | null) {
+  return parseDelimitedRows(value, (parts) => {
+    const [label, priceRaw, pricingModeRaw] = parts;
+    if (!label) {
+      return null;
+    }
+
+    const price = priceRaw ? Number(priceRaw) : 0;
+
+    return {
+      id: label.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+      label,
+      price: Number.isFinite(price) ? price : 0,
+      perPerson: pricingModeRaw?.toLowerCase() !== 'one-time',
+    };
+  });
+}
+
+function parseFaqEntries(value: FormDataEntryValue | null) {
+  return parseDelimitedRows(value, (parts) => {
+    const [question, answer] = parts;
+    if (!question || !answer) {
+      return null;
+    }
+
+    return { question, answer };
+  });
+}
+
+function parseItineraryEntries(value: FormDataEntryValue | null) {
+  return parseDelimitedRows(value, (parts, index) => {
+    const [title, description, duration, type, latRaw, lngRaw] = parts;
+    const lat = latRaw ? Number(latRaw) : null;
+    const lng = lngRaw ? Number(lngRaw) : null;
+
+    return {
+      title: title || `Stop ${index + 1}`,
+      description: description || '',
+      duration: duration || '',
+      type: type || 'Stop',
+      ...(Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : {}),
+    };
+  });
+}
+
+function parseMeetingPoints(value: FormDataEntryValue | null) {
+  return parseDelimitedRows(value, (parts) => {
+    const [address, instructions, latRaw, lngRaw] = parts;
+    if (!address) {
+      return null;
+    }
+
+    const lat = latRaw ? Number(latRaw) : null;
+    const lng = lngRaw ? Number(lngRaw) : null;
+
+    return {
+      address,
+      instructions: instructions || null,
+      ...(Number.isFinite(lat) ? { lat } : {}),
+      ...(Number.isFinite(lng) ? { lng } : {}),
+    };
+  });
+}
+
+function mergeGuideLanguages(
+  inPersonLanguages: string[],
+  audioLanguages: string[],
+  writtenLanguages: string[]
+) {
+  const languages = new Map<
+    string,
+    { language: string; inPerson: boolean; audio: boolean; written: boolean }
+  >();
+
+  for (const language of inPersonLanguages) {
+    languages.set(language, { language, inPerson: true, audio: false, written: false });
+  }
+
+  for (const language of audioLanguages) {
+    const existing = languages.get(language);
+    languages.set(language, {
+      language,
+      inPerson: existing?.inPerson ?? false,
+      audio: true,
+      written: existing?.written ?? false,
+    });
+  }
+
+  for (const language of writtenLanguages) {
+    const existing = languages.get(language);
+    languages.set(language, {
+      language,
+      inPerson: existing?.inPerson ?? false,
+      audio: existing?.audio ?? false,
+      written: true,
+    });
+  }
+
+  return [...languages.values()];
+}
+
+function parsePricingTierRows(value: FormDataEntryValue | null) {
+  return parseDelimitedRows(value, (parts) => {
+    const [label, amountRaw, kind, description] = parts;
+    if (!label) {
+      return null;
+    }
+
+    const amount = amountRaw ? Number(amountRaw) : 0;
+
+    return {
+      label,
+      amount: Number.isFinite(amount) ? amount : 0,
+      kind: kind || 'base',
+      description: description || null,
+    };
+  });
+}
+
+function parseTokenList(value: FormDataEntryValue | null) {
+  if (typeof value !== 'string' || value.trim().length === 0) {
+    return [];
+  }
+
+  return value
+    .split(/[\r\n,]+/)
+    .map((item) => item.trim().toUpperCase())
+    .filter(Boolean);
+}
+
+function parseScheduleWindowRows(value: FormDataEntryValue | null) {
+  return parseDelimitedRows(value, (parts) => {
+    const [label, startTime, endTime, daysRaw, note] = parts;
+    if (!label) {
+      return null;
+    }
+
+    return {
+      label,
+      startTime: startTime || null,
+      endTime: endTime || null,
+      daysOfWeek: daysRaw
+        ? daysRaw
+            .split(',')
+            .map((item) => item.trim().toUpperCase())
+            .filter(Boolean)
+        : [],
+      note: note || null,
+    };
+  });
+}
+
+function parseBlackoutDateRows(value: FormDataEntryValue | null) {
+  return parseDelimitedRows(value, (parts) => {
+    const [startDate, endDate, reason, scope] = parts;
+    if (!startDate) {
+      return null;
+    }
+
+    return {
+      startDate,
+      endDate: endDate || null,
+      reason: reason || null,
+      scope: scope || null,
+    };
+  });
+}
+
+function parseCapacitySlotOverrides(value: FormDataEntryValue | null) {
+  return parseDelimitedRows(value, (parts) => {
+    const [slot, capacityRaw, note] = parts;
+    if (!slot) {
+      return null;
+    }
+
+    const capacity = capacityRaw ? Number(capacityRaw) : 0;
+
+    return {
+      slot,
+      capacity: Number.isFinite(capacity) ? Math.round(capacity) : 0,
+      note: note || null,
+    };
+  });
+}
+
 function buildTourPayload(formData: FormData) {
+  const guideLanguages = normalizeMultilineInput(formData.get('guideLanguages'));
+  const audioGuideLanguages = normalizeMultilineInput(formData.get('audioGuideLanguages'));
+  const writtenGuideLanguages = normalizeMultilineInput(formData.get('writtenGuideLanguages'));
+  const supportedLangs = mergeGuideLanguages(
+    guideLanguages,
+    audioGuideLanguages,
+    writtenGuideLanguages
+  );
+  const meetingPoints = parseMeetingPoints(formData.get('meetingPoints'));
+  const itinerary = parseItineraryEntries(formData.get('itineraryEntries'));
+  const bookingQuestions = parseBookingQuestions(formData.get('bookingQuestions'));
+  const addons = parseAddons(formData.get('addons'));
+
   return {
     title: formData.get('title'),
+    slug: parseOptionalText(formData.get('slug')),
     subtitle: formData.get('subtitle'),
     status: formData.get('status'),
     price: formData.get('price'),
     adultPrice: parseOptionalNumber(formData.get('adultPrice')),
     childPrice: parseOptionalNumber(formData.get('childPrice')),
+    infantPrice: parseOptionalNumber(formData.get('infantPrice')),
+    adultDiscount: parseOptionalNumber(formData.get('adultDiscount')),
+    childDiscount: parseOptionalNumber(formData.get('childDiscount')),
+    infantDiscount: parseOptionalNumber(formData.get('infantDiscount')),
+    basePriceDiscount: parseOptionalNumber(formData.get('basePriceDiscount')),
+    otaPrice: parseOptionalNumber(formData.get('otaPrice')),
     durationText: formData.get('durationText'),
+    durationHours: parseOptionalNumber(formData.get('durationHours')),
     pricingType: formData.get('pricingType'),
+    currency: formData.get('currency'),
+    capacity: formData.get('capacity'),
     mainImage: formData.get('mainImage'),
+    gallery: normalizeMultilineInput(formData.get('gallery')),
+    badge: parseOptionalText(formData.get('badge')),
+    customTag: parseOptionalText(formData.get('customTag')),
+    videoUrl: parseOptionalText(formData.get('videoUrl')),
+    verticalVideo: parseOptionalText(formData.get('verticalVideo')),
     isFeatured: parseCheckbox(formData.get('isFeatured')),
+    isGroupPackage: parseCheckbox(formData.get('isGroupPackage')),
+    comboDiscount: parseOptionalNumber(formData.get('comboDiscount')),
+    categoryId: parseOptionalText(formData.get('categoryId')),
+    locationId: parseOptionalText(formData.get('locationId')),
     description: formData.get('description'),
     highlights: normalizeMultilineInput(formData.get('highlights')),
     includes: normalizeMultilineInput(formData.get('includes')),
     excludes: normalizeMultilineInput(formData.get('excludes')),
     importantInfo: normalizeMultilineInput(formData.get('importantInfo')),
+    itinerary,
+    bookingQuestions,
+    addons,
+    guideInfo: {
+      hasGuides: supportedLangs.length > 0 || Boolean(parseOptionalText(formData.get('guideMode'))),
+      inPersonType: parseOptionalText(formData.get('guideMode')),
+      supportedLangs,
+      audioGuide: {
+        enabled: audioGuideLanguages.length > 0,
+        languages: audioGuideLanguages,
+      },
+      notes: parseOptionalText(formData.get('guideNotes')),
+    },
+    meetingInfo: {
+      meetingType: parseOptionalText(formData.get('meetingType')),
+      pickupDetails: parseOptionalText(formData.get('pickupDetails')),
+      arrivalGuidance: parseOptionalText(formData.get('arrivalGuidance')),
+      customPickupToggle: parseCheckbox(formData.get('customPickupToggle')),
+      pickupTimingOffset: parseOptionalInteger(formData.get('pickupTimingOffset')),
+      endAtMeetingPoint: parseCheckbox(formData.get('endAtMeetingPoint')),
+      meetingPoints,
+    },
+    tourContent: {
+      admin: {
+        internalTitle: parseOptionalText(formData.get('internalTitle')),
+        referenceCode: parseOptionalText(formData.get('referenceCode')),
+        flags: {
+          private: parseCheckbox(formData.get('isPrivate')),
+          combo: parseCheckbox(formData.get('isCombo')),
+        },
+      },
+      taxonomy: {
+        destinationId: parseOptionalText(formData.get('destinationId')),
+        tourType: parseOptionalText(formData.get('tourType')),
+        activityType: parseOptionalText(formData.get('activityType')),
+        tags: normalizeMultilineInput(formData.get('tags')),
+        audienceTags: normalizeMultilineInput(formData.get('audienceTags')),
+        travelStyleTags: normalizeMultilineInput(formData.get('travelStyleTags')),
+        experienceLevel: parseOptionalText(formData.get('experienceLevel')),
+        seasonalityTags: normalizeMultilineInput(formData.get('seasonalityTags')),
+        pickupClassification: parseOptionalText(formData.get('pickupClassification')),
+        activityBadges: normalizeMultilineInput(formData.get('activityBadges')),
+      },
+      media: {
+        altText: parseOptionalText(formData.get('mediaAltText')),
+        tags: normalizeMultilineInput(formData.get('mediaTags')),
+        qualityNotes: parseOptionalText(formData.get('mediaQualityNotes')),
+      },
+      summary: {
+        shortDescription: parseOptionalText(formData.get('shortDescription')),
+        marketingBadges: normalizeMultilineInput(formData.get('marketingBadges')),
+        trustLabels: normalizeMultilineInput(formData.get('trustLabels')),
+        likelyToSellOut: parseCheckbox(formData.get('likelyToSellOut')),
+        bestSeller: parseCheckbox(formData.get('bestSeller')),
+        topRated: parseCheckbox(formData.get('topRated')),
+        officialGuide: parseCheckbox(formData.get('officialGuide')),
+      },
+      aboutActivity: {
+        cancellation: parseOptionalText(formData.get('cancellationLabel')),
+        ticketType: parseOptionalText(formData.get('ticketTypeLabel')),
+        confirmation: parseOptionalText(formData.get('confirmationLabel')),
+        pickup: parseOptionalText(formData.get('pickupLabel')),
+        accessibility: parseOptionalText(formData.get('accessibilityLabel')),
+        reserveNowPayLater: parseCheckbox(formData.get('reserveNowPayLater')),
+      },
+      guide: {
+        notes: parseOptionalText(formData.get('guideNotes')),
+      },
+      logistics: {
+        arrivalGuidance: parseOptionalText(formData.get('arrivalGuidance')),
+        customPickupToggle: parseCheckbox(formData.get('customPickupToggle')),
+        pickupTimingOffset: parseOptionalInteger(formData.get('pickupTimingOffset')),
+        endAtMeetingPoint: parseCheckbox(formData.get('endAtMeetingPoint')),
+      },
+      important: {
+        whatToBring: normalizeMultilineInput(formData.get('whatToBring')),
+        notAllowed: normalizeMultilineInput(formData.get('notAllowed')),
+        notSuitableFor: normalizeMultilineInput(formData.get('notSuitableFor')),
+        knowBeforeYouGo: normalizeMultilineInput(formData.get('knowBeforeYouGo')),
+        accessibilityNotes: normalizeMultilineInput(formData.get('accessibilityNotes')),
+        ageRestrictions: normalizeMultilineInput(formData.get('ageRestrictions')),
+        weatherNotes: normalizeMultilineInput(formData.get('weatherNotes')),
+      },
+      faqs: parseFaqEntries(formData.get('faqEntries')),
+      policies: {
+        cancellationDetails: parseOptionalText(formData.get('cancellationDetails')),
+        refundPolicy: parseOptionalText(formData.get('refundPolicy')),
+        weatherPolicy: parseOptionalText(formData.get('weatherPolicy')),
+        childPolicy: parseOptionalText(formData.get('childPolicy')),
+        idDocumentRules: parseOptionalText(formData.get('idDocumentRules')),
+        safetyNotes: parseOptionalText(formData.get('safetyNotes')),
+      },
+      seo: {
+        metaTitle: parseOptionalText(formData.get('metaTitle')),
+        metaDescription: parseOptionalText(formData.get('metaDescription')),
+        canonicalSlug: parseOptionalText(formData.get('canonicalSlug')),
+        ogImage: parseOptionalText(formData.get('ogImage')),
+        schemaPreview: parseOptionalText(formData.get('schemaPreview')),
+        searchSnippet: parseOptionalText(formData.get('searchSnippet')),
+      },
+    },
+    startDate: parseOptionalText(formData.get('startDate')),
+    endDate: parseOptionalText(formData.get('endDate')),
   };
 }
 
 function buildOptionPayload(formData: FormData) {
+  const meetingOverrideAddress = parseOptionalText(formData.get('meetingOverrideAddress'));
+  const meetingOverrideLabel = parseOptionalText(formData.get('meetingOverrideLabel'));
+  const meetingOverrideInstructions = parseOptionalText(
+    formData.get('meetingOverrideInstructions')
+  );
+  const meetingOverrideLat = parseOptionalNumber(formData.get('meetingOverrideLat'));
+  const meetingOverrideLng = parseOptionalNumber(formData.get('meetingOverrideLng'));
+  const recurrenceFrequency = parseOptionalText(formData.get('recurrenceFrequency')) ?? 'manual';
+  const recurrenceInterval = parseOptionalInteger(formData.get('recurrenceInterval'));
+  const recurrenceDaysOfWeek = parseTokenList(formData.get('recurrenceDaysOfWeek'));
+  const recurrenceStartDate = parseOptionalText(formData.get('recurrenceStartDate'));
+  const recurrenceEndDate = parseOptionalText(formData.get('recurrenceEndDate'));
+  const bookingCutoffHours = parseOptionalInteger(formData.get('bookingCutoffHours'));
+  const operatingWindows = parseScheduleWindowRows(formData.get('operatingWindows'));
+  const blackoutDates = parseBlackoutDateRows(formData.get('blackoutDates'));
+  const capacityMode = parseOptionalText(formData.get('capacityMode')) ?? 'inherits_tour';
+  const minGuests = parseOptionalInteger(formData.get('minGuests'));
+  const maxGuests = parseOptionalInteger(formData.get('maxGuests'));
+  const perBookingMax = parseOptionalInteger(formData.get('perBookingMax'));
+  const oversellBuffer = parseOptionalInteger(formData.get('oversellBuffer'));
+  const releaseWindowHours = parseOptionalInteger(formData.get('releaseWindowHours'));
+  const sharedPoolKey = parseOptionalText(formData.get('sharedPoolKey'));
+  const waitlistEnabled = parseCheckbox(formData.get('waitlistEnabled'));
+  const slotOverrides = parseCapacitySlotOverrides(formData.get('slotOverrides'));
+  const policyCancellationMode =
+    parseOptionalText(formData.get('policyCancellationMode')) ?? 'inherit';
+  const freeCancelHours = parseOptionalInteger(formData.get('policyFreeCancelHours'));
+  const partialRefundHours = parseOptionalInteger(formData.get('policyPartialRefundHours'));
+  const partialRefundPct = parseOptionalInteger(formData.get('policyPartialRefundPct'));
+  const noRefundHours = parseOptionalInteger(formData.get('policyNoRefundHours'));
+  const weatherPolicy = parseOptionalText(formData.get('policyWeatherPolicy'));
+  const childPolicy = parseOptionalText(formData.get('policyChildPolicy'));
+  const accessibilityPolicy = parseOptionalText(formData.get('policyAccessibilityPolicy'));
+  const lateArrivalPolicy = parseOptionalText(formData.get('policyLateArrivalPolicy'));
+  const idRequirements = parseOptionalText(formData.get('policyIdRequirements'));
+  const reschedulePolicy = parseOptionalText(formData.get('policyReschedulePolicy'));
+  const privateBookingPolicy = parseOptionalText(formData.get('policyPrivateBookingPolicy'));
+  const hasRecurrenceDetails =
+    recurrenceFrequency !== 'manual' ||
+    recurrenceInterval !== null ||
+    recurrenceDaysOfWeek.length > 0 ||
+    recurrenceStartDate !== null ||
+    recurrenceEndDate !== null ||
+    bookingCutoffHours !== null;
+  const hasScheduleRules =
+    parseOptionalText(formData.get('scheduleTimezone')) !== null ||
+    hasRecurrenceDetails ||
+    operatingWindows.length > 0 ||
+    blackoutDates.length > 0;
+  const hasCapacityRules =
+    capacityMode !== 'inherits_tour' ||
+    minGuests !== null ||
+    maxGuests !== null ||
+    perBookingMax !== null ||
+    oversellBuffer !== null ||
+    releaseWindowHours !== null ||
+    sharedPoolKey !== null ||
+    waitlistEnabled ||
+    slotOverrides.length > 0;
+  const hasPolicyOverrides =
+    policyCancellationMode !== 'inherit' ||
+    freeCancelHours !== null ||
+    partialRefundHours !== null ||
+    partialRefundPct !== null ||
+    noRefundHours !== null ||
+    weatherPolicy !== null ||
+    childPolicy !== null ||
+    accessibilityPolicy !== null ||
+    lateArrivalPolicy !== null ||
+    idRequirements !== null ||
+    reschedulePolicy !== null ||
+    privateBookingPolicy !== null;
+
   return {
     tourId: formData.get('tourId'),
     title: formData.get('title'),
@@ -60,14 +491,83 @@ function buildOptionPayload(formData: FormData) {
     status: formData.get('status'),
     price: formData.get('price'),
     childPrice: parseOptionalNumber(formData.get('childPrice')),
+    originalPrice: parseOptionalNumber(formData.get('originalPrice')),
+    discountPct: parseOptionalInteger(formData.get('discountPct')),
+    pricingType: formData.get('pricingType'),
     isDefault: parseCheckbox(formData.get('isDefault')),
     isPopular: parseCheckbox(formData.get('isPopular')),
     reserveNowPay: parseCheckbox(formData.get('reserveNowPay')),
+    sortOrder: parseOptionalInteger(formData.get('sortOrder')),
+    greetingLang: parseOptionalText(formData.get('greetingLang')),
     meetingPoint: formData.get('meetingPoint'),
     cancellationHrs: parseOptionalNumber(formData.get('cancellationHrs')),
     languages: normalizeMultilineInput(formData.get('languages')),
     timeSlots: normalizeMultilineInput(formData.get('timeSlots')),
     summaryBullets: normalizeMultilineInput(formData.get('summaryBullets')),
+    availabilityNote: parseOptionalText(formData.get('availabilityNote')),
+    meetingOverride:
+      meetingOverrideAddress ||
+      meetingOverrideLabel ||
+      meetingOverrideInstructions ||
+      meetingOverrideLat !== null ||
+      meetingOverrideLng !== null
+        ? {
+            label: meetingOverrideLabel,
+            address: meetingOverrideAddress,
+            instructions: meetingOverrideInstructions,
+            lat: meetingOverrideLat,
+            lng: meetingOverrideLng,
+            mapUrl: parseOptionalText(formData.get('meetingOverrideMapUrl')),
+            pickupOverrideEnabled: parseCheckbox(formData.get('pickupOverrideEnabled')),
+          }
+        : null,
+    pricingTiers: parsePricingTierRows(formData.get('pricingTiers')),
+    scheduleRules: hasScheduleRules
+      ? {
+          timezone: parseOptionalText(formData.get('scheduleTimezone')),
+          recurrence: hasRecurrenceDetails
+            ? {
+                frequency: recurrenceFrequency,
+                interval: recurrenceInterval,
+                daysOfWeek: recurrenceDaysOfWeek,
+                startDate: recurrenceStartDate,
+                endDate: recurrenceEndDate,
+                bookingCutoffHours,
+              }
+            : null,
+          operatingWindows,
+          blackoutDates,
+        }
+      : null,
+    capacityRules: hasCapacityRules
+      ? {
+          mode: capacityMode,
+          minGuests,
+          maxGuests,
+          perBookingMax,
+          oversellBuffer,
+          releaseWindowHours,
+          sharedPoolKey,
+          waitlistEnabled,
+          slotOverrides,
+        }
+      : null,
+    policyOverrides: hasPolicyOverrides
+      ? {
+          cancellationMode: policyCancellationMode,
+          freeCancelHours,
+          partialRefundHours,
+          partialRefundPct,
+          noRefundHours,
+          weatherPolicy,
+          childPolicy,
+          accessibilityPolicy,
+          lateArrivalPolicy,
+          idRequirements,
+          reschedulePolicy,
+          privateBookingPolicy,
+        }
+      : null,
   };
 }
 
@@ -111,9 +611,36 @@ export async function createTourStudioAction(
       body: JSON.stringify({
         ...parsed.data,
         subtitle: parsed.data.subtitle || null,
+        slug: parsed.data.slug || undefined,
         durationText: parsed.data.durationText || null,
+        durationHours: parsed.data.durationHours,
+        currency: parsed.data.currency,
+        capacity: parsed.data.capacity,
         mainImage: parsed.data.mainImage || null,
+        gallery: parsed.data.gallery,
+        badge: parsed.data.badge || null,
+        customTag: parsed.data.customTag || null,
+        videoUrl: parsed.data.videoUrl || null,
+        verticalVideo: parsed.data.verticalVideo || null,
         description: parsed.data.description || null,
+        infantPrice: parsed.data.infantPrice,
+        adultDiscount: parsed.data.adultDiscount,
+        childDiscount: parsed.data.childDiscount,
+        infantDiscount: parsed.data.infantDiscount,
+        basePriceDiscount: parsed.data.basePriceDiscount,
+        otaPrice: parsed.data.otaPrice,
+        isGroupPackage: parsed.data.isGroupPackage,
+        comboDiscount: parsed.data.comboDiscount,
+        categoryId: parsed.data.categoryId || null,
+        locationId: parsed.data.locationId || null,
+        itinerary: parsed.data.itinerary,
+        bookingQuestions: parsed.data.bookingQuestions,
+        addons: parsed.data.addons,
+        guideInfo: parsed.data.guideInfo,
+        meetingInfo: parsed.data.meetingInfo,
+        tourContent: parsed.data.tourContent,
+        startDate: parsed.data.startDate || null,
+        endDate: parsed.data.endDate || null,
       }),
     });
 
@@ -151,20 +678,47 @@ export async function updateTourStudioAction(
       method: 'PUT',
       body: JSON.stringify({
         title: parsed.data.title,
+        slug: parsed.data.slug || null,
         subtitle: parsed.data.subtitle || null,
         status: parsed.data.status,
         price: parsed.data.price,
         adultPrice: parsed.data.adultPrice,
         childPrice: parsed.data.childPrice,
+        infantPrice: parsed.data.infantPrice,
+        adultDiscount: parsed.data.adultDiscount,
+        childDiscount: parsed.data.childDiscount,
+        infantDiscount: parsed.data.infantDiscount,
+        basePriceDiscount: parsed.data.basePriceDiscount,
+        otaPrice: parsed.data.otaPrice,
         durationText: parsed.data.durationText || null,
+        durationHours: parsed.data.durationHours,
         pricingType: parsed.data.pricingType,
+        currency: parsed.data.currency,
+        capacity: parsed.data.capacity,
         mainImage: parsed.data.mainImage || null,
+        gallery: parsed.data.gallery,
+        badge: parsed.data.badge || null,
+        customTag: parsed.data.customTag || null,
+        videoUrl: parsed.data.videoUrl || null,
+        verticalVideo: parsed.data.verticalVideo || null,
         isFeatured: parsed.data.isFeatured,
+        isGroupPackage: parsed.data.isGroupPackage,
+        comboDiscount: parsed.data.comboDiscount,
+        categoryId: parsed.data.categoryId || null,
+        locationId: parsed.data.locationId || null,
         description: parsed.data.description || null,
         highlights: parsed.data.highlights,
         includes: parsed.data.includes,
         excludes: parsed.data.excludes,
         importantInfo: parsed.data.importantInfo,
+        itinerary: parsed.data.itinerary,
+        bookingQuestions: parsed.data.bookingQuestions,
+        addons: parsed.data.addons,
+        guideInfo: parsed.data.guideInfo,
+        meetingInfo: parsed.data.meetingInfo,
+        tourContent: parsed.data.tourContent,
+        startDate: parsed.data.startDate || null,
+        endDate: parsed.data.endDate || null,
       }),
     });
 
@@ -209,14 +763,25 @@ export async function createOptionStudioAction(
           status: parsed.data.status,
           price: parsed.data.price,
           childPrice: parsed.data.childPrice,
+          originalPrice: parsed.data.originalPrice,
+          discountPct: parsed.data.discountPct,
+          pricingType: parsed.data.pricingType,
           isDefault: parsed.data.isDefault,
           isPopular: parsed.data.isPopular,
           reserveNowPay: parsed.data.reserveNowPay,
+          sortOrder: parsed.data.sortOrder,
+          greetingLang: parsed.data.greetingLang,
           meetingPoint: parsed.data.meetingPoint || null,
           cancellationHrs: parsed.data.cancellationHrs,
           languages: parsed.data.languages,
           timeSlots: parsed.data.timeSlots,
           summaryBullets: parsed.data.summaryBullets,
+          availabilityNote: parsed.data.availabilityNote || null,
+          meetingOverride: parsed.data.meetingOverride,
+          pricingTiers: parsed.data.pricingTiers,
+          scheduleRules: parsed.data.scheduleRules,
+          capacityRules: parsed.data.capacityRules,
+          policyOverrides: parsed.data.policyOverrides,
         }),
       }
     );
@@ -261,14 +826,25 @@ export async function updateOptionStudioAction(
           status: parsed.data.status,
           price: parsed.data.price,
           childPrice: parsed.data.childPrice,
+          originalPrice: parsed.data.originalPrice,
+          discountPct: parsed.data.discountPct,
+          pricingType: parsed.data.pricingType,
           isDefault: parsed.data.isDefault,
           isPopular: parsed.data.isPopular,
           reserveNowPay: parsed.data.reserveNowPay,
+          sortOrder: parsed.data.sortOrder,
+          greetingLang: parsed.data.greetingLang,
           meetingPoint: parsed.data.meetingPoint || null,
           cancellationHrs: parsed.data.cancellationHrs,
           languages: parsed.data.languages,
           timeSlots: parsed.data.timeSlots,
           summaryBullets: parsed.data.summaryBullets,
+          availabilityNote: parsed.data.availabilityNote || null,
+          meetingOverride: parsed.data.meetingOverride,
+          pricingTiers: parsed.data.pricingTiers,
+          scheduleRules: parsed.data.scheduleRules,
+          capacityRules: parsed.data.capacityRules,
+          policyOverrides: parsed.data.policyOverrides,
         }),
       }
     );
@@ -348,16 +924,37 @@ export async function updateTourReleaseAction(formData: FormData) {
     return;
   }
 
-  await fetchAdminGateway(`/api/admin/tours/${parsed.data.tourId}/release`, {
-    method: 'POST',
-    body: JSON.stringify({
-      action: parsed.data.action,
-      changeNote: parsed.data.changeNote || null,
-      scheduledFor: parsed.data.scheduledFor || null,
-    }),
-  });
+  try {
+    const response = await fetchAdminGateway<{ message?: string }>(
+      `/api/admin/tours/${parsed.data.tourId}/release`,
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          action: parsed.data.action,
+          changeNote: parsed.data.changeNote || null,
+          scheduledFor: parsed.data.scheduledFor || null,
+        }),
+      }
+    );
 
-  revalidateCatalogPaths(parsed.data.tourId);
+    revalidateCatalogPaths(parsed.data.tourId);
+    redirect(
+      `/catalog/tours/${parsed.data.tourId}?releaseStatus=success&releaseMessage=${encodeURIComponent(
+        response.message ?? 'Release action completed.'
+      )}`
+    );
+  } catch (error) {
+    const message =
+      error instanceof AdminGatewayError
+        ? error.message
+        : 'The release action could not be completed right now.';
+
+    redirect(
+      `/catalog/tours/${parsed.data.tourId}?releaseStatus=error&releaseMessage=${encodeURIComponent(
+        message
+      )}`
+    );
+  }
 }
 
 export async function applyCatalogVersionAction(formData: FormData) {
