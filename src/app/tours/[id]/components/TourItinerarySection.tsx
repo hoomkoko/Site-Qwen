@@ -1,7 +1,7 @@
 'use client';
 
-import React from 'react';
-import { Clock, Map } from 'lucide-react';
+import React, { useState } from 'react';
+import { ChevronDown, ChevronUp, Clock, Map } from 'lucide-react';
 import { TourSectionShell } from './TourSectionShell';
 
 interface ItineraryStep {
@@ -20,6 +20,8 @@ interface TourItinerarySectionProps {
   uiText: (key: string, fallback: string) => string;
 }
 
+const INITIAL_VISIBLE = 3;
+
 export function TourItinerarySection({
   steps,
   mapNode,
@@ -27,7 +29,12 @@ export function TourItinerarySection({
   mapLoaded,
   uiText,
 }: TourItinerarySectionProps) {
+  const [expanded, setExpanded] = useState(false);
+
   if (!steps.length) return null;
+
+  const visibleSteps = expanded ? steps : steps.slice(0, INITIAL_VISIBLE);
+  const hasMore = steps.length > INITIAL_VISIBLE;
 
   return (
     <TourSectionShell id="itinerary" title={uiText('itinerary', 'Itinerary')}>
@@ -36,11 +43,11 @@ export function TourItinerarySection({
         <div ref={itineraryRef} className="relative w-full pl-8 md:w-[45%] md:flex-shrink-0">
           {/* Vertical connector line */}
           <div className="bg-border absolute top-2 bottom-2 left-[11px] w-0.5" />
-          {steps.map((step, i) => (
+          {visibleSteps.map((step, i) => (
             <div
               key={i}
               data-itinerary-step
-              className={`relative ${i < steps.length - 1 ? 'mb-12' : ''}`}
+              className={`relative ${i < visibleSteps.length - 1 ? 'mb-12' : ''}`}
             >
               {/* Dot */}
               <span className="border-marine bg-background absolute top-1 -left-[30px] flex h-6 w-6 items-center justify-center rounded-full border-2">
@@ -63,6 +70,23 @@ export function TourItinerarySection({
               )}
             </div>
           ))}
+          {hasMore && (
+            <button
+              type="button"
+              onClick={() => setExpanded((prev) => !prev)}
+              className="text-marine mt-6 flex items-center gap-1 text-sm font-medium transition-opacity hover:opacity-70"
+            >
+              {expanded ? (
+                <>
+                  {uiText('show_less', 'Show less')} <ChevronUp size={15} />
+                </>
+              ) : (
+                <>
+                  {uiText('show_more', 'More')} <ChevronDown size={15} />
+                </>
+              )}
+            </button>
+          )}
         </div>
 
         {/* Right: map */}
