@@ -23,7 +23,6 @@ interface UseTourPdpViewModelResult {
   vm: TourPdpViewModel | null;
   loading: boolean;
   reviews: ReviewViewModel[];
-  setReviews: React.Dispatch<React.SetStateAction<ReviewViewModel[]>>;
   refreshReviews: () => void;
   /** Raw allTours array for backward-compat with SimilarToursSection */
   allTours: any[];
@@ -36,7 +35,6 @@ export function useTourPdpViewModel(t: (key: string) => string): UseTourPdpViewM
   const [raw, setRaw] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [allTours, setAllTours] = useState<any[]>([]);
-  const [reviews, setReviews] = useState<ReviewViewModel[]>([]);
 
   const uiText = useCallback(
     (key: string, fallback: string) => {
@@ -63,10 +61,7 @@ export function useTourPdpViewModel(t: (key: string) => string): UseTourPdpViewM
       .catch(() => {});
   }, []);
 
-  // Sync reviews from raw tour data
-  useEffect(() => {
-    if (raw) setReviews(normalizeReviews(raw.reviews || []));
-  }, [raw]);
+  const reviews = useMemo(() => normalizeReviews(raw?.reviews || []), [raw]);
 
   const refreshReviews = useCallback(() => {
     if (!paramId) return;
@@ -74,7 +69,7 @@ export function useTourPdpViewModel(t: (key: string) => string): UseTourPdpViewM
       .get(paramId)
       .then((res) => {
         const tour = res.tour || res;
-        setReviews(normalizeReviews(tour.reviews || []));
+        setRaw(tour);
       })
       .catch(() => {});
   }, [paramId]);
@@ -84,7 +79,7 @@ export function useTourPdpViewModel(t: (key: string) => string): UseTourPdpViewM
     return buildViewModel(raw, allTours, reviews, paramId, uiText);
   }, [raw, allTours, reviews, paramId, uiText]);
 
-  return { vm, loading, reviews, setReviews, refreshReviews, allTours };
+  return { vm, loading, reviews, refreshReviews, allTours };
 }
 
 // ─── Normalization Helpers ────────────────────────────────────────────────────

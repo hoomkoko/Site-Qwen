@@ -2,14 +2,13 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import { useParams, useRouter, usePathname } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useI18n } from '@/context/I18nContext';
 import { useCurrency } from '@/context/CurrencyContext';
 import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
-import { toursApi } from '@/lib/api-client';
 import { normalizeItinerary, normalizeMeetingPoints } from '@/lib/map-utils';
 import { GoogleMapsProvider } from '@/components/maps/GoogleMapWrapper';
 import ItineraryMap from '@/components/maps/ItineraryMap';
@@ -53,7 +52,6 @@ import { useBookingSelection } from './hooks/useBookingSelection';
 import { SearchX, Clock, Check, Info, Headphones } from 'lucide-react';
 
 export default function TourDetailClient() {
-  const params = useParams();
   const router = useRouter();
   const pathname = usePathname();
   const { t } = useI18n();
@@ -61,8 +59,6 @@ export default function TourDetailClient() {
   const { addToCart } = useCart();
   const { toggleWishlist, isInWishlist } = useCart();
   const { user, isAdmin } = useAuth();
-
-  const paramId = params.id as string;
 
   const uiText = useCallback(
     (key: string, fallback: string) => {
@@ -74,20 +70,10 @@ export default function TourDetailClient() {
   );
 
   // ─── Data & Booking Hooks ──────────────────────────────────────────────────
-  const { vm, loading, allTours } = useTourPdpViewModel(t);
+  const { vm, loading, allTours, refreshReviews } = useTourPdpViewModel(t);
   const booking = useBookingSelection(vm);
 
-  // ─── Raw reviews state for old components ─────────────────────────────────
-  const [rawReviews, setRawReviews] = useState<any[]>([]);
-  useEffect(() => {
-    if (vm?._raw?.reviews) setRawReviews(vm._raw.reviews);
-  }, [vm]);
-
-  const refreshRawReviews = useCallback(async () => {
-    const res = await toursApi.get(paramId);
-    const fresh = res.tour || res;
-    setRawReviews(fresh?.reviews || []);
-  }, [paramId]);
+  const rawReviews = vm?.reviews ?? [];
 
   // ─── Review lightbox state ─────────────────────────────────────────────────
   const [reviewLightboxOpen, setReviewLightboxOpen] = useState(false);
@@ -665,9 +651,9 @@ export default function TourDetailClient() {
             setReviewLightboxIdx(i);
             setReviewLightboxOpen(true);
           }}
-          onLoadMore={refreshRawReviews}
-          onReplyPosted={refreshRawReviews}
-          onReviewSubmitted={refreshRawReviews}
+          onLoadMore={refreshReviews}
+          onReplyPosted={refreshReviews}
+          onReviewSubmitted={refreshReviews}
         />
 
         {/* ─── Phase 4: Similar Experiences ─── */}
