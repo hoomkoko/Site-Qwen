@@ -54,11 +54,11 @@ export default async function LoginPage({
 
         <div className="login-support-grid">
           <div className="login-support-panel">
-            <span>Shared session</span>
-            <strong>Staff auth comes from storefront</strong>
+            <span>Staff identity</span>
+            <strong>Staff auth is issued by storefront</strong>
             <ul className="support-list">
               <li>Gateway: {help.gatewayOrigin}</li>
-              <li>Cookie: shared staff session</li>
+              <li>Cookie: stored on this control-surface domain</li>
               <li>Allowed roles: {help.allowedRoles.join(', ')}</li>
             </ul>
           </div>
@@ -122,7 +122,8 @@ export default async function LoginPage({
           the control-plane responsibilities separate.
         </p>
         <span className="login-footnote">
-          Shared cookie auth means sign-out applies across both staff surfaces.
+          When storefront and super-admin use different domains, sign-in and sign-out are managed
+          per surface.
         </span>
       </section>
     </main>

@@ -48,12 +48,6 @@ import { useTourReviews } from './hooks/useTourReviews';
 
 import { Clock, Check, Info, Headphones, ChevronDown } from 'lucide-react';
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '@/components/ui/collapsible';
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from '@/components/ui/accordion';
 
 export default function TourDetailClient() {
   const params = useParams();
@@ -579,22 +573,14 @@ export default function TourDetailClient() {
                   />
                 </CollapsibleTrigger>
                 <CollapsibleContent className="mt-4">
-                  <Accordion type="single" collapsible className="flex flex-col gap-3">
-                    {vm.policyFaqs.map((item, i) => (
-                      <AccordionItem
-                        key={item.q}
-                        value={String(i)}
-                        className="bg-muted/30 rounded-xl border-none px-4"
-                      >
-                        <AccordionTrigger className="text-foreground font-semibold hover:no-underline">
-                          {item.q}
-                        </AccordionTrigger>
-                        <AccordionContent className="leading-relaxed text-[var(--text-body)]">
-                          {item.a}
-                        </AccordionContent>
-                      </AccordionItem>
+                  <div className="flex flex-col gap-4">
+                    {vm.policyFaqs.map((item) => (
+                      <div key={item.q} className="bg-muted/30 rounded-xl p-4">
+                        <div className="text-foreground mb-1 font-semibold">{item.q}</div>
+                        <p className="m-0 leading-relaxed text-[var(--text-body)]">{item.a}</p>
+                      </div>
                     ))}
-                  </Accordion>
+                  </div>
                 </CollapsibleContent>
               </Collapsible>
             </section>
