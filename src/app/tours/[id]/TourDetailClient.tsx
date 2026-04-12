@@ -9,14 +9,13 @@ import { useI18n } from '@/context/I18nContext';
 import { useCurrency } from '@/context/CurrencyContext';
 import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
-import { toursApi } from '@/lib/api-client';
 import { normalizeItinerary, normalizeMeetingPoints } from '@/lib/map-utils';
 import { GoogleMapsProvider } from '@/components/maps/GoogleMapWrapper';
 import ItineraryMap from '@/components/maps/ItineraryMap';
 import MeetingPointMap from '@/components/maps/MeetingPointMap';
 import { toast } from '@/components/Toast';
 
-// ─── New extracted components ────────────────────────────────────────────────
+// ─── Extracted components ────────────────────────────────────────────────────
 import { TourPageHeader } from './components/TourPageHeader';
 import { TourMediaGallery } from './components/TourMediaGallery';
 import { TourBookingSidebar } from './components/TourBookingSidebar';
@@ -24,20 +23,9 @@ import { TourStickyMobileBar } from './components/TourStickyMobileBar';
 import { TourQuickFactsCard } from './components/TourQuickFactsCard';
 import { TourPdpLayout } from './components/TourPdpLayout';
 import { TourSectionShell } from './components/TourSectionShell';
-
-// ─── Existing section components ────────────────────────────────────────────
 import { TourOptionsSection } from './components/TourOptionsSection';
-
-// ─── Phase 4 social proof components ────────────────────────────────────────
 import { TourReviewsSection } from './components/TourReviewsSection';
 import { TourSimilarExperiencesSection } from './components/TourSimilarExperiencesSection';
-import { humanizeLabel } from './components/pdpUtils';
-import { ReviewLightbox } from './components/ReviewLightbox';
-import { ShareModal } from './components/ShareModal';
-import { useTouchSwipe } from './hooks/useTouchSwipe';
-import { getSectionPresence } from './lib/pdp-view-model';
-
-// ─── Phase 3 extracted section components ───────────────────────────────────
 import { TourAboutActivity } from './components/TourAboutActivity';
 import { TourHighlightsSection } from './components/TourHighlightsSection';
 import { TourDescriptionSection } from './components/TourDescriptionSection';
@@ -45,12 +33,20 @@ import { TourIncludesExcludesSection } from './components/TourIncludesExcludesSe
 import { TourItinerarySection } from './components/TourItinerarySection';
 import { TourMeetingSection } from './components/TourMeetingSection';
 import { TourImportantInfoSection } from './components/TourImportantInfoSection';
+import { TourPdpLoading, TourPdpNotFound } from './components/TourPdpEmptyStates';
+import { TourAnchorNav } from './components/TourAnchorNav';
+import { humanizeLabel } from './components/pdpUtils';
+import { ReviewLightbox } from './components/ReviewLightbox';
+import { ShareModal } from './components/ShareModal';
+import { getSectionPresence } from './lib/pdp-view-model';
+import { validateBooking, buildCartPayload } from './lib/pdp-booking';
 
-// ─── New hooks ──────────────────────────────────────────────────────────────
+// ─── Hooks ──────────────────────────────────────────────────────────────────
 import { useTourPdpViewModel } from './hooks/useTourPdpViewModel';
 import { useBookingSelection } from './hooks/useBookingSelection';
+import { useTourReviews } from './hooks/useTourReviews';
 
-import { SearchX, Clock, Check, Info, Headphones } from 'lucide-react';
+import { Clock, Check, Info, Headphones } from 'lucide-react';
 
 export default function TourDetailClient() {
   const params = useParams();
@@ -77,22 +73,8 @@ export default function TourDetailClient() {
   const { vm, loading, allTours } = useTourPdpViewModel(t);
   const booking = useBookingSelection(vm);
 
-  // ─── Raw reviews state for old components ─────────────────────────────────
-  const [rawReviews, setRawReviews] = useState<any[]>([]);
-  useEffect(() => {
-    if (vm?._raw?.reviews) setRawReviews(vm._raw.reviews);
-  }, [vm]);
-
-  const refreshRawReviews = useCallback(async () => {
-    const res = await toursApi.get(paramId);
-    const fresh = res.tour || res;
-    setRawReviews(fresh?.reviews || []);
-  }, [paramId]);
-
-  // ─── Review lightbox state ─────────────────────────────────────────────────
-  const [reviewLightboxOpen, setReviewLightboxOpen] = useState(false);
-  const [reviewLightboxImages, setReviewLightboxImages] = useState<string[]>([]);
-  const [reviewLightboxIdx, setReviewLightboxIdx] = useState(0);
+  // ─── Reviews hook ─────────────────────────────────────────────────────────
+  const reviews = useTourReviews(vm?.identity.id ?? null, vm?._raw?.reviews);
 
   // ─── Share modal state ─────────────────────────────────────────────────────
   const [shareModalOpen, setShareModalOpen] = useState(false);
@@ -104,19 +86,10 @@ export default function TourDetailClient() {
   // ─── Itinerary animation ref ───────────────────────────────────────────────
   const itineraryRef = useRef<HTMLDivElement>(null);
 
-  // ─── Touch swipe for review lightbox ───────────────────────────────────────
-  const reviewSwipe = useTouchSwipe(
-    () => setReviewLightboxIdx((i) => (i + 1) % (reviewLightboxImages.length || 1)),
-    () =>
-      setReviewLightboxIdx(
-        (i) => (i - 1 + (reviewLightboxImages.length || 1)) % (reviewLightboxImages.length || 1)
-      )
-  );
-
   // ─── Body scroll lock ─────────────────────────────────────────────────────
   useEffect(() => {
     const anyOpen =
-      reviewLightboxOpen ||
+      reviews.reviewLightboxOpen ||
       shareModalOpen ||
       booking.guestsOpen ||
       booking.dateOpen ||
@@ -126,7 +99,13 @@ export default function TourDetailClient() {
     return () => {
       document.body.style.overflow = '';
     };
-  }, [reviewLightboxOpen, shareModalOpen, booking.guestsOpen, booking.dateOpen, booking.langOpen]);
+  }, [
+    reviews.reviewLightboxOpen,
+    shareModalOpen,
+    booking.guestsOpen,
+    booking.dateOpen,
+    booking.langOpen,
+  ]);
 
   // ─── Header offset measurement ────────────────────────────────────────────
   useEffect(() => {
@@ -201,11 +180,11 @@ export default function TourDetailClient() {
     const onEsc = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       setShareModalOpen(false);
-      setReviewLightboxOpen(false);
+      reviews.closeReviewLightbox();
     };
     window.addEventListener('keydown', onEsc);
     return () => window.removeEventListener('keydown', onEsc);
-  }, []);
+  }, [reviews]);
 
   // ─── Itinerary animation ─────────────────────────────────────────────────
   useEffect(() => {
@@ -237,49 +216,14 @@ export default function TourDetailClient() {
   const handleBooking = useCallback(async (): Promise<boolean> => {
     if (!vm) return false;
 
-    if (booking.timeSlots.length > 0 && !booking.selectedTime) {
-      toast(uiText('select_time_first', 'Please select a time slot first.'), 'warning');
-      return false;
-    }
-    if (booking.availableLanguages.length > 0 && !booking.selectedLang) {
-      toast(uiText('select_language_first', 'Please select a language first.'), 'warning');
-      return false;
-    }
-    const missingRequired = vm.bookingQuestions.filter(
-      (q) => q.required && !(booking.bookingAnswers[q.question] || '').trim()
-    );
-    if (missingRequired.length > 0) {
-      toast(
-        uiText('complete_required_info', 'Please complete the required booking information.'),
-        'warning'
-      );
+    const validation = validateBooking(vm, booking);
+    if (!validation.valid) {
+      toast(uiText(validation.errorKey!, validation.errorFallback!), 'warning');
       return false;
     }
 
-    const raw = vm._raw;
-    const success = await addToCart({
-      tourId: vm.identity.id,
-      title: vm.identity.title,
-      image: vm.media.hero || '',
-      price: raw?.price || vm.pricing.fromPrice,
-      date: booking.bookDate,
-      adultCount: vm.pricing.pricingType === 'PER_HOUR' ? 0 : booking.counts.adult,
-      childCount: vm.pricing.pricingType === 'PER_HOUR' ? 0 : booking.counts.child,
-      infantCount: vm.pricing.pricingType === 'PER_HOUR' ? 0 : booking.counts.infant,
-      hours: vm.pricing.pricingType === 'PER_HOUR' ? booking.counts.hours : 0,
-      pricingType: vm.pricing.pricingType || 'PER_PERSON',
-      total: booking.totalPrice,
-      time: booking.selectedTime || undefined,
-      language: booking.selectedLang || undefined,
-      option: booking.activeOption
-        ? {
-            id: booking.activeOption.id || undefined,
-            label: booking.activeOption.title || String(booking.selectedOptionIdx + 1),
-          }
-        : undefined,
-      addons: booking.selectedAddons,
-      bookingAnswers: booking.bookingAnswers,
-    });
+    const payload = buildCartPayload(vm, booking);
+    const success = await addToCart(payload as any);
     if (success) toast(uiText('added_to_cart', 'Added to cart!'), 'success');
     return success;
   }, [vm, booking, addToCart, uiText]);
@@ -297,32 +241,11 @@ export default function TourDetailClient() {
   // ═══════════════════════════════════════════════════════════════════════════
 
   if (loading) {
-    return (
-      <div className="flex min-h-[50vh] flex-col items-center justify-center gap-4">
-        <div className="border-marine/20 border-t-marine h-12 w-12 animate-spin rounded-full border-4" />
-        <p className="text-muted-foreground">{uiText('loading', 'Loading experience...')}</p>
-      </div>
-    );
+    return <TourPdpLoading message={uiText('loading', 'Loading experience...')} />;
   }
 
   if (!vm) {
-    return (
-      <div className="flex min-h-[50vh] flex-col items-center justify-center gap-4 text-center">
-        <div className="bg-muted text-muted-foreground flex h-16 w-16 items-center justify-center rounded-full">
-          <SearchX size={30} />
-        </div>
-        <h2 className="text-foreground text-2xl font-bold">Tour Not Found</h2>
-        <p className="text-muted-foreground max-w-md">
-          The tour you&apos;re looking for doesn&apos;t exist or has been removed.
-        </p>
-        <Link
-          href="/tours"
-          className="bg-marine hover:bg-marine/90 rounded-xl px-6 py-3 font-bold text-white transition-colors"
-        >
-          Browse All Tours
-        </Link>
-      </div>
-    );
+    return <TourPdpNotFound />;
   }
 
   // Section presence
@@ -347,10 +270,10 @@ export default function TourDetailClient() {
 
   // Review stats
   const avgRating =
-    rawReviews.length > 0
+    reviews.rawReviews.length > 0
       ? (
-          rawReviews.reduce((s: number, r: any) => s + (r.overallRating || 0), 0) /
-          rawReviews.length
+          reviews.rawReviews.reduce((s: number, r: any) => s + (r.overallRating || 0), 0) /
+          reviews.rawReviews.length
         ).toFixed(1)
       : vm.trust.rating;
 
@@ -375,6 +298,9 @@ export default function TourDetailClient() {
 
         {/* ─── Hero Media Gallery ─── */}
         <TourMediaGallery media={vm.media} title={vm.identity.title} uiText={uiText} />
+
+        {/* ─── Anchor Navigation ─── */}
+        <TourAnchorNav presence={sp} uiText={uiText} />
 
         {/* ─── Two-column Layout ─── */}
         <TourPdpLayout
@@ -653,21 +579,17 @@ export default function TourDetailClient() {
 
         {/* ─── Phase 4: Reviews Section ─── */}
         <TourReviewsSection
-          reviews={rawReviews}
+          reviews={reviews.rawReviews}
           reviewCount={vm.trust.reviewCount}
           avgRating={avgRating}
           isAdmin={isAdmin}
           user={user}
           tourId={vm.identity.id}
           t={t}
-          onOpenImages={(imgs, i) => {
-            setReviewLightboxImages(imgs);
-            setReviewLightboxIdx(i);
-            setReviewLightboxOpen(true);
-          }}
-          onLoadMore={refreshRawReviews}
-          onReplyPosted={refreshRawReviews}
-          onReviewSubmitted={refreshRawReviews}
+          onOpenImages={(imgs, i) => reviews.openReviewImages(imgs, i)}
+          onLoadMore={reviews.refreshRawReviews}
+          onReplyPosted={reviews.refreshRawReviews}
+          onReviewSubmitted={reviews.refreshRawReviews}
         />
 
         {/* ─── Phase 4: Similar Experiences ─── */}
@@ -688,12 +610,12 @@ export default function TourDetailClient() {
 
         {/* ─── Review Lightbox ─── */}
         <ReviewLightbox
-          open={reviewLightboxOpen}
-          images={reviewLightboxImages}
-          currentIdx={reviewLightboxIdx}
-          onClose={() => setReviewLightboxOpen(false)}
-          onSetIdx={setReviewLightboxIdx}
-          swipeHandlers={reviewSwipe}
+          open={reviews.reviewLightboxOpen}
+          images={reviews.reviewLightboxImages}
+          currentIdx={reviews.reviewLightboxIdx}
+          onClose={reviews.closeReviewLightbox}
+          onSetIdx={reviews.setReviewLightboxIdx}
+          swipeHandlers={reviews.reviewSwipe}
         />
 
         {/* ─── Share Modal ─── */}
