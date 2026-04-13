@@ -61,6 +61,9 @@ interface GalleryImageRecord {
   automation?: Record<string, unknown> | null;
   isDeleted: boolean;
   deletedAt?: string | null;
+  usageCount?: number | null;
+  usageReferences?: string[] | null;
+  usageSurfaces?: string[] | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -494,7 +497,7 @@ export async function getCatalogEditorReferenceData() {
 
 export async function getMediaLibraryData() {
   const response = await fetchAdminGateway<GalleryResponse>(
-    '/api/gallery?page=1&limit=200&includeDeleted=1'
+    '/api/gallery?page=1&limit=200&includeDeleted=1&includeUsage=1'
   );
 
   const images = response.images.map((image) => {
@@ -524,6 +527,16 @@ export async function getMediaLibraryData() {
       reviewHeroApproved,
       reviewVerticalApproved,
       needsReview: needsMediaReview(image),
+      usageCount:
+        typeof image.usageCount === 'number' && Number.isFinite(image.usageCount)
+          ? image.usageCount
+          : 0,
+      usageReferences: Array.isArray(image.usageReferences)
+        ? image.usageReferences.filter((entry): entry is string => typeof entry === 'string')
+        : [],
+      usageSurfaces: Array.isArray(image.usageSurfaces)
+        ? image.usageSurfaces.filter((entry): entry is string => typeof entry === 'string')
+        : [],
     };
   });
   const activeImages = images.filter((image) => !image.isDeleted);
@@ -540,12 +553,24 @@ export async function getMediaLibraryData() {
       image.automationWarnings.includes('quality-review') ||
       image.automationWarnings.includes('resolution-low')
   ).length;
+  const inUse = activeImages.filter((image) => (image.usageCount ?? 0) > 0).length;
+  const usageBySurface = new Map<string, number>();
+
+  activeImages.forEach((image) => {
+    const surfaces = image.usageSurfaces?.length ? image.usageSurfaces : [];
+    surfaces.forEach((surface) => {
+      usageBySurface.set(surface, (usageBySurface.get(surface) ?? 0) + 1);
+    });
+  });
 
   const categories = [...new Set(activeImages.map((image) => image.category).filter(Boolean))];
 
   return {
     images,
     categories,
+    usageGraph: [...usageBySurface.entries()]
+      .sort((left, right) => right[1] - left[1])
+      .map(([surface, count]) => ({ surface, count })),
     summary: {
       total: images.length,
       active: activeImages.length,
@@ -556,6 +581,7 @@ export async function getMediaLibraryData() {
       duplicates,
       needsReview: needsReviewCount,
       qualityWatch,
+      inUse,
     },
   };
 }
