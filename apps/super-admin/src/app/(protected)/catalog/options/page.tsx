@@ -81,6 +81,7 @@ export default async function OptionsStudioPage({
   const editorOption = createMode
     ? createEmptyOptionCard({ title: 'New option draft' })
     : workspace.selectedOption;
+  const releaseWarnings = workspace.alerts.map((alert) => alert.message);
 
   return (
     <div className="workspace-page">
@@ -219,14 +220,14 @@ export default async function OptionsStudioPage({
                 <span className="panel-kicker">Option intelligence</span>
                 <h2>Release-critical package warnings</h2>
               </div>
-              <StatusBadge tone={workspace.summary.issues.length ? 'watch' : 'ready'}>
-                {workspace.summary.issues.length ? 'Needs review' : 'Clean'}
+              <StatusBadge tone={releaseWarnings.length ? 'watch' : 'ready'}>
+                {releaseWarnings.length ? 'Needs review' : 'Clean'}
               </StatusBadge>
             </div>
 
             <ul className="support-list">
-              {workspace.summary.issues.length ? (
-                workspace.summary.issues.map((issue) => <li key={issue}>{issue}</li>)
+              {releaseWarnings.length ? (
+                releaseWarnings.map((issue) => <li key={issue}>{issue}</li>)
               ) : (
                 <li>Default option, pricing, schedule, and meeting posture look healthy.</li>
               )}

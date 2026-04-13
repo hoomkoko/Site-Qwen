@@ -12,7 +12,6 @@ import {
 } from '@/app/(protected)/catalog/actions';
 import { TourStudioEditorForm } from '@/components/studio/tour-studio-editor-form';
 import { AdminGatewayError, fetchAdminGateway } from '@/lib/admin-gateway';
-import { getCatalogEditorReferenceData } from '@/lib/super-admin-control-data';
 import { getSuperAdminTourStudio } from '@/lib/super-admin-studio-data';
 
 function toneForChecklist(count: number, positiveTone: string) {
@@ -55,25 +54,13 @@ export default async function TourStudioPage({
       ? feedback.releaseMessage.trim()
       : null;
 
-  const [studio, referenceData] = await Promise.all([
-    getSuperAdminTourStudio(tourId).catch((error) => {
-      if (error instanceof AdminGatewayError) {
-        return error;
-      }
+  const studio = await getSuperAdminTourStudio(tourId).catch((error) => {
+    if (error instanceof AdminGatewayError) {
+      return error;
+    }
 
-      throw error;
-    }),
-    getCatalogEditorReferenceData().catch((error) => {
-      if (error instanceof AdminGatewayError) {
-        return {
-          categories: [],
-          locations: [],
-        };
-      }
-
-      throw error;
-    }),
-  ]);
+    throw error;
+  });
 
   if (studio instanceof AdminGatewayError) {
     return (
@@ -232,11 +219,7 @@ export default async function TourStudioPage({
           />
 
           <section className="workspace-panel studio-section">
-            <TourStudioEditorForm
-              studio={studio}
-              categories={referenceData.categories}
-              locations={referenceData.locations}
-            />
+            <TourStudioEditorForm studio={studio} />
           </section>
 
           <section className="workspace-panel studio-section">
