@@ -31,6 +31,54 @@ function parseStringList(formData: FormData, key: string) {
     .filter(Boolean);
 }
 
+function parseSimilarExperienceRules(value: FormDataEntryValue | null) {
+  if (typeof value !== 'string' || value.trim().length === 0) {
+    return {
+      rules: [] as Array<{ anchorTourId: string; recommendedTourIds: string[]; note?: string }>,
+    };
+  }
+
+  const lines = value
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  const rules: Array<{ anchorTourId: string; recommendedTourIds: string[]; note?: string }> = [];
+
+  for (let index = 0; index < lines.length; index += 1) {
+    const rawLine = lines[index]!;
+    const [rulePart, notePart] = rawLine.split('|', 2).map((chunk) => chunk.trim());
+    const delimiter = rulePart.includes('=>') ? '=>' : rulePart.includes('->') ? '->' : null;
+
+    if (!delimiter) {
+      return {
+        rules: [],
+        error: `Line ${index + 1} is invalid. Use "anchorTourId => recommendedTourId1, recommendedTourId2 | optional note".`,
+      };
+    }
+
+    const [anchorRaw, recommendedRaw] = rulePart.split(delimiter, 2).map((chunk) => chunk.trim());
+    const recommendedTourIds = recommendedRaw
+      .split(',')
+      .map((entry) => entry.trim())
+      .filter(Boolean);
+
+    if (!anchorRaw || !recommendedTourIds.length) {
+      return {
+        rules: [],
+        error: `Line ${index + 1} must include one anchor id and at least one recommended id.`,
+      };
+    }
+
+    rules.push({
+      anchorTourId: anchorRaw,
+      recommendedTourIds,
+      note: notePart || undefined,
+    });
+  }
+
+  return { rules };
+}
+
 function revalidateMerchandisingSurfaces() {
   revalidatePath('/');
   revalidatePath('/overview');
@@ -47,6 +95,15 @@ export async function saveHomepageDraftAction(
   _previousState: HomepageMutationState,
   formData: FormData
 ): Promise<HomepageMutationState> {
+  const similarRules = parseSimilarExperienceRules(formData.get('similarExperienceRules'));
+
+  if (similarRules.error) {
+    return {
+      status: 'error',
+      message: similarRules.error,
+    };
+  }
+
   const parsed = superAdminHomepageDraftUpdateSchema.safeParse({
     heroTitle: formData.get('heroTitle'),
     heroSubtitle: formData.get('heroSubtitle'),
@@ -61,6 +118,7 @@ export async function saveHomepageDraftAction(
     featuredReviewIds: parseStringList(formData, 'featuredReviewIds'),
     destinationOrderIds: parseStringList(formData, 'destinationOrderIds'),
     visibleDestinationIds: parseStringList(formData, 'visibleDestinationIds'),
+    similarExperienceRules: similarRules.rules,
   });
 
   if (!parsed.success) {
@@ -89,6 +147,7 @@ export async function saveHomepageDraftAction(
         featuredReviewIds: parsed.data.featuredReviewIds,
         destinationOrderIds: parsed.data.destinationOrderIds,
         visibleDestinationIds: parsed.data.visibleDestinationIds,
+        similarExperienceRules: parsed.data.similarExperienceRules,
       }),
     });
 

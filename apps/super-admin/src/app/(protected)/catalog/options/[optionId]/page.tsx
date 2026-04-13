@@ -13,6 +13,7 @@ import {
   updateChannelMappingAction,
 } from '@/app/(protected)/catalog/actions';
 import { AdminGatewayError, fetchAdminGateway } from '@/lib/admin-gateway';
+import { collectDiffRows, formatDiffValue } from '@/lib/diff-format';
 import { getOptionStudioDetail } from '@/lib/super-admin-studio-data';
 
 export default async function OptionEditorPage({
@@ -63,6 +64,8 @@ export default async function OptionEditorPage({
       changedFields: string[];
       draftVersion?: { versionNumber: number } | null;
       liveVersion?: { versionNumber: number } | null;
+      draftSnapshot?: Record<string, unknown> | null;
+      liveSnapshot?: Record<string, unknown> | null;
     }>(`/api/admin/tours/${detail.selectedTour.id}/options/${optionId}/compare`).catch((error) => {
       if (error instanceof AdminGatewayError) {
         return null;
@@ -119,6 +122,10 @@ export default async function OptionEditorPage({
   const badges = option.merchandisingBadges.length ? option.merchandisingBadges : ['No badges'];
   const optionVersions =
     versionsResponse instanceof AdminGatewayError ? [] : versionsResponse.versions;
+  const optionDiffRows =
+    compareResponse?.liveSnapshot && compareResponse?.draftSnapshot
+      ? collectDiffRows(compareResponse.liveSnapshot, compareResponse.draftSnapshot, 4).slice(0, 14)
+      : [];
 
   return (
     <div className="workspace-page">
@@ -295,6 +302,34 @@ export default async function OptionEditorPage({
                 <li>No option-specific QA findings remain.</li>
               )}
             </ul>
+          </section>
+
+          <section className="workspace-panel studio-section">
+            <div className="panel-head">
+              <div>
+                <span className="panel-kicker">Draft vs live</span>
+                <h2>Rollback compare matrix</h2>
+              </div>
+              <StatusBadge tone={optionDiffRows.length ? 'watch' : 'ready'}>
+                {optionDiffRows.length} diff path{optionDiffRows.length === 1 ? '' : 's'}
+              </StatusBadge>
+            </div>
+
+            {optionDiffRows.length ? (
+              <div className="studio-fact-grid">
+                {optionDiffRows.slice(0, 12).map((row) => (
+                  <div key={row.path}>
+                    <span>{row.path}</span>
+                    <strong>{formatDiffValue(row.before)}</strong>
+                    <small>{formatDiffValue(row.after)}</small>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="studio-placeholder">
+                No draft/live differences detected for this option.
+              </div>
+            )}
           </section>
 
           <section className="workspace-panel studio-section">

@@ -69,6 +69,43 @@ function parseJsonRecord(value: FormDataEntryValue | null) {
   }
 }
 
+function parseMediaOrderPayload(value: FormDataEntryValue | null) {
+  if (typeof value !== 'string' || value.trim().length === 0) {
+    return null;
+  }
+
+  try {
+    const parsed = JSON.parse(value);
+    if (!Array.isArray(parsed)) {
+      return null;
+    }
+
+    return parsed
+      .map((entry, index) => {
+        if (!entry || typeof entry !== 'object') {
+          return null;
+        }
+
+        const record = entry as { id?: unknown; orderIndex?: unknown };
+        const id = typeof record.id === 'string' ? record.id.trim() : '';
+        const orderIndex =
+          typeof record.orderIndex === 'number' && Number.isFinite(record.orderIndex)
+            ? Math.max(0, Math.round(record.orderIndex))
+            : index;
+
+        if (!id) {
+          return null;
+        }
+
+        return { id, orderIndex };
+      })
+      .filter((entry): entry is { id: string; orderIndex: number } => Boolean(entry))
+      .slice(0, 80);
+  } catch {
+    return null;
+  }
+}
+
 function buildLibraryRedirectPath(status: 'success' | 'error', message: string) {
   return `/content-media/library?mediaStatus=${encodeURIComponent(status)}&mediaMessage=${encodeURIComponent(message)}`;
 }
@@ -279,6 +316,33 @@ export async function restoreMediaAssetAction(formData: FormData) {
   } catch (error) {
     const message =
       error instanceof AdminGatewayError ? error.message : 'Asset restore failed right now.';
+
+    redirect(buildLibraryRedirectPath('error', message));
+  }
+}
+
+export async function reorderMediaLibraryAction(formData: FormData) {
+  const payload = parseMediaOrderPayload(formData.get('orderPayload'));
+
+  if (!payload?.length) {
+    redirect(buildLibraryRedirectPath('error', 'Media reorder payload is missing or invalid.'));
+  }
+
+  try {
+    await Promise.all(
+      payload.map((entry) =>
+        fetchAdminGateway(`/api/gallery/${entry.id}`, {
+          method: 'PUT',
+          body: JSON.stringify({ orderIndex: entry.orderIndex }),
+        })
+      )
+    );
+
+    revalidateMediaLibraryPaths();
+    redirect(buildLibraryRedirectPath('success', 'Media ordering updated.'));
+  } catch (error) {
+    const message =
+      error instanceof AdminGatewayError ? error.message : 'Media ordering could not be updated.';
 
     redirect(buildLibraryRedirectPath('error', message));
   }

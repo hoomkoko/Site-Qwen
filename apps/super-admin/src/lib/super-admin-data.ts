@@ -60,6 +60,7 @@ export interface AuditFeedItem {
   surface: string;
   targetType?: string;
   targetId?: string;
+  metadata?: Record<string, unknown> | null;
 }
 
 function formatCurrency(amount: number) {
@@ -298,6 +299,10 @@ function mapAuditEvent(log: AdminGatewayAuditLogRecord): AuditFeedItem {
     surface: mapAuditSurface(log),
     targetType: log.targetType,
     targetId: log.targetId,
+    metadata:
+      log.metadata && typeof log.metadata === 'object' && !Array.isArray(log.metadata)
+        ? (log.metadata as Record<string, unknown>)
+        : null,
   };
 }
 

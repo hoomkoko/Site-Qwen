@@ -13,6 +13,7 @@ const PREVIEW_STATE_KEY = 'homepage_preview_state';
 const HIDDEN_DESTINATIONS_KEY = 'homepage_hidden_destination_ids';
 const FEATURED_TOURS_KEY = 'homepage_featured_tour_ids';
 const FEATURED_REVIEWS_KEY = 'homepage_featured_review_ids';
+const SIMILAR_EXPERIENCE_RULES_KEY = 'homepage_similar_experience_rules';
 const DRAFT_SNAPSHOT_KEY = 'homepage_draft_snapshot';
 
 type PrismaScope = PrismaClient | Prisma.TransactionClient;
@@ -31,12 +32,19 @@ export type HomepageHeroState = {
   previewState: HomepagePreviewState;
 };
 
+export type HomepageSimilarExperienceRule = {
+  anchorTourId: string;
+  recommendedTourIds: string[];
+  note: string | null;
+};
+
 export type HomepageSnapshot = {
   hero: HomepageHeroState;
   featuredTourIds: string[];
   featuredReviewIds: string[];
   destinationOrderIds: string[];
   visibleDestinationIds: string[];
+  similarExperienceRules: HomepageSimilarExperienceRule[];
 };
 
 type HomepageVersionRecord = {
@@ -87,6 +95,54 @@ function normalizeIdArray(value: unknown) {
     : [];
 }
 
+function normalizeSimilarExperienceRules(
+  value: unknown,
+  fallback?: HomepageSimilarExperienceRule[]
+) {
+  const source = Array.isArray(value) ? value : (fallback ?? []);
+  const normalized: HomepageSimilarExperienceRule[] = [];
+
+  for (const entry of source) {
+    if (!entry || typeof entry !== 'object') {
+      continue;
+    }
+
+    const rule = entry as Partial<HomepageSimilarExperienceRule>;
+    const anchorTourId = typeof rule.anchorTourId === 'string' ? rule.anchorTourId.trim() : '';
+    const recommendedTourIds = normalizeIdArray(rule.recommendedTourIds);
+    const note = typeof rule.note === 'string' ? rule.note.trim() : '';
+
+    if (!anchorTourId || !recommendedTourIds.length) {
+      continue;
+    }
+
+    normalized.push({
+      anchorTourId,
+      recommendedTourIds,
+      note: note || null,
+    });
+
+    if (normalized.length >= 32) {
+      break;
+    }
+  }
+
+  return normalized;
+}
+
+function parseStoredSimilarExperienceRules(raw?: string | null) {
+  if (!raw) {
+    return [];
+  }
+
+  try {
+    const parsed = JSON.parse(raw);
+    return normalizeSimilarExperienceRules(parsed);
+  } catch {
+    return [];
+  }
+}
+
 function normalizeHero(value: unknown, fallback?: HomepageHeroState): HomepageHeroState {
   const source = value && typeof value === 'object' ? (value as Partial<HomepageHeroState>) : {};
 
@@ -123,6 +179,10 @@ export function normalizeHomepageSnapshot(
     ),
     visibleDestinationIds: normalizeIdArray(
       source.visibleDestinationIds ?? fallback?.visibleDestinationIds ?? []
+    ),
+    similarExperienceRules: normalizeSimilarExperienceRules(
+      source.similarExperienceRules,
+      fallback?.similarExperienceRules
     ),
   };
 }
@@ -161,6 +221,7 @@ async function readSettingsMap(tx: PrismaScope) {
           HIDDEN_DESTINATIONS_KEY,
           FEATURED_TOURS_KEY,
           FEATURED_REVIEWS_KEY,
+          SIMILAR_EXPERIENCE_RULES_KEY,
           DRAFT_SNAPSHOT_KEY,
         ],
       },
@@ -206,6 +267,9 @@ async function readLiveHomepageSnapshot(tx: PrismaScope) {
   const visibleDestinationIds = destinationOrderIds.filter(
     (id) => !hiddenDestinationIds.includes(id)
   );
+  const similarExperienceRules = parseStoredSimilarExperienceRules(
+    settingsMap[SIMILAR_EXPERIENCE_RULES_KEY]
+  );
 
   return {
     settingsMap,
@@ -215,6 +279,7 @@ async function readLiveHomepageSnapshot(tx: PrismaScope) {
       featuredReviewIds,
       destinationOrderIds,
       visibleDestinationIds,
+      similarExperienceRules,
     } satisfies HomepageSnapshot,
   };
 }
@@ -278,6 +343,7 @@ async function hydrateHomepageState(tx: PrismaScope, snapshot: HomepageSnapshot)
         ...destination,
         isVisible: snapshot.visibleDestinationIds.includes(destination.id),
       })),
+    similarExperienceRules: snapshot.similarExperienceRules,
     insights: {
       featuredTourCount: snapshot.featuredTourIds.length,
       featuredReviewCount: snapshot.featuredReviewIds.length,
@@ -307,6 +373,9 @@ export function summarizeHomepageChange(before: HomepageSnapshot, after: Homepag
     JSON.stringify(before.visibleDestinationIds) !== JSON.stringify(after.visibleDestinationIds)
       ? 'destinations'
       : null,
+    JSON.stringify(before.similarExperienceRules) !== JSON.stringify(after.similarExperienceRules)
+      ? 'similarExperiences'
+      : null,
     before.hero.metaTitle !== after.hero.metaTitle ||
     before.hero.metaDescription !== after.hero.metaDescription ||
     before.hero.previewState !== after.hero.previewState
@@ -322,6 +391,8 @@ export function summarizeHomepageChange(before: HomepageSnapshot, after: Homepag
     featuredReviewDelta: after.featuredReviewIds.length - before.featuredReviewIds.length,
     visibleDestinationDelta:
       after.visibleDestinationIds.length - before.visibleDestinationIds.length,
+    similarExperienceRuleDelta:
+      after.similarExperienceRules.length - before.similarExperienceRules.length,
   };
 }
 
@@ -355,6 +426,11 @@ export async function applyHomepageSnapshot(tx: PrismaScope, snapshot: HomepageS
     upsertSiteSetting(tx, FEATURED_TOURS_KEY, JSON.stringify(snapshot.featuredTourIds)),
     upsertSiteSetting(tx, FEATURED_REVIEWS_KEY, JSON.stringify(snapshot.featuredReviewIds)),
     upsertSiteSetting(tx, HIDDEN_DESTINATIONS_KEY, JSON.stringify(hiddenDestinationIds)),
+    upsertSiteSetting(
+      tx,
+      SIMILAR_EXPERIENCE_RULES_KEY,
+      JSON.stringify(snapshot.similarExperienceRules)
+    ),
     saveHomepageDraft(tx, snapshot),
   ]);
 

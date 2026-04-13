@@ -464,12 +464,19 @@ export interface AdminHomepageHeroConfig {
   previewState?: 'draft' | 'live';
 }
 
+export interface AdminHomepageSimilarExperienceRule {
+  anchorTourId: string;
+  recommendedTourIds: string[];
+  note?: string | null;
+}
+
 export interface AdminHomepageSnapshot {
   hero: AdminHomepageHeroConfig;
   featuredTourIds: string[];
   featuredReviewIds: string[];
   destinationOrderIds: string[];
   visibleDestinationIds: string[];
+  similarExperienceRules?: AdminHomepageSimilarExperienceRule[];
 }
 
 export interface AdminHomepageFeaturedTourRecord {
@@ -514,6 +521,7 @@ export interface AdminHomepageDocument {
   featuredTours: AdminHomepageFeaturedTourRecord[];
   featuredReviews: AdminHomepageFeaturedReviewRecord[];
   destinations: AdminHomepageDestinationRecord[];
+  similarExperienceRules?: AdminHomepageSimilarExperienceRule[];
   insights?: {
     featuredTourCount?: number;
     featuredReviewCount?: number;

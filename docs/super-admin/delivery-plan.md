@@ -14,9 +14,8 @@
 
 ## In-progress expansion areas
 
-- Structured QA issue lifecycle persistence (beyond computed feed).
-- Release approval data-model hardening (beyond version statuses).
-- Channel mapping model and workflow surface.
+- Saved governance filter presets with persistent user defaults.
+- Coolify deployment smoke automation for storefront + super-admin.
 - Super-admin visual density normalization (reduced oversized shell typography/spacing and calmer panel rhythm in `apps/super-admin/src/app/globals.css`).
 
 ## Cutover posture
@@ -29,9 +28,10 @@
 - Monorepo build passes after current delivery set.
 - New API contracts and super-admin routes compile and ship.
 
-## Verification update (2026-04-12)
+## Verification update (2026-04-13)
 
 - Re-ran `npm run lint`, `npm run typecheck`, and `npm test` from monorepo root.
-- Lint now completes with no errors (storefront still has non-blocking warnings).
+- Re-ran `npm run -w @sealand/super-admin build` and `npm run -w @sealand/storefront build`.
 - Typecheck passes across all workspaces.
+- Super-admin and storefront production builds pass locally.
 - Storefront test suite passes (`7` files, `78` tests).

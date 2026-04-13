@@ -2,10 +2,12 @@ import Link from 'next/link';
 
 import {
   archiveMediaAssetAction,
+  reorderMediaLibraryAction,
   restoreMediaAssetAction,
   updateMediaReviewAction,
 } from '@/app/(protected)/content-media/library/actions';
 import { StatusBadge } from '@/components/shell/status-badge';
+import { MediaLibraryReorderBoard } from '@/components/workspace/media-library-reorder-board';
 import { MediaUploadQueue } from '@/components/workspace/media-upload-queue';
 import { AdminGatewayError } from '@/lib/admin-gateway';
 import { getMediaLibraryData } from '@/lib/super-admin-control-data';
@@ -282,6 +284,8 @@ export default async function MediaLibraryPage({
     .slice(0, 10);
   const duplicateWatch = workspace.images.filter((image) => image.duplicateWatch).slice(0, 10);
   const recentAssets = workspace.images.slice(0, 18);
+  const reorderCandidates = workspace.images.filter((image) => !image.isDeleted).slice(0, 14);
+  const usageGraph = workspace.usageGraph.slice(0, 6);
 
   return (
     <div className="workspace-page">
@@ -340,6 +344,11 @@ export default async function MediaLibraryPage({
           <span>Quality watch</span>
           <strong>{workspace.summary.qualityWatch}</strong>
           <small>Assets that still need a human quality decision.</small>
+        </article>
+        <article className="metric-tile">
+          <span>In use</span>
+          <strong>{workspace.summary.inUse}</strong>
+          <small>Active assets currently referenced across storefront surfaces.</small>
         </article>
       </section>
 
@@ -434,6 +443,64 @@ export default async function MediaLibraryPage({
             <Link href="/merchandising/homepage" className="control-secondary-link">
               Open homepage control
             </Link>
+          </div>
+        </article>
+      </section>
+
+      <section className="workspace-grid">
+        <article className="workspace-panel">
+          <div className="panel-head">
+            <div>
+              <span className="panel-kicker">Picker parity</span>
+              <h2>Order and usage consistency</h2>
+            </div>
+            <StatusBadge tone={reorderCandidates.length ? 'watch' : 'ready'}>
+              {reorderCandidates.length} reorder targets
+            </StatusBadge>
+          </div>
+
+          <MediaLibraryReorderBoard
+            assets={reorderCandidates}
+            onSaveOrder={reorderMediaLibraryAction}
+          />
+        </article>
+
+        <article className="workspace-panel">
+          <div className="panel-head">
+            <div>
+              <span className="panel-kicker">Usage graph</span>
+              <h2>Where assets are currently consumed</h2>
+            </div>
+            <StatusBadge tone={usageGraph.length ? 'audit' : 'ready'}>
+              {usageGraph.length} surfaces
+            </StatusBadge>
+          </div>
+
+          <div className="stack-list">
+            {usageGraph.length ? (
+              usageGraph.map((entry) => (
+                <div key={entry.surface} className="stack-row">
+                  <div className="stack-row-copy">
+                    <strong>{entry.surface}</strong>
+                    <span>{entry.count} asset(s)</span>
+                  </div>
+                  <div className="stack-row-meta">
+                    <StatusBadge tone={entry.count > 6 ? 'watch' : 'audit'}>
+                      {entry.count}
+                    </StatusBadge>
+                  </div>
+                </div>
+              ))
+            ) : (
+              <div className="stack-row">
+                <div className="stack-row-copy">
+                  <strong>No usage telemetry yet</strong>
+                  <span>
+                    Assets are currently not linked to tours, posts, or homepage hero slots.
+                  </span>
+                </div>
+              </div>
+            )}
           </div>
         </article>
       </section>

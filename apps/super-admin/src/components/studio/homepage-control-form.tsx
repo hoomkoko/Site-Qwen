@@ -15,8 +15,26 @@ const initialState: HomepageMutationState = {
   message: '',
 };
 
+function formatSimilarExperienceRules(
+  rules: Array<{
+    anchorTourId: string;
+    recommendedTourIds: string[];
+    note?: string | null;
+  }>
+) {
+  return rules
+    .map((rule) => {
+      const base = `${rule.anchorTourId} => ${rule.recommendedTourIds.join(', ')}`;
+      return rule.note?.trim().length ? `${base} | ${rule.note.trim()}` : base;
+    })
+    .join('\n');
+}
+
 export function HomepageControlForm({ workspace }: { workspace: HomepageMerchandisingWorkspace }) {
   const [state, formAction] = useActionState(saveHomepageDraftAction, initialState);
+  const similarExperienceRules = formatSimilarExperienceRules(
+    workspace.homepage.draftSnapshot?.similarExperienceRules ?? []
+  );
 
   return (
     <form action={formAction} className="studio-form">
@@ -192,6 +210,22 @@ export function HomepageControlForm({ workspace }: { workspace: HomepageMerchand
             </label>
           ))}
         </div>
+      </section>
+
+      <section className="selection-section">
+        <div className="selection-section-head">
+          <span className="inspector-label">Similar experience rules</span>
+          <p className="field-hint">
+            One rule per line:{' '}
+            <code>anchorTourId =&gt; recommendedTourId1, recommendedTourId2 | optional note</code>
+          </p>
+        </div>
+        <textarea
+          name="similarExperienceRules"
+          rows={6}
+          defaultValue={similarExperienceRules}
+          placeholder="tour-anchor-id => tour-related-1, tour-related-2 | Weekend upsell"
+        />
       </section>
 
       {state.status !== 'idle' ? (

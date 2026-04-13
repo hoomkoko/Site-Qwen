@@ -1,6 +1,7 @@
 import Link from 'next/link';
 
 import { StatusBadge } from '@/components/shell/status-badge';
+import { PricingRuleSimulationPanel } from '@/components/workspace/pricing-rule-simulation-panel';
 import {
   batchPricingRuleAction,
   createPricingRuleAction,
@@ -116,6 +117,11 @@ export default async function PricingRulesPage({
           <small>Rules ending within seven days.</small>
         </article>
       </section>
+
+      <PricingRuleSimulationPanel
+        rules={workspace.rules}
+        tours={tours.map((tour) => ({ id: tour.id, title: tour.title }))}
+      />
 
       <section className="workspace-panel">
         <div className="panel-head">

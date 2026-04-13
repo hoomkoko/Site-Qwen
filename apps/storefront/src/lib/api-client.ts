@@ -696,12 +696,19 @@ export interface AdminHomepageHeroConfig {
   previewState?: 'draft' | 'live';
 }
 
+export interface AdminHomepageSimilarExperienceRule {
+  anchorTourId: string;
+  recommendedTourIds: string[];
+  note?: string | null;
+}
+
 export interface AdminHomepageSnapshot {
   hero: AdminHomepageHeroConfig;
   featuredTourIds: string[];
   featuredReviewIds: string[];
   destinationOrderIds: string[];
   visibleDestinationIds: string[];
+  similarExperienceRules?: AdminHomepageSimilarExperienceRule[];
 }
 
 export interface AdminHomepageDocument {
@@ -727,6 +734,7 @@ export interface AdminHomepageDocument {
     }
   >;
   destinations: Array<ApiDestination & { isVisible?: boolean }>;
+  similarExperienceRules?: AdminHomepageSimilarExperienceRule[];
   insights?: {
     featuredTourCount?: number;
     featuredReviewCount?: number;
@@ -1590,6 +1598,7 @@ export const adminApi = {
     featuredReviewIds?: string[];
     destinationOrderIds?: string[];
     visibleDestinationIds?: string[];
+    similarExperienceRules?: AdminHomepageSimilarExperienceRule[];
   }) =>
     request<AdminHomepageResponse>('/api/admin/homepage', {
       method: 'PUT',

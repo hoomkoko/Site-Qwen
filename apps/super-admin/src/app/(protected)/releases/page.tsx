@@ -7,6 +7,7 @@ import {
   updateCatalogQaIssueAction,
 } from '@/app/(protected)/catalog/actions';
 import { AdminGatewayError, fetchAdminGateway } from '@/lib/admin-gateway';
+import { collectDiffRows, formatDiffValue } from '@/lib/diff-format';
 import { listSuperAdminReleaseQueue, releaseQueue } from '@/lib/super-admin-data';
 import { getReleaseConsoleData } from '@/lib/super-admin-studio-data';
 
@@ -30,6 +31,33 @@ const releaseLanes = [
     key: 'blocked' as const,
   },
 ];
+
+type CatalogVersionPreview = {
+  id: string;
+  versionNumber: number;
+  snapshot: Record<string, unknown>;
+  diffSummary?: {
+    changedFields?: string[];
+  } | null;
+};
+
+type ReleaseDiffPreview = {
+  currentVersionNumber: number;
+  previousVersionNumber: number | null;
+  changedFields: string[];
+  totalChanges: number;
+  rows: Array<{
+    field: string;
+    before: string;
+    after: string;
+  }>;
+};
+
+function asRecord(value: unknown) {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+}
 
 export default async function ReleasesPage() {
   const [releaseData, liveQueue, qaIssues, persistedReleases] = await Promise.all([
@@ -159,6 +187,80 @@ export default async function ReleasesPage() {
 
     qaByReleaseTarget.set(key, existing);
   }
+
+  const releaseDiffEntries = await Promise.all(
+    persistedReleases.releases.map(async (release) => {
+      if (!release.sourceVersionId) {
+        return [release.id, null] as const;
+      }
+
+      try {
+        const versionResponse = await fetchAdminGateway<{
+          versions: CatalogVersionPreview[];
+        }>(
+          `/api/admin/catalog/versions?entityType=${encodeURIComponent(release.entityType)}&entityId=${encodeURIComponent(release.entityId)}&limit=14`
+        );
+
+        const versions = versionResponse.versions ?? [];
+        if (!versions.length) {
+          return [release.id, null] as const;
+        }
+
+        const currentIndex = versions.findIndex(
+          (version) => version.id === release.sourceVersionId
+        );
+        const currentVersion = currentIndex >= 0 ? versions[currentIndex] : versions[0];
+
+        if (!currentVersion) {
+          return [release.id, null] as const;
+        }
+
+        const previousVersion = currentIndex >= 0 ? (versions[currentIndex + 1] ?? null) : null;
+        const currentSnapshot = asRecord(currentVersion.snapshot);
+        const previousSnapshot = asRecord(previousVersion?.snapshot);
+        const rawRows = collectDiffRows(previousSnapshot, currentSnapshot);
+        const fallbackFields = Array.isArray(currentVersion.diffSummary?.changedFields)
+          ? currentVersion.diffSummary.changedFields.filter(
+              (field): field is string => typeof field === 'string' && field.trim().length > 0
+            )
+          : [];
+        const changedPaths = rawRows.length
+          ? rawRows.map((row) => row.path)
+          : fallbackFields.length
+            ? fallbackFields
+            : ['value'];
+        const normalizedChangedFields = changedPaths.slice(0, 10);
+
+        const rows = (
+          rawRows.length
+            ? rawRows.slice(0, 6)
+            : normalizedChangedFields.slice(0, 6).map((field) => ({
+                path: field,
+                before: previousSnapshot[field],
+                after: currentSnapshot[field],
+              }))
+        ).map((row) => ({
+          field: row.path,
+          before: formatDiffValue(row.before),
+          after: formatDiffValue(row.after),
+        }));
+
+        return [
+          release.id,
+          {
+            currentVersionNumber: currentVersion.versionNumber,
+            previousVersionNumber: previousVersion?.versionNumber ?? null,
+            changedFields: normalizedChangedFields,
+            totalChanges: changedPaths.length,
+            rows,
+          } satisfies ReleaseDiffPreview,
+        ] as const;
+      } catch {
+        return [release.id, null] as const;
+      }
+    })
+  );
+  const releaseDiffById = new Map<string, ReleaseDiffPreview | null>(releaseDiffEntries);
 
   return (
     <div className="workspace-page">
@@ -306,30 +408,71 @@ export default async function ReleasesPage() {
 
         <div className="stack-list">
           {persistedReleases.releases.length ? (
-            persistedReleases.releases.map((release) => (
-              <div key={release.id} className="stack-row">
-                <div className="stack-row-copy">
-                  <strong>
-                    {release.entityType} {release.entityId}
-                  </strong>
-                  <span>
-                    {release.status}
-                    {release.scheduledFor
-                      ? ` · ${new Date(release.scheduledFor).toLocaleString('en-GB')}`
-                      : ''}
-                  </span>
-                  <small>
-                    {release.changeNote || 'No change note'} · {release.approvals.length} approval
-                    event(s)
-                  </small>
+            persistedReleases.releases.map((release) => {
+              const diffPreview = releaseDiffById.get(release.id);
+
+              return (
+                <div key={release.id} className="stack-row">
+                  <div className="stack-row-copy">
+                    <strong>
+                      {release.entityType} {release.entityId}
+                    </strong>
+                    <span>
+                      {release.status}
+                      {release.scheduledFor
+                        ? ` · ${new Date(release.scheduledFor).toLocaleString('en-GB')}`
+                        : ''}
+                    </span>
+                    <small>
+                      {release.changeNote || 'No change note'} · {release.approvals.length} approval
+                      event(s)
+                    </small>
+                  </div>
+                  <div className="stack-row-meta">
+                    <StatusBadge tone={release.status === 'published' ? 'published' : 'watch'}>
+                      {release.status}
+                    </StatusBadge>
+                  </div>
+                  {diffPreview ? (
+                    <div style={{ display: 'grid', gap: '0.5rem', marginTop: '0.5rem' }}>
+                      <small>
+                        Snapshot diff v{diffPreview.previousVersionNumber ?? '0'} {'->'} v
+                        {diffPreview.currentVersionNumber} ({diffPreview.totalChanges} change
+                        {diffPreview.totalChanges === 1 ? '' : 's'})
+                      </small>
+                      <div className="pill-row">
+                        {diffPreview.changedFields.length ? (
+                          diffPreview.changedFields.map((field) => (
+                            <span key={field} className="filter-pill">
+                              {field}
+                            </span>
+                          ))
+                        ) : (
+                          <span className="filter-pill">No changed fields captured</span>
+                        )}
+                      </div>
+                      {diffPreview.rows.length ? (
+                        <div className="studio-fact-grid">
+                          {diffPreview.rows.map((row) => (
+                            <div key={row.field}>
+                              <span>{row.field}</span>
+                              <strong>{row.before}</strong>
+                              <small>{row.after}</small>
+                            </div>
+                          ))}
+                        </div>
+                      ) : null}
+                      {diffPreview.totalChanges > diffPreview.changedFields.length ? (
+                        <small>
+                          +{diffPreview.totalChanges - diffPreview.changedFields.length} more nested
+                          path change(s)
+                        </small>
+                      ) : null}
+                    </div>
+                  ) : null}
                 </div>
-                <div className="stack-row-meta">
-                  <StatusBadge tone={release.status === 'published' ? 'published' : 'watch'}>
-                    {release.status}
-                  </StatusBadge>
-                </div>
-              </div>
-            ))
+              );
+            })
           ) : (
             <div className="stack-row">
               <div className="stack-row-copy">

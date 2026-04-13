@@ -273,6 +273,12 @@ export const superAdminOptionStudioCreateSchema = superAdminOptionStudioUpdateSc
   optionId: true,
 });
 
+const superAdminHomepageSimilarExperienceRuleSchema = z.object({
+  anchorTourId: z.string().trim().min(1).max(120),
+  recommendedTourIds: z.array(z.string().trim().min(1).max(120)).min(1).max(12),
+  note: z.string().trim().max(300).optional().nullable(),
+});
+
 export const superAdminHomepageDraftUpdateSchema = z.object({
   heroTitle: z.string().trim().min(3).max(200),
   heroSubtitle: z.string().trim().max(400),
@@ -287,6 +293,10 @@ export const superAdminHomepageDraftUpdateSchema = z.object({
   featuredReviewIds: selectionItemsSchema,
   destinationOrderIds: selectionItemsSchema,
   visibleDestinationIds: selectionItemsSchema,
+  similarExperienceRules: z
+    .array(superAdminHomepageSimilarExperienceRuleSchema)
+    .max(32)
+    .default([]),
 });
 
 export const superAdminHomepageRollbackSchema = z.object({

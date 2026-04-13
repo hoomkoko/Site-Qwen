@@ -11,7 +11,7 @@ import { listSuperAdminTours, type SuperAdminTourRecord } from './super-admin-da
 export type HomepageReadinessState = 'ready' | 'warning' | 'blocked';
 
 export interface HomepageReadinessSection {
-  key: 'hero' | 'seo' | 'featured-tours' | 'social-proof' | 'destinations';
+  key: 'hero' | 'seo' | 'featured-tours' | 'social-proof' | 'destinations' | 'similar-experiences';
   label: string;
   status: HomepageReadinessState;
   summary: string;
@@ -113,6 +113,7 @@ function evaluateHomepageReadiness(homepage: AdminHomepageResponse) {
   const reviewWarnings: string[] = [];
   const destinationBlockers: string[] = [];
   const destinationWarnings: string[] = [];
+  const similarExperienceWarnings: string[] = [];
 
   const heroTitle = snapshot?.hero.title.trim() ?? '';
   const heroSubtitle = snapshot?.hero.subtitle.trim() ?? '';
@@ -125,6 +126,7 @@ function evaluateHomepageReadiness(homepage: AdminHomepageResponse) {
   const featuredReviewCount = snapshot?.featuredReviewIds.length ?? 0;
   const orderedDestinationCount = snapshot?.destinationOrderIds.length ?? 0;
   const visibleDestinationCount = snapshot?.visibleDestinationIds.length ?? 0;
+  const similarExperienceRuleCount = snapshot?.similarExperienceRules?.length ?? 0;
   const inactiveTourCount =
     draftDocument.featuredTours.filter((tour) => (tour.status || '').toLowerCase() !== 'active')
       .length ?? 0;
@@ -203,6 +205,12 @@ function evaluateHomepageReadiness(homepage: AdminHomepageResponse) {
     );
   }
 
+  if (similarExperienceRuleCount === 0) {
+    similarExperienceWarnings.push(
+      'Add at least one similar experience rule to keep PDP cross-sell logic intentional.'
+    );
+  }
+
   const sections = [
     summarizeSection('Hero', 'hero', heroBlockers, heroWarnings, 'Hero content is launch-ready.'),
     summarizeSection('SEO & Preview', 'seo', [], seoWarnings, 'SEO metadata is in a good range.'),
@@ -226,6 +234,13 @@ function evaluateHomepageReadiness(homepage: AdminHomepageResponse) {
       destinationBlockers,
       destinationWarnings,
       'Destination ordering is ready.'
+    ),
+    summarizeSection(
+      'Similar Experiences',
+      'similar-experiences',
+      [],
+      similarExperienceWarnings,
+      'Similar experience rules are configured.'
     ),
   ] satisfies HomepageReadinessSection[];
 
@@ -265,6 +280,9 @@ function buildPendingChanges(homepage: AdminHomepageResponse) {
     JSON.stringify(live.destinationOrderIds) !== JSON.stringify(draft.destinationOrderIds) ||
     JSON.stringify(live.visibleDestinationIds) !== JSON.stringify(draft.visibleDestinationIds)
       ? 'Destination visibility adjusted'
+      : null,
+    JSON.stringify(live.similarExperienceRules) !== JSON.stringify(draft.similarExperienceRules)
+      ? 'Similar experience rules updated'
       : null,
   ].filter((item): item is string => Boolean(item));
 }
