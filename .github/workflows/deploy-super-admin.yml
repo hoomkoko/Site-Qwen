@@ -23,6 +23,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
       - name: Validate secrets
         env:
           COOLIFY_WEBHOOK: ${{ secrets.COOLIFY_SUPER_ADMIN_WEBHOOK }}
@@ -39,3 +47,17 @@ jobs:
           curl --fail --show-error --silent \
             --request GET "$COOLIFY_WEBHOOK" \
             --header "Authorization: Bearer $COOLIFY_TOKEN"
+
+      - name: Wait for deployment to become reachable
+        if: ${{ secrets.SUPER_ADMIN_PUBLIC_URL != '' && secrets.STOREFRONT_PUBLIC_URL != '' }}
+        run: sleep 45
+
+      - name: Run post-deploy smoke verification
+        if: ${{ secrets.SUPER_ADMIN_PUBLIC_URL != '' && secrets.STOREFRONT_PUBLIC_URL != '' }}
+        env:
+          SUPER_ADMIN_BASE_URL: ${{ secrets.SUPER_ADMIN_PUBLIC_URL }}
+          STOREFRONT_BASE_URL: ${{ secrets.STOREFRONT_PUBLIC_URL }}
+          SUPER_ADMIN_SMOKE_EMAIL: ${{ secrets.SUPER_ADMIN_SMOKE_EMAIL }}
+          SUPER_ADMIN_SMOKE_PASSWORD: ${{ secrets.SUPER_ADMIN_SMOKE_PASSWORD }}
+          SUPER_ADMIN_SMOKE_REQUIRE_AUTH: ${{ secrets.SUPER_ADMIN_SMOKE_REQUIRE_AUTH }}
+        run: node scripts/super-admin-smoke.mjs

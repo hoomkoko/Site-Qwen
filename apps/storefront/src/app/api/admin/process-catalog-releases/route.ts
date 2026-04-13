@@ -2,12 +2,17 @@ import { NextRequest } from 'next/server';
 
 import { requireAdmin, AuthError } from '@/lib/auth';
 import { errorResponse, getClientIp, logAudit, successResponse } from '@/lib/api-utils';
+import {
+  logAdminOperationFailure,
+  logAdminOperationSuccess,
+} from '@/lib/admin-operation-telemetry';
 import { completeAdminJobRun, failAdminJobRun, startAdminJobRun } from '@/lib/admin-job-runs';
 import { executeScheduledCatalogReleases } from '@/features/admin/catalog/lib/catalog-release-engine';
 
 // POST /api/admin/process-catalog-releases
 // Runs due scheduled catalog releases (tour + option snapshots).
 export async function POST(req: NextRequest) {
+  const startedAt = Date.now();
   let jobRunId: string | null = null;
 
   try {
@@ -42,6 +47,19 @@ export async function POST(req: NextRequest) {
       metadata: result,
     });
 
+    logAdminOperationSuccess({
+      operation: 'catalog.release.process-scheduled',
+      durationMs: Date.now() - startedAt,
+      statusCode: 200,
+      userId: admin.id,
+      details: {
+        limit,
+        scanned: result.scanned,
+        published: result.published,
+        failed: result.failed,
+      },
+    });
+
     return successResponse({
       ...result,
       jobRun: {
@@ -58,8 +76,25 @@ export async function POST(req: NextRequest) {
     }
 
     if (err instanceof AuthError) {
+      logAdminOperationFailure({
+        operation: 'catalog.release.process-scheduled',
+        durationMs: Date.now() - startedAt,
+        statusCode: err.status,
+        details: {
+          reason: err.message,
+        },
+      });
       return errorResponse(err.message, err.status);
     }
+
+    logAdminOperationFailure({
+      operation: 'catalog.release.process-scheduled',
+      durationMs: Date.now() - startedAt,
+      statusCode: 500,
+      details: {
+        reason: err instanceof Error ? err.message : String(err),
+      },
+    });
 
     return errorResponse('Catalog release processing failed', 500);
   }

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 
 import { StatusBadge } from '@/components/shell/status-badge';
+import { GovernanceFilterPresets } from '@/components/workspace/governance-filter-presets';
 import {
   batchApproveCatalogVersionsAction,
   processScheduledCatalogReleasesAction,
@@ -45,6 +46,7 @@ type PersistedReleaseRow = {
   entityType: string;
   entityId: string;
   status: string;
+  requestedByEmail?: string | null;
   changeNote?: string | null;
   sourceVersionId?: string | null;
   scheduledFor?: string | null;
@@ -64,7 +66,55 @@ function asRecord(value: unknown) {
     : null;
 }
 
-export default async function ReleasesPage() {
+function normalizeFilterValue(value: string | undefined) {
+  return typeof value === 'string' ? value.trim().toLowerCase() : '';
+}
+
+function normalizeQueueState(value: string | undefined): 'all' | 'ready' | 'review' | 'scheduled' {
+  return value === 'ready' || value === 'review' || value === 'scheduled' ? value : 'all';
+}
+
+function normalizeLaneState(value: string | undefined): 'all' | 'ready' | 'review' | 'blocked' {
+  return value === 'ready' || value === 'review' || value === 'blocked' ? value : 'all';
+}
+
+function normalizeQaFilter(
+  value: string | undefined
+): 'all' | 'with-blockers' | 'with-warnings' | 'clear' {
+  return value === 'with-blockers' || value === 'with-warnings' || value === 'clear'
+    ? value
+    : 'all';
+}
+
+function releaseStatusToQueueState(status: string): 'ready' | 'review' | 'scheduled' {
+  if (status === 'scheduled') {
+    return 'scheduled';
+  }
+
+  if (status === 'published' || status === 'approved') {
+    return 'ready';
+  }
+
+  return 'review';
+}
+
+type ReleasePageSearchParams = {
+  q?: string;
+  lane?: string;
+  queue?: string;
+  qa?: string;
+};
+
+export default async function ReleasesPage({
+  searchParams,
+}: {
+  searchParams: Promise<ReleasePageSearchParams>;
+}) {
+  const params = await searchParams;
+  const query = normalizeFilterValue(params.q);
+  const laneFilter = normalizeLaneState(params.lane);
+  const queueFilter = normalizeQueueState(params.queue);
+  const qaFilter = normalizeQaFilter(params.qa);
   const [releaseData, liveQueue, qaIssues, persistedReleases, catalogVersions] = await Promise.all([
     getReleaseConsoleData().catch((error) => {
       if (error instanceof AdminGatewayError) {
@@ -200,6 +250,109 @@ export default async function ReleasesPage() {
     qaByReleaseTarget.set(key, existing);
   }
 
+  const matchesQuery = (...values: Array<string | undefined | null>) =>
+    !query ||
+    values.some((value) => {
+      if (!value) return false;
+      return value.toLowerCase().includes(query);
+    });
+
+  const matchesQaFilterForTarget = (targetId: string) => {
+    const summary = qaByReleaseTarget.get(targetId);
+    const blockers = summary?.blockers ?? 0;
+    const warnings = summary?.warnings ?? 0;
+
+    if (qaFilter === 'with-blockers') {
+      return blockers > 0;
+    }
+
+    if (qaFilter === 'with-warnings') {
+      return warnings > 0;
+    }
+
+    if (qaFilter === 'clear') {
+      return blockers === 0 && warnings === 0;
+    }
+
+    return true;
+  };
+
+  const laneCollections = {
+    ready: releaseData.ready.filter(
+      (tour) =>
+        matchesQuery(tour.title, tour.city, tour.category, tour.nextAction) &&
+        matchesQaFilterForTarget(tour.id)
+    ),
+    review: releaseData.review.filter(
+      (tour) =>
+        matchesQuery(tour.title, tour.city, tour.category, tour.nextAction) &&
+        matchesQaFilterForTarget(tour.id)
+    ),
+    blocked: releaseData.blocked.filter(
+      (tour) =>
+        matchesQuery(tour.title, tour.city, tour.category, tour.nextAction) &&
+        matchesQaFilterForTarget(tour.id)
+    ),
+  };
+
+  const visibleLanes = releaseLanes.filter((lane) =>
+    laneFilter === 'all' ? true : lane.key === laneFilter
+  );
+
+  const filteredLiveQueue = liveQueue.filter((item) => {
+    if (!matchesQuery(item.title, item.entity, item.owner, item.note, item.window)) {
+      return false;
+    }
+
+    if (queueFilter !== 'all' && item.state !== queueFilter) {
+      return false;
+    }
+
+    return true;
+  });
+
+  const filteredPersistedReleases = persistedReleases.releases.filter((release) => {
+    if (
+      !matchesQuery(
+        release.entityType,
+        release.entityId,
+        release.status,
+        release.changeNote,
+        release.requestedByEmail
+      )
+    ) {
+      return false;
+    }
+
+    if (queueFilter !== 'all' && releaseStatusToQueueState(release.status) !== queueFilter) {
+      return false;
+    }
+
+    return true;
+  });
+
+  const filteredQaIssues = qaIssues.issues.filter((issue) => {
+    if (
+      !matchesQuery(issue.entityType, issue.entityId, issue.section, issue.message, issue.status)
+    ) {
+      return false;
+    }
+
+    if (qaFilter === 'with-blockers') {
+      return issue.severity === 'blocker';
+    }
+
+    if (qaFilter === 'with-warnings') {
+      return issue.severity === 'warning';
+    }
+
+    if (qaFilter === 'clear') {
+      return false;
+    }
+
+    return true;
+  });
+
   return (
     <div className="workspace-page">
       <section className="workspace-header">
@@ -214,6 +367,32 @@ export default async function ReleasesPage() {
       </section>
 
       <section className="filter-strip">
+        <form action="/releases" className="catalog-search-form">
+          <input type="text" name="q" defaultValue={params.q ?? ''} placeholder="Search releases" />
+          <select name="lane" defaultValue={laneFilter}>
+            <option value="all">All lanes</option>
+            <option value="ready">Ready lane</option>
+            <option value="review">Review lane</option>
+            <option value="blocked">Blocked lane</option>
+          </select>
+          <select name="queue" defaultValue={queueFilter}>
+            <option value="all">All queue states</option>
+            <option value="ready">Ready</option>
+            <option value="review">Review</option>
+            <option value="scheduled">Scheduled</option>
+          </select>
+          <select name="qa" defaultValue={qaFilter}>
+            <option value="all">All QA states</option>
+            <option value="with-blockers">With blockers</option>
+            <option value="with-warnings">With warnings</option>
+            <option value="clear">QA clear</option>
+          </select>
+          <button type="submit">Apply filters</button>
+          <Link href="/releases" className="control-secondary-link">
+            Reset
+          </Link>
+        </form>
+
         <div className="tour-studio-header-links">
           <Link href="/merchandising/homepage" className="control-secondary-link">
             Open homepage control
@@ -229,15 +408,17 @@ export default async function ReleasesPage() {
         </form>
       </section>
 
+      <GovernanceFilterPresets scope="releases" />
+
       <section className="metric-strip">
         <article className="metric-tile">
           <span>Ready now</span>
-          <strong>{releaseData.ready.length}</strong>
+          <strong>{laneCollections.ready.length}</strong>
           <small>Catalog records already close to a publish decision</small>
         </article>
         <article className="metric-tile">
           <span>Needs review</span>
-          <strong>{releaseData.review.length}</strong>
+          <strong>{laneCollections.review.length}</strong>
           <small>Drafts that deserve product and content attention</small>
         </article>
         <article className="metric-tile">
@@ -253,18 +434,18 @@ export default async function ReleasesPage() {
       </section>
 
       <section className="release-lane-grid">
-        {releaseLanes.map((lane) => (
+        {visibleLanes.map((lane) => (
           <article key={lane.key} className="workspace-panel release-lane">
             <div className="panel-head">
               <div>
                 <span className="panel-kicker">{lane.title}</span>
                 <h2>{lane.copy}</h2>
               </div>
-              <StatusBadge tone={lane.tone}>{releaseData[lane.key].length}</StatusBadge>
+              <StatusBadge tone={lane.tone}>{laneCollections[lane.key].length}</StatusBadge>
             </div>
 
             <div className="stack-list">
-              {releaseData[lane.key].map((tour) => {
+              {laneCollections[lane.key].map((tour) => {
                 const qaSummary = qaByReleaseTarget.get(tour.id);
 
                 return (
@@ -300,7 +481,7 @@ export default async function ReleasesPage() {
         <div className="panel-head">
           <div>
             <span className="panel-kicker">Queue</span>
-            <h2>Packages waiting for movement</h2>
+            <h2>Packages waiting for movement ({filteredLiveQueue.length})</h2>
           </div>
 
           <form action={batchApproveCatalogVersionsAction}>
@@ -319,7 +500,7 @@ export default async function ReleasesPage() {
         </div>
 
         <div className="stack-list">
-          {liveQueue.map((item) => (
+          {filteredLiveQueue.map((item) => (
             <div key={item.id} className="stack-row">
               <div className="stack-row-copy">
                 <strong>{item.title}</strong>
@@ -340,13 +521,13 @@ export default async function ReleasesPage() {
         <div className="panel-head">
           <div>
             <span className="panel-kicker">Persistent releases</span>
-            <h2>Release and approval entities</h2>
+            <h2>Release and approval entities ({filteredPersistedReleases.length})</h2>
           </div>
         </div>
 
         <div className="stack-list">
-          {persistedReleases.releases.length ? (
-            persistedReleases.releases.map((release) => {
+          {filteredPersistedReleases.length ? (
+            filteredPersistedReleases.map((release) => {
               const sourceVersion = release.sourceVersionId
                 ? (versionById.get(release.sourceVersionId) ?? null)
                 : null;
@@ -444,13 +625,13 @@ export default async function ReleasesPage() {
         <div className="panel-head">
           <div>
             <span className="panel-kicker">QA issues</span>
-            <h2>Persistent blocker and warning workflow</h2>
+            <h2>Persistent blocker and warning workflow ({filteredQaIssues.length})</h2>
           </div>
         </div>
 
         <div className="stack-list">
-          {qaIssues.issues.length ? (
-            qaIssues.issues.map((issue) => (
+          {filteredQaIssues.length ? (
+            filteredQaIssues.map((issue) => (
               <div key={issue.id} className="stack-row">
                 <div className="stack-row-copy">
                   <strong>{issue.message}</strong>

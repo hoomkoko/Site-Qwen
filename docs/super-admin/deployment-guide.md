@@ -40,6 +40,10 @@
   - cron trigger: `/api/cron/catalog-releases`
 - rollback/apply-version works:
   - `/api/admin/catalog/versions/[versionId]/apply`
+- run smoke verifier:
+  - `npm run verify:super-admin-smoke`
+  - requires `SUPER_ADMIN_BASE_URL` and `STOREFRONT_BASE_URL`
+  - optional auth checks via `SUPER_ADMIN_SMOKE_EMAIL` and `SUPER_ADMIN_SMOKE_PASSWORD`
 
 ## Release safety checklist
 

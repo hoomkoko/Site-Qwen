@@ -12,11 +12,12 @@
 8. Release/audit/governance baseline: complete foundation
 9. Pricing and availability governance views: complete foundation
 
-## In-progress expansion areas
+## Recent hardening completed
 
-- Saved governance filter presets with persistent user defaults.
-- Coolify deployment smoke automation for storefront + super-admin.
-- Super-admin visual density normalization (reduced oversized shell typography/spacing and calmer panel rhythm in `apps/super-admin/src/app/globals.css`).
+- Saved governance filter presets with persistent defaults on `/releases` and `/audit`.
+- Added release/audit critical-path telemetry with latency + failure buckets on publish, rollback, release approvals, batch approvals, scheduled processing, version apply, and QA issue updates.
+- Added post-deploy smoke automation script at `scripts/super-admin-smoke.mjs` and wired it into both Coolify deploy workflows.
+- Super-admin visual density normalization pass retained in `apps/super-admin/src/app/globals.css`.
 
 ## Cutover posture
 

@@ -10,6 +10,10 @@ import {
   safeJsonParse,
   successResponse,
 } from '@/lib/api-utils';
+import {
+  logAdminOperationFailure,
+  logAdminOperationSuccess,
+} from '@/lib/admin-operation-telemetry';
 import { prisma } from '@/lib/prisma';
 import { syncCatalogQaIssuesForTour } from '@/features/admin/catalog/lib/catalog-qa-issue-store';
 import {
@@ -18,11 +22,19 @@ import {
 } from '@/features/admin/catalog/lib/catalog-release-store';
 
 export async function POST(req: NextRequest) {
+  const startedAt = Date.now();
   try {
     const admin = await requireAdminCapability('tours:write');
     const body = await safeJsonParse(req);
 
     if (!body || typeof body !== 'object') {
+      logAdminOperationFailure({
+        operation: 'catalog.release.batch-approve',
+        durationMs: Date.now() - startedAt,
+        statusCode: 400,
+        userId: admin.id,
+        details: { reason: 'invalid-json-body' },
+      });
       return errorResponse('Invalid JSON body', 400);
     }
 
@@ -33,10 +45,24 @@ export async function POST(req: NextRequest) {
       : [];
 
     if (!versionIds.length) {
+      logAdminOperationFailure({
+        operation: 'catalog.release.batch-approve',
+        durationMs: Date.now() - startedAt,
+        statusCode: 400,
+        userId: admin.id,
+        details: { reason: 'missing-version-ids' },
+      });
       return errorResponse('At least one version id is required.', 400);
     }
 
     if (versionIds.length > 100) {
+      logAdminOperationFailure({
+        operation: 'catalog.release.batch-approve',
+        durationMs: Date.now() - startedAt,
+        statusCode: 400,
+        userId: admin.id,
+        details: { reason: 'batch-limit-exceeded', requestedCount: versionIds.length },
+      });
       return errorResponse('Batch approve supports up to 100 versions at a time.', 400);
     }
 
@@ -56,6 +82,17 @@ export async function POST(req: NextRequest) {
     });
 
     if (!versions.length) {
+      logAdminOperationSuccess({
+        operation: 'catalog.release.batch-approve',
+        durationMs: Date.now() - startedAt,
+        statusCode: 200,
+        userId: admin.id,
+        details: {
+          approved: 0,
+          skipped: versionIds.length,
+          reason: 'no-eligible-versions',
+        },
+      });
       return successResponse({
         approved: 0,
         skipped: versionIds.length,
@@ -93,6 +130,17 @@ export async function POST(req: NextRequest) {
     );
 
     if (!eligibleVersions.length) {
+      logAdminOperationSuccess({
+        operation: 'catalog.release.batch-approve',
+        durationMs: Date.now() - startedAt,
+        statusCode: 200,
+        userId: admin.id,
+        details: {
+          approved: 0,
+          skipped: versionIds.length,
+          blockedTourCount: [...new Set(blockedVersions.map((version) => version.entityId))].length,
+        },
+      });
       return successResponse({
         approved: 0,
         skipped: versionIds.length,
@@ -155,6 +203,18 @@ export async function POST(req: NextRequest) {
       ip: getClientIp(req),
     });
 
+    logAdminOperationSuccess({
+      operation: 'catalog.release.batch-approve',
+      durationMs: Date.now() - startedAt,
+      statusCode: 200,
+      userId: admin.id,
+      details: {
+        approved: eligibleVersions.length,
+        skipped: versionIds.length - eligibleVersions.length,
+        blockedTourCount: [...new Set(blockedVersions.map((version) => version.entityId))].length,
+      },
+    });
+
     return successResponse({
       approved: eligibleVersions.length,
       skipped: versionIds.length - eligibleVersions.length,
@@ -164,8 +224,23 @@ export async function POST(req: NextRequest) {
     });
   } catch (error: unknown) {
     if (error instanceof AuthError) {
+      logAdminOperationFailure({
+        operation: 'catalog.release.batch-approve',
+        durationMs: Date.now() - startedAt,
+        statusCode: error.status,
+        details: { reason: error.message },
+      });
       return errorResponse(error.message, error.status);
     }
+
+    logAdminOperationFailure({
+      operation: 'catalog.release.batch-approve',
+      durationMs: Date.now() - startedAt,
+      statusCode: 500,
+      details: {
+        reason: error instanceof Error ? error.message : String(error),
+      },
+    });
 
     return errorResponse('Internal server error', 500);
   }

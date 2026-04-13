@@ -5,12 +5,17 @@ import { revalidatePath } from 'next/cache';
 
 import { requireAdminCapability, AuthError } from '@/lib/auth';
 import { errorResponse, getClientIp, logAudit, successResponse } from '@/lib/api-utils';
+import {
+  logAdminOperationFailure,
+  logAdminOperationSuccess,
+} from '@/lib/admin-operation-telemetry';
 import { prisma } from '@/lib/prisma';
 import { applyCatalogVersionToDraft } from '@/features/admin/catalog/lib/catalog-release-engine';
 
 type Params = { params: Promise<{ versionId: string }> };
 
 export async function POST(req: NextRequest, { params }: Params) {
+  const startedAt = Date.now();
   try {
     const admin = await requireAdminCapability('tours:write');
     const { versionId } = await params;
@@ -30,6 +35,16 @@ export async function POST(req: NextRequest, { params }: Params) {
     );
 
     if (!result) {
+      logAdminOperationFailure({
+        operation: 'catalog.version.apply',
+        durationMs: Date.now() - startedAt,
+        statusCode: 404,
+        userId: admin.id,
+        details: {
+          versionId,
+          reason: 'version-not-found',
+        },
+      });
       return errorResponse('Catalog version not found.', 404);
     }
 
@@ -66,6 +81,18 @@ export async function POST(req: NextRequest, { params }: Params) {
       revalidatePath(`/catalog/options?tour=${result.sourceVersion.parentEntityId}`);
     }
 
+    logAdminOperationSuccess({
+      operation: 'catalog.version.apply',
+      durationMs: Date.now() - startedAt,
+      statusCode: 200,
+      userId: admin.id,
+      details: {
+        versionId: result.sourceVersion.id,
+        entityType: result.sourceVersion.entityType,
+        entityId: result.sourceVersion.entityId,
+      },
+    });
+
     return successResponse({
       message: `Applied ${result.sourceVersion.entityType} version ${result.sourceVersion.versionNumber} to draft workspace.`,
       sourceVersion: result.sourceVersion,
@@ -73,12 +100,31 @@ export async function POST(req: NextRequest, { params }: Params) {
     });
   } catch (err: unknown) {
     if (err instanceof AuthError) {
+      logAdminOperationFailure({
+        operation: 'catalog.version.apply',
+        durationMs: Date.now() - startedAt,
+        statusCode: err.status,
+        details: { reason: err.message },
+      });
       return errorResponse(err.message, err.status);
     }
 
     if (err instanceof Error) {
+      logAdminOperationFailure({
+        operation: 'catalog.version.apply',
+        durationMs: Date.now() - startedAt,
+        statusCode: 400,
+        details: { reason: err.message },
+      });
       return errorResponse(err.message, 400);
     }
+
+    logAdminOperationFailure({
+      operation: 'catalog.version.apply',
+      durationMs: Date.now() - startedAt,
+      statusCode: 500,
+      details: { reason: String(err) },
+    });
 
     return errorResponse('Internal server error', 500);
   }

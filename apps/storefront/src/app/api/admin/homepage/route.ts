@@ -6,6 +6,10 @@ import { prisma } from '@/lib/prisma';
 import { requireAdminCapability, AuthError } from '@/lib/auth';
 import { errorResponse, getClientIp, logAudit, successResponse } from '@/lib/api-utils';
 import {
+  logAdminOperationFailure,
+  logAdminOperationSuccess,
+} from '@/lib/admin-operation-telemetry';
+import {
   getHomepageAdminState,
   normalizeHomepageSnapshot,
   saveHomepageDraft,
@@ -40,6 +44,7 @@ export async function GET() {
 }
 
 export async function PUT(req: NextRequest) {
+  const startedAt = Date.now();
   try {
     const admin = await requireAdminCapability('homepage:manage');
     const currentState = await getHomepageAdminState();
@@ -88,11 +93,34 @@ export async function PUT(req: NextRequest) {
       ip: getClientIp(req),
     });
 
+    logAdminOperationSuccess({
+      operation: 'homepage.draft.save',
+      durationMs: Date.now() - startedAt,
+      statusCode: 200,
+      userId: admin.id,
+      details: {
+        versionId: draftVersion.id,
+      },
+    });
+
     return successResponse(await getHomepageAdminState());
   } catch (err: unknown) {
     if (err instanceof AuthError) {
+      logAdminOperationFailure({
+        operation: 'homepage.draft.save',
+        durationMs: Date.now() - startedAt,
+        statusCode: err.status,
+        details: { reason: err.message },
+      });
       return errorResponse(err.message, err.status);
     }
+
+    logAdminOperationFailure({
+      operation: 'homepage.draft.save',
+      durationMs: Date.now() - startedAt,
+      statusCode: 500,
+      details: { reason: err instanceof Error ? err.message : String(err) },
+    });
 
     return errorResponse('Internal server error', 500);
   }

@@ -682,6 +682,7 @@ textarea {
 }
 
 .catalog-search-form input,
+.catalog-search-form select,
 .field input,
 .field select,
 .field textarea {
@@ -707,6 +708,26 @@ textarea {
   border-radius: 10px;
   color: #fff;
   background: #152532;
+}
+
+.governance-preset-bar {
+  gap: 10px;
+}
+
+.governance-preset-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.governance-preset-controls select {
+  min-width: 220px;
+  min-height: 38px;
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--ink);
 }
 
 .filter-pills {

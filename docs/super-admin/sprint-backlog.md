@@ -28,12 +28,15 @@
 - Nested path diff rendering for release and audit snapshot payloads.
 - Pricing simulation sandbox with margin impact preview.
 - Option-side rollback compare workspace with side-by-side values.
+- Governance saved presets with persistent defaults for release and audit filter states.
+- Release/audit operational telemetry with latency and failure buckets.
+- Coolify deploy smoke verification automation via `scripts/super-admin-smoke.mjs` and workflow wiring.
 
 ## Next sprint priorities
 
-1. Saved filter presets for governance lanes (releases + audit).
-2. Coolify deployment smoke verification and release checklist automation.
-3. Production telemetry for release/audit actions (latency + failure buckets).
+1. Promote smoke script to mutation-safe staging flow (create -> release -> publish -> rollback) behind dedicated smoke credentials.
+2. Pipe `ADMIN_OPERATION_METRIC` events to centralized dashboards and alert thresholds.
+3. Add governance preset import/export for multi-operator baseline sharing.
 
 ## After next sprint
 

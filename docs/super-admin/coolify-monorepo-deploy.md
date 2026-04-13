@@ -22,6 +22,21 @@ This repository uses path-based GitHub Actions deploy routing for production:
 - `COOLIFY_SUPER_ADMIN_TOKEN`
   - Coolify deploy API token for `app-sitesealand-admin`
 
+## Recommended smoke-verification secrets
+
+These power `scripts/super-admin-smoke.mjs` from both deploy workflows:
+
+- `STOREFRONT_PUBLIC_URL`
+  - Public storefront origin (for example `https://example-storefront.com`)
+- `SUPER_ADMIN_PUBLIC_URL`
+  - Public super-admin origin (for example `https://example-super-admin.com`)
+- `SUPER_ADMIN_SMOKE_EMAIL`
+  - Staff account for authenticated read checks
+- `SUPER_ADMIN_SMOKE_PASSWORD`
+  - Password for the smoke account
+- `SUPER_ADMIN_SMOKE_REQUIRE_AUTH`
+  - Set to `true` to fail deployment when authenticated checks cannot run
+
 ## Required Coolify setting
 
 - Disable automatic deploy-on-push for both applications.

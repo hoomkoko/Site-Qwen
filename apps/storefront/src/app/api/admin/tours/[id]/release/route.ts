@@ -6,6 +6,10 @@ import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/prisma';
 import { requireAdminCapability, AuthError } from '@/lib/auth';
 import { errorResponse, getClientIp, logAudit, successResponse } from '@/lib/api-utils';
+import {
+  logAdminOperationFailure,
+  logAdminOperationSuccess,
+} from '@/lib/admin-operation-telemetry';
 import { applyTourPublishFromSnapshot } from '@/features/admin/catalog/lib/catalog-release-engine';
 import {
   serializeCatalogQaIssue,
@@ -69,6 +73,7 @@ function parseReleaseAction(value: unknown): ReleaseAction | null {
 }
 
 export async function POST(req: NextRequest, { params }: Params) {
+  const startedAt = Date.now();
   try {
     const admin = await requireAdminCapability('tours:write');
     const { id } = await params;
@@ -80,6 +85,13 @@ export async function POST(req: NextRequest, { params }: Params) {
 
     const action = parseReleaseAction(body.action);
     if (!action) {
+      logAdminOperationFailure({
+        operation: 'tour.release.action',
+        durationMs: Date.now() - startedAt,
+        statusCode: 400,
+        userId: admin.id,
+        details: { reason: 'invalid-action' },
+      });
       return errorResponse('A valid release action is required.', 400);
     }
 
@@ -93,11 +105,25 @@ export async function POST(req: NextRequest, { params }: Params) {
         : null;
 
     if (action === 'schedule' && (!scheduledFor || Number.isNaN(scheduledFor.getTime()))) {
+      logAdminOperationFailure({
+        operation: 'tour.release.action',
+        durationMs: Date.now() - startedAt,
+        statusCode: 400,
+        userId: admin.id,
+        details: { action, reason: 'invalid-scheduled-date' },
+      });
       return errorResponse('A valid schedule date is required.', 400);
     }
 
     const existing = await prisma.tour.findUnique({ where: { id } });
     if (!existing) {
+      logAdminOperationFailure({
+        operation: 'tour.release.action',
+        durationMs: Date.now() - startedAt,
+        statusCode: 404,
+        userId: admin.id,
+        details: { action, tourId: id, reason: 'tour-not-found' },
+      });
       return errorResponse('Tour not found', 404);
     }
 
@@ -138,6 +164,19 @@ export async function POST(req: NextRequest, { params }: Params) {
           })),
         },
         ip: getClientIp(req),
+      });
+
+      logAdminOperationFailure({
+        operation: 'tour.release.action',
+        durationMs: Date.now() - startedAt,
+        statusCode: 409,
+        userId: admin.id,
+        details: {
+          action,
+          tourId: id,
+          reason: 'qa-blocked',
+          blockerCount: blockerIssues.length,
+        },
       });
 
       return NextResponse.json(
@@ -290,6 +329,20 @@ export async function POST(req: NextRequest, { params }: Params) {
     revalidatePath('/tours');
     revalidatePath('/admin');
 
+    logAdminOperationSuccess({
+      operation: 'tour.release.action',
+      durationMs: Date.now() - startedAt,
+      statusCode: 200,
+      userId: admin.id,
+      details: {
+        action,
+        tourId: id,
+        executedRelease: result.executedRelease,
+        qaBlockers: blockerIssues.length,
+        qaWarnings: warningIssues.length,
+      },
+    });
+
     return successResponse({
       message: actionStatusMap[action].message,
       action,
@@ -300,8 +353,21 @@ export async function POST(req: NextRequest, { params }: Params) {
     });
   } catch (err: unknown) {
     if (err instanceof AuthError) {
+      logAdminOperationFailure({
+        operation: 'tour.release.action',
+        durationMs: Date.now() - startedAt,
+        statusCode: err.status,
+        details: { reason: err.message },
+      });
       return errorResponse(err.message, err.status);
     }
+
+    logAdminOperationFailure({
+      operation: 'tour.release.action',
+      durationMs: Date.now() - startedAt,
+      statusCode: 500,
+      details: { reason: err instanceof Error ? err.message : String(err) },
+    });
 
     return errorResponse('Internal server error', 500);
   }

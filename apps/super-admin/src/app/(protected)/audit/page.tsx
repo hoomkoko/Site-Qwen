@@ -1,9 +1,33 @@
+import Link from 'next/link';
+
 import { StatusBadge } from '@/components/shell/status-badge';
+import { GovernanceFilterPresets } from '@/components/workspace/governance-filter-presets';
 import { AdminGatewayError } from '@/lib/admin-gateway';
 import { buildDiffRows, formatDiffValue } from '@/lib/diff-view';
 import { auditFeed, listSuperAdminAuditFeed } from '@/lib/super-admin-data';
 
-export default async function AuditPage() {
+type AuditSearchParams = {
+  q?: string;
+  surface?: string;
+  actor?: string;
+  diffOnly?: string;
+};
+
+function normalizeFilterValue(value: string | undefined) {
+  return typeof value === 'string' ? value.trim().toLowerCase() : '';
+}
+
+export default async function AuditPage({
+  searchParams,
+}: {
+  searchParams: Promise<AuditSearchParams>;
+}) {
+  const params = await searchParams;
+  const query = normalizeFilterValue(params.q);
+  const surface = normalizeFilterValue(params.surface);
+  const actor = normalizeFilterValue(params.actor);
+  const diffOnly = params.diffOnly === '1';
+
   const events = await listSuperAdminAuditFeed().catch((error) => {
     if (error instanceof AdminGatewayError) {
       return auditFeed;
@@ -11,9 +35,46 @@ export default async function AuditPage() {
 
     throw error;
   });
-  const entityCount = new Set(events.map((item) => item.target)).size;
-  const actorCount = new Set(events.map((item) => item.actor)).size;
-  const surfaceCount = new Set(events.map((item) => item.surface)).size;
+  const filteredEvents = events.filter((item) => {
+    if (
+      query &&
+      ![
+        item.actor,
+        item.action,
+        item.target,
+        item.surface,
+        item.targetType ?? '',
+        item.targetId ?? '',
+        ...(item.changedFields ?? []),
+      ]
+        .join(' ')
+        .toLowerCase()
+        .includes(query)
+    ) {
+      return false;
+    }
+
+    if (surface && item.surface.toLowerCase() !== surface) {
+      return false;
+    }
+
+    if (actor && !item.actor.toLowerCase().includes(actor)) {
+      return false;
+    }
+
+    if (diffOnly && item.before === undefined && item.after === undefined) {
+      return false;
+    }
+
+    return true;
+  });
+
+  const uniqueSurfaces = [...new Set(events.map((item) => item.surface))].sort((a, b) =>
+    a.localeCompare(b)
+  );
+  const entityCount = new Set(filteredEvents.map((item) => item.target)).size;
+  const actorCount = new Set(filteredEvents.map((item) => item.actor)).size;
+  const surfaceCount = new Set(filteredEvents.map((item) => item.surface)).size;
 
   return (
     <div className="workspace-page">
@@ -28,10 +89,48 @@ export default async function AuditPage() {
         </p>
       </section>
 
+      <section className="filter-strip">
+        <form action="/audit" className="catalog-search-form">
+          <input
+            type="text"
+            name="q"
+            defaultValue={params.q ?? ''}
+            placeholder="Search audit trail"
+          />
+          <select name="surface" defaultValue={params.surface ?? ''}>
+            <option value="">All surfaces</option>
+            {uniqueSurfaces.map((surfaceOption) => (
+              <option key={surfaceOption} value={surfaceOption}>
+                {surfaceOption}
+              </option>
+            ))}
+          </select>
+          <input
+            type="text"
+            name="actor"
+            defaultValue={params.actor ?? ''}
+            placeholder="Actor email/name"
+          />
+          <label className="studio-checkbox">
+            <input type="checkbox" name="diffOnly" value="1" defaultChecked={diffOnly} />
+            <span>Diff events only</span>
+          </label>
+          <button type="submit">Apply filters</button>
+        </form>
+
+        <div className="tour-studio-header-links">
+          <Link href="/audit" className="control-secondary-link">
+            Reset
+          </Link>
+        </div>
+      </section>
+
+      <GovernanceFilterPresets scope="audit" />
+
       <section className="metric-strip">
         <article className="metric-tile">
           <span>Events</span>
-          <strong>{events.length}</strong>
+          <strong>{filteredEvents.length}</strong>
           <small>Most recent audit records visible in super-admin.</small>
         </article>
         <article className="metric-tile">
@@ -60,7 +159,7 @@ export default async function AuditPage() {
         </div>
 
         <div className="stack-list">
-          {events.map((item) => {
+          {filteredEvents.map((item) => {
             const diffRows = buildDiffRows(item.before, item.after, 16);
 
             return (

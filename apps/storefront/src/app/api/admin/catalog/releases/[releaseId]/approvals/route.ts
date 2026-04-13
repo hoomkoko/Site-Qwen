@@ -12,6 +12,10 @@ import {
   successResponse,
 } from '@/lib/api-utils';
 import {
+  logAdminOperationFailure,
+  logAdminOperationSuccess,
+} from '@/lib/admin-operation-telemetry';
+import {
   recordCatalogReleaseApproval,
   updateCatalogReleaseStatus,
 } from '@/features/admin/catalog/lib/catalog-release-store';
@@ -56,18 +60,33 @@ function decisionToReleaseStatus(decision: ReturnType<typeof parseDecision>) {
 }
 
 export async function POST(req: NextRequest, { params }: Params) {
+  const startedAt = Date.now();
   try {
     const admin = await requireAdminCapability('tours:write');
     const { releaseId } = await params;
 
     const body = await safeJsonParse(req);
     if (!body || typeof body !== 'object') {
+      logAdminOperationFailure({
+        operation: 'catalog.release.approval',
+        durationMs: Date.now() - startedAt,
+        statusCode: 400,
+        userId: admin.id,
+        details: { reason: 'invalid-json-body' },
+      });
       return errorResponse('Invalid JSON body', 400);
     }
 
     const payload = body as Record<string, unknown>;
     const decision = parseDecision(payload.decision);
     if (!decision) {
+      logAdminOperationFailure({
+        operation: 'catalog.release.approval',
+        durationMs: Date.now() - startedAt,
+        statusCode: 400,
+        userId: admin.id,
+        details: { reason: 'invalid-decision' },
+      });
       return errorResponse('A valid release decision is required.', 400);
     }
 
@@ -81,11 +100,25 @@ export async function POST(req: NextRequest, { params }: Params) {
         : null;
 
     if (decision === 'scheduled' && (!scheduledFor || Number.isNaN(scheduledFor.getTime()))) {
+      logAdminOperationFailure({
+        operation: 'catalog.release.approval',
+        durationMs: Date.now() - startedAt,
+        statusCode: 400,
+        userId: admin.id,
+        details: { decision, reason: 'invalid-scheduled-date' },
+      });
       return errorResponse('A valid schedule date is required for scheduled decisions.', 400);
     }
 
     const release = await prisma.catalogRelease.findUnique({ where: { id: releaseId } });
     if (!release) {
+      logAdminOperationFailure({
+        operation: 'catalog.release.approval',
+        durationMs: Date.now() - startedAt,
+        statusCode: 404,
+        userId: admin.id,
+        details: { releaseId, reason: 'release-not-found' },
+      });
       return errorResponse('Catalog release not found.', 404);
     }
 
@@ -132,11 +165,36 @@ export async function POST(req: NextRequest, { params }: Params) {
       ip: getClientIp(req),
     });
 
+    logAdminOperationSuccess({
+      operation: 'catalog.release.approval',
+      durationMs: Date.now() - startedAt,
+      statusCode: 200,
+      userId: admin.id,
+      details: {
+        releaseId,
+        decision,
+        nextStatus,
+      },
+    });
+
     return successResponse(result);
   } catch (error: unknown) {
     if (error instanceof AuthError) {
+      logAdminOperationFailure({
+        operation: 'catalog.release.approval',
+        durationMs: Date.now() - startedAt,
+        statusCode: error.status,
+        details: { reason: error.message },
+      });
       return errorResponse(error.message, error.status);
     }
+
+    logAdminOperationFailure({
+      operation: 'catalog.release.approval',
+      durationMs: Date.now() - startedAt,
+      statusCode: 500,
+      details: { reason: error instanceof Error ? error.message : String(error) },
+    });
 
     return errorResponse('Internal server error', 500);
   }
