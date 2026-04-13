@@ -15,8 +15,64 @@ const initialState: HomepageMutationState = {
   message: '',
 };
 
+function asRecord(value: unknown) {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+function asStringList(value: unknown) {
+  return Array.isArray(value)
+    ? value
+        .map((item) => (typeof item === 'string' ? item.trim() : ''))
+        .filter((item) => item.length > 0)
+    : [];
+}
+
+function asBoolean(value: unknown, fallback: boolean) {
+  return typeof value === 'boolean' ? value : fallback;
+}
+
+function asNumber(value: unknown, fallback: number) {
+  return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+}
+
+function joinOverrideLines(value: unknown) {
+  if (!Array.isArray(value)) {
+    return '';
+  }
+
+  return value
+    .map((item) => asRecord(item))
+    .filter((item): item is Record<string, unknown> => Boolean(item))
+    .map((item) => {
+      const tourId = typeof item.tourId === 'string' ? item.tourId.trim() : '';
+      if (!tourId) {
+        return null;
+      }
+
+      const include = asStringList(item.includeTourIds).join(',');
+      const exclude = asStringList(item.excludeTourIds).join(',');
+      return `${tourId}|include=${include}|exclude=${exclude}`;
+    })
+    .filter((line): line is string => Boolean(line))
+    .join('\n');
+}
+
 export function HomepageControlForm({ workspace }: { workspace: HomepageMerchandisingWorkspace }) {
   const [state, formAction] = useActionState(saveHomepageDraftAction, initialState);
+  const similarRules = asRecord(workspace.homepage.draftSnapshot?.similarExperienceRules);
+  const strategyRaw = typeof similarRules?.strategy === 'string' ? similarRules.strategy : null;
+  const fallbackModeRaw =
+    typeof similarRules?.fallbackMode === 'string' ? similarRules.fallbackMode : null;
+  const similarStrategy =
+    strategyRaw === 'similarity-first' || strategyRaw === 'cross-sell' ? strategyRaw : 'balanced';
+  const similarFallbackMode =
+    fallbackModeRaw === 'most-booked' || fallbackModeRaw === 'manual'
+      ? fallbackModeRaw
+      : 'top-rated';
+  const similarManualTourIds = asStringList(similarRules?.manualTourIds).join('\n');
+  const similarOverrideRules = joinOverrideLines(similarRules?.overrides);
 
   return (
     <form action={formAction} className="studio-form">
@@ -191,6 +247,108 @@ export function HomepageControlForm({ workspace }: { workspace: HomepageMerchand
               </div>
             </label>
           ))}
+        </div>
+      </section>
+
+      <section className="selection-section">
+        <div className="selection-section-head">
+          <span className="inspector-label">Similar experience rules</span>
+          <p className="field-hint">
+            Author storefront recommendation logic and set explicit per-tour include/exclude
+            overrides.
+          </p>
+        </div>
+
+        <div className="studio-form-grid">
+          <label className="field">
+            <span>Strategy</span>
+            <select name="similarStrategy" defaultValue={similarStrategy}>
+              <option value="balanced">Balanced similarity</option>
+              <option value="similarity-first">Similarity-first</option>
+              <option value="cross-sell">Cross-sell expansion</option>
+            </select>
+          </label>
+
+          <label className="field">
+            <span>Fallback mode</span>
+            <select name="similarFallbackMode" defaultValue={similarFallbackMode}>
+              <option value="top-rated">Top rated</option>
+              <option value="most-booked">Most booked</option>
+              <option value="manual">Manual list</option>
+            </select>
+          </label>
+
+          <label className="field">
+            <span>Max items</span>
+            <input
+              type="number"
+              name="similarMaxItems"
+              min={1}
+              max={12}
+              defaultValue={asNumber(similarRules?.maxItems, 6)}
+            />
+          </label>
+
+          <label className="field">
+            <span>Minimum rating</span>
+            <input
+              type="number"
+              name="similarMinRating"
+              min={0}
+              max={5}
+              step="0.1"
+              defaultValue={asNumber(similarRules?.minimumRating, 4)}
+            />
+          </label>
+
+          <label className="field">
+            <span>Price tolerance (%)</span>
+            <input
+              type="number"
+              name="similarPriceTolerancePct"
+              min={0}
+              max={100}
+              defaultValue={asNumber(similarRules?.priceTolerancePct, 35)}
+            />
+          </label>
+
+          <label className="studio-checkbox">
+            <input
+              type="checkbox"
+              name="similarRequireSameCity"
+              defaultChecked={asBoolean(similarRules?.requireSameCity, true)}
+            />
+            <span>Require same city</span>
+          </label>
+
+          <label className="studio-checkbox">
+            <input
+              type="checkbox"
+              name="similarRequireSharedCategory"
+              defaultChecked={asBoolean(similarRules?.requireSharedCategory, true)}
+            />
+            <span>Require shared category</span>
+          </label>
+
+          <label className="field field-span-full">
+            <span>Manual tour ids</span>
+            <textarea
+              name="similarManualTourIds"
+              rows={4}
+              defaultValue={similarManualTourIds}
+              placeholder="One tour id per line"
+            />
+          </label>
+
+          <label className="field field-span-full">
+            <span>Override rules</span>
+            <textarea
+              name="similarOverrideRules"
+              rows={5}
+              defaultValue={similarOverrideRules}
+              placeholder="tourId|include=tourA,tourB|exclude=tourC"
+            />
+          </label>
         </div>
       </section>
 

@@ -134,6 +134,7 @@ export const createTourOptionSchema = z.object({
   scheduleRules: optionScheduleRulesSchema,
   capacityRules: optionCapacityRulesSchema,
   policyOverrides: optionPolicyOverridesSchema,
+  optionContent: z.unknown().optional().nullable(),
 });
 
 export const updateTourOptionSchema = createTourOptionSchema.partial();

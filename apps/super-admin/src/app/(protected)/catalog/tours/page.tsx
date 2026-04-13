@@ -1,7 +1,7 @@
 import { defaultTourCatalogSavedViews } from '@sealand/catalog-types';
 import Link from 'next/link';
 
-import { updateTourQuickAction } from '@/app/(protected)/catalog/actions';
+import { updateTourQuickAction, updateToursBatchAction } from '@/app/(protected)/catalog/actions';
 import { StatusBadge } from '@/components/shell/status-badge';
 import { AdminGatewayError } from '@/lib/admin-gateway';
 import { type SuperAdminTourRecord, listSuperAdminTours } from '@/lib/super-admin-data';
@@ -22,6 +22,9 @@ const availableColumns = [
   { id: 'missing', label: 'Missing content' },
   { id: 'publish', label: 'Publish' },
   { id: 'channel', label: 'Channel' },
+  { id: 'owner', label: 'Owner' },
+  { id: 'location', label: 'Location' },
+  { id: 'category', label: 'Category' },
   { id: 'updated', label: 'Updated' },
 ] as const;
 
@@ -277,9 +280,17 @@ export default async function ToursCatalogPage({
               <span className="panel-kicker">Live list</span>
               <h2>{filteredTours.length} tours in view</h2>
             </div>
-            <span className="field-hint">
-              Bulk actions are staged through the release lane after record-level cleanup.
-            </span>
+            <form id="tour-batch-actions" action={updateToursBatchAction} className="inline-form">
+              <select name="action" defaultValue="archive">
+                <option value="archive">Archive selected</option>
+                <option value="unarchive">Unarchive selected</option>
+                <option value="mark-draft">Mark selected draft</option>
+                <option value="mark-active">Mark selected active</option>
+              </select>
+              <button type="submit" className="control-secondary-link">
+                Run bulk action
+              </button>
+            </form>
           </div>
 
           <div className="tour-table">
@@ -339,6 +350,15 @@ export default async function ToursCatalogPage({
                       {visibleColumns.includes('channel') ? (
                         <span className="filter-pill">{tour.channelMappingStatus}</span>
                       ) : null}
+                      {visibleColumns.includes('owner') ? (
+                        <span className="filter-pill">Owner: {tour.ownerLabel}</span>
+                      ) : null}
+                      {visibleColumns.includes('location') ? (
+                        <span className="filter-pill">Location: {tour.city}</span>
+                      ) : null}
+                      {visibleColumns.includes('category') ? (
+                        <span className="filter-pill">Category: {tour.category}</span>
+                      ) : null}
                       {tour.hasScheduledRelease ? (
                         <span className="filter-pill">Scheduled release</span>
                       ) : null}
@@ -354,6 +374,15 @@ export default async function ToursCatalogPage({
                   </Link>
 
                   <div className="inspector-actions">
+                    <label className="studio-checkbox">
+                      <input
+                        form="tour-batch-actions"
+                        type="checkbox"
+                        name="tourId"
+                        value={tour.id}
+                      />
+                      <span>Select for bulk action</span>
+                    </label>
                     <Link href={`/catalog/tours/${tour.id}`} className="control-primary-link">
                       Open studio
                     </Link>

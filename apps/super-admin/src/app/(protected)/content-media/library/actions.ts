@@ -69,6 +69,13 @@ function parseJsonRecord(value: FormDataEntryValue | null) {
   }
 }
 
+function parseOrderedIds(formData: FormData, key: string) {
+  return formData
+    .getAll(key)
+    .map((value) => (typeof value === 'string' ? value.trim() : ''))
+    .filter((value) => value.length > 0);
+}
+
 function buildLibraryRedirectPath(status: 'success' | 'error', message: string) {
   return `/content-media/library?mediaStatus=${encodeURIComponent(status)}&mediaMessage=${encodeURIComponent(message)}`;
 }
@@ -279,6 +286,40 @@ export async function restoreMediaAssetAction(formData: FormData) {
   } catch (error) {
     const message =
       error instanceof AdminGatewayError ? error.message : 'Asset restore failed right now.';
+
+    redirect(buildLibraryRedirectPath('error', message));
+  }
+}
+
+export async function reorderMediaAssetsAction(formData: FormData) {
+  const orderedIds = parseOrderedIds(formData, 'imageId');
+
+  if (orderedIds.length < 2) {
+    redirect(
+      buildLibraryRedirectPath(
+        'error',
+        'Reorder needs at least two active assets in the working list.'
+      )
+    );
+  }
+
+  try {
+    await Promise.all(
+      orderedIds.map((imageId, index) =>
+        fetchAdminGateway(`/api/gallery/${imageId}`, {
+          method: 'PUT',
+          body: JSON.stringify({
+            orderIndex: index,
+          }),
+        })
+      )
+    );
+
+    revalidateMediaLibraryPaths();
+    redirect(buildLibraryRedirectPath('success', 'Library order updated from the drag queue.'));
+  } catch (error) {
+    const message =
+      error instanceof AdminGatewayError ? error.message : 'Media reorder failed right now.';
 
     redirect(buildLibraryRedirectPath('error', message));
   }

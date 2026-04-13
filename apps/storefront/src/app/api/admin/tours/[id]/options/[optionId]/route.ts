@@ -152,6 +152,10 @@ export async function PUT(req: NextRequest, { params }: Params) {
           parsed.data.policyOverrides !== undefined
             ? parsed.data.policyOverrides
             : (baseSnapshot.policyOverrides ?? null),
+        optionContent:
+          parsed.data.optionContent !== undefined
+            ? parsed.data.optionContent
+            : ((baseSnapshot as Record<string, unknown>).optionContent ?? null),
       };
 
       const version = await createCatalogEntityVersion({

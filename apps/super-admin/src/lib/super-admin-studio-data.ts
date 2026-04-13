@@ -85,6 +85,7 @@ interface AdminGatewayTourOptionRecord {
   scheduleRules?: unknown;
   capacityRules?: unknown;
   policyOverrides?: unknown;
+  optionContent?: unknown;
 }
 
 interface CategoryRecord {
@@ -190,6 +191,7 @@ export interface TourStudioOptionCard {
   scheduleRules: Record<string, unknown> | null;
   capacityRules: Record<string, unknown> | null;
   policyOverrides: Record<string, unknown> | null;
+  optionContent: Record<string, unknown> | null;
   cancellationHrs: number | null;
   differenceSummary: string[];
   nextAction: string;
@@ -343,6 +345,7 @@ export function createEmptyOptionCard(
     scheduleRules: partial?.scheduleRules ?? null,
     capacityRules: partial?.capacityRules ?? null,
     policyOverrides: partial?.policyOverrides ?? null,
+    optionContent: partial?.optionContent ?? null,
     cancellationHrs: partial?.cancellationHrs ?? null,
     differenceSummary: partial?.differenceSummary ?? [],
     nextAction:
@@ -808,6 +811,7 @@ function mapOptionCard(
     scheduleRules,
     capacityRules,
     policyOverrides,
+    optionContent: asRecord(option.optionContent),
     cancellationHrs: option.cancellationHrs ?? null,
     differenceSummary: [],
     nextAction: readiness.nextAction,

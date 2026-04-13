@@ -15,6 +15,16 @@ import {
 import { AdminGatewayError, fetchAdminGateway } from '@/lib/admin-gateway';
 import { getOptionStudioDetail } from '@/lib/super-admin-studio-data';
 
+function asRecord(value: unknown) {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+function asString(value: unknown) {
+  return typeof value === 'string' ? value : '';
+}
+
 export default async function OptionEditorPage({
   params,
 }: {
@@ -119,6 +129,12 @@ export default async function OptionEditorPage({
   const badges = option.merchandisingBadges.length ? option.merchandisingBadges : ['No badges'];
   const optionVersions =
     versionsResponse instanceof AdminGatewayError ? [] : versionsResponse.versions;
+  const optionContent = asRecord(option.optionContent);
+  const identity = asRecord(optionContent?.identity);
+  const sellableSummary = asRecord(optionContent?.sellableSummary);
+  const languageGuide = asRecord(optionContent?.languageGuide);
+  const addonsAndQuestions = asRecord(optionContent?.addonsAndQuestions);
+  const releaseMeta = asRecord(optionContent?.release);
 
   return (
     <div className="workspace-page">
@@ -281,6 +297,82 @@ export default async function OptionEditorPage({
                 <strong>
                   {qaIssues.counts.blockers ? 'Needs fixes' : 'No blocker-grade issues'}
                 </strong>
+              </div>
+            </div>
+
+            {optionContent ? (
+              <div className="studio-fact-grid">
+                <div>
+                  <span>Internal label</span>
+                  <strong>{asString(identity?.internalLabel) || 'Not set'}</strong>
+                </div>
+                <div>
+                  <span>Variant label</span>
+                  <strong>{asString(sellableSummary?.variantLabel) || 'Not set'}</strong>
+                </div>
+                <div>
+                  <span>Guide notes</span>
+                  <strong>{asString(languageGuide?.guideModeNotes) || 'Not set'}</strong>
+                </div>
+                <div>
+                  <span>Release notes</span>
+                  <strong>{asString(releaseMeta?.releaseNotes) || 'Not set'}</strong>
+                </div>
+                <div>
+                  <span>Add-ons</span>
+                  <strong>
+                    {Array.isArray(addonsAndQuestions?.addons)
+                      ? addonsAndQuestions.addons.length
+                      : 0}
+                  </strong>
+                </div>
+                <div>
+                  <span>Required questions</span>
+                  <strong>
+                    {Array.isArray(addonsAndQuestions?.requiredQuestions)
+                      ? addonsAndQuestions.requiredQuestions.length
+                      : 0}
+                  </strong>
+                </div>
+                <div>
+                  <span>Conditional questions</span>
+                  <strong>
+                    {Array.isArray(addonsAndQuestions?.conditionalQuestions)
+                      ? addonsAndQuestions.conditionalQuestions.length
+                      : 0}
+                  </strong>
+                </div>
+                <div>
+                  <span>Manual sold-out</span>
+                  <strong>{releaseMeta?.manualSoldOutOverride ? 'Enabled' : 'Disabled'}</strong>
+                </div>
+              </div>
+            ) : null}
+
+            <div className="studio-grid-three">
+              <div>
+                <span className="inspector-label">Option card preview</span>
+                <ul className="support-list">
+                  <li>{option.title}</li>
+                  <li>{option.priceLabel}</li>
+                  <li>{option.scheduleSummary}</li>
+                </ul>
+              </div>
+              <div>
+                <span className="inspector-label">Booking sidebar preview</span>
+                <ul className="support-list">
+                  <li>{option.languageSummary}</li>
+                  <li>{option.capacitySummary}</li>
+                  <li>{option.cancellationSummary}</li>
+                </ul>
+              </div>
+              <div>
+                <span className="inspector-label">Checkout summary preview</span>
+                <ul className="support-list">
+                  <li>{detail.selectedTour.title}</li>
+                  <li>{option.title}</li>
+                  <li>{option.priceLabel}</li>
+                </ul>
               </div>
             </div>
 

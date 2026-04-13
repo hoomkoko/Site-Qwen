@@ -448,6 +448,74 @@ function buildOptionPayload(formData: FormData) {
   const idRequirements = parseOptionalText(formData.get('policyIdRequirements'));
   const reschedulePolicy = parseOptionalText(formData.get('policyReschedulePolicy'));
   const privateBookingPolicy = parseOptionalText(formData.get('policyPrivateBookingPolicy'));
+  const internalLabel = parseOptionalText(formData.get('internalLabel'));
+  const optionType = parseOptionalText(formData.get('optionType'));
+  const privateFlag = parseCheckbox(formData.get('privateFlag'));
+  const premiumFlag = parseCheckbox(formData.get('premiumFlag'));
+  const whoItIsFor = parseOptionalText(formData.get('whoItIsFor'));
+  const durationOverride = parseOptionalText(formData.get('durationOverride'));
+  const variantLabel = parseOptionalText(formData.get('variantLabel'));
+  const differenceFromBase = parseOptionalText(formData.get('differenceFromBase'));
+  const merchandisingBadgeOverride = parseOptionalText(formData.get('merchandisingBadgeOverride'));
+  const channelPricingOverride = parseOptionalText(formData.get('channelPricingOverride'));
+  const guideModeNotes = parseOptionalText(formData.get('guideModeNotes'));
+  const channelVisibilityLanguages = normalizeMultilineInput(
+    formData.get('channelVisibilityLanguages')
+  );
+  const addonRows = parseDelimitedRows(formData.get('optionAddons'), (parts, index) => {
+    const [label, amountRaw, pricingModeRaw, description] = parts;
+    if (!label) {
+      return null;
+    }
+
+    const amount = amountRaw ? Number(amountRaw) : 0;
+
+    return {
+      id: `addon-${index + 1}`,
+      label,
+      amount: Number.isFinite(amount) ? amount : 0,
+      pricingMode: pricingModeRaw || 'per-person',
+      description: description || null,
+    };
+  });
+  const requiredQuestionRows = parseDelimitedRows(
+    formData.get('requiredQuestions'),
+    (parts, index) => {
+      const [question, hint] = parts;
+      if (!question) {
+        return null;
+      }
+
+      return {
+        id: `required-question-${index + 1}`,
+        question,
+        hint: hint || null,
+        required: true,
+      };
+    }
+  );
+  const conditionalQuestionRows = parseDelimitedRows(
+    formData.get('conditionalQuestions'),
+    (parts, index) => {
+      const [question, condition] = parts;
+      if (!question) {
+        return null;
+      }
+
+      return {
+        id: `conditional-question-${index + 1}`,
+        question,
+        condition: condition || null,
+        required: false,
+      };
+    }
+  );
+  const ctaCopy = parseOptionalText(formData.get('ctaCopy'));
+  const manualSoldOutOverride = parseCheckbox(formData.get('manualSoldOutOverride'));
+  const stockWarningThreshold = parseOptionalInteger(formData.get('stockWarningThreshold'));
+  const releaseNotes = parseOptionalText(formData.get('releaseNotes'));
+  const ageRestrictionOverride = parseOptionalText(formData.get('ageRestrictionOverride'));
+  const importantNoteOverride = parseOptionalText(formData.get('importantNoteOverride'));
   const hasRecurrenceDetails =
     recurrenceFrequency !== 'manual' ||
     recurrenceInterval !== null ||
@@ -568,6 +636,43 @@ function buildOptionPayload(formData: FormData) {
           privateBookingPolicy,
         }
       : null,
+    optionContent: {
+      identity: {
+        internalLabel,
+        optionType,
+        privateFlag,
+        premiumFlag,
+      },
+      sellableSummary: {
+        whoItIsFor,
+        durationOverride,
+        variantLabel,
+        differenceFromBase,
+        merchandisingBadgeOverride,
+      },
+      pricing: {
+        channelPricingOverride,
+      },
+      languageGuide: {
+        guideModeNotes,
+        channelVisibilityLanguages,
+      },
+      addonsAndQuestions: {
+        addons: addonRows,
+        requiredQuestions: requiredQuestionRows,
+        conditionalQuestions: conditionalQuestionRows,
+        ctaCopy,
+      },
+      release: {
+        manualSoldOutOverride,
+        stockWarningThreshold,
+        releaseNotes,
+      },
+      policy: {
+        ageRestrictionOverride,
+        importantNoteOverride,
+      },
+    },
   };
 }
 
@@ -782,6 +887,7 @@ export async function createOptionStudioAction(
           scheduleRules: parsed.data.scheduleRules,
           capacityRules: parsed.data.capacityRules,
           policyOverrides: parsed.data.policyOverrides,
+          optionContent: parsed.data.optionContent,
         }),
       }
     );
@@ -845,6 +951,7 @@ export async function updateOptionStudioAction(
           scheduleRules: parsed.data.scheduleRules,
           capacityRules: parsed.data.capacityRules,
           policyOverrides: parsed.data.policyOverrides,
+          optionContent: parsed.data.optionContent,
         }),
       }
     );
@@ -864,6 +971,14 @@ export async function updateOptionStudioAction(
           : 'The option update could not be saved right now.',
     };
   }
+}
+
+function statusForTourQuickAction(action: 'archive' | 'unarchive' | 'mark-draft' | 'mark-active') {
+  return action === 'archive'
+    ? 'inactive'
+    : action === 'unarchive' || action === 'mark-active'
+      ? 'active'
+      : 'draft';
 }
 
 export async function updateTourQuickAction(formData: FormData) {
@@ -897,19 +1012,44 @@ export async function updateTourQuickAction(formData: FormData) {
     redirect(`/catalog/tours/${created.id}`);
   }
 
-  const nextStatus =
-    parsed.data.action === 'archive'
-      ? 'inactive'
-      : parsed.data.action === 'unarchive' || parsed.data.action === 'mark-active'
-        ? 'active'
-        : 'draft';
-
   await fetchAdminGateway(`/api/admin/tours/${parsed.data.tourId}`, {
     method: 'PUT',
-    body: JSON.stringify({ status: nextStatus }),
+    body: JSON.stringify({ status: statusForTourQuickAction(parsed.data.action) }),
   });
 
   revalidateCatalogPaths(parsed.data.tourId);
+}
+
+export async function updateToursBatchAction(formData: FormData) {
+  const actionValue = formData.get('action');
+  const selectedTourIds = formData
+    .getAll('tourId')
+    .map((value) => (typeof value === 'string' ? value.trim() : ''))
+    .filter(Boolean);
+
+  if (
+    typeof actionValue !== 'string' ||
+    !['archive', 'unarchive', 'mark-draft', 'mark-active'].includes(actionValue) ||
+    !selectedTourIds.length
+  ) {
+    return;
+  }
+
+  const action = actionValue as 'archive' | 'unarchive' | 'mark-draft' | 'mark-active';
+  const nextStatus = statusForTourQuickAction(action);
+
+  await Promise.all(
+    selectedTourIds.map((tourId) =>
+      fetchAdminGateway(`/api/admin/tours/${tourId}`, {
+        method: 'PUT',
+        body: JSON.stringify({ status: nextStatus }),
+      })
+    )
+  );
+
+  for (const tourId of selectedTourIds) {
+    revalidateCatalogPaths(tourId);
+  }
 }
 
 export async function updateTourReleaseAction(formData: FormData) {

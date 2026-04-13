@@ -98,32 +98,55 @@ export async function POST(req: NextRequest, { params }: Params) {
       sortOrder: parsed.data.sortOrder ?? optionsCount,
       isDefault: parsed.data.isDefault || optionsCount === 0,
     };
-    const createData = {
-      ...nextData,
-      meetingOverride:
-        nextData.meetingOverride === undefined
-          ? Prisma.DbNull
-          : toJsonField(nextData.meetingOverride),
-      pricingTiers:
-        nextData.pricingTiers.length > 0 ? toJsonField(nextData.pricingTiers) : Prisma.DbNull,
-      scheduleRules:
-        nextData.scheduleRules === undefined ? Prisma.DbNull : toJsonField(nextData.scheduleRules),
-      capacityRules:
-        nextData.capacityRules === undefined ? Prisma.DbNull : toJsonField(nextData.capacityRules),
-      policyOverrides:
-        nextData.policyOverrides === undefined
-          ? Prisma.DbNull
-          : toJsonField(nextData.policyOverrides),
-    };
 
     const result = await prisma.$transaction(async (tx) => {
       const option = await tx.tourOption.create({
-        data: { tourId, ...createData, status: 'draft' },
+        data: {
+          tourId,
+          title: nextData.title,
+          description: nextData.description,
+          price: nextData.price,
+          childPrice: nextData.childPrice,
+          originalPrice: nextData.originalPrice,
+          discountPct: nextData.discountPct,
+          pricingType: nextData.pricingType,
+          isPopular: nextData.isPopular,
+          isDefault: nextData.isDefault,
+          greetingLang: nextData.greetingLang,
+          meetingPoint: nextData.meetingPoint,
+          cancellationHrs: nextData.cancellationHrs,
+          reserveNowPay: nextData.reserveNowPay,
+          sortOrder: nextData.sortOrder,
+          status: 'draft',
+          languages: nextData.languages,
+          timeSlots: nextData.timeSlots,
+          summaryBullets: nextData.summaryBullets,
+          availabilityNote: nextData.availabilityNote,
+          meetingOverride:
+            nextData.meetingOverride === undefined
+              ? Prisma.DbNull
+              : toJsonField(nextData.meetingOverride),
+          pricingTiers:
+            nextData.pricingTiers.length > 0 ? toJsonField(nextData.pricingTiers) : Prisma.DbNull,
+          scheduleRules:
+            nextData.scheduleRules === undefined
+              ? Prisma.DbNull
+              : toJsonField(nextData.scheduleRules),
+          capacityRules:
+            nextData.capacityRules === undefined
+              ? Prisma.DbNull
+              : toJsonField(nextData.capacityRules),
+          policyOverrides:
+            nextData.policyOverrides === undefined
+              ? Prisma.DbNull
+              : toJsonField(nextData.policyOverrides),
+        },
       });
 
       const optionSnapshot = {
         ...option,
         status: nextData.status,
+        optionContent: nextData.optionContent ?? null,
       };
 
       const version = await createCatalogEntityVersion({

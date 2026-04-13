@@ -7,6 +7,7 @@ import {
   updateCatalogQaIssueAction,
 } from '@/app/(protected)/catalog/actions';
 import { AdminGatewayError, fetchAdminGateway } from '@/lib/admin-gateway';
+import { buildDiffRows, formatDiffValue } from '@/lib/diff-view';
 import { listSuperAdminReleaseQueue, releaseQueue } from '@/lib/super-admin-data';
 import { getReleaseConsoleData } from '@/lib/super-admin-studio-data';
 
@@ -31,8 +32,40 @@ const releaseLanes = [
   },
 ];
 
+type CatalogVersionRow = {
+  id: string;
+  entityType: string;
+  entityId: string;
+  versionNumber: number;
+  snapshot: Record<string, unknown>;
+};
+
+type PersistedReleaseRow = {
+  id: string;
+  entityType: string;
+  entityId: string;
+  status: string;
+  changeNote?: string | null;
+  sourceVersionId?: string | null;
+  scheduledFor?: string | null;
+  metadata?: Record<string, unknown> | null;
+  approvals: Array<{
+    id: string;
+    decision: string;
+    actorEmail?: string | null;
+    createdAt: string;
+  }>;
+  createdAt: string;
+};
+
+function asRecord(value: unknown) {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
 export default async function ReleasesPage() {
-  const [releaseData, liveQueue, qaIssues, persistedReleases] = await Promise.all([
+  const [releaseData, liveQueue, qaIssues, persistedReleases, catalogVersions] = await Promise.all([
     getReleaseConsoleData().catch((error) => {
       if (error instanceof AdminGatewayError) {
         return error;
@@ -85,25 +118,19 @@ export default async function ReleasesPage() {
       throw error;
     }),
     fetchAdminGateway<{
-      releases: Array<{
-        id: string;
-        entityType: string;
-        entityId: string;
-        status: string;
-        changeNote?: string | null;
-        sourceVersionId?: string | null;
-        scheduledFor?: string | null;
-        approvals: Array<{
-          id: string;
-          decision: string;
-          actorEmail?: string | null;
-          createdAt: string;
-        }>;
-        createdAt: string;
-      }>;
+      releases: PersistedReleaseRow[];
     }>('/api/admin/catalog/releases?limit=12').catch((error) => {
       if (error instanceof AdminGatewayError) {
         return { releases: [] };
+      }
+
+      throw error;
+    }),
+    fetchAdminGateway<{
+      versions: CatalogVersionRow[];
+    }>('/api/admin/catalog/versions?limit=180').catch((error) => {
+      if (error instanceof AdminGatewayError) {
+        return { versions: [] };
       }
 
       throw error;
@@ -138,6 +165,19 @@ export default async function ReleasesPage() {
       firstMessage: string | null;
     }
   >();
+  const versionById = new Map(catalogVersions.versions.map((version) => [version.id, version]));
+  const versionsByEntity = new Map<string, CatalogVersionRow[]>();
+
+  for (const version of catalogVersions.versions) {
+    const key = `${version.entityType}:${version.entityId}`;
+    const existing = versionsByEntity.get(key) ?? [];
+    existing.push(version);
+    versionsByEntity.set(key, existing);
+  }
+
+  for (const versions of versionsByEntity.values()) {
+    versions.sort((left, right) => right.versionNumber - left.versionNumber);
+  }
 
   for (const issue of qaIssues.issues) {
     const key = issue.parentEntityId || issue.entityId;
@@ -232,12 +272,12 @@ export default async function ReleasesPage() {
                     <div className="stack-row-copy">
                       <strong>{tour.title}</strong>
                       <span>
-                        {tour.city} · {tour.category} · {tour.optionsCount} options
+                        {tour.city} - {tour.category} - {tour.optionsCount} options
                       </span>
                       {qaSummary ? (
                         <small>
                           {qaSummary.blockers} blocker(s), {qaSummary.warnings} warning(s)
-                          {qaSummary.firstMessage ? ` · ${qaSummary.firstMessage}` : ''}
+                          {qaSummary.firstMessage ? ` - ${qaSummary.firstMessage}` : ''}
                         </small>
                       ) : null}
                     </div>
@@ -284,7 +324,7 @@ export default async function ReleasesPage() {
               <div className="stack-row-copy">
                 <strong>{item.title}</strong>
                 <span>
-                  {item.entity} · {item.owner} · {item.window}
+                  {item.entity} - {item.owner} - {item.window}
                 </span>
               </div>
               <div className="stack-row-meta">
@@ -306,30 +346,87 @@ export default async function ReleasesPage() {
 
         <div className="stack-list">
           {persistedReleases.releases.length ? (
-            persistedReleases.releases.map((release) => (
-              <div key={release.id} className="stack-row">
-                <div className="stack-row-copy">
-                  <strong>
-                    {release.entityType} {release.entityId}
-                  </strong>
-                  <span>
-                    {release.status}
-                    {release.scheduledFor
-                      ? ` · ${new Date(release.scheduledFor).toLocaleString('en-GB')}`
-                      : ''}
-                  </span>
-                  <small>
-                    {release.changeNote || 'No change note'} · {release.approvals.length} approval
-                    event(s)
-                  </small>
+            persistedReleases.releases.map((release) => {
+              const sourceVersion = release.sourceVersionId
+                ? (versionById.get(release.sourceVersionId) ?? null)
+                : null;
+              const previousVersion = sourceVersion
+                ? ((
+                    versionsByEntity.get(`${sourceVersion.entityType}:${sourceVersion.entityId}`) ??
+                    []
+                  ).find((item) => item.versionNumber < sourceVersion.versionNumber) ?? null)
+                : null;
+              const metadata = asRecord(release.metadata);
+              const metadataBefore = metadata?.before;
+              const metadataAfter = metadata?.after;
+              const diffRowsFromVersions = sourceVersion
+                ? buildDiffRows(previousVersion?.snapshot ?? null, sourceVersion.snapshot, 12)
+                : [];
+              const diffRowsFromMetadata =
+                diffRowsFromVersions.length > 0
+                  ? []
+                  : buildDiffRows(metadataBefore, metadataAfter, 12);
+              const diffRows =
+                diffRowsFromVersions.length > 0 ? diffRowsFromVersions : diffRowsFromMetadata;
+
+              return (
+                <div key={release.id} className="stack-row">
+                  <div className="stack-row-copy" style={{ width: '100%' }}>
+                    <strong>
+                      {release.entityType} {release.entityId}
+                    </strong>
+                    <span>
+                      {release.status}
+                      {release.scheduledFor
+                        ? ` - ${new Date(release.scheduledFor).toLocaleString('en-GB')}`
+                        : ''}
+                    </span>
+                    <small>
+                      {release.changeNote || 'No change note'} - {release.approvals.length} approval
+                      event(s)
+                    </small>
+
+                    {sourceVersion ||
+                    metadataBefore !== undefined ||
+                    metadataAfter !== undefined ? (
+                      <details
+                        className="field-group"
+                        style={{ marginTop: '0.55rem', background: 'rgba(255, 255, 255, 0.7)' }}
+                      >
+                        <summary>
+                          Before/after diff
+                          {sourceVersion
+                            ? ` (v${previousVersion?.versionNumber ?? 0} -> v${sourceVersion.versionNumber})`
+                            : ''}
+                        </summary>
+                        <div className="stack-list" style={{ marginTop: '0.6rem' }}>
+                          {diffRows.length ? (
+                            diffRows.map((row) => (
+                              <div key={`${release.id}-${row.field}`} className="stack-row">
+                                <div className="stack-row-copy">
+                                  <strong>{row.field}</strong>
+                                  <small>Before: {formatDiffValue(row.before)}</small>
+                                  <small>After: {formatDiffValue(row.after)}</small>
+                                </div>
+                              </div>
+                            ))
+                          ) : (
+                            <small>
+                              No field-level diff metadata was captured for this release.
+                            </small>
+                          )}
+                        </div>
+                      </details>
+                    ) : null}
+                  </div>
+                  <div className="stack-row-meta">
+                    <StatusBadge tone={release.status === 'published' ? 'published' : 'watch'}>
+                      {release.status}
+                    </StatusBadge>
+                  </div>
                 </div>
-                <div className="stack-row-meta">
-                  <StatusBadge tone={release.status === 'published' ? 'published' : 'watch'}>
-                    {release.status}
-                  </StatusBadge>
-                </div>
-              </div>
-            ))
+              );
+            })
           ) : (
             <div className="stack-row">
               <div className="stack-row-copy">
@@ -358,7 +455,7 @@ export default async function ReleasesPage() {
                 <div className="stack-row-copy">
                   <strong>{issue.message}</strong>
                   <span>
-                    {issue.entityType} {issue.entityId} · {issue.section} · {issue.status}
+                    {issue.entityType} {issue.entityId} - {issue.section} - {issue.status}
                   </span>
                 </div>
                 <div className="stack-row-meta">

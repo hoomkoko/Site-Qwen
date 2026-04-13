@@ -121,6 +121,9 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
   const media = asRecord(tourContent?.media);
   const summary = asRecord(tourContent?.summary);
   const aboutActivity = asRecord(tourContent?.aboutActivity);
+  const importantDetails = asRecord(tourContent?.important);
+  const policies = asRecord(tourContent?.policies);
+  const seo = asRecord(tourContent?.seo);
   const guideInfo = asRecord(studio.guideInfo);
   const supportedLangs = Array.isArray(guideInfo?.supportedLangs) ? guideInfo.supportedLangs : [];
   const meetingInfo = asRecord(studio.meetingInfo);
@@ -266,6 +269,30 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
               />
             </label>
             <label className="field">
+              <span>Travel style tags</span>
+              <textarea
+                name="travelStyleTags"
+                rows={3}
+                defaultValue={joinLines(asStringList(taxonomy?.travelStyleTags))}
+              />
+            </label>
+            <label className="field">
+              <span>Seasonality tags</span>
+              <textarea
+                name="seasonalityTags"
+                rows={3}
+                defaultValue={joinLines(asStringList(taxonomy?.seasonalityTags))}
+              />
+            </label>
+            <label className="field">
+              <span>Activity badges</span>
+              <textarea
+                name="activityBadges"
+                rows={3}
+                defaultValue={joinLines(asStringList(taxonomy?.activityBadges))}
+              />
+            </label>
+            <label className="field">
               <span>Pickup classification</span>
               <input
                 type="text"
@@ -322,6 +349,22 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
             <label className="field">
               <span>Media alt text</span>
               <input type="text" name="mediaAltText" defaultValue={asString(media?.altText)} />
+            </label>
+            <label className="field">
+              <span>Media tags</span>
+              <textarea
+                name="mediaTags"
+                rows={3}
+                defaultValue={joinLines(asStringList(media?.tags))}
+              />
+            </label>
+            <label className="field">
+              <span>Media quality notes</span>
+              <textarea
+                name="mediaQualityNotes"
+                rows={3}
+                defaultValue={asString(media?.qualityNotes)}
+              />
             </label>
             <label className="field">
               <span>Video URL</span>
@@ -504,6 +547,30 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
               />
             </label>
             <label className="field">
+              <span>Ticket type label</span>
+              <input
+                type="text"
+                name="ticketTypeLabel"
+                defaultValue={asString(aboutActivity?.ticketType)}
+              />
+            </label>
+            <label className="field">
+              <span>Confirmation label</span>
+              <input
+                type="text"
+                name="confirmationLabel"
+                defaultValue={asString(aboutActivity?.confirmation)}
+              />
+            </label>
+            <label className="field">
+              <span>Accessibility label</span>
+              <input
+                type="text"
+                name="accessibilityLabel"
+                defaultValue={asString(aboutActivity?.accessibility)}
+              />
+            </label>
+            <label className="field">
               <span>Guide mode</span>
               <input
                 type="text"
@@ -670,20 +737,136 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
               />
             </label>
             <label className="field">
-              <span>Meta title</span>
-              <input
-                type="text"
-                name="metaTitle"
-                defaultValue={asString(asRecord(tourContent?.seo)?.metaTitle)}
+              <span>What to bring</span>
+              <textarea
+                name="whatToBring"
+                rows={4}
+                defaultValue={joinLines(asStringList(importantDetails?.whatToBring))}
               />
+            </label>
+            <label className="field">
+              <span>Not allowed</span>
+              <textarea
+                name="notAllowed"
+                rows={4}
+                defaultValue={joinLines(asStringList(importantDetails?.notAllowed))}
+              />
+            </label>
+            <label className="field">
+              <span>Not suitable for</span>
+              <textarea
+                name="notSuitableFor"
+                rows={4}
+                defaultValue={joinLines(asStringList(importantDetails?.notSuitableFor))}
+              />
+            </label>
+            <label className="field">
+              <span>Know before you go</span>
+              <textarea
+                name="knowBeforeYouGo"
+                rows={4}
+                defaultValue={joinLines(asStringList(importantDetails?.knowBeforeYouGo))}
+              />
+            </label>
+            <label className="field">
+              <span>Accessibility notes</span>
+              <textarea
+                name="accessibilityNotes"
+                rows={4}
+                defaultValue={joinLines(asStringList(importantDetails?.accessibilityNotes))}
+              />
+            </label>
+            <label className="field">
+              <span>Age restrictions</span>
+              <textarea
+                name="ageRestrictions"
+                rows={4}
+                defaultValue={joinLines(asStringList(importantDetails?.ageRestrictions))}
+              />
+            </label>
+            <label className="field">
+              <span>Weather notes</span>
+              <textarea
+                name="weatherNotes"
+                rows={4}
+                defaultValue={joinLines(asStringList(importantDetails?.weatherNotes))}
+              />
+            </label>
+            <label className="field field-span-full">
+              <span>Cancellation details</span>
+              <textarea
+                name="cancellationDetails"
+                rows={3}
+                defaultValue={asString(policies?.cancellationDetails)}
+              />
+            </label>
+            <label className="field field-span-full">
+              <span>Refund policy</span>
+              <textarea
+                name="refundPolicy"
+                rows={3}
+                defaultValue={asString(policies?.refundPolicy)}
+              />
+            </label>
+            <label className="field field-span-full">
+              <span>Weather policy</span>
+              <textarea
+                name="weatherPolicy"
+                rows={3}
+                defaultValue={asString(policies?.weatherPolicy)}
+              />
+            </label>
+            <label className="field field-span-full">
+              <span>Child policy</span>
+              <textarea
+                name="childPolicy"
+                rows={3}
+                defaultValue={asString(policies?.childPolicy)}
+              />
+            </label>
+            <label className="field field-span-full">
+              <span>ID and document rules</span>
+              <textarea
+                name="idDocumentRules"
+                rows={3}
+                defaultValue={asString(policies?.idDocumentRules)}
+              />
+            </label>
+            <label className="field field-span-full">
+              <span>Safety notes</span>
+              <textarea
+                name="safetyNotes"
+                rows={3}
+                defaultValue={asString(policies?.safetyNotes)}
+              />
+            </label>
+            <label className="field">
+              <span>Meta title</span>
+              <input type="text" name="metaTitle" defaultValue={asString(seo?.metaTitle)} />
             </label>
             <label className="field">
               <span>Meta description</span>
               <textarea
                 name="metaDescription"
                 rows={3}
-                defaultValue={asString(asRecord(tourContent?.seo)?.metaDescription)}
+                defaultValue={asString(seo?.metaDescription)}
               />
+            </label>
+            <label className="field">
+              <span>Canonical slug</span>
+              <input type="text" name="canonicalSlug" defaultValue={asString(seo?.canonicalSlug)} />
+            </label>
+            <label className="field">
+              <span>OG image URL</span>
+              <input type="url" name="ogImage" defaultValue={asString(seo?.ogImage)} />
+            </label>
+            <label className="field field-span-full">
+              <span>Schema preview JSON</span>
+              <textarea name="schemaPreview" rows={4} defaultValue={asString(seo?.schemaPreview)} />
+            </label>
+            <label className="field field-span-full">
+              <span>Search snippet preview</span>
+              <textarea name="searchSnippet" rows={3} defaultValue={asString(seo?.searchSnippet)} />
             </label>
             <label className="field">
               <span>Start date</span>

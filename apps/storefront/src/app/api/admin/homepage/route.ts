@@ -22,6 +22,7 @@ function extractSnapshotPatch(body: unknown) {
     featuredReviewIds: source.featuredReviewIds,
     destinationOrderIds: source.destinationOrderIds,
     visibleDestinationIds: source.visibleDestinationIds,
+    similarExperienceRules: source.similarExperienceRules,
   };
 }
 

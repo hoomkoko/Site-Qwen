@@ -57,9 +57,14 @@ export interface AuditFeedItem {
   action: string;
   target: string;
   timestamp: string;
+  createdAt: string;
   surface: string;
   targetType?: string;
   targetId?: string;
+  before?: unknown;
+  after?: unknown;
+  changedFields?: string[];
+  summary?: Record<string, unknown> | null;
 }
 
 function formatCurrency(amount: number) {
@@ -269,6 +274,20 @@ function formatRelativeTimestamp(value: string) {
   return `${diffDays} days ago`;
 }
 
+function asRecord(value: unknown) {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+function asStringList(value: unknown) {
+  return Array.isArray(value)
+    ? value
+        .map((item) => (typeof item === 'string' ? item.trim() : ''))
+        .filter((item) => item.length > 0)
+    : [];
+}
+
 function mapAuditSurface(log: AdminGatewayAuditLogRecord) {
   const source = log.sourceTag?.toLowerCase();
   if (source === 'catalog') return 'Catalog';
@@ -289,15 +308,23 @@ function formatAuditAction(action: string) {
 }
 
 function mapAuditEvent(log: AdminGatewayAuditLogRecord): AuditFeedItem {
+  const metadata = asRecord(log.metadata);
+  const summary = asRecord(metadata?.summary);
+
   return {
     id: log.id,
     actor: log.userEmail || 'SeaLand staff',
     action: formatAuditAction(log.action),
     target: `${log.targetType} ${log.targetId}`,
     timestamp: formatRelativeTimestamp(log.createdAt),
+    createdAt: log.createdAt,
     surface: mapAuditSurface(log),
     targetType: log.targetType,
     targetId: log.targetId,
+    before: metadata?.before,
+    after: metadata?.after,
+    changedFields: asStringList(summary?.changedFields),
+    summary,
   };
 }
 
@@ -476,6 +503,7 @@ export const auditFeed: readonly AuditFeedItem[] = [
     action: 'Validated Release Package',
     target: 'Bosphorus Dawn Yacht',
     timestamp: '5 minutes ago',
+    createdAt: '2026-04-13T10:05:00.000Z',
     surface: 'Catalog',
   },
   {
@@ -484,6 +512,7 @@ export const auditFeed: readonly AuditFeedItem[] = [
     action: 'Blocked Launch',
     target: 'Princes Islands Private RIB',
     timestamp: '19 minutes ago',
+    createdAt: '2026-04-13T09:51:00.000Z',
     surface: 'QA',
   },
   {
@@ -492,6 +521,7 @@ export const auditFeed: readonly AuditFeedItem[] = [
     action: 'Published Homepage Placement',
     target: 'Sunset Skyline Helicopter',
     timestamp: '43 minutes ago',
+    createdAt: '2026-04-13T09:27:00.000Z',
     surface: 'Merchandising',
   },
   {
@@ -500,6 +530,7 @@ export const auditFeed: readonly AuditFeedItem[] = [
     action: 'Reordered Gallery',
     target: 'Old City Photo Walk',
     timestamp: '2 hours ago',
+    createdAt: '2026-04-13T08:10:00.000Z',
     surface: 'Media',
   },
 ] as const;

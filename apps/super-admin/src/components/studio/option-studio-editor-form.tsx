@@ -119,6 +119,44 @@ function joinCapacityOverrideLines(value: unknown) {
     .join('\n');
 }
 
+function joinAddonLines(value: unknown) {
+  return asRecordArray(value)
+    .map((addon) =>
+      [
+        asString(addon.label),
+        toInputValue(addon.amount),
+        asString(addon.pricingMode),
+        asString(addon.description),
+      ]
+        .filter((part, index) => index < 3 || part.length > 0)
+        .join(' | ')
+    )
+    .filter(Boolean)
+    .join('\n');
+}
+
+function joinQuestionLines(value: unknown, mode: 'required' | 'conditional') {
+  return asRecordArray(value)
+    .map((question) => {
+      const questionLabel = asString(question.question);
+      if (!questionLabel) {
+        return '';
+      }
+
+      if (mode === 'required') {
+        return [questionLabel, asString(question.hint)]
+          .filter((part, index) => index === 0 || part.length > 0)
+          .join(' | ');
+      }
+
+      return [questionLabel, asString(question.condition)]
+        .filter((part, index) => index === 0 || part.length > 0)
+        .join(' | ');
+    })
+    .filter(Boolean)
+    .join('\n');
+}
+
 export function OptionStudioEditorForm({
   tourId,
   option,
@@ -137,6 +175,14 @@ export function OptionStudioEditorForm({
   const recurrence = asRecord(scheduleRules?.recurrence);
   const capacityRules = asRecord(option.capacityRules);
   const policyOverrides = asRecord(option.policyOverrides);
+  const optionContent = asRecord(option.optionContent);
+  const identityContent = asRecord(optionContent?.identity);
+  const sellableSummaryContent = asRecord(optionContent?.sellableSummary);
+  const pricingContent = asRecord(optionContent?.pricing);
+  const languageGuideContent = asRecord(optionContent?.languageGuide);
+  const addonsAndQuestionsContent = asRecord(optionContent?.addonsAndQuestions);
+  const releaseContent = asRecord(optionContent?.release);
+  const policyContent = asRecord(optionContent?.policy);
 
   return (
     <form action={formAction} className="studio-form">
@@ -155,14 +201,30 @@ export function OptionStudioEditorForm({
           <div className="panel-head">
             <div>
               <span className="panel-kicker">Identity</span>
-              <h2>Sellable summary and routing</h2>
+              <h2>Core identity and merchandising posture</h2>
             </div>
           </div>
 
           <div className="studio-form-grid">
+            <label className="field">
+              <span>Internal label</span>
+              <input
+                type="text"
+                name="internalLabel"
+                defaultValue={asString(identityContent?.internalLabel)}
+              />
+            </label>
             <label className="field field-span-full">
               <span>Public title</span>
               <input type="text" name="title" defaultValue={option.title} required />
+            </label>
+            <label className="field">
+              <span>Option type</span>
+              <input
+                type="text"
+                name="optionType"
+                defaultValue={asString(identityContent?.optionType)}
+              />
             </label>
             <label className="field">
               <span>Status</span>
@@ -190,14 +252,41 @@ export function OptionStudioEditorForm({
                 <option value="PER_HOUR">Per hour</option>
               </select>
             </label>
-            <label className="field">
-              <span>Greeting language</span>
-              <input type="text" name="greetingLang" defaultValue={option.greetingLang ?? ''} />
-            </label>
             <label className="field field-span-full">
               <span>Description</span>
               <textarea name="description" rows={4} defaultValue={option.description ?? ''} />
             </label>
+          </div>
+
+          <div className="studio-checkbox-grid">
+            <label className="studio-checkbox">
+              <input
+                type="checkbox"
+                name="privateFlag"
+                defaultChecked={asBoolean(identityContent?.privateFlag)}
+              />
+              <span>Private option</span>
+            </label>
+            <label className="studio-checkbox">
+              <input
+                type="checkbox"
+                name="premiumFlag"
+                defaultChecked={asBoolean(identityContent?.premiumFlag)}
+              />
+              <span>Premium option</span>
+            </label>
+          </div>
+        </div>
+
+        <div className="field-group field-span-full">
+          <div className="panel-head">
+            <div>
+              <span className="panel-kicker">Sellable Summary</span>
+              <h2>Customer-facing value story</h2>
+            </div>
+          </div>
+
+          <div className="studio-form-grid">
             <label className="field field-span-full">
               <span>Summary bullets</span>
               <textarea
@@ -205,6 +294,46 @@ export function OptionStudioEditorForm({
                 rows={5}
                 defaultValue={joinLines(option.summaryBullets)}
                 placeholder="One customer-facing bullet per line"
+              />
+            </label>
+            <label className="field">
+              <span>Who it is for</span>
+              <input
+                type="text"
+                name="whoItIsFor"
+                defaultValue={asString(sellableSummaryContent?.whoItIsFor)}
+              />
+            </label>
+            <label className="field">
+              <span>Duration override</span>
+              <input
+                type="text"
+                name="durationOverride"
+                defaultValue={asString(sellableSummaryContent?.durationOverride)}
+              />
+            </label>
+            <label className="field">
+              <span>Variant label</span>
+              <input
+                type="text"
+                name="variantLabel"
+                defaultValue={asString(sellableSummaryContent?.variantLabel)}
+              />
+            </label>
+            <label className="field">
+              <span>Badge override</span>
+              <input
+                type="text"
+                name="merchandisingBadgeOverride"
+                defaultValue={asString(sellableSummaryContent?.merchandisingBadgeOverride)}
+              />
+            </label>
+            <label className="field field-span-full">
+              <span>Differences from base tour</span>
+              <textarea
+                name="differenceFromBase"
+                rows={3}
+                defaultValue={asString(sellableSummaryContent?.differenceFromBase)}
               />
             </label>
             <label className="field field-span-full">
@@ -223,7 +352,7 @@ export function OptionStudioEditorForm({
           <div className="panel-head">
             <div>
               <span className="panel-kicker">Pricing</span>
-              <h2>Commercial settings</h2>
+              <h2>Commercial settings and channel overrides</h2>
             </div>
           </div>
 
@@ -277,6 +406,36 @@ export function OptionStudioEditorForm({
               <span>Meeting point note</span>
               <input type="text" name="meetingPoint" defaultValue={option.meetingPoint ?? ''} />
             </label>
+            <label className="field field-span-full">
+              <span>Pricing tiers</span>
+              <textarea
+                name="pricingTiers"
+                rows={5}
+                defaultValue={joinPricingTierLines(option.pricingTiers)}
+                placeholder="Label | Amount | Kind | Description"
+              />
+            </label>
+            <label className="field field-span-full">
+              <span>Channel-specific pricing override</span>
+              <textarea
+                name="channelPricingOverride"
+                rows={3}
+                defaultValue={asString(pricingContent?.channelPricingOverride)}
+                placeholder="Notes for OTA/channel-specific pricing behavior"
+              />
+            </label>
+          </div>
+        </div>
+
+        <div className="field-group">
+          <div className="panel-head">
+            <div>
+              <span className="panel-kicker">Languages & Guide Mode</span>
+              <h2>Language posture and channel visibility</h2>
+            </div>
+          </div>
+
+          <div className="studio-form-grid">
             <label className="field">
               <span>Languages</span>
               <textarea
@@ -287,21 +446,24 @@ export function OptionStudioEditorForm({
               />
             </label>
             <label className="field">
-              <span>Time slots</span>
+              <span>Greeting language</span>
+              <input type="text" name="greetingLang" defaultValue={option.greetingLang ?? ''} />
+            </label>
+            <label className="field field-span-full">
+              <span>Guide mode notes</span>
               <textarea
-                name="timeSlots"
-                rows={4}
-                defaultValue={joinLines(option.timeSlots)}
-                placeholder="One time slot per line"
+                name="guideModeNotes"
+                rows={3}
+                defaultValue={asString(languageGuideContent?.guideModeNotes)}
               />
             </label>
             <label className="field field-span-full">
-              <span>Pricing tiers</span>
+              <span>Channel visibility languages</span>
               <textarea
-                name="pricingTiers"
-                rows={5}
-                defaultValue={joinPricingTierLines(option.pricingTiers)}
-                placeholder="Label | Amount | Kind | Description"
+                name="channelVisibilityLanguages"
+                rows={3}
+                defaultValue={joinTokenLines(languageGuideContent?.channelVisibilityLanguages)}
+                placeholder="One language/channel token per line"
               />
             </label>
           </div>
@@ -595,6 +757,59 @@ export function OptionStudioEditorForm({
         <div className="field-group">
           <div className="panel-head">
             <div>
+              <span className="panel-kicker">Add-ons & Questions</span>
+              <h2>Booking UX controls</h2>
+            </div>
+          </div>
+
+          <div className="studio-form-grid">
+            <label className="field field-span-full">
+              <span>Option add-ons</span>
+              <textarea
+                name="optionAddons"
+                rows={4}
+                defaultValue={joinAddonLines(addonsAndQuestionsContent?.addons)}
+                placeholder="Label | Amount | per-person|one-time | Description"
+              />
+            </label>
+            <label className="field">
+              <span>Required questions</span>
+              <textarea
+                name="requiredQuestions"
+                rows={4}
+                defaultValue={joinQuestionLines(
+                  addonsAndQuestionsContent?.requiredQuestions,
+                  'required'
+                )}
+                placeholder="Question | Hint"
+              />
+            </label>
+            <label className="field">
+              <span>Conditional questions</span>
+              <textarea
+                name="conditionalQuestions"
+                rows={4}
+                defaultValue={joinQuestionLines(
+                  addonsAndQuestionsContent?.conditionalQuestions,
+                  'conditional'
+                )}
+                placeholder="Question | Condition"
+              />
+            </label>
+            <label className="field field-span-full">
+              <span>CTA copy</span>
+              <input
+                type="text"
+                name="ctaCopy"
+                defaultValue={asString(addonsAndQuestionsContent?.ctaCopy)}
+              />
+            </label>
+          </div>
+        </div>
+
+        <div className="field-group">
+          <div className="panel-head">
+            <div>
               <span className="panel-kicker">Policies</span>
               <h2>Option-level override rules</h2>
             </div>
@@ -706,6 +921,61 @@ export function OptionStudioEditorForm({
                 name="policyPrivateBookingPolicy"
                 rows={3}
                 defaultValue={asString(policyOverrides?.privateBookingPolicy)}
+              />
+            </label>
+            <label className="field">
+              <span>Age restriction override</span>
+              <textarea
+                name="ageRestrictionOverride"
+                rows={3}
+                defaultValue={asString(policyContent?.ageRestrictionOverride)}
+              />
+            </label>
+            <label className="field">
+              <span>Important note override</span>
+              <textarea
+                name="importantNoteOverride"
+                rows={3}
+                defaultValue={asString(policyContent?.importantNoteOverride)}
+              />
+            </label>
+          </div>
+        </div>
+
+        <div className="field-group">
+          <div className="panel-head">
+            <div>
+              <span className="panel-kicker">Preview & Release</span>
+              <h2>Release guardrails and availability posture</h2>
+            </div>
+          </div>
+
+          <div className="studio-form-grid">
+            <label className="studio-checkbox">
+              <input
+                type="checkbox"
+                name="manualSoldOutOverride"
+                defaultChecked={asBoolean(releaseContent?.manualSoldOutOverride)}
+              />
+              <span>Manual sold-out override</span>
+            </label>
+            <label className="field">
+              <span>Stock warning threshold</span>
+              <input
+                type="number"
+                step="1"
+                min="0"
+                name="stockWarningThreshold"
+                defaultValue={toInputValue(releaseContent?.stockWarningThreshold)}
+              />
+            </label>
+            <label className="field field-span-full">
+              <span>Release notes</span>
+              <textarea
+                name="releaseNotes"
+                rows={3}
+                defaultValue={asString(releaseContent?.releaseNotes)}
+                placeholder="Share rollout notes for QA and release reviewers"
               />
             </label>
           </div>

@@ -143,3 +143,12 @@ docs/
 - Proceed with `apps/super-admin` as the primary strategic control-plane app.
 - Expand shared packages just enough to standardize routes, statuses, validation, and domain contracts.
 - Implement the first vertical slice on top of the existing gateway instead of waiting for a full backend rewrite.
+
+## Post-migration completion criteria
+
+- Strategic create/edit/publish workflows for tours, options, homepage, and media are run only from super-admin.
+- Legacy `/admin` strategic routes are redirect-only and no longer own strategic write flows.
+- Release, QA, and audit surfaces expose enough context to approve/publish without leaving super-admin.
+- Draft/live/version flows are verifiably safe through integration checklist runs in:
+  - `docs/super-admin/integration-verification-checklist.md`
+- Owner team confirms a full sprint of strategic catalog operations without fallback to legacy `/admin`.

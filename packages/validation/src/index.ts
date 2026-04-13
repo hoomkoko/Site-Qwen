@@ -267,6 +267,7 @@ export const superAdminOptionStudioUpdateSchema = z.object({
   scheduleRules: optionScheduleRulesSchema,
   capacityRules: optionCapacityRulesSchema,
   policyOverrides: optionPolicyOverridesSchema,
+  optionContent: z.unknown().optional().nullable(),
 });
 
 export const superAdminOptionStudioCreateSchema = superAdminOptionStudioUpdateSchema.omit({
@@ -287,6 +288,7 @@ export const superAdminHomepageDraftUpdateSchema = z.object({
   featuredReviewIds: selectionItemsSchema,
   destinationOrderIds: selectionItemsSchema,
   visibleDestinationIds: selectionItemsSchema,
+  similarExperienceRules: z.unknown().optional().nullable(),
 });
 
 export const superAdminHomepageRollbackSchema = z.object({

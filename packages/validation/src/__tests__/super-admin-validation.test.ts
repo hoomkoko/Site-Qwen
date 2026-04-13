@@ -181,6 +181,21 @@ test('super-admin option update schema accepts release-grade pricing metadata', 
       reschedulePolicy: 'One free reschedule up to 24h before departure.',
       privateBookingPolicy: 'Private buyout requests require manual review.',
     },
+    optionContent: {
+      identity: {
+        internalLabel: 'SUNSET_DECK_V1',
+        optionType: 'premium-deck',
+        privateFlag: false,
+        premiumFlag: true,
+      },
+      sellableSummary: {
+        whoItIsFor: 'Guests prioritizing skyline views',
+        variantLabel: 'Deck A',
+      },
+      addonsAndQuestions: {
+        addons: [{ label: 'Hotel transfer', amount: 15, pricingMode: 'one-time' }],
+      },
+    },
   });
 
   assert.equal(parsed.success, true);

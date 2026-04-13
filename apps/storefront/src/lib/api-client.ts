@@ -696,12 +696,31 @@ export interface AdminHomepageHeroConfig {
   previewState?: 'draft' | 'live';
 }
 
+export interface AdminHomepageSimilarExperienceOverride {
+  tourId: string;
+  includeTourIds: string[];
+  excludeTourIds: string[];
+}
+
+export interface AdminHomepageSimilarExperienceRules {
+  strategy: 'balanced' | 'similarity-first' | 'cross-sell';
+  fallbackMode: 'top-rated' | 'most-booked' | 'manual';
+  maxItems: number;
+  minimumRating: number;
+  priceTolerancePct: number;
+  requireSameCity: boolean;
+  requireSharedCategory: boolean;
+  manualTourIds: string[];
+  overrides: AdminHomepageSimilarExperienceOverride[];
+}
+
 export interface AdminHomepageSnapshot {
   hero: AdminHomepageHeroConfig;
   featuredTourIds: string[];
   featuredReviewIds: string[];
   destinationOrderIds: string[];
   visibleDestinationIds: string[];
+  similarExperienceRules?: AdminHomepageSimilarExperienceRules | null;
 }
 
 export interface AdminHomepageDocument {
@@ -1590,6 +1609,7 @@ export const adminApi = {
     featuredReviewIds?: string[];
     destinationOrderIds?: string[];
     visibleDestinationIds?: string[];
+    similarExperienceRules?: AdminHomepageSimilarExperienceRules | null;
   }) =>
     request<AdminHomepageResponse>('/api/admin/homepage', {
       method: 'PUT',

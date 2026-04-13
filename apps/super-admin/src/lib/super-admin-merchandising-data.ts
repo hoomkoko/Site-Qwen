@@ -125,6 +125,18 @@ function evaluateHomepageReadiness(homepage: AdminHomepageResponse) {
   const featuredReviewCount = snapshot?.featuredReviewIds.length ?? 0;
   const orderedDestinationCount = snapshot?.destinationOrderIds.length ?? 0;
   const visibleDestinationCount = snapshot?.visibleDestinationIds.length ?? 0;
+  const similarRules =
+    snapshot?.similarExperienceRules && typeof snapshot.similarExperienceRules === 'object'
+      ? snapshot.similarExperienceRules
+      : null;
+  const fallbackMode =
+    similarRules && typeof similarRules.fallbackMode === 'string'
+      ? similarRules.fallbackMode
+      : null;
+  const manualTourIds =
+    similarRules && Array.isArray(similarRules.manualTourIds)
+      ? similarRules.manualTourIds.filter((item): item is string => typeof item === 'string')
+      : [];
   const inactiveTourCount =
     draftDocument.featuredTours.filter((tour) => (tour.status || '').toLowerCase() !== 'active')
       .length ?? 0;
@@ -189,6 +201,11 @@ function evaluateHomepageReadiness(homepage: AdminHomepageResponse) {
 
   if (featuredReviewCount === 0) {
     reviewWarnings.push('Select at least one featured review to keep social proof visible.');
+  }
+  if (fallbackMode === 'manual' && manualTourIds.length === 0) {
+    reviewWarnings.push(
+      'Manual similar-experience fallback is enabled but no manual tour ids are configured.'
+    );
   }
 
   if (orderedDestinationCount === 0) {
@@ -265,6 +282,10 @@ function buildPendingChanges(homepage: AdminHomepageResponse) {
     JSON.stringify(live.destinationOrderIds) !== JSON.stringify(draft.destinationOrderIds) ||
     JSON.stringify(live.visibleDestinationIds) !== JSON.stringify(draft.visibleDestinationIds)
       ? 'Destination visibility adjusted'
+      : null,
+    JSON.stringify(live.similarExperienceRules ?? null) !==
+    JSON.stringify(draft.similarExperienceRules ?? null)
+      ? 'Similar-experience rules adjusted'
       : null,
   ].filter((item): item is string => Boolean(item));
 }

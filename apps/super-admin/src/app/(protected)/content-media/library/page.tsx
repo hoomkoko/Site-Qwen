@@ -2,10 +2,13 @@ import Link from 'next/link';
 
 import {
   archiveMediaAssetAction,
+  reorderMediaAssetsAction,
   restoreMediaAssetAction,
   updateMediaReviewAction,
 } from '@/app/(protected)/content-media/library/actions';
 import { StatusBadge } from '@/components/shell/status-badge';
+import { MediaLibraryReorderBoard } from '@/components/workspace/media-library-reorder-board';
+import { MediaPickerParityModal } from '@/components/workspace/media-picker-parity-modal';
 import { MediaUploadQueue } from '@/components/workspace/media-upload-queue';
 import { AdminGatewayError } from '@/lib/admin-gateway';
 import { getMediaLibraryData } from '@/lib/super-admin-control-data';
@@ -282,6 +285,7 @@ export default async function MediaLibraryPage({
     .slice(0, 10);
   const duplicateWatch = workspace.images.filter((image) => image.duplicateWatch).slice(0, 10);
   const recentAssets = workspace.images.slice(0, 18);
+  const activeAssets = workspace.images.filter((image) => !image.isDeleted);
 
   return (
     <div className="workspace-page">
@@ -345,6 +349,11 @@ export default async function MediaLibraryPage({
 
       <section className="workspace-panel">
         <MediaUploadQueue />
+      </section>
+
+      <section className="workspace-grid">
+        <MediaLibraryReorderBoard assets={activeAssets} action={reorderMediaAssetsAction} />
+        <MediaPickerParityModal assets={activeAssets} />
       </section>
 
       <section className="workspace-grid">

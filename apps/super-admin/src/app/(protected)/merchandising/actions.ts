@@ -31,6 +31,85 @@ function parseStringList(formData: FormData, key: string) {
     .filter(Boolean);
 }
 
+function parseCheckbox(value: FormDataEntryValue | null) {
+  return value === 'on' || value === 'true' || value === '1';
+}
+
+function parseNumberInRange(
+  value: FormDataEntryValue | null,
+  fallback: number,
+  min: number,
+  max: number
+) {
+  if (typeof value !== 'string') {
+    return fallback;
+  }
+
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) {
+    return fallback;
+  }
+
+  return Math.max(min, Math.min(max, parsed));
+}
+
+function parseSimilarExperienceOverrides(value: FormDataEntryValue | null) {
+  if (typeof value !== 'string') {
+    return [];
+  }
+
+  return value
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const [tourIdPart, includePart, excludePart] = line.split('|').map((part) => part.trim());
+      const [includeKey, includeRaw = ''] = includePart?.split('=') ?? [];
+      const [excludeKey, excludeRaw = ''] = excludePart?.split('=') ?? [];
+
+      return {
+        tourId: tourIdPart || '',
+        includeTourIds:
+          includeKey === 'include'
+            ? includeRaw
+                .split(',')
+                .map((item) => item.trim())
+                .filter(Boolean)
+            : [],
+        excludeTourIds:
+          excludeKey === 'exclude'
+            ? excludeRaw
+                .split(',')
+                .map((item) => item.trim())
+                .filter(Boolean)
+            : [],
+      };
+    })
+    .filter((item) => item.tourId.length > 0)
+    .slice(0, 30);
+}
+
+function parseSimilarExperienceRules(formData: FormData) {
+  const strategyRaw = formData.get('similarStrategy');
+  const fallbackModeRaw = formData.get('similarFallbackMode');
+
+  return {
+    strategy:
+      strategyRaw === 'similarity-first' || strategyRaw === 'cross-sell' ? strategyRaw : 'balanced',
+    fallbackMode:
+      fallbackModeRaw === 'most-booked' || fallbackModeRaw === 'manual'
+        ? fallbackModeRaw
+        : 'top-rated',
+    maxItems: parseNumberInRange(formData.get('similarMaxItems'), 6, 1, 12),
+    minimumRating: parseNumberInRange(formData.get('similarMinRating'), 4, 0, 5),
+    priceTolerancePct: parseNumberInRange(formData.get('similarPriceTolerancePct'), 35, 0, 100),
+    requireSameCity: parseCheckbox(formData.get('similarRequireSameCity')),
+    requireSharedCategory: parseCheckbox(formData.get('similarRequireSharedCategory')),
+    manualTourIds: parseMultilineList(formData.get('similarManualTourIds')).slice(0, 30),
+    overrides: parseSimilarExperienceOverrides(formData.get('similarOverrideRules')),
+  };
+}
+
 function revalidateMerchandisingSurfaces() {
   revalidatePath('/');
   revalidatePath('/overview');
@@ -61,6 +140,7 @@ export async function saveHomepageDraftAction(
     featuredReviewIds: parseStringList(formData, 'featuredReviewIds'),
     destinationOrderIds: parseStringList(formData, 'destinationOrderIds'),
     visibleDestinationIds: parseStringList(formData, 'visibleDestinationIds'),
+    similarExperienceRules: parseSimilarExperienceRules(formData),
   });
 
   if (!parsed.success) {
@@ -89,6 +169,7 @@ export async function saveHomepageDraftAction(
         featuredReviewIds: parsed.data.featuredReviewIds,
         destinationOrderIds: parsed.data.destinationOrderIds,
         visibleDestinationIds: parsed.data.visibleDestinationIds,
+        similarExperienceRules: parsed.data.similarExperienceRules,
       }),
     });
 
