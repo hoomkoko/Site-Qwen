@@ -116,20 +116,20 @@ function RowActionMenu({
           </button>
           <div className="row-action-sep" />
           {booking.status === 'pending' && (
-            <form action={confirmBookingAction.bind(null, { status: 'idle', message: '' })}>
+            <form action={confirmBookingAction}>
               <input type="hidden" name="bookingId" value={booking.id} />
               <button type="submit" className="row-action-item" role="menuitem">
                 Confirm booking
               </button>
             </form>
           )}
-          <form action={resendConfirmationAction.bind(null, { status: 'idle', message: '' })}>
+          <form action={resendConfirmationAction}>
             <input type="hidden" name="bookingId" value={booking.id} />
             <button type="submit" className="row-action-item" role="menuitem">
               Resend email
             </button>
           </form>
-          <form action={flagBookingAction.bind(null, { status: 'idle', message: '' })}>
+          <form action={flagBookingAction}>
             <input type="hidden" name="bookingId" value={booking.id} />
             <input type="hidden" name="flagged" value={String(!booking.flagged)} />
             <button type="submit" className="row-action-item" role="menuitem">
@@ -139,7 +139,7 @@ function RowActionMenu({
           {booking.status !== 'cancelled' && (
             <>
               <div className="row-action-sep" />
-              <form action={cancelBookingAction.bind(null, { status: 'idle', message: '' })}>
+              <form action={cancelBookingAction}>
                 <input type="hidden" name="bookingId" value={booking.id} />
                 <button
                   type="submit"
@@ -178,20 +178,14 @@ function BookingDrawer({
       footer={
         <div style={{ display: 'flex', gap: 8, flex: 1 }}>
           {booking.status === 'pending' && (
-            <form
-              action={confirmBookingAction.bind(null, { status: 'idle', message: '' })}
-              style={{ flex: 1 }}
-            >
+            <form action={confirmBookingAction} style={{ flex: 1 }}>
               <input type="hidden" name="bookingId" value={booking.id} />
               <button type="submit" className="control-primary-link" style={{ width: '100%' }}>
                 Confirm booking
               </button>
             </form>
           )}
-          <form
-            action={resendConfirmationAction.bind(null, { status: 'idle', message: '' })}
-            style={{ flex: 1 }}
-          >
+          <form action={resendConfirmationAction} style={{ flex: 1 }}>
             <input type="hidden" name="bookingId" value={booking.id} />
             <button type="submit" className="control-secondary-link" style={{ width: '100%' }}>
               Resend email

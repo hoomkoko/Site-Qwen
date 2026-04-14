@@ -1,91 +1,79 @@
 'use server';
 
+import { revalidatePath } from 'next/cache';
+
 import { fetchAdminGateway } from '@/lib/admin-gateway';
 import { requireSuperAdminSession } from '@/lib/super-admin-auth';
-import type { StudioMutationState } from '@/app/(protected)/catalog/actions';
 
-// ─── Confirm booking ──────────────────────────────────────────────────────────
+function revalidateBookingViews(bookingId?: string) {
+  revalidatePath('/bookings');
+  if (bookingId) {
+    revalidatePath(`/bookings/${bookingId}`);
+  }
+}
 
-export async function confirmBookingAction(
-  _prev: StudioMutationState,
-  formData: FormData
-): Promise<StudioMutationState> {
+export async function confirmBookingAction(formData: FormData): Promise<void> {
   await requireSuperAdminSession();
-  const bookingId = formData.get('bookingId') as string;
+  const bookingId = String(formData.get('bookingId') ?? '');
 
   if (!bookingId) {
-    return { status: 'error', message: 'Booking ID is required.' };
+    return;
   }
 
   try {
     await fetchAdminGateway(`/api/admin/bookings/${bookingId}/confirm`, { method: 'POST' });
-    return { status: 'success', message: 'Booking confirmed successfully.' };
-  } catch {
-    return { status: 'error', message: 'Failed to confirm booking. Please try again.' };
+    revalidateBookingViews(bookingId);
+  } catch (error) {
+    console.error('confirmBookingAction failed', { bookingId, error });
   }
 }
 
-// ─── Cancel booking ───────────────────────────────────────────────────────────
-
-export async function cancelBookingAction(
-  _prev: StudioMutationState,
-  formData: FormData
-): Promise<StudioMutationState> {
+export async function cancelBookingAction(formData: FormData): Promise<void> {
   await requireSuperAdminSession();
-  const bookingId = formData.get('bookingId') as string;
-  const reason = formData.get('reason') as string;
+  const bookingId = String(formData.get('bookingId') ?? '');
+  const reason = String(formData.get('reason') ?? 'Cancelled by super-admin');
 
   if (!bookingId) {
-    return { status: 'error', message: 'Booking ID is required.' };
+    return;
   }
 
   try {
     await fetchAdminGateway(`/api/admin/bookings/${bookingId}/cancel`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ reason: reason ?? 'Cancelled by super-admin' }),
+      body: JSON.stringify({ reason }),
     });
-    return { status: 'success', message: 'Booking cancelled.' };
-  } catch {
-    return { status: 'error', message: 'Failed to cancel booking. Please try again.' };
+    revalidateBookingViews(bookingId);
+  } catch (error) {
+    console.error('cancelBookingAction failed', { bookingId, error });
   }
 }
 
-// ─── Resend confirmation email ────────────────────────────────────────────────
-
-export async function resendConfirmationAction(
-  _prev: StudioMutationState,
-  formData: FormData
-): Promise<StudioMutationState> {
+export async function resendConfirmationAction(formData: FormData): Promise<void> {
   await requireSuperAdminSession();
-  const bookingId = formData.get('bookingId') as string;
+  const bookingId = String(formData.get('bookingId') ?? '');
 
   if (!bookingId) {
-    return { status: 'error', message: 'Booking ID is required.' };
+    return;
   }
 
   try {
     await fetchAdminGateway(`/api/admin/bookings/${bookingId}/resend-confirmation`, {
       method: 'POST',
     });
-    return { status: 'success', message: 'Confirmation email resent.' };
-  } catch {
-    return { status: 'error', message: 'Failed to resend email. Please try again.' };
+    revalidateBookingViews(bookingId);
+  } catch (error) {
+    console.error('resendConfirmationAction failed', { bookingId, error });
   }
 }
 
-// ─── Flag booking ─────────────────────────────────────────────────────────────
-
-export async function flagBookingAction(
-  _prev: StudioMutationState,
-  formData: FormData
-): Promise<StudioMutationState> {
+export async function flagBookingAction(formData: FormData): Promise<void> {
   await requireSuperAdminSession();
-  const bookingId = formData.get('bookingId') as string;
+  const bookingId = String(formData.get('bookingId') ?? '');
   const flagged = formData.get('flagged') === 'true';
 
   if (!bookingId) {
-    return { status: 'error', message: 'Booking ID is required.' };
+    return;
   }
 
   try {
@@ -94,34 +82,29 @@ export async function flagBookingAction(
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ flagged }),
     });
-    return {
-      status: 'success',
-      message: flagged ? 'Booking flagged for review.' : 'Flag removed.',
-    };
-  } catch {
-    return { status: 'error', message: 'Failed to update flag. Please try again.' };
+    revalidateBookingViews(bookingId);
+  } catch (error) {
+    console.error('flagBookingAction failed', { bookingId, flagged, error });
   }
 }
 
-// ─── Batch confirm ────────────────────────────────────────────────────────────
-
-export async function batchConfirmBookingsAction(
-  _prev: StudioMutationState,
-  formData: FormData
-): Promise<StudioMutationState> {
+export async function batchConfirmBookingsAction(formData: FormData): Promise<void> {
   await requireSuperAdminSession();
-  const ids = formData.getAll('bookingId') as string[];
+  const ids = formData
+    .getAll('bookingId')
+    .map((id) => String(id).trim())
+    .filter(Boolean);
 
   if (!ids.length) {
-    return { status: 'error', message: 'No bookings selected.' };
+    return;
   }
 
   try {
     await Promise.all(
       ids.map((id) => fetchAdminGateway(`/api/admin/bookings/${id}/confirm`, { method: 'POST' }))
     );
-    return { status: 'success', message: `${ids.length} booking(s) confirmed.` };
-  } catch {
-    return { status: 'error', message: 'One or more confirmations failed. Please try again.' };
+    revalidateBookingViews();
+  } catch (error) {
+    console.error('batchConfirmBookingsAction failed', { ids, error });
   }
 }
