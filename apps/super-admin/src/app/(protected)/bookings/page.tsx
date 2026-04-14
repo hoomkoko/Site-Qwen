@@ -1,5 +1,10 @@
 import Link from 'next/link';
 
+import {
+  ControlPageHeader,
+  MetricBlock,
+  TableToolbar,
+} from '@/components/workspace/control-plane-primitives';
 import { requireSuperAdminSession } from '@/lib/super-admin-auth';
 import {
   getBookingMetrics,
@@ -10,7 +15,7 @@ import {
 import { BookingsTable } from './bookings-table';
 
 export const metadata = {
-  title: 'Bookings — SeaLand Super Admin',
+  title: 'Bookings - SeaLand Super Admin',
 };
 
 const STATUS_FILTERS: { label: string; value: BookingStatus | '' }[] = [
@@ -61,106 +66,99 @@ export default async function BookingsPage({ searchParams }: PageProps) {
     return `/bookings${str ? `?${str}` : ''}`;
   }
 
+  const tableQuery = new URLSearchParams();
+  if (status) tableQuery.set('status', status);
+  if (query) tableQuery.set('query', query);
+  if (channel) tableQuery.set('channel', channel);
+
   return (
-    <div className="workspace-page">
-      {/* Page header */}
-      <div className="page-header">
-        <div>
-          <h1>Bookings</h1>
-          <p className="page-meta">
-            {pagination.total.toLocaleString()} booking{pagination.total !== 1 ? 's' : ''} total
-            {status && ` · filtered by ${status}`}
-          </p>
-        </div>
-        <div className="page-header-actions">
+    <div className="workspace-page cp-bookings-page">
+      <ControlPageHeader
+        eyebrow="Overview / Bookings"
+        title="Bookings workspace"
+        description="Track booking lifecycle, surface pending operations, and resolve customer-impacting issues quickly."
+        meta={`${pagination.total.toLocaleString()} bookings total${status ? ` | ${status}` : ''}`}
+        actions={
           <Link href="/customers" className="control-secondary-link">
             Customer records
           </Link>
-        </div>
-      </div>
+        }
+      />
 
-      {/* KPI strip */}
-      <div className="metric-strip" style={{ gridTemplateColumns: 'repeat(4, 1fr)' }}>
-        <div className="metric-tile">
-          <p className="metric-label">Total bookings</p>
-          <p className="metric-value">{pagination.total.toLocaleString()}</p>
-          <p className="metric-sub">All time, this view</p>
-        </div>
-        <div className="metric-tile">
-          <p className="metric-label">Confirmed</p>
-          <p className="metric-value">{metrics.confirmedCount}</p>
-          <p className="metric-sub">Active bookings</p>
-        </div>
-        <div className="metric-tile">
-          <p className="metric-label">Pending</p>
-          <p className="metric-value">{metrics.pendingCount}</p>
-          <p className="metric-sub">Awaiting action</p>
-        </div>
-        <div className="metric-tile">
-          <p className="metric-label">Revenue (paid)</p>
-          <p className="metric-value" style={{ fontSize: 'clamp(1.1rem, 1.8vw, 1.6rem)' }}>
-            {metrics.formattedRevenue}
-          </p>
-          <p className="metric-sub">Confirmed payments</p>
-        </div>
-      </div>
+      <section className="metric-strip cp-metric-strip cp-bookings-metric-strip">
+        <MetricBlock
+          label="Total bookings"
+          value={pagination.total.toLocaleString()}
+          support="Current view scope"
+          tone="info"
+        />
+        <MetricBlock
+          label="Confirmed"
+          value={metrics.confirmedCount}
+          support="Active confirmed bookings"
+          tone="success"
+        />
+        <MetricBlock
+          label="Pending"
+          value={metrics.pendingCount}
+          support="Awaiting operator action"
+          tone={metrics.pendingCount > 0 ? 'warning' : 'default'}
+        />
+        <MetricBlock
+          label="Revenue (paid)"
+          value={metrics.formattedRevenue}
+          support="Confirmed payments only"
+          tone="default"
+        />
+      </section>
 
-      {/* Filter strip */}
-      <div className="filter-strip">
-        {/* Status filter pills */}
-        <div className="filter-row">
-          {STATUS_FILTERS.map((f) => (
-            <Link
-              key={f.value}
-              href={buildUrl({ status: f.value, page: 1 })}
-              className="filter-chip"
-              data-active={status === f.value ? 'true' : 'false'}
-              aria-current={status === f.value ? 'page' : undefined}
-            >
-              {f.label}
-            </Link>
-          ))}
-        </div>
+      <TableToolbar
+        sticky
+        leading={
+          <div className="filter-row">
+            {STATUS_FILTERS.map((filter) => (
+              <Link
+                key={filter.value}
+                href={buildUrl({ status: filter.value, page: 1 })}
+                className="filter-chip"
+                data-active={status === filter.value ? 'true' : 'false'}
+                aria-current={status === filter.value ? 'page' : undefined}
+              >
+                {filter.label}
+              </Link>
+            ))}
+          </div>
+        }
+        trailing={
+          <form method="GET" action="/bookings" className="bookings-search-form">
+            {status && <input type="hidden" name="status" value={status} />}
+            {channel && <input type="hidden" name="channel" value={channel} />}
+            <input
+              type="search"
+              name="query"
+              defaultValue={query}
+              className="bookings-search-input"
+              placeholder="Search tour, customer, reference"
+              aria-label="Search bookings"
+            />
+            <button type="submit" className="control-secondary-link">
+              Search
+            </button>
+            {(query || status || channel) && (
+              <Link href="/bookings" className="control-ghost-button">
+                Clear
+              </Link>
+            )}
+          </form>
+        }
+      />
 
-        {/* Search form */}
-        <form
-          method="GET"
-          action="/bookings"
-          style={{ display: 'flex', gap: 8, marginLeft: 'auto' }}
-        >
-          {status && <input type="hidden" name="status" value={status} />}
-          {channel && <input type="hidden" name="channel" value={channel} />}
-          <input
-            type="search"
-            name="query"
-            defaultValue={query}
-            placeholder="Search tour, customer, reference…"
-            style={{
-              padding: '7px 12px',
-              border: '1px solid var(--line)',
-              borderRadius: 10,
-              background: 'rgba(255,255,255,0.8)',
-              fontSize: '0.84rem',
-              minWidth: 260,
-            }}
-          />
-          <button type="submit" className="control-secondary-link">
-            Search
-          </button>
-          {(query || status || channel) && (
-            <Link href="/bookings" className="control-ghost-button">
-              Clear
-            </Link>
-          )}
-        </form>
-      </div>
-
-      {/* Bookings data table (client component with drawer) */}
       <BookingsTable
         bookings={bookings}
         total={pagination.total}
         page={page}
         totalPages={pagination.totalPages}
+        baseQuery={tableQuery.toString()}
       />
     </div>
   );

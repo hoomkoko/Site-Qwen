@@ -25,13 +25,7 @@ function LifecycleChip({ state }: { state: TourLifecycleState }) {
 function ReadinessBar({ score }: { score: number }) {
   return (
     <div className="readiness-bar-inline">
-      <div className="readiness-bar">
-        <div
-          className="readiness-bar-fill"
-          style={{ width: `${score}%` }}
-          data-ready={score >= 85 ? 'true' : 'false'}
-        />
-      </div>
+      <meter className="readiness-meter" min={0} max={100} value={score} />
       <span className="readiness-pct">{score}%</span>
     </div>
   );
