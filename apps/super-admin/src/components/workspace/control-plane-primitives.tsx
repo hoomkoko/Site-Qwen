@@ -68,6 +68,24 @@ export function MetricBlock({
   );
 }
 
+export function ControlMetricStrip({ children }: { children: ReactNode }) {
+  return <section className="metric-strip cp-metric-strip">{children}</section>;
+}
+
+export function ControlPanel({
+  children,
+  raised = false,
+}: {
+  children: ReactNode;
+  raised?: boolean;
+}) {
+  return (
+    <section className="workspace-panel" data-surface={raised ? 'raised' : 'default'}>
+      {children}
+    </section>
+  );
+}
+
 export function SeverityBadge({ severity, children }: { severity: Severity; children: ReactNode }) {
   return (
     <span className="cp-severity-badge" data-severity={severity}>
@@ -94,12 +112,55 @@ export function TableToolbar({
   );
 }
 
+export function ControlFilterBar({
+  leading,
+  trailing,
+  sticky = false,
+}: {
+  leading?: ReactNode;
+  trailing?: ReactNode;
+  sticky?: boolean;
+}) {
+  return <TableToolbar leading={leading} trailing={trailing} sticky={sticky} />;
+}
+
 export function FilterChipGroup({ label, children }: { label?: string; children: ReactNode }) {
   return (
     <div className="cp-filter-group" role="group" aria-label={label}>
       {label && <span className="cp-filter-label">{label}</span>}
       <div className="cp-filter-items">{children}</div>
     </div>
+  );
+}
+
+export function ControlStatusBadge({ tone, children }: { tone: string; children: ReactNode }) {
+  return (
+    <span className="status-badge" data-tone={tone}>
+      {children}
+    </span>
+  );
+}
+
+export function ControlAlertBlock({
+  title,
+  severity,
+  description,
+  actions,
+}: {
+  title: string;
+  severity: Severity;
+  description?: ReactNode;
+  actions?: ReactNode;
+}) {
+  return (
+    <section className="cp-alert-block" data-severity={severity}>
+      <header>
+        <SeverityBadge severity={severity}>{severity}</SeverityBadge>
+        <h3>{title}</h3>
+      </header>
+      {description && <p>{description}</p>}
+      {actions && <div className="cp-alert-actions">{actions}</div>}
+    </section>
   );
 }
 
@@ -112,6 +173,10 @@ export function InspectorSidePanel({ title, children }: { title: string; childre
   );
 }
 
+export function ControlInspectorRail({ title, children }: { title: string; children: ReactNode }) {
+  return <InspectorSidePanel title={title}>{children}</InspectorSidePanel>;
+}
+
 export function StickyActionRail({ title, children }: { title?: string; children: ReactNode }) {
   return (
     <div className="cp-sticky-action-rail">
@@ -119,6 +184,16 @@ export function StickyActionRail({ title, children }: { title?: string; children
       <div className="cp-sticky-action-rail-content">{children}</div>
     </div>
   );
+}
+
+export function ControlStickyActionBar({
+  title,
+  children,
+}: {
+  title?: string;
+  children: ReactNode;
+}) {
+  return <StickyActionRail title={title}>{children}</StickyActionRail>;
 }
 
 export function FieldGroupShell({
@@ -137,6 +212,66 @@ export function FieldGroupShell({
         {helper && <p>{helper}</p>}
       </header>
       <div className="cp-field-group-content">{children}</div>
+    </section>
+  );
+}
+
+export function ControlFormSection({
+  id,
+  title,
+  helper,
+  children,
+}: {
+  id?: string;
+  title: string;
+  helper?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <section id={id}>
+      <FieldGroupShell title={title} helper={helper}>
+        {children}
+      </FieldGroupShell>
+    </section>
+  );
+}
+
+export function ControlFieldGrid({
+  children,
+  columns = 2,
+}: {
+  children: ReactNode;
+  columns?: 1 | 2;
+}) {
+  return (
+    <div className="studio-form-grid" data-columns={columns}>
+      {children}
+    </div>
+  );
+}
+
+export function ControlDataTable({ caption, children }: { caption?: string; children: ReactNode }) {
+  return (
+    <div className="data-table-wrapper">
+      <table className="data-table">
+        {caption && <caption className="sr-only">{caption}</caption>}
+        {children}
+      </table>
+    </div>
+  );
+}
+
+export function ControlCommandPalette({
+  title,
+  children,
+}: {
+  title?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="cp-command-palette">
+      {title ? <h3>{title}</h3> : null}
+      <div className="cp-command-palette-content">{children}</div>
     </section>
   );
 }

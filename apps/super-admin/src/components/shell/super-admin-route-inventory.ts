@@ -16,12 +16,12 @@ export interface SuperAdminNavGroup {
 export const SUPER_ADMIN_NAV_GROUPS: readonly SuperAdminNavGroup[] = [
   {
     id: 'overview',
-    label: 'Ops',
+    label: 'Overview',
     icon: 'OV',
     children: [
       {
         href: '/',
-        label: 'Dashboard',
+        label: 'Overview',
         description: 'Operations center and release posture',
         shortcut: 'G O',
         primary: true,
