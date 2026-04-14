@@ -1,0 +1,317 @@
+'use client';
+
+import { useCallback, useId, useState } from 'react';
+
+// ── Column definitions ────────────────────────────────────────────────────────
+
+type ColumnType = 'text' | 'number' | 'select' | 'checkbox' | 'textarea';
+
+interface ColumnBase {
+  key: string;
+  label: string;
+  type: ColumnType;
+  required?: boolean;
+  placeholder?: string;
+  width?: string;
+}
+
+interface TextColumn extends ColumnBase {
+  type: 'text';
+}
+interface NumberColumn extends ColumnBase {
+  type: 'number';
+  min?: number;
+  max?: number;
+  step?: number;
+}
+interface SelectColumn extends ColumnBase {
+  type: 'select';
+  options: { value: string; label: string }[];
+}
+interface CheckboxColumn extends ColumnBase {
+  type: 'checkbox';
+}
+interface TextareaColumn extends ColumnBase {
+  type: 'textarea';
+  rows?: number;
+}
+
+export type ColumnDef = TextColumn | NumberColumn | SelectColumn | CheckboxColumn | TextareaColumn;
+
+export type RowData = Record<string, string | number | boolean>;
+
+// ── Props ─────────────────────────────────────────────────────────────────────
+
+interface InlineRepeaterTableProps {
+  /** Hidden input name — receives JSON string of rows array */
+  name: string;
+  value: RowData[];
+  onChange: (rows: RowData[]) => void;
+  columns: ColumnDef[];
+  addLabel?: string;
+  emptyMessage?: string;
+  maxRows?: number;
+  sortable?: boolean;
+}
+
+// ── Empty row factory ─────────────────────────────────────────────────────────
+
+function emptyRow(columns: ColumnDef[]): RowData {
+  const row: RowData = {};
+  for (const col of columns) {
+    row[col.key] = col.type === 'checkbox' ? false : col.type === 'number' ? '' : '';
+  }
+  return row;
+}
+
+// ── Cell renderer ─────────────────────────────────────────────────────────────
+
+function Cell({
+  col,
+  value,
+  rowIndex,
+  baseId,
+  onChange,
+}: {
+  col: ColumnDef;
+  value: string | number | boolean;
+  rowIndex: number;
+  baseId: string;
+  onChange: (key: string, val: string | number | boolean) => void;
+}) {
+  const id = `${baseId}-${rowIndex}-${col.key}`;
+
+  if (col.type === 'checkbox') {
+    return (
+      <input
+        id={id}
+        type="checkbox"
+        checked={Boolean(value)}
+        onChange={(e) => onChange(col.key, e.target.checked)}
+        className="irt-checkbox"
+      />
+    );
+  }
+
+  if (col.type === 'select') {
+    return (
+      <select
+        id={id}
+        value={String(value)}
+        onChange={(e) => onChange(col.key, e.target.value)}
+        className="irt-select"
+      >
+        <option value="">—</option>
+        {col.options.map((opt) => (
+          <option key={opt.value} value={opt.value}>
+            {opt.label}
+          </option>
+        ))}
+      </select>
+    );
+  }
+
+  if (col.type === 'textarea') {
+    return (
+      <textarea
+        id={id}
+        value={String(value)}
+        onChange={(e) => onChange(col.key, e.target.value)}
+        rows={col.rows ?? 2}
+        placeholder={col.placeholder}
+        className="irt-textarea"
+      />
+    );
+  }
+
+  if (col.type === 'number') {
+    return (
+      <input
+        id={id}
+        type="number"
+        value={value === '' || value === undefined ? '' : String(value)}
+        min={col.min}
+        max={col.max}
+        step={col.step ?? 'any'}
+        onChange={(e) => onChange(col.key, e.target.value)}
+        placeholder={col.placeholder}
+        className="irt-input"
+      />
+    );
+  }
+
+  // text (default)
+  return (
+    <input
+      id={id}
+      type="text"
+      value={String(value)}
+      onChange={(e) => onChange(col.key, e.target.value)}
+      placeholder={col.placeholder}
+      className="irt-input"
+    />
+  );
+}
+
+// ── Main component ────────────────────────────────────────────────────────────
+
+export function InlineRepeaterTable({
+  name,
+  value: rows,
+  onChange,
+  columns,
+  addLabel = 'Add row',
+  emptyMessage = 'No entries yet.',
+  maxRows,
+  sortable = true,
+}: InlineRepeaterTableProps) {
+  const baseId = useId();
+  const [deleteConfirm, setDeleteConfirm] = useState<number | null>(null);
+
+  const updateRow = useCallback(
+    (rowIndex: number, key: string, val: string | number | boolean) => {
+      const next = rows.map((row, i) => (i === rowIndex ? { ...row, [key]: val } : row));
+      onChange(next);
+    },
+    [rows, onChange]
+  );
+
+  const addRow = useCallback(() => {
+    onChange([...rows, emptyRow(columns)]);
+  }, [rows, columns, onChange]);
+
+  const removeRow = useCallback(
+    (index: number) => {
+      onChange(rows.filter((_, i) => i !== index));
+      setDeleteConfirm(null);
+    },
+    [rows, onChange]
+  );
+
+  const moveRow = useCallback(
+    (from: number, to: number) => {
+      if (to < 0 || to >= rows.length) return;
+      const next = [...rows];
+      const [item] = next.splice(from, 1);
+      next.splice(to, 0, item);
+      onChange(next);
+    },
+    [rows, onChange]
+  );
+
+  const canAdd = maxRows === undefined || rows.length < maxRows;
+
+  return (
+    <div className="irt-root">
+      {/* Hidden input carrying JSON for the server action */}
+      <input type="hidden" name={name} value={JSON.stringify(rows)} />
+
+      {rows.length === 0 ? (
+        <p className="irt-empty">{emptyMessage}</p>
+      ) : (
+        <div className="irt-table-wrap">
+          <table className="irt-table">
+            <thead>
+              <tr>
+                {sortable && <th className="irt-th irt-th-order" aria-label="Order" />}
+                {columns.map((col) => (
+                  <th
+                    key={col.key}
+                    className="irt-th"
+                    style={col.width ? { width: col.width } : undefined}
+                  >
+                    {col.label}
+                    {col.required && (
+                      <span className="irt-required" aria-hidden="true">
+                        {' '}
+                        *
+                      </span>
+                    )}
+                  </th>
+                ))}
+                <th className="irt-th irt-th-actions" aria-label="Actions" />
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row, rowIndex) => (
+                <tr key={rowIndex} className="irt-row">
+                  {sortable && (
+                    <td className="irt-td irt-td-order">
+                      <div className="irt-order-btns">
+                        <button
+                          type="button"
+                          className="irt-order-btn"
+                          aria-label="Move up"
+                          disabled={rowIndex === 0}
+                          onClick={() => moveRow(rowIndex, rowIndex - 1)}
+                        >
+                          ↑
+                        </button>
+                        <button
+                          type="button"
+                          className="irt-order-btn"
+                          aria-label="Move down"
+                          disabled={rowIndex === rows.length - 1}
+                          onClick={() => moveRow(rowIndex, rowIndex + 1)}
+                        >
+                          ↓
+                        </button>
+                      </div>
+                    </td>
+                  )}
+                  {columns.map((col) => (
+                    <td key={col.key} className="irt-td">
+                      <Cell
+                        col={col}
+                        value={row[col.key] ?? ''}
+                        rowIndex={rowIndex}
+                        baseId={baseId}
+                        onChange={(key, val) => updateRow(rowIndex, key, val)}
+                      />
+                    </td>
+                  ))}
+                  <td className="irt-td irt-td-actions">
+                    {deleteConfirm === rowIndex ? (
+                      <span className="irt-delete-confirm">
+                        Remove?{' '}
+                        <button
+                          type="button"
+                          className="irt-btn-danger"
+                          onClick={() => removeRow(rowIndex)}
+                        >
+                          Yes
+                        </button>{' '}
+                        <button
+                          type="button"
+                          className="irt-btn-cancel"
+                          onClick={() => setDeleteConfirm(null)}
+                        >
+                          No
+                        </button>
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        className="irt-remove-btn"
+                        aria-label={`Remove row ${rowIndex + 1}`}
+                        onClick={() => setDeleteConfirm(rowIndex)}
+                      >
+                        ×
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {canAdd && (
+        <button type="button" className="irt-add-btn" onClick={addRow}>
+          + {addLabel}
+        </button>
+      )}
+    </div>
+  );
+}

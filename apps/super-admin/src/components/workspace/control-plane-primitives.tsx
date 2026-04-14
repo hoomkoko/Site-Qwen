@@ -308,6 +308,7 @@ export function PublishReadinessPanel({
   warnings,
   draftState,
   lastUpdated,
+  hint,
   actions,
 }: {
   score: number;
@@ -315,6 +316,7 @@ export function PublishReadinessPanel({
   warnings: number;
   draftState: string;
   lastUpdated?: string;
+  hint?: string;
   actions?: ReactNode;
 }) {
   const scoreTone = score >= 85 ? 'success' : score >= 65 ? 'warning' : 'danger';
@@ -339,6 +341,7 @@ export function PublishReadinessPanel({
       </div>
 
       {lastUpdated && <p className="cp-publish-meta">Last updated {lastUpdated}</p>}
+      {hint && <p className="cp-publish-hint">{hint}</p>}
       {actions && <div className="cp-publish-actions">{actions}</div>}
     </section>
   );

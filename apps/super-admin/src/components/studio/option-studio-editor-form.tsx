@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState, useMemo, useState } from 'react';
+import { useActionState, useMemo, useRef, useState } from 'react';
 
 import {
   createOptionStudioAction,
@@ -13,6 +13,17 @@ import {
   PublishReadinessPanel,
   ValidationSummaryPanel,
 } from '@/components/workspace/control-plane-primitives';
+import {
+  BlackoutDateRangeList,
+  type BlackoutDateRange,
+} from '@/components/workspace/blackout-date-range-list';
+import type { ColumnDef, RowData } from '@/components/workspace/inline-repeater-table';
+import { InlineRepeaterTable } from '@/components/workspace/inline-repeater-table';
+import {
+  OperatingWindowBuilder,
+  type OperatingWindow,
+} from '@/components/workspace/operating-window-builder';
+import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import type { TourStudioOptionCard } from '@/lib/super-admin-studio-data';
 
 import { StudioSubmitButton } from './studio-submit-button';
@@ -168,6 +179,113 @@ const sections = [
   ['publish', 'Preview / Publish'],
 ] as const;
 
+// ── Column definitions for InlineRepeaterTable ────────────────────────────────
+
+const PRICING_TIER_COLS: ColumnDef[] = [
+  { key: 'label', label: 'Label', type: 'text', placeholder: 'e.g. Adult' },
+  { key: 'amount', label: 'Amount', type: 'number', min: 0, step: 0.01, width: '100px' },
+  {
+    key: 'kind',
+    label: 'Kind',
+    type: 'select',
+    options: [
+      { value: 'adult', label: 'Adult' },
+      { value: 'child', label: 'Child' },
+      { value: 'infant', label: 'Infant' },
+      { value: 'group', label: 'Group' },
+      { value: 'private', label: 'Private' },
+    ],
+    width: '110px',
+  },
+  { key: 'description', label: 'Description', type: 'text', placeholder: 'Optional' },
+];
+
+const ADDON_COLS: ColumnDef[] = [
+  { key: 'label', label: 'Label', type: 'text', required: true, placeholder: 'Add-on name' },
+  { key: 'amount', label: 'Price', type: 'number', min: 0, step: 0.01, width: '90px' },
+  {
+    key: 'pricingMode',
+    label: 'Mode',
+    type: 'select',
+    options: [
+      { value: 'per-person', label: 'Per person' },
+      { value: 'one-time', label: 'One-time' },
+    ],
+    width: '110px',
+  },
+  { key: 'description', label: 'Description', type: 'text', placeholder: 'Optional' },
+];
+
+const REQUIRED_QUESTION_COLS: ColumnDef[] = [
+  { key: 'question', label: 'Question', type: 'text', required: true },
+  { key: 'hint', label: 'Hint', type: 'text', placeholder: 'Optional helper text' },
+];
+
+const CONDITIONAL_QUESTION_COLS: ColumnDef[] = [
+  { key: 'question', label: 'Question', type: 'text', required: true },
+  { key: 'condition', label: 'Condition', type: 'text', placeholder: 'e.g. when private=true' },
+];
+
+// ── Data normalizers ──────────────────────────────────────────────────────────
+
+function toPricingTierRows(value: TourStudioOptionCard['pricingTiers']): RowData[] {
+  return value.map((tier) => {
+    const r = asRecord(tier) ?? {};
+    return {
+      label: asString(r.label),
+      amount: r.amount !== undefined && r.amount !== null ? Number(r.amount) : '',
+      kind: asString(r.kind),
+      description: asString(r.description),
+    };
+  });
+}
+
+function toAddonRows(value: unknown): RowData[] {
+  return asRecordArray(value).map((addon) => ({
+    label: asString(addon.label),
+    amount: addon.amount !== undefined && addon.amount !== null ? Number(addon.amount) : '',
+    pricingMode: asString(addon.pricingMode),
+    description: asString(addon.description),
+  }));
+}
+
+function toRequiredQuestionRows(value: unknown): RowData[] {
+  return asRecordArray(value).map((q) => ({
+    question: asString(q.question),
+    hint: asString(q.hint),
+  }));
+}
+
+function toConditionalQuestionRows(value: unknown): RowData[] {
+  return asRecordArray(value).map((q) => ({
+    question: asString(q.question),
+    condition: asString(q.condition),
+  }));
+}
+
+function toOperatingWindows(value: unknown): OperatingWindow[] {
+  return asRecordArray(value).map((w) => ({
+    label: asString(w.label),
+    startTime: asString(w.startTime),
+    endTime: asString(w.endTime),
+    daysOfWeek: Array.isArray(w.daysOfWeek)
+      ? (w.daysOfWeek.filter(
+          (d): d is string => typeof d === 'string'
+        ) as OperatingWindow['daysOfWeek'])
+      : [],
+    note: asString(w.note),
+  }));
+}
+
+function toBlackoutRanges(value: unknown): BlackoutDateRange[] {
+  return asRecordArray(value).map((b) => ({
+    startDate: asString(b.startDate),
+    endDate: asString(b.endDate),
+    reason: asString(b.reason),
+    scope: asString(b.scope) || 'this-option',
+  }));
+}
+
 export function OptionStudioEditorForm({
   tourId,
   option,
@@ -181,6 +299,9 @@ export function OptionStudioEditorForm({
     initialState
   );
   const [activeSection, setActiveSection] = useState<(typeof sections)[number][0]>('identity');
+  const [isDirty, setIsDirty] = useState(false);
+  const { confirmDiscard } = useUnsavedChangesGuard(isDirty);
+  const formRef = useRef<HTMLFormElement>(null);
 
   const meetingOverride = asRecord(option.meetingOverride);
   const scheduleRules = asRecord(option.scheduleRules);
@@ -195,6 +316,26 @@ export function OptionStudioEditorForm({
   const addonsAndQuestions = asRecord(optionContent?.addonsAndQuestions);
   const releaseContent = asRecord(optionContent?.release);
   const policyContent = asRecord(optionContent?.policy);
+
+  // Dynamic structured field state
+  const [pricingTierRows, setPricingTierRows] = useState<RowData[]>(() =>
+    toPricingTierRows(option.pricingTiers)
+  );
+  const [addonRows, setAddonRows] = useState<RowData[]>(() =>
+    toAddonRows(addonsAndQuestions?.addons)
+  );
+  const [requiredQuestionRows, setRequiredQuestionRows] = useState<RowData[]>(() =>
+    toRequiredQuestionRows(addonsAndQuestions?.requiredQuestions)
+  );
+  const [conditionalQuestionRows, setConditionalQuestionRows] = useState<RowData[]>(() =>
+    toConditionalQuestionRows(addonsAndQuestions?.conditionalQuestions)
+  );
+  const [operatingWindows, setOperatingWindows] = useState<OperatingWindow[]>(() =>
+    toOperatingWindows(scheduleRules?.operatingWindows)
+  );
+  const [blackoutRanges, setBlackoutRanges] = useState<BlackoutDateRange[]>(() =>
+    toBlackoutRanges(scheduleRules?.blackoutDates)
+  );
 
   const sectionStatus = useMemo(
     () => ({
@@ -218,7 +359,13 @@ export function OptionStudioEditorForm({
   ];
 
   return (
-    <form action={formAction} className="studio-form studio-guided-form">
+    <form
+      ref={formRef}
+      action={formAction}
+      className="studio-form studio-guided-form"
+      onChange={() => setIsDirty(true)}
+      onSubmit={() => setIsDirty(false)}
+    >
       <input type="hidden" name="tourId" value={tourId} />
       {!isCreate ? <input type="hidden" name="optionId" value={option.id} /> : null}
 
@@ -419,22 +566,28 @@ export function OptionStudioEditorForm({
               defaultValue={joinTokenLines(recurrence?.daysOfWeek)}
             />
           </label>
-          <label className="field field-span-full">
-            <span>Operating windows</span>
-            <textarea
+          <div className="field field-span-full">
+            <span className="field-label">Operating windows</span>
+            <OperatingWindowBuilder
               name="operatingWindows"
-              rows={5}
-              defaultValue={joinScheduleWindowLines(scheduleRules?.operatingWindows)}
+              value={operatingWindows}
+              onChange={(windows) => {
+                setOperatingWindows(windows);
+                setIsDirty(true);
+              }}
             />
-          </label>
-          <label className="field field-span-full">
-            <span>Blackout dates</span>
-            <textarea
+          </div>
+          <div className="field field-span-full">
+            <span className="field-label">Blackout dates</span>
+            <BlackoutDateRangeList
               name="blackoutDates"
-              rows={4}
-              defaultValue={joinBlackoutLines(scheduleRules?.blackoutDates)}
+              value={blackoutRanges}
+              onChange={(ranges) => {
+                setBlackoutRanges(ranges);
+                setIsDirty(true);
+              }}
             />
-          </label>
+          </div>
           <label className="field">
             <span>Capacity mode</span>
             <select
@@ -587,14 +740,20 @@ export function OptionStudioEditorForm({
             <span>Meeting point note</span>
             <input type="text" name="meetingPoint" defaultValue={option.meetingPoint ?? ''} />
           </label>
-          <label className="field field-span-full">
-            <span>Pricing tiers</span>
-            <textarea
+          <div className="field field-span-full">
+            <span className="field-label">Pricing tiers</span>
+            <InlineRepeaterTable
               name="pricingTiers"
-              rows={5}
-              defaultValue={joinPricingTierLines(option.pricingTiers)}
+              value={pricingTierRows}
+              onChange={(rows) => {
+                setPricingTierRows(rows);
+                setIsDirty(true);
+              }}
+              columns={PRICING_TIER_COLS}
+              addLabel="Add tier"
+              emptyMessage="No pricing tiers defined."
             />
-          </label>
+          </div>
           <label className="field field-span-full">
             <span>Channel pricing override</span>
             <textarea
@@ -753,25 +912,34 @@ export function OptionStudioEditorForm({
               defaultValue={joinTokenLines(languageGuide?.channelVisibilityLanguages)}
             />
           </label>
-          <label className="field">
-            <span>Required questions</span>
-            <textarea
+          <div className="field">
+            <span className="field-label">Required questions</span>
+            <InlineRepeaterTable
               name="requiredQuestions"
-              rows={4}
-              defaultValue={joinQuestionLines(addonsAndQuestions?.requiredQuestions, 'required')}
+              value={requiredQuestionRows}
+              onChange={(rows) => {
+                setRequiredQuestionRows(rows);
+                setIsDirty(true);
+              }}
+              columns={REQUIRED_QUESTION_COLS}
+              addLabel="Add question"
+              emptyMessage="No required questions."
             />
-          </label>
-          <label className="field">
-            <span>Conditional questions</span>
-            <textarea
+          </div>
+          <div className="field">
+            <span className="field-label">Conditional questions</span>
+            <InlineRepeaterTable
               name="conditionalQuestions"
-              rows={4}
-              defaultValue={joinQuestionLines(
-                addonsAndQuestions?.conditionalQuestions,
-                'conditional'
-              )}
+              value={conditionalQuestionRows}
+              onChange={(rows) => {
+                setConditionalQuestionRows(rows);
+                setIsDirty(true);
+              }}
+              columns={CONDITIONAL_QUESTION_COLS}
+              addLabel="Add question"
+              emptyMessage="No conditional questions."
             />
-          </label>
+          </div>
         </div>
       </section>
 
@@ -843,14 +1011,20 @@ export function OptionStudioEditorForm({
               defaultValue={option.availabilityNote ?? ''}
             />
           </label>
-          <label className="field field-span-full">
-            <span>Option add-ons</span>
-            <textarea
+          <div className="field field-span-full">
+            <span className="field-label">Option add-ons</span>
+            <InlineRepeaterTable
               name="optionAddons"
-              rows={4}
-              defaultValue={joinAddonLines(addonsAndQuestions?.addons)}
+              value={addonRows}
+              onChange={(rows) => {
+                setAddonRows(rows);
+                setIsDirty(true);
+              }}
+              columns={ADDON_COLS}
+              addLabel="Add add-on"
+              emptyMessage="No add-ons defined."
             />
-          </label>
+          </div>
           <label className="field field-span-full">
             <span>CTA copy</span>
             <input
@@ -1029,7 +1203,7 @@ export function OptionStudioEditorForm({
           blockers={conflictMessages.length}
           warnings={Math.max(0, 3 - Math.min(3, conflictMessages.length))}
           draftState={option.state}
-          lastUpdated={option.nextAction}
+          hint={option.nextAction}
           actions={
             <Link
               href={`/catalog/options/${option.id}?tour=${tourId}`}
@@ -1054,7 +1228,13 @@ export function OptionStudioEditorForm({
           </span>
         </div>
         <div className="sticky-action-bar-actions">
-          <Link href={`/catalog/tours/${tourId}`} className="control-secondary-link">
+          <Link
+            href={`/catalog/tours/${tourId}`}
+            className="control-secondary-link"
+            onClick={(e) => {
+              if (!confirmDiscard()) e.preventDefault();
+            }}
+          >
             Back to tour
           </Link>
           <StudioSubmitButton

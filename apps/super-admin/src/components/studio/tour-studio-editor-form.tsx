@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState, useMemo, useState } from 'react';
+import { useActionState, useMemo, useRef, useState } from 'react';
 
 import {
   createTourStudioAction,
@@ -13,6 +13,9 @@ import {
   PublishReadinessPanel,
   ValidationSummaryPanel,
 } from '@/components/workspace/control-plane-primitives';
+import type { ColumnDef, RowData } from '@/components/workspace/inline-repeater-table';
+import { InlineRepeaterTable } from '@/components/workspace/inline-repeater-table';
+import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import type { SuperAdminTourStudio } from '@/lib/super-admin-studio-data';
 
 import { StudioSubmitButton } from './studio-submit-button';
@@ -128,6 +131,50 @@ const sections = [
   ['publish', 'Publish'],
 ] as const;
 
+const BOOKING_QUESTION_COLS: ColumnDef[] = [
+  { key: 'question', label: 'Question', type: 'text', required: true },
+  {
+    key: 'required',
+    label: 'Required',
+    type: 'select',
+    options: [
+      { value: 'required', label: 'Required' },
+      { value: 'optional', label: 'Optional' },
+    ],
+    width: '110px',
+  },
+];
+
+const TOUR_ADDON_COLS: ColumnDef[] = [
+  { key: 'label', label: 'Label', type: 'text', required: true, placeholder: 'Add-on name' },
+  { key: 'price', label: 'Price', type: 'number', min: 0, step: 0.01, width: '90px' },
+  {
+    key: 'perPerson',
+    label: 'Billing',
+    type: 'select',
+    options: [
+      { value: 'per-person', label: 'Per person' },
+      { value: 'one-time', label: 'One-time' },
+    ],
+    width: '110px',
+  },
+];
+
+function toBookingQuestionRows(value: SuperAdminTourStudio['bookingQuestions']): RowData[] {
+  return value.map((q) => ({
+    question: q.question,
+    required: q.required ? 'required' : 'optional',
+  }));
+}
+
+function toTourAddonRows(value: SuperAdminTourStudio['addons']): RowData[] {
+  return value.map((a) => ({
+    label: a.label,
+    price: a.price,
+    perPerson: a.perPerson ? 'per-person' : 'one-time',
+  }));
+}
+
 export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio }) {
   const isCreate = !studio.tour.id;
   const [state, formAction] = useActionState(
@@ -135,6 +182,15 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
     initialState
   );
   const [activeSection, setActiveSection] = useState<(typeof sections)[number][0]>('basics');
+  const [isDirty, setIsDirty] = useState(false);
+  const { confirmDiscard } = useUnsavedChangesGuard(isDirty);
+  const formRef = useRef<HTMLFormElement>(null);
+  const [bookingQuestionRows, setBookingQuestionRows] = useState<RowData[]>(() =>
+    toBookingQuestionRows(studio.bookingQuestions)
+  );
+  const [tourAddonRows, setTourAddonRows] = useState<RowData[]>(() =>
+    toTourAddonRows(studio.addons)
+  );
 
   const tourContent = asRecord(studio.tourContent);
   const admin = asRecord(tourContent?.admin);
@@ -166,7 +222,13 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
   );
 
   return (
-    <form action={formAction} className="studio-form studio-guided-form">
+    <form
+      ref={formRef}
+      action={formAction}
+      className="studio-form studio-guided-form"
+      onChange={() => setIsDirty(true)}
+      onSubmit={() => setIsDirty(false)}
+    >
       {!isCreate ? <input type="hidden" name="tourId" value={studio.tour.id} /> : null}
 
       <header className="studio-guided-form-header">
@@ -535,18 +597,34 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
               defaultValue={studio.otaPrice ?? ''}
             />
           </label>
-          <label className="field field-span-full">
-            <span>Booking questions</span>
-            <textarea
+          <div className="field field-span-full">
+            <span className="field-label">Booking questions</span>
+            <InlineRepeaterTable
               name="bookingQuestions"
-              rows={4}
-              defaultValue={joinQuestions(studio.bookingQuestions)}
+              value={bookingQuestionRows}
+              onChange={(rows) => {
+                setBookingQuestionRows(rows);
+                setIsDirty(true);
+              }}
+              columns={BOOKING_QUESTION_COLS}
+              addLabel="Add question"
+              emptyMessage="No booking questions."
             />
-          </label>
-          <label className="field field-span-full">
-            <span>Add-ons</span>
-            <textarea name="addons" rows={4} defaultValue={joinAddons(studio.addons)} />
-          </label>
+          </div>
+          <div className="field field-span-full">
+            <span className="field-label">Add-ons</span>
+            <InlineRepeaterTable
+              name="addons"
+              value={tourAddonRows}
+              onChange={(rows) => {
+                setTourAddonRows(rows);
+                setIsDirty(true);
+              }}
+              columns={TOUR_ADDON_COLS}
+              addLabel="Add add-on"
+              emptyMessage="No add-ons."
+            />
+          </div>
         </div>
         <div className="studio-checkbox-grid">
           <label className="studio-checkbox">
@@ -1042,7 +1120,13 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
           </span>
         </div>
         <div className="sticky-action-bar-actions">
-          <Link href="/catalog/tours" className="control-secondary-link">
+          <Link
+            href="/catalog/tours"
+            className="control-secondary-link"
+            onClick={(e) => {
+              if (!confirmDiscard()) e.preventDefault();
+            }}
+          >
             Back to tours
           </Link>
           <StudioSubmitButton
