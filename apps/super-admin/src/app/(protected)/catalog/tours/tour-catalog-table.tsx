@@ -7,8 +7,6 @@ import { updateTourQuickAction } from '@/app/(protected)/catalog/actions';
 import { Drawer, DrawerFact, DrawerFactGrid, DrawerSection } from '@/components/workspace/drawer';
 import type { SuperAdminTourRecord, TourLifecycleState } from '@/lib/super-admin-data';
 
-// ─── Lifecycle chip ───────────────────────────────────────────────────────────
-
 function LifecycleChip({ state }: { state: TourLifecycleState }) {
   const labels: Record<TourLifecycleState, string> = {
     published: 'Published',
@@ -16,14 +14,13 @@ function LifecycleChip({ state }: { state: TourLifecycleState }) {
     draft: 'Draft',
     'qa-blocked': 'QA blocked',
   };
+
   return (
     <span className="lifecycle-chip" data-state={state}>
       {labels[state]}
     </span>
   );
 }
-
-// ─── Readiness inline bar ─────────────────────────────────────────────────────
 
 function ReadinessBar({ score }: { score: number }) {
   return (
@@ -40,7 +37,21 @@ function ReadinessBar({ score }: { score: number }) {
   );
 }
 
-// ─── Row action menu ──────────────────────────────────────────────────────────
+function MissingSummary({ indicators }: { indicators: readonly string[] }) {
+  if (!indicators.length) {
+    return <span className="tour-missing-clear">Complete</span>;
+  }
+
+  if (indicators.length === 1) {
+    return <span className="tour-missing-item">{indicators[0]}</span>;
+  }
+
+  return (
+    <span className="tour-missing-item">
+      {indicators[0]} <small>+{indicators.length - 1}</small>
+    </span>
+  );
+}
 
 function TourRowActions({
   tour,
@@ -56,21 +67,22 @@ function TourRowActions({
       <button
         type="button"
         className="row-action-trigger"
-        onClick={(e) => {
-          e.stopPropagation();
-          setOpen((o) => !o);
+        onClick={(event) => {
+          event.stopPropagation();
+          setOpen((prev) => !prev);
         }}
         aria-label="Tour actions"
         aria-expanded={open}
         aria-haspopup="menu"
       >
-        ···
+        ...
       </button>
+
       {open && (
         <div
           className="row-action-popover"
           role="menu"
-          onClick={(e) => e.stopPropagation()}
+          onClick={(event) => event.stopPropagation()}
           onMouseLeave={() => setOpen(false)}
         >
           <button
@@ -84,35 +96,36 @@ function TourRowActions({
           >
             Inspect tour
           </button>
+
           <div className="row-action-sep" />
+
           <Link
             href={`/catalog/tours/${tour.id}`}
-            className="row-action-item"
+            className="row-action-item row-action-link"
             role="menuitem"
-            style={{ display: 'flex', alignItems: 'center' }}
             onClick={() => setOpen(false)}
           >
             Open studio
           </Link>
           <Link
             href={`/catalog/tours/${tour.id}/preview`}
-            className="row-action-item"
+            className="row-action-item row-action-link"
             role="menuitem"
-            style={{ display: 'flex', alignItems: 'center' }}
             onClick={() => setOpen(false)}
           >
             Preview
           </Link>
           <Link
             href={`/catalog/options?tour=${tour.id}`}
-            className="row-action-item"
+            className="row-action-item row-action-link"
             role="menuitem"
-            style={{ display: 'flex', alignItems: 'center' }}
             onClick={() => setOpen(false)}
           >
             Options studio
           </Link>
+
           <div className="row-action-sep" />
+
           <form action={updateTourQuickAction}>
             <input type="hidden" name="tourId" value={tour.id} />
             <input type="hidden" name="action" value="duplicate" />
@@ -120,6 +133,7 @@ function TourRowActions({
               Duplicate
             </button>
           </form>
+
           <form action={updateTourQuickAction}>
             <input type="hidden" name="tourId" value={tour.id} />
             <input
@@ -142,8 +156,6 @@ function TourRowActions({
   );
 }
 
-// ─── Tour inspector drawer ────────────────────────────────────────────────────
-
 function TourInspectorDrawer({
   tour,
   onClose,
@@ -158,20 +170,18 @@ function TourInspectorDrawer({
       open={true}
       onClose={onClose}
       title={tour.title}
-      subtitle={`${tour.city} · ${tour.category}`}
+      subtitle={`${tour.city} | ${tour.category}`}
       footer={
-        <div style={{ display: 'flex', gap: 8, flex: 1 }}>
+        <div className="tour-inspector-footer-actions">
           <Link
             href={`/catalog/tours/${tour.id}`}
-            className="control-primary-link"
-            style={{ flex: 1, textAlign: 'center' }}
+            className="control-primary-link tour-inspector-footer-link"
           >
             Open studio
           </Link>
           <Link
             href={`/catalog/tours/${tour.id}/preview`}
-            className="control-secondary-link"
-            style={{ flex: 1, textAlign: 'center' }}
+            className="control-secondary-link tour-inspector-footer-link"
           >
             Preview
           </Link>
@@ -188,42 +198,17 @@ function TourInspectorDrawer({
       </DrawerSection>
 
       <DrawerSection label="Release context">
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 6 }}>
+        <div className="tour-inspector-readiness-grid">
           {tour.readiness.map((item) => (
-            <div
-              key={item.label}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: '6px 10px',
-                background: 'rgba(255,255,255,0.72)',
-                border: '1px solid var(--line)',
-                borderRadius: 8,
-                fontSize: '0.82rem',
-              }}
-            >
-              <span style={{ color: 'var(--muted)' }}>{item.label}</span>
-              <span
-                style={{
-                  fontWeight: 600,
-                  color:
-                    item.state === 'ready'
-                      ? '#0f7a4f'
-                      : item.state === 'blocked'
-                        ? '#b91c1c'
-                        : '#92650a',
-                  textTransform: 'capitalize',
-                }}
-              >
-                {item.state}
-              </span>
+            <div key={item.label} className="tour-inspector-readiness-item" data-state={item.state}>
+              <span>{item.label}</span>
+              <strong>{item.state}</strong>
             </div>
           ))}
         </div>
       </DrawerSection>
 
-      <DrawerSection label="Content details">
+      <DrawerSection label="Commercial summary">
         <DrawerFactGrid>
           <DrawerFact
             label="Options"
@@ -237,13 +222,9 @@ function TourInspectorDrawer({
 
       {tour.highlights.length > 0 && (
         <DrawerSection label="Highlights">
-          <ul
-            style={{ margin: 0, paddingLeft: 16, display: 'flex', flexDirection: 'column', gap: 4 }}
-          >
-            {tour.highlights.map((h) => (
-              <li key={h} style={{ fontSize: '0.84rem', color: 'var(--ink)', lineHeight: 1.4 }}>
-                {h}
-              </li>
+          <ul className="tour-inspector-list">
+            {tour.highlights.map((highlight) => (
+              <li key={highlight}>{highlight}</li>
             ))}
           </ul>
         </DrawerSection>
@@ -251,50 +232,23 @@ function TourInspectorDrawer({
 
       {tour.missingIndicators.length > 0 && (
         <DrawerSection label="Missing content">
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            {tour.missingIndicators.map((ind) => (
-              <div
-                key={ind}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  padding: '5px 10px',
-                  background: 'rgba(220,38,38,0.05)',
-                  border: '1px solid rgba(220,38,38,0.15)',
-                  borderRadius: 7,
-                  fontSize: '0.82rem',
-                  color: '#b91c1c',
-                }}
-              >
-                <span>⚠</span>
-                {ind}
-              </div>
+          <ul className="tour-inspector-alert-list">
+            {tour.missingIndicators.map((indicator) => (
+              <li key={indicator}>
+                <span aria-hidden="true">!</span>
+                <span>{indicator}</span>
+              </li>
             ))}
-          </div>
+          </ul>
         </DrawerSection>
       )}
 
       <DrawerSection label="Next action">
-        <p
-          style={{
-            fontSize: '0.84rem',
-            lineHeight: 1.55,
-            color: 'var(--ink)',
-            padding: '10px 12px',
-            background: 'rgba(255,255,255,0.72)',
-            border: '1px solid var(--line)',
-            borderRadius: 10,
-          }}
-        >
-          {tour.nextAction}
-        </p>
+        <p className="tour-inspector-next-action">{tour.nextAction}</p>
       </DrawerSection>
     </Drawer>
   );
 }
-
-// ─── Batch bar ────────────────────────────────────────────────────────────────
 
 function TourBatchBar({
   count,
@@ -306,31 +260,23 @@ function TourBatchBar({
   formId: string;
 }) {
   if (count === 0) return null;
+
   return (
     <div className="batch-action-bar">
       <span className="batch-action-count">{count} selected</span>
       <div className="batch-action-sep" />
-      <select
-        name="action"
-        form={formId}
-        style={{
-          padding: '4px 8px',
-          borderRadius: 7,
-          border: '1px solid rgba(255,255,255,0.25)',
-          background: 'transparent',
-          color: '#fff',
-          fontSize: '0.82rem',
-        }}
-        defaultValue="archive"
-      >
+
+      <select name="action" form={formId} className="batch-action-select" defaultValue="archive">
         <option value="archive">Archive selected</option>
         <option value="unarchive">Unarchive selected</option>
-        <option value="mark-draft">Mark draft</option>
-        <option value="mark-active">Mark active</option>
+        <option value="mark-draft">Mark as draft</option>
+        <option value="mark-active">Mark as active</option>
       </select>
+
       <button type="submit" form={formId} className="batch-action-btn">
         Run action
       </button>
+
       <button
         type="button"
         className="batch-clear-btn"
@@ -350,8 +296,6 @@ function TourBatchBar({
   );
 }
 
-// ─── Main table ───────────────────────────────────────────────────────────────
-
 interface TourCatalogTableProps {
   tours: SuperAdminTourRecord[];
   batchFormId: string;
@@ -364,19 +308,22 @@ export function TourCatalogTable({ tours, batchFormId }: TourCatalogTableProps) 
   const toggleSelect = useCallback((id: string) => {
     setSelectedIds((prev) => {
       const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
       return next;
     });
   }, []);
 
   const toggleAll = useCallback(() => {
     setSelectedIds((prev) =>
-      prev.size === tours.length ? new Set() : new Set(tours.map((t) => t.id))
+      prev.size === tours.length ? new Set() : new Set(tours.map((tour) => tour.id))
     );
   }, [tours]);
 
-  const allSelected = selectedIds.size === tours.length && tours.length > 0;
+  const allSelected = tours.length > 0 && selectedIds.size === tours.length;
 
   return (
     <>
@@ -387,7 +334,7 @@ export function TourCatalogTable({ tours, batchFormId }: TourCatalogTableProps) 
       />
 
       <div className="data-table-wrapper">
-        <table className="data-table" aria-label="Tour catalog">
+        <table className="data-table" aria-label="Tours operational table">
           <thead>
             <tr>
               <th className="col-check">
@@ -398,13 +345,13 @@ export function TourCatalogTable({ tours, batchFormId }: TourCatalogTableProps) 
                   aria-label="Select all tours"
                 />
               </th>
-              <th className="col-title">Tour</th>
+              <th className="col-title">Identity</th>
               <th>Lifecycle</th>
-              <th style={{ width: '140px' }}>Readiness</th>
-              <th>Options</th>
-              <th>Price range</th>
-              <th>Location</th>
-              <th className="col-date">Updated</th>
+              <th className="col-readiness">Readiness</th>
+              <th>Missing content</th>
+              <th>Channel posture</th>
+              <th className="col-owner">Owner / Updated</th>
+              <th className="col-next-action">Next action</th>
               <th className="col-actions">
                 <span className="sr-only">Actions</span>
               </th>
@@ -418,13 +365,14 @@ export function TourCatalogTable({ tours, batchFormId }: TourCatalogTableProps) 
                 </td>
               </tr>
             )}
+
             {tours.map((tour) => (
               <tr
                 key={tour.id}
                 data-selected={selectedIds.has(tour.id) ? 'true' : 'false'}
                 onClick={() => setInspectedTour(tour)}
               >
-                <td className="col-check" onClick={(e) => e.stopPropagation()}>
+                <td className="col-check" onClick={(event) => event.stopPropagation()}>
                   <input
                     form={batchFormId}
                     type="checkbox"
@@ -435,58 +383,44 @@ export function TourCatalogTable({ tours, batchFormId }: TourCatalogTableProps) 
                     aria-label={`Select ${tour.title}`}
                   />
                 </td>
+
                 <td className="col-title">
-                  <div style={{ overflow: 'hidden' }}>
-                    <div
-                      style={{
-                        fontWeight: 600,
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        whiteSpace: 'nowrap',
-                      }}
-                    >
-                      {tour.title}
-                      {tour.lifecycle === 'qa-blocked' && (
-                        <span
-                          title="QA Blocked"
-                          style={{ marginLeft: 5, color: '#b91c1c', fontSize: '0.72rem' }}
-                        >
-                          ⊘
-                        </span>
-                      )}
-                    </div>
-                    <div
-                      style={{
-                        fontSize: '0.76rem',
-                        color: 'var(--muted)',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        whiteSpace: 'nowrap',
-                      }}
-                    >
-                      {tour.category}
-                    </div>
+                  <div className="tour-identity-cell">
+                    <strong>{tour.title}</strong>
+                    <span>{tour.category}</span>
+                    <span>{tour.city}</span>
                   </div>
                 </td>
+
                 <td>
                   <LifecycleChip state={tour.lifecycle} />
                 </td>
-                <td>
+
+                <td className="col-readiness">
                   <ReadinessBar score={tour.readinessScore} />
                 </td>
+
                 <td>
-                  <span style={{ fontVariantNumeric: 'tabular-nums' }}>{tour.optionsCount}</span>
+                  <MissingSummary indicators={tour.missingIndicators} />
                 </td>
+
                 <td>
-                  <span style={{ fontSize: '0.82rem', color: 'var(--muted)' }}>
-                    {tour.priceBand}
-                  </span>
+                  <div className="tour-channel-cell">
+                    <span>{tour.publishStatus}</span>
+                    <small>{tour.channelMappingStatus}</small>
+                  </div>
                 </td>
-                <td>
-                  <span style={{ fontSize: '0.82rem' }}>{tour.city}</span>
+
+                <td className="col-owner">
+                  <div className="tour-owner-cell">
+                    <span>{tour.ownerLabel}</span>
+                    <small>{tour.updatedLabel}</small>
+                  </div>
                 </td>
-                <td className="col-date">{tour.updatedLabel}</td>
-                <td className="col-actions" onClick={(e) => e.stopPropagation()}>
+
+                <td className="col-next-action">{tour.nextAction}</td>
+
+                <td className="col-actions" onClick={(event) => event.stopPropagation()}>
                   <TourRowActions tour={tour} onInspect={setInspectedTour} />
                 </td>
               </tr>
@@ -494,7 +428,6 @@ export function TourCatalogTable({ tours, batchFormId }: TourCatalogTableProps) 
           </tbody>
         </table>
 
-        {/* Simple pagination info */}
         <div className="table-pagination">
           <span>
             {tours.length} tour{tours.length !== 1 ? 's' : ''} in view

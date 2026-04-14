@@ -103,22 +103,9 @@ function buildDuplicateSummary(image: MediaLibraryImage) {
 
 function MediaThumb({ image }: { image: MediaLibraryImage }) {
   return (
-    <div
-      style={{
-        width: 120,
-        height: 84,
-        borderRadius: 18,
-        overflow: 'hidden',
-        background: '#f2f1e8',
-        flexShrink: 0,
-      }}
-    >
+    <div className="media-library-thumb">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={image.url}
-        alt={image.alt?.trim() || 'Media library asset'}
-        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-      />
+      <img src={image.url} alt={image.alt?.trim() || 'Media library asset'} />
     </div>
   );
 }
@@ -126,8 +113,8 @@ function MediaThumb({ image }: { image: MediaLibraryImage }) {
 function MediaReviewCard({ image }: { image: MediaLibraryImage }) {
   return (
     <div key={image.id} className="stack-row">
-      <div style={{ display: 'grid', gap: '1rem', width: '100%' }}>
-        <div style={{ display: 'flex', gap: '1rem', alignItems: 'flex-start' }}>
+      <div className="media-library-review-shell">
+        <div className="media-library-row-main">
           <MediaThumb image={image} />
           <div className="stack-row-copy">
             <strong>{image.alt?.trim() || 'Alt text missing'}</strong>
@@ -400,14 +387,7 @@ export default async function MediaLibraryPage({
             {duplicateWatch.length ? (
               duplicateWatch.map((image) => (
                 <div key={image.id} className="stack-row">
-                  <div
-                    style={{
-                      display: 'flex',
-                      gap: '1rem',
-                      alignItems: 'flex-start',
-                      width: '100%',
-                    }}
-                  >
+                  <div className="media-library-row-main">
                     <MediaThumb image={image} />
                     <div className="stack-row-copy">
                       <strong>{image.alt?.trim() || image.id}</strong>
@@ -459,9 +439,7 @@ export default async function MediaLibraryPage({
         <div className="stack-list">
           {recentAssets.map((image) => (
             <div key={image.id} className="stack-row">
-              <div
-                style={{ display: 'flex', gap: '1rem', alignItems: 'flex-start', width: '100%' }}
-              >
+              <div className="media-library-row-main">
                 <MediaThumb image={image} />
                 <div className="stack-row-copy">
                   <strong>{image.alt?.trim() || 'Alt text missing'}</strong>

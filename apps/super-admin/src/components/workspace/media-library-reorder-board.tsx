@@ -129,12 +129,13 @@ export function MediaLibraryReorderBoard({ assets, action }: MediaLibraryReorder
           <input key={`hidden-${asset.id}`} type="hidden" name="imageId" value={asset.id} />
         ))}
 
-        <div className="stack-list">
+        <div className="stack-list media-reorder-list">
           {visibleAssets.length ? (
             visibleAssets.map((asset, index) => (
               <div
                 key={asset.id}
-                className="stack-row"
+                className="stack-row media-reorder-row"
+                data-dragging={draggingId === asset.id ? 'true' : 'false'}
                 draggable
                 onDragStart={() => setDraggingId(asset.id)}
                 onDragOver={(event) => event.preventDefault()}
@@ -146,30 +147,11 @@ export function MediaLibraryReorderBoard({ assets, action }: MediaLibraryReorder
                   setDraggingId(null);
                 }}
                 onDragEnd={() => setDraggingId(null)}
-                style={{
-                  borderRadius: 12,
-                  border: draggingId === asset.id ? '1px solid rgba(179, 104, 65, 0.35)' : 'none',
-                  background: draggingId === asset.id ? 'rgba(179, 104, 65, 0.08)' : 'transparent',
-                  paddingInline: 8,
-                }}
               >
-                <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', minWidth: 0 }}>
-                  <div
-                    style={{
-                      width: 78,
-                      height: 56,
-                      borderRadius: 10,
-                      overflow: 'hidden',
-                      flexShrink: 0,
-                      border: '1px solid rgba(16, 32, 48, 0.12)',
-                    }}
-                  >
+                <div className="media-reorder-main">
+                  <div className="media-reorder-thumb">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={asset.url}
-                      alt={asset.alt?.trim() || 'Media asset'}
-                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                    />
+                    <img src={asset.url} alt={asset.alt?.trim() || 'Media asset'} />
                   </div>
 
                   <div className="stack-row-copy">
@@ -177,24 +159,30 @@ export function MediaLibraryReorderBoard({ assets, action }: MediaLibraryReorder
                       #{index + 1} {asset.alt?.trim() || asset.id}
                     </strong>
                     <span>{asset.category?.trim() || 'Uncategorized'}</span>
-                    <small>
-                      {asset.heroReady ? 'Hero-ready' : 'Hero-watch'} ·{' '}
-                      {asset.verticalReady ? 'Vertical-ready' : 'Vertical-watch'} ·{' '}
-                      {asset.needsReview ? 'Needs review' : 'Stable'}
-                    </small>
+                    <div className="media-reorder-flags">
+                      <span data-tone={asset.heroReady ? 'ready' : 'watch'}>
+                        {asset.heroReady ? 'Hero ready' : 'Hero watch'}
+                      </span>
+                      <span data-tone={asset.verticalReady ? 'ready' : 'watch'}>
+                        {asset.verticalReady ? 'Vertical ready' : 'Vertical watch'}
+                      </span>
+                      <span data-tone={asset.needsReview ? 'watch' : 'neutral'}>
+                        {asset.needsReview ? 'Needs review' : 'Stable'}
+                      </span>
+                    </div>
                   </div>
                 </div>
 
-                <div className="stack-row-meta">
-                  <small>Drag to reorder</small>
-                  <div
-                    className="inspector-actions"
-                    style={{ marginTop: 0, paddingTop: 0, borderTop: 0 }}
-                  >
+                <div className="stack-row-meta media-reorder-meta">
+                  <small>
+                    {draggingId === asset.id ? 'Drop onto a new slot' : 'Drag to reorder'}
+                  </small>
+                  <div className="media-reorder-actions">
                     <button
                       type="button"
                       className="control-secondary-link"
                       onClick={() => moveByOffset(asset.id, -1)}
+                      aria-label={`Move ${asset.alt?.trim() || asset.id} up`}
                     >
                       Move up
                     </button>
@@ -202,6 +190,7 @@ export function MediaLibraryReorderBoard({ assets, action }: MediaLibraryReorder
                       type="button"
                       className="control-secondary-link"
                       onClick={() => moveByOffset(asset.id, 1)}
+                      aria-label={`Move ${asset.alt?.trim() || asset.id} down`}
                     >
                       Move down
                     </button>

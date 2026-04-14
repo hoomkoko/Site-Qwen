@@ -2,59 +2,102 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { logoutAction } from '@/app/login/actions';
 import type { SuperAdminSession } from '@/lib/super-admin-auth';
 
+import { SUPER_ADMIN_GOTO_SHORTCUTS } from './super-admin-route-inventory';
 import { StatusBadge } from './status-badge';
 import { SuperAdminCommandMenu } from './super-admin-command-menu';
 import { SuperAdminNav } from './super-admin-nav';
 
-// ─── Breadcrumb ───────────────────────────────────────────────────────────────
-
-const BREADCRUMB_LABELS: Record<string, string> = {
+const BREADCRUMB_LABELS: Readonly<Record<string, string>> = {
   '': 'Overview',
   bookings: 'Bookings',
   customers: 'Customers',
   catalog: 'Catalog',
   tours: 'Tours',
+  options: 'Options',
   categories: 'Categories',
-  pricing: 'Pricing',
+  destinations: 'Destinations',
+  locations: 'Locations',
+  'content-media': 'Content & Media',
+  library: 'Media Library',
+  reviews: 'Reviews',
+  'pricing-inventory': 'Pricing & Inventory',
+  'pricing-rules': 'Pricing Rules',
   availability: 'Availability',
-  marketing: 'Marketing',
+  merchandising: 'Merchandising',
   homepage: 'Homepage',
   collections: 'Collections',
-  media: 'Media',
-  reviews: 'Reviews',
+  governance: 'Governance',
   releases: 'Releases',
-  flags: 'Feature Flags',
-  roles: 'Roles',
-  audit: 'Audit',
+  audit: 'Audit Log',
+  roles: 'Roles & Access',
+  'feature-flags': 'Feature Flags',
   settings: 'Settings',
   new: 'New',
-  edit: 'Edit',
+  preview: 'Preview',
 };
+
+const SIDEBAR_COLLAPSED_KEY = 'super-admin-sidebar-collapsed';
+
+interface Notification {
+  id: string;
+  title: string;
+  time: string;
+  href: string;
+  unread: boolean;
+  severity: 'blocker' | 'warning' | 'info';
+}
+
+const INITIAL_NOTIFICATIONS: Notification[] = [
+  {
+    id: 'rel-1',
+    title: 'Release package blocked by 2 QA checks',
+    time: '5m ago',
+    href: '/governance/releases',
+    unread: true,
+    severity: 'blocker',
+  },
+  {
+    id: 'rel-2',
+    title: 'Pricing rule simulation changed 12 tours',
+    time: '42m ago',
+    href: '/pricing-inventory/pricing-rules',
+    unread: true,
+    severity: 'warning',
+  },
+  {
+    id: 'gov-3',
+    title: 'New role permission update applied',
+    time: '2h ago',
+    href: '/governance/roles',
+    unread: false,
+    severity: 'info',
+  },
+];
 
 function Breadcrumb({ pathname }: { pathname: string }) {
   const segments = pathname.split('/').filter(Boolean);
 
   const crumbs = [
     { label: 'SeaLand', href: '/' },
-    ...segments.map((seg, i) => ({
-      label: BREADCRUMB_LABELS[seg] ?? seg,
-      href: '/' + segments.slice(0, i + 1).join('/'),
+    ...segments.map((segment, index) => ({
+      label: BREADCRUMB_LABELS[segment] ?? segment,
+      href: '/' + segments.slice(0, index + 1).join('/'),
     })),
   ];
 
   return (
     <nav className="toolbar-breadcrumb" aria-label="Breadcrumb">
       <ol>
-        {crumbs.map((crumb, i) => {
-          const isLast = i === crumbs.length - 1;
+        {crumbs.map((crumb, index) => {
+          const last = index === crumbs.length - 1;
           return (
             <li key={crumb.href}>
-              {!isLast ? (
+              {!last ? (
                 <>
                   <Link href={crumb.href}>{crumb.label}</Link>
                   <span className="toolbar-breadcrumb-sep" aria-hidden="true">
@@ -72,44 +115,39 @@ function Breadcrumb({ pathname }: { pathname: string }) {
   );
 }
 
-// ─── Notification Bell ────────────────────────────────────────────────────────
-
-interface Notification {
-  id: string;
-  title: string;
-  time: string;
-  unread: boolean;
-}
-
-const MOCK_NOTIFICATIONS: Notification[] = [
-  { id: '1', title: 'Release v3.14 pending approval', time: '5m ago', unread: true },
-  { id: '2', title: '2 tours flagged for QA review', time: '42m ago', unread: true },
-  { id: '3', title: 'Pricing rule updated by admin', time: '2h ago', unread: false },
-];
-
-function NotificationBell() {
+function NotificationBell({
+  notifications,
+  onMarkAllRead,
+  onItemRead,
+}: {
+  notifications: Notification[];
+  onMarkAllRead: () => void;
+  onItemRead: (id: string) => void;
+}) {
   const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  const unreadCount = MOCK_NOTIFICATIONS.filter((n) => n.unread).length;
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  const unreadCount = notifications.filter((item) => item.unread).length;
 
   useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) {
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
         setOpen(false);
       }
     };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
   }, []);
 
   return (
-    <div ref={ref} style={{ position: 'relative' }}>
+    <div ref={containerRef} className="notification-shell">
       <button
         type="button"
         className="notification-bell"
-        onClick={() => setOpen((o) => !o)}
         aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ''}`}
         aria-expanded={open}
+        onClick={() => setOpen((prev) => !prev)}
       >
         <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
           <path
@@ -117,48 +155,45 @@ function NotificationBell() {
             fill="currentColor"
           />
         </svg>
-        {unreadCount > 0 && (
-          <span className="notification-count" aria-hidden="true">
-            {unreadCount}
-          </span>
-        )}
+
+        {unreadCount > 0 && <span className="notification-count">{unreadCount}</span>}
       </button>
 
       {open && (
         <div className="notification-dropdown" role="dialog" aria-label="Notifications">
           <div className="notification-dropdown-header">
-            <strong>Notifications</strong>
-            <button
-              type="button"
-              style={{
-                background: 'none',
-                border: 'none',
-                fontSize: '0.8rem',
-                color: 'var(--accent)',
-                cursor: 'pointer',
-                fontWeight: 600,
-              }}
-              onClick={() => setOpen(false)}
-            >
+            <strong>Release attention</strong>
+            <button type="button" className="notification-action-link" onClick={onMarkAllRead}>
               Mark all read
             </button>
           </div>
-          {MOCK_NOTIFICATIONS.map((n) => (
-            <div key={n.id} className="notification-item" data-unread={n.unread ? 'true' : 'false'}>
-              {n.unread && <div className="notification-dot" />}
-              <div className="notification-item-body">
-                <div className="notification-item-title">{n.title}</div>
-                <div className="notification-item-time">{n.time}</div>
-              </div>
-            </div>
-          ))}
-          <div style={{ padding: '10px 16px', textAlign: 'center' }}>
+
+          {notifications.map((item) => (
             <Link
-              href="/releases"
-              style={{ fontSize: '0.82rem', color: 'var(--accent)', fontWeight: 600 }}
+              key={item.id}
+              href={item.href}
+              className="notification-item"
+              data-unread={item.unread ? 'true' : 'false'}
+              onClick={() => {
+                onItemRead(item.id);
+                setOpen(false);
+              }}
+            >
+              <span className="notification-dot" data-severity={item.severity} aria-hidden="true" />
+              <span className="notification-item-body">
+                <span className="notification-item-title">{item.title}</span>
+                <span className="notification-item-time">{item.time}</span>
+              </span>
+            </Link>
+          ))}
+
+          <div className="notification-footer-link-row">
+            <Link
+              href="/governance/releases"
+              className="notification-footer-link"
               onClick={() => setOpen(false)}
             >
-              View all in Releases →
+              Open releases queue
             </Link>
           </div>
         </div>
@@ -167,38 +202,40 @@ function NotificationBell() {
   );
 }
 
-// ─── User Menu ────────────────────────────────────────────────────────────────
-
 function UserMenu({ session }: { session: SuperAdminSession }) {
   const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) {
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
         setOpen(false);
       }
     };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
   }, []);
 
-  const initials = session.name
-    .split(' ')
-    .map((n) => n[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase();
+  const initials = useMemo(
+    () =>
+      session.name
+        .split(' ')
+        .map((part) => part[0])
+        .join('')
+        .slice(0, 2)
+        .toUpperCase(),
+    [session.name]
+  );
 
   return (
-    <div ref={ref} style={{ position: 'relative' }}>
+    <div ref={containerRef} className="toolbar-user-menu">
       <button
         type="button"
         className="toolbar-user-btn"
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
         aria-label={`User menu for ${session.name}`}
-        aria-haspopup="true"
       >
         <span className="toolbar-avatar" aria-hidden="true">
           {initials}
@@ -221,21 +258,16 @@ function UserMenu({ session }: { session: SuperAdminSession }) {
           <strong>{session.name}</strong>
           <span>{session.email}</span>
           <StatusBadge tone="role">{session.role.replaceAll('_', ' ')}</StatusBadge>
-          <div style={{ height: '1px', background: 'var(--line)', margin: '4px 0' }} />
+          <div className="user-menu-divider" />
           <Link
             href="/settings"
-            className="control-secondary-link"
-            style={{ fontSize: '0.84rem' }}
+            className="control-secondary-link user-menu-link"
             onClick={() => setOpen(false)}
           >
             Platform settings
           </Link>
-          <form action={logoutAction} style={{ marginTop: 4 }}>
-            <button
-              type="submit"
-              className="control-ghost-button"
-              style={{ fontSize: '0.84rem', width: '100%' }}
-            >
+          <form action={logoutAction}>
+            <button type="submit" className="control-ghost-button user-menu-signout">
               Sign out
             </button>
           </form>
@@ -245,28 +277,23 @@ function UserMenu({ session }: { session: SuperAdminSession }) {
   );
 }
 
-// ─── Sidebar Collapse Toggle ──────────────────────────────────────────────────
-
-function SidebarCollapseBtn({ collapsed, onClick }: { collapsed: boolean; onClick: () => void }) {
+function SidebarCollapseButton({
+  collapsed,
+  onClick,
+}: {
+  collapsed: boolean;
+  onClick: () => void;
+}) {
   return (
     <button
       type="button"
       className="sidebar-collapse-btn"
+      data-collapsed={collapsed ? 'true' : 'false'}
       onClick={onClick}
       aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
       title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
     >
-      <svg
-        width="16"
-        height="16"
-        viewBox="0 0 16 16"
-        fill="none"
-        aria-hidden="true"
-        style={{
-          transform: collapsed ? 'rotate(180deg)' : 'none',
-          transition: 'transform 220ms',
-        }}
-      >
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
         <path
           d="M10 3L5 8L10 13"
           stroke="currentColor"
@@ -279,10 +306,6 @@ function SidebarCollapseBtn({ collapsed, onClick }: { collapsed: boolean; onClic
   );
 }
 
-// ─── Shell ────────────────────────────────────────────────────────────────────
-
-const SIDEBAR_COLLAPSED_KEY = 'sidebar-collapsed';
-
 export function SuperAdminShell({
   session,
   children,
@@ -291,85 +314,87 @@ export function SuperAdminShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+    if (typeof window === 'undefined') {
+      return false;
+    }
 
-  // G+letter keyboard navigation
+    try {
+      return localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [notifications, setNotifications] = useState<Notification[]>(INITIAL_NOTIFICATIONS);
+
   const gPressed = useRef(false);
   const gTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(() => {
-    // Restore collapsed state
-    try {
-      const stored = localStorage.getItem(SIDEBAR_COLLAPSED_KEY);
-      if (stored === 'true') setSidebarCollapsed(true);
-    } catch {
-      // ignore
-    }
-  }, []);
+  const unreadCount = notifications.filter((item) => item.unread).length;
 
-  const toggleSidebar = useCallback(() => {
+  const toggleSidebarCollapsed = useCallback(() => {
     setSidebarCollapsed((prev) => {
       const next = !prev;
       try {
         localStorage.setItem(SIDEBAR_COLLAPSED_KEY, String(next));
       } catch {
-        // ignore
+        // ignore storage errors
       }
       return next;
     });
   }, []);
 
-  // G+key navigation
   useEffect(() => {
-    const GOTO_MAP: Record<string, string> = {
-      o: '/',
-      b: '/bookings',
-      c: '/customers',
-      t: '/catalog/tours',
-      r: '/releases',
-      f: '/flags',
-      s: '/settings',
-    };
-
-    const onKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
       const typing =
         target?.tagName === 'INPUT' || target?.tagName === 'TEXTAREA' || target?.isContentEditable;
 
       if (typing) return;
 
-      if (e.key.toLowerCase() === 'g' && !e.ctrlKey && !e.metaKey) {
+      if (event.key.toLowerCase() === 'g' && !event.ctrlKey && !event.metaKey) {
         gPressed.current = true;
-        if (gTimeout.current) clearTimeout(gTimeout.current);
+
+        if (gTimeout.current) {
+          clearTimeout(gTimeout.current);
+        }
+
         gTimeout.current = setTimeout(() => {
           gPressed.current = false;
-        }, 1000);
+        }, 1100);
+
         return;
       }
 
-      if (gPressed.current && GOTO_MAP[e.key.toLowerCase()]) {
-        e.preventDefault();
+      const destination = SUPER_ADMIN_GOTO_SHORTCUTS[event.key.toLowerCase()];
+      if (gPressed.current && destination) {
+        event.preventDefault();
         gPressed.current = false;
-        if (gTimeout.current) clearTimeout(gTimeout.current);
-        window.location.href = GOTO_MAP[e.key.toLowerCase()];
+        if (gTimeout.current) {
+          clearTimeout(gTimeout.current);
+        }
+        window.location.href = destination;
       }
 
-      // [ / ] bracket keys to collapse/expand sidebar
-      if (e.key === '[' && !typing) {
-        toggleSidebar();
+      if (event.key === '[') {
+        toggleSidebarCollapsed();
       }
     };
 
     window.addEventListener('keydown', onKeyDown);
     return () => {
       window.removeEventListener('keydown', onKeyDown);
-      if (gTimeout.current) clearTimeout(gTimeout.current);
+      if (gTimeout.current) {
+        clearTimeout(gTimeout.current);
+      }
     };
-  }, [toggleSidebar]);
+  }, [toggleSidebarCollapsed]);
+
+  const environmentLabel = process.env.NEXT_PUBLIC_SUPER_ADMIN_ENV || 'Production';
 
   return (
     <>
-      {/* Skip-to-content for keyboard/screen-reader users */}
       <a href="#main-content" className="skip-to-content">
         Skip to main content
       </a>
@@ -377,21 +402,39 @@ export function SuperAdminShell({
       <div
         className="control-app-shell"
         data-sidebar-collapsed={sidebarCollapsed ? 'true' : 'false'}
+        data-sidebar-mobile-open={mobileSidebarOpen ? 'true' : 'false'}
       >
-        <aside className="control-sidebar" aria-label="Site navigation">
-          {/* Brand */}
-          <div className="control-brand-lockup">
-            <Link href="/" className="control-brand-mark" aria-label="SeaLand Control — Home">
-              SeaLand
-              <span style={{ color: 'var(--accent)', fontWeight: 800 }}> ✦</span>
-            </Link>
-            {!sidebarCollapsed && <p className="control-brand-copy">Super-admin control plane</p>}
+        <button
+          type="button"
+          className="control-sidebar-backdrop"
+          aria-label="Close navigation"
+          onClick={() => setMobileSidebarOpen(false)}
+        />
+
+        <aside
+          className="control-sidebar"
+          data-collapsed={sidebarCollapsed ? 'true' : 'false'}
+          data-mobile-open={mobileSidebarOpen ? 'true' : 'false'}
+          aria-label="Primary navigation"
+        >
+          <div className="control-sidebar-top">
+            <div className="control-brand-lockup">
+              <Link href="/" className="control-brand-mark" aria-label="SeaLand home">
+                SeaLand
+                <span className="control-brand-accent">Control</span>
+              </Link>
+              {!sidebarCollapsed && (
+                <p className="control-brand-copy">Super-admin supplier console</p>
+              )}
+            </div>
+
+            <SuperAdminNav
+              role={session.role}
+              collapsed={sidebarCollapsed}
+              onNavigate={() => setMobileSidebarOpen(false)}
+            />
           </div>
 
-          {/* Navigation */}
-          {!sidebarCollapsed && <SuperAdminNav role={session.role} />}
-
-          {/* Footer */}
           <div className="control-sidebar-footer">
             {!sidebarCollapsed && (
               <div className="control-profile">
@@ -402,34 +445,56 @@ export function SuperAdminShell({
               </div>
             )}
 
-            {/* Sidebar jump bar */}
-            <div className="sidebar-jump-bar">
-              <Link href="/bookings" className="sidebar-jump-link" title="Bookings (G B)">
-                B
-              </Link>
-              <Link href="/catalog/tours" className="sidebar-jump-link" title="Tours (G T)">
-                T
-              </Link>
-              <Link href="/releases" className="sidebar-jump-link" title="Releases (G R)">
-                R
-              </Link>
-            </div>
-
-            <SidebarCollapseBtn collapsed={sidebarCollapsed} onClick={toggleSidebar} />
+            <SidebarCollapseButton collapsed={sidebarCollapsed} onClick={toggleSidebarCollapsed} />
           </div>
         </aside>
 
         <div className="control-main">
           <header className="control-toolbar" role="banner">
-            {/* Left zone: breadcrumb */}
-            <Breadcrumb pathname={pathname} />
+            <div className="toolbar-left">
+              <button
+                type="button"
+                className="toolbar-nav-toggle"
+                onClick={() => setMobileSidebarOpen((prev) => !prev)}
+                aria-label="Toggle navigation"
+                aria-expanded={mobileSidebarOpen}
+              >
+                <span aria-hidden="true" />
+              </button>
+              <Breadcrumb pathname={pathname} />
+            </div>
 
-            {/* Center zone: command menu / search */}
-            <SuperAdminCommandMenu />
+            <div className="toolbar-center">
+              <SuperAdminCommandMenu />
+            </div>
 
-            {/* Right zone: notifications + user */}
             <div className="toolbar-right">
-              <NotificationBell />
+              <StatusBadge tone="environment">{environmentLabel}</StatusBadge>
+
+              <Link href="/governance/releases" className="toolbar-release-attention">
+                Releases
+                {unreadCount > 0 && <span className="toolbar-release-count">{unreadCount}</span>}
+              </Link>
+
+              <NotificationBell
+                notifications={notifications}
+                onMarkAllRead={() => {
+                  setNotifications((prev) => prev.map((item) => ({ ...item, unread: false })));
+                }}
+                onItemRead={(id) => {
+                  setNotifications((prev) =>
+                    prev.map((item) => (item.id === id ? { ...item, unread: false } : item))
+                  );
+                }}
+              />
+
+              <Link
+                href="/catalog/tours/new"
+                className="control-primary-link toolbar-primary-action"
+              >
+                New Tour
+              </Link>
+
               <UserMenu session={session} />
             </div>
           </header>

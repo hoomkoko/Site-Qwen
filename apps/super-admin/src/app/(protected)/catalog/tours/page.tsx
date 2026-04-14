@@ -2,6 +2,13 @@ import { defaultTourCatalogSavedViews } from '@sealand/catalog-types';
 import Link from 'next/link';
 
 import { updateToursBatchAction } from '@/app/(protected)/catalog/actions';
+import {
+  ControlPageHeader,
+  ErrorState,
+  FilterChipGroup,
+  MetricBlock,
+  TableToolbar,
+} from '@/components/workspace/control-plane-primitives';
 import { AdminGatewayError } from '@/lib/admin-gateway';
 import { requireSuperAdminSession } from '@/lib/super-admin-auth';
 import { type SuperAdminTourRecord, listSuperAdminTours } from '@/lib/super-admin-data';
@@ -9,7 +16,7 @@ import { type SuperAdminTourRecord, listSuperAdminTours } from '@/lib/super-admi
 import { TourCatalogTable } from './tour-catalog-table';
 
 export const metadata = {
-  title: 'Tour Catalog — SeaLand Super Admin',
+  title: 'Tour Catalog - SeaLand Super Admin',
 };
 
 type StatusFilter = 'all' | 'draft' | 'validated' | 'published' | 'qa-blocked';
@@ -42,13 +49,13 @@ function buildToursHref({
 function applySavedView(records: readonly SuperAdminTourRecord[], view: string) {
   switch (view) {
     case 'ready':
-      return records.filter((t) => t.readinessScore >= 85 && t.lifecycle !== 'qa-blocked');
+      return records.filter((tour) => tour.readinessScore >= 85 && tour.lifecycle !== 'qa-blocked');
     case 'missing-hero':
-      return records.filter((t) => t.missingIndicators.includes('Missing hero media'));
+      return records.filter((tour) => tour.missingIndicators.includes('Missing hero media'));
     case 'no-default-option':
-      return records.filter((t) => t.missingIndicators.includes('No default option'));
+      return records.filter((tour) => tour.missingIndicators.includes('No default option'));
     case 'unpublished':
-      return records.filter((t) => t.hasUnpublishedChanges);
+      return records.filter((tour) => tour.hasUnpublishedChanges);
     default:
       return records;
   }
@@ -61,14 +68,16 @@ function filterTours(
   view: string
 ) {
   const q = query.trim().toLowerCase();
+
   return applySavedView(records, view).filter((tour) => {
-    const matchStatus = status === 'all' || tour.lifecycle === status;
-    const matchQuery =
+    const matchesStatus = status === 'all' || tour.lifecycle === status;
+    const matchesQuery =
       !q ||
-      [tour.title, tour.city, tour.category, tour.statusLabel].some((v) =>
-        v.toLowerCase().includes(q)
+      [tour.title, tour.city, tour.category, tour.statusLabel].some((value) =>
+        value.toLowerCase().includes(q)
       );
-    return matchStatus && matchQuery;
+
+    return matchesStatus && matchesQuery;
   });
 }
 
@@ -98,168 +107,143 @@ export default async function ToursCatalogPage({ searchParams }: PageProps) {
     if (error instanceof AdminGatewayError) {
       return (
         <div className="workspace-page">
-          <div className="page-header">
-            <div>
-              <h1>Tour Catalog</h1>
-              <p className="page-meta">Gateway offline</p>
-            </div>
-          </div>
-          <div className="workspace-panel" style={{ padding: 24 }}>
-            <p>
-              {error.message} Bring the storefront app online, then refresh to load the real tour
-              inventory.
-            </p>
-          </div>
+          <ControlPageHeader
+            eyebrow="Catalog"
+            title="Tours workspace"
+            description="The workspace shell is available but live catalog data could not be loaded."
+          />
+          <ErrorState title="Gateway unavailable" description={error.message} />
         </div>
       );
     }
+
     throw error;
   }
 
   const filteredTours = filterTours(allTours, query, activeStatus, activeView);
 
-  // KPI counts
-  const publishedCount = allTours.filter((t) => t.lifecycle === 'published').length;
-  const pendingCount = allTours.filter((t) => t.lifecycle === 'validated').length;
-  const blockedCount = allTours.filter((t) => t.lifecycle === 'qa-blocked').length;
+  const publishedCount = allTours.filter((tour) => tour.lifecycle === 'published').length;
+  const pendingCount = allTours.filter((tour) => tour.lifecycle === 'validated').length;
+  const blockedCount = allTours.filter((tour) => tour.lifecycle === 'qa-blocked').length;
 
   return (
-    <div className="workspace-page">
-      {/* Batch action form (hidden, used by table checkboxes) */}
-      <form id={BATCH_FORM_ID} action={updateToursBatchAction} style={{ display: 'none' }} />
+    <div className="workspace-page cp-tours-page">
+      <form id={BATCH_FORM_ID} action={updateToursBatchAction} className="cp-hidden-form" />
 
-      {/* Page header */}
-      <div className="page-header">
-        <div>
-          <h1>Tour Catalog</h1>
-          <p className="page-meta">
-            {allTours.length.toLocaleString()} tours total
-            {activeStatus !== 'all' && ` · filtered by ${activeStatus}`}
-            {activeView !== 'all' && ` · view: ${activeView}`}
-          </p>
-        </div>
-        <div className="page-header-actions">
-          <Link href="/catalog/tours/new" className="control-primary-link">
-            + New tour
-          </Link>
-          <Link href="/releases" className="control-secondary-link">
-            Release lane
-          </Link>
-        </div>
-      </div>
-
-      {/* KPI strip */}
-      <div className="metric-strip" style={{ gridTemplateColumns: 'repeat(4, 1fr)' }}>
-        <div className="metric-tile">
-          <p className="metric-label">Total tours</p>
-          <p className="metric-value">{allTours.length}</p>
-          <p className="metric-sub">In catalog</p>
-        </div>
-        <div className="metric-tile">
-          <p className="metric-label">Published</p>
-          <p className="metric-value">{publishedCount}</p>
-          <p className="metric-sub">Live on storefront</p>
-        </div>
-        <div className="metric-tile">
-          <p className="metric-label">Ready to release</p>
-          <p className="metric-value">{pendingCount}</p>
-          <p className="metric-sub">Validated tours</p>
-        </div>
-        <div className="metric-tile">
-          <p className="metric-label">QA blocked</p>
-          <p className="metric-value">{blockedCount}</p>
-          <p className="metric-sub">Need attention</p>
-        </div>
-      </div>
-
-      {/* Filter strip */}
-      <div
-        className="workspace-panel"
-        style={{ padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 10 }}
-      >
-        {/* Saved views */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-          <span
-            style={{
-              fontSize: '0.76rem',
-              fontWeight: 600,
-              color: 'var(--muted)',
-              textTransform: 'uppercase',
-              letterSpacing: '0.05em',
-              marginRight: 4,
-            }}
-          >
-            Views
-          </span>
-          <Link
-            href={buildToursHref({ query, status: activeStatus, view: 'all' })}
-            className="filter-chip"
-            data-active={activeView === 'all' ? 'true' : 'false'}
-          >
-            All
-          </Link>
-          {defaultTourCatalogSavedViews.map((view) => (
-            <Link
-              key={view.id}
-              href={buildToursHref({ query, status: activeStatus, view: view.id })}
-              className="filter-chip"
-              data-active={activeView === view.id ? 'true' : 'false'}
-            >
-              {view.label}
+      <ControlPageHeader
+        eyebrow="Catalog"
+        title="Tours workspace"
+        description="Manage lifecycle state, readiness, channel posture, and next actions from a dense operational table."
+        meta={`${allTours.length.toLocaleString()} tours total${
+          activeStatus !== 'all' ? ` | filtered by ${activeStatus}` : ''
+        }${activeView !== 'all' ? ` | view ${activeView}` : ''}`}
+        actions={
+          <>
+            <Link href="/governance/releases" className="control-secondary-link">
+              Release lane
             </Link>
-          ))}
-        </div>
-
-        <div style={{ height: 1, background: 'var(--line)' }} />
-
-        {/* Status + search in a row */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          {STATUS_FILTERS.map((f) => (
-            <Link
-              key={f.value}
-              href={buildToursHref({ query, status: f.value, view: activeView })}
-              className="filter-chip"
-              data-active={activeStatus === f.value ? 'true' : 'false'}
-              aria-current={activeStatus === f.value ? 'page' : undefined}
-            >
-              {f.label}
+            <Link href="/catalog/tours/new" className="control-primary-link">
+              New tour
             </Link>
-          ))}
+          </>
+        }
+      />
 
-          <form
-            method="GET"
-            action="/catalog/tours"
-            style={{ display: 'flex', gap: 6, marginLeft: 'auto' }}
-          >
-            {activeStatus !== 'all' && <input type="hidden" name="status" value={activeStatus} />}
-            {activeView !== 'all' && <input type="hidden" name="view" value={activeView} />}
-            <input
-              type="search"
-              name="query"
-              defaultValue={query}
-              placeholder="Search tours, cities, categories…"
-              style={{
-                padding: '6px 12px',
-                border: '1px solid var(--line)',
-                borderRadius: 10,
-                background: 'rgba(255,255,255,0.8)',
-                fontSize: '0.84rem',
-                minWidth: 240,
-              }}
-            />
-            <button type="submit" className="control-secondary-link">
-              Search
+      <section className="metric-strip cp-metric-strip">
+        <MetricBlock label="Total tours" value={allTours.length} support="Directory records" />
+        <MetricBlock
+          label="Published"
+          value={publishedCount}
+          support="Live on channels"
+          tone="success"
+        />
+        <MetricBlock
+          label="Ready to release"
+          value={pendingCount}
+          support="Validated lifecycle"
+          tone="info"
+        />
+        <MetricBlock
+          label="QA blocked"
+          value={blockedCount}
+          support="Needs operator intervention"
+          tone={blockedCount > 0 ? 'danger' : 'default'}
+        />
+      </section>
+
+      <TableToolbar
+        sticky
+        leading={
+          <div className="cp-tours-toolbar-leading">
+            <FilterChipGroup label="Saved views">
+              <Link
+                href={buildToursHref({ query, status: activeStatus, view: 'all' })}
+                className="filter-chip"
+                data-active={activeView === 'all' ? 'true' : 'false'}
+              >
+                All
+              </Link>
+              {defaultTourCatalogSavedViews.map((view) => (
+                <Link
+                  key={view.id}
+                  href={buildToursHref({ query, status: activeStatus, view: view.id })}
+                  className="filter-chip"
+                  data-active={activeView === view.id ? 'true' : 'false'}
+                >
+                  {view.label}
+                </Link>
+              ))}
+            </FilterChipGroup>
+
+            <FilterChipGroup label="Lifecycle">
+              {STATUS_FILTERS.map((filter) => (
+                <Link
+                  key={filter.value}
+                  href={buildToursHref({ query, status: filter.value, view: activeView })}
+                  className="filter-chip"
+                  data-active={activeStatus === filter.value ? 'true' : 'false'}
+                  aria-current={activeStatus === filter.value ? 'page' : undefined}
+                >
+                  {filter.label}
+                </Link>
+              ))}
+            </FilterChipGroup>
+          </div>
+        }
+        trailing={
+          <div className="cp-tours-toolbar-trailing">
+            <form method="GET" action="/catalog/tours" className="cp-table-search-form">
+              {activeStatus !== 'all' && <input type="hidden" name="status" value={activeStatus} />}
+              {activeView !== 'all' && <input type="hidden" name="view" value={activeView} />}
+              <input
+                type="search"
+                name="query"
+                defaultValue={query}
+                placeholder="Search title, city, category"
+                aria-label="Search tours"
+              />
+              <button type="submit" className="control-secondary-link">
+                Search
+              </button>
+            </form>
+
+            <button
+              type="button"
+              className="control-secondary-link cp-columns-btn"
+              aria-label="Columns"
+            >
+              Columns
             </button>
+
             {(query || activeStatus !== 'all' || activeView !== 'all') && (
               <Link href="/catalog/tours" className="control-ghost-button">
                 Clear
               </Link>
             )}
-          </form>
-        </div>
-      </div>
+          </div>
+        }
+      />
 
-      {/* Data table with drawer (client component) */}
       <TourCatalogTable tours={filteredTours} batchFormId={BATCH_FORM_ID} />
     </div>
   );

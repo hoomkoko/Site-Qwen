@@ -2,245 +2,187 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useMemo, useState } from 'react';
 
-interface NavChild {
-  href: string;
-  label: string;
-  shortcut?: string;
+import { SUPER_ADMIN_NAV_GROUPS } from './super-admin-route-inventory';
+
+interface SuperAdminNavProps {
+  role: string;
+  collapsed?: boolean;
+  onNavigate?: () => void;
 }
 
-interface NavGroup {
-  id: string;
-  label: string;
-  icon: string;
-  children: NavChild[];
-}
-
-const NAV_GROUPS: NavGroup[] = [
-  {
-    id: 'overview',
-    label: 'Overview',
-    icon: '⌂',
-    children: [{ href: '/', label: 'Dashboard', shortcut: 'G O' }],
-  },
-  {
-    id: 'operations',
-    label: 'Operations',
-    icon: '⚡',
-    children: [
-      { href: '/bookings', label: 'Bookings', shortcut: 'G B' },
-      { href: '/customers', label: 'Customers', shortcut: 'G C' },
-    ],
-  },
-  {
-    id: 'catalog',
-    label: 'Catalog',
-    icon: '🗺',
-    children: [
-      { href: '/catalog/tours', label: 'Tours', shortcut: 'G T' },
-      { href: '/catalog/categories', label: 'Categories' },
-    ],
-  },
-  {
-    id: 'revenue',
-    label: 'Revenue',
-    icon: '💰',
-    children: [
-      { href: '/pricing', label: 'Pricing Rules' },
-      { href: '/availability', label: 'Availability' },
-    ],
-  },
-  {
-    id: 'marketing',
-    label: 'Marketing',
-    icon: '📣',
-    children: [
-      { href: '/marketing/homepage', label: 'Homepage' },
-      { href: '/marketing/collections', label: 'Collections' },
-      { href: '/marketing/media', label: 'Media Library' },
-      { href: '/marketing/reviews', label: 'Reviews' },
-    ],
-  },
-  {
-    id: 'platform',
-    label: 'Platform',
-    icon: '⚙',
-    children: [
-      { href: '/releases', label: 'Releases', shortcut: 'G R' },
-      { href: '/flags', label: 'Feature Flags', shortcut: 'G F' },
-      { href: '/roles', label: 'Roles & Access' },
-      { href: '/audit', label: 'Audit Log' },
-      { href: '/settings', label: 'Settings', shortcut: 'G S' },
-    ],
-  },
-];
-
-function isGroupActive(pathname: string, group: NavGroup): boolean {
-  return group.children.some(
-    (child) => pathname === child.href || pathname.startsWith(child.href + '/')
-  );
-}
-
-function isChildActive(pathname: string, href: string): boolean {
-  if (href === '/') return pathname === '/';
-  return pathname === href || pathname.startsWith(href + '/');
-}
-
-const OPEN_GROUPS_KEY = 'nav-open-groups';
-
-function loadOpenGroups(): Set<string> {
-  try {
-    const stored = localStorage.getItem(OPEN_GROUPS_KEY);
-    if (stored) {
-      const parsed = JSON.parse(stored);
-      if (Array.isArray(parsed)) return new Set<string>(parsed);
-    }
-  } catch {
-    // ignore
+function isChildActive(pathname: string, href: string) {
+  if (href === '/') {
+    return pathname === '/';
   }
-  return new Set<string>();
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+function isGroupActive(pathname: string, hrefs: readonly string[]) {
+  return hrefs.some((href) => isChildActive(pathname, href));
+}
+
+const OPEN_GROUPS_KEY = 'super-admin-nav-open-groups';
+
+function loadOpenGroups() {
+  try {
+    const raw = localStorage.getItem(OPEN_GROUPS_KEY);
+    if (!raw) return new Set<string>();
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? new Set<string>(parsed) : new Set<string>();
+  } catch {
+    return new Set<string>();
+  }
 }
 
 function saveOpenGroups(groups: Set<string>) {
   try {
     localStorage.setItem(OPEN_GROUPS_KEY, JSON.stringify([...groups]));
   } catch {
-    // ignore
+    // ignore persistence errors
   }
 }
 
-export function SuperAdminNav({ role }: { role: string }) {
+export function SuperAdminNav({ role, collapsed = false, onNavigate }: SuperAdminNavProps) {
   const pathname = usePathname();
-  const [openGroups, setOpenGroups] = useState<Set<string>>(() => new Set<string>());
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    // On mount: restore localStorage + auto-open active group
-    const saved = loadOpenGroups();
-    const active = NAV_GROUPS.filter((g) => isGroupActive(pathname, g)).map((g) => g.id);
-    const merged = new Set<string>([...saved, ...active]);
-
-    // If nothing saved yet, open overview + operations by default
-    if (saved.size === 0) {
-      merged.add('overview');
-      merged.add('operations');
+  const [openGroups, setOpenGroups] = useState<Set<string>>(() => {
+    if (typeof window === 'undefined') {
+      return new Set<string>(['overview', 'catalog', 'governance']);
     }
-    setOpenGroups(merged);
-    setMounted(true);
-  }, [pathname]);
 
-  function toggle(id: string) {
+    const saved = loadOpenGroups();
+    if (saved.size > 0) {
+      return saved;
+    }
+
+    return new Set<string>(['overview', 'catalog', 'governance']);
+  });
+
+  const activeGroupIds = useMemo(
+    () =>
+      SUPER_ADMIN_NAV_GROUPS.filter((group) =>
+        isGroupActive(
+          pathname,
+          group.children.map((child) => child.href)
+        )
+      ).map((group) => group.id),
+    [pathname]
+  );
+
+  const resolvedOpenGroups = useMemo(() => {
+    const next = new Set(openGroups);
+    activeGroupIds.forEach((id) => next.add(id));
+    return next;
+  }, [activeGroupIds, openGroups]);
+
+  const toggleGroup = (groupId: string) => {
     setOpenGroups((prev) => {
       const next = new Set(prev);
-      if (next.has(id)) {
-        next.delete(id);
+      if (next.has(groupId)) {
+        next.delete(groupId);
       } else {
-        next.add(id);
+        next.add(groupId);
       }
       saveOpenGroups(next);
       return next;
     });
-  }
+  };
 
-  // Avoid hydration mismatch — render open state only after mount
-  if (!mounted) {
+  if (collapsed) {
     return (
-      <nav className="control-nav" aria-label="Super admin navigation">
-        {NAV_GROUPS.map((group) => (
-          <div key={group.id} className="nav-section" />
-        ))}
+      <nav className="control-nav control-nav-collapsed" aria-label="Collapsed navigation">
+        {SUPER_ADMIN_NAV_GROUPS.map((group) => {
+          const primary = group.children.find((child) => child.primary) ?? group.children[0];
+          const active = isGroupActive(
+            pathname,
+            group.children.map((child) => child.href)
+          );
+
+          return (
+            <Link
+              key={group.id}
+              href={primary.href}
+              className="control-nav-icon-link"
+              data-active={active ? 'true' : 'false'}
+              aria-label={group.label}
+              title={group.label}
+              onClick={onNavigate}
+            >
+              <span>{group.icon}</span>
+            </Link>
+          );
+        })}
+
+        <div className="nav-role-badge nav-role-badge-collapsed" title={`Signed in as ${role}`}>
+          <span className="nav-role-icon" aria-hidden="true">
+            SA
+          </span>
+        </div>
       </nav>
     );
   }
 
   return (
     <nav className="control-nav" aria-label="Super admin navigation">
-      {NAV_GROUPS.map((group) => {
-        const groupActive = isGroupActive(pathname, group);
-        const isOpen = openGroups.has(group.id);
+      {SUPER_ADMIN_NAV_GROUPS.map((group) => {
+        const open = resolvedOpenGroups.has(group.id);
+        const groupActive = isGroupActive(
+          pathname,
+          group.children.map((child) => child.href)
+        );
 
         return (
-          <details
-            key={group.id}
-            className="nav-section"
-            open={isOpen}
-            onToggle={(e) => {
-              // sync open state without triggering re-render loop
-              const opened = (e.currentTarget as HTMLDetailsElement).open;
-              setOpenGroups((prev) => {
-                const next = new Set(prev);
-                if (opened) {
-                  next.add(group.id);
-                } else {
-                  next.delete(group.id);
-                }
-                saveOpenGroups(next);
-                return next;
-              });
-            }}
-          >
-            <summary
+          <section key={group.id} className="nav-section">
+            <button
+              type="button"
               className="nav-section-trigger"
               data-active={groupActive ? 'true' : 'false'}
-              aria-expanded={isOpen}
+              aria-expanded={open}
+              aria-controls={`group-${group.id}`}
+              onClick={() => toggleGroup(group.id)}
             >
               <span className="nav-section-icon" aria-hidden="true">
                 {group.icon}
               </span>
               <span className="nav-section-label">{group.label}</span>
-              <svg
-                className="nav-section-chevron"
-                width="12"
-                height="12"
-                viewBox="0 0 12 12"
-                fill="none"
-                aria-hidden="true"
-              >
-                <path
-                  d="M2 4.5L6 8.5L10 4.5"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </summary>
+              <span className="nav-section-chevron" data-open={open ? 'true' : 'false'} />
+            </button>
 
-            <div className="nav-section-items" role="list">
-              {group.children.map((child) => {
-                const active = isChildActive(pathname, child.href);
-                return (
-                  <Link
-                    key={child.href}
-                    href={child.href}
-                    className="control-nav-link nav-item-child"
-                    data-active={active ? 'true' : 'false'}
-                    aria-current={active ? 'page' : undefined}
-                    role="listitem"
-                  >
-                    <span className="nav-item-label">{child.label}</span>
-                    {child.shortcut && (
-                      <span className="nav-item-badge" aria-label={`Shortcut: ${child.shortcut}`}>
-                        {child.shortcut.split(' ').map((k, i) => (
-                          <kbd key={i}>{k}</kbd>
-                        ))}
-                      </span>
-                    )}
-                  </Link>
-                );
-              })}
-            </div>
-          </details>
+            {open && (
+              <div id={`group-${group.id}`} className="nav-section-items" role="list">
+                {group.children.map((child) => {
+                  const active = isChildActive(pathname, child.href);
+                  return (
+                    <Link
+                      key={child.href}
+                      href={child.href}
+                      className="control-nav-link nav-item-child"
+                      data-active={active ? 'true' : 'false'}
+                      aria-current={active ? 'page' : undefined}
+                      role="listitem"
+                      onClick={onNavigate}
+                    >
+                      <span className="nav-item-label">{child.label}</span>
+                      {child.shortcut && (
+                        <span className="nav-item-badge" aria-label={`Shortcut ${child.shortcut}`}>
+                          {child.shortcut}
+                        </span>
+                      )}
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+          </section>
         );
       })}
 
-      {/* Role indicator at bottom */}
-      <div className="nav-role-badge" title={`Signed in as: ${role}`}>
+      <div className="nav-role-badge" title={`Signed in as ${role}`}>
         <span className="nav-role-icon" aria-hidden="true">
-          🔐
+          Role
         </span>
-        <span className="nav-role-label">{role.replaceAll('_', ' ')}</span>
+        <span className="nav-role-label">{role.replaceAll('_', ' ').toLowerCase()}</span>
       </div>
     </nav>
   );

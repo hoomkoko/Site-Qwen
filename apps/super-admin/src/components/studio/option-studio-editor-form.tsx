@@ -1,21 +1,23 @@
 'use client';
 
-import { useActionState } from 'react';
 import Link from 'next/link';
+import { useActionState, useMemo } from 'react';
 
-import type { TourStudioOptionCard } from '@/lib/super-admin-studio-data';
 import {
   createOptionStudioAction,
   type StudioMutationState,
   updateOptionStudioAction,
 } from '@/app/(protected)/catalog/actions';
+import { StatusBadge } from '@/components/shell/status-badge';
+import {
+  PublishReadinessPanel,
+  ValidationSummaryPanel,
+} from '@/components/workspace/control-plane-primitives';
+import type { TourStudioOptionCard } from '@/lib/super-admin-studio-data';
 
 import { StudioSubmitButton } from './studio-submit-button';
 
-const initialState: StudioMutationState = {
-  status: 'idle',
-  message: '',
-};
+const initialState: StudioMutationState = { status: 'idle', message: '' };
 
 function asRecord(value: unknown) {
   return value && typeof value === 'object' && !Array.isArray(value)
@@ -61,7 +63,6 @@ function joinPricingTierLines(value: TourStudioOptionCard['pricingTiers']) {
     .map((tier) => {
       const record = asRecord(tier);
       if (!record) return '';
-
       return [
         asString(record.label),
         String(record.amount ?? '').trim(),
@@ -139,16 +140,12 @@ function joinQuestionLines(value: unknown, mode: 'required' | 'conditional') {
   return asRecordArray(value)
     .map((question) => {
       const questionLabel = asString(question.question);
-      if (!questionLabel) {
-        return '';
-      }
-
+      if (!questionLabel) return '';
       if (mode === 'required') {
         return [questionLabel, asString(question.hint)]
           .filter((part, index) => index === 0 || part.length > 0)
           .join(' | ');
       }
-
       return [questionLabel, asString(question.condition)]
         .filter((part, index) => index === 0 || part.length > 0)
         .join(' | ');
@@ -156,6 +153,20 @@ function joinQuestionLines(value: unknown, mode: 'required' | 'conditional') {
     .filter(Boolean)
     .join('\n');
 }
+
+function issues(messages: string[], severity: 'blocker' | 'warning') {
+  return messages.map((message, index) => ({ id: `${severity}-${index}`, message, severity }));
+}
+
+const sections = [
+  ['identity', 'Identity'],
+  ['availability', 'Availability Posture'],
+  ['pricing', 'Pricing Posture'],
+  ['guest', 'Guest / Language / Time'],
+  ['commercial', 'Commercial Notes'],
+  ['validation', 'Validation / Readiness'],
+  ['publish', 'Preview / Publish'],
+] as const;
 
 export function OptionStudioEditorForm({
   tourId,
@@ -177,810 +188,813 @@ export function OptionStudioEditorForm({
   const policyOverrides = asRecord(option.policyOverrides);
   const optionContent = asRecord(option.optionContent);
   const identityContent = asRecord(optionContent?.identity);
-  const sellableSummaryContent = asRecord(optionContent?.sellableSummary);
+  const sellableSummary = asRecord(optionContent?.sellableSummary);
   const pricingContent = asRecord(optionContent?.pricing);
-  const languageGuideContent = asRecord(optionContent?.languageGuide);
-  const addonsAndQuestionsContent = asRecord(optionContent?.addonsAndQuestions);
+  const languageGuide = asRecord(optionContent?.languageGuide);
+  const addonsAndQuestions = asRecord(optionContent?.addonsAndQuestions);
   const releaseContent = asRecord(optionContent?.release);
   const policyContent = asRecord(optionContent?.policy);
 
+  const sectionStatus = useMemo(
+    () => ({
+      identity: option.title.trim().length ? 'ready' : 'blocked',
+      availability: option.scheduleSummary.toLowerCase().includes('missing') ? 'watch' : 'ready',
+      pricing: option.price > 0 ? 'ready' : 'blocked',
+      guest: option.languages.length ? 'ready' : 'watch',
+      commercial: option.summaryBullets.length >= 2 ? 'ready' : 'watch',
+      validation:
+        option.readinessScore >= 85 ? 'ready' : option.readinessScore >= 65 ? 'watch' : 'blocked',
+      publish: option.readinessScore >= 85 ? 'ready' : 'watch',
+    }),
+    [option]
+  );
+
+  const conflictMessages = [
+    ...(option.isDefault ? [] : ['No default option flag is set for this record.']),
+    ...(option.languages.length ? [] : ['Language coverage is empty.']),
+    ...(option.timeSlots.length ? [] : ['Time-slot posture is missing.']),
+    ...(option.price > 0 ? [] : ['Price must be greater than zero.']),
+  ];
+
   return (
-    <form action={formAction} className="studio-form">
+    <form action={formAction} className="studio-form studio-guided-form">
       <input type="hidden" name="tourId" value={tourId} />
       {!isCreate ? <input type="hidden" name="optionId" value={option.id} /> : null}
 
-      <div className="panel-head">
+      <header className="studio-guided-form-header">
         <div>
-          <span className="panel-kicker">Edit</span>
-          <h2>{isCreate ? 'Create sellable option' : 'Option controls'}</h2>
+          <span className="panel-kicker">Option Studio</span>
+          <h2>{isCreate ? 'Create sellable option' : 'Structured option authoring'}</h2>
+          <p className="field-hint">
+            Drive sellability with strict availability, pricing, and policy posture.
+          </p>
         </div>
-      </div>
+        <StatusBadge tone={option.state}>{option.state}</StatusBadge>
+      </header>
 
-      <div className="studio-form-grid">
-        <div className="field-group field-span-full">
-          <div className="panel-head">
-            <div>
-              <span className="panel-kicker">Identity</span>
-              <h2>Core identity and merchandising posture</h2>
-            </div>
-          </div>
+      <nav className="studio-section-nav-inline" aria-label="Option sections">
+        {sections.map(([id, label]) => (
+          <a key={id} href={`#option-${id}`} className="studio-section-nav-link">
+            <span>{label}</span>
+            <StatusBadge tone={sectionStatus[id]}>{sectionStatus[id]}</StatusBadge>
+          </a>
+        ))}
+      </nav>
 
-          <div className="studio-form-grid">
-            <label className="field">
-              <span>Internal label</span>
-              <input
-                type="text"
-                name="internalLabel"
-                defaultValue={asString(identityContent?.internalLabel)}
-              />
-            </label>
-            <label className="field field-span-full">
-              <span>Public title</span>
-              <input type="text" name="title" defaultValue={option.title} required />
-            </label>
-            <label className="field">
-              <span>Option type</span>
-              <input
-                type="text"
-                name="optionType"
-                defaultValue={asString(identityContent?.optionType)}
-              />
-            </label>
-            <label className="field">
-              <span>Status</span>
-              <select name="status" defaultValue={option.status}>
-                <option value="active">Active</option>
-                <option value="draft">Draft</option>
-                <option value="inactive">Inactive</option>
-              </select>
-            </label>
-            <label className="field">
-              <span>Sort order</span>
-              <input
-                type="number"
-                min="0"
-                step="1"
-                name="sortOrder"
-                defaultValue={option.sortOrder ?? ''}
-              />
-            </label>
-            <label className="field">
-              <span>Pricing type</span>
-              <select name="pricingType" defaultValue={option.pricingType}>
-                <option value="PER_PERSON">Per person</option>
-                <option value="PER_GROUP">Per group</option>
-                <option value="PER_HOUR">Per hour</option>
-              </select>
-            </label>
-            <label className="field field-span-full">
-              <span>Description</span>
-              <textarea name="description" rows={4} defaultValue={option.description ?? ''} />
-            </label>
-          </div>
-
-          <div className="studio-checkbox-grid">
-            <label className="studio-checkbox">
-              <input
-                type="checkbox"
-                name="privateFlag"
-                defaultChecked={asBoolean(identityContent?.privateFlag)}
-              />
-              <span>Private option</span>
-            </label>
-            <label className="studio-checkbox">
-              <input
-                type="checkbox"
-                name="premiumFlag"
-                defaultChecked={asBoolean(identityContent?.premiumFlag)}
-              />
-              <span>Premium option</span>
-            </label>
-          </div>
+      <section id="option-identity" className="studio-guided-section">
+        <div className="studio-guided-section-head">
+          <h3>Identity</h3>
+          <StatusBadge tone={sectionStatus.identity}>{sectionStatus.identity}</StatusBadge>
         </div>
-
-        <div className="field-group field-span-full">
-          <div className="panel-head">
-            <div>
-              <span className="panel-kicker">Sellable Summary</span>
-              <h2>Customer-facing value story</h2>
-            </div>
-          </div>
-
-          <div className="studio-form-grid">
-            <label className="field field-span-full">
-              <span>Summary bullets</span>
-              <textarea
-                name="summaryBullets"
-                rows={5}
-                defaultValue={joinLines(option.summaryBullets)}
-                placeholder="One customer-facing bullet per line"
-              />
-            </label>
-            <label className="field">
-              <span>Who it is for</span>
-              <input
-                type="text"
-                name="whoItIsFor"
-                defaultValue={asString(sellableSummaryContent?.whoItIsFor)}
-              />
-            </label>
-            <label className="field">
-              <span>Duration override</span>
-              <input
-                type="text"
-                name="durationOverride"
-                defaultValue={asString(sellableSummaryContent?.durationOverride)}
-              />
-            </label>
-            <label className="field">
-              <span>Variant label</span>
-              <input
-                type="text"
-                name="variantLabel"
-                defaultValue={asString(sellableSummaryContent?.variantLabel)}
-              />
-            </label>
-            <label className="field">
-              <span>Badge override</span>
-              <input
-                type="text"
-                name="merchandisingBadgeOverride"
-                defaultValue={asString(sellableSummaryContent?.merchandisingBadgeOverride)}
-              />
-            </label>
-            <label className="field field-span-full">
-              <span>Differences from base tour</span>
-              <textarea
-                name="differenceFromBase"
-                rows={3}
-                defaultValue={asString(sellableSummaryContent?.differenceFromBase)}
-              />
-            </label>
-            <label className="field field-span-full">
-              <span>Availability note</span>
-              <textarea
-                name="availabilityNote"
-                rows={3}
-                defaultValue={option.availabilityNote ?? ''}
-                placeholder="Communicate schedule exceptions, cutoff notes, or seasonal limits"
-              />
-            </label>
-          </div>
+        <p>Control option naming, hierarchy, and default/popular posture.</p>
+        <div className="studio-form-grid">
+          <label className="field">
+            <span>Internal label</span>
+            <input
+              type="text"
+              name="internalLabel"
+              defaultValue={asString(identityContent?.internalLabel)}
+            />
+          </label>
+          <label className="field field-span-full">
+            <span>Public title</span>
+            <input type="text" name="title" defaultValue={option.title} required />
+          </label>
+          <label className="field">
+            <span>Option type</span>
+            <input
+              type="text"
+              name="optionType"
+              defaultValue={asString(identityContent?.optionType)}
+            />
+          </label>
+          <label className="field">
+            <span>Status</span>
+            <select name="status" defaultValue={option.status}>
+              <option value="active">Active</option>
+              <option value="draft">Draft</option>
+              <option value="inactive">Inactive</option>
+            </select>
+          </label>
+          <label className="field">
+            <span>Sort order</span>
+            <input
+              type="number"
+              min="0"
+              step="1"
+              name="sortOrder"
+              defaultValue={option.sortOrder ?? ''}
+            />
+          </label>
+          <label className="field">
+            <span>Pricing type</span>
+            <select name="pricingType" defaultValue={option.pricingType}>
+              <option value="PER_PERSON">Per person</option>
+              <option value="PER_GROUP">Per group</option>
+              <option value="PER_HOUR">Per hour</option>
+            </select>
+          </label>
+          <label className="field field-span-full">
+            <span>Description</span>
+            <textarea name="description" rows={4} defaultValue={option.description ?? ''} />
+          </label>
         </div>
-
-        <div className="field-group">
-          <div className="panel-head">
-            <div>
-              <span className="panel-kicker">Pricing</span>
-              <h2>Commercial settings and channel overrides</h2>
-            </div>
-          </div>
-
-          <div className="studio-form-grid">
-            <label className="field">
-              <span>Adult price</span>
-              <input type="number" step="0.01" min="0" name="price" defaultValue={option.price} />
-            </label>
-            <label className="field">
-              <span>Child price</span>
-              <input
-                type="number"
-                step="0.01"
-                min="0"
-                name="childPrice"
-                defaultValue={option.childPrice ?? ''}
-              />
-            </label>
-            <label className="field">
-              <span>Original price</span>
-              <input
-                type="number"
-                step="0.01"
-                min="0"
-                name="originalPrice"
-                defaultValue={option.originalPrice ?? ''}
-              />
-            </label>
-            <label className="field">
-              <span>Discount %</span>
-              <input
-                type="number"
-                step="1"
-                min="0"
-                max="100"
-                name="discountPct"
-                defaultValue={option.discountPct ?? ''}
-              />
-            </label>
-            <label className="field">
-              <span>Cancellation hours</span>
-              <input
-                type="number"
-                step="1"
-                min="0"
-                name="cancellationHrs"
-                defaultValue={option.cancellationHrs ?? ''}
-              />
-            </label>
-            <label className="field">
-              <span>Meeting point note</span>
-              <input type="text" name="meetingPoint" defaultValue={option.meetingPoint ?? ''} />
-            </label>
-            <label className="field field-span-full">
-              <span>Pricing tiers</span>
-              <textarea
-                name="pricingTiers"
-                rows={5}
-                defaultValue={joinPricingTierLines(option.pricingTiers)}
-                placeholder="Label | Amount | Kind | Description"
-              />
-            </label>
-            <label className="field field-span-full">
-              <span>Channel-specific pricing override</span>
-              <textarea
-                name="channelPricingOverride"
-                rows={3}
-                defaultValue={asString(pricingContent?.channelPricingOverride)}
-                placeholder="Notes for OTA/channel-specific pricing behavior"
-              />
-            </label>
-          </div>
+        <div className="studio-checkbox-grid">
+          <label className="studio-checkbox">
+            <input type="checkbox" name="isDefault" defaultChecked={option.isDefault} />
+            <span>Default option</span>
+          </label>
+          <label className="studio-checkbox">
+            <input type="checkbox" name="isPopular" defaultChecked={option.isPopular} />
+            <span>Popular option</span>
+          </label>
+          <label className="studio-checkbox">
+            <input
+              type="checkbox"
+              name="privateFlag"
+              defaultChecked={asBoolean(identityContent?.privateFlag)}
+            />
+            <span>Private flag</span>
+          </label>
+          <label className="studio-checkbox">
+            <input
+              type="checkbox"
+              name="premiumFlag"
+              defaultChecked={asBoolean(identityContent?.premiumFlag)}
+            />
+            <span>Premium flag</span>
+          </label>
         </div>
+      </section>
 
-        <div className="field-group">
-          <div className="panel-head">
-            <div>
-              <span className="panel-kicker">Languages & Guide Mode</span>
-              <h2>Language posture and channel visibility</h2>
-            </div>
-          </div>
-
-          <div className="studio-form-grid">
-            <label className="field">
-              <span>Languages</span>
-              <textarea
-                name="languages"
-                rows={4}
-                defaultValue={joinLines(option.languages)}
-                placeholder="One language per line"
-              />
-            </label>
-            <label className="field">
-              <span>Greeting language</span>
-              <input type="text" name="greetingLang" defaultValue={option.greetingLang ?? ''} />
-            </label>
-            <label className="field field-span-full">
-              <span>Guide mode notes</span>
-              <textarea
-                name="guideModeNotes"
-                rows={3}
-                defaultValue={asString(languageGuideContent?.guideModeNotes)}
-              />
-            </label>
-            <label className="field field-span-full">
-              <span>Channel visibility languages</span>
-              <textarea
-                name="channelVisibilityLanguages"
-                rows={3}
-                defaultValue={joinTokenLines(languageGuideContent?.channelVisibilityLanguages)}
-                placeholder="One language/channel token per line"
-              />
-            </label>
-          </div>
+      <section id="option-availability" className="studio-guided-section">
+        <div className="studio-guided-section-head">
+          <h3>Availability posture</h3>
+          <StatusBadge tone={sectionStatus.availability}>{sectionStatus.availability}</StatusBadge>
         </div>
-
-        <div className="field-group">
-          <div className="panel-head">
-            <div>
-              <span className="panel-kicker">Schedule</span>
-              <h2>Recurrence and blackout controls</h2>
-            </div>
-          </div>
-
-          <div className="studio-form-grid">
-            <label className="field">
-              <span>Schedule timezone</span>
-              <input
-                type="text"
-                name="scheduleTimezone"
-                defaultValue={asString(scheduleRules?.timezone)}
-                placeholder="Europe/Istanbul"
-              />
-            </label>
-            <label className="field">
-              <span>Recurrence frequency</span>
-              <select
-                name="recurrenceFrequency"
-                defaultValue={asString(recurrence?.frequency) || 'manual'}
-              >
-                <option value="manual">Manual only</option>
-                <option value="daily">Daily</option>
-                <option value="weekly">Weekly</option>
-                <option value="selected_days">Selected days</option>
-                <option value="seasonal">Seasonal</option>
-              </select>
-            </label>
-            <label className="field">
-              <span>Recurrence interval</span>
-              <input
-                type="number"
-                min="1"
-                step="1"
-                name="recurrenceInterval"
-                defaultValue={toInputValue(recurrence?.interval)}
-              />
-            </label>
-            <label className="field">
-              <span>Booking cutoff hours</span>
-              <input
-                type="number"
-                min="0"
-                step="1"
-                name="bookingCutoffHours"
-                defaultValue={toInputValue(recurrence?.bookingCutoffHours)}
-              />
-            </label>
-            <label className="field">
-              <span>Recurrence start date</span>
-              <input
-                type="date"
-                name="recurrenceStartDate"
-                defaultValue={asString(recurrence?.startDate)}
-              />
-            </label>
-            <label className="field">
-              <span>Recurrence end date</span>
-              <input
-                type="date"
-                name="recurrenceEndDate"
-                defaultValue={asString(recurrence?.endDate)}
-              />
-            </label>
-            <label className="field field-span-full">
-              <span>Recurring days</span>
-              <textarea
-                name="recurrenceDaysOfWeek"
-                rows={3}
-                defaultValue={joinTokenLines(recurrence?.daysOfWeek)}
-                placeholder="MO&#10;WE&#10;FR"
-              />
-            </label>
-            <label className="field field-span-full">
-              <span>Operating windows</span>
-              <textarea
-                name="operatingWindows"
-                rows={5}
-                defaultValue={joinScheduleWindowLines(scheduleRules?.operatingWindows)}
-                placeholder="Sunset boarding | 18:30 | 20:30 | MO, WE, FR | Peak sailing window"
-              />
-            </label>
-            <label className="field field-span-full">
-              <span>Blackout dates</span>
-              <textarea
-                name="blackoutDates"
-                rows={4}
-                defaultValue={joinBlackoutLines(scheduleRules?.blackoutDates)}
-                placeholder="2026-07-20 | 2026-07-22 | Fleet maintenance | no-sale"
-              />
-            </label>
-          </div>
+        <p>Define recurrence, blackout, and capacity controls.</p>
+        <div className="studio-form-grid">
+          <label className="field">
+            <span>Schedule timezone</span>
+            <input
+              type="text"
+              name="scheduleTimezone"
+              defaultValue={asString(scheduleRules?.timezone)}
+            />
+          </label>
+          <label className="field">
+            <span>Recurrence frequency</span>
+            <select
+              name="recurrenceFrequency"
+              defaultValue={asString(recurrence?.frequency) || 'manual'}
+            >
+              <option value="manual">Manual only</option>
+              <option value="daily">Daily</option>
+              <option value="weekly">Weekly</option>
+              <option value="selected_days">Selected days</option>
+              <option value="seasonal">Seasonal</option>
+            </select>
+          </label>
+          <label className="field">
+            <span>Recurrence interval</span>
+            <input
+              type="number"
+              min="1"
+              step="1"
+              name="recurrenceInterval"
+              defaultValue={toInputValue(recurrence?.interval)}
+            />
+          </label>
+          <label className="field">
+            <span>Booking cutoff hours</span>
+            <input
+              type="number"
+              min="0"
+              step="1"
+              name="bookingCutoffHours"
+              defaultValue={toInputValue(recurrence?.bookingCutoffHours)}
+            />
+          </label>
+          <label className="field">
+            <span>Recurrence start</span>
+            <input
+              type="date"
+              name="recurrenceStartDate"
+              defaultValue={asString(recurrence?.startDate)}
+            />
+          </label>
+          <label className="field">
+            <span>Recurrence end</span>
+            <input
+              type="date"
+              name="recurrenceEndDate"
+              defaultValue={asString(recurrence?.endDate)}
+            />
+          </label>
+          <label className="field field-span-full">
+            <span>Recurring days</span>
+            <textarea
+              name="recurrenceDaysOfWeek"
+              rows={3}
+              defaultValue={joinTokenLines(recurrence?.daysOfWeek)}
+            />
+          </label>
+          <label className="field field-span-full">
+            <span>Operating windows</span>
+            <textarea
+              name="operatingWindows"
+              rows={5}
+              defaultValue={joinScheduleWindowLines(scheduleRules?.operatingWindows)}
+            />
+          </label>
+          <label className="field field-span-full">
+            <span>Blackout dates</span>
+            <textarea
+              name="blackoutDates"
+              rows={4}
+              defaultValue={joinBlackoutLines(scheduleRules?.blackoutDates)}
+            />
+          </label>
+          <label className="field">
+            <span>Capacity mode</span>
+            <select
+              name="capacityMode"
+              defaultValue={asString(capacityRules?.mode) || 'inherits_tour'}
+            >
+              <option value="inherits_tour">Inherit tour</option>
+              <option value="fixed_total">Fixed total</option>
+              <option value="per_time_slot">Per time slot</option>
+              <option value="shared_pool">Shared pool</option>
+            </select>
+          </label>
+          <label className="field">
+            <span>Min guests</span>
+            <input
+              type="number"
+              min="0"
+              step="1"
+              name="minGuests"
+              defaultValue={toInputValue(capacityRules?.minGuests)}
+            />
+          </label>
+          <label className="field">
+            <span>Max guests</span>
+            <input
+              type="number"
+              min="0"
+              step="1"
+              name="maxGuests"
+              defaultValue={toInputValue(capacityRules?.maxGuests)}
+            />
+          </label>
+          <label className="field">
+            <span>Max per booking</span>
+            <input
+              type="number"
+              min="0"
+              step="1"
+              name="perBookingMax"
+              defaultValue={toInputValue(capacityRules?.perBookingMax)}
+            />
+          </label>
+          <label className="field">
+            <span>Oversell buffer</span>
+            <input
+              type="number"
+              min="0"
+              step="1"
+              name="oversellBuffer"
+              defaultValue={toInputValue(capacityRules?.oversellBuffer)}
+            />
+          </label>
+          <label className="field">
+            <span>Release window hours</span>
+            <input
+              type="number"
+              min="0"
+              step="1"
+              name="releaseWindowHours"
+              defaultValue={toInputValue(capacityRules?.releaseWindowHours)}
+            />
+          </label>
+          <label className="field field-span-full">
+            <span>Shared pool key</span>
+            <input
+              type="text"
+              name="sharedPoolKey"
+              defaultValue={asString(capacityRules?.sharedPoolKey)}
+            />
+          </label>
+          <label className="field field-span-full">
+            <span>Slot overrides</span>
+            <textarea
+              name="slotOverrides"
+              rows={4}
+              defaultValue={joinCapacityOverrideLines(capacityRules?.slotOverrides)}
+            />
+          </label>
         </div>
-
-        <div className="field-group">
-          <div className="panel-head">
-            <div>
-              <span className="panel-kicker">Capacity</span>
-              <h2>Booking limits and slot controls</h2>
-            </div>
-          </div>
-
-          <div className="studio-form-grid">
-            <label className="field">
-              <span>Capacity mode</span>
-              <select
-                name="capacityMode"
-                defaultValue={asString(capacityRules?.mode) || 'inherits_tour'}
-              >
-                <option value="inherits_tour">Inherit tour defaults</option>
-                <option value="fixed_total">Fixed total</option>
-                <option value="per_time_slot">Per time slot</option>
-                <option value="shared_pool">Shared pool</option>
-              </select>
-            </label>
-            <label className="field">
-              <span>Min guests</span>
-              <input
-                type="number"
-                min="0"
-                step="1"
-                name="minGuests"
-                defaultValue={toInputValue(capacityRules?.minGuests)}
-              />
-            </label>
-            <label className="field">
-              <span>Max guests</span>
-              <input
-                type="number"
-                min="0"
-                step="1"
-                name="maxGuests"
-                defaultValue={toInputValue(capacityRules?.maxGuests)}
-              />
-            </label>
-            <label className="field">
-              <span>Max per booking</span>
-              <input
-                type="number"
-                min="0"
-                step="1"
-                name="perBookingMax"
-                defaultValue={toInputValue(capacityRules?.perBookingMax)}
-              />
-            </label>
-            <label className="field">
-              <span>Oversell buffer</span>
-              <input
-                type="number"
-                min="0"
-                step="1"
-                name="oversellBuffer"
-                defaultValue={toInputValue(capacityRules?.oversellBuffer)}
-              />
-            </label>
-            <label className="field">
-              <span>Release window hours</span>
-              <input
-                type="number"
-                min="0"
-                step="1"
-                name="releaseWindowHours"
-                defaultValue={toInputValue(capacityRules?.releaseWindowHours)}
-              />
-            </label>
-            <label className="field field-span-full">
-              <span>Shared pool key</span>
-              <input
-                type="text"
-                name="sharedPoolKey"
-                defaultValue={asString(capacityRules?.sharedPoolKey)}
-                placeholder="bosphorus-evening-deck"
-              />
-            </label>
-            <label className="field field-span-full">
-              <span>Slot overrides</span>
-              <textarea
-                name="slotOverrides"
-                rows={4}
-                defaultValue={joinCapacityOverrideLines(capacityRules?.slotOverrides)}
-                placeholder="18:30 | 24 | Peak sailing"
-              />
-            </label>
-          </div>
-
-          <div className="studio-checkbox-grid">
-            <label className="studio-checkbox">
-              <input
-                type="checkbox"
-                name="waitlistEnabled"
-                defaultChecked={asBoolean(capacityRules?.waitlistEnabled)}
-              />
-              <span>Enable waitlist fallback</span>
-            </label>
-          </div>
+        <div className="studio-checkbox-grid">
+          <label className="studio-checkbox">
+            <input
+              type="checkbox"
+              name="waitlistEnabled"
+              defaultChecked={asBoolean(capacityRules?.waitlistEnabled)}
+            />
+            <span>Waitlist enabled</span>
+          </label>
         </div>
+      </section>
 
-        <div className="field-group">
-          <div className="panel-head">
-            <div>
-              <span className="panel-kicker">Meeting Override</span>
-              <h2>Option-level logistics</h2>
-            </div>
-          </div>
-
-          <div className="studio-form-grid">
-            <label className="field">
-              <span>Override label</span>
-              <input
-                type="text"
-                name="meetingOverrideLabel"
-                defaultValue={asString(meetingOverride?.label)}
-              />
-            </label>
-            <label className="field">
-              <span>Override address</span>
-              <input
-                type="text"
-                name="meetingOverrideAddress"
-                defaultValue={asString(meetingOverride?.address)}
-              />
-            </label>
-            <label className="field field-span-full">
-              <span>Instructions</span>
-              <textarea
-                name="meetingOverrideInstructions"
-                rows={4}
-                defaultValue={asString(meetingOverride?.instructions)}
-              />
-            </label>
-            <label className="field">
-              <span>Latitude</span>
-              <input
-                type="number"
-                step="any"
-                name="meetingOverrideLat"
-                defaultValue={toInputValue(meetingOverride?.lat)}
-              />
-            </label>
-            <label className="field">
-              <span>Longitude</span>
-              <input
-                type="number"
-                step="any"
-                name="meetingOverrideLng"
-                defaultValue={toInputValue(meetingOverride?.lng)}
-              />
-            </label>
-            <label className="field field-span-full">
-              <span>Map URL</span>
-              <input
-                type="url"
-                name="meetingOverrideMapUrl"
-                defaultValue={asString(meetingOverride?.mapUrl)}
-              />
-            </label>
-          </div>
-
-          <div className="studio-checkbox-grid">
-            <label className="studio-checkbox">
-              <input type="checkbox" name="isDefault" defaultChecked={option.isDefault} />
-              <span>Default option</span>
-            </label>
-            <label className="studio-checkbox">
-              <input type="checkbox" name="isPopular" defaultChecked={option.isPopular} />
-              <span>Popular option</span>
-            </label>
-            <label className="studio-checkbox">
-              <input type="checkbox" name="reserveNowPay" defaultChecked={option.reserveNowPay} />
-              <span>Reserve now, pay later</span>
-            </label>
-            <label className="studio-checkbox">
-              <input
-                type="checkbox"
-                name="pickupOverrideEnabled"
-                defaultChecked={asBoolean(meetingOverride?.pickupOverrideEnabled)}
-              />
-              <span>Pickup override enabled</span>
-            </label>
-          </div>
+      <section id="option-pricing" className="studio-guided-section">
+        <div className="studio-guided-section-head">
+          <h3>Pricing posture</h3>
+          <StatusBadge tone={sectionStatus.pricing}>{sectionStatus.pricing}</StatusBadge>
         </div>
-
-        <div className="field-group">
-          <div className="panel-head">
-            <div>
-              <span className="panel-kicker">Add-ons & Questions</span>
-              <h2>Booking UX controls</h2>
-            </div>
-          </div>
-
-          <div className="studio-form-grid">
-            <label className="field field-span-full">
-              <span>Option add-ons</span>
-              <textarea
-                name="optionAddons"
-                rows={4}
-                defaultValue={joinAddonLines(addonsAndQuestionsContent?.addons)}
-                placeholder="Label | Amount | per-person|one-time | Description"
-              />
-            </label>
-            <label className="field">
-              <span>Required questions</span>
-              <textarea
-                name="requiredQuestions"
-                rows={4}
-                defaultValue={joinQuestionLines(
-                  addonsAndQuestionsContent?.requiredQuestions,
-                  'required'
-                )}
-                placeholder="Question | Hint"
-              />
-            </label>
-            <label className="field">
-              <span>Conditional questions</span>
-              <textarea
-                name="conditionalQuestions"
-                rows={4}
-                defaultValue={joinQuestionLines(
-                  addonsAndQuestionsContent?.conditionalQuestions,
-                  'conditional'
-                )}
-                placeholder="Question | Condition"
-              />
-            </label>
-            <label className="field field-span-full">
-              <span>CTA copy</span>
-              <input
-                type="text"
-                name="ctaCopy"
-                defaultValue={asString(addonsAndQuestionsContent?.ctaCopy)}
-              />
-            </label>
-          </div>
+        <p>Set base pricing, tiers, and option-specific policy controls.</p>
+        <div className="studio-form-grid">
+          <label className="field">
+            <span>Adult price</span>
+            <input type="number" step="0.01" min="0" name="price" defaultValue={option.price} />
+          </label>
+          <label className="field">
+            <span>Child price</span>
+            <input
+              type="number"
+              step="0.01"
+              min="0"
+              name="childPrice"
+              defaultValue={option.childPrice ?? ''}
+            />
+          </label>
+          <label className="field">
+            <span>Original price</span>
+            <input
+              type="number"
+              step="0.01"
+              min="0"
+              name="originalPrice"
+              defaultValue={option.originalPrice ?? ''}
+            />
+          </label>
+          <label className="field">
+            <span>Discount %</span>
+            <input
+              type="number"
+              step="1"
+              min="0"
+              max="100"
+              name="discountPct"
+              defaultValue={option.discountPct ?? ''}
+            />
+          </label>
+          <label className="field">
+            <span>Cancellation hours</span>
+            <input
+              type="number"
+              step="1"
+              min="0"
+              name="cancellationHrs"
+              defaultValue={option.cancellationHrs ?? ''}
+            />
+          </label>
+          <label className="field">
+            <span>Meeting point note</span>
+            <input type="text" name="meetingPoint" defaultValue={option.meetingPoint ?? ''} />
+          </label>
+          <label className="field field-span-full">
+            <span>Pricing tiers</span>
+            <textarea
+              name="pricingTiers"
+              rows={5}
+              defaultValue={joinPricingTierLines(option.pricingTiers)}
+            />
+          </label>
+          <label className="field field-span-full">
+            <span>Channel pricing override</span>
+            <textarea
+              name="channelPricingOverride"
+              rows={3}
+              defaultValue={asString(pricingContent?.channelPricingOverride)}
+            />
+          </label>
+          <label className="field">
+            <span>Cancellation mode</span>
+            <select
+              name="policyCancellationMode"
+              defaultValue={asString(policyOverrides?.cancellationMode) || 'inherit'}
+            >
+              <option value="inherit">Inherit</option>
+              <option value="custom">Custom</option>
+            </select>
+          </label>
+          <label className="field">
+            <span>Free cancel hours</span>
+            <input
+              type="number"
+              min="0"
+              step="1"
+              name="policyFreeCancelHours"
+              defaultValue={toInputValue(policyOverrides?.freeCancelHours)}
+            />
+          </label>
+          <label className="field">
+            <span>Partial refund hours</span>
+            <input
+              type="number"
+              min="0"
+              step="1"
+              name="policyPartialRefundHours"
+              defaultValue={toInputValue(policyOverrides?.partialRefundHours)}
+            />
+          </label>
+          <label className="field">
+            <span>Partial refund %</span>
+            <input
+              type="number"
+              min="0"
+              max="100"
+              step="1"
+              name="policyPartialRefundPct"
+              defaultValue={toInputValue(policyOverrides?.partialRefundPct)}
+            />
+          </label>
+          <label className="field">
+            <span>No refund hours</span>
+            <input
+              type="number"
+              min="0"
+              step="1"
+              name="policyNoRefundHours"
+              defaultValue={toInputValue(policyOverrides?.noRefundHours)}
+            />
+          </label>
+          <label className="field field-span-full">
+            <span>Weather policy</span>
+            <textarea
+              name="policyWeatherPolicy"
+              rows={3}
+              defaultValue={asString(policyOverrides?.weatherPolicy)}
+            />
+          </label>
+          <label className="field field-span-full">
+            <span>Child policy</span>
+            <textarea
+              name="policyChildPolicy"
+              rows={3}
+              defaultValue={asString(policyOverrides?.childPolicy)}
+            />
+          </label>
+          <label className="field field-span-full">
+            <span>Accessibility policy</span>
+            <textarea
+              name="policyAccessibilityPolicy"
+              rows={3}
+              defaultValue={asString(policyOverrides?.accessibilityPolicy)}
+            />
+          </label>
+          <label className="field field-span-full">
+            <span>Late arrival policy</span>
+            <textarea
+              name="policyLateArrivalPolicy"
+              rows={3}
+              defaultValue={asString(policyOverrides?.lateArrivalPolicy)}
+            />
+          </label>
+          <label className="field field-span-full">
+            <span>ID requirements</span>
+            <textarea
+              name="policyIdRequirements"
+              rows={3}
+              defaultValue={asString(policyOverrides?.idRequirements)}
+            />
+          </label>
+          <label className="field field-span-full">
+            <span>Reschedule policy</span>
+            <textarea
+              name="policyReschedulePolicy"
+              rows={3}
+              defaultValue={asString(policyOverrides?.reschedulePolicy)}
+            />
+          </label>
+          <label className="field field-span-full">
+            <span>Private booking policy</span>
+            <textarea
+              name="policyPrivateBookingPolicy"
+              rows={3}
+              defaultValue={asString(policyOverrides?.privateBookingPolicy)}
+            />
+          </label>
         </div>
+      </section>
 
-        <div className="field-group">
-          <div className="panel-head">
-            <div>
-              <span className="panel-kicker">Policies</span>
-              <h2>Option-level override rules</h2>
-            </div>
+      <section id="option-guest" className="studio-guided-section">
+        <div className="studio-guided-section-head">
+          <h3>Guest / language / time specifics</h3>
+          <StatusBadge tone={sectionStatus.guest}>{sectionStatus.guest}</StatusBadge>
+        </div>
+        <p>Define language coverage, slot posture, and booking questions.</p>
+        <div className="studio-form-grid">
+          <label className="field">
+            <span>Languages</span>
+            <textarea name="languages" rows={4} defaultValue={joinLines(option.languages)} />
+          </label>
+          <label className="field">
+            <span>Greeting language</span>
+            <input type="text" name="greetingLang" defaultValue={option.greetingLang ?? ''} />
+          </label>
+          <label className="field">
+            <span>Time slots</span>
+            <textarea name="timeSlots" rows={4} defaultValue={joinLines(option.timeSlots)} />
+          </label>
+          <label className="field field-span-full">
+            <span>Guide mode notes</span>
+            <textarea
+              name="guideModeNotes"
+              rows={3}
+              defaultValue={asString(languageGuide?.guideModeNotes)}
+            />
+          </label>
+          <label className="field field-span-full">
+            <span>Channel visibility languages</span>
+            <textarea
+              name="channelVisibilityLanguages"
+              rows={3}
+              defaultValue={joinTokenLines(languageGuide?.channelVisibilityLanguages)}
+            />
+          </label>
+          <label className="field">
+            <span>Required questions</span>
+            <textarea
+              name="requiredQuestions"
+              rows={4}
+              defaultValue={joinQuestionLines(addonsAndQuestions?.requiredQuestions, 'required')}
+            />
+          </label>
+          <label className="field">
+            <span>Conditional questions</span>
+            <textarea
+              name="conditionalQuestions"
+              rows={4}
+              defaultValue={joinQuestionLines(
+                addonsAndQuestions?.conditionalQuestions,
+                'conditional'
+              )}
+            />
+          </label>
+        </div>
+      </section>
+
+      <section id="option-commercial" className="studio-guided-section">
+        <div className="studio-guided-section-head">
+          <h3>Commercial notes</h3>
+          <StatusBadge tone={sectionStatus.commercial}>{sectionStatus.commercial}</StatusBadge>
+        </div>
+        <p>Keep customer-facing summary, addon posture, and differentiation clear.</p>
+        <div className="studio-form-grid">
+          <label className="field field-span-full">
+            <span>Summary bullets</span>
+            <textarea
+              name="summaryBullets"
+              rows={5}
+              defaultValue={joinLines(option.summaryBullets)}
+            />
+          </label>
+          <label className="field">
+            <span>Who it is for</span>
+            <input
+              type="text"
+              name="whoItIsFor"
+              defaultValue={asString(sellableSummary?.whoItIsFor)}
+            />
+          </label>
+          <label className="field">
+            <span>Duration override</span>
+            <input
+              type="text"
+              name="durationOverride"
+              defaultValue={asString(sellableSummary?.durationOverride)}
+            />
+          </label>
+          <label className="field">
+            <span>Variant label</span>
+            <input
+              type="text"
+              name="variantLabel"
+              defaultValue={asString(sellableSummary?.variantLabel)}
+            />
+          </label>
+          <label className="field">
+            <span>Badge override</span>
+            <input
+              type="text"
+              name="merchandisingBadgeOverride"
+              defaultValue={asString(sellableSummary?.merchandisingBadgeOverride)}
+            />
+          </label>
+          <label className="field field-span-full">
+            <span>Differences from base tour</span>
+            <textarea
+              name="differenceFromBase"
+              rows={3}
+              defaultValue={asString(sellableSummary?.differenceFromBase)}
+            />
+          </label>
+          <label className="field field-span-full">
+            <span>Availability note</span>
+            <textarea
+              name="availabilityNote"
+              rows={3}
+              defaultValue={option.availabilityNote ?? ''}
+            />
+          </label>
+          <label className="field field-span-full">
+            <span>Option add-ons</span>
+            <textarea
+              name="optionAddons"
+              rows={4}
+              defaultValue={joinAddonLines(addonsAndQuestions?.addons)}
+            />
+          </label>
+          <label className="field field-span-full">
+            <span>CTA copy</span>
+            <input
+              type="text"
+              name="ctaCopy"
+              defaultValue={asString(addonsAndQuestions?.ctaCopy)}
+            />
+          </label>
+        </div>
+      </section>
+
+      <section id="option-validation" className="studio-guided-section">
+        <div className="studio-guided-section-head">
+          <h3>Validation / readiness</h3>
+          <StatusBadge tone={sectionStatus.validation}>{sectionStatus.validation}</StatusBadge>
+        </div>
+        <p>Conflicts and readiness posture for sellability.</p>
+        <div className="studio-fact-grid">
+          <div>
+            <span>Readiness</span>
+            <strong>{option.readinessScore}%</strong>
           </div>
-
-          <div className="studio-form-grid">
-            <label className="field">
-              <span>Cancellation mode</span>
-              <select
-                name="policyCancellationMode"
-                defaultValue={asString(policyOverrides?.cancellationMode) || 'inherit'}
-              >
-                <option value="inherit">Inherit tour policy</option>
-                <option value="custom">Custom option policy</option>
-              </select>
-            </label>
-            <label className="field">
-              <span>Free cancel hours</span>
-              <input
-                type="number"
-                min="0"
-                step="1"
-                name="policyFreeCancelHours"
-                defaultValue={toInputValue(policyOverrides?.freeCancelHours)}
-              />
-            </label>
-            <label className="field">
-              <span>Partial refund hours</span>
-              <input
-                type="number"
-                min="0"
-                step="1"
-                name="policyPartialRefundHours"
-                defaultValue={toInputValue(policyOverrides?.partialRefundHours)}
-              />
-            </label>
-            <label className="field">
-              <span>Partial refund %</span>
-              <input
-                type="number"
-                min="0"
-                max="100"
-                step="1"
-                name="policyPartialRefundPct"
-                defaultValue={toInputValue(policyOverrides?.partialRefundPct)}
-              />
-            </label>
-            <label className="field">
-              <span>No refund hours</span>
-              <input
-                type="number"
-                min="0"
-                step="1"
-                name="policyNoRefundHours"
-                defaultValue={toInputValue(policyOverrides?.noRefundHours)}
-              />
-            </label>
-            <label className="field field-span-full">
-              <span>Weather policy</span>
-              <textarea
-                name="policyWeatherPolicy"
-                rows={3}
-                defaultValue={asString(policyOverrides?.weatherPolicy)}
-              />
-            </label>
-            <label className="field field-span-full">
-              <span>Child policy</span>
-              <textarea
-                name="policyChildPolicy"
-                rows={3}
-                defaultValue={asString(policyOverrides?.childPolicy)}
-              />
-            </label>
-            <label className="field field-span-full">
-              <span>Accessibility policy</span>
-              <textarea
-                name="policyAccessibilityPolicy"
-                rows={3}
-                defaultValue={asString(policyOverrides?.accessibilityPolicy)}
-              />
-            </label>
-            <label className="field field-span-full">
-              <span>Late arrival policy</span>
-              <textarea
-                name="policyLateArrivalPolicy"
-                rows={3}
-                defaultValue={asString(policyOverrides?.lateArrivalPolicy)}
-              />
-            </label>
-            <label className="field field-span-full">
-              <span>ID requirements</span>
-              <textarea
-                name="policyIdRequirements"
-                rows={3}
-                defaultValue={asString(policyOverrides?.idRequirements)}
-              />
-            </label>
-            <label className="field field-span-full">
-              <span>Reschedule policy</span>
-              <textarea
-                name="policyReschedulePolicy"
-                rows={3}
-                defaultValue={asString(policyOverrides?.reschedulePolicy)}
-              />
-            </label>
-            <label className="field field-span-full">
-              <span>Private booking policy</span>
-              <textarea
-                name="policyPrivateBookingPolicy"
-                rows={3}
-                defaultValue={asString(policyOverrides?.privateBookingPolicy)}
-              />
-            </label>
-            <label className="field">
-              <span>Age restriction override</span>
-              <textarea
-                name="ageRestrictionOverride"
-                rows={3}
-                defaultValue={asString(policyContent?.ageRestrictionOverride)}
-              />
-            </label>
-            <label className="field">
-              <span>Important note override</span>
-              <textarea
-                name="importantNoteOverride"
-                rows={3}
-                defaultValue={asString(policyContent?.importantNoteOverride)}
-              />
-            </label>
+          <div>
+            <span>Schedule</span>
+            <strong>{option.scheduleSummary}</strong>
+          </div>
+          <div>
+            <span>Capacity</span>
+            <strong>{option.capacitySummary}</strong>
+          </div>
+          <div>
+            <span>Languages</span>
+            <strong>{option.languageSummary}</strong>
+          </div>
+          <div>
+            <span>Meeting</span>
+            <strong>{option.meetingSummary}</strong>
+          </div>
+          <div>
+            <span>Cancellation</span>
+            <strong>{option.cancellationSummary}</strong>
           </div>
         </div>
+        <ValidationSummaryPanel
+          title="Conflict detection"
+          issues={issues(conflictMessages, 'warning')}
+        />
+      </section>
 
-        <div className="field-group">
-          <div className="panel-head">
-            <div>
-              <span className="panel-kicker">Preview & Release</span>
-              <h2>Release guardrails and availability posture</h2>
-            </div>
-          </div>
-
-          <div className="studio-form-grid">
-            <label className="studio-checkbox">
-              <input
-                type="checkbox"
-                name="manualSoldOutOverride"
-                defaultChecked={asBoolean(releaseContent?.manualSoldOutOverride)}
-              />
-              <span>Manual sold-out override</span>
-            </label>
-            <label className="field">
-              <span>Stock warning threshold</span>
-              <input
-                type="number"
-                step="1"
-                min="0"
-                name="stockWarningThreshold"
-                defaultValue={toInputValue(releaseContent?.stockWarningThreshold)}
-              />
-            </label>
-            <label className="field field-span-full">
-              <span>Release notes</span>
-              <textarea
-                name="releaseNotes"
-                rows={3}
-                defaultValue={asString(releaseContent?.releaseNotes)}
-                placeholder="Share rollout notes for QA and release reviewers"
-              />
-            </label>
-          </div>
+      <section id="option-publish" className="studio-guided-section">
+        <div className="studio-guided-section-head">
+          <h3>Preview / publish state</h3>
+          <StatusBadge tone={sectionStatus.publish}>{sectionStatus.publish}</StatusBadge>
         </div>
-      </div>
+        <p>Finalize release notes, manual overrides, and option-specific meeting/policy context.</p>
+        <div className="studio-form-grid">
+          <label className="studio-checkbox">
+            <input
+              type="checkbox"
+              name="manualSoldOutOverride"
+              defaultChecked={asBoolean(releaseContent?.manualSoldOutOverride)}
+            />
+            <span>Manual sold-out override</span>
+          </label>
+          <label className="field">
+            <span>Stock warning threshold</span>
+            <input
+              type="number"
+              step="1"
+              min="0"
+              name="stockWarningThreshold"
+              defaultValue={toInputValue(releaseContent?.stockWarningThreshold)}
+            />
+          </label>
+          <label className="field field-span-full">
+            <span>Release notes</span>
+            <textarea
+              name="releaseNotes"
+              rows={3}
+              defaultValue={asString(releaseContent?.releaseNotes)}
+            />
+          </label>
+          <label className="field">
+            <span>Age restriction override</span>
+            <textarea
+              name="ageRestrictionOverride"
+              rows={3}
+              defaultValue={asString(policyContent?.ageRestrictionOverride)}
+            />
+          </label>
+          <label className="field">
+            <span>Important note override</span>
+            <textarea
+              name="importantNoteOverride"
+              rows={3}
+              defaultValue={asString(policyContent?.importantNoteOverride)}
+            />
+          </label>
+          <label className="field">
+            <span>Override label</span>
+            <input
+              type="text"
+              name="meetingOverrideLabel"
+              defaultValue={asString(meetingOverride?.label)}
+            />
+          </label>
+          <label className="field">
+            <span>Override address</span>
+            <input
+              type="text"
+              name="meetingOverrideAddress"
+              defaultValue={asString(meetingOverride?.address)}
+            />
+          </label>
+          <label className="field field-span-full">
+            <span>Override instructions</span>
+            <textarea
+              name="meetingOverrideInstructions"
+              rows={4}
+              defaultValue={asString(meetingOverride?.instructions)}
+            />
+          </label>
+          <label className="field">
+            <span>Override latitude</span>
+            <input
+              type="number"
+              step="any"
+              name="meetingOverrideLat"
+              defaultValue={toInputValue(meetingOverride?.lat)}
+            />
+          </label>
+          <label className="field">
+            <span>Override longitude</span>
+            <input
+              type="number"
+              step="any"
+              name="meetingOverrideLng"
+              defaultValue={toInputValue(meetingOverride?.lng)}
+            />
+          </label>
+          <label className="field field-span-full">
+            <span>Override map URL</span>
+            <input
+              type="url"
+              name="meetingOverrideMapUrl"
+              defaultValue={asString(meetingOverride?.mapUrl)}
+            />
+          </label>
+        </div>
+        <div className="studio-checkbox-grid">
+          <label className="studio-checkbox">
+            <input type="checkbox" name="reserveNowPay" defaultChecked={option.reserveNowPay} />
+            <span>Reserve now pay later</span>
+          </label>
+          <label className="studio-checkbox">
+            <input
+              type="checkbox"
+              name="pickupOverrideEnabled"
+              defaultChecked={asBoolean(meetingOverride?.pickupOverrideEnabled)}
+            />
+            <span>Pickup override enabled</span>
+          </label>
+        </div>
+        <PublishReadinessPanel
+          score={option.readinessScore}
+          blockers={conflictMessages.length}
+          warnings={Math.max(0, 3 - Math.min(3, conflictMessages.length))}
+          draftState={option.state}
+          lastUpdated={option.nextAction}
+          actions={
+            <Link
+              href={`/catalog/options/${option.id}?tour=${tourId}`}
+              className="control-secondary-link"
+            >
+              Open dedicated editor
+            </Link>
+          }
+        />
+      </section>
 
       {state.status !== 'idle' ? (
         <p className={`form-alert form-alert-${state.status}`}>{state.message}</p>
@@ -988,13 +1002,10 @@ export function OptionStudioEditorForm({
 
       <div className="sticky-action-bar">
         <div>
-          <strong>
-            {isCreate ? 'Create the first sellable draft' : 'Protect the booking surface'}
-          </strong>
+          <strong>{isCreate ? 'Create option draft' : 'Save option changes'}</strong>
           <span>
-            {isCreate
-              ? 'The first save creates the option and opens the dedicated editor route.'
-              : 'Keep pricing, schedule, and meeting details aligned before release.'}
+            Readiness: {option.readinessScore}% | Default: {option.isDefault ? 'yes' : 'no'} |
+            Popular: {option.isPopular ? 'yes' : 'no'}
           </span>
         </div>
         <div className="sticky-action-bar-actions">

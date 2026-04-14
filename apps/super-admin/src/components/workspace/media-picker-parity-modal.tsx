@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 interface MediaPickerParityAsset {
   id: string;
@@ -18,9 +18,9 @@ type PickerFilter = 'all' | 'hero-ready' | 'vertical-ready' | 'needs-review';
 type PickerTarget = 'tour-hero' | 'tour-gallery' | 'homepage-hero';
 
 const targetHints: Record<PickerTarget, string> = {
-  'tour-hero': 'Paste one URL into Tour Studio → Hero image.',
-  'tour-gallery': 'Paste multiple URLs into Tour Studio → Gallery (one URL per line).',
-  'homepage-hero': 'Paste into Homepage → Custom image URLs (one URL per line).',
+  'tour-hero': 'Paste one URL into Tour Studio -> Hero image.',
+  'tour-gallery': 'Paste multiple URLs into Tour Studio -> Gallery (one URL per line).',
+  'homepage-hero': 'Paste into Homepage -> Custom image URLs (one URL per line).',
 };
 
 function filterAsset(asset: MediaPickerParityAsset, filter: PickerFilter, query: string) {
@@ -56,6 +56,21 @@ export function MediaPickerParityModal({ assets }: { assets: MediaPickerParityAs
   const [query, setQuery] = useState('');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [copyState, setCopyState] = useState<'idle' | 'success' | 'error'>('idle');
+
+  useEffect(() => {
+    if (!isOpen) {
+      return;
+    }
+
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setIsOpen(false);
+      }
+    }
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen]);
 
   const normalizedQuery = query.trim().toLowerCase();
   const visibleAssets = useMemo(
@@ -125,31 +140,24 @@ export function MediaPickerParityModal({ assets }: { assets: MediaPickerParityAs
 
       {isOpen ? (
         <div
-          role="dialog"
-          aria-modal="true"
-          style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 80,
-            background: 'rgba(16, 32, 48, 0.52)',
-            display: 'grid',
-            placeItems: 'center',
-            padding: '1rem',
+          role="presentation"
+          className="media-picker-backdrop"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) {
+              setIsOpen(false);
+            }
           }}
         >
           <div
-            className="workspace-panel"
-            style={{
-              width: 'min(1120px, 100%)',
-              maxHeight: '92vh',
-              overflow: 'auto',
-              background: 'rgba(255, 251, 245, 0.98)',
-            }}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="media-picker-title"
+            className="workspace-panel media-picker-dialog"
           >
-            <div className="panel-head">
+            <div className="panel-head media-picker-header">
               <div>
                 <span className="panel-kicker">Media picker</span>
-                <h2>Select assets and build payload</h2>
+                <h2 id="media-picker-title">Select assets and build payload</h2>
               </div>
               <button
                 type="button"
@@ -160,7 +168,7 @@ export function MediaPickerParityModal({ assets }: { assets: MediaPickerParityAs
               </button>
             </div>
 
-            <div className="studio-form-grid">
+            <div className="studio-form-grid media-picker-controls">
               <label className="field">
                 <span>Target surface</span>
                 <select
@@ -222,7 +230,7 @@ export function MediaPickerParityModal({ assets }: { assets: MediaPickerParityAs
 
             <p className="field-hint">{targetHints[target]}</p>
 
-            <div className="inspector-actions">
+            <div className="inspector-actions media-picker-toolbar">
               <button type="button" className="control-secondary-link" onClick={copyPayload}>
                 Copy payload
               </button>
@@ -239,7 +247,7 @@ export function MediaPickerParityModal({ assets }: { assets: MediaPickerParityAs
               ) : null}
             </div>
 
-            <div className="selection-grid selection-grid-compact" style={{ marginTop: '0.8rem' }}>
+            <div className="selection-grid selection-grid-compact media-picker-grid">
               {visibleAssets.map((asset) => {
                 const selected = selectedIds.includes(asset.id);
 
@@ -247,38 +255,20 @@ export function MediaPickerParityModal({ assets }: { assets: MediaPickerParityAs
                   <button
                     key={asset.id}
                     type="button"
-                    className="selection-card"
+                    className="selection-card media-picker-card"
+                    data-selected={selected ? 'true' : 'false'}
                     onClick={() => toggleSelection(asset.id)}
-                    style={{
-                      textAlign: 'left',
-                      cursor: 'pointer',
-                      borderColor: selected ? 'rgba(179, 104, 65, 0.45)' : undefined,
-                      background: selected ? 'rgba(179, 104, 65, 0.1)' : undefined,
-                    }}
                   >
-                    <div style={{ width: '100%' }}>
-                      <div
-                        style={{
-                          width: '100%',
-                          height: 108,
-                          borderRadius: 10,
-                          overflow: 'hidden',
-                          border: '1px solid rgba(16, 32, 48, 0.12)',
-                          marginBottom: 8,
-                        }}
-                      >
+                    <div>
+                      <div className="media-picker-thumb">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={asset.url}
-                          alt={asset.alt?.trim() || 'Media asset'}
-                          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                        />
+                        <img src={asset.url} alt={asset.alt?.trim() || 'Media asset'} />
                       </div>
                       <strong>{asset.alt?.trim() || asset.id}</strong>
                       <span>{asset.category?.trim() || 'Uncategorized'}</span>
                       <small>
-                        {asset.heroReady ? 'Hero-ready' : 'Hero-watch'} ·{' '}
-                        {asset.verticalReady ? 'Vertical-ready' : 'Vertical-watch'} ·{' '}
+                        {asset.heroReady ? 'Hero ready' : 'Hero watch'} |{' '}
+                        {asset.verticalReady ? 'Vertical ready' : 'Vertical watch'} |{' '}
                         {asset.needsReview ? 'Needs review' : 'Stable'}
                       </small>
                     </div>
