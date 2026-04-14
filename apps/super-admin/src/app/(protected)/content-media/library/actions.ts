@@ -322,3 +322,204 @@ export async function reorderMediaAssetsAction(formData: FormData) {
 
   redirect(buildLibraryRedirectPath('success', 'Library order updated from the drag queue.'));
 }
+
+/** Quick-approve a single asset (sets reviewStatus=approved, heroApproved=true). */
+export async function quickApproveMediaAction(formData: FormData) {
+  const imageId = parseOptionalText(formData.get('imageId'));
+
+  if (!imageId) {
+    redirect(buildLibraryRedirectPath('error', 'Quick-approve is missing an asset id.'));
+  }
+
+  const currentAutomation = parseJsonRecord(formData.get('currentAutomation')) ?? {};
+
+  try {
+    await fetchAdminGateway(`/api/gallery/${imageId}`, {
+      method: 'PUT',
+      body: JSON.stringify({
+        automation: {
+          ...currentAutomation,
+          review: {
+            status: 'approved',
+            heroApproved: true,
+            reviewedAt: new Date().toISOString(),
+            source: 'super-admin-quick-approve',
+          },
+        },
+      }),
+    });
+    revalidateMediaLibraryPaths();
+  } catch (error) {
+    const message =
+      error instanceof AdminGatewayError ? error.message : 'Quick-approve failed right now.';
+    redirect(buildLibraryRedirectPath('error', message));
+  }
+
+  redirect(buildLibraryRedirectPath('success', 'Asset approved.'));
+}
+
+/** Quick-flag a single asset (sets reviewStatus=needs-edit). */
+export async function quickFlagMediaAction(formData: FormData) {
+  const imageId = parseOptionalText(formData.get('imageId'));
+
+  if (!imageId) {
+    redirect(buildLibraryRedirectPath('error', 'Quick-flag is missing an asset id.'));
+  }
+
+  const currentAutomation = parseJsonRecord(formData.get('currentAutomation')) ?? {};
+
+  try {
+    await fetchAdminGateway(`/api/gallery/${imageId}`, {
+      method: 'PUT',
+      body: JSON.stringify({
+        automation: {
+          ...currentAutomation,
+          review: {
+            status: 'needs-edit',
+            heroApproved: false,
+            reviewedAt: new Date().toISOString(),
+            source: 'super-admin-quick-flag',
+          },
+        },
+      }),
+    });
+    revalidateMediaLibraryPaths();
+  } catch (error) {
+    const message =
+      error instanceof AdminGatewayError ? error.message : 'Quick-flag failed right now.';
+    redirect(buildLibraryRedirectPath('error', message));
+  }
+
+  redirect(buildLibraryRedirectPath('success', 'Asset flagged for edit.'));
+}
+
+/** Batch approve multiple assets by ID. */
+export async function batchApproveMediaAction(formData: FormData) {
+  const imageIds = parseOrderedIds(formData, 'imageId');
+
+  if (imageIds.length === 0) {
+    redirect(buildLibraryRedirectPath('error', 'Batch approve requires at least one asset.'));
+  }
+
+  const reviewedAt = new Date().toISOString();
+  const CHUNK_SIZE = 10;
+  let failed = 0;
+
+  for (const chunk of chunkArray(imageIds, CHUNK_SIZE)) {
+    const results = await Promise.allSettled(
+      chunk.map((id) =>
+        fetchAdminGateway(`/api/gallery/${id}`, {
+          method: 'PUT',
+          body: JSON.stringify({
+            automation: {
+              review: {
+                status: 'approved',
+                heroApproved: true,
+                reviewedAt,
+                source: 'super-admin-batch-approve',
+              },
+            },
+          }),
+        })
+      )
+    );
+    failed += results.filter((r) => r.status === 'rejected').length;
+  }
+
+  revalidateMediaLibraryPaths();
+
+  const approved = imageIds.length - failed;
+  if (approved === 0) {
+    redirect(buildLibraryRedirectPath('error', 'Batch approve failed for all selected assets.'));
+  }
+
+  redirect(
+    buildLibraryRedirectPath(
+      failed ? 'error' : 'success',
+      failed ? `Approved ${approved} asset(s); ${failed} failed.` : `Approved ${approved} asset(s).`
+    )
+  );
+}
+
+/** Batch flag multiple assets for editing. */
+export async function batchFlagMediaAction(formData: FormData) {
+  const imageIds = parseOrderedIds(formData, 'imageId');
+
+  if (imageIds.length === 0) {
+    redirect(buildLibraryRedirectPath('error', 'Batch flag requires at least one asset.'));
+  }
+
+  const reviewedAt = new Date().toISOString();
+  const CHUNK_SIZE = 10;
+  let failed = 0;
+
+  for (const chunk of chunkArray(imageIds, CHUNK_SIZE)) {
+    const results = await Promise.allSettled(
+      chunk.map((id) =>
+        fetchAdminGateway(`/api/gallery/${id}`, {
+          method: 'PUT',
+          body: JSON.stringify({
+            automation: {
+              review: {
+                status: 'needs-edit',
+                heroApproved: false,
+                reviewedAt,
+                source: 'super-admin-batch-flag',
+              },
+            },
+          }),
+        })
+      )
+    );
+    failed += results.filter((r) => r.status === 'rejected').length;
+  }
+
+  revalidateMediaLibraryPaths();
+
+  const flagged = imageIds.length - failed;
+  if (flagged === 0) {
+    redirect(buildLibraryRedirectPath('error', 'Batch flag failed for all selected assets.'));
+  }
+
+  redirect(
+    buildLibraryRedirectPath(
+      failed ? 'error' : 'success',
+      failed
+        ? `Flagged ${flagged} asset(s); ${failed} failed.`
+        : `Flagged ${flagged} asset(s) for edit.`
+    )
+  );
+}
+
+/** Batch archive multiple assets. */
+export async function batchArchiveMediaAction(formData: FormData) {
+  const imageIds = parseOrderedIds(formData, 'imageId');
+
+  if (imageIds.length === 0) {
+    redirect(buildLibraryRedirectPath('error', 'Batch archive requires at least one asset.'));
+  }
+
+  const CHUNK_SIZE = 10;
+  let failed = 0;
+
+  for (const chunk of chunkArray(imageIds, CHUNK_SIZE)) {
+    const results = await Promise.allSettled(
+      chunk.map((id) => fetchAdminGateway(`/api/gallery/${id}`, { method: 'DELETE' }))
+    );
+    failed += results.filter((r) => r.status === 'rejected').length;
+  }
+
+  revalidateMediaLibraryPaths();
+
+  const archived = imageIds.length - failed;
+  if (archived === 0) {
+    redirect(buildLibraryRedirectPath('error', 'Batch archive failed for all selected assets.'));
+  }
+
+  redirect(
+    buildLibraryRedirectPath(
+      failed ? 'error' : 'success',
+      failed ? `Archived ${archived} asset(s); ${failed} failed.` : `Archived ${archived} asset(s).`
+    )
+  );
+}

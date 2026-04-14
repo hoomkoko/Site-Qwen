@@ -1,5 +1,5 @@
 {
   "permissions": {
-    "allow": ["Bash(npx tsc:*)", "Bash(npx next:*)"]
+    "allow": ["Bash(npx tsc:*)", "Bash(npx next:*)", "Bash(xargs grep:*)"]
   }
 }
