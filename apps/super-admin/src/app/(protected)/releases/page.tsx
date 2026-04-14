@@ -1,6 +1,15 @@
 import Link from 'next/link';
 
 import { StatusBadge } from '@/components/shell/status-badge';
+import {
+  ControlPageHeader,
+  ControlSectionHeader,
+  EmptyState,
+  ErrorState,
+  MetricBlock,
+  SeverityBadge,
+  TableToolbar,
+} from '@/components/workspace/control-plane-primitives';
 import { GovernanceFilterPresets } from '@/components/workspace/governance-filter-presets';
 import {
   batchApproveCatalogVersionsAction,
@@ -12,26 +21,55 @@ import { buildDiffRows, formatDiffValue } from '@/lib/diff-view';
 import { listSuperAdminReleaseQueue, releaseQueue } from '@/lib/super-admin-data';
 import { getReleaseConsoleData } from '@/lib/super-admin-studio-data';
 
-const releaseLanes = [
+const catalogReadinessLanes = [
   {
-    title: 'Ready now',
+    title: 'Ready',
     tone: 'ready',
-    copy: 'Validated records that can move into preview and publish windows.',
+    copy: 'Validated records that can move into release decisions.',
     key: 'ready' as const,
   },
   {
-    title: 'Needs review',
+    title: 'Review',
     tone: 'review',
-    copy: 'Drafts with enough structure to deserve focused product review.',
+    copy: 'Drafts with enough structure for focused operator review.',
     key: 'review' as const,
   },
   {
     title: 'Blocked',
     tone: 'blocked',
-    copy: 'Records that still have blocker-grade catalog or QA issues.',
+    copy: 'Records still carrying blocker-grade QA or lifecycle issues.',
     key: 'blocked' as const,
   },
 ];
+
+const governanceReleaseLanes = [
+  {
+    key: 'pending' as const,
+    title: 'Pending',
+    description: 'Queued, in review, approved, or scheduled entities waiting for publish movement.',
+    severity: 'warning' as const,
+  },
+  {
+    key: 'applied' as const,
+    title: 'Applied',
+    description: 'Successfully published records with completed release transitions.',
+    severity: 'info' as const,
+  },
+  {
+    key: 'failed' as const,
+    title: 'Failed',
+    description: 'Release attempts blocked, rejected, or failed and requiring intervention.',
+    severity: 'blocker' as const,
+  },
+  {
+    key: 'rollback' as const,
+    title: 'Rollback',
+    description: 'Reverted entities tracked for post-release impact and governance follow-up.',
+    severity: 'warning' as const,
+  },
+];
+
+type GovernanceReleaseState = 'pending' | 'applied' | 'failed' | 'rollback';
 
 type CatalogVersionRow = {
   id: string;
@@ -60,6 +98,25 @@ type PersistedReleaseRow = {
   createdAt: string;
 };
 
+type ReleaseIssue = {
+  id: string;
+  entityType: string;
+  entityId: string;
+  parentEntityId?: string | null;
+  severity: 'blocker' | 'warning';
+  section: string;
+  message: string;
+  status: 'open' | 'acknowledged' | 'resolved' | 'ignored';
+};
+
+type ReleasePageSearchParams = {
+  q?: string;
+  lane?: string;
+  queue?: string;
+  qa?: string;
+  release?: string;
+};
+
 function asRecord(value: unknown) {
   return value && typeof value === 'object' && !Array.isArray(value)
     ? (value as Record<string, unknown>)
@@ -86,24 +143,70 @@ function normalizeQaFilter(
     : 'all';
 }
 
+function normalizeReleaseState(value: string | undefined): 'all' | GovernanceReleaseState {
+  return value === 'pending' || value === 'applied' || value === 'failed' || value === 'rollback'
+    ? value
+    : 'all';
+}
+
+function toGovernanceReleaseState(status: string): GovernanceReleaseState {
+  const normalized = status.trim().toLowerCase();
+
+  if (['rollback', 'rolled_back', 'rolledback', 'reverted'].includes(normalized)) {
+    return 'rollback';
+  }
+
+  if (['failed', 'error', 'rejected', 'blocked', 'cancelled', 'canceled'].includes(normalized)) {
+    return 'failed';
+  }
+
+  if (['published', 'applied'].includes(normalized)) {
+    return 'applied';
+  }
+
+  return 'pending';
+}
+
 function releaseStatusToQueueState(status: string): 'ready' | 'review' | 'scheduled' {
-  if (status === 'scheduled') {
+  const normalized = status.trim().toLowerCase();
+
+  if (normalized === 'scheduled') {
     return 'scheduled';
   }
 
-  if (status === 'published' || status === 'approved') {
+  if (normalized === 'published' || normalized === 'approved') {
     return 'ready';
   }
 
   return 'review';
 }
 
-type ReleasePageSearchParams = {
-  q?: string;
-  lane?: string;
-  queue?: string;
-  qa?: string;
-};
+function toReleaseStatusTone(status: string) {
+  const state = toGovernanceReleaseState(status);
+  if (state === 'failed') return 'blocked';
+  if (state === 'applied') return 'published';
+  return 'watch';
+}
+
+function formatReleaseStatus(status: string) {
+  return status
+    .trim()
+    .replaceAll('_', ' ')
+    .replace(/\b\w/g, (value) => value.toUpperCase());
+}
+
+function formatDateTime(value: string | null | undefined) {
+  if (!value) {
+    return 'N/A';
+  }
+
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return 'N/A';
+  }
+
+  return date.toLocaleString('en-GB');
+}
 
 export default async function ReleasesPage({
   searchParams,
@@ -115,6 +218,7 @@ export default async function ReleasesPage({
   const laneFilter = normalizeLaneState(params.lane);
   const queueFilter = normalizeQueueState(params.queue);
   const qaFilter = normalizeQaFilter(params.qa);
+  const releaseFilter = normalizeReleaseState(params.release);
   const [releaseData, liveQueue, qaIssues, persistedReleases, catalogVersions] = await Promise.all([
     getReleaseConsoleData().catch((error) => {
       if (error instanceof AdminGatewayError) {
@@ -123,7 +227,7 @@ export default async function ReleasesPage({
 
       throw error;
     }),
-    listSuperAdminReleaseQueue(12).catch((error) => {
+    listSuperAdminReleaseQueue(25).catch((error) => {
       if (error instanceof AdminGatewayError) {
         return releaseQueue;
       }
@@ -131,16 +235,7 @@ export default async function ReleasesPage({
       throw error;
     }),
     fetchAdminGateway<{
-      issues: Array<{
-        id: string;
-        entityType: string;
-        entityId: string;
-        parentEntityId?: string | null;
-        severity: 'blocker' | 'warning';
-        section: string;
-        message: string;
-        status: 'open' | 'acknowledged' | 'resolved' | 'ignored';
-      }>;
+      issues: ReleaseIssue[];
       counts: {
         total: number;
         blockers: number;
@@ -152,7 +247,7 @@ export default async function ReleasesPage({
           ignored: number;
         };
       };
-    }>('/api/admin/catalog/qa-issues?limit=80').catch((error) => {
+    }>('/api/admin/catalog/qa-issues?limit=120').catch((error) => {
       if (error instanceof AdminGatewayError) {
         return {
           issues: [],
@@ -169,7 +264,7 @@ export default async function ReleasesPage({
     }),
     fetchAdminGateway<{
       releases: PersistedReleaseRow[];
-    }>('/api/admin/catalog/releases?limit=12').catch((error) => {
+    }>('/api/admin/catalog/releases?limit=60').catch((error) => {
       if (error instanceof AdminGatewayError) {
         return { releases: [] };
       }
@@ -178,7 +273,7 @@ export default async function ReleasesPage({
     }),
     fetchAdminGateway<{
       versions: CatalogVersionRow[];
-    }>('/api/admin/catalog/versions?limit=180').catch((error) => {
+    }>('/api/admin/catalog/versions?limit=240').catch((error) => {
       if (error instanceof AdminGatewayError) {
         return { versions: [] };
       }
@@ -190,16 +285,12 @@ export default async function ReleasesPage({
   if (releaseData instanceof AdminGatewayError) {
     return (
       <div className="workspace-page">
-        <section className="workspace-header">
-          <div>
-            <span className="eyebrow">Releases</span>
-            <h1>Release management lane</h1>
-          </div>
-          <p className="workspace-copy">
-            {releaseData.message} Bring the storefront gateway online, then refresh to build the
-            live release console from catalog inventory.
-          </p>
-        </section>
+        <ControlPageHeader
+          eyebrow="Governance / Releases"
+          title="Release governance"
+          description="Release history, queue movement, and QA checks are unavailable right now."
+        />
+        <ErrorState title="Release console unavailable" description={releaseData.message} />
       </div>
     );
   }
@@ -277,7 +368,7 @@ export default async function ReleasesPage({
     return true;
   };
 
-  const laneCollections = {
+  const catalogLaneCollections = {
     ready: releaseData.ready.filter(
       (tour) =>
         matchesQuery(tour.title, tour.city, tour.category, tour.nextAction) &&
@@ -295,7 +386,7 @@ export default async function ReleasesPage({
     ),
   };
 
-  const visibleLanes = releaseLanes.filter((lane) =>
+  const visibleCatalogLanes = catalogReadinessLanes.filter((lane) =>
     laneFilter === 'all' ? true : lane.key === laneFilter
   );
 
@@ -328,8 +419,50 @@ export default async function ReleasesPage({
       return false;
     }
 
+    if (releaseFilter !== 'all' && toGovernanceReleaseState(release.status) !== releaseFilter) {
+      return false;
+    }
+
     return true;
   });
+
+  const persistedReleaseRows = filteredPersistedReleases.map((release) => {
+    const sourceVersion = release.sourceVersionId
+      ? (versionById.get(release.sourceVersionId) ?? null)
+      : null;
+    const previousVersion = sourceVersion
+      ? ((versionsByEntity.get(`${sourceVersion.entityType}:${sourceVersion.entityId}`) ?? []).find(
+          (item) => item.versionNumber < sourceVersion.versionNumber
+        ) ?? null)
+      : null;
+    const metadata = asRecord(release.metadata);
+    const metadataBefore = metadata?.before;
+    const metadataAfter = metadata?.after;
+    const diffRowsFromVersions = sourceVersion
+      ? buildDiffRows(previousVersion?.snapshot ?? null, sourceVersion.snapshot, 12)
+      : [];
+    const diffRowsFromMetadata =
+      diffRowsFromVersions.length > 0 ? [] : buildDiffRows(metadataBefore, metadataAfter, 12);
+
+    return {
+      release,
+      state: toGovernanceReleaseState(release.status),
+      sourceVersion,
+      previousVersion,
+      diffRows: diffRowsFromVersions.length > 0 ? diffRowsFromVersions : diffRowsFromMetadata,
+    };
+  });
+
+  const persistedByState: Record<GovernanceReleaseState, typeof persistedReleaseRows> = {
+    pending: [],
+    applied: [],
+    failed: [],
+    rollback: [],
+  };
+
+  for (const row of persistedReleaseRows) {
+    persistedByState[row.state].push(row);
+  }
 
   const filteredQaIssues = qaIssues.issues.filter((issue) => {
     if (
@@ -354,319 +487,460 @@ export default async function ReleasesPage({
   });
 
   return (
-    <div className="workspace-page">
-      <section className="workspace-header">
-        <div>
-          <span className="eyebrow">Releases</span>
-          <h1>Release management lane</h1>
-        </div>
-        <p className="workspace-copy">
-          Keep publish windows deliberate. Validation, scheduling, approvals, and QA workflow state
-          should converge here.
-        </p>
-      </section>
+    <div className="workspace-page cp-governance-page">
+      <ControlPageHeader
+        eyebrow="Governance / Releases"
+        title="Release governance"
+        description="Queue movement, approval records, QA workflow, and state transitions are tracked in one operational console."
+        meta={`${persistedReleaseRows.length} release records in this filtered view`}
+        actions={
+          <>
+            <Link href="/catalog/tours" className="control-secondary-link">
+              Open tour workspace
+            </Link>
+            <Link href="/merchandising/homepage" className="control-secondary-link">
+              Open homepage release lane
+            </Link>
+          </>
+        }
+      />
 
-      <section className="filter-strip">
-        <form action="/releases" className="catalog-search-form">
-          <input type="text" name="q" defaultValue={params.q ?? ''} placeholder="Search releases" />
-          <select name="lane" defaultValue={laneFilter}>
-            <option value="all">All lanes</option>
-            <option value="ready">Ready lane</option>
-            <option value="review">Review lane</option>
-            <option value="blocked">Blocked lane</option>
-          </select>
-          <select name="queue" defaultValue={queueFilter}>
-            <option value="all">All queue states</option>
-            <option value="ready">Ready</option>
-            <option value="review">Review</option>
-            <option value="scheduled">Scheduled</option>
-          </select>
-          <select name="qa" defaultValue={qaFilter}>
-            <option value="all">All QA states</option>
-            <option value="with-blockers">With blockers</option>
-            <option value="with-warnings">With warnings</option>
-            <option value="clear">QA clear</option>
-          </select>
-          <button type="submit">Apply filters</button>
-          <Link href="/releases" className="control-secondary-link">
-            Reset
-          </Link>
-        </form>
-
-        <div className="tour-studio-header-links">
-          <Link href="/merchandising/homepage" className="control-secondary-link">
-            Open homepage control
-          </Link>
-          <Link href="/catalog/tours" className="control-primary-link">
-            Open tour studios
-          </Link>
-        </div>
-
-        <form action={processScheduledCatalogReleasesAction} className="catalog-search-form">
-          <input type="hidden" name="limit" value="25" />
-          <button type="submit">Run due scheduled releases</button>
-        </form>
-      </section>
+      <TableToolbar
+        sticky
+        leading={
+          <form action="/releases" className="cp-governance-toolbar-form">
+            <div className="cp-governance-filter-field cp-governance-filter-field-search">
+              <label htmlFor="release-search">Search</label>
+              <input
+                id="release-search"
+                type="text"
+                name="q"
+                defaultValue={params.q ?? ''}
+                placeholder="Search entity, owner, status, or note"
+              />
+            </div>
+            <div className="cp-governance-filter-field">
+              <label htmlFor="release-catalog-lane">Catalog lane</label>
+              <select id="release-catalog-lane" name="lane" defaultValue={laneFilter}>
+                <option value="all">All lanes</option>
+                <option value="ready">Ready</option>
+                <option value="review">Review</option>
+                <option value="blocked">Blocked</option>
+              </select>
+            </div>
+            <div className="cp-governance-filter-field">
+              <label htmlFor="release-queue-state">Queue state</label>
+              <select id="release-queue-state" name="queue" defaultValue={queueFilter}>
+                <option value="all">All queue states</option>
+                <option value="ready">Ready</option>
+                <option value="review">Review</option>
+                <option value="scheduled">Scheduled</option>
+              </select>
+            </div>
+            <div className="cp-governance-filter-field">
+              <label htmlFor="release-governance-state">Release state</label>
+              <select id="release-governance-state" name="release" defaultValue={releaseFilter}>
+                <option value="all">All release states</option>
+                <option value="pending">Pending</option>
+                <option value="applied">Applied</option>
+                <option value="failed">Failed</option>
+                <option value="rollback">Rollback</option>
+              </select>
+            </div>
+            <div className="cp-governance-filter-field">
+              <label htmlFor="release-qa-filter">QA posture</label>
+              <select id="release-qa-filter" name="qa" defaultValue={qaFilter}>
+                <option value="all">All QA states</option>
+                <option value="with-blockers">With blockers</option>
+                <option value="with-warnings">With warnings</option>
+                <option value="clear">QA clear</option>
+              </select>
+            </div>
+            <button type="submit" className="control-primary-link cp-toolbar-apply-btn">
+              Apply filters
+            </button>
+            <Link href="/releases" className="control-secondary-link">
+              Reset
+            </Link>
+          </form>
+        }
+        trailing={
+          <div className="cp-governance-toolbar-actions">
+            <form action={batchApproveCatalogVersionsAction}>
+              {reviewQueueVersionIds.map((id) => (
+                <input key={id} type="hidden" name="versionId" value={id} />
+              ))}
+              <input
+                type="hidden"
+                name="changeNote"
+                value="Batch-approved from release governance."
+              />
+              <button
+                type="submit"
+                className="control-secondary-link"
+                disabled={!reviewQueueVersionIds.length}
+              >
+                Batch approve review queue
+              </button>
+            </form>
+            <form action={processScheduledCatalogReleasesAction}>
+              <input type="hidden" name="limit" value="25" />
+              <button type="submit" className="control-secondary-link">
+                Run due scheduled releases
+              </button>
+            </form>
+          </div>
+        }
+      />
 
       <GovernanceFilterPresets scope="releases" />
 
-      <section className="metric-strip">
-        <article className="metric-tile">
-          <span>Ready now</span>
-          <strong>{laneCollections.ready.length}</strong>
-          <small>Catalog records already close to a publish decision</small>
-        </article>
-        <article className="metric-tile">
-          <span>Needs review</span>
-          <strong>{laneCollections.review.length}</strong>
-          <small>Drafts that deserve product and content attention</small>
-        </article>
-        <article className="metric-tile">
-          <span>QA blockers</span>
-          <strong>{qaIssues.counts.blockers}</strong>
-          <small>Structured blocker findings across tours and options</small>
-        </article>
-        <article className="metric-tile">
-          <span>QA open issues</span>
-          <strong>{qaIssues.counts.byStatus.open}</strong>
-          <small>Persisted issues still open in the workflow</small>
-        </article>
-      </section>
-
-      <section className="release-lane-grid">
-        {visibleLanes.map((lane) => (
-          <article key={lane.key} className="workspace-panel release-lane">
-            <div className="panel-head">
-              <div>
-                <span className="panel-kicker">{lane.title}</span>
-                <h2>{lane.copy}</h2>
-              </div>
-              <StatusBadge tone={lane.tone}>{laneCollections[lane.key].length}</StatusBadge>
-            </div>
-
-            <div className="stack-list">
-              {laneCollections[lane.key].map((tour) => {
-                const qaSummary = qaByReleaseTarget.get(tour.id);
-
-                return (
-                  <div key={tour.id} className="stack-row">
-                    <div className="stack-row-copy">
-                      <strong>{tour.title}</strong>
-                      <span>
-                        {tour.city} - {tour.category} - {tour.optionsCount} options
-                      </span>
-                      {qaSummary ? (
-                        <small>
-                          {qaSummary.blockers} blocker(s), {qaSummary.warnings} warning(s)
-                          {qaSummary.firstMessage ? ` - ${qaSummary.firstMessage}` : ''}
-                        </small>
-                      ) : null}
-                    </div>
-                    <div className="stack-row-meta">
-                      <StatusBadge tone={tour.lifecycle}>{tour.lifecycle}</StatusBadge>
-                      <small>{tour.nextAction}</small>
-                      <Link href={`/catalog/tours/${tour.id}`} className="panel-link">
-                        Open studio
-                      </Link>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </article>
-        ))}
+      <section className="metric-strip cp-metric-strip">
+        <MetricBlock
+          label="Pending releases"
+          value={persistedByState.pending.length}
+          support="Queued, in review, approved, or scheduled"
+          tone="warning"
+        />
+        <MetricBlock
+          label="Applied releases"
+          value={persistedByState.applied.length}
+          support="Published release records"
+          tone="success"
+        />
+        <MetricBlock
+          label="Failed releases"
+          value={persistedByState.failed.length}
+          support="Need operator intervention"
+          tone={persistedByState.failed.length > 0 ? 'danger' : 'default'}
+        />
+        <MetricBlock
+          label="Open QA blockers"
+          value={qaIssues.counts.byStatus.open}
+          support={`${qaIssues.counts.blockers} blocker findings in active flow`}
+          tone={qaIssues.counts.blockers > 0 ? 'danger' : 'info'}
+        />
       </section>
 
       <section className="workspace-panel">
-        <div className="panel-head">
-          <div>
-            <span className="panel-kicker">Queue</span>
-            <h2>Packages waiting for movement ({filteredLiveQueue.length})</h2>
-          </div>
-
-          <form action={batchApproveCatalogVersionsAction}>
-            {reviewQueueVersionIds.map((id) => (
-              <input key={id} type="hidden" name="versionId" value={id} />
-            ))}
-            <input type="hidden" name="changeNote" value="Batch-approved from release lane." />
-            <button
-              type="submit"
-              className="control-secondary-link"
-              disabled={!reviewQueueVersionIds.length}
-            >
-              Batch approve review queue
-            </button>
-          </form>
-        </div>
-
-        <div className="stack-list">
-          {filteredLiveQueue.map((item) => (
-            <div key={item.id} className="stack-row">
-              <div className="stack-row-copy">
-                <strong>{item.title}</strong>
-                <span>
-                  {item.entity} - {item.owner} - {item.window}
-                </span>
-              </div>
-              <div className="stack-row-meta">
-                <StatusBadge tone={item.state}>{item.state}</StatusBadge>
-                <small>{item.note}</small>
-              </div>
-            </div>
+        <ControlSectionHeader
+          title="Release state lanes"
+          description="Pending, applied, failed, and rollback states are intentionally separated for faster governance scanning."
+        />
+        <div className="cp-governance-lane-grid">
+          {governanceReleaseLanes.map((lane) => (
+            <article key={lane.key} className="cp-governance-lane">
+              <header>
+                <div>
+                  <h3>{lane.title}</h3>
+                  <p>{lane.description}</p>
+                </div>
+                <SeverityBadge severity={lane.severity}>
+                  {persistedByState[lane.key].length}
+                </SeverityBadge>
+              </header>
+              <ul className="cp-governance-list">
+                {persistedByState[lane.key].slice(0, 4).map((row) => (
+                  <li key={row.release.id} className="cp-governance-list-item">
+                    <div className="cp-governance-row-title">
+                      <strong>
+                        {row.release.entityType} {row.release.entityId}
+                      </strong>
+                      <span>{row.release.changeNote || 'No release note provided.'}</span>
+                    </div>
+                    <span className="cp-governance-meta">
+                      {formatDateTime(row.release.scheduledFor || row.release.createdAt)}
+                    </span>
+                  </li>
+                ))}
+                {persistedByState[lane.key].length === 0 ? (
+                  <li className="cp-governance-list-item cp-governance-list-item-empty">
+                    No records in this state.
+                  </li>
+                ) : null}
+              </ul>
+            </article>
           ))}
         </div>
       </section>
 
       <section className="workspace-panel">
-        <div className="panel-head">
-          <div>
-            <span className="panel-kicker">Persistent releases</span>
-            <h2>Release and approval entities ({filteredPersistedReleases.length})</h2>
-          </div>
-        </div>
-
-        <div className="stack-list">
-          {filteredPersistedReleases.length ? (
-            filteredPersistedReleases.map((release) => {
-              const sourceVersion = release.sourceVersionId
-                ? (versionById.get(release.sourceVersionId) ?? null)
-                : null;
-              const previousVersion = sourceVersion
-                ? ((
-                    versionsByEntity.get(`${sourceVersion.entityType}:${sourceVersion.entityId}`) ??
-                    []
-                  ).find((item) => item.versionNumber < sourceVersion.versionNumber) ?? null)
-                : null;
-              const metadata = asRecord(release.metadata);
-              const metadataBefore = metadata?.before;
-              const metadataAfter = metadata?.after;
-              const diffRowsFromVersions = sourceVersion
-                ? buildDiffRows(previousVersion?.snapshot ?? null, sourceVersion.snapshot, 12)
-                : [];
-              const diffRowsFromMetadata =
-                diffRowsFromVersions.length > 0
-                  ? []
-                  : buildDiffRows(metadataBefore, metadataAfter, 12);
-              const diffRows =
-                diffRowsFromVersions.length > 0 ? diffRowsFromVersions : diffRowsFromMetadata;
-
-              return (
-                <div key={release.id} className="stack-row">
-                  <div className="stack-row-copy" style={{ width: '100%' }}>
-                    <strong>
-                      {release.entityType} {release.entityId}
-                    </strong>
-                    <span>
-                      {release.status}
-                      {release.scheduledFor
-                        ? ` - ${new Date(release.scheduledFor).toLocaleString('en-GB')}`
-                        : ''}
-                    </span>
-                    <small>
-                      {release.changeNote || 'No change note'} - {release.approvals.length} approval
-                      event(s)
-                    </small>
-
-                    {sourceVersion ||
-                    metadataBefore !== undefined ||
-                    metadataAfter !== undefined ? (
-                      <details
-                        className="field-group"
-                        style={{ marginTop: '0.55rem', background: 'rgba(255, 255, 255, 0.7)' }}
-                      >
-                        <summary>
-                          Before/after diff
-                          {sourceVersion
-                            ? ` (v${previousVersion?.versionNumber ?? 0} -> v${sourceVersion.versionNumber})`
-                            : ''}
-                        </summary>
-                        <div className="stack-list" style={{ marginTop: '0.6rem' }}>
-                          {diffRows.length ? (
-                            diffRows.map((row) => (
-                              <div key={`${release.id}-${row.field}`} className="stack-row">
-                                <div className="stack-row-copy">
-                                  <strong>{row.field}</strong>
-                                  <small>Before: {formatDiffValue(row.before)}</small>
-                                  <small>After: {formatDiffValue(row.after)}</small>
-                                </div>
-                              </div>
-                            ))
-                          ) : (
-                            <small>
-                              No field-level diff metadata was captured for this release.
-                            </small>
-                          )}
-                        </div>
-                      </details>
-                    ) : null}
-                  </div>
-                  <div className="stack-row-meta">
-                    <StatusBadge tone={release.status === 'published' ? 'published' : 'watch'}>
-                      {release.status}
-                    </StatusBadge>
-                  </div>
+        <ControlSectionHeader
+          title={`Catalog readiness lanes (${visibleCatalogLanes.reduce((sum, lane) => sum + catalogLaneCollections[lane.key].length, 0)})`}
+          description="Catalog readiness posture is separated from release state to keep governance decisions explicit."
+        />
+        <div className="cp-governance-lane-grid" data-columns="3">
+          {visibleCatalogLanes.map((lane) => (
+            <article key={lane.key} className="cp-governance-lane">
+              <header>
+                <div>
+                  <h3>{lane.title}</h3>
+                  <p>{lane.copy}</p>
                 </div>
-              );
-            })
-          ) : (
-            <div className="stack-row">
-              <div className="stack-row-copy">
-                <strong>No release entities recorded yet</strong>
-                <span>
-                  Submit, approve, schedule, or publish a tour to seed release persistence.
-                </span>
-              </div>
-            </div>
-          )}
+                <StatusBadge tone={lane.tone}>
+                  {catalogLaneCollections[lane.key].length}
+                </StatusBadge>
+              </header>
+              <ul className="cp-governance-list">
+                {catalogLaneCollections[lane.key].slice(0, 4).map((tour) => {
+                  const qaSummary = qaByReleaseTarget.get(tour.id);
+                  return (
+                    <li key={tour.id} className="cp-governance-list-item">
+                      <div className="cp-governance-row-title">
+                        <strong>{tour.title}</strong>
+                        <span>
+                          {tour.city} - {tour.category} - {tour.optionsCount} options
+                        </span>
+                        {qaSummary ? (
+                          <span>
+                            {qaSummary.blockers} blocker(s), {qaSummary.warnings} warning(s)
+                          </span>
+                        ) : null}
+                      </div>
+                      <Link href={`/catalog/tours/${tour.id}`} className="panel-link">
+                        Open
+                      </Link>
+                    </li>
+                  );
+                })}
+                {catalogLaneCollections[lane.key].length === 0 ? (
+                  <li className="cp-governance-list-item cp-governance-list-item-empty">
+                    No records in this lane.
+                  </li>
+                ) : null}
+              </ul>
+            </article>
+          ))}
         </div>
       </section>
 
       <section className="workspace-panel">
-        <div className="panel-head">
-          <div>
-            <span className="panel-kicker">QA issues</span>
-            <h2>Persistent blocker and warning workflow ({filteredQaIssues.length})</h2>
+        <ControlSectionHeader
+          title={`Live queue (${filteredLiveQueue.length})`}
+          description="Operational queue feed from versions and release entities."
+        />
+        {filteredLiveQueue.length ? (
+          <div className="data-table-wrapper">
+            <table className="data-table cp-governance-table">
+              <thead>
+                <tr>
+                  <th>Package</th>
+                  <th>State</th>
+                  <th>Owner and window</th>
+                  <th>Action note</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredLiveQueue.map((item) => (
+                  <tr key={item.id}>
+                    <td>
+                      <div className="cp-governance-row-title">
+                        <strong>{item.title}</strong>
+                        <span>{item.entity}</span>
+                      </div>
+                    </td>
+                    <td>
+                      <StatusBadge tone={item.state}>{item.state}</StatusBadge>
+                    </td>
+                    <td>
+                      <div className="cp-governance-row-title">
+                        <strong>{item.owner}</strong>
+                        <span>{item.window}</span>
+                      </div>
+                    </td>
+                    <td>
+                      <span className="cp-governance-note">{item.note}</span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-        </div>
+        ) : (
+          <EmptyState
+            title="No queue records match current filters"
+            description="Adjust queue, release, or QA filters to inspect the release pipeline."
+          />
+        )}
+      </section>
 
-        <div className="stack-list">
-          {filteredQaIssues.length ? (
-            filteredQaIssues.map((issue) => (
-              <div key={issue.id} className="stack-row">
-                <div className="stack-row-copy">
-                  <strong>{issue.message}</strong>
-                  <span>
-                    {issue.entityType} {issue.entityId} - {issue.section} - {issue.status}
-                  </span>
-                </div>
-                <div className="stack-row-meta">
-                  <StatusBadge tone={issue.severity === 'blocker' ? 'blocked' : 'watch'}>
-                    {issue.severity}
-                  </StatusBadge>
-                  <form action={updateCatalogQaIssueAction} className="inline-form">
-                    <input type="hidden" name="issueId" value={issue.id} />
-                    <select name="status" defaultValue={issue.status}>
-                      <option value="open">open</option>
-                      <option value="acknowledged">acknowledged</option>
-                      <option value="resolved">resolved</option>
-                      <option value="ignored">ignored</option>
-                    </select>
-                    <button type="submit" className="control-secondary-link">
-                      Update
-                    </button>
-                  </form>
-                </div>
-              </div>
-            ))
-          ) : (
-            <div className="stack-row">
-              <div className="stack-row-copy">
-                <strong>No QA issues reported</strong>
-                <span>The persisted QA issue feed is currently clear.</span>
-              </div>
-            </div>
-          )}
-        </div>
+      <section className="workspace-panel">
+        <ControlSectionHeader
+          title={`Release records (${persistedReleaseRows.length})`}
+          description="Each release row captures actor, decision state, and optional field-level diff metadata."
+        />
+        {persistedReleaseRows.length ? (
+          <div className="data-table-wrapper">
+            <table className="data-table cp-governance-table">
+              <thead>
+                <tr>
+                  <th>Entity</th>
+                  <th>State</th>
+                  <th>Status</th>
+                  <th>Requested by</th>
+                  <th>Approvals</th>
+                  <th>Change and diff</th>
+                </tr>
+              </thead>
+              <tbody>
+                {persistedReleaseRows.map((row) => (
+                  <tr key={row.release.id}>
+                    <td>
+                      <div className="cp-governance-row-title">
+                        <strong>
+                          {row.release.entityType} {row.release.entityId}
+                        </strong>
+                        <span>Created {formatDateTime(row.release.createdAt)}</span>
+                      </div>
+                    </td>
+                    <td>
+                      <SeverityBadge
+                        severity={
+                          row.state === 'failed'
+                            ? 'blocker'
+                            : row.state === 'pending' || row.state === 'rollback'
+                              ? 'warning'
+                              : 'info'
+                        }
+                      >
+                        {row.state}
+                      </SeverityBadge>
+                    </td>
+                    <td>
+                      <StatusBadge tone={toReleaseStatusTone(row.release.status)}>
+                        {formatReleaseStatus(row.release.status)}
+                      </StatusBadge>
+                    </td>
+                    <td>
+                      <div className="cp-governance-row-title">
+                        <strong>{row.release.requestedByEmail || 'SeaLand staff'}</strong>
+                        <span>
+                          {row.release.scheduledFor
+                            ? `Scheduled ${formatDateTime(row.release.scheduledFor)}`
+                            : 'No scheduled publish time'}
+                        </span>
+                      </div>
+                    </td>
+                    <td>
+                      <span className="cp-governance-note">
+                        {row.release.approvals.length} events
+                      </span>
+                    </td>
+                    <td>
+                      <span className="cp-governance-note">
+                        {row.release.changeNote || 'No change note provided.'}
+                      </span>
+                      {(row.sourceVersion || row.diffRows.length > 0) && (
+                        <details className="cp-diff-details">
+                          <summary>
+                            Before/after diff
+                            {row.sourceVersion
+                              ? ` (v${row.previousVersion?.versionNumber ?? 0} -> v${row.sourceVersion.versionNumber})`
+                              : ''}
+                          </summary>
+                          <ul className="cp-diff-list">
+                            {row.diffRows.length ? (
+                              row.diffRows.map((diff) => (
+                                <li
+                                  key={`${row.release.id}-${diff.field}`}
+                                  className="cp-diff-item"
+                                >
+                                  <strong>{diff.field}</strong>
+                                  <span>Before: {formatDiffValue(diff.before)}</span>
+                                  <span>After: {formatDiffValue(diff.after)}</span>
+                                </li>
+                              ))
+                            ) : (
+                              <li className="cp-diff-item">No field-level metadata captured.</li>
+                            )}
+                          </ul>
+                        </details>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <EmptyState
+            title="No release entities found"
+            description="Submit, approve, or schedule a release to seed this governance surface."
+          />
+        )}
+      </section>
+
+      <section className="workspace-panel">
+        <ControlSectionHeader
+          title={`QA workflow (${filteredQaIssues.length})`}
+          description="Blocker and warning findings are editable inline without leaving the release console."
+        />
+        {filteredQaIssues.length ? (
+          <div className="data-table-wrapper">
+            <table className="data-table cp-governance-table">
+              <thead>
+                <tr>
+                  <th>Issue</th>
+                  <th>Entity</th>
+                  <th>Severity</th>
+                  <th>Status</th>
+                  <th>Update</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredQaIssues.map((issue) => (
+                  <tr key={issue.id}>
+                    <td>
+                      <div className="cp-governance-row-title">
+                        <strong>{issue.message}</strong>
+                        <span>{issue.section}</span>
+                      </div>
+                    </td>
+                    <td>
+                      <span className="cp-governance-note">
+                        {issue.entityType} {issue.entityId}
+                      </span>
+                    </td>
+                    <td>
+                      <SeverityBadge
+                        severity={issue.severity === 'blocker' ? 'blocker' : 'warning'}
+                      >
+                        {issue.severity}
+                      </SeverityBadge>
+                    </td>
+                    <td>
+                      <StatusBadge tone={issue.status === 'resolved' ? 'ready' : 'watch'}>
+                        {issue.status}
+                      </StatusBadge>
+                    </td>
+                    <td>
+                      <form
+                        action={updateCatalogQaIssueAction}
+                        className="cp-governance-inline-form"
+                      >
+                        <input type="hidden" name="issueId" value={issue.id} />
+                        <select name="status" defaultValue={issue.status}>
+                          <option value="open">open</option>
+                          <option value="acknowledged">acknowledged</option>
+                          <option value="resolved">resolved</option>
+                          <option value="ignored">ignored</option>
+                        </select>
+                        <button type="submit" className="control-secondary-link">
+                          Update
+                        </button>
+                      </form>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <EmptyState
+            title="No QA findings in this filter slice"
+            description="Current filters hide all QA findings or the QA feed is clear."
+          />
+        )}
       </section>
     </div>
   );

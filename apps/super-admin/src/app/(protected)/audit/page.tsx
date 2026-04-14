@@ -1,20 +1,74 @@
 import Link from 'next/link';
 
 import { StatusBadge } from '@/components/shell/status-badge';
+import {
+  ControlPageHeader,
+  ControlSectionHeader,
+  EmptyState,
+  MetricBlock,
+  SeverityBadge,
+  TableToolbar,
+} from '@/components/workspace/control-plane-primitives';
 import { GovernanceFilterPresets } from '@/components/workspace/governance-filter-presets';
 import { AdminGatewayError } from '@/lib/admin-gateway';
 import { buildDiffRows, formatDiffValue } from '@/lib/diff-view';
 import { auditFeed, listSuperAdminAuditFeed } from '@/lib/super-admin-data';
 
+type AuditEvent = Awaited<ReturnType<typeof listSuperAdminAuditFeed>>[number];
+
 type AuditSearchParams = {
   q?: string;
   surface?: string;
   actor?: string;
-  diffOnly?: string;
+  severity?: string;
+  mode?: string;
 };
 
 function normalizeFilterValue(value: string | undefined) {
   return typeof value === 'string' ? value.trim().toLowerCase() : '';
+}
+
+function normalizeSeverity(value: string | undefined): 'all' | 'blocker' | 'warning' | 'info' {
+  return value === 'blocker' || value === 'warning' || value === 'info' ? value : 'all';
+}
+
+function normalizeMode(value: string | undefined): 'all' | 'diff' {
+  return value === 'diff' ? 'diff' : 'all';
+}
+
+function inferAuditSeverity(event: AuditEvent): 'blocker' | 'warning' | 'info' {
+  const haystack = `${event.action} ${event.target} ${event.surface}`.toLowerCase();
+
+  if (
+    ['block', 'failed', 'error', 'rollback', 'revert', 'delete', 'remove', 'rejected'].some(
+      (keyword) => haystack.includes(keyword)
+    )
+  ) {
+    return 'blocker';
+  }
+
+  if (
+    ['review', 'pending', 'schedule', 'update', 'modify', 'change'].some((keyword) =>
+      haystack.includes(keyword)
+    )
+  ) {
+    return 'warning';
+  }
+
+  return 'info';
+}
+
+function formatDateTime(value: string | undefined) {
+  if (!value) {
+    return 'N/A';
+  }
+
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return 'N/A';
+  }
+
+  return date.toLocaleString('en-GB');
 }
 
 export default async function AuditPage({
@@ -24,28 +78,37 @@ export default async function AuditPage({
 }) {
   const params = await searchParams;
   const query = normalizeFilterValue(params.q);
-  const surface = normalizeFilterValue(params.surface);
-  const actor = normalizeFilterValue(params.actor);
-  const diffOnly = params.diffOnly === '1';
+  const surfaceFilter = normalizeFilterValue(params.surface);
+  const actorFilter = normalizeFilterValue(params.actor);
+  const severityFilter = normalizeSeverity(params.severity);
+  const modeFilter = normalizeMode(params.mode);
 
-  const events = await listSuperAdminAuditFeed().catch((error) => {
+  const events = await listSuperAdminAuditFeed(80).catch((error) => {
     if (error instanceof AdminGatewayError) {
       return auditFeed;
     }
 
     throw error;
   });
-  const filteredEvents = events.filter((item) => {
+
+  const uniqueSurfaces = [...new Set(events.map((item) => item.surface))].sort((a, b) =>
+    a.localeCompare(b)
+  );
+  const uniqueActors = [...new Set(events.map((item) => item.actor))].sort((a, b) =>
+    a.localeCompare(b)
+  );
+
+  const filteredEvents = events.filter((event) => {
     if (
       query &&
       ![
-        item.actor,
-        item.action,
-        item.target,
-        item.surface,
-        item.targetType ?? '',
-        item.targetId ?? '',
-        ...(item.changedFields ?? []),
+        event.actor,
+        event.action,
+        event.target,
+        event.surface,
+        event.targetType ?? '',
+        event.targetId ?? '',
+        ...(event.changedFields ?? []),
       ]
         .join(' ')
         .toLowerCase()
@@ -54,163 +117,232 @@ export default async function AuditPage({
       return false;
     }
 
-    if (surface && item.surface.toLowerCase() !== surface) {
+    if (surfaceFilter && event.surface.toLowerCase() !== surfaceFilter) {
       return false;
     }
 
-    if (actor && !item.actor.toLowerCase().includes(actor)) {
+    if (actorFilter && event.actor.toLowerCase() !== actorFilter) {
       return false;
     }
 
-    if (diffOnly && item.before === undefined && item.after === undefined) {
+    if (modeFilter === 'diff' && event.before === undefined && event.after === undefined) {
+      return false;
+    }
+
+    if (severityFilter !== 'all' && inferAuditSeverity(event) !== severityFilter) {
       return false;
     }
 
     return true;
   });
 
-  const uniqueSurfaces = [...new Set(events.map((item) => item.surface))].sort((a, b) =>
-    a.localeCompare(b)
+  const severityCounts = filteredEvents.reduce(
+    (accumulator, event) => {
+      accumulator[inferAuditSeverity(event)] += 1;
+      return accumulator;
+    },
+    { blocker: 0, warning: 0, info: 0 }
   );
-  const entityCount = new Set(filteredEvents.map((item) => item.target)).size;
-  const actorCount = new Set(filteredEvents.map((item) => item.actor)).size;
-  const surfaceCount = new Set(filteredEvents.map((item) => item.surface)).size;
 
   return (
-    <div className="workspace-page">
-      <section className="workspace-header">
-        <div>
-          <span className="eyebrow">Audit</span>
-          <h1>Audit and activity trail</h1>
-        </div>
-        <p className="workspace-copy">
-          Follow control-surface decisions across validation, publish, merchandising, and QA without
-          dropping into the operator admin surface.
-        </p>
-      </section>
-
-      <section className="filter-strip">
-        <form action="/audit" className="catalog-search-form">
-          <input
-            type="text"
-            name="q"
-            defaultValue={params.q ?? ''}
-            placeholder="Search audit trail"
-          />
-          <select name="surface" defaultValue={params.surface ?? ''}>
-            <option value="">All surfaces</option>
-            {uniqueSurfaces.map((surfaceOption) => (
-              <option key={surfaceOption} value={surfaceOption}>
-                {surfaceOption}
-              </option>
-            ))}
-          </select>
-          <input
-            type="text"
-            name="actor"
-            defaultValue={params.actor ?? ''}
-            placeholder="Actor email/name"
-          />
-          <label className="studio-checkbox">
-            <input type="checkbox" name="diffOnly" value="1" defaultChecked={diffOnly} />
-            <span>Diff events only</span>
-          </label>
-          <button type="submit">Apply filters</button>
-        </form>
-
-        <div className="tour-studio-header-links">
-          <Link href="/audit" className="control-secondary-link">
-            Reset
+    <div className="workspace-page cp-governance-page">
+      <ControlPageHeader
+        eyebrow="Governance / Audit"
+        title="Audit timeline"
+        description="Actor, action, target, time, and impact are compactly presented for governance review and incident follow-up."
+        meta={`${filteredEvents.length} records in this filtered view`}
+        actions={
+          <Link href="/governance/releases" className="control-secondary-link">
+            Open release governance
           </Link>
-        </div>
-      </section>
+        }
+      />
+
+      <TableToolbar
+        sticky
+        leading={
+          <form action="/audit" className="cp-governance-toolbar-form">
+            <div className="cp-governance-filter-field cp-governance-filter-field-search">
+              <label htmlFor="audit-search">Search</label>
+              <input
+                id="audit-search"
+                type="text"
+                name="q"
+                defaultValue={params.q ?? ''}
+                placeholder="Search actor, action, target, or changed field"
+              />
+            </div>
+            <div className="cp-governance-filter-field">
+              <label htmlFor="audit-surface">Surface</label>
+              <select id="audit-surface" name="surface" defaultValue={params.surface ?? ''}>
+                <option value="">All surfaces</option>
+                {uniqueSurfaces.map((surface) => (
+                  <option key={surface} value={surface}>
+                    {surface}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="cp-governance-filter-field">
+              <label htmlFor="audit-actor">Actor</label>
+              <select id="audit-actor" name="actor" defaultValue={params.actor ?? ''}>
+                <option value="">All actors</option>
+                {uniqueActors.map((actor) => (
+                  <option key={actor} value={actor}>
+                    {actor}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="cp-governance-filter-field">
+              <label htmlFor="audit-severity">Impact</label>
+              <select id="audit-severity" name="severity" defaultValue={severityFilter}>
+                <option value="all">All impact levels</option>
+                <option value="blocker">Blocker</option>
+                <option value="warning">Warning</option>
+                <option value="info">Info</option>
+              </select>
+            </div>
+            <div className="cp-governance-filter-field">
+              <label htmlFor="audit-mode">Event mode</label>
+              <select id="audit-mode" name="mode" defaultValue={modeFilter}>
+                <option value="all">All events</option>
+                <option value="diff">Diff events only</option>
+              </select>
+            </div>
+            <button type="submit" className="control-primary-link cp-toolbar-apply-btn">
+              Apply filters
+            </button>
+            <Link href="/audit" className="control-secondary-link">
+              Reset
+            </Link>
+          </form>
+        }
+      />
 
       <GovernanceFilterPresets scope="audit" />
 
-      <section className="metric-strip">
-        <article className="metric-tile">
-          <span>Events</span>
-          <strong>{filteredEvents.length}</strong>
-          <small>Most recent audit records visible in super-admin.</small>
-        </article>
-        <article className="metric-tile">
-          <span>Actors</span>
-          <strong>{actorCount}</strong>
-          <small>Distinct staff accounts in the current audit slice.</small>
-        </article>
-        <article className="metric-tile">
-          <span>Entities</span>
-          <strong>{entityCount}</strong>
-          <small>Catalog or governance targets touched by recent actions.</small>
-        </article>
-        <article className="metric-tile">
-          <span>Surfaces</span>
-          <strong>{surfaceCount}</strong>
-          <small>Control surfaces where activity originated.</small>
-        </article>
+      <section className="metric-strip cp-metric-strip">
+        <MetricBlock
+          label="Events"
+          value={filteredEvents.length}
+          support="Most recent records within this filter slice"
+          tone="info"
+        />
+        <MetricBlock
+          label="Blocker impact"
+          value={severityCounts.blocker}
+          support="High-risk actions requiring governance attention"
+          tone={severityCounts.blocker > 0 ? 'danger' : 'default'}
+        />
+        <MetricBlock
+          label="Warning impact"
+          value={severityCounts.warning}
+          support="Potentially risky but recoverable operations"
+          tone={severityCounts.warning > 0 ? 'warning' : 'default'}
+        />
+        <MetricBlock
+          label="Actors"
+          value={new Set(filteredEvents.map((event) => event.actor)).size}
+          support="Distinct operators represented in current view"
+          tone="default"
+        />
       </section>
 
       <section className="workspace-panel">
-        <div className="panel-head">
-          <div>
-            <span className="panel-kicker">Recent activity</span>
-            <h2>Latest super-admin events</h2>
-          </div>
-        </div>
+        <ControlSectionHeader
+          title="Audit feed"
+          description="Rows emphasize actor, action, target, timestamp, and impact. Diff snapshots stay contextual per row."
+        />
 
-        <div className="stack-list">
-          {filteredEvents.map((item) => {
-            const diffRows = buildDiffRows(item.before, item.after, 16);
+        {filteredEvents.length ? (
+          <div className="data-table-wrapper">
+            <table className="data-table cp-governance-table">
+              <thead>
+                <tr>
+                  <th>Actor and action</th>
+                  <th>Target</th>
+                  <th>Surface</th>
+                  <th>Impact</th>
+                  <th>Time</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredEvents.map((event) => {
+                  const severity = inferAuditSeverity(event);
+                  const diffRows = buildDiffRows(event.before, event.after, 14);
 
-            return (
-              <div key={item.id} className="stack-row">
-                <div className="stack-row-copy" style={{ width: '100%' }}>
-                  <strong>
-                    {item.actor} {item.action}
-                  </strong>
-                  <span>{item.target}</span>
-                  {item.targetType || item.targetId ? (
-                    <small>
-                      {item.targetType || 'Entity'}
-                      {item.targetId ? ` - ${item.targetId}` : ''}
-                    </small>
-                  ) : null}
-                  {item.changedFields?.length ? (
-                    <small>Changed fields: {item.changedFields.slice(0, 6).join(', ')}</small>
-                  ) : null}
-
-                  {item.before !== undefined || item.after !== undefined ? (
-                    <details
-                      className="field-group"
-                      style={{ marginTop: '0.55rem', background: 'rgba(255, 255, 255, 0.7)' }}
-                    >
-                      <summary>Before/after diff</summary>
-                      <div className="stack-list" style={{ marginTop: '0.6rem' }}>
-                        {diffRows.length ? (
-                          diffRows.map((row) => (
-                            <div key={`${item.id}-${row.field}`} className="stack-row">
-                              <div className="stack-row-copy">
-                                <strong>{row.field}</strong>
-                                <small>Before: {formatDiffValue(row.before)}</small>
-                                <small>After: {formatDiffValue(row.after)}</small>
-                              </div>
-                            </div>
-                          ))
-                        ) : (
-                          <small>No field-level metadata changes were captured.</small>
+                  return (
+                    <tr key={event.id}>
+                      <td>
+                        <div className="cp-governance-row-title">
+                          <strong>{event.actor}</strong>
+                          <span>{event.action}</span>
+                          {event.changedFields?.length ? (
+                            <span>{event.changedFields.length} changed field(s)</span>
+                          ) : null}
+                        </div>
+                      </td>
+                      <td>
+                        <div className="cp-governance-row-title">
+                          <strong>{event.target}</strong>
+                          <span>
+                            {event.targetType || 'Entity'}
+                            {event.targetId ? ` - ${event.targetId}` : ''}
+                          </span>
+                        </div>
+                      </td>
+                      <td>
+                        <StatusBadge tone="audit">{event.surface}</StatusBadge>
+                      </td>
+                      <td>
+                        <div className="cp-governance-impact">
+                          <SeverityBadge severity={severity}>{severity}</SeverityBadge>
+                          {event.before !== undefined || event.after !== undefined ? (
+                            <span className="cp-governance-meta">Diff captured</span>
+                          ) : (
+                            <span className="cp-governance-meta">No diff metadata</span>
+                          )}
+                        </div>
+                      </td>
+                      <td>
+                        <div className="cp-governance-row-title">
+                          <strong>{event.timestamp}</strong>
+                          <span>{formatDateTime(event.createdAt)}</span>
+                        </div>
+                        {(event.before !== undefined || event.after !== undefined) && (
+                          <details className="cp-diff-details">
+                            <summary>Before/after diff</summary>
+                            <ul className="cp-diff-list">
+                              {diffRows.length ? (
+                                diffRows.map((row) => (
+                                  <li key={`${event.id}-${row.field}`} className="cp-diff-item">
+                                    <strong>{row.field}</strong>
+                                    <span>Before: {formatDiffValue(row.before)}</span>
+                                    <span>After: {formatDiffValue(row.after)}</span>
+                                  </li>
+                                ))
+                              ) : (
+                                <li className="cp-diff-item">
+                                  No field-level metadata changes captured.
+                                </li>
+                              )}
+                            </ul>
+                          </details>
                         )}
-                      </div>
-                    </details>
-                  ) : null}
-                </div>
-                <div className="stack-row-meta">
-                  <StatusBadge tone="audit">{item.surface}</StatusBadge>
-                  <small>{item.timestamp}</small>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <EmptyState
+            title="No audit records match current filters"
+            description="Adjust filters or reset to inspect a wider governance timeline."
+          />
+        )}
       </section>
     </div>
   );
