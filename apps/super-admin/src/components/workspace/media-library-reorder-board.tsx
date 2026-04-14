@@ -131,7 +131,7 @@ export function MediaLibraryReorderBoard({ assets, action }: MediaLibraryReorder
 
         <div className="stack-list media-reorder-list">
           {visibleAssets.length ? (
-            visibleAssets.map((asset, index) => (
+            visibleAssets.map((asset) => (
               <div
                 key={asset.id}
                 className="stack-row media-reorder-row"

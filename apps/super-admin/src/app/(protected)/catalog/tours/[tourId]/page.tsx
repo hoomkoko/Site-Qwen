@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 
 import { StatusBadge } from '@/components/shell/status-badge';
 import { EditorSessionPresence } from '@/components/studio/editor-session-presence';
+import { ControlPageHeader, ErrorState } from '@/components/workspace/control-plane-primitives';
 import {
   applyCatalogVersionAction,
   createChannelMappingAction,
@@ -65,16 +66,12 @@ export default async function TourStudioPage({
   if (studio instanceof AdminGatewayError) {
     return (
       <div className="workspace-page">
-        <section className="workspace-header">
-          <div>
-            <span className="eyebrow">Catalog · Tour studio</span>
-            <h1>Tour Editor Studio</h1>
-          </div>
-          <p className="workspace-copy">
-            {studio.message} Bring the storefront gateway online, then refresh to inspect the live
-            tour authoring state.
-          </p>
-        </section>
+        <ControlPageHeader
+          eyebrow="Catalog / Tour Studio"
+          title="Tour editor studio"
+          description="Tour studio data is currently unavailable."
+        />
+        <ErrorState title="Tour studio unavailable" description={studio.message} />
       </div>
     );
   }
@@ -144,16 +141,25 @@ export default async function TourStudioPage({
 
   return (
     <div className="workspace-page">
-      <section className="workspace-header">
-        <div>
-          <span className="eyebrow">Catalog · Tour studio</span>
-          <h1>{studio.tour.title}</h1>
-        </div>
-        <p className="workspace-copy">
-          Move this record through the product-ready workflow: inspect content quality, keep options
-          first-class, and decide whether the release package is safe enough for publish.
-        </p>
-      </section>
+      <ControlPageHeader
+        eyebrow="Catalog / Tour Studio"
+        title={studio.tour.title}
+        description="Move this record through guided authoring, QA, and release governance with clear blocker posture."
+        meta={`${studio.tour.readinessScore}% readiness`}
+        actions={
+          <>
+            <Link
+              href={`/catalog/options?tour=${studio.tour.id}`}
+              className="control-secondary-link"
+            >
+              Open options studio
+            </Link>
+            <Link href="/governance/releases" className="control-secondary-link">
+              Review release workspace
+            </Link>
+          </>
+        }
+      />
 
       {releaseFeedbackStatus && releaseFeedbackMessage ? (
         <p className={`form-alert form-alert-${releaseFeedbackStatus}`}>{releaseFeedbackMessage}</p>

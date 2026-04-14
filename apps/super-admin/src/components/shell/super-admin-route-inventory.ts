@@ -188,3 +188,52 @@ export const SUPER_ADMIN_COMMAND_ITEMS = SUPER_ADMIN_NAV_GROUPS.flatMap((group) 
     icon: group.icon,
   }))
 );
+
+const SUPER_ADMIN_QUICK_ACTIONS = [
+  {
+    href: '/catalog/tours/new',
+    label: 'Create Tour Draft',
+    description: 'Start a new tour authoring workflow',
+    shortcut: 'N T',
+    group: 'Quick Actions',
+    icon: 'AC',
+    primary: true,
+  },
+  {
+    href: '/catalog/options?create=1',
+    label: 'Create Option Draft',
+    description: 'Open options workspace in create mode',
+    shortcut: 'N O',
+    group: 'Quick Actions',
+    icon: 'AC',
+  },
+  {
+    href: '/pricing-inventory/pricing-rules#rule-create',
+    label: 'Create Pricing Rule',
+    description: 'Jump to pricing rule creation surface',
+    shortcut: 'N P',
+    group: 'Quick Actions',
+    icon: 'AC',
+  },
+  {
+    href: '/content-media/library#upload-queue',
+    label: 'Open Upload Queue',
+    description: 'Go straight to media upload queue',
+    shortcut: 'N M',
+    group: 'Quick Actions',
+    icon: 'AC',
+  },
+  {
+    href: '/governance/releases',
+    label: 'Process Release Queue',
+    description: 'Inspect and process pending release states',
+    shortcut: 'N R',
+    group: 'Quick Actions',
+    icon: 'AC',
+  },
+] as const;
+
+export const SUPER_ADMIN_COMMAND_PALETTE_ITEMS = [
+  ...SUPER_ADMIN_COMMAND_ITEMS,
+  ...SUPER_ADMIN_QUICK_ACTIONS,
+] as const;

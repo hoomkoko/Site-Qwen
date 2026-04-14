@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, useEffect, useMemo, useState } from 'react';
+import { useActionState, useMemo, useState } from 'react';
 import { useFormStatus } from 'react-dom';
 
 import {
@@ -30,15 +30,6 @@ function UploadSubmitButton() {
 export function MediaUploadQueue() {
   const [state, formAction] = useActionState(uploadMediaQueueAction, initialState);
   const [queuedFiles, setQueuedFiles] = useState<File[]>([]);
-  // Fix 12: increment uploadKey on success to force-remount the form, clearing the file input
-  const [uploadKey, setUploadKey] = useState(0);
-
-  useEffect(() => {
-    if (state.status === 'success') {
-      setQueuedFiles([]);
-      setUploadKey((k) => k + 1);
-    }
-  }, [state.status]);
 
   const queueSummary = useMemo(
     () => ({
@@ -49,7 +40,7 @@ export function MediaUploadQueue() {
   );
 
   return (
-    <form key={uploadKey} action={formAction} className="studio-form">
+    <form action={formAction} className="studio-form">
       <div className="panel-head">
         <div>
           <span className="panel-kicker">Upload queue</span>

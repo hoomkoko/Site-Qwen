@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { SUPER_ADMIN_COMMAND_ITEMS } from './super-admin-route-inventory';
+import { SUPER_ADMIN_COMMAND_PALETTE_ITEMS } from './super-admin-route-inventory';
 
 interface CommandItem {
   href: string;
@@ -43,7 +43,7 @@ function readRecent() {
   }
 }
 
-function groupInventory(items: CommandItem[]) {
+function groupInventory(items: readonly CommandItem[]) {
   const grouped = new Map<string, CommandItem[]>();
   for (const item of items) {
     if (!grouped.has(item.group)) {
@@ -63,6 +63,7 @@ function groupInventory(items: CommandItem[]) {
 }
 
 export function SuperAdminCommandMenu() {
+  const commandItems = SUPER_ADMIN_COMMAND_PALETTE_ITEMS as readonly CommandItem[];
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
@@ -77,24 +78,22 @@ export function SuperAdminCommandMenu() {
         groups.push({ group: 'Recent', items: recent });
       }
 
-      const groupedDefaults = groupInventory([...SUPER_ADMIN_COMMAND_ITEMS] as CommandItem[]).map(
-        (group) => ({
-          ...group,
-          items: group.items.slice(0, 3),
-        })
-      );
+      const groupedDefaults = groupInventory(commandItems).map((group) => ({
+        ...group,
+        items: group.items.slice(0, 3),
+      }));
 
       return groups.concat(groupedDefaults);
     }
 
-    const matched = (SUPER_ADMIN_COMMAND_ITEMS as CommandItem[]).filter((item) =>
+    const matched = commandItems.filter((item) =>
       [item.label, item.description, item.group, item.href].some((value) =>
         value.toLowerCase().includes(q)
       )
     );
 
     return groupInventory(matched);
-  }, [query]);
+  }, [commandItems, query]);
 
   const flatItems = filtered.flatMap((group) => group.items);
 

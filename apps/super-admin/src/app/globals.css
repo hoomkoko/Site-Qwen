@@ -5579,6 +5579,12 @@ body {
   color: var(--text-primary);
 }
 
+.studio-section-nav-link[data-active='true'] {
+  border-color: rgba(164, 93, 56, 0.42);
+  background: rgba(164, 93, 56, 0.14);
+  color: var(--text-primary);
+}
+
 .studio-guided-section {
   display: flex;
   flex-direction: column;
@@ -5587,6 +5593,10 @@ body {
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
   background: rgba(255, 255, 255, 0.78);
+}
+
+.studio-guided-section[hidden] {
+  display: none;
 }
 
 .studio-guided-section > p {

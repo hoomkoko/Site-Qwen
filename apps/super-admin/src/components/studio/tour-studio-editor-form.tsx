@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState, useMemo } from 'react';
+import { useActionState, useMemo, useState } from 'react';
 
 import {
   createTourStudioAction,
@@ -134,6 +134,7 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
     isCreate ? createTourStudioAction : updateTourStudioAction,
     initialState
   );
+  const [activeSection, setActiveSection] = useState<(typeof sections)[number][0]>('basics');
 
   const tourContent = asRecord(studio.tourContent);
   const admin = asRecord(tourContent?.admin);
@@ -181,14 +182,28 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
 
       <nav className="studio-section-nav-inline" aria-label="Tour sections">
         {sections.map(([id, label]) => (
-          <a key={id} href={`#tour-${id}`} className="studio-section-nav-link">
+          <a
+            key={id}
+            href={`#tour-${id}`}
+            className="studio-section-nav-link"
+            data-active={activeSection === id ? 'true' : 'false'}
+            onClick={(event) => {
+              event.preventDefault();
+              setActiveSection(id);
+            }}
+          >
             <span>{label}</span>
             <StatusBadge tone={sectionStatus[id]}>{sectionStatus[id]}</StatusBadge>
           </a>
         ))}
       </nav>
 
-      <section id="tour-basics" className="studio-guided-section">
+      <section
+        id="tour-basics"
+        className="studio-guided-section"
+        hidden={activeSection !== 'basics'}
+        aria-hidden={activeSection !== 'basics'}
+      >
         <div className="studio-guided-section-head">
           <h3>Basics</h3>
           <StatusBadge tone={sectionStatus.basics}>{sectionStatus.basics}</StatusBadge>
@@ -252,7 +267,12 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
         />
       </section>
 
-      <section id="tour-taxonomy" className="studio-guided-section">
+      <section
+        id="tour-taxonomy"
+        className="studio-guided-section"
+        hidden={activeSection !== 'taxonomy'}
+        aria-hidden={activeSection !== 'taxonomy'}
+      >
         <div className="studio-guided-section-head">
           <h3>Taxonomy</h3>
           <StatusBadge tone={sectionStatus.taxonomy}>{sectionStatus.taxonomy}</StatusBadge>
@@ -378,7 +398,12 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
         </div>
       </section>
 
-      <section id="tour-media" className="studio-guided-section">
+      <section
+        id="tour-media"
+        className="studio-guided-section"
+        hidden={activeSection !== 'media'}
+        aria-hidden={activeSection !== 'media'}
+      >
         <div className="studio-guided-section-head">
           <h3>Media</h3>
           <StatusBadge tone={sectionStatus.media}>{sectionStatus.media}</StatusBadge>
@@ -432,7 +457,12 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
         </div>
       </section>
 
-      <section id="tour-commercials" className="studio-guided-section">
+      <section
+        id="tour-commercials"
+        className="studio-guided-section"
+        hidden={activeSection !== 'commercials'}
+        aria-hidden={activeSection !== 'commercials'}
+      >
         <div className="studio-guided-section-head">
           <h3>Commercials</h3>
           <StatusBadge tone={sectionStatus.commercials}>{sectionStatus.commercials}</StatusBadge>
@@ -534,7 +564,12 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
         </div>
       </section>
 
-      <section id="tour-logistics" className="studio-guided-section">
+      <section
+        id="tour-logistics"
+        className="studio-guided-section"
+        hidden={activeSection !== 'logistics'}
+        aria-hidden={activeSection !== 'logistics'}
+      >
         <div className="studio-guided-section-head">
           <h3>Logistics</h3>
           <StatusBadge tone={sectionStatus.logistics}>{sectionStatus.logistics}</StatusBadge>
@@ -683,7 +718,12 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
         </div>
       </section>
 
-      <section id="tour-content" className="studio-guided-section">
+      <section
+        id="tour-content"
+        className="studio-guided-section"
+        hidden={activeSection !== 'content'}
+        aria-hidden={activeSection !== 'content'}
+      >
         <div className="studio-guided-section-head">
           <h3>Content</h3>
           <StatusBadge tone={sectionStatus.content}>{sectionStatus.content}</StatusBadge>
@@ -831,7 +871,12 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
         </div>
       </section>
 
-      <section id="tour-quality" className="studio-guided-section">
+      <section
+        id="tour-quality"
+        className="studio-guided-section"
+        hidden={activeSection !== 'quality'}
+        aria-hidden={activeSection !== 'quality'}
+      >
         <div className="studio-guided-section-head">
           <h3>Quality</h3>
           <StatusBadge tone={sectionStatus.quality}>{sectionStatus.quality}</StatusBadge>
@@ -885,7 +930,12 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
         />
       </section>
 
-      <section id="tour-preview" className="studio-guided-section">
+      <section
+        id="tour-preview"
+        className="studio-guided-section"
+        hidden={activeSection !== 'preview'}
+        aria-hidden={activeSection !== 'preview'}
+      >
         <div className="studio-guided-section-head">
           <h3>Preview</h3>
           <StatusBadge tone={sectionStatus.preview}>{sectionStatus.preview}</StatusBadge>
@@ -911,7 +961,12 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
         </div>
       </section>
 
-      <section id="tour-publish" className="studio-guided-section">
+      <section
+        id="tour-publish"
+        className="studio-guided-section"
+        hidden={activeSection !== 'publish'}
+        aria-hidden={activeSection !== 'publish'}
+      >
         <div className="studio-guided-section-head">
           <h3>Publish</h3>
           <StatusBadge tone={sectionStatus.publish}>{sectionStatus.publish}</StatusBadge>

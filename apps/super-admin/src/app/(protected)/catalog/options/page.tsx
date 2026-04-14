@@ -2,6 +2,11 @@ import Link from 'next/link';
 
 import { StatusBadge } from '@/components/shell/status-badge';
 import { OptionStudioEditorForm } from '@/components/studio/option-studio-editor-form';
+import {
+  ControlPageHeader,
+  EmptyState,
+  ErrorState,
+} from '@/components/workspace/control-plane-primitives';
 import { AdminGatewayError } from '@/lib/admin-gateway';
 import { createEmptyOptionCard, getOptionsStudioWorkspace } from '@/lib/super-admin-studio-data';
 
@@ -46,16 +51,12 @@ export default async function OptionsStudioPage({
   if (workspace instanceof AdminGatewayError) {
     return (
       <div className="workspace-page">
-        <section className="workspace-header">
-          <div>
-            <span className="eyebrow">Catalog · Options</span>
-            <h1>Tour Options Studio</h1>
-          </div>
-          <p className="workspace-copy">
-            {workspace.message} Bring the storefront gateway online, then refresh to load the
-            sellable option inventory.
-          </p>
-        </section>
+        <ControlPageHeader
+          eyebrow="Catalog / Options"
+          title="Tour options studio"
+          description="Option inventory is currently unavailable."
+        />
+        <ErrorState title="Options unavailable" description={workspace.message} />
       </div>
     );
   }
@@ -63,16 +64,15 @@ export default async function OptionsStudioPage({
   if (!workspace) {
     return (
       <div className="workspace-page">
-        <section className="workspace-header">
-          <div>
-            <span className="eyebrow">Catalog · Options</span>
-            <h1>Tour Options Studio</h1>
-          </div>
-          <p className="workspace-copy">
-            No option inventory is available yet. Create tour options in the storefront admin, then
-            return here to manage them as first-class sellable records.
-          </p>
-        </section>
+        <ControlPageHeader
+          eyebrow="Catalog / Options"
+          title="Tour options studio"
+          description="No option inventory is available yet."
+        />
+        <EmptyState
+          title="No option records found"
+          description="Create option records first, then return for sellability governance."
+        />
       </div>
     );
   }
@@ -85,16 +85,25 @@ export default async function OptionsStudioPage({
 
   return (
     <div className="workspace-page">
-      <section className="workspace-header">
-        <div>
-          <span className="eyebrow">Catalog · Options</span>
-          <h1>Tour Options Studio</h1>
-        </div>
-        <p className="workspace-copy">
-          Treat options as sellable products: inspect readiness, compare merchandising flags, and
-          see what still blocks publish-safe booking choices.
-        </p>
-      </section>
+      <ControlPageHeader
+        eyebrow="Catalog / Options"
+        title="Tour options studio"
+        description="Treat options as first-class sellable records with clear readiness, pricing, and policy posture."
+        meta={`${workspace.summary.total} option(s) in selected tour`}
+        actions={
+          <>
+            <Link
+              href={`/catalog/tours/${workspace.selectedTour.id}`}
+              className="control-secondary-link"
+            >
+              Open tour studio
+            </Link>
+            <Link href="/governance/releases" className="control-secondary-link">
+              Release governance
+            </Link>
+          </>
+        }
+      />
 
       <section className="filter-strip">
         <form action="/catalog/options" className="catalog-search-form">
