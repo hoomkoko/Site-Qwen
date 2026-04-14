@@ -23,6 +23,13 @@ import {
   OperatingWindowBuilder,
   type OperatingWindow,
 } from '@/components/workspace/operating-window-builder';
+import {
+  SectionCollapseShell,
+  type SectionStatus,
+} from '@/components/workspace/section-collapse-shell';
+import { LanguageMultiSelect } from '@/components/workspace/language-multi-select';
+import { TimezoneSelect } from '@/components/workspace/timezone-select';
+import { TimeSlotList } from '@/components/workspace/time-slot-list';
 import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import type { TourStudioOptionCard } from '@/lib/super-admin-studio-data';
 
@@ -336,6 +343,14 @@ export function OptionStudioEditorForm({
   const [blackoutRanges, setBlackoutRanges] = useState<BlackoutDateRange[]>(() =>
     toBlackoutRanges(scheduleRules?.blackoutDates)
   );
+  const [timezone, setTimezone] = useState<string>(() => asString(scheduleRules?.timezone));
+  const [daysOfWeek, setDaysOfWeek] = useState<string[]>(() =>
+    Array.isArray(recurrence?.daysOfWeek)
+      ? recurrence.daysOfWeek.filter((d): d is string => typeof d === 'string')
+      : []
+  );
+  const [languageValues, setLanguageValues] = useState<string[]>(() => option.languages);
+  const [timeSlotValues, setTimeSlotValues] = useState<string[]>(() => option.timeSlots);
 
   const sectionStatus = useMemo(
     () => ({
@@ -398,17 +413,14 @@ export function OptionStudioEditorForm({
         ))}
       </nav>
 
-      <section
+      <SectionCollapseShell
         id="option-identity"
-        className="studio-guided-section"
-        hidden={activeSection !== 'identity'}
-        aria-hidden={activeSection !== 'identity'}
+        title="Identity"
+        status={sectionStatus.identity as SectionStatus}
       >
-        <div className="studio-guided-section-head">
-          <h3>Identity</h3>
-          <StatusBadge tone={sectionStatus.identity}>{sectionStatus.identity}</StatusBadge>
-        </div>
-        <p>Control option naming, hierarchy, and default/popular posture.</p>
+        <p className="studio-section-desc">
+          Control option naming, hierarchy, and default/popular posture.
+        </p>
         <div className="studio-form-grid">
           <label className="field">
             <span>Internal label</span>
@@ -487,28 +499,19 @@ export function OptionStudioEditorForm({
             <span>Premium flag</span>
           </label>
         </div>
-      </section>
+      </SectionCollapseShell>
 
-      <section
+      <SectionCollapseShell
         id="option-availability"
-        className="studio-guided-section"
-        hidden={activeSection !== 'availability'}
-        aria-hidden={activeSection !== 'availability'}
+        title="Availability"
+        status={sectionStatus.availability as SectionStatus}
       >
-        <div className="studio-guided-section-head">
-          <h3>Availability posture</h3>
-          <StatusBadge tone={sectionStatus.availability}>{sectionStatus.availability}</StatusBadge>
-        </div>
-        <p>Define recurrence, blackout, and capacity controls.</p>
+        <p className="studio-section-desc">Define recurrence, blackout, and capacity controls.</p>
         <div className="studio-form-grid">
-          <label className="field">
-            <span>Schedule timezone</span>
-            <input
-              type="text"
-              name="scheduleTimezone"
-              defaultValue={asString(scheduleRules?.timezone)}
-            />
-          </label>
+          <div className="field">
+            <span className="field-label">Schedule timezone</span>
+            <TimezoneSelect name="scheduleTimezone" value={timezone} onChange={setTimezone} />
+          </div>
           <label className="field">
             <span>Recurrence frequency</span>
             <select
@@ -558,14 +561,28 @@ export function OptionStudioEditorForm({
               defaultValue={asString(recurrence?.endDate)}
             />
           </label>
-          <label className="field field-span-full">
-            <span>Recurring days</span>
-            <textarea
-              name="recurrenceDaysOfWeek"
-              rows={3}
-              defaultValue={joinTokenLines(recurrence?.daysOfWeek)}
-            />
-          </label>
+          <div className="field field-span-full">
+            <span className="field-label">Recurring days</span>
+            <input type="hidden" name="recurrenceDaysOfWeek" value={daysOfWeek.join('\n')} />
+            <div className="studio-checkbox-grid">
+              {(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const).map((day) => (
+                <label key={day} className="studio-checkbox">
+                  <input
+                    type="checkbox"
+                    checked={daysOfWeek.includes(day)}
+                    onChange={(e) =>
+                      setDaysOfWeek(
+                        e.target.checked
+                          ? [...daysOfWeek, day]
+                          : daysOfWeek.filter((d) => d !== day)
+                      )
+                    }
+                  />
+                  <span>{day}</span>
+                </label>
+              ))}
+            </div>
+          </div>
           <div className="field field-span-full">
             <span className="field-label">Operating windows</span>
             <OperatingWindowBuilder
@@ -677,19 +694,16 @@ export function OptionStudioEditorForm({
             <span>Waitlist enabled</span>
           </label>
         </div>
-      </section>
+      </SectionCollapseShell>
 
-      <section
+      <SectionCollapseShell
         id="option-pricing"
-        className="studio-guided-section"
-        hidden={activeSection !== 'pricing'}
-        aria-hidden={activeSection !== 'pricing'}
+        title="Pricing"
+        status={sectionStatus.pricing as SectionStatus}
       >
-        <div className="studio-guided-section-head">
-          <h3>Pricing posture</h3>
-          <StatusBadge tone={sectionStatus.pricing}>{sectionStatus.pricing}</StatusBadge>
-        </div>
-        <p>Set base pricing, tiers, and option-specific policy controls.</p>
+        <p className="studio-section-desc">
+          Set base pricing, tiers, and option-specific policy controls.
+        </p>
         <div className="studio-form-grid">
           <label className="field">
             <span>Adult price</span>
@@ -870,32 +884,43 @@ export function OptionStudioEditorForm({
             />
           </label>
         </div>
-      </section>
+      </SectionCollapseShell>
 
-      <section
+      <SectionCollapseShell
         id="option-guest"
-        className="studio-guided-section"
-        hidden={activeSection !== 'guest'}
-        aria-hidden={activeSection !== 'guest'}
+        title="Guest & Languages"
+        status={sectionStatus.guest as SectionStatus}
       >
-        <div className="studio-guided-section-head">
-          <h3>Guest / language / time specifics</h3>
-          <StatusBadge tone={sectionStatus.guest}>{sectionStatus.guest}</StatusBadge>
-        </div>
-        <p>Define language coverage, slot posture, and booking questions.</p>
+        <p className="studio-section-desc">
+          Define language coverage, slot posture, and booking questions.
+        </p>
         <div className="studio-form-grid">
-          <label className="field">
-            <span>Languages</span>
-            <textarea name="languages" rows={4} defaultValue={joinLines(option.languages)} />
-          </label>
+          <div className="field">
+            <span className="field-label">Languages</span>
+            <LanguageMultiSelect
+              name="languages"
+              value={languageValues}
+              onChange={(vals) => {
+                setLanguageValues(vals);
+                setIsDirty(true);
+              }}
+            />
+          </div>
           <label className="field">
             <span>Greeting language</span>
             <input type="text" name="greetingLang" defaultValue={option.greetingLang ?? ''} />
           </label>
-          <label className="field">
-            <span>Time slots</span>
-            <textarea name="timeSlots" rows={4} defaultValue={joinLines(option.timeSlots)} />
-          </label>
+          <div className="field">
+            <span className="field-label">Time slots</span>
+            <TimeSlotList
+              name="timeSlots"
+              value={timeSlotValues}
+              onChange={(slots) => {
+                setTimeSlotValues(slots);
+                setIsDirty(true);
+              }}
+            />
+          </div>
           <label className="field field-span-full">
             <span>Guide mode notes</span>
             <textarea
@@ -941,19 +966,16 @@ export function OptionStudioEditorForm({
             />
           </div>
         </div>
-      </section>
+      </SectionCollapseShell>
 
-      <section
+      <SectionCollapseShell
         id="option-commercial"
-        className="studio-guided-section"
-        hidden={activeSection !== 'commercial'}
-        aria-hidden={activeSection !== 'commercial'}
+        title="Commercial"
+        status={sectionStatus.commercial as SectionStatus}
       >
-        <div className="studio-guided-section-head">
-          <h3>Commercial notes</h3>
-          <StatusBadge tone={sectionStatus.commercial}>{sectionStatus.commercial}</StatusBadge>
-        </div>
-        <p>Keep customer-facing summary, addon posture, and differentiation clear.</p>
+        <p className="studio-section-desc">
+          Keep customer-facing summary, addon posture, and differentiation clear.
+        </p>
         <div className="studio-form-grid">
           <label className="field field-span-full">
             <span>Summary bullets</span>
@@ -1034,19 +1056,14 @@ export function OptionStudioEditorForm({
             />
           </label>
         </div>
-      </section>
+      </SectionCollapseShell>
 
-      <section
+      <SectionCollapseShell
         id="option-validation"
-        className="studio-guided-section"
-        hidden={activeSection !== 'validation'}
-        aria-hidden={activeSection !== 'validation'}
+        title="Quality"
+        status={sectionStatus.validation as SectionStatus}
       >
-        <div className="studio-guided-section-head">
-          <h3>Validation / readiness</h3>
-          <StatusBadge tone={sectionStatus.validation}>{sectionStatus.validation}</StatusBadge>
-        </div>
-        <p>Conflicts and readiness posture for sellability.</p>
+        <p className="studio-section-desc">Conflicts and readiness posture for sellability.</p>
         <div className="studio-fact-grid">
           <div>
             <span>Readiness</span>
@@ -1077,19 +1094,16 @@ export function OptionStudioEditorForm({
           title="Conflict detection"
           issues={issues(conflictMessages, 'warning')}
         />
-      </section>
+      </SectionCollapseShell>
 
-      <section
+      <SectionCollapseShell
         id="option-publish"
-        className="studio-guided-section"
-        hidden={activeSection !== 'publish'}
-        aria-hidden={activeSection !== 'publish'}
+        title="Publish"
+        status={sectionStatus.publish as SectionStatus}
       >
-        <div className="studio-guided-section-head">
-          <h3>Preview / publish state</h3>
-          <StatusBadge tone={sectionStatus.publish}>{sectionStatus.publish}</StatusBadge>
-        </div>
-        <p>Finalize release notes, manual overrides, and option-specific meeting/policy context.</p>
+        <p className="studio-section-desc">
+          Finalize release notes, manual overrides, and option-specific meeting/policy context.
+        </p>
         <div className="studio-form-grid">
           <label className="studio-checkbox">
             <input
@@ -1213,7 +1227,7 @@ export function OptionStudioEditorForm({
             </Link>
           }
         />
-      </section>
+      </SectionCollapseShell>
 
       {state.status !== 'idle' ? (
         <p className={`form-alert form-alert-${state.status}`}>{state.message}</p>

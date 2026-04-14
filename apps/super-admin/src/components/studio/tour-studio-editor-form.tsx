@@ -15,6 +15,15 @@ import {
 } from '@/components/workspace/control-plane-primitives';
 import type { ColumnDef, RowData } from '@/components/workspace/inline-repeater-table';
 import { InlineRepeaterTable } from '@/components/workspace/inline-repeater-table';
+import {
+  LanguageCoverageMatrix,
+  type LanguageCoverage,
+} from '@/components/workspace/language-coverage-matrix';
+import {
+  SectionCollapseShell,
+  type SectionStatus,
+} from '@/components/workspace/section-collapse-shell';
+import { TagChipInput } from '@/components/workspace/tag-chip-input';
 import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import type { SuperAdminTourStudio } from '@/lib/super-admin-studio-data';
 
@@ -97,18 +106,6 @@ function joinItinerary(value: SuperAdminTourStudio['itineraryDraft']) {
     .join('\n');
 }
 
-function joinSupportedLangs(value: unknown, key: 'inPerson' | 'audio' | 'written') {
-  return Array.isArray(value)
-    ? value
-        .map((item) => asRecord(item))
-        .filter((item): item is Record<string, unknown> => Boolean(item))
-        .filter((item) => item[key] === true)
-        .map((item) => asString(item.language))
-        .filter(Boolean)
-        .join('\n')
-    : '';
-}
-
 function toDateValue(value: string | null) {
   if (!value) return '';
   const date = new Date(value);
@@ -120,14 +117,15 @@ function issues(messages: string[], severity: 'blocker' | 'warning') {
 }
 
 const sections = [
-  ['basics', 'Basics'],
-  ['taxonomy', 'Taxonomy'],
+  ['basics', 'Identity'],
+  ['taxonomy', 'Classification'],
   ['media', 'Media'],
-  ['commercials', 'Commercials'],
+  ['commercials', 'Pricing'],
   ['logistics', 'Logistics'],
   ['content', 'Content'],
   ['quality', 'Quality'],
   ['preview', 'Preview'],
+  ['seo', 'SEO'],
   ['publish', 'Publish'],
 ] as const;
 
@@ -206,6 +204,49 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
   const supportedLangs = Array.isArray(guideInfo?.supportedLangs) ? guideInfo.supportedLangs : [];
   const meetingInfo = asRecord(studio.meetingInfo);
 
+  // Tag chip state
+  const [tagValues, setTagValues] = useState<Record<string, string[]>>(() => ({
+    tags: asStringList(taxonomy?.tags),
+    audienceTags: asStringList(taxonomy?.audienceTags),
+    travelStyleTags: asStringList(taxonomy?.travelStyleTags),
+    seasonalityTags: asStringList(taxonomy?.seasonalityTags),
+    activityBadges: asStringList(taxonomy?.activityBadges),
+  }));
+
+  // Language coverage state
+  const [langCoverage, setLangCoverage] = useState<LanguageCoverage[]>(() => {
+    const rows = new Map<string, LanguageCoverage>();
+    const process = (langs: unknown, mode: 'inPerson' | 'audio' | 'written') => {
+      if (!Array.isArray(langs)) return;
+      langs.forEach((item) => {
+        const rec = asRecord(item);
+        const lang = rec ? asString(rec.language) : typeof item === 'string' ? item : '';
+        if (!lang) return;
+        const existing = rows.get(lang) ?? {
+          language: lang,
+          inPerson: false,
+          audio: false,
+          written: false,
+        };
+        rows.set(lang, { ...existing, [mode]: true });
+      });
+    };
+    // supportedLangs is the merged array from server
+    supportedLangs.forEach((item) => {
+      const rec = asRecord(item);
+      if (!rec) return;
+      const lang = asString(rec.language);
+      if (!lang) return;
+      rows.set(lang, {
+        language: lang,
+        inPerson: asBoolean(rec.inPerson),
+        audio: asBoolean(rec.audio),
+        written: asBoolean(rec.written),
+      });
+    });
+    return [...rows.values()];
+  });
+
   const sectionStatus = useMemo(
     () => ({
       basics: !studio.tour.title || !studio.status ? 'blocked' : 'ready',
@@ -216,9 +257,15 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
       content: studio.highlights.length >= 3 ? 'ready' : 'watch',
       quality: studio.blockers.length ? 'blocked' : studio.warnings.length ? 'watch' : 'ready',
       preview: studio.previewSurfaces.length ? 'ready' : 'watch',
+      seo: asString(seo?.metaTitle) ? 'ready' : 'watch',
       publish: studio.blockers.length ? 'blocked' : 'ready',
     }),
-    [studio]
+    [studio, seo]
+  );
+
+  const readySectionCount = useMemo(
+    () => Object.values(sectionStatus).filter((s) => s === 'ready').length,
+    [sectionStatus]
   );
 
   return (
@@ -252,25 +299,27 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
             onClick={(event) => {
               event.preventDefault();
               setActiveSection(id);
+              // Open the section via custom event if SectionCollapseShell is used
+              const el = document.getElementById(`tour-${id}`);
+              el?.dispatchEvent(new Event('section:open'));
+              el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
             }}
           >
             <span>{label}</span>
             <StatusBadge tone={sectionStatus[id]}>{sectionStatus[id]}</StatusBadge>
           </a>
         ))}
+        <span className="studio-nav-completion">
+          {readySectionCount}/{sections.length} ready
+        </span>
       </nav>
 
-      <section
+      <SectionCollapseShell
         id="tour-basics"
-        className="studio-guided-section"
-        hidden={activeSection !== 'basics'}
-        aria-hidden={activeSection !== 'basics'}
+        title="Identity"
+        status={sectionStatus.basics as SectionStatus}
       >
-        <div className="studio-guided-section-head">
-          <h3>Basics</h3>
-          <StatusBadge tone={sectionStatus.basics}>{sectionStatus.basics}</StatusBadge>
-        </div>
-        <p>Define identity and lifecycle metadata.</p>
+        <p className="studio-section-desc">Define identity and lifecycle metadata.</p>
         <div className="studio-form-grid">
           <label className="field">
             <span>Public title</span>
@@ -327,19 +376,14 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
           title="Basics validation"
           issues={[...(!studio.slug ? issues(['Slug is still missing.'], 'warning') : [])]}
         />
-      </section>
+      </SectionCollapseShell>
 
-      <section
+      <SectionCollapseShell
         id="tour-taxonomy"
-        className="studio-guided-section"
-        hidden={activeSection !== 'taxonomy'}
-        aria-hidden={activeSection !== 'taxonomy'}
+        title="Classification"
+        status={sectionStatus.taxonomy as SectionStatus}
       >
-        <div className="studio-guided-section-head">
-          <h3>Taxonomy</h3>
-          <StatusBadge tone={sectionStatus.taxonomy}>{sectionStatus.taxonomy}</StatusBadge>
-        </div>
-        <p>Set discovery and catalog classification posture.</p>
+        <p className="studio-section-desc">Set discovery and catalog classification posture.</p>
         <div className="studio-form-grid">
           <label className="field">
             <span>Tour type</span>
@@ -395,42 +439,51 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
               defaultValue={asString(taxonomy?.experienceLevel)}
             />
           </label>
-          <label className="field field-span-full">
-            <span>Tags</span>
-            <textarea name="tags" rows={3} defaultValue={joinLines(asStringList(taxonomy?.tags))} />
-          </label>
-          <label className="field">
-            <span>Audience tags</span>
-            <textarea
+          <div className="field field-span-full">
+            <span className="field-label">Tags</span>
+            <TagChipInput
+              name="tags"
+              value={tagValues.tags}
+              onChange={(vals) => setTagValues((prev) => ({ ...prev, tags: vals }))}
+              allowFreeEntry
+            />
+          </div>
+          <div className="field">
+            <span className="field-label">Audience tags</span>
+            <TagChipInput
               name="audienceTags"
-              rows={3}
-              defaultValue={joinLines(asStringList(taxonomy?.audienceTags))}
+              value={tagValues.audienceTags}
+              onChange={(vals) => setTagValues((prev) => ({ ...prev, audienceTags: vals }))}
+              allowFreeEntry
             />
-          </label>
-          <label className="field">
-            <span>Travel style tags</span>
-            <textarea
+          </div>
+          <div className="field">
+            <span className="field-label">Travel style tags</span>
+            <TagChipInput
               name="travelStyleTags"
-              rows={3}
-              defaultValue={joinLines(asStringList(taxonomy?.travelStyleTags))}
+              value={tagValues.travelStyleTags}
+              onChange={(vals) => setTagValues((prev) => ({ ...prev, travelStyleTags: vals }))}
+              allowFreeEntry
             />
-          </label>
-          <label className="field">
-            <span>Seasonality tags</span>
-            <textarea
+          </div>
+          <div className="field">
+            <span className="field-label">Seasonality tags</span>
+            <TagChipInput
               name="seasonalityTags"
-              rows={3}
-              defaultValue={joinLines(asStringList(taxonomy?.seasonalityTags))}
+              value={tagValues.seasonalityTags}
+              onChange={(vals) => setTagValues((prev) => ({ ...prev, seasonalityTags: vals }))}
+              allowFreeEntry
             />
-          </label>
-          <label className="field">
-            <span>Activity badges</span>
-            <textarea
+          </div>
+          <div className="field">
+            <span className="field-label">Activity badges</span>
+            <TagChipInput
               name="activityBadges"
-              rows={3}
-              defaultValue={joinLines(asStringList(taxonomy?.activityBadges))}
+              value={tagValues.activityBadges}
+              onChange={(vals) => setTagValues((prev) => ({ ...prev, activityBadges: vals }))}
+              allowFreeEntry
             />
-          </label>
+          </div>
           <label className="field">
             <span>Pickup classification</span>
             <input
@@ -458,19 +511,14 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
             <span>Combo</span>
           </label>
         </div>
-      </section>
+      </SectionCollapseShell>
 
-      <section
+      <SectionCollapseShell
         id="tour-media"
-        className="studio-guided-section"
-        hidden={activeSection !== 'media'}
-        aria-hidden={activeSection !== 'media'}
+        title="Media"
+        status={sectionStatus.media as SectionStatus}
       >
-        <div className="studio-guided-section-head">
-          <h3>Media</h3>
-          <StatusBadge tone={sectionStatus.media}>{sectionStatus.media}</StatusBadge>
-        </div>
-        <p>Control hero and gallery quality.</p>
+        <p className="studio-section-desc">Control hero and gallery quality.</p>
         <div className="studio-form-grid">
           <label className="field field-span-full">
             <span>Hero URL</span>
@@ -517,19 +565,14 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
             <input type="text" name="customTag" defaultValue={studio.customTag ?? ''} />
           </label>
         </div>
-      </section>
+      </SectionCollapseShell>
 
-      <section
+      <SectionCollapseShell
         id="tour-commercials"
-        className="studio-guided-section"
-        hidden={activeSection !== 'commercials'}
-        aria-hidden={activeSection !== 'commercials'}
+        title="Pricing"
+        status={sectionStatus.commercials as SectionStatus}
       >
-        <div className="studio-guided-section-head">
-          <h3>Commercials</h3>
-          <StatusBadge tone={sectionStatus.commercials}>{sectionStatus.commercials}</StatusBadge>
-        </div>
-        <p>Set pricing posture and option linkage context.</p>
+        <p className="studio-section-desc">Set pricing posture and option linkage context.</p>
         <div className="studio-form-grid">
           <label className="field">
             <span>Base price</span>
@@ -640,19 +683,14 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
             <span>Reserve now pay later</span>
           </label>
         </div>
-      </section>
+      </SectionCollapseShell>
 
-      <section
+      <SectionCollapseShell
         id="tour-logistics"
-        className="studio-guided-section"
-        hidden={activeSection !== 'logistics'}
-        aria-hidden={activeSection !== 'logistics'}
+        title="Logistics"
+        status={sectionStatus.logistics as SectionStatus}
       >
-        <div className="studio-guided-section-head">
-          <h3>Logistics</h3>
-          <StatusBadge tone={sectionStatus.logistics}>{sectionStatus.logistics}</StatusBadge>
-        </div>
-        <p>Control meeting, pickup, guide, and route posture.</p>
+        <p className="studio-section-desc">Control meeting, pickup, guide, and route posture.</p>
         <div className="studio-form-grid">
           <label className="field">
             <span>Cancellation label</span>
@@ -698,30 +736,19 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
             <span>Guide notes</span>
             <textarea name="guideNotes" rows={3} defaultValue={asString(guideInfo?.notes)} />
           </label>
-          <label className="field">
-            <span>Guide languages</span>
-            <textarea
-              name="guideLanguages"
-              rows={4}
-              defaultValue={joinSupportedLangs(supportedLangs, 'inPerson')}
+          <div className="field field-span-full">
+            <span className="field-label">Language coverage</span>
+            <LanguageCoverageMatrix
+              nameInPerson="guideLanguages"
+              nameAudio="audioGuideLanguages"
+              nameWritten="writtenGuideLanguages"
+              value={langCoverage}
+              onChange={(rows) => {
+                setLangCoverage(rows);
+                setIsDirty(true);
+              }}
             />
-          </label>
-          <label className="field">
-            <span>Audio guide languages</span>
-            <textarea
-              name="audioGuideLanguages"
-              rows={4}
-              defaultValue={joinSupportedLangs(supportedLangs, 'audio')}
-            />
-          </label>
-          <label className="field">
-            <span>Written guide languages</span>
-            <textarea
-              name="writtenGuideLanguages"
-              rows={4}
-              defaultValue={joinSupportedLangs(supportedLangs, 'written')}
-            />
-          </label>
+          </div>
           <label className="field">
             <span>Meeting type</span>
             <select name="meetingType" defaultValue={asString(meetingInfo?.meetingType)}>
@@ -794,19 +821,16 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
             <span>Ends at meeting point</span>
           </label>
         </div>
-      </section>
+      </SectionCollapseShell>
 
-      <section
+      <SectionCollapseShell
         id="tour-content"
-        className="studio-guided-section"
-        hidden={activeSection !== 'content'}
-        aria-hidden={activeSection !== 'content'}
+        title="Content"
+        status={sectionStatus.content as SectionStatus}
       >
-        <div className="studio-guided-section-head">
-          <h3>Content</h3>
-          <StatusBadge tone={sectionStatus.content}>{sectionStatus.content}</StatusBadge>
-        </div>
-        <p>Compose public narrative, trust cues, and policy-facing copy.</p>
+        <p className="studio-section-desc">
+          Compose public narrative, trust cues, and policy-facing copy.
+        </p>
         <div className="studio-form-grid">
           <label className="field field-span-full">
             <span>Short description</span>
@@ -947,19 +971,14 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
             <span>Official guide</span>
           </label>
         </div>
-      </section>
+      </SectionCollapseShell>
 
-      <section
+      <SectionCollapseShell
         id="tour-quality"
-        className="studio-guided-section"
-        hidden={activeSection !== 'quality'}
-        aria-hidden={activeSection !== 'quality'}
+        title="Quality"
+        status={sectionStatus.quality as SectionStatus}
       >
-        <div className="studio-guided-section-head">
-          <h3>Quality</h3>
-          <StatusBadge tone={sectionStatus.quality}>{sectionStatus.quality}</StatusBadge>
-        </div>
-        <p>Review policy details and clear blockers.</p>
+        <p className="studio-section-desc">Review policy details and clear blockers.</p>
         <div className="studio-form-grid">
           <label className="field field-span-full">
             <span>Cancellation details</span>
@@ -1006,19 +1025,14 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
           title="Quality findings"
           issues={[...issues(studio.blockers, 'blocker'), ...issues(studio.warnings, 'warning')]}
         />
-      </section>
+      </SectionCollapseShell>
 
-      <section
+      <SectionCollapseShell
         id="tour-preview"
-        className="studio-guided-section"
-        hidden={activeSection !== 'preview'}
-        aria-hidden={activeSection !== 'preview'}
+        title="Preview"
+        status={sectionStatus.preview as SectionStatus}
       >
-        <div className="studio-guided-section-head">
-          <h3>Preview</h3>
-          <StatusBadge tone={sectionStatus.preview}>{sectionStatus.preview}</StatusBadge>
-        </div>
-        <p>Operator and customer-facing summary snapshot.</p>
+        <p className="studio-section-desc">Operator and customer-facing summary snapshot.</p>
         <div className="studio-fact-grid">
           <div>
             <span>Tour</span>
@@ -1037,19 +1051,14 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
             <strong>{studio.previewSurfaces.join(', ') || 'Not configured'}</strong>
           </div>
         </div>
-      </section>
+      </SectionCollapseShell>
 
-      <section
+      <SectionCollapseShell
         id="tour-publish"
-        className="studio-guided-section"
-        hidden={activeSection !== 'publish'}
-        aria-hidden={activeSection !== 'publish'}
+        title="Publish"
+        status={sectionStatus.publish as SectionStatus}
       >
-        <div className="studio-guided-section-head">
-          <h3>Publish</h3>
-          <StatusBadge tone={sectionStatus.publish}>{sectionStatus.publish}</StatusBadge>
-        </div>
-        <p>Finalize metadata and move into release governance.</p>
+        <p className="studio-section-desc">Finalize metadata and move into release governance.</p>
         <div className="studio-form-grid">
           <label className="field">
             <span>Meta title</span>
@@ -1102,7 +1111,7 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
             </>
           }
         />
-      </section>
+      </SectionCollapseShell>
 
       {state.status !== 'idle' ? (
         <p className={`form-alert form-alert-${state.status}`}>{state.message}</p>
