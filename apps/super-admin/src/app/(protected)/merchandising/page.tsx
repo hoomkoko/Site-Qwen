@@ -1,6 +1,14 @@
+import Link from 'next/link';
+
 import { StatusBadge } from '@/components/shell/status-badge';
 import { HomepageControlForm } from '@/components/studio/homepage-control-form';
 import { HomepageReleasePanel } from '@/components/studio/homepage-release-panel';
+import {
+  ControlPageHeader,
+  ControlSectionHeader,
+  ErrorState,
+  MetricBlock,
+} from '@/components/workspace/control-plane-primitives';
 import { AdminGatewayError } from '@/lib/admin-gateway';
 import { getHomepageMerchandisingWorkspace } from '@/lib/super-admin-merchandising-data';
 
@@ -24,16 +32,12 @@ export default async function MerchandisingPage() {
   if (workspace instanceof AdminGatewayError) {
     return (
       <div className="workspace-page">
-        <section className="workspace-header">
-          <div>
-            <span className="eyebrow">Merchandising</span>
-            <h1>Homepage control center</h1>
-          </div>
-          <p className="workspace-copy">
-            {workspace.message} Bring the storefront gateway online, then refresh to operate the
-            homepage draft, publish controls, and rollback history from SeaLand Control.
-          </p>
-        </section>
+        <ControlPageHeader
+          eyebrow="Merchandising"
+          title="Homepage control center"
+          description="Homepage merchandising data is currently unavailable."
+        />
+        <ErrorState title="Merchandising unavailable" description={workspace.message} />
       </div>
     );
   }
@@ -42,52 +46,62 @@ export default async function MerchandisingPage() {
 
   return (
     <div className="workspace-page">
-      <section className="workspace-header">
-        <div>
-          <span className="eyebrow">Merchandising</span>
-          <h1>Homepage control center</h1>
-        </div>
-        <p className="workspace-copy">
-          Own the homepage draft as a release surface: shape discovery inventory, verify the hero
-          package, preview the result, and publish or roll back with intent.
-        </p>
-      </section>
+      <ControlPageHeader
+        eyebrow="Merchandising"
+        title="Homepage control center"
+        description="Treat homepage composition as a release-governed workflow with explicit draft vs live posture."
+        meta={`${workspace.pendingChanges.length} pending change(s)`}
+        actions={
+          <>
+            <Link href="/governance/releases" className="control-secondary-link">
+              Release governance
+            </Link>
+            <Link href="/governance/audit" className="control-secondary-link">
+              Audit timeline
+            </Link>
+          </>
+        }
+      />
 
-      <section className="metric-strip">
-        <article className="metric-tile">
-          <span>Readiness</span>
-          <strong>{workspace.readiness.status}</strong>
-          <small>{workspace.readiness.blockers.length} blocker-grade issues in the draft</small>
-        </article>
-        <article className="metric-tile">
-          <span>Featured tours</span>
-          <strong>{workspace.homepage.draftSnapshot?.featuredTourIds.length ?? 0}</strong>
-          <small>Homepage discovery slots currently assigned in draft</small>
-        </article>
-        <article className="metric-tile">
-          <span>Visible destinations</span>
-          <strong>{workspace.homepage.draftSnapshot?.visibleDestinationIds.length ?? 0}</strong>
-          <small>Destination map rows staying visible on the homepage</small>
-        </article>
-        <article className="metric-tile">
-          <span>Versions</span>
-          <strong>{versions.length}</strong>
-          <small>Publish and rollback checkpoints available right now</small>
-        </article>
+      <section className="metric-strip cp-metric-strip">
+        <MetricBlock
+          label="Readiness"
+          value={workspace.readiness.status}
+          support={`${workspace.readiness.blockers.length} blocker-grade issues in draft`}
+          tone={workspace.readiness.status === 'blocked' ? 'danger' : 'info'}
+        />
+        <MetricBlock
+          label="Featured tours"
+          value={workspace.homepage.draftSnapshot?.featuredTourIds.length ?? 0}
+          support="Draft homepage discovery slots"
+          tone="default"
+        />
+        <MetricBlock
+          label="Visible destinations"
+          value={workspace.homepage.draftSnapshot?.visibleDestinationIds.length ?? 0}
+          support="Draft destination map rows"
+          tone="default"
+        />
+        <MetricBlock
+          label="Versions"
+          value={versions.length}
+          support="Publish and rollback checkpoints"
+          tone="success"
+        />
       </section>
 
       <section className="merchandising-grid">
         <div className="merchandising-main">
           <section className="workspace-panel studio-section">
-            <div className="panel-head">
-              <div>
-                <span className="panel-kicker">Release posture</span>
-                <h2>Draft versus live</h2>
-              </div>
-              <StatusBadge tone={toneForReadiness(workspace.readiness.status)}>
-                {workspace.readiness.status}
-              </StatusBadge>
-            </div>
+            <ControlSectionHeader
+              title="Draft versus live"
+              description="Compare current draft posture against live homepage state."
+              actions={
+                <StatusBadge tone={toneForReadiness(workspace.readiness.status)}>
+                  {workspace.readiness.status}
+                </StatusBadge>
+              }
+            />
 
             <div className="studio-fact-grid">
               <div>
@@ -128,15 +142,15 @@ export default async function MerchandisingPage() {
 
         <aside className="merchandising-rail">
           <section className="workspace-panel studio-section">
-            <div className="panel-head">
-              <div>
-                <span className="panel-kicker">Readiness</span>
-                <h2>Publish checklist</h2>
-              </div>
-              <StatusBadge tone={toneForReadiness(workspace.readiness.status)}>
-                {workspace.readiness.status}
-              </StatusBadge>
-            </div>
+            <ControlSectionHeader
+              title="Publish checklist"
+              description="Checklist posture by homepage section."
+              actions={
+                <StatusBadge tone={toneForReadiness(workspace.readiness.status)}>
+                  {workspace.readiness.status}
+                </StatusBadge>
+              }
+            />
 
             <div className="stack-list">
               {workspace.readiness.sections.map((section) => (

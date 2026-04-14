@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState, useMemo } from 'react';
+import { useActionState, useMemo, useState } from 'react';
 
 import {
   createOptionStudioAction,
@@ -180,6 +180,7 @@ export function OptionStudioEditorForm({
     isCreate ? createOptionStudioAction : updateOptionStudioAction,
     initialState
   );
+  const [activeSection, setActiveSection] = useState<(typeof sections)[number][0]>('identity');
 
   const meetingOverride = asRecord(option.meetingOverride);
   const scheduleRules = asRecord(option.scheduleRules);
@@ -234,14 +235,28 @@ export function OptionStudioEditorForm({
 
       <nav className="studio-section-nav-inline" aria-label="Option sections">
         {sections.map(([id, label]) => (
-          <a key={id} href={`#option-${id}`} className="studio-section-nav-link">
+          <a
+            key={id}
+            href={`#option-${id}`}
+            className="studio-section-nav-link"
+            data-active={activeSection === id ? 'true' : 'false'}
+            onClick={(event) => {
+              event.preventDefault();
+              setActiveSection(id);
+            }}
+          >
             <span>{label}</span>
             <StatusBadge tone={sectionStatus[id]}>{sectionStatus[id]}</StatusBadge>
           </a>
         ))}
       </nav>
 
-      <section id="option-identity" className="studio-guided-section">
+      <section
+        id="option-identity"
+        className="studio-guided-section"
+        hidden={activeSection !== 'identity'}
+        aria-hidden={activeSection !== 'identity'}
+      >
         <div className="studio-guided-section-head">
           <h3>Identity</h3>
           <StatusBadge tone={sectionStatus.identity}>{sectionStatus.identity}</StatusBadge>
@@ -327,7 +342,12 @@ export function OptionStudioEditorForm({
         </div>
       </section>
 
-      <section id="option-availability" className="studio-guided-section">
+      <section
+        id="option-availability"
+        className="studio-guided-section"
+        hidden={activeSection !== 'availability'}
+        aria-hidden={activeSection !== 'availability'}
+      >
         <div className="studio-guided-section-head">
           <h3>Availability posture</h3>
           <StatusBadge tone={sectionStatus.availability}>{sectionStatus.availability}</StatusBadge>
@@ -506,7 +526,12 @@ export function OptionStudioEditorForm({
         </div>
       </section>
 
-      <section id="option-pricing" className="studio-guided-section">
+      <section
+        id="option-pricing"
+        className="studio-guided-section"
+        hidden={activeSection !== 'pricing'}
+        aria-hidden={activeSection !== 'pricing'}
+      >
         <div className="studio-guided-section-head">
           <h3>Pricing posture</h3>
           <StatusBadge tone={sectionStatus.pricing}>{sectionStatus.pricing}</StatusBadge>
@@ -688,7 +713,12 @@ export function OptionStudioEditorForm({
         </div>
       </section>
 
-      <section id="option-guest" className="studio-guided-section">
+      <section
+        id="option-guest"
+        className="studio-guided-section"
+        hidden={activeSection !== 'guest'}
+        aria-hidden={activeSection !== 'guest'}
+      >
         <div className="studio-guided-section-head">
           <h3>Guest / language / time specifics</h3>
           <StatusBadge tone={sectionStatus.guest}>{sectionStatus.guest}</StatusBadge>
@@ -745,7 +775,12 @@ export function OptionStudioEditorForm({
         </div>
       </section>
 
-      <section id="option-commercial" className="studio-guided-section">
+      <section
+        id="option-commercial"
+        className="studio-guided-section"
+        hidden={activeSection !== 'commercial'}
+        aria-hidden={activeSection !== 'commercial'}
+      >
         <div className="studio-guided-section-head">
           <h3>Commercial notes</h3>
           <StatusBadge tone={sectionStatus.commercial}>{sectionStatus.commercial}</StatusBadge>
@@ -827,7 +862,12 @@ export function OptionStudioEditorForm({
         </div>
       </section>
 
-      <section id="option-validation" className="studio-guided-section">
+      <section
+        id="option-validation"
+        className="studio-guided-section"
+        hidden={activeSection !== 'validation'}
+        aria-hidden={activeSection !== 'validation'}
+      >
         <div className="studio-guided-section-head">
           <h3>Validation / readiness</h3>
           <StatusBadge tone={sectionStatus.validation}>{sectionStatus.validation}</StatusBadge>
@@ -865,7 +905,12 @@ export function OptionStudioEditorForm({
         />
       </section>
 
-      <section id="option-publish" className="studio-guided-section">
+      <section
+        id="option-publish"
+        className="studio-guided-section"
+        hidden={activeSection !== 'publish'}
+        aria-hidden={activeSection !== 'publish'}
+      >
         <div className="studio-guided-section-head">
           <h3>Preview / publish state</h3>
           <StatusBadge tone={sectionStatus.publish}>{sectionStatus.publish}</StatusBadge>

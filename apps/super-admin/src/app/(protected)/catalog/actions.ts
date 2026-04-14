@@ -697,6 +697,57 @@ function revalidateCatalogPaths(tourId?: string | null, optionId?: string | null
   }
 }
 
+type TourOptionDefaultRecord = {
+  id: string;
+  isDefault?: boolean | null;
+  status?: string | null;
+};
+
+function isActiveOptionStatus(status: string | null | undefined) {
+  return (status ?? '').toLowerCase() !== 'inactive';
+}
+
+async function listTourOptionDefaults(tourId: string) {
+  return fetchAdminGateway<TourOptionDefaultRecord[]>(`/api/admin/tours/${tourId}/options`);
+}
+
+async function demoteOtherDefaultOptions(tourId: string, keepOptionId: string) {
+  const options = await listTourOptionDefaults(tourId);
+  const optionsToDemote = options.filter(
+    (option) =>
+      option.id !== keepOptionId && Boolean(option.isDefault) && isActiveOptionStatus(option.status)
+  );
+
+  if (!optionsToDemote.length) {
+    return;
+  }
+
+  await Promise.all(
+    optionsToDemote.map((option) =>
+      fetchAdminGateway(`/api/admin/tours/${tourId}/options/${option.id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ isDefault: false }),
+      })
+    )
+  );
+}
+
+async function canUnsetOptionDefault(tourId: string, optionId: string) {
+  const options = await listTourOptionDefaults(tourId);
+  const activeOptions = options.filter((option) => isActiveOptionStatus(option.status));
+  const current = activeOptions.find((option) => option.id === optionId);
+
+  if (!current?.isDefault) {
+    return true;
+  }
+
+  const alternateDefaultExists = activeOptions.some(
+    (option) => option.id !== optionId && Boolean(option.isDefault)
+  );
+
+  return alternateDefaultExists;
+}
+
 export async function createTourStudioAction(
   _previousState: StudioMutationState,
   formData: FormData
@@ -892,6 +943,10 @@ export async function createOptionStudioAction(
       }
     );
 
+    if (parsed.data.isDefault) {
+      await demoteOtherDefaultOptions(parsed.data.tourId, created.id);
+    }
+
     revalidateCatalogPaths(parsed.data.tourId, created.id);
     redirect(`/catalog/options/${created.id}?tour=${parsed.data.tourId}`);
   } catch (error) {
@@ -922,6 +977,17 @@ export async function updateOptionStudioAction(
   }
 
   try {
+    if (!parsed.data.isDefault) {
+      const canUnset = await canUnsetOptionDefault(parsed.data.tourId, parsed.data.optionId);
+      if (!canUnset) {
+        return {
+          status: 'error',
+          message:
+            'Each tour must keep exactly one default option. Select another option as default before removing this one.',
+        };
+      }
+    }
+
     await fetchAdminGateway(
       `/api/admin/tours/${parsed.data.tourId}/options/${parsed.data.optionId}`,
       {
@@ -955,6 +1021,10 @@ export async function updateOptionStudioAction(
         }),
       }
     );
+
+    if (parsed.data.isDefault) {
+      await demoteOtherDefaultOptions(parsed.data.tourId, parsed.data.optionId);
+    }
 
     revalidateCatalogPaths(parsed.data.tourId, parsed.data.optionId);
 

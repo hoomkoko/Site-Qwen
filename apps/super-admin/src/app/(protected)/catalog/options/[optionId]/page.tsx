@@ -6,6 +6,7 @@ import { notFound } from 'next/navigation';
 import { StatusBadge } from '@/components/shell/status-badge';
 import { EditorSessionPresence } from '@/components/studio/editor-session-presence';
 import { OptionStudioEditorForm } from '@/components/studio/option-studio-editor-form';
+import { ControlPageHeader, ErrorState } from '@/components/workspace/control-plane-primitives';
 import {
   applyCatalogVersionAction,
   createChannelMappingAction,
@@ -43,13 +44,12 @@ export default async function OptionEditorPage({
   if (detail instanceof AdminGatewayError) {
     return (
       <div className="workspace-page">
-        <section className="workspace-header">
-          <div>
-            <span className="eyebrow">Catalog · Option studio</span>
-            <h1>Option Editor Studio</h1>
-          </div>
-          <p className="workspace-copy">{detail.message}</p>
-        </section>
+        <ControlPageHeader
+          eyebrow="Catalog / Option Studio"
+          title="Option editor studio"
+          description="Option editor data is currently unavailable."
+        />
+        <ErrorState title="Option editor unavailable" description={detail.message} />
       </div>
     );
   }
@@ -138,16 +138,25 @@ export default async function OptionEditorPage({
 
   return (
     <div className="workspace-page">
-      <section className="workspace-header">
-        <div>
-          <span className="eyebrow">Catalog · Option studio</span>
-          <h1>{option.title}</h1>
-        </div>
-        <p className="workspace-copy">
-          Manage the sellable booking unit directly: pricing, schedule, meeting override, and
-          merchandising posture all live here as first-class concerns.
-        </p>
-      </section>
+      <ControlPageHeader
+        eyebrow="Catalog / Option Studio"
+        title={option.title}
+        description="Manage this sellable booking unit with strict pricing, availability, and policy posture."
+        meta={`${option.readinessScore}% readiness`}
+        actions={
+          <>
+            <Link
+              href={`/catalog/tours/${detail.selectedTour.id}`}
+              className="control-secondary-link"
+            >
+              Open parent tour
+            </Link>
+            <Link href="/governance/releases" className="control-secondary-link">
+              Release governance
+            </Link>
+          </>
+        }
+      />
 
       <section className="studio-shell">
         <aside className="studio-step-rail workspace-panel">
