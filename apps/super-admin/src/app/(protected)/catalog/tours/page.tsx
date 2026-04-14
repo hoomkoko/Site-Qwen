@@ -5,7 +5,6 @@ import { updateToursBatchAction } from '@/app/(protected)/catalog/actions';
 import {
   ControlPageHeader,
   ErrorState,
-  FilterChipGroup,
   MetricBlock,
   TableToolbar,
 } from '@/components/workspace/control-plane-primitives';
@@ -28,23 +27,6 @@ const STATUS_FILTERS: readonly { label: string; value: StatusFilter }[] = [
   { label: 'Published', value: 'published' },
   { label: 'QA blocked', value: 'qa-blocked' },
 ];
-
-function buildToursHref({
-  query,
-  status,
-  view,
-}: {
-  query?: string;
-  status?: string;
-  view?: string;
-}) {
-  const params = new URLSearchParams();
-  if (query) params.set('query', query);
-  if (status && status !== 'all') params.set('status', status);
-  if (view && view !== 'all') params.set('view', view);
-  const qs = params.toString();
-  return qs ? `/catalog/tours?${qs}` : '/catalog/tours';
-}
 
 function applySavedView(records: readonly SuperAdminTourRecord[], view: string) {
   switch (view) {
@@ -175,39 +157,46 @@ export default async function ToursCatalogPage({ searchParams }: PageProps) {
         sticky
         leading={
           <div className="cp-tours-toolbar-leading">
-            <FilterChipGroup label="Saved views">
-              <Link
-                href={buildToursHref({ query, status: activeStatus, view: 'all' })}
-                className="filter-chip"
-                data-active={activeView === 'all' ? 'true' : 'false'}
-              >
-                All
-              </Link>
-              {defaultTourCatalogSavedViews.map((view) => (
-                <Link
-                  key={view.id}
-                  href={buildToursHref({ query, status: activeStatus, view: view.id })}
-                  className="filter-chip"
-                  data-active={activeView === view.id ? 'true' : 'false'}
-                >
-                  {view.label}
-                </Link>
-              ))}
-            </FilterChipGroup>
+            <form method="GET" action="/catalog/tours" className="cp-toolbar-filter-form">
+              {query && <input type="hidden" name="query" value={query} />}
 
-            <FilterChipGroup label="Lifecycle">
-              {STATUS_FILTERS.map((filter) => (
-                <Link
-                  key={filter.value}
-                  href={buildToursHref({ query, status: filter.value, view: activeView })}
-                  className="filter-chip"
-                  data-active={activeStatus === filter.value ? 'true' : 'false'}
-                  aria-current={activeStatus === filter.value ? 'page' : undefined}
+              <label className="cp-filter-select-group" htmlFor="tourSavedView">
+                <span className="cp-filter-label">Saved views</span>
+                <select
+                  id="tourSavedView"
+                  name="view"
+                  defaultValue={activeView}
+                  className="cp-toolbar-select"
                 >
-                  {filter.label}
-                </Link>
-              ))}
-            </FilterChipGroup>
+                  <option value="all">All</option>
+                  {defaultTourCatalogSavedViews.map((view) => (
+                    <option key={view.id} value={view.id}>
+                      {view.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="cp-filter-select-group" htmlFor="tourLifecycle">
+                <span className="cp-filter-label">Lifecycle</span>
+                <select
+                  id="tourLifecycle"
+                  name="status"
+                  defaultValue={activeStatus}
+                  className="cp-toolbar-select"
+                >
+                  {STATUS_FILTERS.map((filter) => (
+                    <option key={filter.value} value={filter.value}>
+                      {filter.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <button type="submit" className="control-secondary-link cp-toolbar-apply-btn">
+                Apply
+              </button>
+            </form>
           </div>
         }
         trailing={

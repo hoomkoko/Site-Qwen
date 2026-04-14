@@ -3975,7 +3975,8 @@ body {
 
 .cp-page-header h1 {
   margin: 0;
-  font-family: var(--font-control-serif), 'Times New Roman', serif;
+  font-family: var(--font-control-sans), 'Segoe UI', sans-serif;
+  font-weight: 700;
   font-size: var(--text-page-title);
   line-height: 1.05;
   letter-spacing: -0.02em;
@@ -4584,6 +4585,34 @@ body {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+}
+
+.cp-toolbar-filter-form {
+  display: flex;
+  align-items: end;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.cp-filter-select-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cp-toolbar-select {
+  min-width: 170px;
+  min-height: 34px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--text-primary);
+  padding: 0 10px;
+  font-size: var(--text-body);
+}
+
+.cp-toolbar-apply-btn {
+  min-height: 34px;
 }
 
 .cp-tours-toolbar-trailing {
@@ -5226,6 +5255,15 @@ body {
   }
 
   .cp-tours-toolbar-trailing {
+    width: 100%;
+  }
+
+  .cp-toolbar-filter-form {
+    width: 100%;
+  }
+
+  .cp-filter-select-group,
+  .cp-toolbar-select {
     width: 100%;
   }
 
