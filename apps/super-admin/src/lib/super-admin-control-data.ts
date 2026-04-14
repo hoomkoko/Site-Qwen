@@ -495,9 +495,11 @@ export async function getCatalogEditorReferenceData() {
   };
 }
 
-export async function getMediaLibraryData() {
+// Fix 2: accept page param so the UI can paginate beyond the 200-record window
+export async function getMediaLibraryData(params?: { page?: number }) {
+  const page = Math.max(1, params?.page ?? 1);
   const response = await fetchAdminGateway<GalleryResponse>(
-    '/api/gallery?page=1&limit=200&includeDeleted=1&includeUsage=1'
+    `/api/gallery?page=${page}&limit=200&includeDeleted=1&includeUsage=1`
   );
 
   const images = response.images.map((image) => {
@@ -571,6 +573,11 @@ export async function getMediaLibraryData() {
     usageGraph: [...usageBySurface.entries()]
       .sort((left, right) => right[1] - left[1])
       .map(([surface, count]) => ({ surface, count })),
+    // Fix 2: expose pagination metadata so the page can render prev/next controls
+    pagination: {
+      page,
+      hasMore: response.images.length === 200,
+    },
     summary: {
       total: images.length,
       active: activeImages.length,

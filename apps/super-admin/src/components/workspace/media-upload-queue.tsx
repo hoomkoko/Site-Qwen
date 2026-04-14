@@ -1,12 +1,13 @@
 'use client';
 
-import { useActionState, useMemo, useState } from 'react';
+import { useActionState, useEffect, useMemo, useState } from 'react';
 import { useFormStatus } from 'react-dom';
 
 import {
   uploadMediaQueueAction,
   type MediaUploadQueueState,
 } from '@/app/(protected)/content-media/library/actions';
+import { formatFileSize } from '@/lib/format-helpers';
 
 const initialState: MediaUploadQueueState = {
   status: 'idle',
@@ -15,12 +16,6 @@ const initialState: MediaUploadQueueState = {
   failed: 0,
   items: [],
 };
-
-function formatFileSize(size: number) {
-  if (size < 1024) return `${size} B`;
-  if (size < 1024 * 1024) return `${Math.round(size / 1024)} KB`;
-  return `${(size / (1024 * 1024)).toFixed(1)} MB`;
-}
 
 function UploadSubmitButton() {
   const { pending } = useFormStatus();
@@ -35,6 +30,15 @@ function UploadSubmitButton() {
 export function MediaUploadQueue() {
   const [state, formAction] = useActionState(uploadMediaQueueAction, initialState);
   const [queuedFiles, setQueuedFiles] = useState<File[]>([]);
+  // Fix 12: increment uploadKey on success to force-remount the form, clearing the file input
+  const [uploadKey, setUploadKey] = useState(0);
+
+  useEffect(() => {
+    if (state.status === 'success') {
+      setQueuedFiles([]);
+      setUploadKey((k) => k + 1);
+    }
+  }, [state.status]);
 
   const queueSummary = useMemo(
     () => ({
@@ -45,7 +49,7 @@ export function MediaUploadQueue() {
   );
 
   return (
-    <form action={formAction} className="studio-form">
+    <form key={uploadKey} action={formAction} className="studio-form">
       <div className="panel-head">
         <div>
           <span className="panel-kicker">Upload queue</span>

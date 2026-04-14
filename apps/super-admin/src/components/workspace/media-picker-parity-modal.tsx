@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 interface MediaPickerParityAsset {
   id: string;
@@ -18,31 +18,17 @@ type PickerFilter = 'all' | 'hero-ready' | 'vertical-ready' | 'needs-review';
 type PickerTarget = 'tour-hero' | 'tour-gallery' | 'homepage-hero';
 
 const targetHints: Record<PickerTarget, string> = {
-  'tour-hero': 'Paste one URL into Tour Studio -> Hero image.',
-  'tour-gallery': 'Paste multiple URLs into Tour Studio -> Gallery (one URL per line).',
-  'homepage-hero': 'Paste into Homepage -> Custom image URLs (one URL per line).',
+  'tour-hero': 'Paste one URL into Tour Studio → Hero image.',
+  'tour-gallery': 'Paste multiple URLs into Tour Studio → Gallery (one URL per line).',
+  'homepage-hero': 'Paste into Homepage → Custom image URLs (one URL per line).',
 };
 
 function filterAsset(asset: MediaPickerParityAsset, filter: PickerFilter, query: string) {
-  if (asset.isDeleted) {
-    return false;
-  }
-
-  if (filter === 'hero-ready' && !asset.heroReady) {
-    return false;
-  }
-
-  if (filter === 'vertical-ready' && !asset.verticalReady) {
-    return false;
-  }
-
-  if (filter === 'needs-review' && !asset.needsReview) {
-    return false;
-  }
-
-  if (!query) {
-    return true;
-  }
+  if (asset.isDeleted) return false;
+  if (filter === 'hero-ready' && !asset.heroReady) return false;
+  if (filter === 'vertical-ready' && !asset.verticalReady) return false;
+  if (filter === 'needs-review' && !asset.needsReview) return false;
+  if (!query) return true;
 
   const haystack = [asset.id, asset.alt ?? '', asset.category ?? ''].join(' ').toLowerCase();
   return haystack.includes(query);
@@ -57,14 +43,45 @@ export function MediaPickerParityModal({ assets }: { assets: MediaPickerParityAs
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [copyState, setCopyState] = useState<'idle' | 'success' | 'error'>('idle');
 
+  // Fix 13: ref used to scope focusable element queries to the dialog
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  // Fix 13: focus trap + focus-on-open; Fix 14: Escape key handling consolidated here
   useEffect(() => {
-    if (!isOpen) {
-      return;
-    }
+    if (!isOpen) return;
+
+    const getFocusable = (): HTMLElement[] => {
+      if (!dialogRef.current) return [];
+      return Array.from(
+        dialogRef.current.querySelectorAll<HTMLElement>(
+          'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
+        )
+      );
+    };
+
+    // Move focus into the dialog on open
+    getFocusable()[0]?.focus();
 
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') {
         setIsOpen(false);
+        return;
+      }
+
+      if (event.key !== 'Tab') return;
+
+      const focusable = getFocusable();
+      if (focusable.length === 0) return;
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
       }
     }
 
@@ -92,14 +109,8 @@ export function MediaPickerParityModal({ assets }: { assets: MediaPickerParityAs
 
   function toggleSelection(assetId: string) {
     setSelectedIds((current) => {
-      if (mode === 'single') {
-        return current[0] === assetId ? [] : [assetId];
-      }
-
-      if (current.includes(assetId)) {
-        return current.filter((id) => id !== assetId);
-      }
-
+      if (mode === 'single') return current[0] === assetId ? [] : [assetId];
+      if (current.includes(assetId)) return current.filter((id) => id !== assetId);
       return [...current, assetId];
     });
   }
@@ -138,17 +149,16 @@ export function MediaPickerParityModal({ assets }: { assets: MediaPickerParityAs
         </button>
       </div>
 
+      {/* Fix 14: removed incorrect role="presentation" from backdrop */}
       {isOpen ? (
         <div
-          role="presentation"
           className="media-picker-backdrop"
           onMouseDown={(event) => {
-            if (event.target === event.currentTarget) {
-              setIsOpen(false);
-            }
+            if (event.target === event.currentTarget) setIsOpen(false);
           }}
         >
           <div
+            ref={dialogRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="media-picker-title"
@@ -241,10 +251,13 @@ export function MediaPickerParityModal({ assets }: { assets: MediaPickerParityAs
               >
                 Clear selection
               </button>
-              {copyState === 'success' ? <small>Copied to clipboard.</small> : null}
-              {copyState === 'error' ? (
-                <small>Unable to copy payload from this browser.</small>
-              ) : null}
+              {/* Fix 15: aria-live so screen readers announce copy feedback */}
+              <div aria-live="polite" aria-atomic="true">
+                {copyState === 'success' ? <small>Copied to clipboard.</small> : null}
+                {copyState === 'error' ? (
+                  <small>Unable to copy payload from this browser.</small>
+                ) : null}
+              </div>
             </div>
 
             <div className="selection-grid selection-grid-compact media-picker-grid">

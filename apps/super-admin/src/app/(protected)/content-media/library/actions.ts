@@ -42,10 +42,7 @@ interface UploadResponse {
 }
 
 function parseOptionalText(value: FormDataEntryValue | null) {
-  if (typeof value !== 'string') {
-    return null;
-  }
-
+  if (typeof value !== 'string') return null;
   const normalized = value.trim();
   return normalized.length ? normalized : null;
 }
@@ -55,10 +52,7 @@ function parseCheckbox(value: FormDataEntryValue | null) {
 }
 
 function parseJsonRecord(value: FormDataEntryValue | null) {
-  if (typeof value !== 'string' || value.trim().length === 0) {
-    return null;
-  }
-
+  if (typeof value !== 'string' || value.trim().length === 0) return null;
   try {
     const parsed = JSON.parse(value);
     return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
@@ -91,6 +85,16 @@ function deriveAltFromFilename(filename: string) {
   return withoutExt.replace(/[-_]+/g, ' ').trim();
 }
 
+/** Splits an array into sequential chunks of the given size. */
+function chunkArray<T>(items: T[], size: number): T[][] {
+  const chunks: T[][] = [];
+  for (let i = 0; i < items.length; i += size) {
+    chunks.push(items.slice(i, i + size));
+  }
+  return chunks;
+}
+
+// Fix 9: concurrent uploads via Promise.allSettled instead of sequential for/of
 export async function uploadMediaQueueAction(
   _previousState: MediaUploadQueueState,
   formData: FormData
@@ -100,11 +104,7 @@ export async function uploadMediaQueueAction(
     .filter((value): value is File => value instanceof File && value.size > 0);
 
   if (!files.length) {
-    return {
-      ...initialState,
-      status: 'error',
-      message: 'Select at least one media file.',
-    };
+    return { ...initialState, status: 'error', message: 'Select at least one media file.' };
   }
 
   const categoryRaw = formData.get('category');
@@ -114,12 +114,8 @@ export async function uploadMediaQueueAction(
   const author =
     typeof authorRaw === 'string' && authorRaw.trim().length > 0 ? authorRaw.trim() : null;
 
-  const results: MediaUploadQueueState['items'] = [];
-  let processed = 0;
-  let failed = 0;
-
-  for (const file of files) {
-    try {
+  const uploadResults = await Promise.allSettled(
+    files.map(async (file) => {
       const uploadForm = new FormData();
       uploadForm.set('file', file);
 
@@ -150,21 +146,26 @@ export async function uploadMediaQueueAction(
         }),
       });
 
+      return { name: file.name, url: upload.url };
+    })
+  );
+
+  let processed = 0;
+  let failed = 0;
+
+  const items: MediaUploadQueueState['items'] = uploadResults.map((result, index) => {
+    if (result.status === 'fulfilled') {
       processed++;
-      results.push({
-        name: file.name,
-        status: 'uploaded',
-        url: upload.url,
-      });
-    } catch (error) {
-      failed++;
-      results.push({
-        name: file.name,
-        status: 'failed',
-        error: error instanceof Error ? error.message : 'Upload failed.',
-      });
+      return { name: result.value.name, status: 'uploaded' as const, url: result.value.url };
     }
-  }
+    failed++;
+    const err = result.reason;
+    return {
+      name: files[index].name,
+      status: 'failed' as const,
+      error: err instanceof Error ? err.message : 'Upload failed.',
+    };
+  });
 
   revalidateMediaLibraryPaths();
 
@@ -174,7 +175,7 @@ export async function uploadMediaQueueAction(
       message: 'No assets were uploaded successfully.',
       processed,
       failed,
-      items: results,
+      items,
     };
   }
 
@@ -185,10 +186,11 @@ export async function uploadMediaQueueAction(
       : `Uploaded ${processed} item(s) successfully.`,
     processed,
     failed,
-    items: results,
+    items,
   };
 }
 
+// Fix 1: redirect() moved outside try/catch so NEXT_REDIRECT is never caught
 export async function updateMediaReviewAction(formData: FormData) {
   const imageId = parseOptionalText(formData.get('imageId'));
 
@@ -201,9 +203,7 @@ export async function updateMediaReviewAction(formData: FormData) {
     typeof currentAutomation.review === 'object' && currentAutomation.review
       ? JSON.stringify(currentAutomation.review)
       : null
-  ) ?? {
-    status: 'pending',
-  };
+  ) ?? { status: 'pending' };
   const reviewStatus = parseOptionalText(formData.get('reviewStatus')) ?? 'pending';
   const reviewNotes = parseOptionalText(formData.get('reviewNotes'));
   const reviewHeroApproved = parseCheckbox(formData.get('reviewHeroApproved'));
@@ -230,19 +230,19 @@ export async function updateMediaReviewAction(formData: FormData) {
         },
       }),
     });
-
     revalidateMediaLibraryPaths();
-    redirect(buildLibraryRedirectPath('success', 'Media review details saved.'));
   } catch (error) {
     const message =
       error instanceof AdminGatewayError
         ? error.message
         : 'Media review could not be saved right now.';
-
     redirect(buildLibraryRedirectPath('error', message));
   }
+
+  redirect(buildLibraryRedirectPath('success', 'Media review details saved.'));
 }
 
+// Fix 1: redirect() moved outside try/catch
 export async function archiveMediaAssetAction(formData: FormData) {
   const imageId = parseOptionalText(formData.get('imageId'));
 
@@ -251,20 +251,18 @@ export async function archiveMediaAssetAction(formData: FormData) {
   }
 
   try {
-    await fetchAdminGateway(`/api/gallery/${imageId}`, {
-      method: 'DELETE',
-    });
-
+    await fetchAdminGateway(`/api/gallery/${imageId}`, { method: 'DELETE' });
     revalidateMediaLibraryPaths();
-    redirect(buildLibraryRedirectPath('success', 'Asset archived from the shared library.'));
   } catch (error) {
     const message =
       error instanceof AdminGatewayError ? error.message : 'Asset archive failed right now.';
-
     redirect(buildLibraryRedirectPath('error', message));
   }
+
+  redirect(buildLibraryRedirectPath('success', 'Asset archived from the shared library.'));
 }
 
+// Fix 1: redirect() moved outside try/catch
 export async function restoreMediaAssetAction(formData: FormData) {
   const imageId = parseOptionalText(formData.get('imageId'));
 
@@ -275,22 +273,20 @@ export async function restoreMediaAssetAction(formData: FormData) {
   try {
     await fetchAdminGateway(`/api/gallery/${imageId}`, {
       method: 'PUT',
-      body: JSON.stringify({
-        isDeleted: false,
-        deletedAt: null,
-      }),
+      body: JSON.stringify({ isDeleted: false, deletedAt: null }),
     });
-
     revalidateMediaLibraryPaths();
-    redirect(buildLibraryRedirectPath('success', 'Asset restored to the active library.'));
   } catch (error) {
     const message =
       error instanceof AdminGatewayError ? error.message : 'Asset restore failed right now.';
-
     redirect(buildLibraryRedirectPath('error', message));
   }
+
+  redirect(buildLibraryRedirectPath('success', 'Asset restored to the active library.'));
 }
 
+// Fix 1: redirect() moved outside try/catch
+// Fix 10: PUTs chunked into batches of 10 instead of one flat Promise.all
 export async function reorderMediaAssetsAction(formData: FormData) {
   const orderedIds = parseOrderedIds(formData, 'imageId');
 
@@ -303,24 +299,26 @@ export async function reorderMediaAssetsAction(formData: FormData) {
     );
   }
 
-  try {
-    await Promise.all(
-      orderedIds.map((imageId, index) =>
-        fetchAdminGateway(`/api/gallery/${imageId}`, {
-          method: 'PUT',
-          body: JSON.stringify({
-            orderIndex: index,
-          }),
-        })
-      )
-    );
+  const indexed = orderedIds.map((id, index) => ({ id, index }));
+  const CHUNK_SIZE = 10;
 
+  try {
+    for (const chunk of chunkArray(indexed, CHUNK_SIZE)) {
+      await Promise.all(
+        chunk.map(({ id: imageId, index }) =>
+          fetchAdminGateway(`/api/gallery/${imageId}`, {
+            method: 'PUT',
+            body: JSON.stringify({ orderIndex: index }),
+          })
+        )
+      );
+    }
     revalidateMediaLibraryPaths();
-    redirect(buildLibraryRedirectPath('success', 'Library order updated from the drag queue.'));
   } catch (error) {
     const message =
       error instanceof AdminGatewayError ? error.message : 'Media reorder failed right now.';
-
     redirect(buildLibraryRedirectPath('error', message));
   }
+
+  redirect(buildLibraryRedirectPath('success', 'Library order updated from the drag queue.'));
 }

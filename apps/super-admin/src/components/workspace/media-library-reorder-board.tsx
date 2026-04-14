@@ -156,7 +156,9 @@ export function MediaLibraryReorderBoard({ assets, action }: MediaLibraryReorder
 
                   <div className="stack-row-copy">
                     <strong>
-                      #{index + 1} {asset.alt?.trim() || asset.id}
+                      {/* Fix 18: use full-list position so filtered view shows correct rank */}#
+                      {orderedAssets.findIndex((a) => a.id === asset.id) + 1}{' '}
+                      {asset.alt?.trim() || asset.id}
                     </strong>
                     <span>{asset.category?.trim() || 'Uncategorized'}</span>
                     <div className="media-reorder-flags">
