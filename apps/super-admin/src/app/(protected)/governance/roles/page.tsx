@@ -1,8 +1,54 @@
 import Link from 'next/link';
 
-import { StatusBadge } from '@/components/shell/status-badge';
+import {
+  ControlPageHeader,
+  ControlSectionHeader,
+  ErrorState,
+  MetricBlock,
+  SeverityBadge,
+} from '@/components/workspace/control-plane-primitives';
 import { AdminGatewayError } from '@/lib/admin-gateway';
 import { getRolesGovernanceData } from '@/lib/super-admin-control-data';
+
+function summarizeCapabilities(capabilities: string[]) {
+  if (!capabilities.length) {
+    return 'No capabilities';
+  }
+
+  const visible = capabilities.slice(0, 4).join(', ');
+  return capabilities.length > 4 ? `${visible} +${capabilities.length - 4} more` : visible;
+}
+
+function hasAdminSurfaceAccess(capabilities: string[]) {
+  return capabilities.some((capability) => {
+    const value = capability.toLowerCase();
+    return (
+      value.includes('admin') ||
+      value.includes('governance') ||
+      value.includes('super') ||
+      value.includes('control')
+    );
+  });
+}
+
+function summarizeMembers(
+  members: Array<{
+    id: string;
+    name?: string | null;
+    email?: string | null;
+  }>
+) {
+  if (!members.length) {
+    return 'No members assigned';
+  }
+
+  const visible = members
+    .slice(0, 3)
+    .map((member) => member.email || member.name || member.id)
+    .join(', ');
+
+  return members.length > 3 ? `${visible} +${members.length - 3} more` : visible;
+}
 
 export default async function RolesPage() {
   const workspace = await getRolesGovernanceData().catch((error) => {
@@ -16,117 +62,163 @@ export default async function RolesPage() {
   if (workspace instanceof AdminGatewayError) {
     return (
       <div className="workspace-page">
-        <section className="workspace-header">
-          <div>
-            <span className="eyebrow">Governance · Roles</span>
-            <h1>Roles and permissions</h1>
-          </div>
-          <p className="workspace-copy">
-            {workspace.message} Bring the storefront gateway online, then refresh to inspect role
-            matrix posture and assignment history.
-          </p>
-        </section>
+        <ControlPageHeader
+          eyebrow="Governance / Roles"
+          title="Roles and access"
+          description="Role matrix posture and assignment history are unavailable right now."
+        />
+        <ErrorState title="Roles data unavailable" description={workspace.message} />
       </div>
     );
   }
 
   return (
-    <div className="workspace-page">
-      <section className="workspace-header">
-        <div>
-          <span className="eyebrow">Governance · Roles</span>
-          <h1>Roles and permissions</h1>
-        </div>
-        <p className="workspace-copy">
-          Role matrix, capability posture, and latest assignments are visible in super-admin to keep
-          governance decisions explicit.
-        </p>
-      </section>
-
-      <section className="metric-strip">
-        <article className="metric-tile">
-          <span>Total staff</span>
-          <strong>{workspace.totalStaff}</strong>
-          <small>Staff users with non-customer roles.</small>
-        </article>
-        <article className="metric-tile">
-          <span>Assignable roles</span>
-          <strong>{workspace.roles.length}</strong>
-          <small>Roles defined in the capability matrix.</small>
-        </article>
-        <article className="metric-tile">
-          <span>Roles with members</span>
-          <strong>{workspace.assignedRoleCount}</strong>
-          <small>Role buckets currently assigned to staff.</small>
-        </article>
-        <article className="metric-tile">
-          <span>Admin access roles</span>
-          <strong>{workspace.adminAccessRoleCount}</strong>
-          <small>Roles that can access admin surfaces.</small>
-        </article>
-      </section>
-
-      <section className="workspace-grid">
-        <article className="workspace-panel">
-          <div className="panel-head">
-            <div>
-              <span className="panel-kicker">Role matrix</span>
-              <h2>Capabilities by role</h2>
-            </div>
-          </div>
-
-          <div className="stack-list">
-            {workspace.roles.map((role) => (
-              <div key={role.role} className="stack-row">
-                <div className="stack-row-copy">
-                  <strong>{role.label}</strong>
-                  <span>{role.description}</span>
-                </div>
-                <div className="stack-row-meta">
-                  <StatusBadge tone={role.memberCount > 0 ? 'ready' : 'watch'}>
-                    {role.memberCount} members
-                  </StatusBadge>
-                  <small>{role.capabilities.length} capabilities</small>
-                </div>
-              </div>
-            ))}
-          </div>
-        </article>
-
-        <article className="workspace-panel">
-          <div className="panel-head">
-            <div>
-              <span className="panel-kicker">Recent assignments</span>
-              <h2>Latest role changes</h2>
-            </div>
-          </div>
-
-          <div className="stack-list">
-            {workspace.recentAssignments.map((item) => (
-              <div key={item.id} className="stack-row">
-                <div className="stack-row-copy">
-                  <strong>{item.userEmail}</strong>
-                  <span>
-                    {item.roleChange.before} → {item.roleChange.after}
-                  </span>
-                </div>
-                <div className="stack-row-meta">
-                  <StatusBadge tone="audit">Role change</StatusBadge>
-                  <small>{item.createdAtLabel}</small>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="inspector-actions">
+    <div className="workspace-page cp-governance-page">
+      <ControlPageHeader
+        eyebrow="Governance / Roles"
+        title="Roles and access"
+        description="Role boundaries, member ownership, and latest assignment transitions are structured for fast governance review."
+        meta={`${workspace.roles.length} roles defined across ${workspace.totalStaff} staff accounts`}
+        actions={
+          <>
             <Link href="/governance/audit" className="control-secondary-link">
-              Open audit
+              Open audit timeline
             </Link>
-            <Link href="/settings" className="control-primary-link">
+            <Link href="/settings" className="control-secondary-link">
               Open settings
             </Link>
+          </>
+        }
+      />
+
+      <section className="metric-strip cp-metric-strip">
+        <MetricBlock
+          label="Total staff"
+          value={workspace.totalStaff}
+          support="Staff users with non-customer roles"
+          tone="info"
+        />
+        <MetricBlock
+          label="Defined roles"
+          value={workspace.roles.length}
+          support="Assignable roles in capability matrix"
+          tone="default"
+        />
+        <MetricBlock
+          label="Roles with members"
+          value={workspace.assignedRoleCount}
+          support="Role buckets currently assigned"
+          tone="success"
+        />
+        <MetricBlock
+          label="Admin-surface roles"
+          value={workspace.adminAccessRoleCount}
+          support="Roles that can enter admin control surfaces"
+          tone={workspace.adminAccessRoleCount > 0 ? 'warning' : 'default'}
+        />
+      </section>
+
+      <section className="workspace-panel">
+        <ControlSectionHeader
+          title="Role matrix"
+          description="Each role row shows membership load, access boundary, and capability scope."
+        />
+        <div className="data-table-wrapper">
+          <table className="data-table cp-governance-table">
+            <thead>
+              <tr>
+                <th>Role</th>
+                <th>Members</th>
+                <th>Access boundary</th>
+                <th>Capabilities</th>
+              </tr>
+            </thead>
+            <tbody>
+              {workspace.roles.map((role) => {
+                const adminSurfaceAccess = hasAdminSurfaceAccess(role.capabilities);
+
+                return (
+                  <tr key={role.role}>
+                    <td>
+                      <div className="cp-governance-row-title">
+                        <strong>{role.label}</strong>
+                        <span>{role.description}</span>
+                      </div>
+                    </td>
+                    <td>
+                      <div className="cp-governance-row-title">
+                        <strong>{role.memberCount}</strong>
+                        <span>{summarizeMembers(role.members)}</span>
+                      </div>
+                    </td>
+                    <td>
+                      <SeverityBadge severity={adminSurfaceAccess ? 'warning' : 'info'}>
+                        {adminSurfaceAccess ? 'Admin surface access' : 'Limited access'}
+                      </SeverityBadge>
+                    </td>
+                    <td>
+                      <span className="cp-governance-note">
+                        {summarizeCapabilities(role.capabilities)}
+                      </span>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="workspace-panel">
+        <ControlSectionHeader
+          title={`Recent assignments (${workspace.recentAssignments.length})`}
+          description="Role transitions are compactly displayed with before/after boundaries and timestamp context."
+        />
+        {workspace.recentAssignments.length ? (
+          <div className="data-table-wrapper">
+            <table className="data-table cp-governance-table">
+              <thead>
+                <tr>
+                  <th>Actor</th>
+                  <th>Role transition</th>
+                  <th>Impact</th>
+                  <th>Time</th>
+                </tr>
+              </thead>
+              <tbody>
+                {workspace.recentAssignments.map((item) => {
+                  const impact = item.roleChange.after.toLowerCase().includes('admin')
+                    ? 'warning'
+                    : 'info';
+
+                  return (
+                    <tr key={item.id}>
+                      <td>
+                        <span className="cp-governance-note">{item.userEmail}</span>
+                      </td>
+                      <td>
+                        <div className="cp-governance-row-title">
+                          <strong>{item.roleChange.after}</strong>
+                          <span>From {item.roleChange.before}</span>
+                        </div>
+                      </td>
+                      <td>
+                        <SeverityBadge severity={impact}>
+                          {impact === 'warning' ? 'Access elevation' : 'Role update'}
+                        </SeverityBadge>
+                      </td>
+                      <td>
+                        <span className="cp-governance-meta">{item.createdAtLabel}</span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
-        </article>
+        ) : (
+          <p className="cp-governance-empty">No recent role transitions found.</p>
+        )}
       </section>
     </div>
   );

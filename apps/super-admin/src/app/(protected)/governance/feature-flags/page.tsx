@@ -1,6 +1,12 @@
 import Link from 'next/link';
 
-import { StatusBadge } from '@/components/shell/status-badge';
+import {
+  ControlPageHeader,
+  ControlSectionHeader,
+  ErrorState,
+  MetricBlock,
+  SeverityBadge,
+} from '@/components/workspace/control-plane-primitives';
 import { AdminGatewayError } from '@/lib/admin-gateway';
 import { getFeatureFlagGovernanceData } from '@/lib/super-admin-control-data';
 
@@ -10,7 +16,58 @@ function formatAllocation(allocation: Record<string, number>) {
     return 'No allocation';
   }
 
-  return entries.map(([key, value]) => `${key} ${value}%`).join(' · ');
+  return entries.map(([key, value]) => `${key} ${value}%`).join(' | ');
+}
+
+type FlagState = 'active' | 'scheduled' | 'expired' | 'inactive';
+
+function deriveFlagState(flag: {
+  isActive: boolean;
+  startDate?: string | null;
+  endDate?: string | null;
+}): FlagState {
+  const now = Date.now();
+  const startAt = flag.startDate ? new Date(flag.startDate).getTime() : null;
+  const endAt = flag.endDate ? new Date(flag.endDate).getTime() : null;
+
+  if (endAt && !Number.isNaN(endAt) && endAt < now) {
+    return 'expired';
+  }
+
+  if (!flag.isActive && startAt && !Number.isNaN(startAt) && startAt > now) {
+    return 'scheduled';
+  }
+
+  if (flag.isActive) {
+    return 'active';
+  }
+
+  return 'inactive';
+}
+
+function stateToSeverity(state: FlagState): 'blocker' | 'warning' | 'info' {
+  if (state === 'expired') {
+    return 'warning';
+  }
+
+  if (state === 'scheduled') {
+    return 'info';
+  }
+
+  return 'info';
+}
+
+function formatDate(value: string | null | undefined) {
+  if (!value) {
+    return 'N/A';
+  }
+
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return 'N/A';
+  }
+
+  return date.toLocaleString('en-GB');
 }
 
 export default async function FeatureFlagsPage() {
@@ -25,86 +82,127 @@ export default async function FeatureFlagsPage() {
   if (workspace instanceof AdminGatewayError) {
     return (
       <div className="workspace-page">
-        <section className="workspace-header">
-          <div>
-            <span className="eyebrow">Governance · Feature flags</span>
-            <h1>Feature flag governance</h1>
-          </div>
-          <p className="workspace-copy">
-            {workspace.message} Bring the storefront gateway online, then refresh to inspect rollout
-            controls and experiment posture.
-          </p>
-        </section>
+        <ControlPageHeader
+          eyebrow="Governance / Feature Flags"
+          title="Feature flag governance"
+          description="Rollout controls and experiment posture are unavailable right now."
+        />
+        <ErrorState title="Feature flag data unavailable" description={workspace.message} />
       </div>
     );
   }
 
-  return (
-    <div className="workspace-page">
-      <section className="workspace-header">
-        <div>
-          <span className="eyebrow">Governance · Feature flags</span>
-          <h1>Feature flag governance</h1>
-        </div>
-        <p className="workspace-copy">
-          Strategic rollout controls are visible in super-admin with live state, allocation splits,
-          and conversion posture.
-        </p>
-      </section>
+  const states = workspace.flags.map((flag) => deriveFlagState(flag));
+  const scheduledRows = states.filter((state) => state === 'scheduled').length;
+  const expiredRows = states.filter((state) => state === 'expired').length;
 
-      <section className="metric-strip">
-        <article className="metric-tile">
-          <span>Total flags</span>
-          <strong>{workspace.counts.total}</strong>
-          <small>Feature and experiment flags in the system.</small>
-        </article>
-        <article className="metric-tile">
-          <span>Active</span>
-          <strong>{workspace.counts.active}</strong>
-          <small>Flags currently live for visitor allocation.</small>
-        </article>
-        <article className="metric-tile">
-          <span>Scheduled</span>
-          <strong>{workspace.counts.scheduled}</strong>
-          <small>Flags with a start date in the future.</small>
-        </article>
-        <article className="metric-tile">
-          <span>Expired</span>
-          <strong>{workspace.counts.expired}</strong>
-          <small>Flags past their defined end date.</small>
-        </article>
+  return (
+    <div className="workspace-page cp-governance-page">
+      <ControlPageHeader
+        eyebrow="Governance / Feature Flags"
+        title="Feature flag governance"
+        description="Rollout windows, allocation posture, and performance context are presented as compact governance rows."
+        meta={`${workspace.flags.length} flag records in active governance inventory`}
+        actions={
+          <>
+            <Link href="/governance/releases" className="control-secondary-link">
+              Open release governance
+            </Link>
+            <Link href="/governance/audit" className="control-secondary-link">
+              Open audit timeline
+            </Link>
+          </>
+        }
+      />
+
+      <section className="metric-strip cp-metric-strip">
+        <MetricBlock
+          label="Total flags"
+          value={workspace.counts.total}
+          support="Feature and experiment switches"
+          tone="info"
+        />
+        <MetricBlock
+          label="Active"
+          value={workspace.counts.active}
+          support="Flags currently serving traffic"
+          tone="success"
+        />
+        <MetricBlock
+          label="Scheduled"
+          value={Math.max(workspace.counts.scheduled, scheduledRows)}
+          support="Flags waiting for start window"
+          tone="warning"
+        />
+        <MetricBlock
+          label="Expired"
+          value={Math.max(workspace.counts.expired, expiredRows)}
+          support="Flags past governance window"
+          tone={expiredRows > 0 ? 'warning' : 'default'}
+        />
       </section>
 
       <section className="workspace-panel">
-        <div className="panel-head">
-          <div>
-            <span className="panel-kicker">Flag inventory</span>
-            <h2>Rollout posture by key</h2>
-          </div>
-          <Link href="/governance/releases" className="panel-link">
-            Open releases
-          </Link>
-        </div>
+        <ControlSectionHeader
+          title="Flag inventory"
+          description="Each row captures lifecycle window, allocation split, and conversion posture."
+        />
+        <div className="data-table-wrapper">
+          <table className="data-table cp-governance-table">
+            <thead>
+              <tr>
+                <th>Flag</th>
+                <th>Allocation</th>
+                <th>Lifecycle</th>
+                <th>Performance</th>
+                <th>Updated</th>
+              </tr>
+            </thead>
+            <tbody>
+              {workspace.flags.map((flag) => {
+                const state = deriveFlagState(flag);
 
-        <div className="stack-list">
-          {workspace.flags.map((flag) => (
-            <div key={flag.id} className="stack-row">
-              <div className="stack-row-copy">
-                <strong>{flag.name}</strong>
-                <span>
-                  {flag.key} · {formatAllocation(flag.allocation)}
-                </span>
-              </div>
-              <div className="stack-row-meta">
-                <StatusBadge tone={flag.isActive ? 'ready' : 'watch'}>
-                  {flag.isActive ? 'Active' : 'Inactive'}
-                </StatusBadge>
-                <small>
-                  {flag.conversionRateLabel} conversion · updated {flag.updatedAtLabel}
-                </small>
-              </div>
-            </div>
-          ))}
+                return (
+                  <tr key={flag.id}>
+                    <td>
+                      <div className="cp-governance-row-title">
+                        <strong>{flag.name}</strong>
+                        <span>{flag.key}</span>
+                        {flag.description ? <span>{flag.description}</span> : null}
+                      </div>
+                    </td>
+                    <td>
+                      <div className="cp-governance-row-title">
+                        <strong>{flag.variants.length} variants</strong>
+                        <span>{formatAllocation(flag.allocation)}</span>
+                      </div>
+                    </td>
+                    <td>
+                      <div className="cp-governance-impact">
+                        <SeverityBadge severity={stateToSeverity(state)}>{state}</SeverityBadge>
+                        <span className="cp-governance-meta">
+                          Start {formatDate(flag.startDate)}
+                          {flag.endDate ? ` | End ${formatDate(flag.endDate)}` : ''}
+                        </span>
+                      </div>
+                    </td>
+                    <td>
+                      <div className="cp-governance-row-title">
+                        <strong>{flag.conversionRateLabel} conversion</strong>
+                        <span>
+                          {flag.stats?.totalVisitors ?? 0} visitors |{' '}
+                          {flag.stats?.totalConversions ?? 0} conversions
+                        </span>
+                      </div>
+                    </td>
+                    <td>
+                      <span className="cp-governance-meta">{flag.updatedAtLabel}</span>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
       </section>
     </div>

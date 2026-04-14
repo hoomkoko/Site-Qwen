@@ -42,6 +42,25 @@ export default async function BookingDetailPage({ params }: PageProps) {
   }
 
   const idle = { status: 'idle' as const, message: '' };
+  async function confirmBookingFormAction(formData: FormData) {
+    'use server';
+    await confirmBookingAction(idle, formData);
+  }
+
+  async function resendConfirmationFormAction(formData: FormData) {
+    'use server';
+    await resendConfirmationAction(idle, formData);
+  }
+
+  async function flagBookingFormAction(formData: FormData) {
+    'use server';
+    await flagBookingAction(idle, formData);
+  }
+
+  async function cancelBookingFormAction(formData: FormData) {
+    'use server';
+    await cancelBookingAction(idle, formData);
+  }
 
   return (
     <div className="workspace-page">
@@ -73,20 +92,20 @@ export default async function BookingDetailPage({ params }: PageProps) {
         </div>
         <div className="page-header-actions">
           {booking.status === 'pending' && (
-            <form action={confirmBookingAction.bind(null, idle)}>
+            <form action={confirmBookingFormAction}>
               <input type="hidden" name="bookingId" value={booking.id} />
               <button type="submit" className="control-primary-link">
                 Confirm booking
               </button>
             </form>
           )}
-          <form action={resendConfirmationAction.bind(null, idle)}>
+          <form action={resendConfirmationFormAction}>
             <input type="hidden" name="bookingId" value={booking.id} />
             <button type="submit" className="control-secondary-link">
               Resend confirmation
             </button>
           </form>
-          <form action={flagBookingAction.bind(null, idle)}>
+          <form action={flagBookingFormAction}>
             <input type="hidden" name="bookingId" value={booking.id} />
             <input type="hidden" name="flagged" value={String(!booking.flagged)} />
             <button type="submit" className="control-ghost-button">
@@ -404,7 +423,7 @@ export default async function BookingDetailPage({ params }: PageProps) {
             </h3>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
               {booking.status !== 'cancelled' && booking.status !== 'refunded' && (
-                <form action={cancelBookingAction.bind(null, idle)}>
+                <form action={cancelBookingFormAction}>
                   <input type="hidden" name="bookingId" value={booking.id} />
                   <button
                     type="submit"

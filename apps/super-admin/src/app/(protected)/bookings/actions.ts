@@ -4,6 +4,8 @@ import { fetchAdminGateway } from '@/lib/admin-gateway';
 import { requireSuperAdminSession } from '@/lib/super-admin-auth';
 import type { StudioMutationState } from '@/app/(protected)/catalog/actions';
 
+const idleStudioMutationState: StudioMutationState = { status: 'idle', message: '' };
+
 // ─── Confirm booking ──────────────────────────────────────────────────────────
 
 export async function confirmBookingAction(
@@ -124,4 +126,20 @@ export async function batchConfirmBookingsAction(
   } catch {
     return { status: 'error', message: 'One or more confirmations failed. Please try again.' };
   }
+}
+
+export async function confirmBookingFormAction(formData: FormData): Promise<void> {
+  await confirmBookingAction(idleStudioMutationState, formData);
+}
+
+export async function cancelBookingFormAction(formData: FormData): Promise<void> {
+  await cancelBookingAction(idleStudioMutationState, formData);
+}
+
+export async function resendConfirmationFormAction(formData: FormData): Promise<void> {
+  await resendConfirmationAction(idleStudioMutationState, formData);
+}
+
+export async function flagBookingFormAction(formData: FormData): Promise<void> {
+  await flagBookingAction(idleStudioMutationState, formData);
 }
