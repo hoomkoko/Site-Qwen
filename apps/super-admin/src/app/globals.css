@@ -3166,6 +3166,24 @@ body {
   overflow: hidden;
 }
 
+.control-sidebar::-webkit-scrollbar {
+  width: 6px;
+}
+
+.control-sidebar::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 3px;
+}
+
+.control-sidebar::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 3px;
+}
+
+.control-sidebar::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.35);
+}
+
 .control-sidebar-top {
   display: flex;
   flex: 1;
