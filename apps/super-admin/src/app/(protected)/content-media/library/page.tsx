@@ -7,15 +7,23 @@ import {
   updateMediaReviewAction,
 } from '@/app/(protected)/content-media/library/actions';
 import { StatusBadge } from '@/components/shell/status-badge';
+import { FormSubmitButton } from '@/components/workspace/form-submit-button';
 import { MediaLibraryReorderBoard } from '@/components/workspace/media-library-reorder-board';
 import { MediaPickerParityModal } from '@/components/workspace/media-picker-parity-modal';
 import { MediaUploadQueue } from '@/components/workspace/media-upload-queue';
 import { AdminGatewayError } from '@/lib/admin-gateway';
+import { formatFileSize } from '@/lib/format-helpers';
 import { getMediaLibraryData } from '@/lib/super-admin-control-data';
+
+// Fix 3: named constants make the limits visible and easy to adjust
+const REVIEW_QUEUE_LIMIT = 10;
+const DUPLICATE_WATCH_LIMIT = 10;
+const RECENT_ASSETS_LIMIT = 18;
 
 type MediaLibraryWorkspace = Awaited<ReturnType<typeof getMediaLibraryData>>;
 type MediaLibraryImage = MediaLibraryWorkspace['images'][number];
 
+// Fix 6: use shared formatFileSize so small files never show "0 KB"
 function formatAssetMeta(image: MediaLibraryImage) {
   const dimensions =
     typeof image.width === 'number' && typeof image.height === 'number'
@@ -23,7 +31,7 @@ function formatAssetMeta(image: MediaLibraryImage) {
       : 'Size unknown';
   const sizeLabel =
     typeof image.fileSize === 'number' && image.fileSize > 0
-      ? `${Math.round(image.fileSize / 1024)} KB`
+      ? formatFileSize(image.fileSize)
       : 'Weight unknown';
   const category = image.category?.trim() || 'Uncategorized';
   const aspect = image.aspectLabel?.trim() || image.dominantOrientation?.trim() || 'Unclassified';
@@ -32,46 +40,28 @@ function formatAssetMeta(image: MediaLibraryImage) {
 }
 
 function toneForReviewStatus(image: MediaLibraryImage) {
-  if (image.isDeleted) {
-    return 'blocked';
-  }
-
-  if (image.reviewStatus === 'approved') {
-    return 'ready';
-  }
-
-  if (image.reviewStatus === 'archive-candidate') {
-    return 'blocked';
-  }
-
+  if (image.isDeleted) return 'blocked';
+  if (image.reviewStatus === 'approved') return 'ready';
+  if (image.reviewStatus === 'archive-candidate') return 'blocked';
   return image.needsReview ? 'watch' : 'ready';
 }
 
 function labelForReviewStatus(image: MediaLibraryImage) {
-  if (image.isDeleted) {
-    return 'Archived';
-  }
-
-  if (image.reviewStatus === 'approved') {
-    return 'Approved';
-  }
-
-  if (image.reviewStatus === 'needs-edit') {
-    return 'Needs edit';
-  }
-
-  if (image.reviewStatus === 'duplicate-watch') {
-    return 'Duplicate watch';
-  }
-
-  if (image.reviewStatus === 'archive-candidate') {
-    return 'Archive candidate';
-  }
-
+  if (image.isDeleted) return 'Archived';
+  if (image.reviewStatus === 'approved') return 'Approved';
+  if (image.reviewStatus === 'needs-edit') return 'Needs edit';
+  if (image.reviewStatus === 'duplicate-watch') return 'Duplicate watch';
+  if (image.reviewStatus === 'archive-candidate') return 'Archive candidate';
   return image.needsReview ? 'Review pending' : 'Stable';
 }
 
+// Fix 7: show "+N more" instead of silently dropping warnings beyond the first two
 function buildAutomationSummary(image: MediaLibraryImage) {
+  const warnings = image.automationWarnings;
+  const warningNote = warnings.length
+    ? `${warnings.slice(0, 2).join(', ')}${warnings.length > 2 ? ` +${warnings.length - 2} more` : ''}`
+    : null;
+
   const notes = [
     typeof image.qualityScore === 'number' ? `Quality ${image.qualityScore}` : null,
     image.heroReady ? 'Hero-suitable' : null,
@@ -83,16 +73,14 @@ function buildAutomationSummary(image: MediaLibraryImage) {
         ? 'Exact duplicate'
         : 'Probable duplicate'
       : null,
-    image.automationWarnings.length ? image.automationWarnings.slice(0, 2).join(', ') : null,
+    warningNote,
   ].filter((value): value is string => Boolean(value));
 
   return notes.length ? notes.join(' · ') : 'No automation notes yet';
 }
 
 function buildDuplicateSummary(image: MediaLibraryImage) {
-  if (!image.duplicateWatch) {
-    return 'No duplicate candidates.';
-  }
+  if (!image.duplicateWatch) return 'No duplicate candidates.';
 
   const relatedIds = image.duplicateCandidateIds.length
     ? image.duplicateCandidateIds.join(', ')
@@ -110,9 +98,10 @@ function MediaThumb({ image }: { image: MediaLibraryImage }) {
   );
 }
 
+// Fix 16: FormSubmitButton (client component) provides pending state via useFormStatus
 function MediaReviewCard({ image }: { image: MediaLibraryImage }) {
   return (
-    <div key={image.id} className="stack-row">
+    <div className="stack-row">
       <div className="media-library-review-shell">
         <div className="media-library-row-main">
           <MediaThumb image={image} />
@@ -182,9 +171,7 @@ function MediaReviewCard({ image }: { image: MediaLibraryImage }) {
             <input type="text" name="reviewNotes" defaultValue={image.reviewNotes ?? ''} />
           </label>
           <div className="field-span-full inspector-actions">
-            <button type="submit" className="control-primary-link">
-              Save review
-            </button>
+            <FormSubmitButton pendingLabel="Saving…">Save review</FormSubmitButton>
           </div>
         </form>
 
@@ -192,16 +179,16 @@ function MediaReviewCard({ image }: { image: MediaLibraryImage }) {
           {!image.isDeleted ? (
             <form action={archiveMediaAssetAction}>
               <input type="hidden" name="imageId" value={image.id} />
-              <button type="submit" className="control-secondary-link">
+              <FormSubmitButton className="control-secondary-link" pendingLabel="Archiving…">
                 Archive asset
-              </button>
+              </FormSubmitButton>
             </form>
           ) : (
             <form action={restoreMediaAssetAction}>
               <input type="hidden" name="imageId" value={image.id} />
-              <button type="submit" className="control-secondary-link">
+              <FormSubmitButton className="control-secondary-link" pendingLabel="Restoring…">
                 Restore asset
-              </button>
+              </FormSubmitButton>
             </form>
           )}
         </div>
@@ -213,7 +200,7 @@ function MediaReviewCard({ image }: { image: MediaLibraryImage }) {
 export default async function MediaLibraryPage({
   searchParams,
 }: {
-  searchParams: Promise<{ mediaStatus?: string; mediaMessage?: string }>;
+  searchParams: Promise<{ mediaStatus?: string; mediaMessage?: string; page?: string }>;
 }) {
   const feedback = await searchParams;
   const mediaFeedbackStatus =
@@ -227,11 +214,11 @@ export default async function MediaLibraryPage({
       ? feedback.mediaMessage.trim()
       : null;
 
-  const workspace = await getMediaLibraryData().catch((error) => {
-    if (error instanceof AdminGatewayError) {
-      return error;
-    }
+  // Fix 2: wire page from the URL into the data fetch
+  const currentPage = Math.max(1, Number(feedback.page ?? '1') || 1);
 
+  const workspace = await getMediaLibraryData({ page: currentPage }).catch((error) => {
+    if (error instanceof AdminGatewayError) return error;
     throw error;
   });
 
@@ -252,26 +239,27 @@ export default async function MediaLibraryPage({
     );
   }
 
-  const reviewQueue = [...workspace.images]
+  // Fix 3: track totals before slicing so we can show "showing X of Y"
+  const reviewQueueAll = [...workspace.images]
     .filter((image) => image.needsReview)
     .sort((left, right) => {
-      if (left.duplicateWatch !== right.duplicateWatch) {
-        return left.duplicateWatch ? -1 : 1;
-      }
-
-      if ((left.alt?.trim().length ?? 0) === 0 && (right.alt?.trim().length ?? 0) > 0) {
-        return -1;
-      }
-
-      if ((right.alt?.trim().length ?? 0) === 0 && (left.alt?.trim().length ?? 0) > 0) {
-        return 1;
-      }
-
+      if (left.duplicateWatch !== right.duplicateWatch) return left.duplicateWatch ? -1 : 1;
+      if ((left.alt?.trim().length ?? 0) === 0 && (right.alt?.trim().length ?? 0) > 0) return -1;
+      if ((right.alt?.trim().length ?? 0) === 0 && (left.alt?.trim().length ?? 0) > 0) return 1;
       return left.createdAt < right.createdAt ? 1 : -1;
-    })
-    .slice(0, 10);
-  const duplicateWatch = workspace.images.filter((image) => image.duplicateWatch).slice(0, 10);
-  const recentAssets = workspace.images.slice(0, 18);
+    });
+  const reviewQueueTotal = reviewQueueAll.length;
+  const reviewQueue = reviewQueueAll.slice(0, REVIEW_QUEUE_LIMIT);
+
+  const duplicateWatchAll = workspace.images.filter((image) => image.duplicateWatch);
+  const duplicateWatchTotal = duplicateWatchAll.length;
+  const duplicateWatch = duplicateWatchAll.slice(0, DUPLICATE_WATCH_LIMIT);
+
+  // Fix 8: sort by createdAt descending so "recent" actually means recent
+  const recentAssets = [...workspace.images]
+    .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
+    .slice(0, RECENT_ASSETS_LIMIT);
+
   const activeAssets = workspace.images.filter((image) => !image.isDeleted);
 
   return (
@@ -291,7 +279,11 @@ export default async function MediaLibraryPage({
         <p className={`form-alert form-alert-${mediaFeedbackStatus}`}>{mediaFeedbackMessage}</p>
       ) : null}
 
-      <section className="metric-strip">
+      {/* Fix 5: added Archived and In use tiles (10 total, 5 columns) */}
+      <section
+        className="metric-strip"
+        style={{ gridTemplateColumns: 'repeat(5, minmax(0, 1fr))' }}
+      >
         <article className="metric-tile">
           <span>Total assets</span>
           <strong>{workspace.summary.total}</strong>
@@ -301,6 +293,16 @@ export default async function MediaLibraryPage({
           <span>Active assets</span>
           <strong>{workspace.summary.active}</strong>
           <small>Assets currently available for pickers and modules.</small>
+        </article>
+        <article className="metric-tile">
+          <span>Archived</span>
+          <strong>{workspace.summary.archived}</strong>
+          <small>Assets soft-deleted from the active library.</small>
+        </article>
+        <article className="metric-tile">
+          <span>In use</span>
+          <strong>{workspace.summary.inUse}</strong>
+          <small>Assets referenced on at least one active surface.</small>
         </article>
         <article className="metric-tile">
           <span>Needs review</span>
@@ -334,12 +336,66 @@ export default async function MediaLibraryPage({
         </article>
       </section>
 
+      {/* Fix 2: pagination controls shown when there are multiple pages */}
+      {currentPage > 1 || workspace.pagination.hasMore ? (
+        <div className="inspector-actions">
+          {currentPage > 1 ? (
+            <Link
+              href={`/content-media/library?page=${currentPage - 1}`}
+              className="control-secondary-link"
+            >
+              ← Previous page
+            </Link>
+          ) : null}
+          <span className="inspector-label">Page {currentPage}</span>
+          {workspace.pagination.hasMore ? (
+            <Link
+              href={`/content-media/library?page=${currentPage + 1}`}
+              className="control-secondary-link"
+            >
+              Next page →
+            </Link>
+          ) : null}
+        </div>
+      ) : null}
+
+      {/* Fix 4: render usageGraph that was previously computed but never shown */}
+      {workspace.usageGraph.length > 0 ? (
+        <section className="workspace-panel">
+          <div className="panel-head">
+            <div>
+              <span className="panel-kicker">Surface usage</span>
+              <h2>Assets in use by placement</h2>
+            </div>
+            <StatusBadge tone="audit">{workspace.summary.inUse} in use</StatusBadge>
+          </div>
+          <div className="stack-list">
+            {workspace.usageGraph.slice(0, 8).map(({ surface, count }) => (
+              <div key={surface} className="stack-row">
+                <div className="stack-row-copy">
+                  <strong>{surface}</strong>
+                </div>
+                <div className="stack-row-meta">
+                  <strong>{count}</strong>
+                  <small>{count === 1 ? 'asset' : 'assets'}</small>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
       <section className="workspace-panel">
         <MediaUploadQueue />
       </section>
 
       <section className="workspace-grid">
-        <MediaLibraryReorderBoard assets={activeAssets} action={reorderMediaAssetsAction} />
+        {/* Fix 11: key derived from asset list so stale client state resets on revalidation */}
+        <MediaLibraryReorderBoard
+          key={`reorder-${activeAssets.length}-${activeAssets[0]?.id ?? 'empty'}`}
+          assets={activeAssets}
+          action={reorderMediaAssetsAction}
+        />
         <MediaPickerParityModal assets={activeAssets} />
       </section>
 
@@ -351,9 +407,17 @@ export default async function MediaLibraryPage({
               <h2>Assets that need a human decision</h2>
             </div>
             <StatusBadge tone={reviewQueue.length ? 'watch' : 'ready'}>
-              {reviewQueue.length} in queue
+              {reviewQueueTotal} in queue
             </StatusBadge>
           </div>
+
+          {/* Fix 3: surface count when list is truncated */}
+          {reviewQueueTotal > REVIEW_QUEUE_LIMIT ? (
+            <p className="inspector-copy">
+              Showing top {REVIEW_QUEUE_LIMIT} of {reviewQueueTotal}. Resolve these to surface the
+              next batch.
+            </p>
+          ) : null}
 
           <div className="stack-list">
             {reviewQueue.length ? (
@@ -379,9 +443,16 @@ export default async function MediaLibraryPage({
               <h2>Similarity clusters to resolve</h2>
             </div>
             <StatusBadge tone={duplicateWatch.length ? 'watch' : 'ready'}>
-              {duplicateWatch.length} flagged
+              {duplicateWatchTotal} flagged
             </StatusBadge>
           </div>
+
+          {/* Fix 3: surface count when list is truncated */}
+          {duplicateWatchTotal > DUPLICATE_WATCH_LIMIT ? (
+            <p className="inspector-copy">
+              Showing top {DUPLICATE_WATCH_LIMIT} of {duplicateWatchTotal} flagged assets.
+            </p>
+          ) : null}
 
           <div className="stack-list">
             {duplicateWatch.length ? (
@@ -436,25 +507,44 @@ export default async function MediaLibraryPage({
           <StatusBadge tone="audit">{workspace.categories.length} categories</StatusBadge>
         </div>
 
+        {/* Fix 3: explain what "recent" means and how to see more */}
+        <p className="inspector-copy">
+          Showing the {Math.min(RECENT_ASSETS_LIMIT, recentAssets.length)} most recently added
+          assets.
+          {workspace.summary.active > RECENT_ASSETS_LIMIT
+            ? ` Use the page controls above to browse the full library of ${workspace.summary.active} active assets.`
+            : null}
+        </p>
+
         <div className="stack-list">
-          {recentAssets.map((image) => (
-            <div key={image.id} className="stack-row">
-              <div className="media-library-row-main">
-                <MediaThumb image={image} />
-                <div className="stack-row-copy">
-                  <strong>{image.alt?.trim() || 'Alt text missing'}</strong>
-                  <span>{formatAssetMeta(image)}</span>
-                  <small>{buildAutomationSummary(image)}</small>
-                </div>
-                <div className="stack-row-meta">
-                  <StatusBadge tone={toneForReviewStatus(image)}>
-                    {labelForReviewStatus(image)}
-                  </StatusBadge>
-                  <small>{image.uploadSource?.trim() || 'Source unknown'}</small>
-                </div>
+          {/* Fix 17: empty state when the library has no assets yet */}
+          {recentAssets.length === 0 ? (
+            <div className="stack-row">
+              <div className="stack-row-copy">
+                <strong>No assets in the library yet</strong>
+                <span>Upload your first media assets using the upload queue above.</span>
               </div>
             </div>
-          ))}
+          ) : (
+            recentAssets.map((image) => (
+              <div key={image.id} className="stack-row">
+                <div className="media-library-row-main">
+                  <MediaThumb image={image} />
+                  <div className="stack-row-copy">
+                    <strong>{image.alt?.trim() || 'Alt text missing'}</strong>
+                    <span>{formatAssetMeta(image)}</span>
+                    <small>{buildAutomationSummary(image)}</small>
+                  </div>
+                  <div className="stack-row-meta">
+                    <StatusBadge tone={toneForReviewStatus(image)}>
+                      {labelForReviewStatus(image)}
+                    </StatusBadge>
+                    <small>{image.uploadSource?.trim() || 'Source unknown'}</small>
+                  </div>
+                </div>
+              </div>
+            ))
+          )}
         </div>
       </section>
     </div>
