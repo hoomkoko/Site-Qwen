@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { SUPER_ADMIN_NAV_GROUPS } from './super-admin-route-inventory';
 
@@ -46,18 +46,16 @@ function saveOpenGroups(groups: Set<string>) {
 
 export function SuperAdminNav({ role, collapsed = false, onNavigate }: SuperAdminNavProps) {
   const pathname = usePathname();
-  const [openGroups, setOpenGroups] = useState<Set<string>>(() => {
-    if (typeof window === 'undefined') {
-      return new Set<string>(['overview', 'catalog', 'governance']);
-    }
+  const [openGroups, setOpenGroups] = useState<Set<string>>(
+    () => new Set<string>(['overview', 'catalog', 'governance'])
+  );
 
+  useEffect(() => {
     const saved = loadOpenGroups();
     if (saved.size > 0) {
-      return saved;
+      setOpenGroups(saved);
     }
-
-    return new Set<string>(['overview', 'catalog', 'governance']);
-  });
+  }, []);
 
   const activeGroupIds = useMemo(
     () =>

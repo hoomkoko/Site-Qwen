@@ -7,6 +7,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { logoutAction } from '@/app/login/actions';
 import type { SuperAdminSession } from '@/lib/super-admin-auth';
 
+import { ToastProvider } from '@/components/workspace/toast-notification';
+
 import { SUPER_ADMIN_GOTO_SHORTCUTS } from './super-admin-route-inventory';
 import { StatusBadge } from './status-badge';
 import { SuperAdminCommandMenu } from './super-admin-command-menu';
@@ -500,7 +502,7 @@ export function SuperAdminShell({
           </header>
 
           <main id="main-content" className="control-main-scroll" tabIndex={-1}>
-            {children}
+            <ToastProvider>{children}</ToastProvider>
           </main>
         </div>
       </div>

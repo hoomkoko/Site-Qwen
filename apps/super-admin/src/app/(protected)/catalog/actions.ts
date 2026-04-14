@@ -60,7 +60,27 @@ function parseDelimitedRows(
     .filter((item): item is Record<string, unknown> => Boolean(item));
 }
 
+/** Parse a JSON array from a hidden input, falling back to empty array on error. */
+function parseJsonRows<T>(value: FormDataEntryValue | null): T[] {
+  if (typeof value !== 'string' || !value.trim().startsWith('[')) return [];
+  try {
+    const parsed = JSON.parse(value);
+    return Array.isArray(parsed) ? (parsed as T[]) : [];
+  } catch {
+    return [];
+  }
+}
+
 function parseBookingQuestions(value: FormDataEntryValue | null) {
+  const raw = typeof value === 'string' ? value.trim() : '';
+  // New JSON format from InlineRepeaterTable
+  if (raw.startsWith('[')) {
+    return parseJsonRows<{ question: string; required: string }>(value).map((row) => ({
+      question: row.question || '',
+      required: row.required !== 'optional',
+    }));
+  }
+  // Legacy pipe-delimited fallback
   return normalizeMultilineInput(value).map((line) => {
     const [question, requiredFlag] = line.split('|').map((part) => part.trim());
     return {
@@ -71,6 +91,24 @@ function parseBookingQuestions(value: FormDataEntryValue | null) {
 }
 
 function parseAddons(value: FormDataEntryValue | null) {
+  const raw = typeof value === 'string' ? value.trim() : '';
+  // New JSON format from InlineRepeaterTable
+  if (raw.startsWith('[')) {
+    return parseJsonRows<{ label: string; price: unknown; perPerson: string }>(value)
+      .filter((row) => row.label)
+      .map((row) => {
+        const price = row.price !== '' ? Number(row.price) : 0;
+        return {
+          id: String(row.label)
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-'),
+          label: row.label,
+          price: Number.isFinite(price) ? price : 0,
+          perPerson: row.perPerson !== 'one-time',
+        };
+      });
+  }
+  // Legacy pipe-delimited fallback
   return parseDelimitedRows(value, (parts) => {
     const [label, priceRaw, pricingModeRaw] = parts;
     if (!label) {
@@ -172,6 +210,24 @@ function mergeGuideLanguages(
 }
 
 function parsePricingTierRows(value: FormDataEntryValue | null) {
+  const raw = typeof value === 'string' ? value.trim() : '';
+  // New JSON format from InlineRepeaterTable
+  if (raw.startsWith('[')) {
+    return parseJsonRows<{ label: string; amount: unknown; kind: string; description: string }>(
+      value
+    )
+      .filter((row) => row.label)
+      .map((row) => {
+        const amount = row.amount !== '' ? Number(row.amount) : 0;
+        return {
+          label: row.label,
+          amount: Number.isFinite(amount) ? amount : 0,
+          kind: row.kind || 'base',
+          description: row.description || null,
+        };
+      });
+  }
+  // Legacy pipe-delimited fallback
   return parseDelimitedRows(value, (parts) => {
     const [label, amountRaw, kind, description] = parts;
     if (!label) {
@@ -201,6 +257,26 @@ function parseTokenList(value: FormDataEntryValue | null) {
 }
 
 function parseScheduleWindowRows(value: FormDataEntryValue | null) {
+  const raw = typeof value === 'string' ? value.trim() : '';
+  // New JSON format from OperatingWindowBuilder
+  if (raw.startsWith('[')) {
+    return parseJsonRows<{
+      label: string;
+      startTime: string;
+      endTime: string;
+      daysOfWeek: string[];
+      note: string;
+    }>(value)
+      .filter((row) => row.label)
+      .map((row) => ({
+        label: row.label,
+        startTime: row.startTime || null,
+        endTime: row.endTime || null,
+        daysOfWeek: Array.isArray(row.daysOfWeek) ? row.daysOfWeek : [],
+        note: row.note || null,
+      }));
+  }
+  // Legacy pipe-delimited fallback
   return parseDelimitedRows(value, (parts) => {
     const [label, startTime, endTime, daysRaw, note] = parts;
     if (!label) {
@@ -223,6 +299,24 @@ function parseScheduleWindowRows(value: FormDataEntryValue | null) {
 }
 
 function parseBlackoutDateRows(value: FormDataEntryValue | null) {
+  const raw = typeof value === 'string' ? value.trim() : '';
+  // New JSON format from BlackoutDateRangeList
+  if (raw.startsWith('[')) {
+    return parseJsonRows<{
+      startDate: string;
+      endDate: string;
+      reason: string;
+      scope: string;
+    }>(value)
+      .filter((row) => row.startDate)
+      .map((row) => ({
+        startDate: row.startDate,
+        endDate: row.endDate || null,
+        reason: row.reason || null,
+        scope: row.scope || null,
+      }));
+  }
+  // Legacy pipe-delimited fallback
   return parseDelimitedRows(value, (parts) => {
     const [startDate, endDate, reason, scope] = parts;
     if (!startDate) {
@@ -462,54 +556,93 @@ function buildOptionPayload(formData: FormData) {
   const channelVisibilityLanguages = normalizeMultilineInput(
     formData.get('channelVisibilityLanguages')
   );
-  const addonRows = parseDelimitedRows(formData.get('optionAddons'), (parts, index) => {
-    const [label, amountRaw, pricingModeRaw, description] = parts;
-    if (!label) {
-      return null;
-    }
+  const optionAddonsRaw =
+    typeof formData.get('optionAddons') === 'string'
+      ? (formData.get('optionAddons') as string).trim()
+      : '';
+  const addonRows = optionAddonsRaw.startsWith('[')
+    ? parseJsonRows<{ label: string; amount: unknown; pricingMode: string; description: string }>(
+        formData.get('optionAddons')
+      )
+        .filter((row) => row.label)
+        .map((row, index) => {
+          const amount = row.amount !== '' ? Number(row.amount) : 0;
+          return {
+            id: `addon-${index + 1}`,
+            label: row.label,
+            amount: Number.isFinite(amount) ? amount : 0,
+            pricingMode: row.pricingMode || 'per-person',
+            description: row.description || null,
+          };
+        })
+    : parseDelimitedRows(formData.get('optionAddons'), (parts, index) => {
+        const [label, amountRaw, pricingModeRaw, description] = parts;
+        if (!label) {
+          return null;
+        }
 
-    const amount = amountRaw ? Number(amountRaw) : 0;
+        const amount = amountRaw ? Number(amountRaw) : 0;
 
-    return {
-      id: `addon-${index + 1}`,
-      label,
-      amount: Number.isFinite(amount) ? amount : 0,
-      pricingMode: pricingModeRaw || 'per-person',
-      description: description || null,
-    };
-  });
-  const requiredQuestionRows = parseDelimitedRows(
-    formData.get('requiredQuestions'),
-    (parts, index) => {
-      const [question, hint] = parts;
-      if (!question) {
-        return null;
-      }
+        return {
+          id: `addon-${index + 1}`,
+          label,
+          amount: Number.isFinite(amount) ? amount : 0,
+          pricingMode: pricingModeRaw || 'per-person',
+          description: description || null,
+        };
+      });
+  const requiredQuestionsRaw =
+    typeof formData.get('requiredQuestions') === 'string'
+      ? (formData.get('requiredQuestions') as string).trim()
+      : '';
+  const requiredQuestionRows = requiredQuestionsRaw.startsWith('[')
+    ? parseJsonRows<{ question: string; hint: string }>(formData.get('requiredQuestions'))
+        .filter((row) => row.question)
+        .map((row, index) => ({
+          id: `required-question-${index + 1}`,
+          question: row.question,
+          hint: row.hint || null,
+          required: true,
+        }))
+    : parseDelimitedRows(formData.get('requiredQuestions'), (parts, index) => {
+        const [question, hint] = parts;
+        if (!question) {
+          return null;
+        }
 
-      return {
-        id: `required-question-${index + 1}`,
-        question,
-        hint: hint || null,
-        required: true,
-      };
-    }
-  );
-  const conditionalQuestionRows = parseDelimitedRows(
-    formData.get('conditionalQuestions'),
-    (parts, index) => {
-      const [question, condition] = parts;
-      if (!question) {
-        return null;
-      }
+        return {
+          id: `required-question-${index + 1}`,
+          question,
+          hint: hint || null,
+          required: true,
+        };
+      });
+  const conditionalQuestionsRaw =
+    typeof formData.get('conditionalQuestions') === 'string'
+      ? (formData.get('conditionalQuestions') as string).trim()
+      : '';
+  const conditionalQuestionRows = conditionalQuestionsRaw.startsWith('[')
+    ? parseJsonRows<{ question: string; condition: string }>(formData.get('conditionalQuestions'))
+        .filter((row) => row.question)
+        .map((row, index) => ({
+          id: `conditional-question-${index + 1}`,
+          question: row.question,
+          condition: row.condition || null,
+          required: false,
+        }))
+    : parseDelimitedRows(formData.get('conditionalQuestions'), (parts, index) => {
+        const [question, condition] = parts;
+        if (!question) {
+          return null;
+        }
 
-      return {
-        id: `conditional-question-${index + 1}`,
-        question,
-        condition: condition || null,
-        required: false,
-      };
-    }
-  );
+        return {
+          id: `conditional-question-${index + 1}`,
+          question,
+          condition: condition || null,
+          required: false,
+        };
+      });
   const ctaCopy = parseOptionalText(formData.get('ctaCopy'));
   const manualSoldOutOverride = parseCheckbox(formData.get('manualSoldOutOverride'));
   const stockWarningThreshold = parseOptionalInteger(formData.get('stockWarningThreshold'));
