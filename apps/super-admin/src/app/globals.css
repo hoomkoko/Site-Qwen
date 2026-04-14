@@ -67,7 +67,8 @@
   /* Layout and density tokens */
   --sidebar-width: 264px;
   --sidebar-collapsed: 64px;
-  --toolbar-height: 56px;
+  --toolbar-height: 72px;
+  --phase1-toolbar-priority: 'search cmd env notifs user cta';
   --content-max: 1440px;
   --layout-max-reading: 980px;
   --layout-max-wide: 1440px;

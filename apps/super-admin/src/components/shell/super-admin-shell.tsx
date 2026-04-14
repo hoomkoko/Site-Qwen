@@ -464,7 +464,7 @@ export function SuperAdminShell({
               <Breadcrumb pathname={pathname} />
             </div>
 
-            <div className="toolbar-center">
+            <div className="toolbar-center cp-toolbar-priority-cmd">
               <SuperAdminCommandMenu />
             </div>
 

@@ -16,7 +16,7 @@ export interface SuperAdminNavGroup {
 export const SUPER_ADMIN_NAV_GROUPS: readonly SuperAdminNavGroup[] = [
   {
     id: 'overview',
-    label: 'Overview',
+    label: 'Ops',
     icon: 'OV',
     children: [
       {
