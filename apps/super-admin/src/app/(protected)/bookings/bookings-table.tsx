@@ -12,8 +12,6 @@ import {
   resendConfirmationAction,
 } from './actions';
 
-// ─── Status chip ──────────────────────────────────────────────────────────────
-
 function BookingStatusChip({ status }: { status: BookingStatus }) {
   const labels: Record<BookingStatus, string> = {
     confirmed: 'Confirmed',
@@ -29,23 +27,13 @@ function BookingStatusChip({ status }: { status: BookingStatus }) {
   );
 }
 
-// ─── Batch Action Bar ─────────────────────────────────────────────────────────
-
-function BatchBar({
-  count,
-  onClear,
-  onConfirm,
-}: {
-  count: number;
-  onClear: () => void;
-  onConfirm: () => void;
-}) {
+function BatchBar({ count, onClear }: { count: number; onClear: () => void }) {
   if (count === 0) return null;
   return (
     <div className="batch-action-bar">
       <span className="batch-action-count">{count} selected</span>
       <div className="batch-action-sep" />
-      <button type="button" className="batch-action-btn" onClick={onConfirm}>
+      <button type="button" className="batch-action-btn">
         Confirm selected
       </button>
       <button type="button" className="batch-action-btn" data-tone="danger">
@@ -70,8 +58,6 @@ function BatchBar({
   );
 }
 
-// ─── Row Action Menu ──────────────────────────────────────────────────────────
-
 function RowActionMenu({
   booking,
   onViewDetail,
@@ -86,21 +72,21 @@ function RowActionMenu({
       <button
         type="button"
         className="row-action-trigger"
-        onClick={(e) => {
-          e.stopPropagation();
-          setOpen((o) => !o);
+        onClick={(event) => {
+          event.stopPropagation();
+          setOpen((value) => !value);
         }}
         aria-label="Row actions"
         aria-expanded={open}
         aria-haspopup="menu"
       >
-        ···
+        ...
       </button>
       {open && (
         <div
           className="row-action-popover"
           role="menu"
-          onClick={(e) => e.stopPropagation()}
+          onClick={(event) => event.stopPropagation()}
           onMouseLeave={() => setOpen(false)}
         >
           <button
@@ -158,8 +144,6 @@ function RowActionMenu({
   );
 }
 
-// ─── Booking Drawer ───────────────────────────────────────────────────────────
-
 function BookingDrawer({
   booking,
   onClose,
@@ -174,20 +158,20 @@ function BookingDrawer({
       open={true}
       onClose={onClose}
       title={booking.tourTitle}
-      subtitle={`${booking.reference} · ${booking.tourDateLabel}`}
+      subtitle={`${booking.reference} | ${booking.tourDateLabel}`}
       footer={
-        <div style={{ display: 'flex', gap: 8, flex: 1 }}>
+        <div className="booking-drawer-footer">
           {booking.status === 'pending' && (
-            <form action={confirmBookingAction} style={{ flex: 1 }}>
+            <form action={confirmBookingAction} className="booking-drawer-footer-form">
               <input type="hidden" name="bookingId" value={booking.id} />
-              <button type="submit" className="control-primary-link" style={{ width: '100%' }}>
+              <button type="submit" className="control-primary-link booking-drawer-footer-btn">
                 Confirm booking
               </button>
             </form>
           )}
-          <form action={resendConfirmationAction} style={{ flex: 1 }}>
+          <form action={resendConfirmationAction} className="booking-drawer-footer-form">
             <input type="hidden" name="bookingId" value={booking.id} />
-            <button type="submit" className="control-secondary-link" style={{ width: '100%' }}>
+            <button type="submit" className="control-secondary-link booking-drawer-footer-btn">
               Resend email
             </button>
           </form>
@@ -199,11 +183,7 @@ function BookingDrawer({
           <DrawerFact label="Status" value={<BookingStatusChip status={booking.status} />} />
           <DrawerFact
             label="Payment"
-            value={
-              <span style={{ textTransform: 'capitalize', fontWeight: 600 }}>
-                {booking.paymentStatus}
-              </span>
-            }
+            value={<span className="booking-payment-text">{booking.paymentStatus}</span>}
           />
           <DrawerFact label="Total" value={booking.formattedTotal} />
           <DrawerFact
@@ -222,7 +202,7 @@ function BookingDrawer({
           )}
           <DrawerFact
             label="Channel"
-            value={<span style={{ textTransform: 'capitalize' }}>{booking.channel}</span>}
+            value={<span className="booking-channel-text">{booking.channel}</span>}
           />
         </DrawerFactGrid>
       </DrawerSection>
@@ -233,10 +213,7 @@ function BookingDrawer({
           <DrawerFact
             label="Email"
             value={
-              <a
-                href={`mailto:${booking.customerEmail}`}
-                style={{ color: 'var(--accent)', textDecoration: 'none' }}
-              >
+              <a href={`mailto:${booking.customerEmail}`} className="booking-email-link">
                 {booking.customerEmail}
               </a>
             }
@@ -247,9 +224,9 @@ function BookingDrawer({
           )}
         </DrawerFactGrid>
         {booking.specialRequests && (
-          <div className="drawer-fact" style={{ gridColumn: '1 / -1', marginTop: 8 }}>
+          <div className="drawer-fact booking-drawer-special">
             <div className="drawer-fact-label">Special requests</div>
-            <div className="drawer-fact-value" style={{ fontSize: '0.85rem', lineHeight: 1.5 }}>
+            <div className="drawer-fact-value booking-drawer-special-value">
               {booking.specialRequests}
             </div>
           </div>
@@ -259,17 +236,13 @@ function BookingDrawer({
       {booking.timeline.length > 0 && (
         <DrawerSection label="Timeline">
           <div className="version-timeline">
-            {booking.timeline.map((ev) => (
-              <div key={ev.id} className="version-timeline-item">
-                <div style={{ fontWeight: 600, fontSize: '0.84rem' }}>{ev.event}</div>
-                <div style={{ color: 'var(--muted)', fontSize: '0.78rem' }}>
-                  {ev.actor} · {ev.timestamp}
+            {booking.timeline.map((event) => (
+              <div key={event.id} className="version-timeline-item">
+                <div className="booking-timeline-event">{event.event}</div>
+                <div className="booking-timeline-meta">
+                  {event.actor} | {event.timestamp}
                 </div>
-                {ev.note && (
-                  <div style={{ color: 'var(--muted)', fontSize: '0.78rem', marginTop: 2 }}>
-                    {ev.note}
-                  </div>
-                )}
+                {event.note && <div className="booking-timeline-note">{event.note}</div>}
               </div>
             ))}
           </div>
@@ -279,16 +252,29 @@ function BookingDrawer({
   );
 }
 
-// ─── Main table component ─────────────────────────────────────────────────────
+function buildPageHref(page: number, baseQuery: string) {
+  const params = new URLSearchParams(baseQuery);
+  if (page > 1) params.set('page', String(page));
+  else params.delete('page');
+  const qs = params.toString();
+  return `/bookings${qs ? `?${qs}` : ''}`;
+}
 
 export interface BookingsTableProps {
   bookings: BookingRecord[];
   total: number;
   page: number;
   totalPages: number;
+  baseQuery: string;
 }
 
-export function BookingsTable({ bookings, total, page, totalPages }: BookingsTableProps) {
+export function BookingsTable({
+  bookings,
+  total,
+  page,
+  totalPages,
+  baseQuery,
+}: BookingsTableProps) {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [drawerBooking, setDrawerBooking] = useState<BookingDetail | null>(null);
 
@@ -303,12 +289,11 @@ export function BookingsTable({ bookings, total, page, totalPages }: BookingsTab
 
   const toggleAll = useCallback(() => {
     setSelectedIds((prev) =>
-      prev.size === bookings.length ? new Set() : new Set(bookings.map((b) => b.id))
+      prev.size === bookings.length ? new Set() : new Set(bookings.map((booking) => booking.id))
     );
   }, [bookings]);
 
   const openDrawer = useCallback(async (booking: BookingRecord) => {
-    // Optimistically load with available data while full detail loads
     setDrawerBooking({
       ...booking,
       timeline: [],
@@ -318,29 +303,23 @@ export function BookingsTable({ bookings, total, page, totalPages }: BookingsTab
       specialRequests: booking.notes,
     } as BookingDetail);
 
-    // Fetch full detail
     try {
-      const res = await fetch(`/api/admin/bookings/${booking.id}`);
-      if (res.ok) {
-        const data = await res.json();
+      const response = await fetch(`/api/admin/bookings/${booking.id}`);
+      if (response.ok) {
+        const data = await response.json();
         setDrawerBooking((prev) => (prev ? { ...prev, ...data } : prev));
       }
     } catch {
-      // keep the partial data already shown
+      // Keep optimistic payload when detail request fails.
     }
   }, []);
 
   const allSelected = selectedIds.size === bookings.length && bookings.length > 0;
+  const pageNumbers = Array.from({ length: Math.min(totalPages, 5) }, (_, i) => i + 1);
 
   return (
     <>
-      <BatchBar
-        count={selectedIds.size}
-        onClear={() => setSelectedIds(new Set())}
-        onConfirm={() => {
-          /* handled via form action */
-        }}
-      />
+      <BatchBar count={selectedIds.size} onClear={() => setSelectedIds(new Set())} />
 
       <div className="data-table-wrapper">
         <table className="data-table" aria-label="Bookings">
@@ -377,11 +356,18 @@ export function BookingsTable({ bookings, total, page, totalPages }: BookingsTab
             {bookings.map((booking) => (
               <tr
                 key={booking.id}
+                className="booking-row"
                 data-selected={selectedIds.has(booking.id) ? 'true' : 'false'}
                 onClick={() => openDrawer(booking)}
-                style={{ cursor: 'pointer' }}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    openDrawer(booking);
+                  }
+                }}
+                tabIndex={0}
               >
-                <td className="col-check" onClick={(e) => e.stopPropagation()}>
+                <td className="col-check" onClick={(event) => event.stopPropagation()}>
                   <input
                     type="checkbox"
                     checked={selectedIds.has(booking.id)}
@@ -390,49 +376,19 @@ export function BookingsTable({ bookings, total, page, totalPages }: BookingsTab
                   />
                 </td>
                 <td className="col-id">
-                  <span
-                    style={{ fontFamily: 'monospace', fontSize: '0.78rem', color: 'var(--muted)' }}
-                  >
-                    {booking.reference}
-                  </span>
-                  {booking.flagged && (
-                    <span title="Flagged for review" style={{ marginLeft: 4, color: '#f59e0b' }}>
-                      ⚑
-                    </span>
-                  )}
+                  <span className="booking-reference-code">{booking.reference}</span>
+                  {booking.flagged && <span className="booking-flag-badge">Flagged</span>}
                 </td>
                 <td className="col-title">
-                  <div
-                    style={{
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
-                      maxWidth: '100%',
-                    }}
-                  >
-                    <span style={{ fontWeight: 500 }}>{booking.tourTitle}</span>
-                    <span
-                      style={{
-                        display: 'block',
-                        fontSize: '0.76rem',
-                        color: 'var(--muted)',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        whiteSpace: 'nowrap',
-                      }}
-                    >
-                      {booking.optionLabel}
-                    </span>
+                  <div className="booking-tour-cell">
+                    <span className="booking-tour-title">{booking.tourTitle}</span>
+                    <span className="booking-tour-option">{booking.optionLabel}</span>
                   </div>
                 </td>
                 <td>
-                  <div style={{ lineHeight: 1.3 }}>
-                    <span style={{ fontWeight: 500, display: 'block' }}>
-                      {booking.customerName}
-                    </span>
-                    <span style={{ fontSize: '0.76rem', color: 'var(--muted)' }}>
-                      {booking.customerEmail}
-                    </span>
+                  <div className="booking-customer-cell">
+                    <span className="booking-customer-name">{booking.customerName}</span>
+                    <span className="booking-customer-email">{booking.customerEmail}</span>
                   </div>
                 </td>
                 <td className="col-status">
@@ -441,7 +397,7 @@ export function BookingsTable({ bookings, total, page, totalPages }: BookingsTab
                 <td className="col-amount">{booking.formattedTotal}</td>
                 <td className="col-date">{booking.tourDateLabel}</td>
                 <td className="col-date">{booking.createdAtLabel}</td>
-                <td className="col-actions" onClick={(e) => e.stopPropagation()}>
+                <td className="col-actions" onClick={(event) => event.stopPropagation()}>
                   <RowActionMenu booking={booking} onViewDetail={openDrawer} />
                 </td>
               </tr>
@@ -454,38 +410,45 @@ export function BookingsTable({ bookings, total, page, totalPages }: BookingsTab
             Showing {bookings.length} of {total} booking{total !== 1 ? 's' : ''}
           </span>
           <div className="pagination-controls">
-            <a
-              href={`?page=${page - 1}`}
-              className="pagination-btn"
-              aria-label="Previous page"
-              aria-disabled={page <= 1}
-              style={page <= 1 ? { pointerEvents: 'none', opacity: 0.4 } : undefined}
-            >
-              ‹
-            </a>
-            {Array.from({ length: Math.min(totalPages, 5) }, (_, i) => {
-              const p = i + 1;
-              return (
-                <a
-                  key={p}
-                  href={`?page=${p}`}
-                  className="pagination-btn"
-                  data-active={p === page ? 'true' : 'false'}
-                  aria-current={p === page ? 'page' : undefined}
-                >
-                  {p}
-                </a>
-              );
-            })}
-            <a
-              href={`?page=${page + 1}`}
-              className="pagination-btn"
-              aria-label="Next page"
-              aria-disabled={page >= totalPages}
-              style={page >= totalPages ? { pointerEvents: 'none', opacity: 0.4 } : undefined}
-            >
-              ›
-            </a>
+            {page > 1 ? (
+              <a
+                href={buildPageHref(page - 1, baseQuery)}
+                className="pagination-btn"
+                aria-label="Previous page"
+              >
+                {'<'}
+              </a>
+            ) : (
+              <span className="pagination-btn" aria-disabled="true">
+                {'<'}
+              </span>
+            )}
+
+            {pageNumbers.map((pageNumber) => (
+              <a
+                key={pageNumber}
+                href={buildPageHref(pageNumber, baseQuery)}
+                className="pagination-btn"
+                data-active={pageNumber === page ? 'true' : 'false'}
+                aria-current={pageNumber === page ? 'page' : undefined}
+              >
+                {pageNumber}
+              </a>
+            ))}
+
+            {page < totalPages ? (
+              <a
+                href={buildPageHref(page + 1, baseQuery)}
+                className="pagination-btn"
+                aria-label="Next page"
+              >
+                {'>'}
+              </a>
+            ) : (
+              <span className="pagination-btn" aria-disabled="true">
+                {'>'}
+              </span>
+            )}
           </div>
         </div>
       </div>
