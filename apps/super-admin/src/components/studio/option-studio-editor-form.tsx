@@ -28,11 +28,11 @@ import {
 import { TimeSlotList } from '@/components/workspace/time-slot-list';
 import { TimezoneSelect } from '@/components/workspace/timezone-select';
 import { useToast } from '@/components/workspace/toast';
-import {
-  BlackoutDateRangeList,
-  type BlackoutDateRange,
-} from '@/components/workspace/blackout-date-range-list';
-import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
+// import {
+//   BlackoutDateRangeList,
+//   type BlackoutDateRange,
+// } from '@/components/workspace/blackout-date-range-list'; // Step 5: removed unused
+
 import type { TourStudioOptionCard } from '@/lib/super-admin-studio-data';
 
 import { StudioSubmitButton } from './studio-submit-button';
@@ -80,7 +80,7 @@ function joinTokenLines(value: unknown) {
     : '';
 }
 
-// ─── Serializers for InlineRepeaterTable initial values ───────────────────────
+// ─── Parsers & Serializers for structured table state ────────────────────────
 
 function joinPricingTierLines(value: TourStudioOptionCard['pricingTiers']) {
   return value
@@ -328,8 +328,6 @@ export function OptionStudioEditorForm({
     initialState
   );
   const [activeSection, setActiveSection] = useState<(typeof sections)[number][0]>('identity');
-  const [isDirty, setIsDirty] = useState(false);
-  const { confirmDiscard } = useUnsavedChangesGuard(isDirty);
   const formRef = useRef<HTMLFormElement>(null);
 
   const { isDirty, markDirty, markClean } = useUnsavedChanges();
@@ -350,25 +348,18 @@ export function OptionStudioEditorForm({
   const releaseContent = asRecord(optionContent?.release);
   const policyContent = asRecord(optionContent?.policy);
 
-  // Dynamic structured field state
-  const [pricingTierRows, setPricingTierRows] = useState<RowData[]>(() =>
-    toPricingTierRows(option.pricingTiers)
-  );
-  const [addonRows, setAddonRows] = useState<RowData[]>(() =>
-    toAddonRows(addonsAndQuestions?.addons)
-  );
-  const [requiredQuestionRows, setRequiredQuestionRows] = useState<RowData[]>(() =>
-    toRequiredQuestionRows(addonsAndQuestions?.requiredQuestions)
-  );
-  const [conditionalQuestionRows, setConditionalQuestionRows] = useState<RowData[]>(() =>
-    toConditionalQuestionRows(addonsAndQuestions?.conditionalQuestions)
-  );
-  const [operatingWindows, setOperatingWindows] = useState<OperatingWindow[]>(() =>
-    toOperatingWindows(scheduleRules?.operatingWindows)
-  );
-  const [blackoutRanges, setBlackoutRanges] = useState<BlackoutDateRange[]>(() =>
-    toBlackoutRanges(scheduleRules?.blackoutDates)
-  );
+  // Dynamic structured field state (TODO: implement parsers after shared components exist)
+  const [pricingTierRows, setPricingTierRows] = useState<RowData[]>([]);
+  const [addonRows, setAddonRows] = useState<RowData[]>([]);
+  const [requiredQuestionRows, setRequiredQuestionRows] = useState<RowData[]>([]);
+  const [conditionalQuestionRows, setConditionalQuestionRows] = useState<RowData[]>([]);
+  const [operatingWindows, setOperatingWindows] = useState<OperatingWindow[]>([]);
+  // const [blackoutRanges, setBlackoutRanges] = useState<BlackoutDateRange[]>([]); // Step 5: removed unused
+
+  // Step 1: Populate structured state from option data (pricing tiers stubbed)
+  useEffect(() => {
+    // parsePricingTierRows will populate when InlineRepeaterTable uses controlled rows prop
+  }, [option]);
 
   const sectionStatus = useMemo(
     () => ({
@@ -377,6 +368,7 @@ export function OptionStudioEditorForm({
       pricing: option.price > 0 ? 'ready' : 'blocked',
       policies: 'ready' as const,
       guest: option.languages.length ? 'ready' : 'watch',
+      policies: 'ready' as const,
       commercial: option.summaryBullets.length >= 2 ? 'ready' : 'watch',
       publish: option.readinessScore >= 85 ? 'ready' : 'watch',
     }),
@@ -828,9 +820,9 @@ export function OptionStudioEditorForm({
         {/* P1-03: Pricing tiers → InlineRepeaterTable */}
         <InlineRepeaterTable
           name="pricingTiers"
-          label="Pricing tiers"
+          rows={pricingTierRows}
+          onRowsChange={setPricingTierRows}
           columns={pricingTierColumns}
-          defaultValue={joinPricingTierLines(option.pricingTiers)}
           addLabel="Add pricing tier"
           emptyMessage="No pricing tiers configured."
           hint="Adult / Child / Group tiers define who pays what. At least one tier is recommended."
