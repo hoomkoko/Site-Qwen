@@ -1,23 +1,33 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState, useMemo, useState } from 'react';
+import { useActionState, useEffect, useMemo, useRef, useState } from 'react';
 
 import {
   createOptionStudioAction,
   type StudioMutationState,
   updateOptionStudioAction,
 } from '@/app/(protected)/catalog/actions';
+import { useUnsavedChanges } from '@/lib/use-unsaved-changes';
 import { StatusBadge } from '@/components/shell/status-badge';
 import {
   PublishReadinessPanel,
   ValidationSummaryPanel,
 } from '@/components/workspace/control-plane-primitives';
+import { DayOfWeekSelector } from '@/components/workspace/day-of-week-selector';
+import { InlineRepeaterTable } from '@/components/workspace/inline-repeater-table';
+import { LanguageMultiSelect } from '@/components/workspace/language-selector';
+import { OperatingWindowBuilder } from '@/components/workspace/operating-window-builder';
+import { TimeSlotList } from '@/components/workspace/time-slot-list';
+import { TimezoneSelect } from '@/components/workspace/timezone-select';
+import { useToast } from '@/components/workspace/toast';
 import type { TourStudioOptionCard } from '@/lib/super-admin-studio-data';
 
 import { StudioSubmitButton } from './studio-submit-button';
 
 const initialState: StudioMutationState = { status: 'idle', message: '' };
+
+// ─── Data helpers ─────────────────────────────────────────────────────────────
 
 function asRecord(value: unknown) {
   return value && typeof value === 'object' && !Array.isArray(value)
@@ -57,6 +67,8 @@ function joinTokenLines(value: unknown) {
         .join('\n')
     : '';
 }
+
+// ─── Serializers for InlineRepeaterTable initial values ───────────────────────
 
 function joinPricingTierLines(value: TourStudioOptionCard['pricingTiers']) {
   return value
@@ -158,15 +170,138 @@ function issues(messages: string[], severity: 'blocker' | 'warning') {
   return messages.map((message, index) => ({ id: `${severity}-${index}`, message, severity }));
 }
 
+// ─── Column definitions for InlineRepeaterTable ───────────────────────────────
+
+const pricingTierColumns = [
+  { key: 'label', label: 'Label', type: 'text' as const, placeholder: 'e.g. Adult' },
+  { key: 'amount', label: 'Amount', type: 'number' as const, width: '110px' },
+  {
+    key: 'kind',
+    label: 'Kind',
+    type: 'select' as const,
+    options: [
+      { value: 'adult', label: 'Adult' },
+      { value: 'child', label: 'Child' },
+      { value: 'infant', label: 'Infant' },
+      { value: 'group', label: 'Group' },
+      { value: 'private', label: 'Private' },
+    ],
+    width: '110px',
+  },
+  { key: 'description', label: 'Description', type: 'text' as const, placeholder: 'Optional note' },
+];
+
+const blackoutColumns = [
+  { key: 'startDate', label: 'Start date', type: 'date' as const, width: '148px' },
+  { key: 'endDate', label: 'End date', type: 'date' as const, width: '148px' },
+  {
+    key: 'reason',
+    label: 'Reason',
+    type: 'select' as const,
+    options: [
+      { value: 'Holiday', label: 'Holiday' },
+      { value: 'Maintenance', label: 'Maintenance' },
+      { value: 'Weather', label: 'Weather' },
+      { value: 'Special Event', label: 'Special Event' },
+      { value: 'Other', label: 'Other' },
+    ],
+    width: '140px',
+  },
+  {
+    key: 'scope',
+    label: 'Scope',
+    type: 'select' as const,
+    options: [
+      { value: 'this_option', label: 'This option' },
+      { value: 'all_options', label: 'All options' },
+    ],
+    width: '120px',
+  },
+];
+
+const slotOverrideColumns = [
+  { key: 'slot', label: 'Time slot', type: 'time' as const, width: '120px' },
+  { key: 'capacity', label: 'Capacity', type: 'number' as const, width: '100px' },
+  { key: 'note', label: 'Note', type: 'text' as const, placeholder: 'Optional' },
+];
+
+const optionAddonColumns = [
+  { key: 'label', label: 'Label', type: 'text' as const, placeholder: 'e.g. Audio guide' },
+  { key: 'amount', label: 'Price', type: 'number' as const, width: '100px' },
+  {
+    key: 'pricingMode',
+    label: 'Mode',
+    type: 'select' as const,
+    options: [
+      { value: 'per_person', label: 'Per person' },
+      { value: 'one_time', label: 'One-time' },
+    ],
+    width: '120px',
+  },
+  { key: 'description', label: 'Description', type: 'text' as const, placeholder: 'Optional' },
+];
+
+const requiredQuestionColumns = [
+  {
+    key: 'question',
+    label: 'Question',
+    type: 'text' as const,
+    placeholder: 'e.g. Dietary requirements?',
+  },
+  { key: 'hint', label: 'Hint', type: 'text' as const, placeholder: 'Optional helper text' },
+];
+
+const conditionalQuestionColumns = [
+  {
+    key: 'question',
+    label: 'Question',
+    type: 'text' as const,
+    placeholder: 'e.g. Confirm you can swim',
+  },
+  {
+    key: 'condition',
+    label: 'Condition',
+    type: 'text' as const,
+    placeholder: 'e.g. when swimActivity=true',
+  },
+];
+
+// ─── Section definitions ──────────────────────────────────────────────────────
+
 const sections = [
   ['identity', 'Identity'],
-  ['availability', 'Availability Posture'],
-  ['pricing', 'Pricing Posture'],
-  ['guest', 'Guest / Language / Time'],
-  ['commercial', 'Commercial Notes'],
-  ['validation', 'Validation / Readiness'],
-  ['publish', 'Preview / Publish'],
+  ['availability', 'Availability'],
+  ['pricing', 'Pricing'],
+  ['policies', 'Policies'],
+  ['guest', 'Guest & Languages'],
+  ['commercial', 'Commercial'],
+  ['publish', 'Publish'],
 ] as const;
+
+// ─── Guarded back link ────────────────────────────────────────────────────────
+
+function GuardedBackLink({
+  href,
+  isDirty,
+  children,
+}: {
+  href: string;
+  isDirty: boolean;
+  children: React.ReactNode;
+}) {
+  const handleClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (isDirty && !window.confirm('You have unsaved changes. Leave without saving?')) {
+      e.preventDefault();
+    }
+  };
+  return (
+    <Link href={href} className="studio-back-link" onClick={handleClick}>
+      {children}
+    </Link>
+  );
+}
+
+// ─── Main component ───────────────────────────────────────────────────────────
 
 export function OptionStudioEditorForm({
   tourId,
@@ -181,6 +316,23 @@ export function OptionStudioEditorForm({
     initialState
   );
   const [activeSection, setActiveSection] = useState<(typeof sections)[number][0]>('identity');
+
+  const { isDirty, markDirty, markClean } = useUnsavedChanges();
+  const toast = useToast();
+  const prevStatus = useRef<string>('idle');
+
+  // Fire toast on save result and mark form clean on success
+  useEffect(() => {
+    if (state.status !== prevStatus.current) {
+      prevStatus.current = state.status;
+      if (state.status === 'success') {
+        toast.success(state.message || 'Option saved.');
+        markClean();
+      } else if (state.status === 'error') {
+        toast.error(state.message || 'Save failed. Please try again.');
+      }
+    }
+  }, [state.status, state.message, toast, markClean]);
 
   const meetingOverride = asRecord(option.meetingOverride);
   const scheduleRules = asRecord(option.scheduleRules);
@@ -201,10 +353,9 @@ export function OptionStudioEditorForm({
       identity: option.title.trim().length ? 'ready' : 'blocked',
       availability: option.scheduleSummary.toLowerCase().includes('missing') ? 'watch' : 'ready',
       pricing: option.price > 0 ? 'ready' : 'blocked',
+      policies: 'ready' as const,
       guest: option.languages.length ? 'ready' : 'watch',
       commercial: option.summaryBullets.length >= 2 ? 'ready' : 'watch',
-      validation:
-        option.readinessScore >= 85 ? 'ready' : option.readinessScore >= 65 ? 'watch' : 'blocked',
       publish: option.readinessScore >= 85 ? 'ready' : 'watch',
     }),
     [option]
@@ -217,8 +368,52 @@ export function OptionStudioEditorForm({
     ...(option.price > 0 ? [] : ['Price must be greater than zero.']),
   ];
 
+  // "What's left" checklist items for Publish section
+  const checklistItems = [
+    {
+      id: 'identity',
+      label: 'Identity',
+      done: sectionStatus.identity === 'ready',
+      detail: option.title || 'Title missing',
+      section: 'identity' as const,
+    },
+    {
+      id: 'availability',
+      label: 'Availability',
+      done: sectionStatus.availability === 'ready',
+      detail: option.scheduleSummary,
+      section: 'availability' as const,
+    },
+    {
+      id: 'pricing',
+      label: 'Pricing',
+      done: sectionStatus.pricing === 'ready',
+      detail: option.price > 0 ? `From $${option.price}` : 'Price not set',
+      section: 'pricing' as const,
+    },
+    {
+      id: 'guest',
+      label: 'Languages',
+      done: sectionStatus.guest === 'ready',
+      detail: option.languages.length
+        ? option.languages.slice(0, 3).join(', ')
+        : 'No languages set',
+      section: 'guest' as const,
+    },
+    {
+      id: 'commercial',
+      label: 'Summary bullets',
+      done: sectionStatus.commercial === 'ready',
+      detail:
+        option.summaryBullets.length >= 2
+          ? `${option.summaryBullets.length} bullets`
+          : `${option.summaryBullets.length}/2 required`,
+      section: 'commercial' as const,
+    },
+  ];
+
   return (
-    <form action={formAction} className="studio-form studio-guided-form">
+    <form action={formAction} className="studio-form studio-guided-form" onChange={markDirty}>
       <input type="hidden" name="tourId" value={tourId} />
       {!isCreate ? <input type="hidden" name="optionId" value={option.id} /> : null}
 
@@ -229,6 +424,10 @@ export function OptionStudioEditorForm({
           <p className="field-hint">
             Drive sellability with strict availability, pricing, and policy posture.
           </p>
+          {/* P1-02: Back link lives in header, away from sticky save bar */}
+          <GuardedBackLink href={`/catalog/tours/${tourId}`} isDirty={isDirty}>
+            ← Back to tour
+          </GuardedBackLink>
         </div>
         <StatusBadge tone={option.state}>{option.state}</StatusBadge>
       </header>
@@ -251,6 +450,7 @@ export function OptionStudioEditorForm({
         ))}
       </nav>
 
+      {/* ── Identity ──────────────────────────────────────────────────────────── */}
       <section
         id="option-identity"
         className="studio-guided-section"
@@ -342,6 +542,7 @@ export function OptionStudioEditorForm({
         </div>
       </section>
 
+      {/* ── Availability ────────────────────────────────────────────────────── */}
       <section
         id="option-availability"
         className="studio-guided-section"
@@ -349,19 +550,18 @@ export function OptionStudioEditorForm({
         aria-hidden={activeSection !== 'availability'}
       >
         <div className="studio-guided-section-head">
-          <h3>Availability posture</h3>
+          <h3>Availability</h3>
           <StatusBadge tone={sectionStatus.availability}>{sectionStatus.availability}</StatusBadge>
         </div>
-        <p>Define recurrence, blackout, and capacity controls.</p>
+        <p>Define recurrence, operating windows, blackout dates, and capacity controls.</p>
         <div className="studio-form-grid">
-          <label className="field">
-            <span>Schedule timezone</span>
-            <input
-              type="text"
-              name="scheduleTimezone"
-              defaultValue={asString(scheduleRules?.timezone)}
-            />
-          </label>
+          {/* P2-07: Timezone → structured select */}
+          <TimezoneSelect
+            name="scheduleTimezone"
+            label="Schedule timezone"
+            defaultValue={asString(scheduleRules?.timezone)}
+            onChange={markDirty}
+          />
           <label className="field">
             <span>Recurrence frequency</span>
             <select
@@ -411,30 +611,41 @@ export function OptionStudioEditorForm({
               defaultValue={asString(recurrence?.endDate)}
             />
           </label>
-          <label className="field field-span-full">
-            <span>Recurring days</span>
-            <textarea
-              name="recurrenceDaysOfWeek"
-              rows={3}
-              defaultValue={joinTokenLines(recurrence?.daysOfWeek)}
-            />
-          </label>
-          <label className="field field-span-full">
-            <span>Operating windows</span>
-            <textarea
-              name="operatingWindows"
-              rows={5}
-              defaultValue={joinScheduleWindowLines(scheduleRules?.operatingWindows)}
-            />
-          </label>
-          <label className="field field-span-full">
-            <span>Blackout dates</span>
-            <textarea
-              name="blackoutDates"
-              rows={4}
-              defaultValue={joinBlackoutLines(scheduleRules?.blackoutDates)}
-            />
-          </label>
+        </div>
+
+        {/* P2-06: Days-of-week → visual checkbox grid */}
+        <DayOfWeekSelector
+          name="recurrenceDaysOfWeek"
+          label="Recurring days"
+          defaultValue={
+            Array.isArray(recurrence?.daysOfWeek)
+              ? (recurrence.daysOfWeek as string[]).join(', ')
+              : asString(recurrence?.daysOfWeek)
+          }
+          hint="Select which days this option runs."
+          onChange={markDirty}
+        />
+
+        {/* P1-04: Operating windows → OperatingWindowBuilder */}
+        <OperatingWindowBuilder
+          name="operatingWindows"
+          defaultValue={joinScheduleWindowLines(scheduleRules?.operatingWindows)}
+          onChange={markDirty}
+        />
+
+        {/* P1-05: Blackout dates → InlineRepeaterTable */}
+        <InlineRepeaterTable
+          name="blackoutDates"
+          label="Blackout dates"
+          columns={blackoutColumns}
+          defaultValue={joinBlackoutLines(scheduleRules?.blackoutDates)}
+          addLabel="Add blackout period"
+          emptyMessage="No blackout dates configured."
+          hint="Block dates when this option is unavailable."
+          onChange={markDirty}
+        />
+
+        <div className="studio-form-grid">
           <label className="field">
             <span>Capacity mode</span>
             <select
@@ -505,14 +716,6 @@ export function OptionStudioEditorForm({
               defaultValue={asString(capacityRules?.sharedPoolKey)}
             />
           </label>
-          <label className="field field-span-full">
-            <span>Slot overrides</span>
-            <textarea
-              name="slotOverrides"
-              rows={4}
-              defaultValue={joinCapacityOverrideLines(capacityRules?.slotOverrides)}
-            />
-          </label>
         </div>
         <div className="studio-checkbox-grid">
           <label className="studio-checkbox">
@@ -524,8 +727,21 @@ export function OptionStudioEditorForm({
             <span>Waitlist enabled</span>
           </label>
         </div>
+
+        {/* Slot overrides → InlineRepeaterTable */}
+        <InlineRepeaterTable
+          name="slotOverrides"
+          label="Slot overrides"
+          columns={slotOverrideColumns}
+          defaultValue={joinCapacityOverrideLines(capacityRules?.slotOverrides)}
+          addLabel="Add slot override"
+          emptyMessage="No slot overrides configured."
+          hint="Override capacity for specific time slots."
+          onChange={markDirty}
+        />
       </section>
 
+      {/* ── Pricing ─────────────────────────────────────────────────────────── */}
       <section
         id="option-pricing"
         className="studio-guided-section"
@@ -533,10 +749,10 @@ export function OptionStudioEditorForm({
         aria-hidden={activeSection !== 'pricing'}
       >
         <div className="studio-guided-section-head">
-          <h3>Pricing posture</h3>
+          <h3>Pricing</h3>
           <StatusBadge tone={sectionStatus.pricing}>{sectionStatus.pricing}</StatusBadge>
         </div>
-        <p>Set base pricing, tiers, and option-specific policy controls.</p>
+        <p>Set base prices, pricing tiers, and channel overrides.</p>
         <div className="studio-form-grid">
           <label className="field">
             <span>Adult price</span>
@@ -574,26 +790,8 @@ export function OptionStudioEditorForm({
             />
           </label>
           <label className="field">
-            <span>Cancellation hours</span>
-            <input
-              type="number"
-              step="1"
-              min="0"
-              name="cancellationHrs"
-              defaultValue={option.cancellationHrs ?? ''}
-            />
-          </label>
-          <label className="field">
             <span>Meeting point note</span>
             <input type="text" name="meetingPoint" defaultValue={option.meetingPoint ?? ''} />
-          </label>
-          <label className="field field-span-full">
-            <span>Pricing tiers</span>
-            <textarea
-              name="pricingTiers"
-              rows={5}
-              defaultValue={joinPricingTierLines(option.pricingTiers)}
-            />
           </label>
           <label className="field field-span-full">
             <span>Channel pricing override</span>
@@ -601,6 +799,47 @@ export function OptionStudioEditorForm({
               name="channelPricingOverride"
               rows={3}
               defaultValue={asString(pricingContent?.channelPricingOverride)}
+            />
+          </label>
+        </div>
+
+        {/* P1-03: Pricing tiers → InlineRepeaterTable */}
+        <InlineRepeaterTable
+          name="pricingTiers"
+          label="Pricing tiers"
+          columns={pricingTierColumns}
+          defaultValue={joinPricingTierLines(option.pricingTiers)}
+          addLabel="Add pricing tier"
+          emptyMessage="No pricing tiers configured."
+          hint="Adult / Child / Group tiers define who pays what. At least one tier is recommended."
+          onChange={markDirty}
+        />
+      </section>
+
+      {/* ── Policies (P2-13: split from Pricing) ─────────────────────────────── */}
+      <section
+        id="option-policies"
+        className="studio-guided-section"
+        hidden={activeSection !== 'policies'}
+        aria-hidden={activeSection !== 'policies'}
+      >
+        <div className="studio-guided-section-head">
+          <h3>Policies</h3>
+          <StatusBadge tone={sectionStatus.policies}>{sectionStatus.policies}</StatusBadge>
+        </div>
+        <p>
+          Override cancellation, refund, and guest policies for this option. Leave fields empty to
+          inherit tour-level defaults.
+        </p>
+        <div className="studio-form-grid">
+          <label className="field">
+            <span>Cancellation hours</span>
+            <input
+              type="number"
+              step="1"
+              min="0"
+              name="cancellationHrs"
+              defaultValue={option.cancellationHrs ?? ''}
             />
           </label>
           <label className="field">
@@ -713,6 +952,7 @@ export function OptionStudioEditorForm({
         </div>
       </section>
 
+      {/* ── Guest & Languages ────────────────────────────────────────────────── */}
       <section
         id="option-guest"
         className="studio-guided-section"
@@ -720,22 +960,23 @@ export function OptionStudioEditorForm({
         aria-hidden={activeSection !== 'guest'}
       >
         <div className="studio-guided-section-head">
-          <h3>Guest / language / time specifics</h3>
+          <h3>Guest &amp; languages</h3>
           <StatusBadge tone={sectionStatus.guest}>{sectionStatus.guest}</StatusBadge>
         </div>
-        <p>Define language coverage, slot posture, and booking questions.</p>
+        <p>Define language coverage, time slots, and booking questions.</p>
         <div className="studio-form-grid">
-          <label className="field">
-            <span>Languages</span>
-            <textarea name="languages" rows={4} defaultValue={joinLines(option.languages)} />
-          </label>
+          <div className="field-span-full">
+            <LanguageMultiSelect
+              name="languages"
+              label="Languages"
+              defaultValue={joinLines(option.languages)}
+              hint="Languages in which this option is offered."
+              onChange={markDirty}
+            />
+          </div>
           <label className="field">
             <span>Greeting language</span>
             <input type="text" name="greetingLang" defaultValue={option.greetingLang ?? ''} />
-          </label>
-          <label className="field">
-            <span>Time slots</span>
-            <textarea name="timeSlots" rows={4} defaultValue={joinLines(option.timeSlots)} />
           </label>
           <label className="field field-span-full">
             <span>Guide mode notes</span>
@@ -753,28 +994,43 @@ export function OptionStudioEditorForm({
               defaultValue={joinTokenLines(languageGuide?.channelVisibilityLanguages)}
             />
           </label>
-          <label className="field">
-            <span>Required questions</span>
-            <textarea
-              name="requiredQuestions"
-              rows={4}
-              defaultValue={joinQuestionLines(addonsAndQuestions?.requiredQuestions, 'required')}
-            />
-          </label>
-          <label className="field">
-            <span>Conditional questions</span>
-            <textarea
-              name="conditionalQuestions"
-              rows={4}
-              defaultValue={joinQuestionLines(
-                addonsAndQuestions?.conditionalQuestions,
-                'conditional'
-              )}
-            />
-          </label>
         </div>
+
+        {/* P2-08: Time slots → TimeSlotList */}
+        <TimeSlotList
+          name="timeSlots"
+          label="Time slots"
+          defaultValue={joinLines(option.timeSlots)}
+          hint="Add departure times. Cross-check against operating windows."
+          onChange={markDirty}
+        />
+
+        {/* P1-06: Required questions → InlineRepeaterTable */}
+        <InlineRepeaterTable
+          name="requiredQuestions"
+          label="Required questions"
+          columns={requiredQuestionColumns}
+          defaultValue={joinQuestionLines(addonsAndQuestions?.requiredQuestions, 'required')}
+          addLabel="Add required question"
+          emptyMessage="No required questions configured."
+          hint="Questions every guest must answer at checkout."
+          onChange={markDirty}
+        />
+
+        {/* P1-06: Conditional questions → InlineRepeaterTable */}
+        <InlineRepeaterTable
+          name="conditionalQuestions"
+          label="Conditional questions"
+          columns={conditionalQuestionColumns}
+          defaultValue={joinQuestionLines(addonsAndQuestions?.conditionalQuestions, 'conditional')}
+          addLabel="Add conditional question"
+          emptyMessage="No conditional questions configured."
+          hint="Questions shown only when a specific condition is met."
+          onChange={markDirty}
+        />
       </section>
 
+      {/* ── Commercial notes ─────────────────────────────────────────────────── */}
       <section
         id="option-commercial"
         className="studio-guided-section"
@@ -782,10 +1038,10 @@ export function OptionStudioEditorForm({
         aria-hidden={activeSection !== 'commercial'}
       >
         <div className="studio-guided-section-head">
-          <h3>Commercial notes</h3>
+          <h3>Commercial</h3>
           <StatusBadge tone={sectionStatus.commercial}>{sectionStatus.commercial}</StatusBadge>
         </div>
-        <p>Keep customer-facing summary, addon posture, and differentiation clear.</p>
+        <p>Keep customer-facing summary, add-on posture, and differentiation clear.</p>
         <div className="studio-form-grid">
           <label className="field field-span-full">
             <span>Summary bullets</span>
@@ -793,6 +1049,7 @@ export function OptionStudioEditorForm({
               name="summaryBullets"
               rows={5}
               defaultValue={joinLines(option.summaryBullets)}
+              placeholder="One bullet per line"
             />
           </label>
           <label className="field">
@@ -843,15 +1100,7 @@ export function OptionStudioEditorForm({
               defaultValue={option.availabilityNote ?? ''}
             />
           </label>
-          <label className="field field-span-full">
-            <span>Option add-ons</span>
-            <textarea
-              name="optionAddons"
-              rows={4}
-              defaultValue={joinAddonLines(addonsAndQuestions?.addons)}
-            />
-          </label>
-          <label className="field field-span-full">
+          <label className="field">
             <span>CTA copy</span>
             <input
               type="text"
@@ -860,19 +1109,62 @@ export function OptionStudioEditorForm({
             />
           </label>
         </div>
+
+        {/* P1-06: Option add-ons → InlineRepeaterTable */}
+        <InlineRepeaterTable
+          name="optionAddons"
+          label="Add-ons"
+          columns={optionAddonColumns}
+          defaultValue={joinAddonLines(addonsAndQuestions?.addons)}
+          addLabel="Add add-on"
+          emptyMessage="No add-ons configured."
+          hint="Optional extras customers can purchase at booking."
+          onChange={markDirty}
+        />
       </section>
 
+      {/* ── Publish ─────────────────────────────────────────────────────────── */}
       <section
-        id="option-validation"
+        id="option-publish"
         className="studio-guided-section"
-        hidden={activeSection !== 'validation'}
-        aria-hidden={activeSection !== 'validation'}
+        hidden={activeSection !== 'publish'}
+        aria-hidden={activeSection !== 'publish'}
       >
         <div className="studio-guided-section-head">
-          <h3>Validation / readiness</h3>
-          <StatusBadge tone={sectionStatus.validation}>{sectionStatus.validation}</StatusBadge>
+          <h3>Publish</h3>
+          <StatusBadge tone={sectionStatus.publish}>{sectionStatus.publish}</StatusBadge>
         </div>
-        <p>Conflicts and readiness posture for sellability.</p>
+        <p>Finalize release notes, manual overrides, and meeting/policy context.</p>
+
+        {/* P2-09: "What's left" checklist */}
+        <div className="studio-whats-left">
+          <span className="studio-whats-left-title">Readiness checklist</span>
+          <ul className="studio-whats-left-list">
+            {checklistItems.map((item) => (
+              <li
+                key={item.id}
+                className="studio-whats-left-item"
+                data-done={item.done ? 'true' : 'false'}
+              >
+                <span className="studio-whats-left-icon" aria-hidden="true">
+                  {item.done ? '✓' : '✗'}
+                </span>
+                <span className="studio-whats-left-label">{item.label}</span>
+                <span className="studio-whats-left-detail">{item.detail}</span>
+                {!item.done && (
+                  <button
+                    type="button"
+                    className="studio-whats-left-fix"
+                    onClick={() => setActiveSection(item.section)}
+                  >
+                    Fix ↗
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+
         <div className="studio-fact-grid">
           <div>
             <span>Readiness</span>
@@ -899,23 +1191,14 @@ export function OptionStudioEditorForm({
             <strong>{option.cancellationSummary}</strong>
           </div>
         </div>
-        <ValidationSummaryPanel
-          title="Conflict detection"
-          issues={issues(conflictMessages, 'warning')}
-        />
-      </section>
 
-      <section
-        id="option-publish"
-        className="studio-guided-section"
-        hidden={activeSection !== 'publish'}
-        aria-hidden={activeSection !== 'publish'}
-      >
-        <div className="studio-guided-section-head">
-          <h3>Preview / publish state</h3>
-          <StatusBadge tone={sectionStatus.publish}>{sectionStatus.publish}</StatusBadge>
-        </div>
-        <p>Finalize release notes, manual overrides, and option-specific meeting/policy context.</p>
+        {conflictMessages.length > 0 && (
+          <ValidationSummaryPanel
+            title="Conflict detection"
+            issues={issues(conflictMessages, 'warning')}
+          />
+        )}
+
         <div className="studio-form-grid">
           <label className="studio-checkbox">
             <input
@@ -1029,7 +1312,8 @@ export function OptionStudioEditorForm({
           blockers={conflictMessages.length}
           warnings={Math.max(0, 3 - Math.min(3, conflictMessages.length))}
           draftState={option.state}
-          lastUpdated={option.nextAction}
+          lastUpdated={option.updatedLabel}
+          hint={option.nextAction}
           actions={
             <Link
               href={`/catalog/options/${option.id}?tour=${tourId}`}
@@ -1041,22 +1325,17 @@ export function OptionStudioEditorForm({
         />
       </section>
 
-      {state.status !== 'idle' ? (
-        <p className={`form-alert form-alert-${state.status}`}>{state.message}</p>
-      ) : null}
-
-      <div className="sticky-action-bar">
+      {/* P1-02: Sticky bar contains ONLY the save action — back link is in the header */}
+      <div className="sticky-action-bar sticky-action-bar-save-only">
         <div>
           <strong>{isCreate ? 'Create option draft' : 'Save option changes'}</strong>
           <span>
             Readiness: {option.readinessScore}% | Default: {option.isDefault ? 'yes' : 'no'} |
             Popular: {option.isPopular ? 'yes' : 'no'}
           </span>
+          {isDirty && <span className="sticky-unsaved-indicator">Unsaved changes</span>}
         </div>
         <div className="sticky-action-bar-actions">
-          <Link href={`/catalog/tours/${tourId}`} className="control-secondary-link">
-            Back to tour
-          </Link>
           <StudioSubmitButton
             idleLabel={isCreate ? 'Create option' : 'Save option changes'}
             pendingLabel={isCreate ? 'Creating option...' : 'Saving option...'}

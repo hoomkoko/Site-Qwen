@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { SUPER_ADMIN_NAV_GROUPS } from './super-admin-route-inventory';
 
@@ -44,20 +44,20 @@ function saveOpenGroups(groups: Set<string>) {
   }
 }
 
+const DEFAULT_OPEN_GROUPS = new Set<string>(['overview', 'catalog', 'governance']);
+
 export function SuperAdminNav({ role, collapsed = false, onNavigate }: SuperAdminNavProps) {
   const pathname = usePathname();
-  const [openGroups, setOpenGroups] = useState<Set<string>>(() => {
-    if (typeof window === 'undefined') {
-      return new Set<string>(['overview', 'catalog', 'governance']);
-    }
+  // Always start with static defaults to avoid SSR/client hydration mismatch.
+  // Apply the persisted localStorage value in a useEffect (client-only).
+  const [openGroups, setOpenGroups] = useState<Set<string>>(DEFAULT_OPEN_GROUPS);
 
+  useEffect(() => {
     const saved = loadOpenGroups();
     if (saved.size > 0) {
-      return saved;
+      setOpenGroups(saved);
     }
-
-    return new Set<string>(['overview', 'catalog', 'governance']);
-  });
+  }, []);
 
   const activeGroupIds = useMemo(
     () =>

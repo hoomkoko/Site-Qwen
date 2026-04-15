@@ -1,23 +1,35 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState, useMemo, useState } from 'react';
+import { useActionState, useEffect, useMemo, useRef, useState } from 'react';
 
 import {
   createTourStudioAction,
   type StudioMutationState,
   updateTourStudioAction,
 } from '@/app/(protected)/catalog/actions';
+import { useUnsavedChanges } from '@/lib/use-unsaved-changes';
 import { StatusBadge } from '@/components/shell/status-badge';
 import {
   PublishReadinessPanel,
   ValidationSummaryPanel,
 } from '@/components/workspace/control-plane-primitives';
-import type { SuperAdminTourStudio } from '@/lib/super-admin-studio-data';
+import { InlineRepeaterTable } from '@/components/workspace/inline-repeater-table';
+import { LanguageCoverageMatrix } from '@/components/workspace/language-selector';
+import {
+  MediaPickerField,
+  MediaPickerMultiField,
+  type MediaPickerAsset,
+} from '@/components/workspace/media-picker-field';
+import { TagChipInput } from '@/components/workspace/tag-chip-input';
+import { useToast } from '@/components/workspace/toast';
+import type { SuperAdminTourStudio, TourStudioOptionCard } from '@/lib/super-admin-studio-data';
 
 import { StudioSubmitButton } from './studio-submit-button';
 
 const initialState: StudioMutationState = { status: 'idle', message: '' };
+
+// ─── Data helpers (unchanged from original) ───────────────────────────────────
 
 function asRecord(value: unknown) {
   return value && typeof value === 'object' && !Array.isArray(value)
@@ -41,18 +53,6 @@ function asStringList(value: unknown) {
 
 function joinLines(values: string[]) {
   return values.join('\n');
-}
-
-function joinQuestions(value: SuperAdminTourStudio['bookingQuestions']) {
-  return value
-    .map((item) => `${item.question} | ${item.required ? 'required' : 'optional'}`)
-    .join('\n');
-}
-
-function joinAddons(value: SuperAdminTourStudio['addons']) {
-  return value
-    .map((item) => `${item.label} | ${item.price} | ${item.perPerson ? 'per-person' : 'one-time'}`)
-    .join('\n');
 }
 
 function joinFaqs(value: unknown) {
@@ -116,6 +116,107 @@ function issues(messages: string[], severity: 'blocker' | 'warning') {
   return messages.map((message, index) => ({ id: `${severity}-${index}`, message, severity }));
 }
 
+// ─── Serialisers for InlineRepeaterTable initial values ──────────────────────
+
+function joinQuestions(value: SuperAdminTourStudio['bookingQuestions']) {
+  return value
+    .map((item) => `${item.question} | ${item.required ? 'required' : 'optional'}`)
+    .join('\n');
+}
+
+function joinAddons(value: SuperAdminTourStudio['addons']) {
+  return value
+    .map((item) => `${item.label} | ${item.price} | ${item.perPerson ? 'per-person' : 'one-time'}`)
+    .join('\n');
+}
+
+// ─── Column definitions for InlineRepeaterTable ──────────────────────────────
+
+const bookingQuestionColumns = [
+  {
+    key: 'question',
+    label: 'Question',
+    type: 'text' as const,
+    placeholder: 'e.g. Any dietary requirements?',
+  },
+  {
+    key: 'required',
+    label: 'Required?',
+    type: 'select' as const,
+    options: [
+      { value: 'required', label: 'Required' },
+      { value: 'optional', label: 'Optional' },
+    ],
+    width: '120px',
+  },
+];
+
+const addonColumns = [
+  { key: 'label', label: 'Label', type: 'text' as const, placeholder: 'e.g. Audio guide' },
+  { key: 'price', label: 'Price', type: 'number' as const, width: '100px' },
+  {
+    key: 'perPerson',
+    label: 'Mode',
+    type: 'select' as const,
+    options: [
+      { value: 'per-person', label: 'Per person' },
+      { value: 'one-time', label: 'One-time' },
+    ],
+    width: '120px',
+  },
+];
+
+const meetingPointColumns = [
+  { key: 'address', label: 'Address', type: 'text' as const, placeholder: 'e.g. 12 Rue de Rivoli' },
+  {
+    key: 'instructions',
+    label: 'Instructions',
+    type: 'text' as const,
+    placeholder: 'Look for the guide with a red flag',
+  },
+  { key: 'lat', label: 'Lat', type: 'number' as const, width: '100px' },
+  { key: 'lng', label: 'Lng', type: 'number' as const, width: '100px' },
+];
+
+const itineraryColumns = [
+  { key: 'title', label: 'Stop title', type: 'text' as const, placeholder: 'e.g. Eiffel Tower' },
+  { key: 'description', label: 'Description', type: 'textarea' as const },
+  {
+    key: 'duration',
+    label: 'Duration',
+    type: 'text' as const,
+    placeholder: '45 min',
+    width: '100px',
+  },
+  {
+    key: 'type',
+    label: 'Type',
+    type: 'select' as const,
+    options: [
+      { value: 'visit', label: 'Visit' },
+      { value: 'transit', label: 'Transit' },
+      { value: 'activity', label: 'Activity' },
+      { value: 'meal', label: 'Meal' },
+      { value: 'hotel', label: 'Hotel' },
+    ],
+    width: '110px',
+  },
+  { key: 'lat', label: 'Lat', type: 'number' as const, width: '90px' },
+  { key: 'lng', label: 'Lng', type: 'number' as const, width: '90px' },
+];
+
+const faqColumns = [
+  {
+    key: 'question',
+    label: 'Question',
+    type: 'text' as const,
+    placeholder: 'e.g. Is transport included?',
+  },
+  { key: 'answer', label: 'Answer', type: 'textarea' as const },
+];
+
+// ─── Section definitions ──────────────────────────────────────────────────────
+
 const sections = [
   ['basics', 'Basics'],
   ['taxonomy', 'Taxonomy'],
@@ -125,16 +226,65 @@ const sections = [
   ['content', 'Content'],
   ['quality', 'Quality'],
   ['preview', 'Preview'],
+  ['seo', 'SEO'],
   ['publish', 'Publish'],
 ] as const;
 
-export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio }) {
+// ─── Guarded back link ────────────────────────────────────────────────────────
+
+function GuardedBackLink({
+  href,
+  isDirty,
+  children,
+}: {
+  href: string;
+  isDirty: boolean;
+  children: React.ReactNode;
+}) {
+  const handleClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (isDirty && !window.confirm('You have unsaved changes. Leave without saving?')) {
+      e.preventDefault();
+    }
+  };
+  return (
+    <Link href={href} className="studio-back-link" onClick={handleClick}>
+      {children}
+    </Link>
+  );
+}
+
+// ─── Main component ───────────────────────────────────────────────────────────
+
+export function TourStudioEditorForm({
+  studio,
+  mediaAssets,
+}: {
+  studio: SuperAdminTourStudio;
+  mediaAssets?: MediaPickerAsset[];
+}) {
   const isCreate = !studio.tour.id;
   const [state, formAction] = useActionState(
     isCreate ? createTourStudioAction : updateTourStudioAction,
     initialState
   );
   const [activeSection, setActiveSection] = useState<(typeof sections)[number][0]>('basics');
+
+  const { isDirty, markDirty, markClean } = useUnsavedChanges();
+  const toast = useToast();
+  const prevStatus = useRef<string>('idle');
+
+  // Fire toast on save result and mark form clean on success
+  useEffect(() => {
+    if (state.status !== prevStatus.current) {
+      prevStatus.current = state.status;
+      if (state.status === 'success') {
+        toast.success(state.message || 'Tour saved.');
+        markClean();
+      } else if (state.status === 'error') {
+        toast.error(state.message || 'Save failed. Please try again.');
+      }
+    }
+  }, [state.status, state.message, toast, markClean]);
 
   const tourContent = asRecord(studio.tourContent);
   const admin = asRecord(tourContent?.admin);
@@ -160,13 +310,14 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
       content: studio.highlights.length >= 3 ? 'ready' : 'watch',
       quality: studio.blockers.length ? 'blocked' : studio.warnings.length ? 'watch' : 'ready',
       preview: studio.previewSurfaces.length ? 'ready' : 'watch',
+      seo: 'optional' as const,
       publish: studio.blockers.length ? 'blocked' : 'ready',
     }),
     [studio]
   );
 
   return (
-    <form action={formAction} className="studio-form studio-guided-form">
+    <form action={formAction} className="studio-form studio-guided-form" onChange={markDirty}>
       {!isCreate ? <input type="hidden" name="tourId" value={studio.tour.id} /> : null}
 
       <header className="studio-guided-form-header">
@@ -176,6 +327,10 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
           <p className="field-hint">
             Work section-by-section, then publish only when blockers are clear.
           </p>
+          {/* P1-02: Back link lives here, away from the Save button */}
+          <GuardedBackLink href="/catalog/tours" isDirty={isDirty}>
+            ← Back to tours
+          </GuardedBackLink>
         </div>
         <StatusBadge tone={studio.tour.lifecycle}>{studio.tour.lifecycle}</StatusBadge>
       </header>
@@ -198,6 +353,7 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
         ))}
       </nav>
 
+      {/* ── Basics ─────────────────────────────────────────────────────────── */}
       <section
         id="tour-basics"
         className="studio-guided-section"
@@ -261,12 +417,15 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
             <input type="date" name="endDate" defaultValue={toDateValue(studio.endDate)} />
           </label>
         </div>
+        {/* P1-TOUR-09: only render when there are issues */}
         <ValidationSummaryPanel
           title="Basics validation"
+          hideWhenClean
           issues={[...(!studio.slug ? issues(['Slug is still missing.'], 'warning') : [])]}
         />
       </section>
 
+      {/* ── Taxonomy ───────────────────────────────────────────────────────── */}
       <section
         id="tour-taxonomy"
         className="studio-guided-section"
@@ -333,42 +492,47 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
               defaultValue={asString(taxonomy?.experienceLevel)}
             />
           </label>
-          <label className="field field-span-full">
-            <span>Tags</span>
-            <textarea name="tags" rows={3} defaultValue={joinLines(asStringList(taxonomy?.tags))} />
-          </label>
-          <label className="field">
-            <span>Audience tags</span>
-            <textarea
-              name="audienceTags"
-              rows={3}
-              defaultValue={joinLines(asStringList(taxonomy?.audienceTags))}
-            />
-          </label>
-          <label className="field">
-            <span>Travel style tags</span>
-            <textarea
-              name="travelStyleTags"
-              rows={3}
-              defaultValue={joinLines(asStringList(taxonomy?.travelStyleTags))}
-            />
-          </label>
-          <label className="field">
-            <span>Seasonality tags</span>
-            <textarea
-              name="seasonalityTags"
-              rows={3}
-              defaultValue={joinLines(asStringList(taxonomy?.seasonalityTags))}
-            />
-          </label>
-          <label className="field">
-            <span>Activity badges</span>
-            <textarea
-              name="activityBadges"
-              rows={3}
-              defaultValue={joinLines(asStringList(taxonomy?.activityBadges))}
-            />
-          </label>
+        </div>
+        {/* P2-03: Tags → TagChipInput (replaces newline textareas) */}
+        <TagChipInput
+          name="tags"
+          label="Tags"
+          defaultValue={joinLines(asStringList(taxonomy?.tags))}
+          placeholder="Type a tag and press Enter…"
+          hint="General discovery tags for this tour."
+          onChange={markDirty}
+        />
+        <div className="studio-form-grid">
+          <TagChipInput
+            name="audienceTags"
+            label="Audience tags"
+            defaultValue={joinLines(asStringList(taxonomy?.audienceTags))}
+            placeholder="e.g. families, couples…"
+            onChange={markDirty}
+          />
+          <TagChipInput
+            name="travelStyleTags"
+            label="Travel style tags"
+            defaultValue={joinLines(asStringList(taxonomy?.travelStyleTags))}
+            placeholder="e.g. adventure, cultural…"
+            onChange={markDirty}
+          />
+          <TagChipInput
+            name="seasonalityTags"
+            label="Seasonality tags"
+            defaultValue={joinLines(asStringList(taxonomy?.seasonalityTags))}
+            placeholder="e.g. summer, year-round…"
+            onChange={markDirty}
+          />
+          <TagChipInput
+            name="activityBadges"
+            label="Activity badges"
+            defaultValue={joinLines(asStringList(taxonomy?.activityBadges))}
+            placeholder="e.g. outdoor, guided…"
+            onChange={markDirty}
+          />
+        </div>
+        <div className="studio-form-grid">
           <label className="field">
             <span>Pickup classification</span>
             <input
@@ -398,6 +562,7 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
         </div>
       </section>
 
+      {/* ── Media ──────────────────────────────────────────────────────────── */}
       <section
         id="tour-media"
         className="studio-guided-section"
@@ -410,14 +575,26 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
         </div>
         <p>Control hero and gallery quality.</p>
         <div className="studio-form-grid">
-          <label className="field field-span-full">
-            <span>Hero URL</span>
-            <input type="url" name="mainImage" defaultValue={studio.heroImage ?? ''} />
-          </label>
-          <label className="field field-span-full">
-            <span>Gallery URLs</span>
-            <textarea name="gallery" rows={4} defaultValue={joinLines(studio.gallery)} />
-          </label>
+          <div className="field-span-full">
+            <MediaPickerField
+              name="mainImage"
+              label="Hero image"
+              defaultValue={studio.heroImage ?? ''}
+              assets={mediaAssets}
+              hint="Primary hero shown on listing cards and tour detail pages."
+              onChange={markDirty}
+            />
+          </div>
+          <div className="field-span-full">
+            <MediaPickerMultiField
+              name="gallery"
+              label="Gallery images"
+              defaultValue={joinLines(studio.gallery)}
+              assets={mediaAssets}
+              hint="Additional images for the gallery carousel (one per line, or browse to select)."
+              onChange={markDirty}
+            />
+          </div>
           <label className="field">
             <span>Media alt text</span>
             <input type="text" name="mediaAltText" defaultValue={asString(media?.altText)} />
@@ -457,6 +634,7 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
         </div>
       </section>
 
+      {/* ── Commercials ────────────────────────────────────────────────────── */}
       <section
         id="tour-commercials"
         className="studio-guided-section"
@@ -535,19 +713,32 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
               defaultValue={studio.otaPrice ?? ''}
             />
           </label>
-          <label className="field field-span-full">
-            <span>Booking questions</span>
-            <textarea
-              name="bookingQuestions"
-              rows={4}
-              defaultValue={joinQuestions(studio.bookingQuestions)}
-            />
-          </label>
-          <label className="field field-span-full">
-            <span>Add-ons</span>
-            <textarea name="addons" rows={4} defaultValue={joinAddons(studio.addons)} />
-          </label>
         </div>
+
+        {/* P1-06: Booking questions — replaced textarea with InlineRepeaterTable */}
+        <InlineRepeaterTable
+          name="bookingQuestions"
+          label="Booking questions"
+          columns={bookingQuestionColumns}
+          defaultValue={joinQuestions(studio.bookingQuestions)}
+          addLabel="Add question"
+          emptyMessage="No booking questions configured."
+          hint="Questions shown to the customer during checkout."
+          onChange={markDirty}
+        />
+
+        {/* P1-06: Add-ons — replaced textarea with InlineRepeaterTable */}
+        <InlineRepeaterTable
+          name="addons"
+          label="Add-ons"
+          columns={addonColumns}
+          defaultValue={joinAddons(studio.addons)}
+          addLabel="Add add-on"
+          emptyMessage="No add-ons configured."
+          hint="Optional extras customers can purchase at booking."
+          onChange={markDirty}
+        />
+
         <div className="studio-checkbox-grid">
           <label className="studio-checkbox">
             <input type="checkbox" name="isGroupPackage" defaultChecked={studio.isGroupPackage} />
@@ -562,8 +753,50 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
             <span>Reserve now pay later</span>
           </label>
         </div>
+
+        {/* P2-10: OptionSummaryList — compact list of linked options */}
+        <div className="studio-option-summary-list">
+          <div className="studio-option-summary-list-header">
+            <span>Options ({studio.options.length})</span>
+            <Link
+              href={`/catalog/options?tourId=${studio.tour.id}`}
+              className="control-secondary-link"
+            >
+              Manage options ↗
+            </Link>
+          </div>
+          {studio.options.length === 0 ? (
+            <p className="studio-option-summary-empty">
+              No options yet. At least one active option with a price is required to publish.
+            </p>
+          ) : (
+            <ul className="studio-option-summary-items">
+              {studio.options.map((opt: TourStudioOptionCard) => (
+                <li key={opt.id} className="studio-option-summary-item">
+                  <div className="studio-option-summary-item-main">
+                    <span className="studio-option-summary-item-title">{opt.title}</span>
+                    <span className="studio-option-summary-item-price">{opt.priceLabel}</span>
+                    <StatusBadge tone={opt.state}>{opt.state}</StatusBadge>
+                  </div>
+                  <div className="studio-option-summary-item-meta">
+                    <span>{opt.readinessScore}% ready</span>
+                    {opt.isDefault && <span className="studio-option-summary-badge">Default</span>}
+                    {opt.isPopular && <span className="studio-option-summary-badge">Popular</span>}
+                  </div>
+                  <Link
+                    href={`/catalog/tours/${studio.tour.id}/options/${opt.id}`}
+                    className="studio-option-summary-item-edit"
+                  >
+                    Edit ↗
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </section>
 
+      {/* ── Logistics ──────────────────────────────────────────────────────── */}
       <section
         id="tour-logistics"
         className="studio-guided-section"
@@ -620,30 +853,19 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
             <span>Guide notes</span>
             <textarea name="guideNotes" rows={3} defaultValue={asString(guideInfo?.notes)} />
           </label>
-          <label className="field">
-            <span>Guide languages</span>
-            <textarea
-              name="guideLanguages"
-              rows={4}
-              defaultValue={joinSupportedLangs(supportedLangs, 'inPerson')}
+          <div className="field-span-full">
+            <LanguageCoverageMatrix
+              guideName="guideLanguages"
+              audioName="audioGuideLanguages"
+              writtenName="writtenGuideLanguages"
+              label="Language coverage"
+              hint="Select which delivery modes are available for each language."
+              defaultGuide={joinSupportedLangs(supportedLangs, 'inPerson')}
+              defaultAudio={joinSupportedLangs(supportedLangs, 'audio')}
+              defaultWritten={joinSupportedLangs(supportedLangs, 'written')}
+              onChange={markDirty}
             />
-          </label>
-          <label className="field">
-            <span>Audio guide languages</span>
-            <textarea
-              name="audioGuideLanguages"
-              rows={4}
-              defaultValue={joinSupportedLangs(supportedLangs, 'audio')}
-            />
-          </label>
-          <label className="field">
-            <span>Written guide languages</span>
-            <textarea
-              name="writtenGuideLanguages"
-              rows={4}
-              defaultValue={joinSupportedLangs(supportedLangs, 'written')}
-            />
-          </label>
+          </div>
           <label className="field">
             <span>Meeting type</span>
             <select name="meetingType" defaultValue={asString(meetingInfo?.meetingType)}>
@@ -681,23 +903,31 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
               }
             />
           </label>
-          <label className="field field-span-full">
-            <span>Meeting points</span>
-            <textarea
-              name="meetingPoints"
-              rows={4}
-              defaultValue={joinMeetingPoints(meetingInfo?.meetingPoints)}
-            />
-          </label>
-          <label className="field field-span-full">
-            <span>Itinerary entries</span>
-            <textarea
-              name="itineraryEntries"
-              rows={5}
-              defaultValue={joinItinerary(studio.itineraryDraft)}
-            />
-          </label>
         </div>
+
+        {/* Replace pipe-delimited meeting points textarea with structured table */}
+        <InlineRepeaterTable
+          name="meetingPoints"
+          label="Meeting points"
+          columns={meetingPointColumns}
+          defaultValue={joinMeetingPoints(meetingInfo?.meetingPoints)}
+          addLabel="Add meeting point"
+          emptyMessage="No meeting points configured."
+          hint="Where guests should gather. At least one meeting point is required."
+          onChange={markDirty}
+        />
+
+        {/* Replace pipe-delimited itinerary textarea with structured table */}
+        <InlineRepeaterTable
+          name="itineraryEntries"
+          label="Itinerary"
+          columns={itineraryColumns}
+          defaultValue={joinItinerary(studio.itineraryDraft)}
+          addLabel="Add stop"
+          emptyMessage="No itinerary stops configured."
+          hint="Step-by-step route and activity breakdown."
+          onChange={markDirty}
+        />
         <div className="studio-checkbox-grid">
           <label className="studio-checkbox">
             <input
@@ -718,6 +948,7 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
         </div>
       </section>
 
+      {/* ── Content ────────────────────────────────────────────────────────── */}
       <section
         id="tour-content"
         className="studio-guided-section"
@@ -834,11 +1065,19 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
               defaultValue={joinLines(asStringList(importantDetails?.weatherNotes))}
             />
           </label>
-          <label className="field field-span-full">
-            <span>FAQ entries</span>
-            <textarea name="faqEntries" rows={4} defaultValue={joinFaqs(tourContent?.faqs)} />
-          </label>
         </div>
+
+        {/* Replace pipe-delimited FAQ textarea with structured table */}
+        <InlineRepeaterTable
+          name="faqEntries"
+          label="FAQ entries"
+          columns={faqColumns}
+          defaultValue={joinFaqs(tourContent?.faqs)}
+          addLabel="Add FAQ"
+          emptyMessage="No FAQ entries configured."
+          hint="Frequently asked questions shown on the tour detail page."
+          onChange={markDirty}
+        />
         <div className="studio-checkbox-grid">
           <label className="studio-checkbox">
             <input
@@ -871,6 +1110,7 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
         </div>
       </section>
 
+      {/* ── Quality ────────────────────────────────────────────────────────── */}
       <section
         id="tour-quality"
         className="studio-guided-section"
@@ -924,12 +1164,15 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
             <textarea name="safetyNotes" rows={3} defaultValue={asString(policies?.safetyNotes)} />
           </label>
         </div>
+        {/* P1-TOUR-09: only render when there are issues */}
         <ValidationSummaryPanel
           title="Quality findings"
+          hideWhenClean
           issues={[...issues(studio.blockers, 'blocker'), ...issues(studio.warnings, 'warning')]}
         />
       </section>
 
+      {/* ── Preview ────────────────────────────────────────────────────────── */}
       <section
         id="tour-preview"
         className="studio-guided-section"
@@ -961,23 +1204,24 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
         </div>
       </section>
 
+      {/* ── SEO (P2-12: split from Publish) ────────────────────────────────── */}
       <section
-        id="tour-publish"
+        id="tour-seo"
         className="studio-guided-section"
-        hidden={activeSection !== 'publish'}
-        aria-hidden={activeSection !== 'publish'}
+        hidden={activeSection !== 'seo'}
+        aria-hidden={activeSection !== 'seo'}
       >
         <div className="studio-guided-section-head">
-          <h3>Publish</h3>
-          <StatusBadge tone={sectionStatus.publish}>{sectionStatus.publish}</StatusBadge>
+          <h3>SEO</h3>
+          <StatusBadge tone={sectionStatus.seo}>{sectionStatus.seo}</StatusBadge>
         </div>
-        <p>Finalize metadata and move into release governance.</p>
+        <p>Search engine metadata. Recommended but not required to publish.</p>
         <div className="studio-form-grid">
           <label className="field">
             <span>Meta title</span>
             <input type="text" name="metaTitle" defaultValue={asString(seo?.metaTitle)} />
           </label>
-          <label className="field">
+          <label className="field field-span-full">
             <span>Meta description</span>
             <textarea
               name="metaDescription"
@@ -989,10 +1233,16 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
             <span>Canonical slug</span>
             <input type="text" name="canonicalSlug" defaultValue={asString(seo?.canonicalSlug)} />
           </label>
-          <label className="field">
-            <span>OG image URL</span>
-            <input type="url" name="ogImage" defaultValue={asString(seo?.ogImage)} />
-          </label>
+          <div>
+            <MediaPickerField
+              name="ogImage"
+              label="OG image"
+              defaultValue={asString(seo?.ogImage)}
+              assets={mediaAssets}
+              hint="Open Graph image for social previews (recommended 1200×630)."
+              onChange={markDirty}
+            />
+          </div>
           <label className="field field-span-full">
             <span>Schema preview JSON</span>
             <textarea name="schemaPreview" rows={4} defaultValue={asString(seo?.schemaPreview)} />
@@ -1002,6 +1252,109 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
             <textarea name="searchSnippet" rows={3} defaultValue={asString(seo?.searchSnippet)} />
           </label>
         </div>
+      </section>
+
+      {/* ── Publish ────────────────────────────────────────────────────────── */}
+      <section
+        id="tour-publish"
+        className="studio-guided-section"
+        hidden={activeSection !== 'publish'}
+        aria-hidden={activeSection !== 'publish'}
+      >
+        <div className="studio-guided-section-head">
+          <h3>Publish</h3>
+          <StatusBadge tone={sectionStatus.publish}>{sectionStatus.publish}</StatusBadge>
+        </div>
+        <p>
+          Review blockers and move into release governance. All fields in this section are
+          read-only.
+        </p>
+
+        {/* P2-09: "What's left" checklist */}
+        <div className="studio-whats-left">
+          <span className="studio-whats-left-title">Readiness checklist</span>
+          <ul className="studio-whats-left-list">
+            {[
+              {
+                id: 'basics',
+                label: 'Identity',
+                done: sectionStatus.basics === 'ready',
+                detail: studio.tour.title || 'Title missing',
+                section: 'basics' as const,
+              },
+              {
+                id: 'media',
+                label: 'Hero image',
+                done: sectionStatus.media === 'ready',
+                detail: studio.heroImage ? 'Hero set' : 'Hero image required',
+                section: 'media' as const,
+              },
+              {
+                id: 'commercials',
+                label: 'Options',
+                done: studio.options.length > 0 && studio.price > 0,
+                detail:
+                  studio.options.length > 0
+                    ? `${studio.options.length} option(s) · From $${studio.price}`
+                    : 'No options configured',
+                section: 'commercials' as const,
+              },
+              {
+                id: 'logistics',
+                label: 'Meeting point',
+                done: sectionStatus.logistics === 'ready',
+                detail:
+                  studio.meetingPointsCount > 0
+                    ? `${studio.meetingPointsCount} point(s)`
+                    : 'Meeting point required',
+                section: 'logistics' as const,
+              },
+              {
+                id: 'content',
+                label: 'Highlights',
+                done: sectionStatus.content === 'ready',
+                detail:
+                  studio.highlights.length >= 3
+                    ? `${studio.highlights.length} highlights`
+                    : `${studio.highlights.length}/3 required`,
+                section: 'content' as const,
+              },
+              {
+                id: 'quality',
+                label: 'Quality',
+                done: sectionStatus.quality === 'ready',
+                detail: studio.blockers.length
+                  ? `${studio.blockers.length} blocker(s)`
+                  : studio.warnings.length
+                    ? `${studio.warnings.length} warning(s)`
+                    : 'All clear',
+                section: 'quality' as const,
+              },
+            ].map((item) => (
+              <li
+                key={item.id}
+                className="studio-whats-left-item"
+                data-done={item.done ? 'true' : 'false'}
+              >
+                <span className="studio-whats-left-icon" aria-hidden="true">
+                  {item.done ? '✓' : '✗'}
+                </span>
+                <span className="studio-whats-left-label">{item.label}</span>
+                <span className="studio-whats-left-detail">{item.detail}</span>
+                {!item.done && (
+                  <button
+                    type="button"
+                    className="studio-whats-left-fix"
+                    onClick={() => setActiveSection(item.section)}
+                  >
+                    Fix ↗
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+
         <PublishReadinessPanel
           score={studio.tour.readinessScore}
           blockers={studio.blockers.length}
@@ -1026,11 +1379,8 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
         />
       </section>
 
-      {state.status !== 'idle' ? (
-        <p className={`form-alert form-alert-${state.status}`}>{state.message}</p>
-      ) : null}
-
-      <div className="sticky-action-bar">
+      {/* P1-02: Sticky bar contains ONLY the save action — back link is in the header */}
+      <div className="sticky-action-bar sticky-action-bar-save-only">
         <div>
           <strong>
             {isCreate ? 'Create draft and continue in studio' : 'Save changes safely'}
@@ -1040,11 +1390,9 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
               ? `${studio.blockers.length} blocker(s) remain.`
               : `${studio.warnings.length} warning(s) remain.`}
           </span>
+          {isDirty && <span className="sticky-unsaved-indicator">Unsaved changes</span>}
         </div>
         <div className="sticky-action-bar-actions">
-          <Link href="/catalog/tours" className="control-secondary-link">
-            Back to tours
-          </Link>
           <StudioSubmitButton
             idleLabel={isCreate ? 'Create draft tour' : 'Save studio changes'}
             pendingLabel={isCreate ? 'Creating draft...' : 'Saving changes...'}
