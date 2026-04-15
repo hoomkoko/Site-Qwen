@@ -1,7 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState, useMemo, useState, type MouseEvent, type ReactNode } from 'react';
+import {
+  useActionState,
+  useEffect,
+  useMemo,
+  useState,
+  type MouseEvent,
+  type ReactNode,
+} from 'react';
 
 import {
   createOptionStudioAction,
@@ -14,12 +21,21 @@ import {
   ValidationSummaryPanel,
 } from '@/components/workspace/control-plane-primitives';
 import { DayOfWeekSelector } from '@/components/workspace/day-of-week-selector';
-import { InlineRepeaterTable, type ColumnDef } from '@/components/workspace/inline-repeater-table';
+import {
+  InlineRepeaterTable,
+  type ColumnDef,
+  type RowData,
+} from '@/components/workspace/inline-repeater-table';
 import { LanguageMultiSelect } from '@/components/workspace/language-selector';
-import { OperatingWindowBuilder } from '@/components/workspace/operating-window-builder';
+import {
+  OperatingWindowBuilder,
+  type OperatingWindow,
+} from '@/components/workspace/operating-window-builder';
 import { TimeSlotList } from '@/components/workspace/time-slot-list';
 import { TimezoneSelect } from '@/components/workspace/timezone-select';
+import { useToast } from '@/components/workspace/toast';
 import { useUnsavedChanges } from '@/lib/use-unsaved-changes';
+
 import type { TourStudioOptionCard } from '@/lib/super-admin-studio-data';
 
 import { StudioSubmitButton } from './studio-submit-button';
@@ -69,107 +85,57 @@ function joinTokenLines(value: unknown) {
 
 // ─── Serializers for structured table state ───────────────────────────────────
 
-function joinPricingTierLines(value: unknown) {
-  return asRecordArray(value)
-    .map((tier) =>
-      [
-        asString(tier.label),
-        String(tier.amount ?? '').trim(),
-        asString(tier.kind),
-        asString(tier.description),
-      ]
-        .filter((part, index) => index < 3 || part.length > 0)
-        .join(' | ')
-    )
-    .filter(Boolean)
-    .join('\n');
+function parseOperatingWindows(value: unknown): OperatingWindow[] {
+  return asRecordArray(value).map((window) => ({
+    label: asString(window.label),
+    startTime: asString(window.startTime),
+    endTime: asString(window.endTime),
+    daysOfWeek: Array.isArray(window.daysOfWeek)
+      ? window.daysOfWeek
+          .map((item) => asString(item))
+          .filter(Boolean)
+          .filter((item): item is OperatingWindow['daysOfWeek'][number] =>
+            ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].includes(item)
+          )
+      : [],
+    note: asString(window.note),
+  }));
 }
 
-function joinScheduleWindowLines(value: unknown) {
-  return asRecordArray(value)
-    .map((window) =>
-      [
-        asString(window.label),
-        asString(window.startTime),
-        asString(window.endTime),
-        joinTokenLines(window.daysOfWeek).replaceAll('\n', ', '),
-        asString(window.note),
-      ]
-        .filter((part, index) => index < 4 || part.length > 0)
-        .join(' | ')
-    )
-    .filter(Boolean)
-    .join('\n');
-}
-
-function joinBlackoutLines(value: unknown) {
-  return asRecordArray(value)
-    .map((blackout) =>
-      [
-        asString(blackout.startDate),
-        asString(blackout.endDate),
-        asString(blackout.reason),
-        asString(blackout.scope),
-      ]
-        .filter((part, index) => index < 2 || part.length > 0)
-        .join(' | ')
-    )
-    .filter(Boolean)
-    .join('\n');
-}
-
-function joinCapacityOverrideLines(value: unknown) {
-  return asRecordArray(value)
-    .map((override) =>
-      [asString(override.slot), toInputValue(override.capacity), asString(override.note)]
-        .filter((part, index) => index < 2 || part.length > 0)
-        .join(' | ')
-    )
-    .filter(Boolean)
-    .join('\n');
-}
-
-function joinAddonLines(value: unknown) {
-  return asRecordArray(value)
-    .map((addon) =>
-      [
-        asString(addon.label),
-        toInputValue(addon.amount),
-        asString(addon.pricingMode),
-        asString(addon.description),
-      ]
-        .filter((part, index) => index < 3 || part.length > 0)
-        .join(' | ')
-    )
-    .filter(Boolean)
-    .join('\n');
-}
-
-function joinQuestionLines(value: unknown, mode: 'required' | 'conditional') {
-  return asRecordArray(value)
-    .map((question) => {
-      const questionLabel = asString(question.question);
-      if (!questionLabel) return '';
-
-      if (mode === 'required') {
-        return [questionLabel, asString(question.hint)]
-          .filter((part, index) => index === 0 || part.length > 0)
-          .join(' | ');
-      }
-
-      return [questionLabel, asString(question.condition)]
-        .filter((part, index) => index === 0 || part.length > 0)
-        .join(' | ');
-    })
-    .filter(Boolean)
-    .join('\n');
+function parseRows(value: unknown, fields: string[], prefix: string): RowData[] {
+  return asRecordArray(value).map((record, index) => ({
+    id: asString(record.id) || createRowId(prefix, index),
+    ...Object.fromEntries(fields.map((field) => [field, toInputValue(record[field])])),
+  }));
 }
 
 function issues(messages: string[], severity: 'blocker' | 'warning') {
   return messages.map((message, index) => ({ id: `${severity}-${index}`, message, severity }));
 }
 
-// ─── Column definitions for InlineRepeaterTable ───────────────────────────────
+function createRowId(prefix: string, index: number) {
+  if (typeof globalThis !== 'undefined' && typeof globalThis.crypto?.randomUUID === 'function') {
+    return globalThis.crypto.randomUUID();
+  }
+
+  return `${prefix}-${index}`;
+}
+
+// ─── Convert pricing tiers to RowData for controlled table ───────────────────
+
+function parsePricingTiersToRows(tiers: unknown): RowData[] {
+  const records = asRecordArray(tiers);
+
+  return records.map((record, index) => ({
+    id: asString(record.id) || createRowId('pricing-tier', index),
+    label: asString(record.label),
+    amount: toInputValue(record.amount),
+    kind: asString(record.kind),
+    description: asString(record.description),
+  }));
+}
+
+// ─── Column definitions for InlineRepeaterTable ──────────────────────────────
 
 const pricingTierColumns: ColumnDef[] = [
   { key: 'label', label: 'Label', type: 'text', placeholder: 'e.g. Adult' },
@@ -265,7 +231,7 @@ const conditionalQuestionColumns: ColumnDef[] = [
   },
 ];
 
-// ─── Section definitions ──────────────────────────────────────────────────────
+// ─── Section definitions ─────────────────────────────────────────────────────
 
 const sections = [
   ['identity', 'Identity'],
@@ -277,9 +243,7 @@ const sections = [
   ['publish', 'Publish'],
 ] as const;
 
-type SectionId = (typeof sections)[number][0];
-
-// ─── Guarded back link ────────────────────────────────────────────────────────
+// ─── Guarded back link ───────────────────────────────────────────────────────
 
 function GuardedBackLink({
   href,
@@ -303,7 +267,7 @@ function GuardedBackLink({
   );
 }
 
-// ─── Main component ───────────────────────────────────────────────────────────
+// ─── Main component ──────────────────────────────────────────────────────────
 
 export function OptionStudioEditorForm({
   tourId,
@@ -313,12 +277,14 @@ export function OptionStudioEditorForm({
   option: TourStudioOptionCard;
 }) {
   const isCreate = !option.id;
-  const [, formAction] = useActionState(
+  const [state, formAction] = useActionState(
     isCreate ? createOptionStudioAction : updateOptionStudioAction,
     initialState
   );
-  const [activeSection, setActiveSection] = useState<SectionId>('identity');
-  const { isDirty, markDirty } = useUnsavedChanges();
+  const [activeSection, setActiveSection] = useState<(typeof sections)[number][0]>('identity');
+
+  const { isDirty, markDirty, markClean } = useUnsavedChanges();
+  const toast = useToast();
 
   const meetingOverride = asRecord(option.meetingOverride);
   const scheduleRules = asRecord(option.scheduleRules);
@@ -333,6 +299,47 @@ export function OptionStudioEditorForm({
   const addonsAndQuestions = asRecord(optionContent?.addonsAndQuestions);
   const releaseContent = asRecord(optionContent?.release);
   const policyContent = asRecord(optionContent?.policy);
+
+  const [pricingTierRows, setPricingTierRows] = useState<RowData[]>(() =>
+    parsePricingTiersToRows(pricingContent?.pricingTiers)
+  );
+  const [operatingWindows, setOperatingWindows] = useState<OperatingWindow[]>(() =>
+    parseOperatingWindows(scheduleRules?.operatingWindows)
+  );
+  const [blackoutRows, setBlackoutRows] = useState<RowData[]>(() =>
+    parseRows(scheduleRules?.blackoutDates, ['startDate', 'endDate', 'reason', 'scope'], 'blackout')
+  );
+  const [slotOverrideRows, setSlotOverrideRows] = useState<RowData[]>(() =>
+    parseRows(capacityRules?.slotOverrides, ['slot', 'capacity', 'note'], 'slot-override')
+  );
+  const [addonRows, setAddonRows] = useState<RowData[]>(() =>
+    parseRows(
+      addonsAndQuestions?.addons,
+      ['label', 'amount', 'pricingMode', 'description'],
+      'addon'
+    )
+  );
+  const [requiredQuestionRows, setRequiredQuestionRows] = useState<RowData[]>(() =>
+    parseRows(addonsAndQuestions?.requiredQuestions, ['question', 'hint'], 'required-question')
+  );
+  const [conditionalQuestionRows, setConditionalQuestionRows] = useState<RowData[]>(() =>
+    parseRows(
+      addonsAndQuestions?.conditionalQuestions,
+      ['question', 'condition'],
+      'conditional-question'
+    )
+  );
+
+  useEffect(() => {
+    if (state.status === 'success') {
+      toast.success(state.message);
+      markClean();
+    }
+
+    if (state.status === 'error') {
+      toast.error(state.message);
+    }
+  }, [markClean, state.message, state.status, toast]);
 
   const sectionStatus = useMemo(
     () => ({
@@ -606,22 +613,36 @@ export function OptionStudioEditorForm({
           onChange={markDirty}
         />
 
-        <OperatingWindowBuilder
-          name="operatingWindows"
-          defaultValue={joinScheduleWindowLines(scheduleRules?.operatingWindows)}
-          onChange={markDirty}
-        />
+        <div className="field field-span-full">
+          <span>Operating windows</span>
+          <p className="field-hint">
+            Define when this option can operate within the selected schedule.
+          </p>
+          <OperatingWindowBuilder
+            name="operatingWindows"
+            value={operatingWindows}
+            onChange={(next) => {
+              setOperatingWindows(next);
+              markDirty();
+            }}
+          />
+        </div>
 
-        <InlineRepeaterTable
-          name="blackoutDates"
-          label="Blackout dates"
-          columns={blackoutColumns}
-          defaultValue={joinBlackoutLines(scheduleRules?.blackoutDates)}
-          addLabel="Add blackout period"
-          emptyMessage="No blackout dates configured."
-          hint="Block dates when this option is unavailable."
-          onChange={markDirty}
-        />
+        <div className="field field-span-full">
+          <span>Blackout dates</span>
+          <p className="field-hint">Block dates when this option is unavailable.</p>
+          <InlineRepeaterTable
+            name="blackoutDates"
+            value={blackoutRows}
+            onChange={(next) => {
+              setBlackoutRows(next);
+              markDirty();
+            }}
+            columns={blackoutColumns}
+            addLabel="Add blackout period"
+            emptyMessage="No blackout dates configured."
+          />
+        </div>
 
         <div className="studio-form-grid">
           <label className="field">
@@ -706,16 +727,21 @@ export function OptionStudioEditorForm({
           </label>
         </div>
 
-        <InlineRepeaterTable
-          name="slotOverrides"
-          label="Slot overrides"
-          columns={slotOverrideColumns}
-          defaultValue={joinCapacityOverrideLines(capacityRules?.slotOverrides)}
-          addLabel="Add slot override"
-          emptyMessage="No slot overrides configured."
-          hint="Override capacity for specific time slots."
-          onChange={markDirty}
-        />
+        <div className="field field-span-full">
+          <span>Slot overrides</span>
+          <p className="field-hint">Override capacity for specific time slots.</p>
+          <InlineRepeaterTable
+            name="slotOverrides"
+            value={slotOverrideRows}
+            onChange={(next) => {
+              setSlotOverrideRows(next);
+              markDirty();
+            }}
+            columns={slotOverrideColumns}
+            addLabel="Add slot override"
+            emptyMessage="No slot overrides configured."
+          />
+        </div>
       </section>
 
       <section
@@ -779,16 +805,23 @@ export function OptionStudioEditorForm({
           </label>
         </div>
 
-        <InlineRepeaterTable
-          name="pricingTiers"
-          label="Pricing tiers"
-          columns={pricingTierColumns}
-          defaultValue={joinPricingTierLines(option.pricingTiers)}
-          addLabel="Add pricing tier"
-          emptyMessage="No pricing tiers configured."
-          hint="Adult / Child / Group tiers define who pays what. At least one tier is recommended."
-          onChange={markDirty}
-        />
+        <div className="field field-span-full">
+          <span>Pricing tiers</span>
+          <p className="field-hint">
+            Adult / Child / Group tiers define who pays what. At least one tier is recommended.
+          </p>
+          <InlineRepeaterTable
+            name="pricingTiers"
+            value={pricingTierRows}
+            onChange={(next) => {
+              setPricingTierRows(next);
+              markDirty();
+            }}
+            columns={pricingTierColumns}
+            addLabel="Add pricing tier"
+            emptyMessage="No pricing tiers configured."
+          />
+        </div>
       </section>
 
       <section
@@ -977,27 +1010,37 @@ export function OptionStudioEditorForm({
           onChange={markDirty}
         />
 
-        <InlineRepeaterTable
-          name="requiredQuestions"
-          label="Required questions"
-          columns={requiredQuestionColumns}
-          defaultValue={joinQuestionLines(addonsAndQuestions?.requiredQuestions, 'required')}
-          addLabel="Add required question"
-          emptyMessage="No required questions configured."
-          hint="Questions every guest must answer at checkout."
-          onChange={markDirty}
-        />
+        <div className="field field-span-full">
+          <span>Required questions</span>
+          <p className="field-hint">Questions every guest must answer at checkout.</p>
+          <InlineRepeaterTable
+            name="requiredQuestions"
+            value={requiredQuestionRows}
+            onChange={(next) => {
+              setRequiredQuestionRows(next);
+              markDirty();
+            }}
+            columns={requiredQuestionColumns}
+            addLabel="Add required question"
+            emptyMessage="No required questions configured."
+          />
+        </div>
 
-        <InlineRepeaterTable
-          name="conditionalQuestions"
-          label="Conditional questions"
-          columns={conditionalQuestionColumns}
-          defaultValue={joinQuestionLines(addonsAndQuestions?.conditionalQuestions, 'conditional')}
-          addLabel="Add conditional question"
-          emptyMessage="No conditional questions configured."
-          hint="Questions shown only when a specific condition is met."
-          onChange={markDirty}
-        />
+        <div className="field field-span-full">
+          <span>Conditional questions</span>
+          <p className="field-hint">Questions shown only when a specific condition is met.</p>
+          <InlineRepeaterTable
+            name="conditionalQuestions"
+            value={conditionalQuestionRows}
+            onChange={(next) => {
+              setConditionalQuestionRows(next);
+              markDirty();
+            }}
+            columns={conditionalQuestionColumns}
+            addLabel="Add conditional question"
+            emptyMessage="No conditional questions configured."
+          />
+        </div>
       </section>
 
       <section
@@ -1079,16 +1122,21 @@ export function OptionStudioEditorForm({
           </label>
         </div>
 
-        <InlineRepeaterTable
-          name="optionAddons"
-          label="Add-ons"
-          columns={optionAddonColumns}
-          defaultValue={joinAddonLines(addonsAndQuestions?.addons)}
-          addLabel="Add add-on"
-          emptyMessage="No add-ons configured."
-          hint="Optional extras customers can purchase at booking."
-          onChange={markDirty}
-        />
+        <div className="field field-span-full">
+          <span>Add-ons</span>
+          <p className="field-hint">Optional extras customers can purchase at booking.</p>
+          <InlineRepeaterTable
+            name="optionAddons"
+            value={addonRows}
+            onChange={(next) => {
+              setAddonRows(next);
+              markDirty();
+            }}
+            columns={optionAddonColumns}
+            addLabel="Add add-on"
+            emptyMessage="No add-ons configured."
+          />
+        </div>
       </section>
 
       <section
