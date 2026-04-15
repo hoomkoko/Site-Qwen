@@ -1,1 +1,5 @@
-export { default } from '../../releases/page';
+import { redirect } from 'next/navigation';
+
+export default function GovernanceReleasesRedirect() {
+  redirect('/');
+}

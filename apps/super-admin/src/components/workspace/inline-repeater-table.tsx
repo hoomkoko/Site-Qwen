@@ -45,23 +45,82 @@ export type RowData = Record<string, string | number | boolean>;
 interface InlineRepeaterTableProps {
   /** Hidden input name — receives JSON string of rows array */
   name: string;
-  value: RowData[];
-  onChange: (rows: RowData[]) => void;
   columns: ColumnDef[];
+
+  // ── Controlled mode ──
+  /** Controlled rows. When provided, component is controlled via value + onChange. */
+  value?: RowData[];
+  /** Called with new rows array on every change (controlled mode). */
+  onChange?: (rows: RowData[]) => void;
+
+  // ── Uncontrolled mode ──
+  /**
+   * Pipe-delimited, newline-separated initial value string.
+   * Each line → one row; pipe-separated segments map to columns by index.
+   * Used when `value` is not provided.
+   */
+  defaultValue?: string;
+
+  // ── Display ──
+  /** Label rendered above the table */
+  label?: string;
+  /** Helper text rendered below the table */
+  hint?: string;
+
   addLabel?: string;
   emptyMessage?: string;
   maxRows?: number;
   sortable?: boolean;
 }
 
-// ── Empty row factory ─────────────────────────────────────────────────────────
+// ── Helpers ───────────────────────────────────────────────────────────────────
 
 function emptyRow(columns: ColumnDef[]): RowData {
   const row: RowData = {};
   for (const col of columns) {
-    row[col.key] = col.type === 'checkbox' ? false : col.type === 'number' ? '' : '';
+    row[col.key] = col.type === 'checkbox' ? false : '';
   }
   return row;
+}
+
+/**
+ * Parse a pipe-delimited, newline-separated string into RowData[].
+ * Each line maps to a row; pipe-separated values map to columns by index.
+ * Falls back to parsing as JSON if the string starts with '['.
+ */
+function parseDefaultValue(raw: string, columns: ColumnDef[]): RowData[] {
+  if (!raw.trim()) return [];
+
+  // JSON fallback (from server actions that already serialize as JSON)
+  if (raw.trimStart().startsWith('[')) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed as RowData[];
+    } catch {
+      // fall through to pipe parsing
+    }
+  }
+
+  return raw
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const parts = line.split(' | ');
+      const row: RowData = {};
+      columns.forEach((col, i) => {
+        const raw = parts[i]?.trim() ?? '';
+        if (col.type === 'number') {
+          const n = parseFloat(raw);
+          row[col.key] = Number.isNaN(n) ? '' : n;
+        } else if (col.type === 'checkbox') {
+          row[col.key] = raw === 'true' || raw === '1';
+        } else {
+          row[col.key] = raw;
+        }
+      });
+      return row;
+    });
 }
 
 // ── Cell renderer ─────────────────────────────────────────────────────────────
@@ -157,35 +216,61 @@ function Cell({
 
 export function InlineRepeaterTable({
   name,
-  value: rows,
-  onChange,
+  value: controlledValue,
+  onChange: controlledOnChange,
+  defaultValue,
   columns,
+  label,
+  hint,
   addLabel = 'Add row',
   emptyMessage = 'No entries yet.',
   maxRows,
   sortable = true,
 }: InlineRepeaterTableProps) {
   const baseId = useId();
+  const labelId = `${baseId}-label`;
+
+  // Uncontrolled internal state — only used when `value` prop is absent
+  const [internalRows, setInternalRows] = useState<RowData[]>(() => {
+    if (controlledValue !== undefined) return [];
+    if (defaultValue !== undefined) return parseDefaultValue(defaultValue, columns);
+    return [];
+  });
+
   const [deleteConfirm, setDeleteConfirm] = useState<number | null>(null);
+
+  // Resolve which rows to display and which setter to use
+  const rows = controlledValue !== undefined ? controlledValue : internalRows;
+
+  const dispatchChange = useCallback(
+    (next: RowData[]) => {
+      if (controlledValue !== undefined) {
+        controlledOnChange?.(next);
+      } else {
+        setInternalRows(next);
+        controlledOnChange?.(next);
+      }
+    },
+    [controlledValue, controlledOnChange]
+  );
 
   const updateRow = useCallback(
     (rowIndex: number, key: string, val: string | number | boolean) => {
-      const next = rows.map((row, i) => (i === rowIndex ? { ...row, [key]: val } : row));
-      onChange(next);
+      dispatchChange(rows.map((row, i) => (i === rowIndex ? { ...row, [key]: val } : row)));
     },
-    [rows, onChange]
+    [rows, dispatchChange]
   );
 
   const addRow = useCallback(() => {
-    onChange([...rows, emptyRow(columns)]);
-  }, [rows, columns, onChange]);
+    dispatchChange([...rows, emptyRow(columns)]);
+  }, [rows, columns, dispatchChange]);
 
   const removeRow = useCallback(
     (index: number) => {
-      onChange(rows.filter((_, i) => i !== index));
+      dispatchChange(rows.filter((_, i) => i !== index));
       setDeleteConfirm(null);
     },
-    [rows, onChange]
+    [rows, dispatchChange]
   );
 
   const moveRow = useCallback(
@@ -194,15 +279,21 @@ export function InlineRepeaterTable({
       const next = [...rows];
       const [item] = next.splice(from, 1);
       next.splice(to, 0, item);
-      onChange(next);
+      dispatchChange(next);
     },
-    [rows, onChange]
+    [rows, dispatchChange]
   );
 
   const canAdd = maxRows === undefined || rows.length < maxRows;
 
   return (
-    <div className="irt-root">
+    <div className="irt-root" aria-labelledby={label ? labelId : undefined}>
+      {label && (
+        <span id={labelId} className="irt-label">
+          {label}
+        </span>
+      )}
+
       {/* Hidden input carrying JSON for the server action */}
       <input type="hidden" name={name} value={JSON.stringify(rows)} />
 
@@ -312,6 +403,8 @@ export function InlineRepeaterTable({
           + {addLabel}
         </button>
       )}
+
+      {hint && <p className="irt-hint">{hint}</p>}
     </div>
   );
 }
