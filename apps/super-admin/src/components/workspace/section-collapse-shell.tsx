@@ -1,102 +1,124 @@
 'use client';
 
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useState, useId } from 'react';
 
-export type SectionStatus = 'ready' | 'watch' | 'blocked' | 'optional';
+type SectionStatus = 'blocked' | 'watch' | 'ready' | 'optional';
 
 interface SectionCollapseShellProps {
   id: string;
   title: string;
   status: SectionStatus;
   required?: boolean;
-  /** Override whether the section starts open. Defaults to status-driven logic. */
+  /** Override the auto-open behavior based on status. */
   defaultOpen?: boolean;
-  /** Compact summary shown when collapsed — e.g. "3 tags · Category: Walking Tours" */
+  /** Short summary shown when collapsed, e.g. "3 tags · Category: Walking Tours" */
   summaryRow?: ReactNode;
   children: ReactNode;
-  /** Section-level save button or other trailing actions */
+  /** Section-level actions (e.g. a save button). */
   actions?: ReactNode;
 }
 
-/**
- * Collapsible studio section.
- *
- * Open-by-default rules (overridable via `defaultOpen`):
- *  - blocked  → always open (cannot collapse until resolved)
- *  - watch    → open by default, collapsible
- *  - ready    → collapsed by default; summaryRow visible
- *  - optional → collapsed by default
- */
+const STATUS_ICONS: Record<SectionStatus, string> = {
+  blocked: '⊘',
+  watch: '◑',
+  ready: '✓',
+  optional: '○',
+};
+
+/** By default, blocked/watch sections open; ready/optional collapse. */
+function defaultOpenForStatus(status: SectionStatus): boolean {
+  return status === 'blocked' || status === 'watch';
+}
+
 export function SectionCollapseShell({
   id,
   title,
   status,
-  required = true,
+  required = false,
   defaultOpen,
   summaryRow,
   children,
   actions,
 }: SectionCollapseShellProps) {
-  const resolvedDefault =
-    defaultOpen !== undefined ? defaultOpen : status === 'blocked' || status === 'watch';
-
-  const [open, setOpen] = useState(resolvedDefault);
-  const contentRef = useRef<HTMLDivElement>(null);
-
-  // If a blocked section transitions to another state, keep it open but allow collapse
-  const canCollapse = status !== 'blocked';
-
-  // Expose a stable imperative open method for scroll-to-section nav
-  useEffect(() => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    const handler = () => setOpen(true);
-    el.addEventListener('section:open', handler);
-    return () => el.removeEventListener('section:open', handler);
-  }, [id]);
-
-  const toggle = () => {
-    if (!canCollapse) return;
-    setOpen((prev) => !prev);
-  };
+  const uid = useId();
+  const panelId = `scs-panel-${uid}-${id}`;
+  const isOpen = defaultOpen !== undefined ? defaultOpen : defaultOpenForStatus(status);
+  const [open, setOpen] = useState(isOpen);
 
   return (
-    <section id={id} className="scs-root" data-status={status} data-open={open ? 'true' : 'false'}>
-      <button
-        type="button"
-        className="scs-header"
-        aria-expanded={open}
-        aria-controls={`${id}-body`}
-        onClick={toggle}
-        disabled={!canCollapse}
-      >
-        <div className="scs-header-left">
+    <div className="scs-shell" data-status={status} data-open={open ? 'true' : 'false'}>
+      <div className="scs-header">
+        <button
+          type="button"
+          className="scs-toggle"
+          aria-expanded={open}
+          aria-controls={panelId}
+          onClick={() => setOpen((prev) => !prev)}
+        >
+          <span className="scs-toggle-icon" aria-hidden="true">
+            {open ? '▾' : '▸'}
+          </span>
+          <span className="scs-status-icon" data-status={status} aria-hidden="true">
+            {STATUS_ICONS[status]}
+          </span>
           <span className="scs-title">{title}</span>
-          {!required && <span className="scs-optional-badge">Optional</span>}
-          {!required && status === 'ready' ? null : (
-            <span className="scs-status-dot" data-status={status} aria-hidden="true" />
-          )}
-        </div>
-        <div className="scs-header-right">
-          {!open && summaryRow && <span className="scs-summary">{summaryRow}</span>}
-          {canCollapse && (
-            <span className="scs-chevron" aria-hidden="true">
-              {open ? '▲' : '▼'}
+          {required && (
+            <span className="scs-required" aria-label="required">
+              *
             </span>
           )}
-        </div>
-      </button>
+        </button>
+
+        {!open && summaryRow && (
+          <span className="scs-summary" aria-hidden="true">
+            {summaryRow}
+          </span>
+        )}
+
+        {actions && <div className="scs-actions">{actions}</div>}
+      </div>
 
       <div
-        id={`${id}-body`}
-        ref={contentRef}
-        className="scs-body"
+        id={panelId}
+        className="scs-panel"
         hidden={!open}
-        aria-hidden={!open}
+        role="region"
+        aria-labelledby={`scs-toggle-${uid}-${id}`}
       >
-        {actions && <div className="scs-actions">{actions}</div>}
         {children}
       </div>
-    </section>
+    </div>
+  );
+}
+
+// ─── Expand / Collapse all controller ─────────────────────────────────────────
+
+interface SectionCollapseControllerProps {
+  /** Callback invoked when expand-all or collapse-all is clicked. */
+  onExpandAll?: () => void;
+  onCollapseAll?: () => void;
+}
+
+/**
+ * Small toolbar button group to be placed above a list of SectionCollapseShells.
+ * The parent manages state and calls individual shell controls via ref or context
+ * if needed — for simple pages, just re-rendering with forced `defaultOpen` works.
+ */
+export function SectionCollapseController({
+  onExpandAll,
+  onCollapseAll,
+}: SectionCollapseControllerProps) {
+  return (
+    <div className="scs-controller" role="group" aria-label="Expand/collapse all sections">
+      <button type="button" className="scs-ctrl-btn" onClick={onExpandAll}>
+        Expand all
+      </button>
+      <span className="scs-ctrl-sep" aria-hidden="true">
+        /
+      </span>
+      <button type="button" className="scs-ctrl-btn" onClick={onCollapseAll}>
+        Collapse all
+      </button>
+    </div>
   );
 }

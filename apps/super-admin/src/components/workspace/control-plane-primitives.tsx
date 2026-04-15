@@ -279,10 +279,15 @@ export function ControlCommandPalette({
 export function ValidationSummaryPanel({
   title = 'Validation summary',
   issues,
+  hideWhenClean = false,
 }: {
   title?: string;
   issues: Array<{ id?: string; message: string; severity: Severity }>;
+  /** When true, renders nothing if there are zero issues (P1-TOUR-09). */
+  hideWhenClean?: boolean;
 }) {
+  if (hideWhenClean && issues.length === 0) return null;
+
   return (
     <section className="cp-validation-summary" aria-live="polite">
       <h3>{title}</h3>
@@ -315,7 +320,9 @@ export function PublishReadinessPanel({
   blockers: number;
   warnings: number;
   draftState: string;
+  /** ISO date string or human-readable label for "Last updated …" */
   lastUpdated?: string;
+  /** Operator-facing action hint, shown separately from the timestamp (P1-OPT-07). */
   hint?: string;
   actions?: ReactNode;
 }) {

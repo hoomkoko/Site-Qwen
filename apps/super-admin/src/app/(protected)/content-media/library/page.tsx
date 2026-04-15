@@ -34,6 +34,8 @@ type MediaLibraryImage = MediaLibraryWorkspace['images'][number];
 type MediaFilter = 'all' | 'needs-review' | 'hero-ready' | 'vertical-ready' | 'duplicate-watch';
 type MediaDensity = 'comfortable' | 'compact' | 'grid-only' | 'list';
 
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
 function formatAssetMeta(image: MediaLibraryImage) {
   const dimensions =
     typeof image.width === 'number' && typeof image.height === 'number'
@@ -117,7 +119,15 @@ function normalizeTab(value: string | undefined): MediaLibraryTab {
   return 'browse';
 }
 
-function matchesFilter(image: MediaLibraryImage, filter: MediaFilter) {
+function matchesFilter(
+  image: {
+    needsReview: boolean;
+    heroReady: boolean;
+    verticalReady: boolean;
+    duplicateWatch: boolean;
+  },
+  filter: MediaFilter
+) {
   if (filter === 'needs-review') return image.needsReview;
   if (filter === 'hero-ready') return image.heroReady;
   if (filter === 'vertical-ready') return image.verticalReady;
@@ -144,7 +154,7 @@ function buildLibraryHref(input: {
   return query.length ? `/content-media/library?${query}` : '/content-media/library';
 }
 
-// ── Inspector with embedded review form (P3-02) ───────────────────────────────
+// ── Inspector with embedded review form (P3-02, P3-04) ───────────────────────
 
 function AssetInspector({ asset }: { asset: MediaLibraryImage }) {
   const tone = toneForReviewStatus(asset);
@@ -298,7 +308,6 @@ function AssetInspector({ asset }: { asset: MediaLibraryImage }) {
 // ── Duplicate pair comparison (P3-05) ─────────────────────────────────────────
 
 function DuplicatePairView({ images }: { images: MediaLibraryImage[] }) {
-  // Group into pairs using duplicateCandidateIds / duplicateOfId
   const pairs: Array<[MediaLibraryImage, MediaLibraryImage]> = [];
   const seen = new Set<string>();
 
@@ -311,7 +320,6 @@ function DuplicatePairView({ images }: { images: MediaLibraryImage[] }) {
       seen.add(image.id);
       seen.add(partner.id);
     } else {
-      // Solo entry — no partner found in current page
       pairs.push([image, image]);
       seen.add(image.id);
     }

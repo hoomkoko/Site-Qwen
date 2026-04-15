@@ -86,6 +86,7 @@ interface AdminGatewayTourOptionRecord {
   capacityRules?: unknown;
   policyOverrides?: unknown;
   optionContent?: unknown;
+  updatedAt?: string | null;
 }
 
 interface CategoryRecord {
@@ -194,6 +195,7 @@ export interface TourStudioOptionCard {
   optionContent: Record<string, unknown> | null;
   cancellationHrs: number | null;
   differenceSummary: string[];
+  updatedLabel: string;
   nextAction: string;
 }
 
@@ -348,6 +350,7 @@ export function createEmptyOptionCard(
     optionContent: partial?.optionContent ?? null,
     cancellationHrs: partial?.cancellationHrs ?? null,
     differenceSummary: partial?.differenceSummary ?? [],
+    updatedLabel: partial?.updatedLabel ?? 'Not saved yet',
     nextAction:
       partial?.nextAction ?? 'Complete identity, pricing, and schedule details before release.',
   };
@@ -814,6 +817,13 @@ function mapOptionCard(
     optionContent: asRecord(option.optionContent),
     cancellationHrs: option.cancellationHrs ?? null,
     differenceSummary: [],
+    updatedLabel: option.updatedAt
+      ? new Date(option.updatedAt).toLocaleDateString('en-US', {
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric',
+        })
+      : 'Not saved yet',
     nextAction: readiness.nextAction,
   };
 }

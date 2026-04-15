@@ -1,67 +1,82 @@
 'use client';
 
-// Common IANA timezone list grouped by UTC offset
-const TIMEZONES = [
-  { value: 'UTC', label: 'UTC (UTC+0)' },
-  { value: 'Europe/London', label: 'London (UTC+0/+1)' },
-  { value: 'Europe/Paris', label: 'Paris / Berlin / Rome (UTC+1/+2)' },
-  { value: 'Europe/Berlin', label: 'Berlin (UTC+1/+2)' },
-  { value: 'Europe/Rome', label: 'Rome (UTC+1/+2)' },
-  { value: 'Europe/Madrid', label: 'Madrid (UTC+1/+2)' },
-  { value: 'Europe/Amsterdam', label: 'Amsterdam (UTC+1/+2)' },
-  { value: 'Europe/Athens', label: 'Athens / Helsinki (UTC+2/+3)' },
-  { value: 'Europe/Istanbul', label: 'Istanbul (UTC+3)' },
-  { value: 'Europe/Moscow', label: 'Moscow (UTC+3)' },
-  { value: 'Asia/Dubai', label: 'Dubai (UTC+4)' },
-  { value: 'Asia/Karachi', label: 'Karachi (UTC+5)' },
-  { value: 'Asia/Kolkata', label: 'Mumbai / Kolkata (UTC+5:30)' },
-  { value: 'Asia/Dhaka', label: 'Dhaka (UTC+6)' },
-  { value: 'Asia/Bangkok', label: 'Bangkok / Jakarta (UTC+7)' },
-  { value: 'Asia/Singapore', label: 'Singapore / KL (UTC+8)' },
-  { value: 'Asia/Shanghai', label: 'Shanghai / Beijing (UTC+8)' },
-  { value: 'Asia/Tokyo', label: 'Tokyo / Seoul (UTC+9)' },
-  { value: 'Australia/Sydney', label: 'Sydney (UTC+10/+11)' },
-  { value: 'Pacific/Auckland', label: 'Auckland (UTC+12/+13)' },
-  { value: 'Pacific/Honolulu', label: 'Honolulu (UTC-10)' },
-  { value: 'America/Anchorage', label: 'Anchorage (UTC-9/-8)' },
-  { value: 'America/Los_Angeles', label: 'Los Angeles / Seattle (UTC-8/-7)' },
-  { value: 'America/Denver', label: 'Denver (UTC-7/-6)' },
-  { value: 'America/Chicago', label: 'Chicago (UTC-6/-5)' },
-  { value: 'America/New_York', label: 'New York / Miami (UTC-5/-4)' },
-  { value: 'America/Toronto', label: 'Toronto (UTC-5/-4)' },
-  { value: 'America/Sao_Paulo', label: 'São Paulo (UTC-3)' },
-  { value: 'America/Buenos_Aires', label: 'Buenos Aires (UTC-3)' },
-  { value: 'America/Mexico_City', label: 'Mexico City (UTC-6/-5)' },
-  { value: 'America/Bogota', label: 'Bogotá (UTC-5)' },
-  { value: 'Africa/Cairo', label: 'Cairo (UTC+2)' },
-  { value: 'Africa/Nairobi', label: 'Nairobi (UTC+3)' },
-  { value: 'Africa/Johannesburg', label: 'Johannesburg (UTC+2)' },
+// Common IANA timezones with UTC offset labels.
+// Covers most of the world without shipping a full TZ database.
+const TIMEZONES: { value: string; label: string }[] = [
+  { value: 'Pacific/Midway', label: '(UTC-11:00) Midway Island' },
+  { value: 'Pacific/Honolulu', label: '(UTC-10:00) Hawaii' },
+  { value: 'America/Anchorage', label: '(UTC-09:00) Alaska' },
+  { value: 'America/Los_Angeles', label: '(UTC-08:00) Pacific Time (US & Canada)' },
+  { value: 'America/Denver', label: '(UTC-07:00) Mountain Time (US & Canada)' },
+  { value: 'America/Phoenix', label: '(UTC-07:00) Arizona (no DST)' },
+  { value: 'America/Chicago', label: '(UTC-06:00) Central Time (US & Canada)' },
+  { value: 'America/Mexico_City', label: '(UTC-06:00) Mexico City' },
+  { value: 'America/New_York', label: '(UTC-05:00) Eastern Time (US & Canada)' },
+  { value: 'America/Bogota', label: '(UTC-05:00) Bogota, Lima, Quito' },
+  { value: 'America/Halifax', label: '(UTC-04:00) Atlantic Time (Canada)' },
+  { value: 'America/Caracas', label: '(UTC-04:30) Caracas' },
+  { value: 'America/Sao_Paulo', label: '(UTC-03:00) Brasilia' },
+  { value: 'America/Buenos_Aires', label: '(UTC-03:00) Buenos Aires' },
+  { value: 'Atlantic/South_Georgia', label: '(UTC-02:00) Mid-Atlantic' },
+  { value: 'Atlantic/Azores', label: '(UTC-01:00) Azores' },
+  { value: 'UTC', label: '(UTC+00:00) UTC' },
+  { value: 'Europe/London', label: '(UTC+00:00) London, Dublin, Lisbon' },
+  { value: 'Europe/Paris', label: '(UTC+01:00) Paris, Madrid, Rome, Berlin' },
+  { value: 'Europe/Amsterdam', label: '(UTC+01:00) Amsterdam, Brussels, Copenhagen' },
+  { value: 'Europe/Warsaw', label: '(UTC+01:00) Warsaw, Prague, Budapest' },
+  { value: 'Africa/Cairo', label: '(UTC+02:00) Cairo, Athens, Helsinki' },
+  { value: 'Europe/Kiev', label: '(UTC+02:00) Kyiv, Bucharest, Sofia' },
+  { value: 'Africa/Johannesburg', label: '(UTC+02:00) Johannesburg, Harare' },
+  { value: 'Europe/Moscow', label: '(UTC+03:00) Moscow, St. Petersburg' },
+  { value: 'Asia/Riyadh', label: '(UTC+03:00) Riyadh, Kuwait, Baghdad' },
+  { value: 'Asia/Tehran', label: '(UTC+03:30) Tehran' },
+  { value: 'Asia/Dubai', label: '(UTC+04:00) Abu Dhabi, Dubai, Muscat' },
+  { value: 'Asia/Kabul', label: '(UTC+04:30) Kabul' },
+  { value: 'Asia/Karachi', label: '(UTC+05:00) Islamabad, Karachi, Tashkent' },
+  { value: 'Asia/Kolkata', label: '(UTC+05:30) Mumbai, Kolkata, New Delhi' },
+  { value: 'Asia/Kathmandu', label: '(UTC+05:45) Kathmandu' },
+  { value: 'Asia/Dhaka', label: '(UTC+06:00) Dhaka, Almaty' },
+  { value: 'Asia/Rangoon', label: '(UTC+06:30) Yangon (Rangoon)' },
+  { value: 'Asia/Bangkok', label: '(UTC+07:00) Bangkok, Hanoi, Jakarta' },
+  { value: 'Asia/Shanghai', label: '(UTC+08:00) Beijing, Shanghai, Hong Kong' },
+  { value: 'Asia/Singapore', label: '(UTC+08:00) Singapore, Kuala Lumpur' },
+  { value: 'Asia/Taipei', label: '(UTC+08:00) Taipei' },
+  { value: 'Asia/Tokyo', label: '(UTC+09:00) Tokyo, Seoul, Osaka' },
+  { value: 'Australia/Adelaide', label: '(UTC+09:30) Adelaide' },
+  { value: 'Australia/Darwin', label: '(UTC+09:30) Darwin' },
+  { value: 'Australia/Sydney', label: '(UTC+10:00) Sydney, Melbourne, Brisbane' },
+  { value: 'Pacific/Guam', label: '(UTC+10:00) Guam, Port Moresby' },
+  { value: 'Asia/Vladivostok', label: '(UTC+10:00) Vladivostok' },
+  { value: 'Pacific/Auckland', label: '(UTC+12:00) Auckland, Wellington' },
+  { value: 'Pacific/Fiji', label: '(UTC+12:00) Fiji, Marshall Islands' },
 ];
 
 interface TimezoneSelectProps {
   name: string;
-  value: string;
-  onChange: (tz: string) => void;
+  label?: string;
+  defaultValue?: string;
+  hint?: string;
+  onChange?: () => void;
 }
 
-export function TimezoneSelect({ name, value, onChange }: TimezoneSelectProps) {
-  // If current value is not in our list, show it as an extra option
-  const inList = TIMEZONES.some((tz) => tz.value === value);
-
+export function TimezoneSelect({
+  name,
+  label = 'Schedule timezone',
+  defaultValue = '',
+  hint,
+  onChange,
+}: TimezoneSelectProps) {
   return (
-    <select
-      name={name}
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      className="irt-select"
-    >
-      <option value="">— Select timezone —</option>
-      {!inList && value && <option value={value}>{value} (current)</option>}
-      {TIMEZONES.map((tz) => (
-        <option key={tz.value} value={tz.value}>
-          {tz.label}
-        </option>
-      ))}
-    </select>
+    <label className="field">
+      <span>{label}</span>
+      {hint && <p className="field-hint">{hint}</p>}
+      <select name={name} defaultValue={defaultValue || 'UTC'} onChange={onChange}>
+        {TIMEZONES.map((tz) => (
+          <option key={tz.value} value={tz.value}>
+            {tz.label}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }

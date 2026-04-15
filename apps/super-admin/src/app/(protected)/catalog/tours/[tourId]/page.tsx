@@ -14,6 +14,7 @@ import {
 import { TourStudioEditorForm } from '@/components/studio/tour-studio-editor-form';
 import { AdminGatewayError, fetchAdminGateway } from '@/lib/admin-gateway';
 import { getSuperAdminTourStudio } from '@/lib/super-admin-studio-data';
+import { getMediaLibraryData } from '@/lib/super-admin-control-data';
 
 function toneForChecklist(count: number, positiveTone: string) {
   return count ? positiveTone : 'watch';
@@ -92,52 +93,67 @@ export default async function TourStudioPage({
     latestDraftVersion && latestPublishedVersion
       ? compareSnapshots(latestPublishedVersion.snapshot, latestDraftVersion.snapshot)
       : [];
-  const channelMappings = await fetchAdminGateway<{
-    mappings: Array<{
-      id: string;
-      entityType: string;
-      entityId: string;
-      channelCode: string;
-      externalRef: string;
-      mappingStatus: string;
-      readiness: string;
-      notes?: string | null;
-      updatedAt: string;
-    }>;
-  }>(
-    `/api/admin/catalog/channel-mappings?entityType=Tour&entityId=${studio.tour.id}&limit=40`
-  ).catch(() => ({ mappings: [] }));
-  const qaIssues = await fetchAdminGateway<{
-    issues: Array<{
-      id: string;
-      severity: 'blocker' | 'warning';
-      section: string;
-      message: string;
-      status: 'open' | 'acknowledged' | 'resolved' | 'ignored';
-    }>;
-    counts: {
-      total: number;
-      blockers: number;
-      warnings: number;
-      byStatus: {
-        open: number;
-        acknowledged: number;
-        resolved: number;
-        ignored: number;
-      };
-    };
-  }>(`/api/admin/catalog/qa-issues?entityId=${studio.tour.id}&includeChildren=1&limit=40`).catch(
-    () => ({
-      issues: [],
+  const [channelMappings, qaIssues, mediaLibrary] = await Promise.all([
+    fetchAdminGateway<{
+      mappings: Array<{
+        id: string;
+        entityType: string;
+        entityId: string;
+        channelCode: string;
+        externalRef: string;
+        mappingStatus: string;
+        readiness: string;
+        notes?: string | null;
+        updatedAt: string;
+      }>;
+    }>(
+      `/api/admin/catalog/channel-mappings?entityType=Tour&entityId=${studio.tour.id}&limit=40`
+    ).catch(() => ({ mappings: [] })),
+    fetchAdminGateway<{
+      issues: Array<{
+        id: string;
+        severity: 'blocker' | 'warning';
+        section: string;
+        message: string;
+        status: 'open' | 'acknowledged' | 'resolved' | 'ignored';
+      }>;
       counts: {
-        total: 0,
-        blockers: 0,
-        warnings: 0,
-        byStatus: { open: 0, acknowledged: 0, resolved: 0, ignored: 0 },
-      },
-    })
-  );
+        total: number;
+        blockers: number;
+        warnings: number;
+        byStatus: {
+          open: number;
+          acknowledged: number;
+          resolved: number;
+          ignored: number;
+        };
+      };
+    }>(`/api/admin/catalog/qa-issues?entityId=${studio.tour.id}&includeChildren=1&limit=40`).catch(
+      () => ({
+        issues: [],
+        counts: {
+          total: 0,
+          blockers: 0,
+          warnings: 0,
+          byStatus: { open: 0, acknowledged: 0, resolved: 0, ignored: 0 },
+        },
+      })
+    ),
+    getMediaLibraryData().catch(() => null),
+  ]);
   const publishGateBlocked = qaIssues.counts.blockers > 0;
+  const mediaAssets = mediaLibrary
+    ? mediaLibrary.images
+        .filter((img) => !img.isDeleted)
+        .map((img) => ({
+          id: img.id,
+          url: img.url,
+          alt: img.alt,
+          category: img.category,
+          heroReady: img.heroReady,
+          verticalReady: img.verticalReady,
+        }))
+    : undefined;
 
   return (
     <div className="workspace-page">
@@ -225,7 +241,7 @@ export default async function TourStudioPage({
           />
 
           <section className="workspace-panel studio-section">
-            <TourStudioEditorForm studio={studio} />
+            <TourStudioEditorForm studio={studio} mediaAssets={mediaAssets} />
           </section>
 
           <section className="workspace-panel studio-section">

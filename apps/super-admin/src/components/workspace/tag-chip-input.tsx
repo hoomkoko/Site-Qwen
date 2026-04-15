@@ -1,137 +1,124 @@
 'use client';
 
-import { useCallback, useId, useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 
 interface TagChipInputProps {
+  /** Form field name — maps to the hidden input (newline-separated value) */
   name: string;
-  value: string[];
-  onChange: (tags: string[]) => void;
-  suggestions?: string[];
+  label: string;
+  defaultValue?: string; // newline-separated
+  placeholder?: string;
+  hint?: string;
   allowFreeEntry?: boolean;
   maxTags?: number;
-  placeholder?: string;
-  label?: string;
+  onChange?: () => void;
+}
+
+function parseTagString(raw: string): string[] {
+  return raw
+    .split('\n')
+    .map((t) => t.trim())
+    .filter(Boolean);
+}
+
+function serializeTags(tags: string[]): string {
+  return tags.join('\n');
 }
 
 export function TagChipInput({
   name,
-  value: tags,
-  onChange,
-  suggestions = [],
-  allowFreeEntry = true,
+  label,
+  defaultValue = '',
+  placeholder = 'Type and press Enter to add…',
+  hint,
   maxTags,
-  placeholder = 'Add tag…',
+  onChange,
 }: TagChipInputProps) {
-  const id = useId();
-  const [input, setInput] = useState('');
-  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [tags, setTags] = useState<string[]>(() => parseTagString(defaultValue));
+  const [inputValue, setInputValue] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
+  const id = useId();
 
-  const filteredSuggestions = suggestions.filter(
-    (s) => s.toLowerCase().includes(input.toLowerCase()) && !tags.includes(s)
-  );
+  function addTag(value: string) {
+    const trimmed = value.trim().replace(/,$/, '').trim();
+    if (!trimmed) return;
+    if (tags.includes(trimmed)) return;
+    if (maxTags && tags.length >= maxTags) return;
+    const next = [...tags, trimmed];
+    setTags(next);
+    setInputValue('');
+    onChange?.();
+  }
 
-  const addTag = useCallback(
-    (tag: string) => {
-      const trimmed = tag.trim();
-      if (!trimmed || tags.includes(trimmed)) return;
-      if (maxTags !== undefined && tags.length >= maxTags) return;
-      onChange([...tags, trimmed]);
-      setInput('');
-      setShowSuggestions(false);
-    },
-    [tags, onChange, maxTags]
-  );
+  function removeTag(index: number) {
+    const next = tags.filter((_, i) => i !== index);
+    setTags(next);
+    onChange?.();
+  }
 
-  const removeTag = useCallback(
-    (tag: string) => {
-      onChange(tags.filter((t) => t !== tag));
-    },
-    [tags, onChange]
-  );
-
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+  function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
     if (e.key === 'Enter' || e.key === ',') {
       e.preventDefault();
-      if (allowFreeEntry && input.trim()) addTag(input);
-    } else if (e.key === 'Backspace' && !input && tags.length > 0) {
-      removeTag(tags[tags.length - 1]);
+      addTag(inputValue);
+    } else if (e.key === 'Backspace' && !inputValue && tags.length > 0) {
+      removeTag(tags.length - 1);
     }
-  };
+  }
 
-  const canAdd = maxTags === undefined || tags.length < maxTags;
+  function handleBlur() {
+    if (inputValue.trim()) {
+      addTag(inputValue);
+    }
+  }
 
   return (
-    <div className="tci-root">
-      {/* Hidden input carrying newline-joined values for the server action */}
-      <input type="hidden" name={name} value={tags.join('\n')} />
-
-      <div
-        className="tci-field"
-        onClick={() => inputRef.current?.focus()}
-        role="group"
-        aria-labelledby={`${id}-label`}
-      >
-        {tags.map((tag) => (
-          <span key={tag} className="tci-chip">
+    <div className="tag-chip-input-field">
+      <label htmlFor={id}>
+        <span>{label}</span>
+      </label>
+      {hint && <p className="field-hint">{hint}</p>}
+      {/* Hidden input carries the serialized value for the form action */}
+      <input type="hidden" name={name} value={serializeTags(tags)} />
+      <div className="tag-chip-input-box" onClick={() => inputRef.current?.focus()}>
+        {tags.map((tag, i) => (
+          <span key={i} className="tag-chip">
             {tag}
             <button
               type="button"
-              className="tci-chip-remove"
-              aria-label={`Remove ${tag}`}
+              className="tag-chip-remove"
               onClick={(e) => {
                 e.stopPropagation();
-                removeTag(tag);
+                removeTag(i);
               }}
+              aria-label={`Remove tag: ${tag}`}
             >
-              ×
+              <svg width="8" height="8" viewBox="0 0 8 8" fill="none" aria-hidden="true">
+                <path
+                  d="M1 1L7 7M7 1L1 7"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                />
+              </svg>
             </button>
           </span>
         ))}
-
-        {canAdd && (
-          <div className="tci-input-wrap">
-            <input
-              ref={inputRef}
-              id={`${id}-input`}
-              type="text"
-              className="tci-input"
-              value={input}
-              placeholder={tags.length === 0 ? placeholder : ''}
-              onChange={(e) => {
-                setInput(e.target.value);
-                setShowSuggestions(true);
-              }}
-              onKeyDown={handleKeyDown}
-              onFocus={() => setShowSuggestions(true)}
-              onBlur={() => setTimeout(() => setShowSuggestions(false), 150)}
-              autoComplete="off"
-            />
-            {showSuggestions && filteredSuggestions.length > 0 && (
-              <ul className="tci-suggestions" role="listbox">
-                {filteredSuggestions.slice(0, 8).map((s) => (
-                  <li
-                    key={s}
-                    role="option"
-                    aria-selected={false}
-                    className="tci-suggestion-item"
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      addTag(s);
-                    }}
-                  >
-                    {s}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        )}
+        <input
+          ref={inputRef}
+          id={id}
+          type="text"
+          className="tag-chip-input-text"
+          value={inputValue}
+          placeholder={tags.length === 0 ? placeholder : ''}
+          onChange={(e) => setInputValue(e.target.value)}
+          onKeyDown={handleKeyDown}
+          onBlur={handleBlur}
+          disabled={!!(maxTags && tags.length >= maxTags)}
+        />
       </div>
-
-      {maxTags !== undefined && (
-        <p className="tci-counter">
-          {tags.length}/{maxTags}
+      {maxTags && (
+        <p className="field-hint">
+          {tags.length}/{maxTags} tags
         </p>
       )}
     </div>

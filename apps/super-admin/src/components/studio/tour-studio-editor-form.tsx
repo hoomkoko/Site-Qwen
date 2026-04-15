@@ -1,35 +1,35 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState, useMemo, useRef, useState } from 'react';
+import { useActionState, useEffect, useMemo, useRef, useState } from 'react';
 
 import {
   createTourStudioAction,
   type StudioMutationState,
   updateTourStudioAction,
 } from '@/app/(protected)/catalog/actions';
+import { useUnsavedChanges } from '@/lib/use-unsaved-changes';
 import { StatusBadge } from '@/components/shell/status-badge';
 import {
   PublishReadinessPanel,
   ValidationSummaryPanel,
 } from '@/components/workspace/control-plane-primitives';
-import type { ColumnDef, RowData } from '@/components/workspace/inline-repeater-table';
 import { InlineRepeaterTable } from '@/components/workspace/inline-repeater-table';
+import { LanguageCoverageMatrix } from '@/components/workspace/language-selector';
 import {
-  LanguageCoverageMatrix,
-  type LanguageCoverage,
-} from '@/components/workspace/language-coverage-matrix';
-import {
-  SectionCollapseShell,
-  type SectionStatus,
-} from '@/components/workspace/section-collapse-shell';
+  MediaPickerField,
+  MediaPickerMultiField,
+  type MediaPickerAsset,
+} from '@/components/workspace/media-picker-field';
 import { TagChipInput } from '@/components/workspace/tag-chip-input';
-import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
-import type { SuperAdminTourStudio } from '@/lib/super-admin-studio-data';
+import { useToast } from '@/components/workspace/toast';
+import type { SuperAdminTourStudio, TourStudioOptionCard } from '@/lib/super-admin-studio-data';
 
 import { StudioSubmitButton } from './studio-submit-button';
 
 const initialState: StudioMutationState = { status: 'idle', message: '' };
+
+// ─── Data helpers (unchanged from original) ───────────────────────────────────
 
 function asRecord(value: unknown) {
   return value && typeof value === 'object' && !Array.isArray(value)
@@ -53,18 +53,6 @@ function asStringList(value: unknown) {
 
 function joinLines(values: string[]) {
   return values.join('\n');
-}
-
-function joinQuestions(value: SuperAdminTourStudio['bookingQuestions']) {
-  return value
-    .map((item) => `${item.question} | ${item.required ? 'required' : 'optional'}`)
-    .join('\n');
-}
-
-function joinAddons(value: SuperAdminTourStudio['addons']) {
-  return value
-    .map((item) => `${item.label} | ${item.price} | ${item.perPerson ? 'per-person' : 'one-time'}`)
-    .join('\n');
 }
 
 function joinFaqs(value: unknown) {
@@ -106,6 +94,18 @@ function joinItinerary(value: SuperAdminTourStudio['itineraryDraft']) {
     .join('\n');
 }
 
+function joinSupportedLangs(value: unknown, key: 'inPerson' | 'audio' | 'written') {
+  return Array.isArray(value)
+    ? value
+        .map((item) => asRecord(item))
+        .filter((item): item is Record<string, unknown> => Boolean(item))
+        .filter((item) => item[key] === true)
+        .map((item) => asString(item.language))
+        .filter(Boolean)
+        .join('\n')
+    : '';
+}
+
 function toDateValue(value: string | null) {
   if (!value) return '';
   const date = new Date(value);
@@ -116,11 +116,112 @@ function issues(messages: string[], severity: 'blocker' | 'warning') {
   return messages.map((message, index) => ({ id: `${severity}-${index}`, message, severity }));
 }
 
+// ─── Serialisers for InlineRepeaterTable initial values ──────────────────────
+
+function joinQuestions(value: SuperAdminTourStudio['bookingQuestions']) {
+  return value
+    .map((item) => `${item.question} | ${item.required ? 'required' : 'optional'}`)
+    .join('\n');
+}
+
+function joinAddons(value: SuperAdminTourStudio['addons']) {
+  return value
+    .map((item) => `${item.label} | ${item.price} | ${item.perPerson ? 'per-person' : 'one-time'}`)
+    .join('\n');
+}
+
+// ─── Column definitions for InlineRepeaterTable ──────────────────────────────
+
+const bookingQuestionColumns = [
+  {
+    key: 'question',
+    label: 'Question',
+    type: 'text' as const,
+    placeholder: 'e.g. Any dietary requirements?',
+  },
+  {
+    key: 'required',
+    label: 'Required?',
+    type: 'select' as const,
+    options: [
+      { value: 'required', label: 'Required' },
+      { value: 'optional', label: 'Optional' },
+    ],
+    width: '120px',
+  },
+];
+
+const addonColumns = [
+  { key: 'label', label: 'Label', type: 'text' as const, placeholder: 'e.g. Audio guide' },
+  { key: 'price', label: 'Price', type: 'number' as const, width: '100px' },
+  {
+    key: 'perPerson',
+    label: 'Mode',
+    type: 'select' as const,
+    options: [
+      { value: 'per-person', label: 'Per person' },
+      { value: 'one-time', label: 'One-time' },
+    ],
+    width: '120px',
+  },
+];
+
+const meetingPointColumns = [
+  { key: 'address', label: 'Address', type: 'text' as const, placeholder: 'e.g. 12 Rue de Rivoli' },
+  {
+    key: 'instructions',
+    label: 'Instructions',
+    type: 'text' as const,
+    placeholder: 'Look for the guide with a red flag',
+  },
+  { key: 'lat', label: 'Lat', type: 'number' as const, width: '100px' },
+  { key: 'lng', label: 'Lng', type: 'number' as const, width: '100px' },
+];
+
+const itineraryColumns = [
+  { key: 'title', label: 'Stop title', type: 'text' as const, placeholder: 'e.g. Eiffel Tower' },
+  { key: 'description', label: 'Description', type: 'textarea' as const },
+  {
+    key: 'duration',
+    label: 'Duration',
+    type: 'text' as const,
+    placeholder: '45 min',
+    width: '100px',
+  },
+  {
+    key: 'type',
+    label: 'Type',
+    type: 'select' as const,
+    options: [
+      { value: 'visit', label: 'Visit' },
+      { value: 'transit', label: 'Transit' },
+      { value: 'activity', label: 'Activity' },
+      { value: 'meal', label: 'Meal' },
+      { value: 'hotel', label: 'Hotel' },
+    ],
+    width: '110px',
+  },
+  { key: 'lat', label: 'Lat', type: 'number' as const, width: '90px' },
+  { key: 'lng', label: 'Lng', type: 'number' as const, width: '90px' },
+];
+
+const faqColumns = [
+  {
+    key: 'question',
+    label: 'Question',
+    type: 'text' as const,
+    placeholder: 'e.g. Is transport included?',
+  },
+  { key: 'answer', label: 'Answer', type: 'textarea' as const },
+];
+
+// ─── Section definitions ──────────────────────────────────────────────────────
+
 const sections = [
-  ['basics', 'Identity'],
-  ['taxonomy', 'Classification'],
+  ['basics', 'Basics'],
+  ['taxonomy', 'Taxonomy'],
   ['media', 'Media'],
-  ['commercials', 'Pricing'],
+  ['commercials', 'Commercials'],
   ['logistics', 'Logistics'],
   ['content', 'Content'],
   ['quality', 'Quality'],
@@ -129,66 +230,61 @@ const sections = [
   ['publish', 'Publish'],
 ] as const;
 
-const BOOKING_QUESTION_COLS: ColumnDef[] = [
-  { key: 'question', label: 'Question', type: 'text', required: true },
-  {
-    key: 'required',
-    label: 'Required',
-    type: 'select',
-    options: [
-      { value: 'required', label: 'Required' },
-      { value: 'optional', label: 'Optional' },
-    ],
-    width: '110px',
-  },
-];
+// ─── Guarded back link ────────────────────────────────────────────────────────
 
-const TOUR_ADDON_COLS: ColumnDef[] = [
-  { key: 'label', label: 'Label', type: 'text', required: true, placeholder: 'Add-on name' },
-  { key: 'price', label: 'Price', type: 'number', min: 0, step: 0.01, width: '90px' },
-  {
-    key: 'perPerson',
-    label: 'Billing',
-    type: 'select',
-    options: [
-      { value: 'per-person', label: 'Per person' },
-      { value: 'one-time', label: 'One-time' },
-    ],
-    width: '110px',
-  },
-];
-
-function toBookingQuestionRows(value: SuperAdminTourStudio['bookingQuestions']): RowData[] {
-  return value.map((q) => ({
-    question: q.question,
-    required: q.required ? 'required' : 'optional',
-  }));
+function GuardedBackLink({
+  href,
+  isDirty,
+  children,
+}: {
+  href: string;
+  isDirty: boolean;
+  children: React.ReactNode;
+}) {
+  const handleClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (isDirty && !window.confirm('You have unsaved changes. Leave without saving?')) {
+      e.preventDefault();
+    }
+  };
+  return (
+    <Link href={href} className="studio-back-link" onClick={handleClick}>
+      {children}
+    </Link>
+  );
 }
 
-function toTourAddonRows(value: SuperAdminTourStudio['addons']): RowData[] {
-  return value.map((a) => ({
-    label: a.label,
-    price: a.price,
-    perPerson: a.perPerson ? 'per-person' : 'one-time',
-  }));
-}
+// ─── Main component ───────────────────────────────────────────────────────────
 
-export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio }) {
+export function TourStudioEditorForm({
+  studio,
+  mediaAssets,
+}: {
+  studio: SuperAdminTourStudio;
+  mediaAssets?: MediaPickerAsset[];
+}) {
   const isCreate = !studio.tour.id;
   const [state, formAction] = useActionState(
     isCreate ? createTourStudioAction : updateTourStudioAction,
     initialState
   );
   const [activeSection, setActiveSection] = useState<(typeof sections)[number][0]>('basics');
-  const [isDirty, setIsDirty] = useState(false);
-  const { confirmDiscard } = useUnsavedChangesGuard(isDirty);
-  const formRef = useRef<HTMLFormElement>(null);
-  const [bookingQuestionRows, setBookingQuestionRows] = useState<RowData[]>(() =>
-    toBookingQuestionRows(studio.bookingQuestions)
-  );
-  const [tourAddonRows, setTourAddonRows] = useState<RowData[]>(() =>
-    toTourAddonRows(studio.addons)
-  );
+
+  const { isDirty, markDirty, markClean } = useUnsavedChanges();
+  const toast = useToast();
+  const prevStatus = useRef<string>('idle');
+
+  // Fire toast on save result and mark form clean on success
+  useEffect(() => {
+    if (state.status !== prevStatus.current) {
+      prevStatus.current = state.status;
+      if (state.status === 'success') {
+        toast.success(state.message || 'Tour saved.');
+        markClean();
+      } else if (state.status === 'error') {
+        toast.error(state.message || 'Save failed. Please try again.');
+      }
+    }
+  }, [state.status, state.message, toast, markClean]);
 
   const tourContent = asRecord(studio.tourContent);
   const admin = asRecord(tourContent?.admin);
@@ -204,49 +300,6 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
   const supportedLangs = Array.isArray(guideInfo?.supportedLangs) ? guideInfo.supportedLangs : [];
   const meetingInfo = asRecord(studio.meetingInfo);
 
-  // Tag chip state
-  const [tagValues, setTagValues] = useState<Record<string, string[]>>(() => ({
-    tags: asStringList(taxonomy?.tags),
-    audienceTags: asStringList(taxonomy?.audienceTags),
-    travelStyleTags: asStringList(taxonomy?.travelStyleTags),
-    seasonalityTags: asStringList(taxonomy?.seasonalityTags),
-    activityBadges: asStringList(taxonomy?.activityBadges),
-  }));
-
-  // Language coverage state
-  const [langCoverage, setLangCoverage] = useState<LanguageCoverage[]>(() => {
-    const rows = new Map<string, LanguageCoverage>();
-    const process = (langs: unknown, mode: 'inPerson' | 'audio' | 'written') => {
-      if (!Array.isArray(langs)) return;
-      langs.forEach((item) => {
-        const rec = asRecord(item);
-        const lang = rec ? asString(rec.language) : typeof item === 'string' ? item : '';
-        if (!lang) return;
-        const existing = rows.get(lang) ?? {
-          language: lang,
-          inPerson: false,
-          audio: false,
-          written: false,
-        };
-        rows.set(lang, { ...existing, [mode]: true });
-      });
-    };
-    // supportedLangs is the merged array from server
-    supportedLangs.forEach((item) => {
-      const rec = asRecord(item);
-      if (!rec) return;
-      const lang = asString(rec.language);
-      if (!lang) return;
-      rows.set(lang, {
-        language: lang,
-        inPerson: asBoolean(rec.inPerson),
-        audio: asBoolean(rec.audio),
-        written: asBoolean(rec.written),
-      });
-    });
-    return [...rows.values()];
-  });
-
   const sectionStatus = useMemo(
     () => ({
       basics: !studio.tour.title || !studio.status ? 'blocked' : 'ready',
@@ -257,25 +310,14 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
       content: studio.highlights.length >= 3 ? 'ready' : 'watch',
       quality: studio.blockers.length ? 'blocked' : studio.warnings.length ? 'watch' : 'ready',
       preview: studio.previewSurfaces.length ? 'ready' : 'watch',
-      seo: asString(seo?.metaTitle) ? 'ready' : 'watch',
+      seo: 'optional' as const,
       publish: studio.blockers.length ? 'blocked' : 'ready',
     }),
-    [studio, seo]
-  );
-
-  const readySectionCount = useMemo(
-    () => Object.values(sectionStatus).filter((s) => s === 'ready').length,
-    [sectionStatus]
+    [studio]
   );
 
   return (
-    <form
-      ref={formRef}
-      action={formAction}
-      className="studio-form studio-guided-form"
-      onChange={() => setIsDirty(true)}
-      onSubmit={() => setIsDirty(false)}
-    >
+    <form action={formAction} className="studio-form studio-guided-form" onChange={markDirty}>
       {!isCreate ? <input type="hidden" name="tourId" value={studio.tour.id} /> : null}
 
       <header className="studio-guided-form-header">
@@ -285,6 +327,10 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
           <p className="field-hint">
             Work section-by-section, then publish only when blockers are clear.
           </p>
+          {/* P1-02: Back link lives here, away from the Save button */}
+          <GuardedBackLink href="/catalog/tours" isDirty={isDirty}>
+            ← Back to tours
+          </GuardedBackLink>
         </div>
         <StatusBadge tone={studio.tour.lifecycle}>{studio.tour.lifecycle}</StatusBadge>
       </header>
@@ -299,27 +345,26 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
             onClick={(event) => {
               event.preventDefault();
               setActiveSection(id);
-              // Open the section via custom event if SectionCollapseShell is used
-              const el = document.getElementById(`tour-${id}`);
-              el?.dispatchEvent(new Event('section:open'));
-              el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
             }}
           >
             <span>{label}</span>
             <StatusBadge tone={sectionStatus[id]}>{sectionStatus[id]}</StatusBadge>
           </a>
         ))}
-        <span className="studio-nav-completion">
-          {readySectionCount}/{sections.length} ready
-        </span>
       </nav>
 
-      <SectionCollapseShell
+      {/* ── Basics ─────────────────────────────────────────────────────────── */}
+      <section
         id="tour-basics"
-        title="Identity"
-        status={sectionStatus.basics as SectionStatus}
+        className="studio-guided-section"
+        hidden={activeSection !== 'basics'}
+        aria-hidden={activeSection !== 'basics'}
       >
-        <p className="studio-section-desc">Define identity and lifecycle metadata.</p>
+        <div className="studio-guided-section-head">
+          <h3>Basics</h3>
+          <StatusBadge tone={sectionStatus.basics}>{sectionStatus.basics}</StatusBadge>
+        </div>
+        <p>Define identity and lifecycle metadata.</p>
         <div className="studio-form-grid">
           <label className="field">
             <span>Public title</span>
@@ -372,18 +417,26 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
             <input type="date" name="endDate" defaultValue={toDateValue(studio.endDate)} />
           </label>
         </div>
+        {/* P1-TOUR-09: only render when there are issues */}
         <ValidationSummaryPanel
           title="Basics validation"
+          hideWhenClean
           issues={[...(!studio.slug ? issues(['Slug is still missing.'], 'warning') : [])]}
         />
-      </SectionCollapseShell>
+      </section>
 
-      <SectionCollapseShell
+      {/* ── Taxonomy ───────────────────────────────────────────────────────── */}
+      <section
         id="tour-taxonomy"
-        title="Classification"
-        status={sectionStatus.taxonomy as SectionStatus}
+        className="studio-guided-section"
+        hidden={activeSection !== 'taxonomy'}
+        aria-hidden={activeSection !== 'taxonomy'}
       >
-        <p className="studio-section-desc">Set discovery and catalog classification posture.</p>
+        <div className="studio-guided-section-head">
+          <h3>Taxonomy</h3>
+          <StatusBadge tone={sectionStatus.taxonomy}>{sectionStatus.taxonomy}</StatusBadge>
+        </div>
+        <p>Set discovery and catalog classification posture.</p>
         <div className="studio-form-grid">
           <label className="field">
             <span>Tour type</span>
@@ -439,51 +492,47 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
               defaultValue={asString(taxonomy?.experienceLevel)}
             />
           </label>
-          <div className="field field-span-full">
-            <span className="field-label">Tags</span>
-            <TagChipInput
-              name="tags"
-              value={tagValues.tags}
-              onChange={(vals) => setTagValues((prev) => ({ ...prev, tags: vals }))}
-              allowFreeEntry
-            />
-          </div>
-          <div className="field">
-            <span className="field-label">Audience tags</span>
-            <TagChipInput
-              name="audienceTags"
-              value={tagValues.audienceTags}
-              onChange={(vals) => setTagValues((prev) => ({ ...prev, audienceTags: vals }))}
-              allowFreeEntry
-            />
-          </div>
-          <div className="field">
-            <span className="field-label">Travel style tags</span>
-            <TagChipInput
-              name="travelStyleTags"
-              value={tagValues.travelStyleTags}
-              onChange={(vals) => setTagValues((prev) => ({ ...prev, travelStyleTags: vals }))}
-              allowFreeEntry
-            />
-          </div>
-          <div className="field">
-            <span className="field-label">Seasonality tags</span>
-            <TagChipInput
-              name="seasonalityTags"
-              value={tagValues.seasonalityTags}
-              onChange={(vals) => setTagValues((prev) => ({ ...prev, seasonalityTags: vals }))}
-              allowFreeEntry
-            />
-          </div>
-          <div className="field">
-            <span className="field-label">Activity badges</span>
-            <TagChipInput
-              name="activityBadges"
-              value={tagValues.activityBadges}
-              onChange={(vals) => setTagValues((prev) => ({ ...prev, activityBadges: vals }))}
-              allowFreeEntry
-            />
-          </div>
+        </div>
+        {/* P2-03: Tags → TagChipInput (replaces newline textareas) */}
+        <TagChipInput
+          name="tags"
+          label="Tags"
+          defaultValue={joinLines(asStringList(taxonomy?.tags))}
+          placeholder="Type a tag and press Enter…"
+          hint="General discovery tags for this tour."
+          onChange={markDirty}
+        />
+        <div className="studio-form-grid">
+          <TagChipInput
+            name="audienceTags"
+            label="Audience tags"
+            defaultValue={joinLines(asStringList(taxonomy?.audienceTags))}
+            placeholder="e.g. families, couples…"
+            onChange={markDirty}
+          />
+          <TagChipInput
+            name="travelStyleTags"
+            label="Travel style tags"
+            defaultValue={joinLines(asStringList(taxonomy?.travelStyleTags))}
+            placeholder="e.g. adventure, cultural…"
+            onChange={markDirty}
+          />
+          <TagChipInput
+            name="seasonalityTags"
+            label="Seasonality tags"
+            defaultValue={joinLines(asStringList(taxonomy?.seasonalityTags))}
+            placeholder="e.g. summer, year-round…"
+            onChange={markDirty}
+          />
+          <TagChipInput
+            name="activityBadges"
+            label="Activity badges"
+            defaultValue={joinLines(asStringList(taxonomy?.activityBadges))}
+            placeholder="e.g. outdoor, guided…"
+            onChange={markDirty}
+          />
+        </div>
+        <div className="studio-form-grid">
           <label className="field">
             <span>Pickup classification</span>
             <input
@@ -511,23 +560,41 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
             <span>Combo</span>
           </label>
         </div>
-      </SectionCollapseShell>
+      </section>
 
-      <SectionCollapseShell
+      {/* ── Media ──────────────────────────────────────────────────────────── */}
+      <section
         id="tour-media"
-        title="Media"
-        status={sectionStatus.media as SectionStatus}
+        className="studio-guided-section"
+        hidden={activeSection !== 'media'}
+        aria-hidden={activeSection !== 'media'}
       >
-        <p className="studio-section-desc">Control hero and gallery quality.</p>
+        <div className="studio-guided-section-head">
+          <h3>Media</h3>
+          <StatusBadge tone={sectionStatus.media}>{sectionStatus.media}</StatusBadge>
+        </div>
+        <p>Control hero and gallery quality.</p>
         <div className="studio-form-grid">
-          <label className="field field-span-full">
-            <span>Hero URL</span>
-            <input type="url" name="mainImage" defaultValue={studio.heroImage ?? ''} />
-          </label>
-          <label className="field field-span-full">
-            <span>Gallery URLs</span>
-            <textarea name="gallery" rows={4} defaultValue={joinLines(studio.gallery)} />
-          </label>
+          <div className="field-span-full">
+            <MediaPickerField
+              name="mainImage"
+              label="Hero image"
+              defaultValue={studio.heroImage ?? ''}
+              assets={mediaAssets}
+              hint="Primary hero shown on listing cards and tour detail pages."
+              onChange={markDirty}
+            />
+          </div>
+          <div className="field-span-full">
+            <MediaPickerMultiField
+              name="gallery"
+              label="Gallery images"
+              defaultValue={joinLines(studio.gallery)}
+              assets={mediaAssets}
+              hint="Additional images for the gallery carousel (one per line, or browse to select)."
+              onChange={markDirty}
+            />
+          </div>
           <label className="field">
             <span>Media alt text</span>
             <input type="text" name="mediaAltText" defaultValue={asString(media?.altText)} />
@@ -565,14 +632,20 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
             <input type="text" name="customTag" defaultValue={studio.customTag ?? ''} />
           </label>
         </div>
-      </SectionCollapseShell>
+      </section>
 
-      <SectionCollapseShell
+      {/* ── Commercials ────────────────────────────────────────────────────── */}
+      <section
         id="tour-commercials"
-        title="Pricing"
-        status={sectionStatus.commercials as SectionStatus}
+        className="studio-guided-section"
+        hidden={activeSection !== 'commercials'}
+        aria-hidden={activeSection !== 'commercials'}
       >
-        <p className="studio-section-desc">Set pricing posture and option linkage context.</p>
+        <div className="studio-guided-section-head">
+          <h3>Commercials</h3>
+          <StatusBadge tone={sectionStatus.commercials}>{sectionStatus.commercials}</StatusBadge>
+        </div>
+        <p>Set pricing posture and option linkage context.</p>
         <div className="studio-form-grid">
           <label className="field">
             <span>Base price</span>
@@ -640,35 +713,32 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
               defaultValue={studio.otaPrice ?? ''}
             />
           </label>
-          <div className="field field-span-full">
-            <span className="field-label">Booking questions</span>
-            <InlineRepeaterTable
-              name="bookingQuestions"
-              value={bookingQuestionRows}
-              onChange={(rows) => {
-                setBookingQuestionRows(rows);
-                setIsDirty(true);
-              }}
-              columns={BOOKING_QUESTION_COLS}
-              addLabel="Add question"
-              emptyMessage="No booking questions."
-            />
-          </div>
-          <div className="field field-span-full">
-            <span className="field-label">Add-ons</span>
-            <InlineRepeaterTable
-              name="addons"
-              value={tourAddonRows}
-              onChange={(rows) => {
-                setTourAddonRows(rows);
-                setIsDirty(true);
-              }}
-              columns={TOUR_ADDON_COLS}
-              addLabel="Add add-on"
-              emptyMessage="No add-ons."
-            />
-          </div>
         </div>
+
+        {/* P1-06: Booking questions — replaced textarea with InlineRepeaterTable */}
+        <InlineRepeaterTable
+          name="bookingQuestions"
+          label="Booking questions"
+          columns={bookingQuestionColumns}
+          defaultValue={joinQuestions(studio.bookingQuestions)}
+          addLabel="Add question"
+          emptyMessage="No booking questions configured."
+          hint="Questions shown to the customer during checkout."
+          onChange={markDirty}
+        />
+
+        {/* P1-06: Add-ons — replaced textarea with InlineRepeaterTable */}
+        <InlineRepeaterTable
+          name="addons"
+          label="Add-ons"
+          columns={addonColumns}
+          defaultValue={joinAddons(studio.addons)}
+          addLabel="Add add-on"
+          emptyMessage="No add-ons configured."
+          hint="Optional extras customers can purchase at booking."
+          onChange={markDirty}
+        />
+
         <div className="studio-checkbox-grid">
           <label className="studio-checkbox">
             <input type="checkbox" name="isGroupPackage" defaultChecked={studio.isGroupPackage} />
@@ -683,14 +753,61 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
             <span>Reserve now pay later</span>
           </label>
         </div>
-      </SectionCollapseShell>
 
-      <SectionCollapseShell
+        {/* P2-10: OptionSummaryList — compact list of linked options */}
+        <div className="studio-option-summary-list">
+          <div className="studio-option-summary-list-header">
+            <span>Options ({studio.options.length})</span>
+            <Link
+              href={`/catalog/options?tourId=${studio.tour.id}`}
+              className="control-secondary-link"
+            >
+              Manage options ↗
+            </Link>
+          </div>
+          {studio.options.length === 0 ? (
+            <p className="studio-option-summary-empty">
+              No options yet. At least one active option with a price is required to publish.
+            </p>
+          ) : (
+            <ul className="studio-option-summary-items">
+              {studio.options.map((opt: TourStudioOptionCard) => (
+                <li key={opt.id} className="studio-option-summary-item">
+                  <div className="studio-option-summary-item-main">
+                    <span className="studio-option-summary-item-title">{opt.title}</span>
+                    <span className="studio-option-summary-item-price">{opt.priceLabel}</span>
+                    <StatusBadge tone={opt.state}>{opt.state}</StatusBadge>
+                  </div>
+                  <div className="studio-option-summary-item-meta">
+                    <span>{opt.readinessScore}% ready</span>
+                    {opt.isDefault && <span className="studio-option-summary-badge">Default</span>}
+                    {opt.isPopular && <span className="studio-option-summary-badge">Popular</span>}
+                  </div>
+                  <Link
+                    href={`/catalog/tours/${studio.tour.id}/options/${opt.id}`}
+                    className="studio-option-summary-item-edit"
+                  >
+                    Edit ↗
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </section>
+
+      {/* ── Logistics ──────────────────────────────────────────────────────── */}
+      <section
         id="tour-logistics"
-        title="Logistics"
-        status={sectionStatus.logistics as SectionStatus}
+        className="studio-guided-section"
+        hidden={activeSection !== 'logistics'}
+        aria-hidden={activeSection !== 'logistics'}
       >
-        <p className="studio-section-desc">Control meeting, pickup, guide, and route posture.</p>
+        <div className="studio-guided-section-head">
+          <h3>Logistics</h3>
+          <StatusBadge tone={sectionStatus.logistics}>{sectionStatus.logistics}</StatusBadge>
+        </div>
+        <p>Control meeting, pickup, guide, and route posture.</p>
         <div className="studio-form-grid">
           <label className="field">
             <span>Cancellation label</span>
@@ -736,17 +853,17 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
             <span>Guide notes</span>
             <textarea name="guideNotes" rows={3} defaultValue={asString(guideInfo?.notes)} />
           </label>
-          <div className="field field-span-full">
-            <span className="field-label">Language coverage</span>
+          <div className="field-span-full">
             <LanguageCoverageMatrix
-              nameInPerson="guideLanguages"
-              nameAudio="audioGuideLanguages"
-              nameWritten="writtenGuideLanguages"
-              value={langCoverage}
-              onChange={(rows) => {
-                setLangCoverage(rows);
-                setIsDirty(true);
-              }}
+              guideName="guideLanguages"
+              audioName="audioGuideLanguages"
+              writtenName="writtenGuideLanguages"
+              label="Language coverage"
+              hint="Select which delivery modes are available for each language."
+              defaultGuide={joinSupportedLangs(supportedLangs, 'inPerson')}
+              defaultAudio={joinSupportedLangs(supportedLangs, 'audio')}
+              defaultWritten={joinSupportedLangs(supportedLangs, 'written')}
+              onChange={markDirty}
             />
           </div>
           <label className="field">
@@ -786,23 +903,31 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
               }
             />
           </label>
-          <label className="field field-span-full">
-            <span>Meeting points</span>
-            <textarea
-              name="meetingPoints"
-              rows={4}
-              defaultValue={joinMeetingPoints(meetingInfo?.meetingPoints)}
-            />
-          </label>
-          <label className="field field-span-full">
-            <span>Itinerary entries</span>
-            <textarea
-              name="itineraryEntries"
-              rows={5}
-              defaultValue={joinItinerary(studio.itineraryDraft)}
-            />
-          </label>
         </div>
+
+        {/* Replace pipe-delimited meeting points textarea with structured table */}
+        <InlineRepeaterTable
+          name="meetingPoints"
+          label="Meeting points"
+          columns={meetingPointColumns}
+          defaultValue={joinMeetingPoints(meetingInfo?.meetingPoints)}
+          addLabel="Add meeting point"
+          emptyMessage="No meeting points configured."
+          hint="Where guests should gather. At least one meeting point is required."
+          onChange={markDirty}
+        />
+
+        {/* Replace pipe-delimited itinerary textarea with structured table */}
+        <InlineRepeaterTable
+          name="itineraryEntries"
+          label="Itinerary"
+          columns={itineraryColumns}
+          defaultValue={joinItinerary(studio.itineraryDraft)}
+          addLabel="Add stop"
+          emptyMessage="No itinerary stops configured."
+          hint="Step-by-step route and activity breakdown."
+          onChange={markDirty}
+        />
         <div className="studio-checkbox-grid">
           <label className="studio-checkbox">
             <input
@@ -821,16 +946,20 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
             <span>Ends at meeting point</span>
           </label>
         </div>
-      </SectionCollapseShell>
+      </section>
 
-      <SectionCollapseShell
+      {/* ── Content ────────────────────────────────────────────────────────── */}
+      <section
         id="tour-content"
-        title="Content"
-        status={sectionStatus.content as SectionStatus}
+        className="studio-guided-section"
+        hidden={activeSection !== 'content'}
+        aria-hidden={activeSection !== 'content'}
       >
-        <p className="studio-section-desc">
-          Compose public narrative, trust cues, and policy-facing copy.
-        </p>
+        <div className="studio-guided-section-head">
+          <h3>Content</h3>
+          <StatusBadge tone={sectionStatus.content}>{sectionStatus.content}</StatusBadge>
+        </div>
+        <p>Compose public narrative, trust cues, and policy-facing copy.</p>
         <div className="studio-form-grid">
           <label className="field field-span-full">
             <span>Short description</span>
@@ -936,11 +1065,19 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
               defaultValue={joinLines(asStringList(importantDetails?.weatherNotes))}
             />
           </label>
-          <label className="field field-span-full">
-            <span>FAQ entries</span>
-            <textarea name="faqEntries" rows={4} defaultValue={joinFaqs(tourContent?.faqs)} />
-          </label>
         </div>
+
+        {/* Replace pipe-delimited FAQ textarea with structured table */}
+        <InlineRepeaterTable
+          name="faqEntries"
+          label="FAQ entries"
+          columns={faqColumns}
+          defaultValue={joinFaqs(tourContent?.faqs)}
+          addLabel="Add FAQ"
+          emptyMessage="No FAQ entries configured."
+          hint="Frequently asked questions shown on the tour detail page."
+          onChange={markDirty}
+        />
         <div className="studio-checkbox-grid">
           <label className="studio-checkbox">
             <input
@@ -971,14 +1108,20 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
             <span>Official guide</span>
           </label>
         </div>
-      </SectionCollapseShell>
+      </section>
 
-      <SectionCollapseShell
+      {/* ── Quality ────────────────────────────────────────────────────────── */}
+      <section
         id="tour-quality"
-        title="Quality"
-        status={sectionStatus.quality as SectionStatus}
+        className="studio-guided-section"
+        hidden={activeSection !== 'quality'}
+        aria-hidden={activeSection !== 'quality'}
       >
-        <p className="studio-section-desc">Review policy details and clear blockers.</p>
+        <div className="studio-guided-section-head">
+          <h3>Quality</h3>
+          <StatusBadge tone={sectionStatus.quality}>{sectionStatus.quality}</StatusBadge>
+        </div>
+        <p>Review policy details and clear blockers.</p>
         <div className="studio-form-grid">
           <label className="field field-span-full">
             <span>Cancellation details</span>
@@ -1021,18 +1164,26 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
             <textarea name="safetyNotes" rows={3} defaultValue={asString(policies?.safetyNotes)} />
           </label>
         </div>
+        {/* P1-TOUR-09: only render when there are issues */}
         <ValidationSummaryPanel
           title="Quality findings"
+          hideWhenClean
           issues={[...issues(studio.blockers, 'blocker'), ...issues(studio.warnings, 'warning')]}
         />
-      </SectionCollapseShell>
+      </section>
 
-      <SectionCollapseShell
+      {/* ── Preview ────────────────────────────────────────────────────────── */}
+      <section
         id="tour-preview"
-        title="Preview"
-        status={sectionStatus.preview as SectionStatus}
+        className="studio-guided-section"
+        hidden={activeSection !== 'preview'}
+        aria-hidden={activeSection !== 'preview'}
       >
-        <p className="studio-section-desc">Operator and customer-facing summary snapshot.</p>
+        <div className="studio-guided-section-head">
+          <h3>Preview</h3>
+          <StatusBadge tone={sectionStatus.preview}>{sectionStatus.preview}</StatusBadge>
+        </div>
+        <p>Operator and customer-facing summary snapshot.</p>
         <div className="studio-fact-grid">
           <div>
             <span>Tour</span>
@@ -1051,20 +1202,26 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
             <strong>{studio.previewSurfaces.join(', ') || 'Not configured'}</strong>
           </div>
         </div>
-      </SectionCollapseShell>
+      </section>
 
-      <SectionCollapseShell
-        id="tour-publish"
-        title="Publish"
-        status={sectionStatus.publish as SectionStatus}
+      {/* ── SEO (P2-12: split from Publish) ────────────────────────────────── */}
+      <section
+        id="tour-seo"
+        className="studio-guided-section"
+        hidden={activeSection !== 'seo'}
+        aria-hidden={activeSection !== 'seo'}
       >
-        <p className="studio-section-desc">Finalize metadata and move into release governance.</p>
+        <div className="studio-guided-section-head">
+          <h3>SEO</h3>
+          <StatusBadge tone={sectionStatus.seo}>{sectionStatus.seo}</StatusBadge>
+        </div>
+        <p>Search engine metadata. Recommended but not required to publish.</p>
         <div className="studio-form-grid">
           <label className="field">
             <span>Meta title</span>
             <input type="text" name="metaTitle" defaultValue={asString(seo?.metaTitle)} />
           </label>
-          <label className="field">
+          <label className="field field-span-full">
             <span>Meta description</span>
             <textarea
               name="metaDescription"
@@ -1076,10 +1233,16 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
             <span>Canonical slug</span>
             <input type="text" name="canonicalSlug" defaultValue={asString(seo?.canonicalSlug)} />
           </label>
-          <label className="field">
-            <span>OG image URL</span>
-            <input type="url" name="ogImage" defaultValue={asString(seo?.ogImage)} />
-          </label>
+          <div>
+            <MediaPickerField
+              name="ogImage"
+              label="OG image"
+              defaultValue={asString(seo?.ogImage)}
+              assets={mediaAssets}
+              hint="Open Graph image for social previews (recommended 1200×630)."
+              onChange={markDirty}
+            />
+          </div>
           <label className="field field-span-full">
             <span>Schema preview JSON</span>
             <textarea name="schemaPreview" rows={4} defaultValue={asString(seo?.schemaPreview)} />
@@ -1089,6 +1252,109 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
             <textarea name="searchSnippet" rows={3} defaultValue={asString(seo?.searchSnippet)} />
           </label>
         </div>
+      </section>
+
+      {/* ── Publish ────────────────────────────────────────────────────────── */}
+      <section
+        id="tour-publish"
+        className="studio-guided-section"
+        hidden={activeSection !== 'publish'}
+        aria-hidden={activeSection !== 'publish'}
+      >
+        <div className="studio-guided-section-head">
+          <h3>Publish</h3>
+          <StatusBadge tone={sectionStatus.publish}>{sectionStatus.publish}</StatusBadge>
+        </div>
+        <p>
+          Review blockers and move into release governance. All fields in this section are
+          read-only.
+        </p>
+
+        {/* P2-09: "What's left" checklist */}
+        <div className="studio-whats-left">
+          <span className="studio-whats-left-title">Readiness checklist</span>
+          <ul className="studio-whats-left-list">
+            {[
+              {
+                id: 'basics',
+                label: 'Identity',
+                done: sectionStatus.basics === 'ready',
+                detail: studio.tour.title || 'Title missing',
+                section: 'basics' as const,
+              },
+              {
+                id: 'media',
+                label: 'Hero image',
+                done: sectionStatus.media === 'ready',
+                detail: studio.heroImage ? 'Hero set' : 'Hero image required',
+                section: 'media' as const,
+              },
+              {
+                id: 'commercials',
+                label: 'Options',
+                done: studio.options.length > 0 && studio.price > 0,
+                detail:
+                  studio.options.length > 0
+                    ? `${studio.options.length} option(s) · From $${studio.price}`
+                    : 'No options configured',
+                section: 'commercials' as const,
+              },
+              {
+                id: 'logistics',
+                label: 'Meeting point',
+                done: sectionStatus.logistics === 'ready',
+                detail:
+                  studio.meetingPointsCount > 0
+                    ? `${studio.meetingPointsCount} point(s)`
+                    : 'Meeting point required',
+                section: 'logistics' as const,
+              },
+              {
+                id: 'content',
+                label: 'Highlights',
+                done: sectionStatus.content === 'ready',
+                detail:
+                  studio.highlights.length >= 3
+                    ? `${studio.highlights.length} highlights`
+                    : `${studio.highlights.length}/3 required`,
+                section: 'content' as const,
+              },
+              {
+                id: 'quality',
+                label: 'Quality',
+                done: sectionStatus.quality === 'ready',
+                detail: studio.blockers.length
+                  ? `${studio.blockers.length} blocker(s)`
+                  : studio.warnings.length
+                    ? `${studio.warnings.length} warning(s)`
+                    : 'All clear',
+                section: 'quality' as const,
+              },
+            ].map((item) => (
+              <li
+                key={item.id}
+                className="studio-whats-left-item"
+                data-done={item.done ? 'true' : 'false'}
+              >
+                <span className="studio-whats-left-icon" aria-hidden="true">
+                  {item.done ? '✓' : '✗'}
+                </span>
+                <span className="studio-whats-left-label">{item.label}</span>
+                <span className="studio-whats-left-detail">{item.detail}</span>
+                {!item.done && (
+                  <button
+                    type="button"
+                    className="studio-whats-left-fix"
+                    onClick={() => setActiveSection(item.section)}
+                  >
+                    Fix ↗
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+
         <PublishReadinessPanel
           score={studio.tour.readinessScore}
           blockers={studio.blockers.length}
@@ -1111,13 +1377,10 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
             </>
           }
         />
-      </SectionCollapseShell>
+      </section>
 
-      {state.status !== 'idle' ? (
-        <p className={`form-alert form-alert-${state.status}`}>{state.message}</p>
-      ) : null}
-
-      <div className="sticky-action-bar">
+      {/* P1-02: Sticky bar contains ONLY the save action — back link is in the header */}
+      <div className="sticky-action-bar sticky-action-bar-save-only">
         <div>
           <strong>
             {isCreate ? 'Create draft and continue in studio' : 'Save changes safely'}
@@ -1127,17 +1390,9 @@ export function TourStudioEditorForm({ studio }: { studio: SuperAdminTourStudio 
               ? `${studio.blockers.length} blocker(s) remain.`
               : `${studio.warnings.length} warning(s) remain.`}
           </span>
+          {isDirty && <span className="sticky-unsaved-indicator">Unsaved changes</span>}
         </div>
         <div className="sticky-action-bar-actions">
-          <Link
-            href="/catalog/tours"
-            className="control-secondary-link"
-            onClick={(e) => {
-              if (!confirmDiscard()) e.preventDefault();
-            }}
-          >
-            Back to tours
-          </Link>
           <StudioSubmitButton
             idleLabel={isCreate ? 'Create draft tour' : 'Save studio changes'}
             pendingLabel={isCreate ? 'Creating draft...' : 'Saving changes...'}

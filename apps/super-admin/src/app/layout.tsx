@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import localFont from 'next/font/local';
 import './globals.css';
 
+import { ToastProvider } from '@/components/workspace/toast';
+
 const controlSans = localFont({
   src: '../../../storefront/public/fonts/outfit-latin-var.woff2',
   variable: '--font-control-sans',
@@ -22,7 +24,9 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${controlSans.variable} ${controlSerif.variable}`}>
-      <body>{children}</body>
+      <body>
+        <ToastProvider>{children}</ToastProvider>
+      </body>
     </html>
   );
 }
