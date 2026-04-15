@@ -1,14 +1,20 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useActionState,
+  useEffect,
+  useMemo,
+  useState,
+  type MouseEvent,
+  type ReactNode,
+} from 'react';
 
 import {
   createOptionStudioAction,
   type StudioMutationState,
   updateOptionStudioAction,
 } from '@/app/(protected)/catalog/actions';
-import { useUnsavedChanges } from '@/lib/use-unsaved-changes';
 import { StatusBadge } from '@/components/shell/status-badge';
 import {
   PublishReadinessPanel,
@@ -28,10 +34,7 @@ import {
 import { TimeSlotList } from '@/components/workspace/time-slot-list';
 import { TimezoneSelect } from '@/components/workspace/timezone-select';
 import { useToast } from '@/components/workspace/toast';
-// import {
-//   BlackoutDateRangeList,
-//   type BlackoutDateRange,
-// } from '@/components/workspace/blackout-date-range-list'; // Step 5: removed unused
+import { useUnsavedChanges } from '@/lib/use-unsaved-changes';
 
 import type { TourStudioOptionCard } from '@/lib/super-admin-studio-data';
 
@@ -82,107 +85,57 @@ function joinTokenLines(value: unknown) {
 
 // ─── Parsers & Serializers for structured table state ────────────────────────
 
-function joinPricingTierLines(value: TourStudioOptionCard['pricingTiers']) {
-  return value
-    .map((tier) => {
-      const record = asRecord(tier);
-      if (!record) return '';
-      return [
-        asString(record.label),
-        String(record.amount ?? '').trim(),
-        asString(record.kind),
-        asString(record.description),
-      ]
-        .filter((part, index) => index < 3 || part.length > 0)
-        .join(' | ');
-    })
-    .filter(Boolean)
-    .join('\n');
+function parseOperatingWindows(value: unknown): OperatingWindow[] {
+  return asRecordArray(value).map((window) => ({
+    label: asString(window.label),
+    startTime: asString(window.startTime),
+    endTime: asString(window.endTime),
+    daysOfWeek: Array.isArray(window.daysOfWeek)
+      ? window.daysOfWeek
+          .map((item) => asString(item))
+          .filter(Boolean)
+          .filter((item): item is OperatingWindow['daysOfWeek'][number] =>
+            ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].includes(item)
+          )
+      : [],
+    note: asString(window.note),
+  }));
 }
 
-function joinScheduleWindowLines(value: unknown) {
-  return asRecordArray(value)
-    .map((window) =>
-      [
-        asString(window.label),
-        asString(window.startTime),
-        asString(window.endTime),
-        joinTokenLines(window.daysOfWeek).replaceAll('\n', ', '),
-        asString(window.note),
-      ]
-        .filter((part, index) => index < 4 || part.length > 0)
-        .join(' | ')
-    )
-    .filter(Boolean)
-    .join('\n');
-}
-
-function joinBlackoutLines(value: unknown) {
-  return asRecordArray(value)
-    .map((blackout) =>
-      [
-        asString(blackout.startDate),
-        asString(blackout.endDate),
-        asString(blackout.reason),
-        asString(blackout.scope),
-      ]
-        .filter((part, index) => index < 2 || part.length > 0)
-        .join(' | ')
-    )
-    .filter(Boolean)
-    .join('\n');
-}
-
-function joinCapacityOverrideLines(value: unknown) {
-  return asRecordArray(value)
-    .map((override) =>
-      [asString(override.slot), toInputValue(override.capacity), asString(override.note)]
-        .filter((part, index) => index < 2 || part.length > 0)
-        .join(' | ')
-    )
-    .filter(Boolean)
-    .join('\n');
-}
-
-function joinAddonLines(value: unknown) {
-  return asRecordArray(value)
-    .map((addon) =>
-      [
-        asString(addon.label),
-        toInputValue(addon.amount),
-        asString(addon.pricingMode),
-        asString(addon.description),
-      ]
-        .filter((part, index) => index < 3 || part.length > 0)
-        .join(' | ')
-    )
-    .filter(Boolean)
-    .join('\n');
-}
-
-function joinQuestionLines(value: unknown, mode: 'required' | 'conditional') {
-  return asRecordArray(value)
-    .map((question) => {
-      const questionLabel = asString(question.question);
-      if (!questionLabel) return '';
-      if (mode === 'required') {
-        return [questionLabel, asString(question.hint)]
-          .filter((part, index) => index === 0 || part.length > 0)
-          .join(' | ');
-      }
-      return [questionLabel, asString(question.condition)]
-        .filter((part, index) => index === 0 || part.length > 0)
-        .join(' | ');
-    })
-    .filter(Boolean)
-    .join('\n');
+function parseRows(value: unknown, fields: string[], prefix: string): RowData[] {
+  return asRecordArray(value).map((record, index) => ({
+    id: asString(record.id) || createRowId(prefix, index),
+    ...Object.fromEntries(fields.map((field) => [field, toInputValue(record[field])])),
+  }));
 }
 
 function issues(messages: string[], severity: 'blocker' | 'warning') {
   return messages.map((message, index) => ({ id: `${severity}-${index}`, message, severity }));
 }
 
-// ─── Column definitions for InlineRepeaterTable ───────────────────────────────
+function createRowId(prefix: string, index: number) {
+  if (typeof globalThis !== 'undefined' && typeof globalThis.crypto?.randomUUID === 'function') {
+    return globalThis.crypto.randomUUID();
+  }
+
+  return `${prefix}-${index}`;
+}
+
+// ─── Convert pricing tiers to RowData for controlled table ───────────────────
+
+function parsePricingTiersToRows(tiers: unknown): RowData[] {
+  const records = asRecordArray(tiers);
+
+  return records.map((record, index) => ({
+    id: asString(record.id) || createRowId('pricing-tier', index),
+    label: asString(record.label),
+    amount: toInputValue(record.amount),
+    kind: asString(record.kind),
+    description: asString(record.description),
+  }));
+}
+
+// ─── Column definitions for InlineRepeaterTable ──────────────────────────────
 
 const pricingTierColumns: ColumnDef[] = [
   { key: 'label', label: 'Label', type: 'text', placeholder: 'e.g. Adult' },
@@ -204,8 +157,8 @@ const pricingTierColumns: ColumnDef[] = [
 ];
 
 const blackoutColumns: ColumnDef[] = [
-  { key: 'startDate', label: 'Start date', type: 'date', width: '148px' },
-  { key: 'endDate', label: 'End date', type: 'date', width: '148px' },
+  { key: 'startDate', label: 'Start date', type: 'text', width: '148px' },
+  { key: 'endDate', label: 'End date', type: 'text', width: '148px' },
   {
     key: 'reason',
     label: 'Reason',
@@ -232,7 +185,7 @@ const blackoutColumns: ColumnDef[] = [
 ];
 
 const slotOverrideColumns: ColumnDef[] = [
-  { key: 'slot', label: 'Time slot', type: 'time', width: '120px' },
+  { key: 'slot', label: 'Time slot', type: 'text', width: '120px' },
   { key: 'capacity', label: 'Capacity', type: 'number', width: '100px' },
   { key: 'note', label: 'Note', type: 'text', placeholder: 'Optional' },
 ];
@@ -278,7 +231,7 @@ const conditionalQuestionColumns: ColumnDef[] = [
   },
 ];
 
-// ─── Section definitions ──────────────────────────────────────────────────────
+// ─── Section definitions ─────────────────────────────────────────────────────
 
 const sections = [
   ['identity', 'Identity'],
@@ -290,7 +243,7 @@ const sections = [
   ['publish', 'Publish'],
 ] as const;
 
-// ─── Guarded back link ────────────────────────────────────────────────────────
+// ─── Guarded back link ───────────────────────────────────────────────────────
 
 function GuardedBackLink({
   href,
@@ -299,13 +252,14 @@ function GuardedBackLink({
 }: {
   href: string;
   isDirty: boolean;
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
-  const handleClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+  const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
     if (isDirty && !window.confirm('You have unsaved changes. Leave without saving?')) {
-      e.preventDefault();
+      event.preventDefault();
     }
   };
+
   return (
     <Link href={href} className="studio-back-link" onClick={handleClick}>
       {children}
@@ -313,7 +267,7 @@ function GuardedBackLink({
   );
 }
 
-// ─── Main component ───────────────────────────────────────────────────────────
+// ─── Main component ──────────────────────────────────────────────────────────
 
 export function OptionStudioEditorForm({
   tourId,
@@ -328,11 +282,9 @@ export function OptionStudioEditorForm({
     initialState
   );
   const [activeSection, setActiveSection] = useState<(typeof sections)[number][0]>('identity');
-  const formRef = useRef<HTMLFormElement>(null);
 
   const { isDirty, markDirty, markClean } = useUnsavedChanges();
   const toast = useToast();
-  const prevStatus = useRef<string>('idle');
 
   const meetingOverride = asRecord(option.meetingOverride);
   const scheduleRules = asRecord(option.scheduleRules);
@@ -348,18 +300,46 @@ export function OptionStudioEditorForm({
   const releaseContent = asRecord(optionContent?.release);
   const policyContent = asRecord(optionContent?.policy);
 
-  // Dynamic structured field state (TODO: implement parsers after shared components exist)
-  const [pricingTierRows, setPricingTierRows] = useState<RowData[]>([]);
-  const [addonRows, setAddonRows] = useState<RowData[]>([]);
-  const [requiredQuestionRows, setRequiredQuestionRows] = useState<RowData[]>([]);
-  const [conditionalQuestionRows, setConditionalQuestionRows] = useState<RowData[]>([]);
-  const [operatingWindows, setOperatingWindows] = useState<OperatingWindow[]>([]);
-  // const [blackoutRanges, setBlackoutRanges] = useState<BlackoutDateRange[]>([]); // Step 5: removed unused
+  const [pricingTierRows, setPricingTierRows] = useState<RowData[]>(() =>
+    parsePricingTiersToRows(pricingContent?.pricingTiers)
+  );
+  const [operatingWindows, setOperatingWindows] = useState<OperatingWindow[]>(() =>
+    parseOperatingWindows(scheduleRules?.operatingWindows)
+  );
+  const [blackoutRows, setBlackoutRows] = useState<RowData[]>(() =>
+    parseRows(scheduleRules?.blackoutDates, ['startDate', 'endDate', 'reason', 'scope'], 'blackout')
+  );
+  const [slotOverrideRows, setSlotOverrideRows] = useState<RowData[]>(() =>
+    parseRows(capacityRules?.slotOverrides, ['slot', 'capacity', 'note'], 'slot-override')
+  );
+  const [addonRows, setAddonRows] = useState<RowData[]>(() =>
+    parseRows(
+      addonsAndQuestions?.addons,
+      ['label', 'amount', 'pricingMode', 'description'],
+      'addon'
+    )
+  );
+  const [requiredQuestionRows, setRequiredQuestionRows] = useState<RowData[]>(() =>
+    parseRows(addonsAndQuestions?.requiredQuestions, ['question', 'hint'], 'required-question')
+  );
+  const [conditionalQuestionRows, setConditionalQuestionRows] = useState<RowData[]>(() =>
+    parseRows(
+      addonsAndQuestions?.conditionalQuestions,
+      ['question', 'condition'],
+      'conditional-question'
+    )
+  );
 
-  // Step 1: Populate structured state from option data (pricing tiers stubbed)
   useEffect(() => {
-    // parsePricingTierRows will populate when InlineRepeaterTable uses controlled rows prop
-  }, [option]);
+    if (state.status === 'success') {
+      toast.success(state.message);
+      markClean();
+    }
+
+    if (state.status === 'error') {
+      toast.error(state.message);
+    }
+  }, [markClean, state.message, state.status, toast]);
 
   const sectionStatus = useMemo(
     () => ({
@@ -368,7 +348,6 @@ export function OptionStudioEditorForm({
       pricing: option.price > 0 ? 'ready' : 'blocked',
       policies: 'ready' as const,
       guest: option.languages.length ? 'ready' : 'watch',
-      policies: 'ready' as const,
       commercial: option.summaryBullets.length >= 2 ? 'ready' : 'watch',
       publish: option.readinessScore >= 85 ? 'ready' : 'watch',
     }),
@@ -382,7 +361,6 @@ export function OptionStudioEditorForm({
     ...(option.price > 0 ? [] : ['Price must be greater than zero.']),
   ];
 
-  // "What's left" checklist items for Publish section
   const checklistItems = [
     {
       id: 'identity',
@@ -438,7 +416,6 @@ export function OptionStudioEditorForm({
           <p className="field-hint">
             Drive sellability with strict availability, pricing, and policy posture.
           </p>
-          {/* P1-02: Back link lives in header, away from sticky save bar */}
           <GuardedBackLink href={`/catalog/tours/${tourId}`} isDirty={isDirty}>
             ← Back to tour
           </GuardedBackLink>
@@ -464,7 +441,6 @@ export function OptionStudioEditorForm({
         ))}
       </nav>
 
-      {/* ── Identity ──────────────────────────────────────────────────────────── */}
       <section
         id="option-identity"
         className="studio-guided-section"
@@ -556,7 +532,6 @@ export function OptionStudioEditorForm({
         </div>
       </section>
 
-      {/* ── Availability ────────────────────────────────────────────────────── */}
       <section
         id="option-availability"
         className="studio-guided-section"
@@ -569,7 +544,6 @@ export function OptionStudioEditorForm({
         </div>
         <p>Define recurrence, operating windows, blackout dates, and capacity controls.</p>
         <div className="studio-form-grid">
-          {/* P2-07: Timezone → structured select */}
           <TimezoneSelect
             name="scheduleTimezone"
             label="Schedule timezone"
@@ -627,37 +601,48 @@ export function OptionStudioEditorForm({
           </label>
         </div>
 
-        {/* P2-06: Days-of-week → visual checkbox grid */}
         <DayOfWeekSelector
           name="recurrenceDaysOfWeek"
           label="Recurring days"
           defaultValue={
             Array.isArray(recurrence?.daysOfWeek)
-              ? (recurrence.daysOfWeek as string[]).join(', ')
+              ? recurrence.daysOfWeek.join(', ')
               : asString(recurrence?.daysOfWeek)
           }
           hint="Select which days this option runs."
           onChange={markDirty}
         />
 
-        {/* P1-04: Operating windows → OperatingWindowBuilder */}
-        <OperatingWindowBuilder
-          name="operatingWindows"
-          defaultValue={joinScheduleWindowLines(scheduleRules?.operatingWindows)}
-          onChange={markDirty}
-        />
+        <div className="field field-span-full">
+          <span>Operating windows</span>
+          <p className="field-hint">
+            Define when this option can operate within the selected schedule.
+          </p>
+          <OperatingWindowBuilder
+            name="operatingWindows"
+            value={operatingWindows}
+            onChange={(next) => {
+              setOperatingWindows(next);
+              markDirty();
+            }}
+          />
+        </div>
 
-        {/* P1-05: Blackout dates → InlineRepeaterTable */}
-        <InlineRepeaterTable
-          name="blackoutDates"
-          label="Blackout dates"
-          columns={blackoutColumns}
-          defaultValue={joinBlackoutLines(scheduleRules?.blackoutDates)}
-          addLabel="Add blackout period"
-          emptyMessage="No blackout dates configured."
-          hint="Block dates when this option is unavailable."
-          onChange={markDirty}
-        />
+        <div className="field field-span-full">
+          <span>Blackout dates</span>
+          <p className="field-hint">Block dates when this option is unavailable.</p>
+          <InlineRepeaterTable
+            name="blackoutDates"
+            value={blackoutRows}
+            onChange={(next) => {
+              setBlackoutRows(next);
+              markDirty();
+            }}
+            columns={blackoutColumns}
+            addLabel="Add blackout period"
+            emptyMessage="No blackout dates configured."
+          />
+        </div>
 
         <div className="studio-form-grid">
           <label className="field">
@@ -742,20 +727,23 @@ export function OptionStudioEditorForm({
           </label>
         </div>
 
-        {/* Slot overrides → InlineRepeaterTable */}
-        <InlineRepeaterTable
-          name="slotOverrides"
-          label="Slot overrides"
-          columns={slotOverrideColumns}
-          defaultValue={joinCapacityOverrideLines(capacityRules?.slotOverrides)}
-          addLabel="Add slot override"
-          emptyMessage="No slot overrides configured."
-          hint="Override capacity for specific time slots."
-          onChange={markDirty}
-        />
+        <div className="field field-span-full">
+          <span>Slot overrides</span>
+          <p className="field-hint">Override capacity for specific time slots.</p>
+          <InlineRepeaterTable
+            name="slotOverrides"
+            value={slotOverrideRows}
+            onChange={(next) => {
+              setSlotOverrideRows(next);
+              markDirty();
+            }}
+            columns={slotOverrideColumns}
+            addLabel="Add slot override"
+            emptyMessage="No slot overrides configured."
+          />
+        </div>
       </section>
 
-      {/* ── Pricing ─────────────────────────────────────────────────────────── */}
       <section
         id="option-pricing"
         className="studio-guided-section"
@@ -817,20 +805,25 @@ export function OptionStudioEditorForm({
           </label>
         </div>
 
-        {/* P1-03: Pricing tiers → InlineRepeaterTable */}
-        <InlineRepeaterTable
-          name="pricingTiers"
-          rows={pricingTierRows}
-          onRowsChange={setPricingTierRows}
-          columns={pricingTierColumns}
-          addLabel="Add pricing tier"
-          emptyMessage="No pricing tiers configured."
-          hint="Adult / Child / Group tiers define who pays what. At least one tier is recommended."
-          onChange={markDirty}
-        />
+        <div className="field field-span-full">
+          <span>Pricing tiers</span>
+          <p className="field-hint">
+            Adult / Child / Group tiers define who pays what. At least one tier is recommended.
+          </p>
+          <InlineRepeaterTable
+            name="pricingTiers"
+            value={pricingTierRows}
+            onChange={(next) => {
+              setPricingTierRows(next);
+              markDirty();
+            }}
+            columns={pricingTierColumns}
+            addLabel="Add pricing tier"
+            emptyMessage="No pricing tiers configured."
+          />
+        </div>
       </section>
 
-      {/* ── Policies (P2-13: split from Pricing) ─────────────────────────────── */}
       <section
         id="option-policies"
         className="studio-guided-section"
@@ -966,7 +959,6 @@ export function OptionStudioEditorForm({
         </div>
       </section>
 
-      {/* ── Guest & Languages ────────────────────────────────────────────────── */}
       <section
         id="option-guest"
         className="studio-guided-section"
@@ -1010,7 +1002,6 @@ export function OptionStudioEditorForm({
           </label>
         </div>
 
-        {/* P2-08: Time slots → TimeSlotList */}
         <TimeSlotList
           name="timeSlots"
           label="Time slots"
@@ -1019,32 +1010,39 @@ export function OptionStudioEditorForm({
           onChange={markDirty}
         />
 
-        {/* P1-06: Required questions → InlineRepeaterTable */}
-        <InlineRepeaterTable
-          name="requiredQuestions"
-          label="Required questions"
-          columns={requiredQuestionColumns}
-          defaultValue={joinQuestionLines(addonsAndQuestions?.requiredQuestions, 'required')}
-          addLabel="Add required question"
-          emptyMessage="No required questions configured."
-          hint="Questions every guest must answer at checkout."
-          onChange={markDirty}
-        />
+        <div className="field field-span-full">
+          <span>Required questions</span>
+          <p className="field-hint">Questions every guest must answer at checkout.</p>
+          <InlineRepeaterTable
+            name="requiredQuestions"
+            value={requiredQuestionRows}
+            onChange={(next) => {
+              setRequiredQuestionRows(next);
+              markDirty();
+            }}
+            columns={requiredQuestionColumns}
+            addLabel="Add required question"
+            emptyMessage="No required questions configured."
+          />
+        </div>
 
-        {/* P1-06: Conditional questions → InlineRepeaterTable */}
-        <InlineRepeaterTable
-          name="conditionalQuestions"
-          label="Conditional questions"
-          columns={conditionalQuestionColumns}
-          defaultValue={joinQuestionLines(addonsAndQuestions?.conditionalQuestions, 'conditional')}
-          addLabel="Add conditional question"
-          emptyMessage="No conditional questions configured."
-          hint="Questions shown only when a specific condition is met."
-          onChange={markDirty}
-        />
+        <div className="field field-span-full">
+          <span>Conditional questions</span>
+          <p className="field-hint">Questions shown only when a specific condition is met.</p>
+          <InlineRepeaterTable
+            name="conditionalQuestions"
+            value={conditionalQuestionRows}
+            onChange={(next) => {
+              setConditionalQuestionRows(next);
+              markDirty();
+            }}
+            columns={conditionalQuestionColumns}
+            addLabel="Add conditional question"
+            emptyMessage="No conditional questions configured."
+          />
+        </div>
       </section>
 
-      {/* ── Commercial notes ─────────────────────────────────────────────────── */}
       <section
         id="option-commercial"
         className="studio-guided-section"
@@ -1124,20 +1122,23 @@ export function OptionStudioEditorForm({
           </label>
         </div>
 
-        {/* P1-06: Option add-ons → InlineRepeaterTable */}
-        <InlineRepeaterTable
-          name="optionAddons"
-          label="Add-ons"
-          columns={optionAddonColumns}
-          defaultValue={joinAddonLines(addonsAndQuestions?.addons)}
-          addLabel="Add add-on"
-          emptyMessage="No add-ons configured."
-          hint="Optional extras customers can purchase at booking."
-          onChange={markDirty}
-        />
+        <div className="field field-span-full">
+          <span>Add-ons</span>
+          <p className="field-hint">Optional extras customers can purchase at booking.</p>
+          <InlineRepeaterTable
+            name="optionAddons"
+            value={addonRows}
+            onChange={(next) => {
+              setAddonRows(next);
+              markDirty();
+            }}
+            columns={optionAddonColumns}
+            addLabel="Add add-on"
+            emptyMessage="No add-ons configured."
+          />
+        </div>
       </section>
 
-      {/* ── Publish ─────────────────────────────────────────────────────────── */}
       <section
         id="option-publish"
         className="studio-guided-section"
@@ -1150,7 +1151,6 @@ export function OptionStudioEditorForm({
         </div>
         <p>Finalize release notes, manual overrides, and meeting/policy context.</p>
 
-        {/* P2-09: "What's left" checklist */}
         <div className="studio-whats-left">
           <span className="studio-whats-left-title">Readiness checklist</span>
           <ul className="studio-whats-left-list">
@@ -1339,7 +1339,6 @@ export function OptionStudioEditorForm({
         />
       </section>
 
-      {/* P1-02: Sticky bar contains ONLY the save action — back link is in the header */}
       <div className="sticky-action-bar sticky-action-bar-save-only">
         <div>
           <strong>{isCreate ? 'Create option draft' : 'Save option changes'}</strong>
