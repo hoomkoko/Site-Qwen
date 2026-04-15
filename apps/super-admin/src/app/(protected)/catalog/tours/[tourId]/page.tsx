@@ -3,38 +3,16 @@ import { notFound } from 'next/navigation';
 
 import { StatusBadge } from '@/components/shell/status-badge';
 import { EditorSessionPresence } from '@/components/studio/editor-session-presence';
-import { ControlPageHeader, ErrorState } from '@/components/workspace/control-plane-primitives';
 import {
-  applyCatalogVersionAction,
-  createChannelMappingAction,
-  deleteChannelMappingAction,
-  updateChannelMappingAction,
-  updateTourReleaseAction,
-} from '@/app/(protected)/catalog/actions';
+  ControlPageHeader,
+  ErrorState,
+  SeverityBadge,
+} from '@/components/workspace/control-plane-primitives';
+import { updateTourReleaseAction } from '@/app/(protected)/catalog/actions';
 import { TourStudioEditorForm } from '@/components/studio/tour-studio-editor-form';
-import { AdminGatewayError, fetchAdminGateway } from '@/lib/admin-gateway';
+import { AdminGatewayError } from '@/lib/admin-gateway';
 import { getSuperAdminTourStudio } from '@/lib/super-admin-studio-data';
 import { getMediaLibraryData } from '@/lib/super-admin-control-data';
-
-function toneForChecklist(count: number, positiveTone: string) {
-  return count ? positiveTone : 'watch';
-}
-
-function asRecord(value: unknown) {
-  return value && typeof value === 'object' && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : {};
-}
-
-function compareSnapshots(before: unknown, after: unknown) {
-  const beforeSnapshot = asRecord(before);
-  const afterSnapshot = asRecord(after);
-  const keys = [...new Set([...Object.keys(beforeSnapshot), ...Object.keys(afterSnapshot)])].sort();
-
-  return keys.filter(
-    (key) => JSON.stringify(beforeSnapshot[key]) !== JSON.stringify(afterSnapshot[key])
-  );
-}
 
 export default async function TourStudioPage({
   params,
@@ -57,10 +35,7 @@ export default async function TourStudioPage({
       : null;
 
   const studio = await getSuperAdminTourStudio(tourId).catch((error) => {
-    if (error instanceof AdminGatewayError) {
-      return error;
-    }
-
+    if (error instanceof AdminGatewayError) return error;
     throw error;
   });
 
@@ -68,80 +43,18 @@ export default async function TourStudioPage({
     return (
       <div className="workspace-page">
         <ControlPageHeader
-          eyebrow="Catalog / Tour Studio"
-          title="Tour editor studio"
-          description="Tour studio data is currently unavailable."
+          eyebrow="Tours / Studio"
+          title="Tour editor"
+          description="Tour data is currently unavailable."
         />
-        <ErrorState title="Tour studio unavailable" description={studio.message} />
+        <ErrorState title="Tour unavailable" description={studio.message} />
       </div>
     );
   }
 
-  if (!studio) {
-    notFound();
-  }
+  if (!studio) notFound();
 
-  const latestDraftVersion = studio.versions.find(
-    (version) =>
-      version.entityType === 'Tour' &&
-      ['draft', 'in_review', 'approved', 'scheduled'].includes(version.status)
-  );
-  const latestPublishedVersion = studio.versions.find(
-    (version) => version.entityType === 'Tour' && version.status === 'published'
-  );
-  const draftVsLiveFields =
-    latestDraftVersion && latestPublishedVersion
-      ? compareSnapshots(latestPublishedVersion.snapshot, latestDraftVersion.snapshot)
-      : [];
-  const [channelMappings, qaIssues, mediaLibrary] = await Promise.all([
-    fetchAdminGateway<{
-      mappings: Array<{
-        id: string;
-        entityType: string;
-        entityId: string;
-        channelCode: string;
-        externalRef: string;
-        mappingStatus: string;
-        readiness: string;
-        notes?: string | null;
-        updatedAt: string;
-      }>;
-    }>(
-      `/api/admin/catalog/channel-mappings?entityType=Tour&entityId=${studio.tour.id}&limit=40`
-    ).catch(() => ({ mappings: [] })),
-    fetchAdminGateway<{
-      issues: Array<{
-        id: string;
-        severity: 'blocker' | 'warning';
-        section: string;
-        message: string;
-        status: 'open' | 'acknowledged' | 'resolved' | 'ignored';
-      }>;
-      counts: {
-        total: number;
-        blockers: number;
-        warnings: number;
-        byStatus: {
-          open: number;
-          acknowledged: number;
-          resolved: number;
-          ignored: number;
-        };
-      };
-    }>(`/api/admin/catalog/qa-issues?entityId=${studio.tour.id}&includeChildren=1&limit=40`).catch(
-      () => ({
-        issues: [],
-        counts: {
-          total: 0,
-          blockers: 0,
-          warnings: 0,
-          byStatus: { open: 0, acknowledged: 0, resolved: 0, ignored: 0 },
-        },
-      })
-    ),
-    getMediaLibraryData().catch(() => null),
-  ]);
-  const publishGateBlocked = qaIssues.counts.blockers > 0;
+  const mediaLibrary = await getMediaLibraryData().catch(() => null);
   const mediaAssets = mediaLibrary
     ? mediaLibrary.images
         .filter((img) => !img.isDeleted)
@@ -155,84 +68,93 @@ export default async function TourStudioPage({
         }))
     : undefined;
 
+  const publishGateBlocked = studio.blockers.length > 0;
+
   return (
     <div className="workspace-page">
+      {/* ── Header ────────────────────────────────────────────────────────── */}
       <ControlPageHeader
-        eyebrow="Catalog / Tour Studio"
+        eyebrow="Tours / Studio"
         title={studio.tour.title}
-        description="Move this record through guided authoring, QA, and release governance with clear blocker posture."
+        description={studio.subtitle ?? 'Edit this tour using the sections below.'}
         meta={`${studio.tour.readinessScore}% readiness`}
         actions={
           <>
+            <Link href="/catalog/tours" className="control-secondary-link">
+              Back to tours
+            </Link>
             <Link
-              href={`/catalog/options?tour=${studio.tour.id}`}
+              href={`/catalog/tours/${studio.tour.id}/preview`}
               className="control-secondary-link"
             >
-              Open options studio
-            </Link>
-            <Link href="/governance/releases" className="control-secondary-link">
-              Review release workspace
+              Preview
             </Link>
           </>
         }
       />
 
-      {releaseFeedbackStatus && releaseFeedbackMessage ? (
+      {releaseFeedbackStatus && releaseFeedbackMessage && (
         <p className={`form-alert form-alert-${releaseFeedbackStatus}`}>{releaseFeedbackMessage}</p>
-      ) : null}
+      )}
 
+      {/* ── Status strip ──────────────────────────────────────────────────── */}
       <section className="filter-strip">
-        <div className="tour-studio-header-links">
-          <Link href="/catalog/tours" className="control-secondary-link">
-            Back to tours
-          </Link>
-          <Link href={`/catalog/options?tour=${studio.tour.id}`} className="control-secondary-link">
-            Open options studio
-          </Link>
-          <Link
-            href={`/catalog/tours/${studio.tour.id}/preview`}
-            className="control-secondary-link"
-          >
-            Open preview
-          </Link>
-          <Link href="/governance/releases" className="control-primary-link">
-            Review release workspace
-          </Link>
-        </div>
         <div className="tour-studio-header-meta">
           <StatusBadge tone={studio.tour.lifecycle}>{studio.tour.lifecycle}</StatusBadge>
-          <StatusBadge tone={toneForChecklist(studio.blockers.length, 'blocked')}>
-            {studio.blockers.length} blockers
-          </StatusBadge>
-          <StatusBadge tone={toneForChecklist(studio.warnings.length, 'watch')}>
-            {studio.warnings.length} warnings
-          </StatusBadge>
+          {studio.blockers.length > 0 && (
+            <StatusBadge tone="blocked">{studio.blockers.length} blockers</StatusBadge>
+          )}
+          {studio.warnings.length > 0 && (
+            <StatusBadge tone="watch">{studio.warnings.length} warnings</StatusBadge>
+          )}
         </div>
       </section>
 
+      {/* ── Studio layout ─────────────────────────────────────────────────── */}
       <section className="studio-shell">
+        {/* Left section rail */}
         <aside className="studio-step-rail workspace-panel">
           <div className="panel-head">
             <div>
-              <span className="panel-kicker">Workflow</span>
+              <span className="panel-kicker">Sections</span>
               <h2>Editor rail</h2>
             </div>
           </div>
-
           <div className="studio-step-list">
-            {studio.steps.map((step, index) => (
-              <div key={step.id} className="studio-step">
+            {[
+              { id: 'basics', label: 'Basics', summary: 'Title, description, status, category' },
+              { id: 'media', label: 'Media', summary: 'Hero image and gallery' },
+              { id: 'itinerary', label: 'Itinerary', summary: 'Stops, duration, coordinates' },
+              {
+                id: 'meeting-point',
+                label: 'Meeting Point',
+                summary: 'Address, map, instructions',
+              },
+              {
+                id: 'pricing',
+                label: 'Pricing & Availability',
+                summary: 'Price band, availability',
+              },
+              { id: 'options', label: 'Options', summary: 'Sellable options' },
+              { id: 'preview', label: 'Preview', summary: 'PDP, cart, checkout' },
+              {
+                id: 'merchandising',
+                label: 'Homepage & Merchandising',
+                summary: 'Badges, placement',
+              },
+            ].map((step, index) => (
+              <a key={step.id} href={`#section-${step.id}`} className="studio-step">
                 <div className="studio-step-index">{index + 1}</div>
                 <div className="studio-step-copy">
                   <strong>{step.label}</strong>
                   <span>{step.summary}</span>
                 </div>
-                <StatusBadge tone={step.state}>{step.state}</StatusBadge>
-              </div>
+              </a>
             ))}
           </div>
         </aside>
 
+        {/* Main canvas */}
         <div className="studio-canvas">
           <EditorSessionPresence
             entityType="Tour"
@@ -240,18 +162,17 @@ export default async function TourStudioPage({
             entityLabel={studio.tour.title}
           />
 
-          <section className="workspace-panel studio-section">
-            <TourStudioEditorForm studio={studio} mediaAssets={mediaAssets} />
-          </section>
-
-          <section className="workspace-panel studio-section">
+          {/* 1. Basics */}
+          <section id="section-basics" className="workspace-panel studio-section">
             <div className="panel-head">
               <div>
-                <span className="panel-kicker">Basics</span>
-                <h2>Identity and release posture</h2>
+                <span className="panel-kicker">1 · Basics</span>
+                <h2>Identity and status</h2>
               </div>
               <StatusBadge tone={studio.tour.lifecycle}>{studio.tour.statusLabel}</StatusBadge>
             </div>
+
+            <TourStudioEditorForm studio={studio} mediaAssets={mediaAssets} />
 
             <div className="studio-fact-grid">
               <div>
@@ -275,10 +196,12 @@ export default async function TourStudioPage({
             {studio.subtitle ? (
               <p className="inspector-copy">{studio.subtitle}</p>
             ) : (
-              <p className="inspector-copy">Subtitle is still open and needs merchandising copy.</p>
+              <p className="inspector-copy inspector-copy-empty">
+                Subtitle not set — add merchandising copy.
+              </p>
             )}
 
-            {studio.badges.length ? (
+            {studio.badges.length > 0 && (
               <div className="pill-row">
                 {studio.badges.map((badge) => (
                   <span key={badge} className="filter-pill">
@@ -286,15 +209,19 @@ export default async function TourStudioPage({
                   </span>
                 ))}
               </div>
-            ) : null}
+            )}
           </section>
 
-          <section className="workspace-panel studio-section">
+          {/* 2. Media */}
+          <section id="section-media" className="workspace-panel studio-section">
             <div className="panel-head">
               <div>
-                <span className="panel-kicker">Media</span>
-                <h2>Hero, gallery, and visual health</h2>
+                <span className="panel-kicker">2 · Media</span>
+                <h2>Hero image and gallery</h2>
               </div>
+              <Link href="/content-media/library" className="panel-link">
+                Media library
+              </Link>
             </div>
 
             {studio.heroImage ? (
@@ -303,68 +230,140 @@ export default async function TourStudioPage({
                 <img src={studio.heroImage} alt={studio.tour.title} className="studio-hero-image" />
               </div>
             ) : (
-              <div className="studio-placeholder">Hero media has not been assigned yet.</div>
+              <div className="studio-placeholder">
+                <SeverityBadge severity="warning">Missing hero image</SeverityBadge>
+                <span>Assign a hero image to improve discoverability and conversion.</span>
+              </div>
             )}
 
-            {studio.gallery.length ? (
+            {studio.gallery.length > 0 ? (
               <div className="studio-asset-strip">
-                {studio.gallery.slice(0, 5).map((asset, index) => (
+                {studio.gallery.slice(0, 6).map((asset, index) => (
                   <div key={`${asset}-${index}`} className="studio-thumb">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={asset} alt={`${studio.tour.title} gallery ${index + 1}`} />
                   </div>
                 ))}
               </div>
-            ) : null}
+            ) : (
+              <p className="inspector-copy inspector-copy-empty">No gallery images added yet.</p>
+            )}
           </section>
 
-          <section className="workspace-panel studio-section">
+          {/* 3. Itinerary */}
+          <section id="section-itinerary" className="workspace-panel studio-section">
             <div className="panel-head">
               <div>
-                <span className="panel-kicker">Summary</span>
-                <h2>Content package and trust signals</h2>
+                <span className="panel-kicker">3 · Itinerary</span>
+                <h2>Stops and route</h2>
               </div>
             </div>
 
-            {studio.description ? (
-              <p className="inspector-copy">{studio.description}</p>
+            {studio.itineraryStops.length > 0 ? (
+              <ol className="studio-itinerary-list">
+                {studio.itineraryStops.map((stop, index) => (
+                  <li key={`stop-${index}`} className="studio-itinerary-stop">
+                    <div className="studio-stop-index">{index + 1}</div>
+                    <div className="studio-stop-copy">
+                      <strong>{stop}</strong>
+                    </div>
+                  </li>
+                ))}
+              </ol>
             ) : (
-              <p className="inspector-copy">
-                Description is still missing, so the editor needs a stronger public narrative.
-              </p>
+              <div className="studio-placeholder">
+                <SeverityBadge severity="info">No itinerary stops</SeverityBadge>
+                <span>Add structured stops to give customers a clear experience overview.</span>
+              </div>
             )}
 
             <div className="studio-grid-two">
               <div>
                 <span className="inspector-label">Highlights</span>
                 <ul className="support-list">
-                  {studio.tour.highlights.map((highlight) => (
-                    <li key={highlight}>{highlight}</li>
-                  ))}
+                  {studio.tour.highlights.length > 0 ? (
+                    studio.tour.highlights.map((highlight) => <li key={highlight}>{highlight}</li>)
+                  ) : (
+                    <li className="inspector-copy-empty">No highlights added.</li>
+                  )}
                 </ul>
               </div>
               <div>
-                <span className="inspector-label">Preview surfaces</span>
-                <div className="pill-row">
-                  {studio.previewSurfaces.map((surface) => (
-                    <span key={surface} className="filter-pill">
-                      {surface}
-                    </span>
-                  ))}
+                <span className="inspector-label">Content package</span>
+                <div className="studio-fact-stack">
+                  <div>
+                    <span>Description</span>
+                    <strong>{studio.description ? 'Set' : 'Missing'}</strong>
+                  </div>
+                  <div>
+                    <span>Includes</span>
+                    <strong>{studio.includes.length} items</strong>
+                  </div>
+                  <div>
+                    <span>Excludes</span>
+                    <strong>{studio.excludes.length} items</strong>
+                  </div>
+                  <div>
+                    <span>Important info</span>
+                    <strong>{studio.importantInfo.length} items</strong>
+                  </div>
                 </div>
               </div>
             </div>
           </section>
 
-          <section className="workspace-panel studio-section">
+          {/* 4. Meeting Point */}
+          <section id="section-meeting-point" className="workspace-panel studio-section">
             <div className="panel-head">
               <div>
-                <span className="panel-kicker">Booking basics</span>
-                <h2>Pricing, guide, and operational hooks</h2>
+                <span className="panel-kicker">4 · Meeting Point</span>
+                <h2>Location and logistics</h2>
               </div>
             </div>
 
             <div className="studio-fact-grid">
+              <div>
+                <span>Meeting mode</span>
+                <strong>{studio.meetingMode}</strong>
+              </div>
+              <div>
+                <span>Meeting points</span>
+                <strong>{studio.meetingPointsCount}</strong>
+              </div>
+              <div>
+                <span>Pickup summary</span>
+                <strong>{studio.pickupSummary ?? 'Not configured'}</strong>
+              </div>
+              <div>
+                <span>Guide languages</span>
+                <strong>
+                  {studio.guideLanguages.length > 0 ? studio.guideLanguages.join(', ') : 'Not set'}
+                </strong>
+              </div>
+            </div>
+
+            {studio.meetingPointsCount === 0 && (
+              <div className="studio-placeholder">
+                <SeverityBadge severity="warning">Meeting point not configured</SeverityBadge>
+                <span>Add a meeting point so customers know where to show up.</span>
+              </div>
+            )}
+          </section>
+
+          {/* 5. Pricing & Availability */}
+          <section id="section-pricing" className="workspace-panel studio-section">
+            <div className="panel-head">
+              <div>
+                <span className="panel-kicker">5 · Pricing & Availability</span>
+                <h2>Commercial overview</h2>
+              </div>
+            </div>
+
+            <div className="studio-fact-grid">
+              <div>
+                <span>Price band</span>
+                <strong>{studio.tour.priceBand}</strong>
+              </div>
               <div>
                 <span>Options</span>
                 <strong>{studio.options.length}</strong>
@@ -377,141 +376,14 @@ export default async function TourStudioPage({
                 <span>Add-ons</span>
                 <strong>{studio.addonsCount}</strong>
               </div>
-              <div>
-                <span>Guide languages</span>
-                <strong>
-                  {studio.guideLanguages.length ? studio.guideLanguages.join(', ') : 'Needs review'}
-                </strong>
-              </div>
             </div>
           </section>
 
-          <section className="workspace-panel studio-section">
+          {/* 6. Options */}
+          <section id="section-options" className="workspace-panel studio-section">
             <div className="panel-head">
               <div>
-                <span className="panel-kicker">Channel mapping</span>
-                <h2>Structured supplier/channel bindings</h2>
-              </div>
-              <StatusBadge tone={channelMappings.mappings.length ? 'ready' : 'watch'}>
-                {channelMappings.mappings.length} mapped
-              </StatusBadge>
-            </div>
-
-            <form action={createChannelMappingAction} className="studio-form-grid">
-              <input type="hidden" name="entityType" value="Tour" />
-              <input type="hidden" name="entityId" value={studio.tour.id} />
-              <input type="hidden" name="tourId" value={studio.tour.id} />
-              <label className="field">
-                <span>Channel code</span>
-                <input
-                  type="text"
-                  name="channelCode"
-                  placeholder="GYG, VIATOR, KLOOK..."
-                  required
-                />
-              </label>
-              <label className="field">
-                <span>External reference</span>
-                <input type="text" name="externalRef" placeholder="Supplier product id" required />
-              </label>
-              <label className="field">
-                <span>Status</span>
-                <select name="mappingStatus" defaultValue="pending">
-                  <option value="pending">pending</option>
-                  <option value="mapped">mapped</option>
-                  <option value="error">error</option>
-                  <option value="disabled">disabled</option>
-                </select>
-              </label>
-              <label className="field">
-                <span>Readiness</span>
-                <select name="readiness" defaultValue="watch">
-                  <option value="ready">ready</option>
-                  <option value="watch">watch</option>
-                  <option value="blocked">blocked</option>
-                </select>
-              </label>
-              <label className="field field-span-full">
-                <span>Notes</span>
-                <input type="text" name="notes" placeholder="Mapping context, constraints, owner" />
-              </label>
-              <div className="field-span-full inspector-actions">
-                <button type="submit" className="control-secondary-link">
-                  Add channel mapping
-                </button>
-              </div>
-            </form>
-
-            <div className="stack-list">
-              {channelMappings.mappings.length ? (
-                channelMappings.mappings.map((mapping) => (
-                  <div key={mapping.id} className="stack-row">
-                    <form
-                      action={updateChannelMappingAction}
-                      className="studio-form-grid field-span-full"
-                    >
-                      <input type="hidden" name="mappingId" value={mapping.id} />
-                      <input type="hidden" name="tourId" value={studio.tour.id} />
-                      <label className="field">
-                        <span>Channel</span>
-                        <input type="text" name="channelCode" defaultValue={mapping.channelCode} />
-                      </label>
-                      <label className="field">
-                        <span>External ref</span>
-                        <input type="text" name="externalRef" defaultValue={mapping.externalRef} />
-                      </label>
-                      <label className="field">
-                        <span>Status</span>
-                        <input
-                          type="text"
-                          name="mappingStatus"
-                          defaultValue={mapping.mappingStatus}
-                        />
-                      </label>
-                      <label className="field">
-                        <span>Readiness</span>
-                        <input type="text" name="readiness" defaultValue={mapping.readiness} />
-                      </label>
-                      <label className="field field-span-full">
-                        <span>Notes</span>
-                        <input type="text" name="notes" defaultValue={mapping.notes ?? ''} />
-                      </label>
-                      <div className="field-span-full stack-row-meta">
-                        <StatusBadge tone={mapping.readiness === 'ready' ? 'ready' : 'watch'}>
-                          {mapping.mappingStatus}
-                        </StatusBadge>
-                        <small>{new Date(mapping.updatedAt).toLocaleString('en-GB')}</small>
-                        <button type="submit" className="control-secondary-link">
-                          Save mapping
-                        </button>
-                      </div>
-                    </form>
-                    <div className="stack-row-meta">
-                      <form action={deleteChannelMappingAction}>
-                        <input type="hidden" name="mappingId" value={mapping.id} />
-                        <input type="hidden" name="tourId" value={studio.tour.id} />
-                        <button type="submit" className="control-secondary-link">
-                          Delete
-                        </button>
-                      </form>
-                    </div>
-                  </div>
-                ))
-              ) : (
-                <div className="stack-row">
-                  <div className="stack-row-copy">
-                    <strong>No channel mappings yet</strong>
-                    <span>Create at least one mapping before multi-channel releases.</span>
-                  </div>
-                </div>
-              )}
-            </div>
-          </section>
-
-          <section className="workspace-panel studio-section">
-            <div className="panel-head">
-              <div>
-                <span className="panel-kicker">Options</span>
+                <span className="panel-kicker">6 · Options</span>
                 <h2>Sellable option architecture</h2>
               </div>
               <Link href={`/catalog/options?tour=${studio.tour.id}`} className="panel-link">
@@ -519,251 +391,162 @@ export default async function TourStudioPage({
               </Link>
             </div>
 
-            <div className="studio-card-grid">
-              {studio.options.map((option) => (
-                <article key={option.id} className="option-summary-card">
-                  <div className="option-summary-head">
-                    <div>
-                      <strong>{option.title}</strong>
-                      <span>{option.priceLabel}</span>
+            {studio.options.length > 0 ? (
+              <div className="studio-card-grid">
+                {studio.options.map((option) => (
+                  <article key={option.id} className="option-summary-card">
+                    <div className="option-summary-head">
+                      <div>
+                        <strong>{option.title}</strong>
+                        <span>{option.priceLabel}</span>
+                      </div>
+                      <StatusBadge tone={option.state}>{option.readinessScore}%</StatusBadge>
                     </div>
-                    <StatusBadge tone={option.state}>{option.readinessScore}%</StatusBadge>
-                  </div>
 
-                  <div className="pill-row">
-                    {option.merchandisingBadges.map((badge) => (
-                      <span key={badge} className="filter-pill">
-                        {badge}
-                      </span>
-                    ))}
-                  </div>
+                    {option.merchandisingBadges.length > 0 && (
+                      <div className="pill-row">
+                        {option.merchandisingBadges.map((badge) => (
+                          <span key={badge} className="filter-pill">
+                            {badge}
+                          </span>
+                        ))}
+                      </div>
+                    )}
 
-                  <div className="option-summary-facts">
-                    <span>{option.scheduleSummary}</span>
-                    <span>{option.languageSummary}</span>
-                    <span>{option.meetingSummary}</span>
-                  </div>
-                </article>
-              ))}
-            </div>
+                    <div className="option-summary-facts">
+                      <span>{option.scheduleSummary}</span>
+                      <span>{option.languageSummary}</span>
+                      <span>{option.meetingSummary}</span>
+                    </div>
+
+                    <Link
+                      href={`/catalog/options?tour=${studio.tour.id}&option=${option.id}`}
+                      className="control-secondary-link option-edit-link"
+                    >
+                      Edit option
+                    </Link>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <div className="studio-placeholder">
+                <SeverityBadge severity="warning">No options configured</SeverityBadge>
+                <span>Create at least one sellable option so this tour can be booked.</span>
+                <Link
+                  href={`/catalog/options?tour=${studio.tour.id}&create=1`}
+                  className="control-primary-link"
+                >
+                  Add first option
+                </Link>
+              </div>
+            )}
           </section>
 
-          <section className="workspace-panel studio-section">
+          {/* 7. Preview */}
+          <section id="section-preview" className="workspace-panel studio-section">
             <div className="panel-head">
               <div>
-                <span className="panel-kicker">Routing</span>
-                <h2>Itinerary and meeting logistics</h2>
+                <span className="panel-kicker">7 · Preview</span>
+                <h2>Storefront preview</h2>
               </div>
+              <Link
+                href={`/catalog/tours/${studio.tour.id}/preview`}
+                className="control-secondary-link"
+              >
+                Open full preview
+              </Link>
             </div>
 
-            <div className="studio-grid-two">
-              <div>
-                <span className="inspector-label">Itinerary stops</span>
+            <p className="inspector-copy">
+              Open the preview workspace to check how this tour looks on PDP, in the cart, and at
+              checkout. Use manual refresh to load the latest draft state.
+            </p>
+
+            {studio.warnings.length > 0 && (
+              <div className="studio-warnings-list">
+                <span className="inspector-label">Content warnings</span>
                 <ul className="support-list">
-                  {studio.itineraryStops.length ? (
-                    studio.itineraryStops.map((stop) => <li key={stop}>{stop}</li>)
-                  ) : (
-                    <li>Itinerary has not been configured yet.</li>
-                  )}
+                  {studio.warnings.map((warning) => (
+                    <li key={warning} className="warning-item">
+                      <SeverityBadge severity="warning">Warn</SeverityBadge>
+                      {warning}
+                    </li>
+                  ))}
                 </ul>
               </div>
-              <div>
-                <span className="inspector-label">Meeting setup</span>
-                <div className="studio-fact-stack">
-                  <div>
-                    <span>Mode</span>
-                    <strong>{studio.meetingMode}</strong>
-                  </div>
-                  <div>
-                    <span>Meeting points</span>
-                    <strong>{studio.meetingPointsCount}</strong>
-                  </div>
-                  <div>
-                    <span>Pickup summary</span>
-                    <strong>{studio.pickupSummary ?? 'Needs review'}</strong>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          <section className="workspace-panel studio-section">
-            <div className="panel-head">
-              <div>
-                <span className="panel-kicker">Policies</span>
-                <h2>Inclusions, exclusions, and important info</h2>
-              </div>
-            </div>
-
-            <div className="studio-grid-three">
-              <div>
-                <span className="inspector-label">Inclusions</span>
-                <ul className="support-list">
-                  {studio.includes.length ? (
-                    studio.includes.map((item) => <li key={item}>{item}</li>)
-                  ) : (
-                    <li>Inclusions need setup.</li>
-                  )}
-                </ul>
-              </div>
-              <div>
-                <span className="inspector-label">Exclusions</span>
-                <ul className="support-list">
-                  {studio.excludes.length ? (
-                    studio.excludes.map((item) => <li key={item}>{item}</li>)
-                  ) : (
-                    <li>Exclusions need setup.</li>
-                  )}
-                </ul>
-              </div>
-              <div>
-                <span className="inspector-label">Important info</span>
-                <ul className="support-list">
-                  {studio.importantInfo.length ? (
-                    studio.importantInfo.map((item) => <li key={item}>{item}</li>)
-                  ) : (
-                    <li>Important info is still empty.</li>
-                  )}
-                </ul>
-              </div>
-            </div>
-          </section>
-
-          <section className="workspace-panel studio-section">
-            <div className="panel-head">
-              <div>
-                <span className="panel-kicker">Release</span>
-                <h2>Preview and release package</h2>
-              </div>
-            </div>
-
-            <div className="studio-fact-grid">
-              {studio.releaseFacts.map((fact) => (
-                <div key={fact.label}>
-                  <span>{fact.label}</span>
-                  <strong>{fact.value}</strong>
-                </div>
-              ))}
-            </div>
-
-            <div className="studio-fact-grid">
-              <div>
-                <span>Draft vs live changes</span>
-                <strong>{draftVsLiveFields.length}</strong>
-              </div>
-              <div>
-                <span>Latest draft version</span>
-                <strong>
-                  {latestDraftVersion ? `v${latestDraftVersion.versionNumber}` : 'No draft version'}
-                </strong>
-              </div>
-              <div>
-                <span>Latest published version</span>
-                <strong>
-                  {latestPublishedVersion
-                    ? `v${latestPublishedVersion.versionNumber}`
-                    : 'No published version'}
-                </strong>
-              </div>
-              <div>
-                <span>Top changed fields</span>
-                <strong>
-                  {draftVsLiveFields.length
-                    ? draftVsLiveFields.slice(0, 3).join(', ')
-                    : 'Draft matches live snapshot'}
-                </strong>
-              </div>
-            </div>
-
-            <div className="studio-fact-grid">
-              <div>
-                <span>QA blockers</span>
-                <strong>{qaIssues.counts.blockers}</strong>
-              </div>
-              <div>
-                <span>QA warnings</span>
-                <strong>{qaIssues.counts.warnings}</strong>
-              </div>
-              <div>
-                <span>Open findings</span>
-                <strong>{qaIssues.counts.byStatus.open}</strong>
-              </div>
-              <div>
-                <span>Gate status</span>
-                <strong>{publishGateBlocked ? 'Blocked' : 'Clear for release actions'}</strong>
-              </div>
-            </div>
-
-            <div className="studio-grid-two">
-              <div>
-                <span className="inspector-label">Release QA findings</span>
-                <ul className="support-list">
-                  {qaIssues.issues.length ? (
-                    qaIssues.issues.slice(0, 6).map((issue) => (
-                      <li key={issue.id}>
-                        [{issue.severity}] {issue.section}: {issue.message}
-                      </li>
-                    ))
-                  ) : (
-                    <li>No scoped QA findings remain on this release package.</li>
-                  )}
-                </ul>
-              </div>
-              <div>
-                <span className="inspector-label">Gate behavior</span>
-                <ul className="support-list">
-                  <li>Submit for review stays available even when blockers exist.</li>
-                  <li>Approve, schedule, and publish are stopped by blocker-grade QA issues.</li>
-                  <li>
-                    Warnings stay visible, but they do not stop release movement by themselves.
-                  </li>
-                </ul>
-              </div>
-            </div>
+            )}
 
             <div className="inspector-actions">
-              <Link href="/governance/releases" className="control-primary-link">
-                Submit for release review
+              <Link
+                href={`/catalog/tours/${studio.tour.id}/preview`}
+                className="control-secondary-link"
+              >
+                PDP preview
               </Link>
-              <Link href="/governance/audit" className="control-secondary-link">
-                Inspect audit trail
+            </div>
+          </section>
+
+          {/* 8. Homepage & Merchandising */}
+          <section id="section-merchandising" className="workspace-panel studio-section">
+            <div className="panel-head">
+              <div>
+                <span className="panel-kicker">8 · Homepage & Merchandising</span>
+                <h2>Placement and badges</h2>
+              </div>
+              <Link href="/merchandising/homepage" className="panel-link">
+                Homepage editor
               </Link>
             </div>
 
-            <div className="studio-grid-three">
+            <div className="studio-fact-grid">
+              <div>
+                <span>Badges</span>
+                <strong>{studio.badges.length > 0 ? studio.badges.join(', ') : 'None'}</strong>
+              </div>
+              <div>
+                <span>Preview surfaces</span>
+                <strong>
+                  {studio.previewSurfaces.length > 0 ? studio.previewSurfaces.join(', ') : 'None'}
+                </strong>
+              </div>
+            </div>
+
+            <p className="inspector-copy">
+              Control this tour's feature eligibility, priority rank, and category placements from
+              the homepage editor.
+            </p>
+          </section>
+
+          {/* Publish actions */}
+          <section className="workspace-panel studio-section studio-publish-section">
+            <div className="panel-head">
+              <div>
+                <span className="panel-kicker">Publish</span>
+                <h2>Save and publish</h2>
+              </div>
+            </div>
+
+            {studio.blockers.length > 0 && (
+              <div className="studio-soft-warnings">
+                <span className="inspector-label">Soft warnings ({studio.blockers.length})</span>
+                <ul className="support-list">
+                  {studio.blockers.slice(0, 4).map((b) => (
+                    <li key={b}>{b}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            <div className="studio-grid-two">
               <form action={updateTourReleaseAction} className="field-group">
                 <input type="hidden" name="tourId" value={studio.tour.id} />
                 <input type="hidden" name="action" value="submit" />
                 <label className="field">
-                  <span>Review note</span>
-                  <input
-                    type="text"
-                    name="changeNote"
-                    placeholder="What changed in this package?"
-                  />
+                  <span>Change note (optional)</span>
+                  <input type="text" name="changeNote" placeholder="What changed in this update?" />
                 </label>
                 <button type="submit" className="control-secondary-link">
-                  Submit for review
-                </button>
-              </form>
-
-              <form action={updateTourReleaseAction} className="field-group">
-                <input type="hidden" name="tourId" value={studio.tour.id} />
-                <input type="hidden" name="action" value="schedule" />
-                <label className="field">
-                  <span>Schedule publish</span>
-                  <input type="datetime-local" name="scheduledFor" />
-                </label>
-                <label className="field">
-                  <span>Change note</span>
-                  <input type="text" name="changeNote" placeholder="Reason for scheduled release" />
-                </label>
-                <button
-                  type="submit"
-                  className="control-secondary-link"
-                  disabled={publishGateBlocked}
-                >
-                  Schedule release
+                  Save draft
                 </button>
               </form>
 
@@ -771,83 +554,23 @@ export default async function TourStudioPage({
                 <input type="hidden" name="tourId" value={studio.tour.id} />
                 <input type="hidden" name="action" value="publish" />
                 <label className="field">
-                  <span>Publish note</span>
-                  <input type="text" name="changeNote" placeholder="Why this is safe to go live" />
+                  <span>Publish note (optional)</span>
+                  <input type="text" name="changeNote" placeholder="Why this is ready to go live" />
                 </label>
-                <button
-                  type="submit"
-                  className="control-primary-link"
-                  disabled={publishGateBlocked}
-                >
+                {publishGateBlocked && (
+                  <p className="field-hint">
+                    {studio.blockers.length} issue(s) found — publishing will show a soft warning.
+                  </p>
+                )}
+                <button type="submit" className="control-primary-link">
                   Publish now
                 </button>
               </form>
             </div>
           </section>
-
-          <section className="workspace-panel studio-section">
-            <div className="panel-head">
-              <div>
-                <span className="panel-kicker">Version history</span>
-                <h2>Recorded catalog changes</h2>
-              </div>
-            </div>
-
-            <div className="version-list">
-              {studio.versions.length ? (
-                studio.versions.map((version) => {
-                  const changedFields = Array.isArray(version.diffSummary?.changedFields)
-                    ? version.diffSummary.changedFields
-                    : [];
-
-                  return (
-                    <div key={version.id} className="version-row">
-                      <div className="version-row-copy">
-                        <strong>
-                          {version.entityType} v{version.versionNumber}
-                        </strong>
-                        <span>
-                          {version.status} · {new Date(version.createdAt).toLocaleString('en-GB')}
-                        </span>
-                        <small>
-                          {version.createdByEmail || 'SeaLand staff'}
-                          {version.changeNote ? ` · ${version.changeNote}` : ''}
-                        </small>
-                      </div>
-                      <div className="stack-row-meta">
-                        <StatusBadge tone={version.status === 'published' ? 'published' : 'watch'}>
-                          {version.status}
-                        </StatusBadge>
-                        <small>
-                          {changedFields.length
-                            ? changedFields.slice(0, 4).join(', ')
-                            : 'Snapshot recorded'}
-                        </small>
-                        {version.entityType === 'Tour' || version.entityType === 'TourOption' ? (
-                          <form action={applyCatalogVersionAction} className="inline-form">
-                            <input type="hidden" name="versionId" value={version.id} />
-                            <input type="hidden" name="tourId" value={studio.tour.id} />
-                            {version.entityType === 'TourOption' ? (
-                              <input type="hidden" name="optionId" value={version.entityId} />
-                            ) : null}
-                            <button type="submit" className="control-secondary-link">
-                              Apply to draft
-                            </button>
-                          </form>
-                        ) : null}
-                      </div>
-                    </div>
-                  );
-                })
-              ) : (
-                <div className="studio-placeholder">
-                  No release versions have been recorded for this tour yet.
-                </div>
-              )}
-            </div>
-          </section>
         </div>
 
+        {/* Right utility sidebar */}
         <aside className="studio-sidebar workspace-panel">
           <div className="panel-head">
             <div>
@@ -871,26 +594,47 @@ export default async function TourStudioPage({
             </div>
           </div>
 
-          <div className="inspector-section">
-            <span className="inspector-label">Blocking errors</span>
-            <ul className="support-list">
-              {studio.blockers.length ? (
-                studio.blockers.map((blocker) => <li key={blocker}>{blocker}</li>)
-              ) : (
-                <li>No blocking issues are open.</li>
-              )}
-            </ul>
-          </div>
+          {studio.blockers.length > 0 && (
+            <div className="inspector-section">
+              <span className="inspector-label">Issues ({studio.blockers.length})</span>
+              <ul className="support-list">
+                {studio.blockers.map((blocker) => (
+                  <li key={blocker}>{blocker}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {studio.warnings.length > 0 && (
+            <div className="inspector-section">
+              <span className="inspector-label">Warnings</span>
+              <ul className="support-list">
+                {studio.warnings.map((warning) => (
+                  <li key={warning}>{warning}</li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           <div className="inspector-section">
-            <span className="inspector-label">Warnings</span>
-            <ul className="support-list">
-              {studio.warnings.length ? (
-                studio.warnings.map((warning) => <li key={warning}>{warning}</li>)
-              ) : (
-                <li>No warnings remain on this release package.</li>
-              )}
-            </ul>
+            <span className="inspector-label">Quick links</span>
+            <div className="studio-sidebar-links">
+              <Link
+                href={`/catalog/options?tour=${studio.tour.id}`}
+                className="control-secondary-link"
+              >
+                Options studio
+              </Link>
+              <Link
+                href={`/catalog/tours/${studio.tour.id}/preview`}
+                className="control-secondary-link"
+              >
+                Preview
+              </Link>
+              <Link href="/content-media/library" className="control-secondary-link">
+                Media library
+              </Link>
+            </div>
           </div>
         </aside>
       </section>

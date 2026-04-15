@@ -113,42 +113,37 @@ export default async function ToursCatalogPage({ searchParams }: PageProps) {
       <form id={BATCH_FORM_ID} action={updateToursBatchAction} className="cp-hidden-form" />
 
       <ControlPageHeader
-        eyebrow="Catalog"
-        title="Tours workspace"
-        description="Manage lifecycle state, readiness, channel posture, and next actions from a dense operational table."
+        eyebrow="Tours"
+        title="Tours"
+        description="Manage your tour catalog — status, pricing, readiness, and next actions from one operational table."
         meta={`${allTours.length.toLocaleString()} tours total${
           activeStatus !== 'all' ? ` | filtered by ${activeStatus}` : ''
         }${activeView !== 'all' ? ` | view ${activeView}` : ''}`}
         actions={
-          <>
-            <Link href="/governance/releases" className="control-secondary-link">
-              Release lane
-            </Link>
-            <Link href="/catalog/tours/new" className="control-primary-link">
-              New tour
-            </Link>
-          </>
+          <Link href="/catalog/tours/new" className="control-primary-link">
+            New tour
+          </Link>
         }
       />
 
       <section className="metric-strip cp-metric-strip">
-        <MetricBlock label="Total tours" value={allTours.length} support="Directory records" />
+        <MetricBlock label="Total tours" value={allTours.length} support="All tours in catalog" />
         <MetricBlock
           label="Published"
           value={publishedCount}
-          support="Live on channels"
+          support="Live on storefront"
           tone="success"
         />
         <MetricBlock
-          label="Ready to release"
+          label="Validated"
           value={pendingCount}
-          support="Validated lifecycle"
+          support="Ready to publish"
           tone="info"
         />
         <MetricBlock
           label="QA blocked"
           value={blockedCount}
-          support="Needs operator intervention"
+          support="Requires action"
           tone={blockedCount > 0 ? 'danger' : 'default'}
         />
       </section>
