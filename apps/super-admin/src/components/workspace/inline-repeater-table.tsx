@@ -52,6 +52,10 @@ interface InlineRepeaterTableProps {
   emptyMessage?: string;
   maxRows?: number;
   sortable?: boolean;
+  /** Optional label rendered above the table */
+  label?: string;
+  /** Optional hint rendered below the label */
+  hint?: string;
 }
 
 // ── Empty row factory ─────────────────────────────────────────────────────────
@@ -164,6 +168,8 @@ export function InlineRepeaterTable({
   emptyMessage = 'No entries yet.',
   maxRows,
   sortable = true,
+  label,
+  hint,
 }: InlineRepeaterTableProps) {
   const baseId = useId();
   const [deleteConfirm, setDeleteConfirm] = useState<number | null>(null);
@@ -203,6 +209,12 @@ export function InlineRepeaterTable({
 
   return (
     <div className="irt-root">
+      {label && (
+        <div className="irt-label-row">
+          <span className="irt-label">{label}</span>
+          {hint && <span className="irt-hint">{hint}</span>}
+        </div>
+      )}
       {/* Hidden input carrying JSON for the server action */}
       <input type="hidden" name={name} value={JSON.stringify(rows)} />
 

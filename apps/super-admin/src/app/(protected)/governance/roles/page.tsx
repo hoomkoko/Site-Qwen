@@ -118,10 +118,10 @@ export default async function RolesPage() {
         />
       </section>
 
-      <section className="workspace-panel">
+      <section className="workspace-panel roles-matrix-section">
         <ControlSectionHeader
-          title="Role matrix"
-          description="Each role row shows membership load, access boundary, and capability scope."
+          title="Role summary"
+          description="Membership load, access boundary, and capability scope per role."
         />
         <div className="data-table-wrapper">
           <table className="data-table cp-governance-table">
@@ -129,7 +129,7 @@ export default async function RolesPage() {
               <tr>
                 <th>Role</th>
                 <th>Members</th>
-                <th>Access boundary</th>
+                <th>Access tier</th>
                 <th>Capabilities</th>
               </tr>
             </thead>
@@ -148,12 +148,12 @@ export default async function RolesPage() {
                     <td>
                       <div className="cp-governance-row-title">
                         <strong>{role.memberCount}</strong>
-                        <span>{summarizeMembers(role.members)}</span>
+                        <span className="cp-governance-note">{summarizeMembers(role.members)}</span>
                       </div>
                     </td>
                     <td>
                       <SeverityBadge severity={adminSurfaceAccess ? 'warning' : 'info'}>
-                        {adminSurfaceAccess ? 'Admin surface access' : 'Limited access'}
+                        {adminSurfaceAccess ? 'Admin access' : 'Limited'}
                       </SeverityBadge>
                     </td>
                     <td>
@@ -168,6 +168,62 @@ export default async function RolesPage() {
           </table>
         </div>
       </section>
+
+      {(() => {
+        const allCapabilities = [
+          ...new Set(workspace.roles.flatMap((role) => role.capabilities)),
+        ].sort();
+
+        if (allCapabilities.length === 0) return null;
+
+        return (
+          <section className="workspace-panel">
+            <ControlSectionHeader
+              title="Capability matrix"
+              description="Cross-role capability coverage. Rows are capabilities, columns are roles."
+            />
+            <div className="data-table-wrapper cap-matrix-wrap">
+              <table className="data-table cap-matrix-table">
+                <thead>
+                  <tr>
+                    <th className="cap-matrix-th-cap">Capability</th>
+                    {workspace.roles.map((role) => (
+                      <th key={role.role} className="cap-matrix-th-role">
+                        <span>{role.label}</span>
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {allCapabilities.map((capability) => (
+                    <tr key={capability} className="cap-matrix-row">
+                      <td className="cap-matrix-td-cap">
+                        <span>{capability.replaceAll('_', ' ')}</span>
+                      </td>
+                      {workspace.roles.map((role) => {
+                        const has = role.capabilities.includes(capability);
+                        return (
+                          <td key={role.role} className="cap-matrix-td-check">
+                            {has ? (
+                              <span className="cap-check cap-check-yes" aria-label="Granted">
+                                ✓
+                              </span>
+                            ) : (
+                              <span className="cap-check cap-check-no" aria-label="Not granted">
+                                —
+                              </span>
+                            )}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        );
+      })()}
 
       <section className="workspace-panel">
         <ControlSectionHeader

@@ -92,47 +92,83 @@ export default async function MerchandisingPage() {
 
       <section className="merchandising-grid">
         <div className="merchandising-main">
-          <section className="workspace-panel studio-section">
-            <ControlSectionHeader
-              title="Draft versus live"
-              description="Compare current draft posture against live homepage state."
-              actions={
-                <StatusBadge tone={toneForReadiness(workspace.readiness.status)}>
-                  {workspace.readiness.status}
-                </StatusBadge>
-              }
-            />
+          <section className="workspace-panel studio-section merch-comparison-panel">
+            <div className="merch-comparison-header">
+              <div>
+                <ControlSectionHeader
+                  title="Draft vs. live"
+                  description="Current editorial posture against the live homepage."
+                />
+              </div>
+              <StatusBadge tone={toneForReadiness(workspace.readiness.status)}>
+                {workspace.readiness.status}
+              </StatusBadge>
+            </div>
 
-            <div className="studio-fact-grid">
-              <div>
-                <span>Draft hero mode</span>
-                <strong>{workspace.draftHero.imageMode}</strong>
+            <div className="merch-state-compare">
+              <div className="merch-state-col">
+                <span className="merch-state-label merch-state-label-draft">Draft</span>
+                <div className="merch-state-facts">
+                  <div className="merch-state-fact">
+                    <span>Hero mode</span>
+                    <strong>{workspace.draftHero.imageMode}</strong>
+                  </div>
+                  <div className="merch-state-fact">
+                    <span>Featured tours</span>
+                    <strong>{workspace.homepage.draftSnapshot?.featuredTourIds.length ?? 0}</strong>
+                  </div>
+                  <div className="merch-state-fact">
+                    <span>Destinations</span>
+                    <strong>
+                      {workspace.homepage.draftSnapshot?.visibleDestinationIds.length ?? 0}
+                    </strong>
+                  </div>
+                </div>
               </div>
-              <div>
-                <span>Live hero mode</span>
-                <strong>{workspace.liveHero.imageMode}</strong>
-              </div>
-              <div>
-                <span>Draft featured tours</span>
-                <strong>{workspace.homepage.draftSnapshot?.featuredTourIds.length ?? 0}</strong>
-              </div>
-              <div>
-                <span>Live featured tours</span>
-                <strong>{workspace.homepage.liveSnapshot?.featuredTourIds.length ?? 0}</strong>
+
+              <div className="merch-state-divider" aria-hidden="true" />
+
+              <div className="merch-state-col">
+                <span className="merch-state-label merch-state-label-live">Live</span>
+                <div className="merch-state-facts">
+                  <div className="merch-state-fact">
+                    <span>Hero mode</span>
+                    <strong>{workspace.liveHero.imageMode}</strong>
+                  </div>
+                  <div className="merch-state-fact">
+                    <span>Featured tours</span>
+                    <strong>{workspace.homepage.liveSnapshot?.featuredTourIds.length ?? 0}</strong>
+                  </div>
+                  <div className="merch-state-fact">
+                    <span>Destinations</span>
+                    <strong>
+                      {workspace.homepage.liveSnapshot?.visibleDestinationIds.length ?? 0}
+                    </strong>
+                  </div>
+                </div>
               </div>
             </div>
 
-            <div className="pill-row">
-              {workspace.pendingChanges.length ? (
-                workspace.pendingChanges.map((change) => (
-                  <span key={change} className="filter-pill">
-                    {change}
-                  </span>
-                ))
-              ) : (
-                <span className="filter-pill">Draft matches live homepage</span>
-              )}
-            </div>
+            {workspace.pendingChanges.length > 0 && (
+              <div className="merch-pending-changes">
+                <span className="merch-pending-label">
+                  {workspace.pendingChanges.length} pending change
+                  {workspace.pendingChanges.length !== 1 ? 's' : ''}
+                </span>
+                <ul className="merch-change-list">
+                  {workspace.pendingChanges.map((change) => (
+                    <li key={change} className="merch-change-item">
+                      <span className="merch-change-dot" aria-hidden="true" />
+                      <span>{change}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {workspace.pendingChanges.length === 0 && (
+              <p className="merch-no-changes">Draft matches live homepage — no pending changes.</p>
+            )}
           </section>
 
           <section className="workspace-panel studio-section">

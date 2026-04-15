@@ -14,7 +14,7 @@ import {
   PublishReadinessPanel,
   ValidationSummaryPanel,
 } from '@/components/workspace/control-plane-primitives';
-import { InlineRepeaterTable } from '@/components/workspace/inline-repeater-table';
+import { InlineRepeaterTable, type RowData } from '@/components/workspace/inline-repeater-table';
 import { LanguageCoverageMatrix } from '@/components/workspace/language-selector';
 import {
   MediaPickerField,
@@ -128,6 +128,70 @@ function joinAddons(value: SuperAdminTourStudio['addons']) {
   return value
     .map((item) => `${item.label} | ${item.price} | ${item.perPerson ? 'per-person' : 'one-time'}`)
     .join('\n');
+}
+
+// ─── RowData parse helpers for InlineRepeaterTable ───────────────────────────
+
+function asRecordArray(value: unknown) {
+  return Array.isArray(value)
+    ? value
+        .map((item) => asRecord(item))
+        .filter((item): item is Record<string, unknown> => Boolean(item))
+    : [];
+}
+
+function createRowId(prefix: string, index: number) {
+  if (typeof globalThis !== 'undefined' && typeof globalThis.crypto?.randomUUID === 'function') {
+    return globalThis.crypto.randomUUID();
+  }
+  return `${prefix}-${index}`;
+}
+
+function parseQuestionRows(questions: SuperAdminTourStudio['bookingQuestions']): RowData[] {
+  return questions.map((q, i) => ({
+    id: createRowId('question', i),
+    question: q.question,
+    required: q.required ? 'required' : 'optional',
+  }));
+}
+
+function parseAddonRows(addons: SuperAdminTourStudio['addons']): RowData[] {
+  return addons.map((addon, i) => ({
+    id: addon.id ?? createRowId('addon', i),
+    label: addon.label,
+    price: addon.price,
+    perPerson: addon.perPerson ? 'per-person' : 'one-time',
+  }));
+}
+
+function parseMeetingPointRows(value: unknown): RowData[] {
+  return asRecordArray(value).map((record, i) => ({
+    id: createRowId('meeting', i),
+    address: asString(record.address),
+    instructions: asString(record.instructions),
+    lat: asString(record.lat),
+    lng: asString(record.lng),
+  }));
+}
+
+function parseItineraryRows(value: SuperAdminTourStudio['itineraryDraft']): RowData[] {
+  return value.map((item, i) => ({
+    id: createRowId('itinerary', i),
+    title: asString(item.title),
+    description: asString(item.description),
+    duration: asString(item.duration),
+    type: asString(item.type),
+    lat: asString(item.lat),
+    lng: asString(item.lng),
+  }));
+}
+
+function parseFaqRows(value: unknown): RowData[] {
+  return asRecordArray(value).map((record, i) => ({
+    id: createRowId('faq', i),
+    question: asString(record.question),
+    answer: asString(record.answer),
+  }));
 }
 
 // ─── Column definitions for InlineRepeaterTable ──────────────────────────────
@@ -299,6 +363,19 @@ export function TourStudioEditorForm({
   const guideInfo = asRecord(studio.guideInfo);
   const supportedLangs = Array.isArray(guideInfo?.supportedLangs) ? guideInfo.supportedLangs : [];
   const meetingInfo = asRecord(studio.meetingInfo);
+
+  // ── Controlled InlineRepeaterTable state ─────────────────────────────────
+  const [bookingQuestionRows, setBookingQuestionRows] = useState<RowData[]>(() =>
+    parseQuestionRows(studio.bookingQuestions)
+  );
+  const [addonRows, setAddonRows] = useState<RowData[]>(() => parseAddonRows(studio.addons));
+  const [meetingPointRows, setMeetingPointRows] = useState<RowData[]>(() =>
+    parseMeetingPointRows(meetingInfo?.meetingPoints)
+  );
+  const [itineraryRows, setItineraryRows] = useState<RowData[]>(() =>
+    parseItineraryRows(studio.itineraryDraft)
+  );
+  const [faqRows, setFaqRows] = useState<RowData[]>(() => parseFaqRows(tourContent?.faqs));
 
   const sectionStatus = useMemo(
     () => ({
@@ -720,11 +797,14 @@ export function TourStudioEditorForm({
           name="bookingQuestions"
           label="Booking questions"
           columns={bookingQuestionColumns}
-          defaultValue={joinQuestions(studio.bookingQuestions)}
+          value={bookingQuestionRows}
           addLabel="Add question"
           emptyMessage="No booking questions configured."
           hint="Questions shown to the customer during checkout."
-          onChange={markDirty}
+          onChange={(rows) => {
+            setBookingQuestionRows(rows);
+            markDirty();
+          }}
         />
 
         {/* P1-06: Add-ons — replaced textarea with InlineRepeaterTable */}
@@ -732,11 +812,14 @@ export function TourStudioEditorForm({
           name="addons"
           label="Add-ons"
           columns={addonColumns}
-          defaultValue={joinAddons(studio.addons)}
+          value={addonRows}
           addLabel="Add add-on"
           emptyMessage="No add-ons configured."
           hint="Optional extras customers can purchase at booking."
-          onChange={markDirty}
+          onChange={(rows) => {
+            setAddonRows(rows);
+            markDirty();
+          }}
         />
 
         <div className="studio-checkbox-grid">
@@ -910,11 +993,14 @@ export function TourStudioEditorForm({
           name="meetingPoints"
           label="Meeting points"
           columns={meetingPointColumns}
-          defaultValue={joinMeetingPoints(meetingInfo?.meetingPoints)}
+          value={meetingPointRows}
           addLabel="Add meeting point"
           emptyMessage="No meeting points configured."
           hint="Where guests should gather. At least one meeting point is required."
-          onChange={markDirty}
+          onChange={(rows) => {
+            setMeetingPointRows(rows);
+            markDirty();
+          }}
         />
 
         {/* Replace pipe-delimited itinerary textarea with structured table */}
@@ -922,11 +1008,14 @@ export function TourStudioEditorForm({
           name="itineraryEntries"
           label="Itinerary"
           columns={itineraryColumns}
-          defaultValue={joinItinerary(studio.itineraryDraft)}
+          value={itineraryRows}
           addLabel="Add stop"
           emptyMessage="No itinerary stops configured."
           hint="Step-by-step route and activity breakdown."
-          onChange={markDirty}
+          onChange={(rows) => {
+            setItineraryRows(rows);
+            markDirty();
+          }}
         />
         <div className="studio-checkbox-grid">
           <label className="studio-checkbox">
@@ -1072,11 +1161,14 @@ export function TourStudioEditorForm({
           name="faqEntries"
           label="FAQ entries"
           columns={faqColumns}
-          defaultValue={joinFaqs(tourContent?.faqs)}
+          value={faqRows}
           addLabel="Add FAQ"
           emptyMessage="No FAQ entries configured."
           hint="Frequently asked questions shown on the tour detail page."
-          onChange={markDirty}
+          onChange={(rows) => {
+            setFaqRows(rows);
+            markDirty();
+          }}
         />
         <div className="studio-checkbox-grid">
           <label className="studio-checkbox">

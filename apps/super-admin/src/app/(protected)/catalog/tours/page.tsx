@@ -157,11 +157,13 @@ export default async function ToursCatalogPage({ searchParams }: PageProps) {
         sticky
         leading={
           <div className="cp-tours-toolbar-leading">
+            {/* Saved view select — still form-based */}
             <form method="GET" action="/catalog/tours" className="cp-toolbar-filter-form">
               {query && <input type="hidden" name="query" value={query} />}
+              {activeStatus !== 'all' && <input type="hidden" name="status" value={activeStatus} />}
 
               <label className="cp-filter-select-group" htmlFor="tourSavedView">
-                <span className="cp-filter-label">Saved views</span>
+                <span className="cp-filter-label">View</span>
                 <select
                   id="tourSavedView"
                   name="view"
@@ -177,26 +179,35 @@ export default async function ToursCatalogPage({ searchParams }: PageProps) {
                 </select>
               </label>
 
-              <label className="cp-filter-select-group" htmlFor="tourLifecycle">
-                <span className="cp-filter-label">Lifecycle</span>
-                <select
-                  id="tourLifecycle"
-                  name="status"
-                  defaultValue={activeStatus}
-                  className="cp-toolbar-select"
-                >
-                  {STATUS_FILTERS.map((filter) => (
-                    <option key={filter.value} value={filter.value}>
-                      {filter.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
               <button type="submit" className="control-secondary-link cp-toolbar-apply-btn">
-                Apply
+                Apply view
               </button>
             </form>
+
+            {/* Lifecycle filter chips — URL-based, no JS required */}
+            <nav className="lifecycle-chip-strip" aria-label="Lifecycle filter">
+              {STATUS_FILTERS.map((filter) => {
+                const href = (() => {
+                  const p = new URLSearchParams();
+                  if (filter.value !== 'all') p.set('status', filter.value);
+                  if (query) p.set('query', query);
+                  if (activeView !== 'all') p.set('view', activeView);
+                  const qs = p.toString();
+                  return qs ? `/catalog/tours?${qs}` : '/catalog/tours';
+                })();
+                return (
+                  <Link
+                    key={filter.value}
+                    href={href}
+                    className="lifecycle-chip"
+                    data-active={activeStatus === filter.value ? 'true' : 'false'}
+                    aria-current={activeStatus === filter.value ? 'page' : undefined}
+                  >
+                    {filter.label}
+                  </Link>
+                );
+              })}
+            </nav>
           </div>
         }
         trailing={
