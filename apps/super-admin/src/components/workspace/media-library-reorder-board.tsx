@@ -49,10 +49,7 @@ function matchesFilter(asset: MediaLibraryReorderAsset, query: string) {
 }
 
 export function MediaLibraryReorderBoard({ assets, action }: MediaLibraryReorderBoardProps) {
-  const initialAssets = useMemo(
-    () => assets.filter((asset) => !asset.isDeleted).slice(0, 40),
-    [assets]
-  );
+  const initialAssets = useMemo(() => assets.filter((asset) => !asset.isDeleted), [assets]);
   const [orderedAssets, setOrderedAssets] = useState(initialAssets);
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [query, setQuery] = useState('');
@@ -95,8 +92,8 @@ export function MediaLibraryReorderBoard({ assets, action }: MediaLibraryReorder
       </div>
 
       <p className="inspector-copy">
-        The first 40 active assets are now reorderable here. This mirrors picker ordering behavior
-        across homepage and catalog surfaces.
+        All active assets are reorderable here. This mirrors picker ordering behavior across
+        homepage and catalog surfaces.
       </p>
 
       <div className="studio-grid-two">
@@ -129,7 +126,7 @@ export function MediaLibraryReorderBoard({ assets, action }: MediaLibraryReorder
           <input key={`hidden-${asset.id}`} type="hidden" name="imageId" value={asset.id} />
         ))}
 
-        <div className="stack-list media-reorder-list">
+        <div className="stack-list media-reorder-list media-reorder-scroll">
           {visibleAssets.length ? (
             visibleAssets.map((asset) => (
               <div

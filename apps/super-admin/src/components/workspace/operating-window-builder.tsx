@@ -1,14 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 
-// ─── Types ────────────────────────────────────────────────────────────────────
-
-// Short-form day labels used in the UI (matches Mon/Tue/... casing)
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
 type Day = (typeof DAYS)[number];
 
-interface OperatingWindow {
+export interface OperatingWindow {
   label: string;
   startTime: string;
   endTime: string;
@@ -16,241 +13,214 @@ interface OperatingWindow {
   note: string;
 }
 
-// ─── Parse / serialise ────────────────────────────────────────────────────────
-
-/**
- * Normalise a raw day string like "MON", "Monday", "mon" → "Mon"
- * Returns null if it doesn't match a known day.
- */
-function normalizeDay(raw: string): Day | null {
-  const s = raw.trim();
-  if (!s) return null;
-  // Compare first 3 chars case-insensitively
-  const prefix = s.slice(0, 3).charAt(0).toUpperCase() + s.slice(1, 3).toLowerCase();
-  return DAYS.includes(prefix as Day) ? (prefix as Day) : null;
+interface OperatingWindowBuilderProps {
+  name: string;
+  value: OperatingWindow[];
+  onChange: (windows: OperatingWindow[]) => void;
 }
 
-function parseWindows(raw: string): OperatingWindow[] {
-  if (!raw.trim()) return [];
-  return raw
-    .split('\n')
-    .map((line) => {
-      const parts = line.split('|').map((p) => p.trim());
-      const daysRaw = parts[3] ?? '';
-      const days = daysRaw
-        .split(',')
-        .map(normalizeDay)
-        .filter((d): d is Day => d !== null);
-      return {
-        label: parts[0] ?? '',
-        startTime: parts[1] ?? '',
-        endTime: parts[2] ?? '',
-        daysOfWeek: days,
-        note: parts[4] ?? '',
-      };
-    })
-    .filter((w) => w.label || w.startTime || w.daysOfWeek.length > 0);
-}
-
-function serializeWindows(windows: OperatingWindow[]): string {
-  return windows
-    .map((w) => [w.label, w.startTime, w.endTime, w.daysOfWeek.join(', '), w.note].join(' | '))
-    .join('\n');
-}
-
-function makeEmptyWindow(): OperatingWindow {
+function emptyWindow(): OperatingWindow {
   return { label: '', startTime: '', endTime: '', daysOfWeek: [], note: '' };
 }
 
-// ─── Day preset helpers ───────────────────────────────────────────────────────
+function WindowCard({
+  window: win,
+  index,
+  total,
+  onChange,
+  onRemove,
+  onMove,
+}: {
+  window: OperatingWindow;
+  index: number;
+  total: number;
+  onChange: (updated: OperatingWindow) => void;
+  onRemove: () => void;
+  onMove: (dir: -1 | 1) => void;
+}) {
+  const toggleDay = (day: Day) => {
+    const next = win.daysOfWeek.includes(day)
+      ? win.daysOfWeek.filter((d) => d !== day)
+      : [...win.daysOfWeek, day];
+    onChange({ ...win, daysOfWeek: next });
+  };
 
-const PRESETS: Record<string, Day[]> = {
-  weekdays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
-  weekends: ['Sat', 'Sun'],
-  all: [...DAYS],
-};
+  const setQuick = (preset: 'weekdays' | 'weekends' | 'all') => {
+    const map: Record<typeof preset, Day[]> = {
+      weekdays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
+      weekends: ['Sat', 'Sun'],
+      all: [...DAYS],
+    };
+    onChange({ ...win, daysOfWeek: map[preset] });
+  };
 
-// ─── Component ────────────────────────────────────────────────────────────────
+  return (
+    <div className="owb-card">
+      <div className="owb-card-header">
+        <span className="owb-card-index">Window {index + 1}</span>
+        <div className="owb-card-header-actions">
+          <button
+            type="button"
+            className="irt-order-btn"
+            disabled={index === 0}
+            aria-label="Move up"
+            onClick={() => onMove(-1)}
+          >
+            ↑
+          </button>
+          <button
+            type="button"
+            className="irt-order-btn"
+            disabled={index === total - 1}
+            aria-label="Move down"
+            onClick={() => onMove(1)}
+          >
+            ↓
+          </button>
+          <button
+            type="button"
+            className="irt-remove-btn"
+            aria-label="Remove window"
+            onClick={onRemove}
+          >
+            ×
+          </button>
+        </div>
+      </div>
 
-interface OperatingWindowBuilderProps {
-  /** Form field name for the hidden input */
-  name: string;
-  /** Initial pipe-delimited value (from server data) */
-  defaultValue: string;
-  /** Called whenever any window is mutated, for dirty-state tracking */
-  onChange?: () => void;
+      <div className="owb-grid">
+        <label className="owb-field">
+          <span>Label</span>
+          <input
+            type="text"
+            value={win.label}
+            placeholder="e.g. Morning tour"
+            onChange={(e) => onChange({ ...win, label: e.target.value })}
+            className="irt-input"
+          />
+        </label>
+
+        <label className="owb-field">
+          <span>Start time</span>
+          <input
+            type="time"
+            value={win.startTime}
+            onChange={(e) => onChange({ ...win, startTime: e.target.value })}
+            className="irt-input"
+          />
+        </label>
+
+        <label className="owb-field">
+          <span>End time</span>
+          <input
+            type="time"
+            value={win.endTime}
+            onChange={(e) => onChange({ ...win, endTime: e.target.value })}
+            className="irt-input"
+          />
+        </label>
+
+        <label className="owb-field owb-field-full">
+          <span>Note</span>
+          <input
+            type="text"
+            value={win.note}
+            placeholder="Optional note"
+            onChange={(e) => onChange({ ...win, note: e.target.value })}
+            className="irt-input"
+          />
+        </label>
+      </div>
+
+      <div className="owb-days-row">
+        <span className="owb-days-label">Days</span>
+        <div className="owb-day-grid">
+          {DAYS.map((day) => (
+            <label key={day} className="owb-day-chip" data-active={win.daysOfWeek.includes(day)}>
+              <input
+                type="checkbox"
+                checked={win.daysOfWeek.includes(day)}
+                onChange={() => toggleDay(day)}
+                className="owb-day-checkbox"
+              />
+              {day}
+            </label>
+          ))}
+        </div>
+        <div className="owb-quick-btns">
+          <button type="button" className="irt-btn-cancel" onClick={() => setQuick('weekdays')}>
+            Weekdays
+          </button>
+          <button type="button" className="irt-btn-cancel" onClick={() => setQuick('weekends')}>
+            Weekends
+          </button>
+          <button type="button" className="irt-btn-cancel" onClick={() => setQuick('all')}>
+            All days
+          </button>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 export function OperatingWindowBuilder({
   name,
-  defaultValue,
+  value: windows,
   onChange,
 }: OperatingWindowBuilderProps) {
-  const [windows, setWindows] = useState<OperatingWindow[]>(() => parseWindows(defaultValue));
+  const addWindow = useCallback(() => {
+    onChange([...windows, emptyWindow()]);
+  }, [windows, onChange]);
 
-  const serialized = serializeWindows(windows);
+  const updateWindow = useCallback(
+    (index: number, updated: OperatingWindow) => {
+      onChange(windows.map((w, i) => (i === index ? updated : w)));
+    },
+    [windows, onChange]
+  );
 
-  // ── Mutation helpers ─────────────────────────────────────────────────────
+  const removeWindow = useCallback(
+    (index: number) => {
+      onChange(windows.filter((_, i) => i !== index));
+    },
+    [windows, onChange]
+  );
 
-  function update<K extends keyof OperatingWindow>(
-    index: number,
-    key: K,
-    value: OperatingWindow[K]
-  ) {
-    setWindows((prev) => {
-      onChange?.();
-      return prev.map((w, i) => (i === index ? { ...w, [key]: value } : w));
-    });
-  }
-
-  const toggleDay = (index: number, day: Day) => {
-    const current = windows[index].daysOfWeek;
-    const has = current.includes(day);
-    const next = has ? current.filter((d) => d !== day) : [...current, day];
-    // Keep canonical week order
-    const sorted = DAYS.filter((d) => next.includes(d));
-    update(index, 'daysOfWeek', sorted);
-  };
-
-  const applyPreset = (index: number, preset: keyof typeof PRESETS) => {
-    update(index, 'daysOfWeek', PRESETS[preset]);
-  };
-
-  const addWindow = () => {
-    setWindows((prev) => {
-      onChange?.();
-      return [...prev, makeEmptyWindow()];
-    });
-  };
-
-  const removeWindow = (index: number) => {
-    setWindows((prev) => {
-      onChange?.();
-      return prev.filter((_, i) => i !== index);
-    });
-  };
-
-  // ── Render ───────────────────────────────────────────────────────────────
+  const moveWindow = useCallback(
+    (index: number, dir: -1 | 1) => {
+      const to = index + dir;
+      if (to < 0 || to >= windows.length) return;
+      const next = [...windows];
+      const [item] = next.splice(index, 1);
+      next.splice(to, 0, item);
+      onChange(next);
+    },
+    [windows, onChange]
+  );
 
   return (
-    <div className="repeater-field owb-field">
-      <div className="repeater-field-head">
-        <span className="repeater-field-label">Operating windows</span>
-        <span className="field-hint repeater-hint">
-          Define when this option runs. Each window has a day schedule and time range.
-        </span>
-      </div>
-
-      <input type="hidden" name={name} value={serialized} />
+    <div className="owb-root">
+      <input type="hidden" name={name} value={JSON.stringify(windows)} />
 
       {windows.length === 0 ? (
-        <p className="repeater-empty">No operating windows defined.</p>
+        <p className="irt-empty">No operating windows defined.</p>
       ) : (
-        <div className="owb-windows">
-          {windows.map((window, index) => (
-            <div key={index} className="owb-window-card">
-              {/* Card header: label + remove */}
-              <div className="owb-window-header">
-                <input
-                  type="text"
-                  className="owb-label-input"
-                  value={window.label}
-                  onChange={(e) => update(index, 'label', e.target.value)}
-                  placeholder="Window label (e.g. Morning)"
-                  aria-label="Window label"
-                />
-                <button
-                  type="button"
-                  className="repeater-btn repeater-btn-remove"
-                  onClick={() => removeWindow(index)}
-                  aria-label="Remove operating window"
-                  title="Remove"
-                >
-                  ×
-                </button>
-              </div>
-
-              {/* Time range */}
-              <div className="owb-time-row">
-                <label className="owb-time-field">
-                  <span>Start</span>
-                  <input
-                    type="time"
-                    value={window.startTime}
-                    onChange={(e) => update(index, 'startTime', e.target.value)}
-                    aria-label="Start time"
-                  />
-                </label>
-                <span className="owb-time-sep" aria-hidden="true">
-                  →
-                </span>
-                <label className="owb-time-field">
-                  <span>End</span>
-                  <input
-                    type="time"
-                    value={window.endTime}
-                    onChange={(e) => update(index, 'endTime', e.target.value)}
-                    aria-label="End time"
-                  />
-                </label>
-              </div>
-
-              {/* Day selection */}
-              <div className="owb-days-row">
-                <div className="owb-day-presets" role="group" aria-label="Day preset shortcuts">
-                  {(['weekdays', 'weekends', 'all'] as const).map((preset) => (
-                    <button
-                      key={preset}
-                      type="button"
-                      className="owb-preset-btn"
-                      onClick={() => applyPreset(index, preset)}
-                    >
-                      {preset === 'all'
-                        ? 'Every day'
-                        : preset.charAt(0).toUpperCase() + preset.slice(1)}
-                    </button>
-                  ))}
-                  <button
-                    type="button"
-                    className="owb-preset-btn owb-preset-btn-clear"
-                    onClick={() => update(index, 'daysOfWeek', [])}
-                  >
-                    Clear
-                  </button>
-                </div>
-
-                <div className="owb-day-grid" role="group" aria-label="Days of week">
-                  {DAYS.map((day) => (
-                    <label key={day} className="owb-day-checkbox">
-                      <input
-                        type="checkbox"
-                        checked={window.daysOfWeek.includes(day)}
-                        onChange={() => toggleDay(index, day)}
-                      />
-                      <span>{day}</span>
-                    </label>
-                  ))}
-                </div>
-              </div>
-
-              {/* Optional note */}
-              <label className="owb-note-label">
-                <span>Note</span>
-                <input
-                  type="text"
-                  className="owb-note-input"
-                  value={window.note}
-                  onChange={(e) => update(index, 'note', e.target.value)}
-                  placeholder="Optional note about this window"
-                  aria-label="Window note"
-                />
-              </label>
-            </div>
+        <div className="owb-cards">
+          {windows.map((win, i) => (
+            <WindowCard
+              key={i}
+              window={win}
+              index={i}
+              total={windows.length}
+              onChange={(updated) => updateWindow(i, updated)}
+              onRemove={() => removeWindow(i)}
+              onMove={(dir) => moveWindow(i, dir)}
+            />
           ))}
         </div>
       )}
 
-      <button type="button" className="repeater-add-btn" onClick={addWindow}>
+      <button type="button" className="irt-add-btn" onClick={addWindow}>
         + Add operating window
       </button>
     </div>

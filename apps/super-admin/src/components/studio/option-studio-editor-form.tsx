@@ -15,12 +15,24 @@ import {
   ValidationSummaryPanel,
 } from '@/components/workspace/control-plane-primitives';
 import { DayOfWeekSelector } from '@/components/workspace/day-of-week-selector';
-import { InlineRepeaterTable } from '@/components/workspace/inline-repeater-table';
+import {
+  InlineRepeaterTable,
+  type ColumnDef,
+  type RowData,
+} from '@/components/workspace/inline-repeater-table';
 import { LanguageMultiSelect } from '@/components/workspace/language-selector';
-import { OperatingWindowBuilder } from '@/components/workspace/operating-window-builder';
+import {
+  OperatingWindowBuilder,
+  type OperatingWindow,
+} from '@/components/workspace/operating-window-builder';
 import { TimeSlotList } from '@/components/workspace/time-slot-list';
 import { TimezoneSelect } from '@/components/workspace/timezone-select';
 import { useToast } from '@/components/workspace/toast';
+import {
+  BlackoutDateRangeList,
+  type BlackoutDateRange,
+} from '@/components/workspace/blackout-date-range-list';
+import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import type { TourStudioOptionCard } from '@/lib/super-admin-studio-data';
 
 import { StudioSubmitButton } from './studio-submit-button';
@@ -172,13 +184,13 @@ function issues(messages: string[], severity: 'blocker' | 'warning') {
 
 // ─── Column definitions for InlineRepeaterTable ───────────────────────────────
 
-const pricingTierColumns = [
-  { key: 'label', label: 'Label', type: 'text' as const, placeholder: 'e.g. Adult' },
-  { key: 'amount', label: 'Amount', type: 'number' as const, width: '110px' },
+const pricingTierColumns: ColumnDef[] = [
+  { key: 'label', label: 'Label', type: 'text', placeholder: 'e.g. Adult' },
+  { key: 'amount', label: 'Amount', type: 'number', min: 0, step: 0.01, width: '110px' },
   {
     key: 'kind',
     label: 'Kind',
-    type: 'select' as const,
+    type: 'select',
     options: [
       { value: 'adult', label: 'Adult' },
       { value: 'child', label: 'Child' },
@@ -188,16 +200,16 @@ const pricingTierColumns = [
     ],
     width: '110px',
   },
-  { key: 'description', label: 'Description', type: 'text' as const, placeholder: 'Optional note' },
+  { key: 'description', label: 'Description', type: 'text', placeholder: 'Optional note' },
 ];
 
-const blackoutColumns = [
-  { key: 'startDate', label: 'Start date', type: 'date' as const, width: '148px' },
-  { key: 'endDate', label: 'End date', type: 'date' as const, width: '148px' },
+const blackoutColumns: ColumnDef[] = [
+  { key: 'startDate', label: 'Start date', type: 'date', width: '148px' },
+  { key: 'endDate', label: 'End date', type: 'date', width: '148px' },
   {
     key: 'reason',
     label: 'Reason',
-    type: 'select' as const,
+    type: 'select',
     options: [
       { value: 'Holiday', label: 'Holiday' },
       { value: 'Maintenance', label: 'Maintenance' },
@@ -210,7 +222,7 @@ const blackoutColumns = [
   {
     key: 'scope',
     label: 'Scope',
-    type: 'select' as const,
+    type: 'select',
     options: [
       { value: 'this_option', label: 'This option' },
       { value: 'all_options', label: 'All options' },
@@ -219,49 +231,49 @@ const blackoutColumns = [
   },
 ];
 
-const slotOverrideColumns = [
-  { key: 'slot', label: 'Time slot', type: 'time' as const, width: '120px' },
-  { key: 'capacity', label: 'Capacity', type: 'number' as const, width: '100px' },
-  { key: 'note', label: 'Note', type: 'text' as const, placeholder: 'Optional' },
+const slotOverrideColumns: ColumnDef[] = [
+  { key: 'slot', label: 'Time slot', type: 'time', width: '120px' },
+  { key: 'capacity', label: 'Capacity', type: 'number', width: '100px' },
+  { key: 'note', label: 'Note', type: 'text', placeholder: 'Optional' },
 ];
 
-const optionAddonColumns = [
-  { key: 'label', label: 'Label', type: 'text' as const, placeholder: 'e.g. Audio guide' },
-  { key: 'amount', label: 'Price', type: 'number' as const, width: '100px' },
+const optionAddonColumns: ColumnDef[] = [
+  { key: 'label', label: 'Label', type: 'text', placeholder: 'e.g. Audio guide' },
+  { key: 'amount', label: 'Price', type: 'number', width: '100px' },
   {
     key: 'pricingMode',
     label: 'Mode',
-    type: 'select' as const,
+    type: 'select',
     options: [
       { value: 'per_person', label: 'Per person' },
       { value: 'one_time', label: 'One-time' },
     ],
     width: '120px',
   },
-  { key: 'description', label: 'Description', type: 'text' as const, placeholder: 'Optional' },
+  { key: 'description', label: 'Description', type: 'text', placeholder: 'Optional' },
 ];
 
-const requiredQuestionColumns = [
+const requiredQuestionColumns: ColumnDef[] = [
   {
     key: 'question',
     label: 'Question',
-    type: 'text' as const,
+    type: 'text',
     placeholder: 'e.g. Dietary requirements?',
   },
-  { key: 'hint', label: 'Hint', type: 'text' as const, placeholder: 'Optional helper text' },
+  { key: 'hint', label: 'Hint', type: 'text', placeholder: 'Optional helper text' },
 ];
 
-const conditionalQuestionColumns = [
+const conditionalQuestionColumns: ColumnDef[] = [
   {
     key: 'question',
     label: 'Question',
-    type: 'text' as const,
+    type: 'text',
     placeholder: 'e.g. Confirm you can swim',
   },
   {
     key: 'condition',
     label: 'Condition',
-    type: 'text' as const,
+    type: 'text',
     placeholder: 'e.g. when swimActivity=true',
   },
 ];
@@ -316,23 +328,13 @@ export function OptionStudioEditorForm({
     initialState
   );
   const [activeSection, setActiveSection] = useState<(typeof sections)[number][0]>('identity');
+  const [isDirty, setIsDirty] = useState(false);
+  const { confirmDiscard } = useUnsavedChangesGuard(isDirty);
+  const formRef = useRef<HTMLFormElement>(null);
 
   const { isDirty, markDirty, markClean } = useUnsavedChanges();
   const toast = useToast();
   const prevStatus = useRef<string>('idle');
-
-  // Fire toast on save result and mark form clean on success
-  useEffect(() => {
-    if (state.status !== prevStatus.current) {
-      prevStatus.current = state.status;
-      if (state.status === 'success') {
-        toast.success(state.message || 'Option saved.');
-        markClean();
-      } else if (state.status === 'error') {
-        toast.error(state.message || 'Save failed. Please try again.');
-      }
-    }
-  }, [state.status, state.message, toast, markClean]);
 
   const meetingOverride = asRecord(option.meetingOverride);
   const scheduleRules = asRecord(option.scheduleRules);
@@ -347,6 +349,26 @@ export function OptionStudioEditorForm({
   const addonsAndQuestions = asRecord(optionContent?.addonsAndQuestions);
   const releaseContent = asRecord(optionContent?.release);
   const policyContent = asRecord(optionContent?.policy);
+
+  // Dynamic structured field state
+  const [pricingTierRows, setPricingTierRows] = useState<RowData[]>(() =>
+    toPricingTierRows(option.pricingTiers)
+  );
+  const [addonRows, setAddonRows] = useState<RowData[]>(() =>
+    toAddonRows(addonsAndQuestions?.addons)
+  );
+  const [requiredQuestionRows, setRequiredQuestionRows] = useState<RowData[]>(() =>
+    toRequiredQuestionRows(addonsAndQuestions?.requiredQuestions)
+  );
+  const [conditionalQuestionRows, setConditionalQuestionRows] = useState<RowData[]>(() =>
+    toConditionalQuestionRows(addonsAndQuestions?.conditionalQuestions)
+  );
+  const [operatingWindows, setOperatingWindows] = useState<OperatingWindow[]>(() =>
+    toOperatingWindows(scheduleRules?.operatingWindows)
+  );
+  const [blackoutRanges, setBlackoutRanges] = useState<BlackoutDateRange[]>(() =>
+    toBlackoutRanges(scheduleRules?.blackoutDates)
+  );
 
   const sectionStatus = useMemo(
     () => ({
