@@ -47,19 +47,14 @@ export default async function MerchandisingPage() {
   return (
     <div className="workspace-page">
       <ControlPageHeader
-        eyebrow="Merchandising"
-        title="Homepage control center"
-        description="Treat homepage composition as a release-governed workflow with explicit draft vs live posture."
+        eyebrow="Homepage"
+        title="Homepage editor"
+        description="Edit blocks, featured tours, hero section, categories strip, and other homepage content."
         meta={`${workspace.pendingChanges.length} pending change(s)`}
         actions={
-          <>
-            <Link href="/governance/releases" className="control-secondary-link">
-              Release governance
-            </Link>
-            <Link href="/governance/audit" className="control-secondary-link">
-              Audit timeline
-            </Link>
-          </>
+          <Link href="/governance/audit" className="control-secondary-link">
+            Audit history
+          </Link>
         }
       />
 
