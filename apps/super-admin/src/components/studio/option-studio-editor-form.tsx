@@ -1,38 +1,25 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState, useEffect, useMemo, useRef, useState } from 'react';
+import { useActionState, useMemo, useState, type MouseEvent, type ReactNode } from 'react';
 
 import {
   createOptionStudioAction,
   type StudioMutationState,
   updateOptionStudioAction,
 } from '@/app/(protected)/catalog/actions';
-import { useUnsavedChanges } from '@/lib/use-unsaved-changes';
 import { StatusBadge } from '@/components/shell/status-badge';
 import {
   PublishReadinessPanel,
   ValidationSummaryPanel,
 } from '@/components/workspace/control-plane-primitives';
 import { DayOfWeekSelector } from '@/components/workspace/day-of-week-selector';
-import {
-  InlineRepeaterTable,
-  type ColumnDef,
-  type RowData,
-} from '@/components/workspace/inline-repeater-table';
+import { InlineRepeaterTable, type ColumnDef } from '@/components/workspace/inline-repeater-table';
 import { LanguageMultiSelect } from '@/components/workspace/language-selector';
-import {
-  OperatingWindowBuilder,
-  type OperatingWindow,
-} from '@/components/workspace/operating-window-builder';
+import { OperatingWindowBuilder } from '@/components/workspace/operating-window-builder';
 import { TimeSlotList } from '@/components/workspace/time-slot-list';
 import { TimezoneSelect } from '@/components/workspace/timezone-select';
-import { useToast } from '@/components/workspace/toast';
-// import {
-//   BlackoutDateRangeList,
-//   type BlackoutDateRange,
-// } from '@/components/workspace/blackout-date-range-list'; // Step 5: removed unused
-
+import { useUnsavedChanges } from '@/lib/use-unsaved-changes';
 import type { TourStudioOptionCard } from '@/lib/super-admin-studio-data';
 
 import { StudioSubmitButton } from './studio-submit-button';
@@ -67,7 +54,7 @@ function toInputValue(value: unknown) {
   return value === null || value === undefined ? '' : String(value);
 }
 
-function joinLines(values: string[]) {
+function joinLines(values: string[] = []) {
   return values.join('\n');
 }
 
@@ -80,22 +67,20 @@ function joinTokenLines(value: unknown) {
     : '';
 }
 
-// ─── Parsers & Serializers for structured table state ────────────────────────
+// ─── Serializers for structured table state ───────────────────────────────────
 
-function joinPricingTierLines(value: TourStudioOptionCard['pricingTiers']) {
-  return value
-    .map((tier) => {
-      const record = asRecord(tier);
-      if (!record) return '';
-      return [
-        asString(record.label),
-        String(record.amount ?? '').trim(),
-        asString(record.kind),
-        asString(record.description),
+function joinPricingTierLines(value: unknown) {
+  return asRecordArray(value)
+    .map((tier) =>
+      [
+        asString(tier.label),
+        String(tier.amount ?? '').trim(),
+        asString(tier.kind),
+        asString(tier.description),
       ]
         .filter((part, index) => index < 3 || part.length > 0)
-        .join(' | ');
-    })
+        .join(' | ')
+    )
     .filter(Boolean)
     .join('\n');
 }
@@ -165,11 +150,13 @@ function joinQuestionLines(value: unknown, mode: 'required' | 'conditional') {
     .map((question) => {
       const questionLabel = asString(question.question);
       if (!questionLabel) return '';
+
       if (mode === 'required') {
         return [questionLabel, asString(question.hint)]
           .filter((part, index) => index === 0 || part.length > 0)
           .join(' | ');
       }
+
       return [questionLabel, asString(question.condition)]
         .filter((part, index) => index === 0 || part.length > 0)
         .join(' | ');
@@ -204,8 +191,8 @@ const pricingTierColumns: ColumnDef[] = [
 ];
 
 const blackoutColumns: ColumnDef[] = [
-  { key: 'startDate', label: 'Start date', type: 'date', width: '148px' },
-  { key: 'endDate', label: 'End date', type: 'date', width: '148px' },
+  { key: 'startDate', label: 'Start date', type: 'text', width: '148px' },
+  { key: 'endDate', label: 'End date', type: 'text', width: '148px' },
   {
     key: 'reason',
     label: 'Reason',
@@ -232,7 +219,7 @@ const blackoutColumns: ColumnDef[] = [
 ];
 
 const slotOverrideColumns: ColumnDef[] = [
-  { key: 'slot', label: 'Time slot', type: 'time', width: '120px' },
+  { key: 'slot', label: 'Time slot', type: 'text', width: '120px' },
   { key: 'capacity', label: 'Capacity', type: 'number', width: '100px' },
   { key: 'note', label: 'Note', type: 'text', placeholder: 'Optional' },
 ];
@@ -290,6 +277,8 @@ const sections = [
   ['publish', 'Publish'],
 ] as const;
 
+type SectionId = (typeof sections)[number][0];
+
 // ─── Guarded back link ────────────────────────────────────────────────────────
 
 function GuardedBackLink({
@@ -299,13 +288,14 @@ function GuardedBackLink({
 }: {
   href: string;
   isDirty: boolean;
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
-  const handleClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+  const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
     if (isDirty && !window.confirm('You have unsaved changes. Leave without saving?')) {
-      e.preventDefault();
+      event.preventDefault();
     }
   };
+
   return (
     <Link href={href} className="studio-back-link" onClick={handleClick}>
       {children}
@@ -323,16 +313,12 @@ export function OptionStudioEditorForm({
   option: TourStudioOptionCard;
 }) {
   const isCreate = !option.id;
-  const [state, formAction] = useActionState(
+  const [, formAction] = useActionState(
     isCreate ? createOptionStudioAction : updateOptionStudioAction,
     initialState
   );
-  const [activeSection, setActiveSection] = useState<(typeof sections)[number][0]>('identity');
-  const formRef = useRef<HTMLFormElement>(null);
-
-  const { isDirty, markDirty, markClean } = useUnsavedChanges();
-  const toast = useToast();
-  const prevStatus = useRef<string>('idle');
+  const [activeSection, setActiveSection] = useState<SectionId>('identity');
+  const { isDirty, markDirty } = useUnsavedChanges();
 
   const meetingOverride = asRecord(option.meetingOverride);
   const scheduleRules = asRecord(option.scheduleRules);
@@ -348,19 +334,6 @@ export function OptionStudioEditorForm({
   const releaseContent = asRecord(optionContent?.release);
   const policyContent = asRecord(optionContent?.policy);
 
-  // Dynamic structured field state (TODO: implement parsers after shared components exist)
-  const [pricingTierRows, setPricingTierRows] = useState<RowData[]>([]);
-  const [addonRows, setAddonRows] = useState<RowData[]>([]);
-  const [requiredQuestionRows, setRequiredQuestionRows] = useState<RowData[]>([]);
-  const [conditionalQuestionRows, setConditionalQuestionRows] = useState<RowData[]>([]);
-  const [operatingWindows, setOperatingWindows] = useState<OperatingWindow[]>([]);
-  // const [blackoutRanges, setBlackoutRanges] = useState<BlackoutDateRange[]>([]); // Step 5: removed unused
-
-  // Step 1: Populate structured state from option data (pricing tiers stubbed)
-  useEffect(() => {
-    // parsePricingTierRows will populate when InlineRepeaterTable uses controlled rows prop
-  }, [option]);
-
   const sectionStatus = useMemo(
     () => ({
       identity: option.title.trim().length ? 'ready' : 'blocked',
@@ -368,7 +341,6 @@ export function OptionStudioEditorForm({
       pricing: option.price > 0 ? 'ready' : 'blocked',
       policies: 'ready' as const,
       guest: option.languages.length ? 'ready' : 'watch',
-      policies: 'ready' as const,
       commercial: option.summaryBullets.length >= 2 ? 'ready' : 'watch',
       publish: option.readinessScore >= 85 ? 'ready' : 'watch',
     }),
@@ -382,7 +354,6 @@ export function OptionStudioEditorForm({
     ...(option.price > 0 ? [] : ['Price must be greater than zero.']),
   ];
 
-  // "What's left" checklist items for Publish section
   const checklistItems = [
     {
       id: 'identity',
@@ -438,7 +409,6 @@ export function OptionStudioEditorForm({
           <p className="field-hint">
             Drive sellability with strict availability, pricing, and policy posture.
           </p>
-          {/* P1-02: Back link lives in header, away from sticky save bar */}
           <GuardedBackLink href={`/catalog/tours/${tourId}`} isDirty={isDirty}>
             ← Back to tour
           </GuardedBackLink>
@@ -464,7 +434,6 @@ export function OptionStudioEditorForm({
         ))}
       </nav>
 
-      {/* ── Identity ──────────────────────────────────────────────────────────── */}
       <section
         id="option-identity"
         className="studio-guided-section"
@@ -556,7 +525,6 @@ export function OptionStudioEditorForm({
         </div>
       </section>
 
-      {/* ── Availability ────────────────────────────────────────────────────── */}
       <section
         id="option-availability"
         className="studio-guided-section"
@@ -569,7 +537,6 @@ export function OptionStudioEditorForm({
         </div>
         <p>Define recurrence, operating windows, blackout dates, and capacity controls.</p>
         <div className="studio-form-grid">
-          {/* P2-07: Timezone → structured select */}
           <TimezoneSelect
             name="scheduleTimezone"
             label="Schedule timezone"
@@ -627,27 +594,24 @@ export function OptionStudioEditorForm({
           </label>
         </div>
 
-        {/* P2-06: Days-of-week → visual checkbox grid */}
         <DayOfWeekSelector
           name="recurrenceDaysOfWeek"
           label="Recurring days"
           defaultValue={
             Array.isArray(recurrence?.daysOfWeek)
-              ? (recurrence.daysOfWeek as string[]).join(', ')
+              ? recurrence.daysOfWeek.join(', ')
               : asString(recurrence?.daysOfWeek)
           }
           hint="Select which days this option runs."
           onChange={markDirty}
         />
 
-        {/* P1-04: Operating windows → OperatingWindowBuilder */}
         <OperatingWindowBuilder
           name="operatingWindows"
           defaultValue={joinScheduleWindowLines(scheduleRules?.operatingWindows)}
           onChange={markDirty}
         />
 
-        {/* P1-05: Blackout dates → InlineRepeaterTable */}
         <InlineRepeaterTable
           name="blackoutDates"
           label="Blackout dates"
@@ -742,7 +706,6 @@ export function OptionStudioEditorForm({
           </label>
         </div>
 
-        {/* Slot overrides → InlineRepeaterTable */}
         <InlineRepeaterTable
           name="slotOverrides"
           label="Slot overrides"
@@ -755,7 +718,6 @@ export function OptionStudioEditorForm({
         />
       </section>
 
-      {/* ── Pricing ─────────────────────────────────────────────────────────── */}
       <section
         id="option-pricing"
         className="studio-guided-section"
@@ -817,12 +779,11 @@ export function OptionStudioEditorForm({
           </label>
         </div>
 
-        {/* P1-03: Pricing tiers → InlineRepeaterTable */}
         <InlineRepeaterTable
           name="pricingTiers"
-          rows={pricingTierRows}
-          onRowsChange={setPricingTierRows}
+          label="Pricing tiers"
           columns={pricingTierColumns}
+          defaultValue={joinPricingTierLines(option.pricingTiers)}
           addLabel="Add pricing tier"
           emptyMessage="No pricing tiers configured."
           hint="Adult / Child / Group tiers define who pays what. At least one tier is recommended."
@@ -830,7 +791,6 @@ export function OptionStudioEditorForm({
         />
       </section>
 
-      {/* ── Policies (P2-13: split from Pricing) ─────────────────────────────── */}
       <section
         id="option-policies"
         className="studio-guided-section"
@@ -966,7 +926,6 @@ export function OptionStudioEditorForm({
         </div>
       </section>
 
-      {/* ── Guest & Languages ────────────────────────────────────────────────── */}
       <section
         id="option-guest"
         className="studio-guided-section"
@@ -1010,7 +969,6 @@ export function OptionStudioEditorForm({
           </label>
         </div>
 
-        {/* P2-08: Time slots → TimeSlotList */}
         <TimeSlotList
           name="timeSlots"
           label="Time slots"
@@ -1019,7 +977,6 @@ export function OptionStudioEditorForm({
           onChange={markDirty}
         />
 
-        {/* P1-06: Required questions → InlineRepeaterTable */}
         <InlineRepeaterTable
           name="requiredQuestions"
           label="Required questions"
@@ -1031,7 +988,6 @@ export function OptionStudioEditorForm({
           onChange={markDirty}
         />
 
-        {/* P1-06: Conditional questions → InlineRepeaterTable */}
         <InlineRepeaterTable
           name="conditionalQuestions"
           label="Conditional questions"
@@ -1044,7 +1000,6 @@ export function OptionStudioEditorForm({
         />
       </section>
 
-      {/* ── Commercial notes ─────────────────────────────────────────────────── */}
       <section
         id="option-commercial"
         className="studio-guided-section"
@@ -1124,7 +1079,6 @@ export function OptionStudioEditorForm({
           </label>
         </div>
 
-        {/* P1-06: Option add-ons → InlineRepeaterTable */}
         <InlineRepeaterTable
           name="optionAddons"
           label="Add-ons"
@@ -1137,7 +1091,6 @@ export function OptionStudioEditorForm({
         />
       </section>
 
-      {/* ── Publish ─────────────────────────────────────────────────────────── */}
       <section
         id="option-publish"
         className="studio-guided-section"
@@ -1150,7 +1103,6 @@ export function OptionStudioEditorForm({
         </div>
         <p>Finalize release notes, manual overrides, and meeting/policy context.</p>
 
-        {/* P2-09: "What's left" checklist */}
         <div className="studio-whats-left">
           <span className="studio-whats-left-title">Readiness checklist</span>
           <ul className="studio-whats-left-list">
@@ -1339,7 +1291,6 @@ export function OptionStudioEditorForm({
         />
       </section>
 
-      {/* P1-02: Sticky bar contains ONLY the save action — back link is in the header */}
       <div className="sticky-action-bar sticky-action-bar-save-only">
         <div>
           <strong>{isCreate ? 'Create option draft' : 'Save option changes'}</strong>
