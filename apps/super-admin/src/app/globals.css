@@ -14128,3 +14128,141 @@ body {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   DASHBOARD — table & layout fixes
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── Compact row density for dashboard panels ────────────────────────────── */
+
+.s2d-panel .data-table {
+  --table-row-height: var(--density-row-compact);
+}
+
+/* ── Stacked-cell (title + meta div) — prevent row height blowout ─────────── */
+
+.data-table td > div {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  overflow: hidden;
+  max-width: 100%;
+  padding-block: 6px;
+}
+
+.data-table td > div > strong {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+/* ── Text helpers — truncate in table context ────────────────────────────── */
+
+.data-table .ds-table-title {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.data-table .ds-table-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+  line-height: 1.3;
+}
+
+.data-table .ds-readiness-score {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+/* ── Inline actions — stay on one line in table cells ────────────────────── */
+
+.data-table .s2d-inline-actions {
+  flex-wrap: nowrap;
+  align-items: center;
+}
+
+.data-table .control-secondary-link {
+  padding: 3px 8px;
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+
+/* ── Section header — tighten spacing inside panels ─────────────────────── */
+
+.s2d-panel .cp-section-header {
+  margin-bottom: var(--space-2);
+}
+
+.s2d-panel .cp-section-header p {
+  font-size: 0.72rem;
+  color: var(--text-subtle);
+  line-height: 1.4;
+  margin-top: 2px;
+}
+
+/* ── KPI cards — consistent label sizing ────────────────────────────────── */
+
+.s2d-kpi-card > span:first-child {
+  font-size: var(--text-label);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.s2d-kpi-card > strong {
+  font-size: 1.6rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  color: var(--text-primary);
+}
+
+.s2d-kpi-card > small {
+  font-size: var(--text-meta);
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+
+/* ── Chart panel content spacing ─────────────────────────────────────────── */
+
+.s2d-panel .ds-chart-summary {
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+/* ── Quick actions panel — ensure list fills height ─────────────────────── */
+
+.s2d-quick-actions-panel .s2d-quick-actions-list {
+  margin-top: var(--space-2);
+}
+
+.s2d-quick-action-link {
+  text-decoration: none;
+  color: inherit;
+  transition:
+    background 0.12s ease,
+    box-shadow 0.12s ease;
+}
+
+.s2d-quick-action-link:hover {
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: var(--shadow-sm);
+}
+
+/* ── Page-level spacing override ─────────────────────────────────────────── */
+
+.workspace-page.ds-page {
+  gap: var(--space-5);
+}
