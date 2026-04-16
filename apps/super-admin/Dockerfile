@@ -7,7 +7,8 @@ COPY package.json package-lock.json* ./
 COPY packages/ ./packages/
 COPY apps/super-admin/package.json ./apps/super-admin/package.json
 
-RUN npm install
+# Use ci (lockfile-driven) with retry on transient network failures
+RUN npm ci --prefer-offline || npm ci --prefer-offline || npm ci
 
 # ── Stage 2: Build ────────────────────────────────────────
 FROM node:22-alpine AS builder
