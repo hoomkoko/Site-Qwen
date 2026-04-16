@@ -487,7 +487,7 @@ export default async function MediaLibraryPage({
       <ControlPageHeader
         eyebrow="Content & Media / Library"
         title="Media library workspace"
-        description="Operate assets as governed inventory with dense browsing, quality signals, and release-aware tooling."
+        description="Operate assets as governed inventory with dense browsing, quality signals, and storefront-ready tooling."
         meta={`${workspace.summary.active} active | ${workspace.summary.needsReview} need review`}
         actions={
           <>

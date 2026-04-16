@@ -1277,7 +1277,7 @@ export function TourStudioEditorForm({
           <StatusBadge tone={sectionStatus.publish}>{sectionStatus.publish}</StatusBadge>
         </div>
         <p>
-          Review blockers and move into release governance. All fields in this section are
+          Review blockers and storefront impact before publishing. All fields in this section are
           read-only.
         </p>
 
@@ -1382,8 +1382,8 @@ export function TourStudioEditorForm({
                   Preview
                 </Link>
               ) : null}
-              <Link href="/governance/releases" className="control-secondary-link">
-                Release queue
+              <Link href="/catalog/tours?view=unpublished" className="control-secondary-link">
+                Publish queue
               </Link>
             </>
           }

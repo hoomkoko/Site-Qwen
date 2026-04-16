@@ -81,7 +81,7 @@ export default async function OptionsStudioPage({
   const editorOption = createMode
     ? createEmptyOptionCard({ title: 'New option draft' })
     : workspace.selectedOption;
-  const releaseWarnings = workspace.alerts.map((alert) => alert.message);
+  const publishWarnings = workspace.alerts.map((alert) => alert.message);
 
   return (
     <div className="workspace-page">
@@ -98,8 +98,8 @@ export default async function OptionsStudioPage({
             >
               Open tour studio
             </Link>
-            <Link href="/governance/releases" className="control-secondary-link">
-              Release governance
+            <Link href="/catalog/tours?view=unpublished" className="control-secondary-link">
+              Publish queue
             </Link>
           </>
         }
@@ -133,8 +133,8 @@ export default async function OptionsStudioPage({
           >
             Open tour studio
           </Link>
-          <Link href="/governance/releases" className="control-primary-link">
-            Review releases
+          <Link href="/catalog/tours?view=unpublished" className="control-primary-link">
+            Review drafts
           </Link>
         </div>
       </section>
@@ -208,7 +208,7 @@ export default async function OptionsStudioPage({
               <div className="panel-head">
                 <div>
                   <span className="panel-kicker">Option intelligence</span>
-                  <h2>Release warnings</h2>
+                  <h2>Publish warnings</h2>
                 </div>
               </div>
 
@@ -227,16 +227,16 @@ export default async function OptionsStudioPage({
             <div className="panel-head">
               <div>
                 <span className="panel-kicker">Option intelligence</span>
-                <h2>Release-critical package warnings</h2>
+                <h2>Storefront readiness warnings</h2>
               </div>
-              <StatusBadge tone={releaseWarnings.length ? 'watch' : 'ready'}>
-                {releaseWarnings.length ? 'Needs review' : 'Clean'}
+              <StatusBadge tone={publishWarnings.length ? 'watch' : 'ready'}>
+                {publishWarnings.length ? 'Needs review' : 'Clean'}
               </StatusBadge>
             </div>
 
             <ul className="support-list">
-              {releaseWarnings.length ? (
-                releaseWarnings.map((issue) => <li key={issue}>{issue}</li>)
+              {publishWarnings.length ? (
+                publishWarnings.map((issue) => <li key={issue}>{issue}</li>)
               ) : (
                 <li>Default option, pricing, schedule, and meeting posture look healthy.</li>
               )}
@@ -382,8 +382,8 @@ export default async function OptionsStudioPage({
                 Dedicated editor
               </Link>
             ) : null}
-            <Link href="/governance/releases" className="control-primary-link">
-              Move toward release
+            <Link href="/catalog/tours?view=unpublished" className="control-primary-link">
+              Open publish queue
             </Link>
           </div>
         </aside>
