@@ -5078,6 +5078,7 @@ body {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
+  white-space: nowrap;
 }
 
 .cp-severity-dot {
@@ -14137,6 +14138,7 @@ body {
 
 .s2d-panel .data-table {
   --table-row-height: var(--density-row-compact);
+  table-layout: fixed;
 }
 
 /* ── Stacked-cell (title + meta div) — prevent row height blowout ─────────── */
@@ -14144,10 +14146,9 @@ body {
 .data-table td > div {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
   overflow: hidden;
   max-width: 100%;
-  padding-block: 6px;
 }
 
 .data-table td > div > strong {
@@ -14193,9 +14194,11 @@ body {
 }
 
 .data-table .control-secondary-link {
-  padding: 3px 8px;
+  min-height: unset;
+  padding: 4px 10px;
   font-size: 0.72rem;
   white-space: nowrap;
+  border-radius: 7px;
 }
 
 /* ── Section header — tighten spacing inside panels ─────────────────────── */

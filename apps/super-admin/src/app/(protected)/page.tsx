@@ -391,110 +391,96 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
   });
 
   const pendingTaskSeed = [
-    ...bookingIssues
-      .slice(0, 12)
-      .map((item) => ({
-        id: `bk-${item.booking.id}`,
-        priority: 1,
-        createdAt: item.booking.createdAt,
-        title: `Booking issue - ${item.booking.reference}`,
-        category: 'Booking issues',
-        status: item.status,
-        owner: 'Booking Operations',
-        context: `${item.booking.customerName} - ${item.booking.channel}`,
-        ageLabel: ageLabel(item.booking.createdAt),
-        href: `/bookings/${item.booking.id}`,
-        severity: item.severity as Sev,
-      })),
-    ...pendingReviews
-      .slice(0, 12)
-      .map((review) => ({
-        id: `rv-${review.id}`,
-        priority: 2,
-        createdAt: review.createdAt,
-        title: `Review moderation - ${(review.user?.name ?? 'Guest').trim() || 'Guest review'}`,
-        category: 'Reviews pending approval',
-        status: (review.photoCount ?? 0) > 0 ? 'Media moderation pending' : 'Pending moderation',
-        owner: 'Support / Content Assistant',
-        context: review.tour?.title ?? 'Storefront review',
-        ageLabel: ageLabel(review.createdAt),
-        href: '/content-media/reviews',
-        severity: (review.photoCount ?? 0) > 0 ? 'warning' : 'info',
-      })),
-    ...brokenMediaTours
-      .slice(0, 8)
-      .map((tour) => ({
-        id: `md-${tour.id}`,
-        priority: 3,
-        createdAt: tour.updatedAt,
-        title: `Broken media - ${tour.title}`,
-        category: 'Broken media',
-        status: 'Asset repair needed',
-        owner: 'Media Manager',
-        context: tour.mediaHealthHint,
-        ageLabel: ageLabel(tour.updatedAt),
-        href: `/catalog/tours/${tour.id}?section=media`,
-        severity: 'warning' as const,
-      })),
-    ...unpublishedHomepageChanges
-      .slice(0, 8)
-      .map((change, idx) => ({
-        id: `hp-${idx}`,
-        priority: 4,
-        title: `Homepage draft - ${change}`,
-        category: 'Unpublished homepage changes',
-        status: 'Draft not published',
-        owner: 'Catalog Manager',
-        context: 'Homepage merchandising workspace',
-        ageLabel: '-',
-        href: '/merchandising/homepage',
-        severity: 'info' as const,
-      })),
-    ...draftTours
-      .slice(0, 8)
-      .map((tour) => ({
-        id: `dr-${tour.id}`,
-        priority: 5,
-        createdAt: tour.updatedAt,
-        title: `Draft tour - ${tour.title}`,
-        category: 'Draft tours needing completion',
-        status: `${tour.readinessScore}% readiness`,
-        owner: tour.ownerLabel,
-        context: `${tour.optionsCount} options`,
-        ageLabel: ageLabel(tour.updatedAt),
-        href: `/catalog/tours/${tour.id}`,
-        severity: 'info' as const,
-      })),
-    ...lowReadinessTours
-      .slice(0, 8)
-      .map((tour) => ({
-        id: `lr-${tour.id}`,
-        priority: 6,
-        createdAt: tour.updatedAt,
-        title: `Low readiness - ${tour.title}`,
-        category: 'Low-readiness tours',
-        status: `${tour.readinessScore}% readiness`,
-        owner: tour.ownerLabel,
-        context: tour.missingIndicators.slice(0, 2).join(', ') || 'Quality issue',
-        ageLabel: ageLabel(tour.updatedAt),
-        href: `/catalog/tours/${tour.id}`,
-        severity: 'warning' as const,
-      })),
-    ...staleTours
-      .slice(0, 8)
-      .map((tour) => ({
-        id: `st-${tour.id}`,
-        priority: 7,
-        createdAt: tour.updatedAt,
-        title: `Stale content - ${tour.title}`,
-        category: 'Stale content warnings',
-        status: 'Needs fresh review',
-        owner: tour.ownerLabel,
-        context: tour.updatedLabel,
-        ageLabel: ageLabel(tour.updatedAt),
-        href: `/catalog/tours/${tour.id}`,
-        severity: 'info' as const,
-      })),
+    ...bookingIssues.slice(0, 12).map((item) => ({
+      id: `bk-${item.booking.id}`,
+      priority: 1,
+      createdAt: item.booking.createdAt,
+      title: `Booking issue - ${item.booking.reference}`,
+      category: 'Booking issues',
+      status: item.status,
+      owner: 'Booking Operations',
+      context: `${item.booking.customerName} - ${item.booking.channel}`,
+      ageLabel: ageLabel(item.booking.createdAt),
+      href: `/bookings/${item.booking.id}`,
+      severity: item.severity as Sev,
+    })),
+    ...pendingReviews.slice(0, 12).map((review) => ({
+      id: `rv-${review.id}`,
+      priority: 2,
+      createdAt: review.createdAt,
+      title: `Review moderation - ${(review.user?.name ?? 'Guest').trim() || 'Guest review'}`,
+      category: 'Reviews pending approval',
+      status: (review.photoCount ?? 0) > 0 ? 'Media moderation pending' : 'Pending moderation',
+      owner: 'Support / Content Assistant',
+      context: review.tour?.title ?? 'Storefront review',
+      ageLabel: ageLabel(review.createdAt),
+      href: '/content-media/reviews',
+      severity: (review.photoCount ?? 0) > 0 ? 'warning' : 'info',
+    })),
+    ...brokenMediaTours.slice(0, 8).map((tour) => ({
+      id: `md-${tour.id}`,
+      priority: 3,
+      createdAt: tour.updatedAt,
+      title: `Broken media - ${tour.title}`,
+      category: 'Broken media',
+      status: 'Asset repair needed',
+      owner: 'Media Manager',
+      context: tour.mediaHealthHint,
+      ageLabel: ageLabel(tour.updatedAt),
+      href: `/catalog/tours/${tour.id}?section=media`,
+      severity: 'warning' as const,
+    })),
+    ...unpublishedHomepageChanges.slice(0, 8).map((change, idx) => ({
+      id: `hp-${idx}`,
+      priority: 4,
+      title: `Homepage draft - ${change}`,
+      category: 'Unpublished homepage changes',
+      status: 'Draft not published',
+      owner: 'Catalog Manager',
+      context: 'Homepage merchandising workspace',
+      ageLabel: '-',
+      href: '/merchandising/homepage',
+      severity: 'info' as const,
+    })),
+    ...draftTours.slice(0, 8).map((tour) => ({
+      id: `dr-${tour.id}`,
+      priority: 5,
+      createdAt: tour.updatedAt,
+      title: `Draft tour - ${tour.title}`,
+      category: 'Draft tours needing completion',
+      status: `${tour.readinessScore}% readiness`,
+      owner: tour.ownerLabel,
+      context: `${tour.optionsCount} options`,
+      ageLabel: ageLabel(tour.updatedAt),
+      href: `/catalog/tours/${tour.id}`,
+      severity: 'info' as const,
+    })),
+    ...lowReadinessTours.slice(0, 8).map((tour) => ({
+      id: `lr-${tour.id}`,
+      priority: 6,
+      createdAt: tour.updatedAt,
+      title: `Low readiness - ${tour.title}`,
+      category: 'Low-readiness tours',
+      status: `${tour.readinessScore}% readiness`,
+      owner: tour.ownerLabel,
+      context: tour.missingIndicators.slice(0, 2).join(', ') || 'Quality issue',
+      ageLabel: ageLabel(tour.updatedAt),
+      href: `/catalog/tours/${tour.id}`,
+      severity: 'warning' as const,
+    })),
+    ...staleTours.slice(0, 8).map((tour) => ({
+      id: `st-${tour.id}`,
+      priority: 7,
+      createdAt: tour.updatedAt,
+      title: `Stale content - ${tour.title}`,
+      category: 'Stale content warnings',
+      status: 'Needs fresh review',
+      owner: tour.ownerLabel,
+      context: tour.updatedLabel,
+      ageLabel: ageLabel(tour.updatedAt),
+      href: `/catalog/tours/${tour.id}`,
+      severity: 'info' as const,
+    })),
   ] as TaskRow[];
   const pendingTasks = sortTasksByPriorityAndAge(pendingTaskSeed);
 
@@ -813,11 +799,20 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
             <EmptyState title="No pending tasks" description="Operational queue is clear." />
           ) : (
             <div className="data-table-wrapper">
-              <table className="data-table" aria-label="Pending tasks queue">
+              <table className="data-table s2d-tasks-table" aria-label="Pending tasks queue">
+                <colgroup>
+                  <col style={{ width: '40px' }} />
+                  <col style={{ width: '130px' }} />
+                  <col />
+                  <col style={{ width: '140px' }} />
+                  <col style={{ width: '110px' }} />
+                  <col style={{ width: '56px' }} />
+                  <col style={{ width: '60px' }} />
+                </colgroup>
                 <thead>
                   <tr>
-                    <th>Priority</th>
-                    <th>Task type</th>
+                    <th>P</th>
+                    <th>Type</th>
                     <th>Item</th>
                     <th>Status</th>
                     <th>Owner</th>
@@ -899,6 +894,15 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
           ) : (
             <div className="data-table-wrapper">
               <table className="data-table" aria-label="Booking issues">
+                <colgroup>
+                  <col style={{ width: '90px' }} />
+                  <col />
+                  <col style={{ width: '140px' }} />
+                  <col style={{ width: '120px' }} />
+                  <col style={{ width: '80px' }} />
+                  <col style={{ width: '56px' }} />
+                  <col style={{ width: '150px' }} />
+                </colgroup>
                 <thead>
                   <tr>
                     <th>Booking ref</th>
@@ -989,12 +993,20 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
           ) : (
             <div className="data-table-wrapper">
               <table className="data-table" aria-label="Pending review approvals">
+                <colgroup>
+                  <col style={{ width: '120px' }} />
+                  <col />
+                  <col style={{ width: '80px' }} />
+                  <col style={{ width: '70px' }} />
+                  <col style={{ width: '120px' }} />
+                  <col style={{ width: '150px' }} />
+                </colgroup>
                 <thead>
                   <tr>
                     <th>Reviewer</th>
                     <th>Tour</th>
-                    <th>Media attached</th>
-                    <th>Submitted</th>
+                    <th>Media</th>
+                    <th>Age</th>
                     <th>Status</th>
                     <th>Actions</th>
                   </tr>
@@ -1066,6 +1078,17 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
         />
         <div className="data-table-wrapper">
           <table className="data-table" aria-label="Recent bookings">
+            <colgroup>
+              <col style={{ width: '90px' }} />
+              <col />
+              <col style={{ width: '180px' }} />
+              <col style={{ width: '100px' }} />
+              <col style={{ width: '80px' }} />
+              <col style={{ width: '90px' }} />
+              <col style={{ width: '90px' }} />
+              <col style={{ width: '100px' }} />
+              <col style={{ width: '90px' }} />
+            </colgroup>
             <thead>
               <tr>
                 <th>Reference</th>
@@ -1149,6 +1172,15 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
         ) : (
           <div className="data-table-wrapper">
             <table className="data-table" aria-label="Tours needing attention">
+              <colgroup>
+                <col />
+                <col style={{ width: '70px' }} />
+                <col style={{ width: '120px' }} />
+                <col style={{ width: '130px' }} />
+                <col style={{ width: '100px' }} />
+                <col style={{ width: '100px' }} />
+                <col style={{ width: '130px' }} />
+              </colgroup>
               <thead>
                 <tr>
                   <th>Title</th>
