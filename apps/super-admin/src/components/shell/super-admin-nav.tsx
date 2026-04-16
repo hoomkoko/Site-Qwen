@@ -4,7 +4,11 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 
-import { SUPER_ADMIN_NAV_GROUPS, navGroupVisibleForRole } from './super-admin-route-inventory';
+import {
+  SUPER_ADMIN_NAV_GROUPS,
+  navGroupVisibleForRole,
+  normalizeRole,
+} from './super-admin-route-inventory';
 
 interface SuperAdminNavProps {
   role: string;
@@ -192,7 +196,7 @@ export function SuperAdminNav({ role, collapsed = false, onNavigate }: SuperAdmi
         <span className="nav-role-icon" aria-hidden="true">
           Role
         </span>
-        <span className="nav-role-label">{role.replaceAll('_', ' ').toLowerCase()}</span>
+        <span className="nav-role-label">{normalizeRole(role).replaceAll('_', ' ')}</span>
       </div>
     </nav>
   );
