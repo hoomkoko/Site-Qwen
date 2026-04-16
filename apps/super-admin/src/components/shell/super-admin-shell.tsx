@@ -15,29 +15,23 @@ import { SuperAdminCommandMenu } from './super-admin-command-menu';
 import { SuperAdminNav } from './super-admin-nav';
 
 const BREADCRUMB_LABELS: Readonly<Record<string, string>> = {
-  '': 'Overview',
+  '': 'Dashboard',
   bookings: 'Bookings',
-  customers: 'Customers',
   catalog: 'Catalog',
   tours: 'Tours',
   options: 'Options',
   categories: 'Categories',
   destinations: 'Destinations',
-  locations: 'Locations',
-  'content-media': 'Content & Media',
+  'content-media': 'Media',
   library: 'Media Library',
   reviews: 'Reviews',
-  'pricing-inventory': 'Pricing & Inventory',
-  'pricing-rules': 'Pricing Rules',
-  availability: 'Availability',
-  merchandising: 'Merchandising',
-  homepage: 'Homepage',
-  collections: 'Collections',
-  governance: 'Governance',
-  releases: 'Releases',
+  merchandising: 'Homepage',
+  homepage: 'Homepage Editor',
+  governance: 'Users & Access',
   audit: 'Audit Log',
-  roles: 'Roles & Access',
+  roles: 'Users & Access',
   'feature-flags': 'Feature Flags',
+  reporting: 'Reporting',
   settings: 'Settings',
   new: 'New',
   preview: 'Preview',
@@ -56,26 +50,26 @@ interface Notification {
 
 const INITIAL_NOTIFICATIONS: Notification[] = [
   {
-    id: 'rel-1',
-    title: 'Release package blocked by 2 QA checks',
+    id: 'bk-1',
+    title: '2 bookings require attention — incomplete state',
     time: '5m ago',
-    href: '/governance/releases',
+    href: '/bookings',
     unread: true,
     severity: 'blocker',
   },
   {
-    id: 'rel-2',
-    title: 'Pricing rule simulation changed 12 tours',
-    time: '42m ago',
-    href: '/pricing-inventory/pricing-rules',
+    id: 'rv-1',
+    title: '3 customer reviews pending approval',
+    time: '28m ago',
+    href: '/content-media/reviews',
     unread: true,
     severity: 'warning',
   },
   {
-    id: 'gov-3',
-    title: 'New role permission update applied',
+    id: 'med-1',
+    title: 'Media health: 5 broken images detected',
     time: '2h ago',
-    href: '/governance/roles',
+    href: '/content-media/library',
     unread: false,
     severity: 'info',
   },
@@ -164,7 +158,7 @@ function NotificationBell({
       {open && (
         <div className="notification-dropdown" role="dialog" aria-label="Notifications">
           <div className="notification-dropdown-header">
-            <strong>Release attention</strong>
+            <strong>Activity</strong>
             <button type="button" className="notification-action-link" onClick={onMarkAllRead}>
               Mark all read
             </button>
@@ -191,11 +185,11 @@ function NotificationBell({
 
           <div className="notification-footer-link-row">
             <Link
-              href="/governance/releases"
+              href="/bookings"
               className="notification-footer-link"
               onClick={() => setOpen(false)}
             >
-              Open releases queue
+              Open bookings
             </Link>
           </div>
         </div>
@@ -333,8 +327,6 @@ export function SuperAdminShell({
   const gPressed = useRef(false);
   const gTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const unreadCount = notifications.filter((item) => item.unread).length;
-
   const toggleSidebarCollapsed = useCallback(() => {
     setSidebarCollapsed((prev) => {
       const next = !prev;
@@ -426,7 +418,7 @@ export function SuperAdminShell({
                 <span className="control-brand-accent">Control</span>
               </Link>
               {!sidebarCollapsed && (
-                <p className="control-brand-copy">Super-admin supplier console</p>
+                <p className="control-brand-copy">SeaLand internal operating system</p>
               )}
             </div>
 
@@ -472,11 +464,6 @@ export function SuperAdminShell({
 
             <div className="toolbar-right">
               <StatusBadge tone="environment">{environmentLabel}</StatusBadge>
-
-              <Link href="/governance/releases" className="toolbar-release-attention">
-                Releases
-                {unreadCount > 0 && <span className="toolbar-release-count">{unreadCount}</span>}
-              </Link>
 
               <NotificationBell
                 notifications={notifications}
