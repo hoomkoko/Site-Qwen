@@ -272,16 +272,24 @@ function GuardedBackLink({
 export function OptionStudioEditorForm({
   tourId,
   option,
+  initialSection,
+  drawerMode,
+  onSaveSuccess,
 }: {
   tourId: string;
   option: TourStudioOptionCard;
+  initialSection?: (typeof sections)[number][0];
+  drawerMode?: boolean;
+  onSaveSuccess?: () => void;
 }) {
   const isCreate = !option.id;
   const [state, formAction] = useActionState(
     isCreate ? createOptionStudioAction : updateOptionStudioAction,
     initialState
   );
-  const [activeSection, setActiveSection] = useState<(typeof sections)[number][0]>('identity');
+  const [activeSection, setActiveSection] = useState<(typeof sections)[number][0]>(
+    initialSection ?? 'identity'
+  );
 
   const { isDirty, markDirty, markClean } = useUnsavedChanges();
   const toast = useToast();
@@ -334,12 +342,13 @@ export function OptionStudioEditorForm({
     if (state.status === 'success') {
       toast.success(state.message);
       markClean();
+      onSaveSuccess?.();
     }
 
     if (state.status === 'error') {
       toast.error(state.message);
     }
-  }, [markClean, state.message, state.status, toast]);
+  }, [markClean, onSaveSuccess, state.message, state.status, toast]);
 
   const sectionStatus = useMemo(
     () => ({
@@ -416,9 +425,11 @@ export function OptionStudioEditorForm({
           <p className="field-hint">
             Drive sellability with strict availability, pricing, and policy posture.
           </p>
-          <GuardedBackLink href={`/catalog/tours/${tourId}`} isDirty={isDirty}>
-            ← Back to tour
-          </GuardedBackLink>
+          {!drawerMode && (
+            <GuardedBackLink href={`/catalog/tours/${tourId}`} isDirty={isDirty}>
+              ← Back to tour
+            </GuardedBackLink>
+          )}
         </div>
         <StatusBadge tone={option.state}>{option.state}</StatusBadge>
       </header>
@@ -1339,7 +1350,9 @@ export function OptionStudioEditorForm({
         />
       </section>
 
-      <div className="sticky-action-bar sticky-action-bar-save-only">
+      <div
+        className={`sticky-action-bar sticky-action-bar-save-only${drawerMode ? 'ts-drawer-sticky-bar' : ''}`}
+      >
         <div>
           <strong>{isCreate ? 'Create option draft' : 'Save option changes'}</strong>
           <span>
