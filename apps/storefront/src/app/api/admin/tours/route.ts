@@ -196,6 +196,19 @@ export async function GET(req: NextRequest) {
         include: {
           category: { select: { id: true, name: true, slug: true } },
           location: { select: { id: true, name: true, slug: true, country: true } },
+          tourOptions: {
+            select: {
+              id: true,
+              title: true,
+              status: true,
+              price: true,
+              childPrice: true,
+              originalPrice: true,
+              pricingType: true,
+              updatedAt: true,
+            },
+            orderBy: [{ isDefault: 'desc' }, { sortOrder: 'asc' }],
+          },
           _count: { select: { bookings: true, reviews: true, wishlist: true, tourOptions: true } },
         },
       }),
@@ -230,6 +243,7 @@ export async function GET(req: NextRequest) {
             id: tour.id,
             category: tour.category,
             location: tour.location,
+            tourOptions: tour.tourOptions,
             _count: tour._count,
           }
         : tour;

@@ -683,7 +683,19 @@ function TourRow({
       </td>
 
       <td className="col-price">
-        <span className="tour-price-band">{optimisticTour.priceBand}</span>
+        <div className="tour-price-band-cell">
+          <span className="tour-price-band" data-mode={optimisticTour.priceBandMode}>
+            {optimisticTour.priceBand}
+          </span>
+          {optimisticTour.priceBandStale && (
+            <span
+              className="tour-price-band-stale"
+              title="Price band may be stale due to draft option pricing changes."
+            >
+              Stale
+            </span>
+          )}
+        </div>
       </td>
 
       <td className="col-readiness">

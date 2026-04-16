@@ -125,6 +125,9 @@ function evaluateHomepageReadiness(homepage: AdminHomepageResponse) {
   const featuredReviewCount = snapshot?.featuredReviewIds.length ?? 0;
   const orderedDestinationCount = snapshot?.destinationOrderIds.length ?? 0;
   const visibleDestinationCount = snapshot?.visibleDestinationIds.length ?? 0;
+  const blocks = Array.isArray(snapshot?.blocks) ? snapshot.blocks : [];
+  const visibleBlocks = blocks.filter((block) => block?.isVisible !== false);
+  const hasVisibleHeroBlock = visibleBlocks.some((block) => block.type === 'hero');
   const similarRules =
     snapshot?.similarExperienceRules && typeof snapshot.similarExperienceRules === 'object'
       ? snapshot.similarExperienceRules
@@ -220,6 +223,20 @@ function evaluateHomepageReadiness(homepage: AdminHomepageResponse) {
     );
   }
 
+  if (blocks.length === 0) {
+    heroBlockers.push('Homepage needs at least one configured block.');
+  }
+
+  if (visibleBlocks.length === 0) {
+    heroBlockers.push('At least one homepage block must remain visible.');
+  }
+
+  if (!hasVisibleHeroBlock) {
+    heroWarnings.push(
+      'Add a visible hero block so the storefront opens with a clear lead section.'
+    );
+  }
+
   const sections = [
     summarizeSection('Hero', 'hero', heroBlockers, heroWarnings, 'Hero content is launch-ready.'),
     summarizeSection('SEO & Preview', 'seo', [], seoWarnings, 'SEO metadata is in a good range.'),
@@ -286,6 +303,9 @@ function buildPendingChanges(homepage: AdminHomepageResponse) {
     JSON.stringify(live.similarExperienceRules ?? null) !==
     JSON.stringify(draft.similarExperienceRules ?? null)
       ? 'Similar-experience rules adjusted'
+      : null,
+    JSON.stringify(live.blocks ?? []) !== JSON.stringify(draft.blocks ?? [])
+      ? 'Homepage block layout changed'
       : null,
   ].filter((item): item is string => Boolean(item));
 }

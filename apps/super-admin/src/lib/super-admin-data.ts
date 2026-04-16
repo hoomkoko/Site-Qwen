@@ -24,11 +24,14 @@ export interface SuperAdminTourRecord {
   title: string;
   city: string;
   category: string;
+  updatedAt: string | null;
   updatedLabel: string;
   optionsCount: number;
   lifecycle: TourLifecycleState;
   readinessScore: number;
   priceBand: string;
+  priceBandMode: 'single' | 'range' | 'incomplete';
+  priceBandStale: boolean;
   statusLabel: string;
   publishStatus: string;
   channelMappingStatus: string;
@@ -76,28 +79,58 @@ export interface AuditFeedItem {
   summary?: Record<string, unknown> | null;
 }
 
-function formatCurrency(amount: number) {
+function formatCurrency(amount: number, currency = 'TRY') {
   return new Intl.NumberFormat('en-US', {
     style: 'currency',
-    currency: 'TRY',
+    currency,
     maximumFractionDigits: 0,
   }).format(amount);
 }
 
 function formatPriceBand(record: AdminGatewayTourRecord) {
-  const values = [record.price, record.adultPrice, record.childPrice]
-    .filter((value): value is number => typeof value === 'number' && Number.isFinite(value))
+  const options = record.tourOptions ?? [];
+  const activeOptions = options.filter((option) => {
+    const status = (option.status ?? 'active').toLowerCase();
+    return status === 'active' || status === 'published';
+  });
+
+  if (!activeOptions.length) {
+    return { label: 'Unavailable / incomplete', mode: 'incomplete' as const };
+  }
+
+  const currency = (record.currency ?? '').trim().toUpperCase();
+  const optionCurrencies = new Set(
+    activeOptions
+      .map((option) => (option.currency ?? record.currency ?? '').trim().toUpperCase())
+      .filter((value) => value.length > 0)
+  );
+
+  if (
+    !currency ||
+    (optionCurrencies.size > 0 && (optionCurrencies.size !== 1 || !optionCurrencies.has(currency)))
+  ) {
+    return { label: 'Unavailable / incomplete', mode: 'incomplete' as const };
+  }
+
+  const values = activeOptions
+    .flatMap((option) => [option.price, option.childPrice])
+    .filter(
+      (value): value is number => typeof value === 'number' && Number.isFinite(value) && value > 0
+    )
     .sort((left, right) => left - right);
 
   if (!values.length) {
-    return 'Pricing needs review';
+    return { label: 'Unavailable / incomplete', mode: 'incomplete' as const };
   }
 
   if (values[0] === values[values.length - 1]) {
-    return formatCurrency(values[0]);
+    return { label: formatCurrency(values[0], currency), mode: 'single' as const };
   }
 
-  return `${formatCurrency(values[0])} to ${formatCurrency(values[values.length - 1])}`;
+  return {
+    label: `${formatCurrency(values[0], currency)} to ${formatCurrency(values[values.length - 1], currency)}`,
+    mode: 'range' as const,
+  };
 }
 
 function formatUpdatedLabel(updatedAt?: string) {
@@ -219,6 +252,12 @@ function deriveVisibility(lifecycle: TourLifecycleState): TourVisibility {
   return 'limited';
 }
 
+function derivePriceBandStale(record: AdminGatewayTourRecord) {
+  const options = record.tourOptions ?? [];
+  if (!options.length) return false;
+  return options.some((option) => (option.status ?? '').toLowerCase() === 'draft');
+}
+
 function deriveMediaHealth(record: AdminGatewayTourRecord): {
   health: MediaHealthState;
   hint: string;
@@ -265,18 +304,16 @@ function deriveBadges(record: AdminGatewayTourRecord): string[] {
 }
 
 function deriveNetRevenue(record: AdminGatewayTourRecord): string {
-  const bookings = record._count?.bookings ?? 0;
-  if (!bookings) return '—';
+  const raw = (record as unknown as { netRevenue?: unknown }).netRevenue;
+  if (typeof raw === 'number' && Number.isFinite(raw)) {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'TRY',
+      maximumFractionDigits: 0,
+    }).format(raw);
+  }
 
-  const basePrice = record.price ?? record.adultPrice ?? 0;
-  if (!basePrice || !Number.isFinite(basePrice)) return '—';
-
-  const estimate = bookings * basePrice * 0.9;
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'TRY',
-    maximumFractionDigits: 0,
-  }).format(estimate);
+  return 'Unavailable';
 }
 
 function deriveLastPublishedLabel(
@@ -321,17 +358,21 @@ function mapGatewayTour(record: AdminGatewayTourRecord): SuperAdminTourRecord {
   const lifecycle = deriveLifecycle(record);
   const hasScheduledRelease = releaseQueue.some((item) => item.title === record.title);
   const { health: mediaHealth, hint: mediaHealthHint } = deriveMediaHealth(record);
+  const priceBand = formatPriceBand(record);
 
   return {
     id: record.id,
     title: record.title,
     city: record.location?.name ?? 'Unassigned location',
     category: record.category?.name ?? 'Uncategorized',
+    updatedAt: record.updatedAt ?? null,
     updatedLabel: formatUpdatedLabel(record.updatedAt),
     optionsCount: record._count?.tourOptions ?? 0,
     lifecycle,
     readinessScore: record.completeness?.score ?? 0,
-    priceBand: formatPriceBand(record),
+    priceBand: priceBand.label,
+    priceBandMode: priceBand.mode,
+    priceBandStale: derivePriceBandStale(record),
     statusLabel: formatStatusLabel(record.status),
     publishStatus: derivePublishStatus(lifecycle),
     channelMappingStatus: deriveChannelMappingStatus(record),

@@ -72,8 +72,9 @@ const WIZARD_STEPS = [
   { step: 1, label: 'Choose type' },
   { step: 2, label: 'Identity' },
   { step: 3, label: 'First option' },
-  { step: 4, label: 'Media' },
-  { step: 5, label: 'Enter studio' },
+  { step: 4, label: 'First media' },
+  { step: 5, label: 'Pricing posture' },
+  { step: 6, label: 'Enter studio' },
 ] as const;
 
 const FIRST_SAVE_CHECKLIST = [
@@ -87,13 +88,47 @@ const FIRST_SAVE_CHECKLIST = [
   'Meeting point configured',
 ];
 
+function buildWizardSeedStudio(references: TourEditorReferenceData, selectedType: TourType | null) {
+  const studio = createEmptyTourStudio(references);
+  studio.tour.title = '';
+  studio.subtitle = '';
+  studio.description = '';
+  studio.tour.nextAction =
+    'Complete basics, create draft, then continue guided setup in Tour Studio.';
+
+  if (!selectedType) {
+    return studio;
+  }
+
+  const matchedCategory = references.categories.find(
+    (category) =>
+      category.name.trim().toLowerCase() === selectedType.defaultCategory.trim().toLowerCase()
+  );
+
+  if (matchedCategory) {
+    studio.categoryId = matchedCategory.id;
+    studio.tour.category = matchedCategory.name;
+  }
+
+  studio.tourContent = {
+    taxonomy: {
+      tourType: selectedType.id,
+    },
+    admin: {
+      templateLabel: selectedType.label,
+    },
+  };
+
+  return studio;
+}
+
 // ─── Component ─────────────────────────────────────────────────────────────────
 
 export function NewTourWizard({ references }: { references: TourEditorReferenceData }) {
   const [step, setStep] = useState<1 | 2>(1);
   const [selectedType, setSelectedType] = useState<TourType | null>(null);
 
-  const studio = createEmptyTourStudio(references);
+  const studio = buildWizardSeedStudio(references, selectedType);
 
   function handleTypeSelect(type: TourType) {
     setSelectedType(type);
@@ -200,11 +235,18 @@ export function NewTourWizard({ references }: { references: TourEditorReferenceD
             <section className="workspace-panel ts-new-form-panel">
               <div className="panel-head">
                 <div>
-                  <span className="panel-kicker">Step 2 of 5</span>
+                  <span className="panel-kicker">Step 2 of 6</span>
                   <h2>Identity — basics</h2>
                 </div>
               </div>
-              <TourStudioEditorForm studio={studio} />
+              <TourStudioEditorForm
+                studio={studio}
+                initialSection="basics"
+                requestedSection="basics"
+                showInternalHeader={false}
+                showInternalSectionNav={false}
+                createRedirectIntent="wizard"
+              />
             </section>
           </main>
 
@@ -256,7 +298,7 @@ export function NewTourWizard({ references }: { references: TourEditorReferenceD
             <div className="workspace-panel ts-new-steps-panel">
               <div className="panel-head">
                 <div>
-                  <span className="panel-kicker">After first save</span>
+                  <span className="panel-kicker">Safe handoff</span>
                   <h2>What unlocks</h2>
                 </div>
               </div>
@@ -271,15 +313,24 @@ export function NewTourWizard({ references }: { references: TourEditorReferenceD
                 <li className="ts-new-step-item">
                   <span className="ts-new-step-num">4</span>
                   <div>
-                    <strong>Media</strong>
+                    <strong>First media</strong>
                     <span>Assign hero image and starter gallery from your media library.</span>
                   </div>
                 </li>
                 <li className="ts-new-step-item">
                   <span className="ts-new-step-num">5</span>
                   <div>
-                    <strong>Full studio</strong>
-                    <span>Itinerary, logistics, content, policies, and release.</span>
+                    <strong>Pricing posture</strong>
+                    <span>Confirm option pricing, schedule, and availability state.</span>
+                  </div>
+                </li>
+                <li className="ts-new-step-item">
+                  <span className="ts-new-step-num">6</span>
+                  <div>
+                    <strong>Full studio workflow</strong>
+                    <span>
+                      Continue itinerary, logistics, quality checks, preview, and publish.
+                    </span>
                   </div>
                 </li>
               </ol>

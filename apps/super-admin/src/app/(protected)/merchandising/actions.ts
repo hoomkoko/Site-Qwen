@@ -110,6 +110,19 @@ function parseSimilarExperienceRules(formData: FormData) {
   };
 }
 
+function parseHomepageBlocks(value: FormDataEntryValue | null) {
+  if (typeof value !== 'string' || value.trim().length === 0) {
+    return [];
+  }
+
+  try {
+    const parsed = JSON.parse(value);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
 function revalidateMerchandisingSurfaces() {
   revalidatePath('/');
   revalidatePath('/overview');
@@ -139,6 +152,7 @@ export async function saveHomepageDraftAction(
     destinationOrderIds: parseStringList(formData, 'destinationOrderIds'),
     visibleDestinationIds: parseStringList(formData, 'visibleDestinationIds'),
     similarExperienceRules: parseSimilarExperienceRules(formData),
+    homepageBlocks: parseHomepageBlocks(formData.get('homepageBlocks')),
   });
 
   if (!parsed.success) {
@@ -168,6 +182,7 @@ export async function saveHomepageDraftAction(
         destinationOrderIds: parsed.data.destinationOrderIds,
         visibleDestinationIds: parsed.data.visibleDestinationIds,
         similarExperienceRules: parsed.data.similarExperienceRules,
+        blocks: parsed.data.homepageBlocks,
       }),
     });
 

@@ -289,6 +289,21 @@ export const superAdminHomepageDraftUpdateSchema = z.object({
   destinationOrderIds: selectionItemsSchema,
   visibleDestinationIds: selectionItemsSchema,
   similarExperienceRules: z.unknown().optional().nullable(),
+  homepageBlocks: z
+    .array(
+      z.object({
+        id: z.string().trim().min(1).max(120),
+        type: z.string().trim().min(1).max(120),
+        label: z.string().trim().min(1).max(200),
+        isVisible: z.boolean().default(true),
+        orderIndex: z.coerce.number().int().min(0).max(500),
+        content: z.record(z.string(), z.unknown()).optional().nullable(),
+        layout: z.record(z.string(), z.unknown()).optional().nullable(),
+        state: z.enum(['draft', 'published']).default('draft'),
+      })
+    )
+    .max(80)
+    .default([]),
 });
 
 export const superAdminHomepageRollbackSchema = z.object({

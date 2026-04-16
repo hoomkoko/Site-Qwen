@@ -14,6 +14,7 @@ const HIDDEN_DESTINATIONS_KEY = 'homepage_hidden_destination_ids';
 const FEATURED_TOURS_KEY = 'homepage_featured_tour_ids';
 const FEATURED_REVIEWS_KEY = 'homepage_featured_review_ids';
 const SIMILAR_EXPERIENCE_RULES_KEY = 'homepage_similar_experience_rules';
+const HOMEPAGE_BLOCKS_KEY = 'homepage_blocks';
 const DRAFT_SNAPSHOT_KEY = 'homepage_draft_snapshot';
 
 type PrismaScope = PrismaClient | Prisma.TransactionClient;
@@ -50,6 +51,19 @@ export type HomepageSimilarExperienceRules = {
   overrides: HomepageSimilarExperienceOverride[];
 };
 
+export type HomepageBlock = {
+  id: string;
+  type: string;
+  label: string;
+  isVisible: boolean;
+  orderIndex: number;
+  content: Record<string, unknown>;
+  layout: Record<string, unknown>;
+  state: 'draft' | 'published';
+  updatedAt?: string | null;
+  updatedBy?: string | null;
+};
+
 export type HomepageSnapshot = {
   hero: HomepageHeroState;
   featuredTourIds: string[];
@@ -57,6 +71,7 @@ export type HomepageSnapshot = {
   destinationOrderIds: string[];
   visibleDestinationIds: string[];
   similarExperienceRules: HomepageSimilarExperienceRules;
+  blocks: HomepageBlock[];
 };
 
 type HomepageVersionRecord = {
@@ -200,6 +215,137 @@ function normalizeSimilarExperienceRules(
   };
 }
 
+function normalizeHomepageBlock(value: unknown, fallback?: HomepageBlock): HomepageBlock {
+  const source = asRecord(value);
+  const id =
+    (typeof source.id === 'string' && source.id.trim().length > 0
+      ? source.id.trim()
+      : fallback?.id) ?? `block-${Math.random().toString(36).slice(2, 10)}`;
+  const type =
+    (typeof source.type === 'string' && source.type.trim().length > 0
+      ? source.type.trim()
+      : fallback?.type) ?? 'editorial-content';
+  const label =
+    (typeof source.label === 'string' && source.label.trim().length > 0
+      ? source.label.trim()
+      : fallback?.label) ?? 'Homepage block';
+
+  return {
+    id,
+    type,
+    label,
+    isVisible:
+      typeof source.isVisible === 'boolean' ? source.isVisible : (fallback?.isVisible ?? true),
+    orderIndex: clampNumber(source.orderIndex, fallback?.orderIndex ?? 0, 0, 500),
+    content: asRecord(source.content ?? fallback?.content ?? {}),
+    layout: asRecord(source.layout ?? fallback?.layout ?? {}),
+    state: source.state === 'published' ? 'published' : (fallback?.state ?? 'draft'),
+    updatedAt:
+      typeof source.updatedAt === 'string'
+        ? source.updatedAt
+        : (fallback?.updatedAt ?? new Date().toISOString()),
+    updatedBy:
+      typeof source.updatedBy === 'string'
+        ? source.updatedBy
+        : (fallback?.updatedBy ?? 'SeaLand staff'),
+  };
+}
+
+function buildDefaultHomepageBlocks(snapshot: {
+  hero: HomepageHeroState;
+  featuredTourIds: string[];
+  featuredReviewIds: string[];
+  destinationOrderIds: string[];
+  visibleDestinationIds: string[];
+}): HomepageBlock[] {
+  const now = new Date().toISOString();
+  return [
+    {
+      id: 'block-hero',
+      type: 'hero',
+      label: 'Hero',
+      isVisible: true,
+      orderIndex: 0,
+      content: {
+        title: snapshot.hero.title,
+        subtitle: snapshot.hero.subtitle,
+      },
+      layout: { style: 'full-bleed' },
+      state: 'draft',
+      updatedAt: now,
+      updatedBy: 'SeaLand staff',
+    },
+    {
+      id: 'block-featured-tours',
+      type: 'featured-tours',
+      label: 'Featured tours',
+      isVisible: true,
+      orderIndex: 1,
+      content: { tourIds: snapshot.featuredTourIds },
+      layout: { columns: 3 },
+      state: 'draft',
+      updatedAt: now,
+      updatedBy: 'SeaLand staff',
+    },
+    {
+      id: 'block-category-highlights',
+      type: 'category-highlights',
+      label: 'Category highlights',
+      isVisible: true,
+      orderIndex: 2,
+      content: { title: 'Browse by category' },
+      layout: { columns: 4 },
+      state: 'draft',
+      updatedAt: now,
+      updatedBy: 'SeaLand staff',
+    },
+    {
+      id: 'block-destination-highlights',
+      type: 'destination-highlights',
+      label: 'Destination highlights',
+      isVisible: true,
+      orderIndex: 3,
+      content: { destinationIds: snapshot.visibleDestinationIds.slice(0, 8) },
+      layout: { columns: 4 },
+      state: 'draft',
+      updatedAt: now,
+      updatedBy: 'SeaLand staff',
+    },
+    {
+      id: 'block-testimonial-rail',
+      type: 'testimonial-review-rail',
+      label: 'Testimonial / review rail',
+      isVisible: snapshot.featuredReviewIds.length > 0,
+      orderIndex: 4,
+      content: { reviewIds: snapshot.featuredReviewIds },
+      layout: { style: 'carousel' },
+      state: 'draft',
+      updatedAt: now,
+      updatedBy: 'SeaLand staff',
+    },
+    {
+      id: 'block-cta-strip',
+      type: 'cta-strip',
+      label: 'CTA strip',
+      isVisible: true,
+      orderIndex: 5,
+      content: { title: 'Plan your Istanbul experience', ctaLabel: 'View all tours' },
+      layout: { style: 'prominent' },
+      state: 'draft',
+      updatedAt: now,
+      updatedBy: 'SeaLand staff',
+    },
+  ];
+}
+
+function normalizeHomepageBlocks(value: unknown, fallback: HomepageBlock[] = []) {
+  const source = Array.isArray(value) ? value : fallback;
+  return source
+    .map((block, index) => normalizeHomepageBlock(block, fallback[index]))
+    .sort((left, right) => left.orderIndex - right.orderIndex)
+    .map((block, index) => ({ ...block, orderIndex: index }));
+}
+
 function normalizeHero(value: unknown, fallback?: HomepageHeroState): HomepageHeroState {
   const source = value && typeof value === 'object' ? (value as Partial<HomepageHeroState>) : {};
 
@@ -241,6 +387,7 @@ export function normalizeHomepageSnapshot(
       source.similarExperienceRules,
       fallback?.similarExperienceRules
     ),
+    blocks: normalizeHomepageBlocks(source.blocks, fallback?.blocks ?? []),
   };
 }
 
@@ -279,6 +426,7 @@ async function readSettingsMap(tx: PrismaScope) {
           FEATURED_TOURS_KEY,
           FEATURED_REVIEWS_KEY,
           SIMILAR_EXPERIENCE_RULES_KEY,
+          HOMEPAGE_BLOCKS_KEY,
           DRAFT_SNAPSHOT_KEY,
         ],
       },
@@ -324,18 +472,23 @@ async function readLiveHomepageSnapshot(tx: PrismaScope) {
   const visibleDestinationIds = destinationOrderIds.filter(
     (id) => !hiddenDestinationIds.includes(id)
   );
+  const baseSnapshot = {
+    hero: buildHomepageHero(settingsMap),
+    featuredTourIds,
+    featuredReviewIds,
+    destinationOrderIds,
+    visibleDestinationIds,
+    similarExperienceRules: normalizeSimilarExperienceRules(
+      parseStoredJson(settingsMap[SIMILAR_EXPERIENCE_RULES_KEY])
+    ),
+  };
+  const storedBlocks = normalizeHomepageBlocks(parseStoredJson(settingsMap[HOMEPAGE_BLOCKS_KEY]));
 
   return {
     settingsMap,
     snapshot: {
-      hero: buildHomepageHero(settingsMap),
-      featuredTourIds,
-      featuredReviewIds,
-      destinationOrderIds,
-      visibleDestinationIds,
-      similarExperienceRules: normalizeSimilarExperienceRules(
-        parseStoredJson(settingsMap[SIMILAR_EXPERIENCE_RULES_KEY])
-      ),
+      ...baseSnapshot,
+      blocks: storedBlocks.length ? storedBlocks : buildDefaultHomepageBlocks(baseSnapshot),
     } satisfies HomepageSnapshot,
   };
 }
@@ -431,6 +584,7 @@ export function summarizeHomepageChange(before: HomepageSnapshot, after: Homepag
     JSON.stringify(before.similarExperienceRules) !== JSON.stringify(after.similarExperienceRules)
       ? 'similarExperienceRules'
       : null,
+    JSON.stringify(before.blocks) !== JSON.stringify(after.blocks) ? 'blocks' : null,
     before.hero.metaTitle !== after.hero.metaTitle ||
     before.hero.metaDescription !== after.hero.metaDescription ||
     before.hero.previewState !== after.hero.previewState
@@ -483,6 +637,7 @@ export async function applyHomepageSnapshot(tx: PrismaScope, snapshot: HomepageS
       SIMILAR_EXPERIENCE_RULES_KEY,
       JSON.stringify(snapshot.similarExperienceRules)
     ),
+    upsertSiteSetting(tx, HOMEPAGE_BLOCKS_KEY, JSON.stringify(snapshot.blocks)),
     upsertSiteSetting(tx, HIDDEN_DESTINATIONS_KEY, JSON.stringify(hiddenDestinationIds)),
     saveHomepageDraft(tx, snapshot),
   ]);

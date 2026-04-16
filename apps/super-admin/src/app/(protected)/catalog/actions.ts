@@ -893,6 +893,11 @@ export async function createTourStudioAction(
   }
 
   try {
+    const createRedirectIntent =
+      typeof formData.get('createRedirectIntent') === 'string'
+        ? String(formData.get('createRedirectIntent')).trim().toLowerCase()
+        : '';
+
     const created = await fetchAdminGateway<{ id: string }>('/api/admin/tours', {
       method: 'POST',
       body: JSON.stringify({
@@ -932,6 +937,9 @@ export async function createTourStudioAction(
     });
 
     revalidateCatalogPaths(created.id);
+    if (createRedirectIntent === 'wizard') {
+      redirect(`/catalog/tours/${created.id}?onboarding=1&step=option`);
+    }
     redirect(`/catalog/tours/${created.id}`);
   } catch (error) {
     return {

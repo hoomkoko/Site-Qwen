@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useActionState, useEffect, useMemo, useState } from 'react';
 
 import type { HomepageMerchandisingWorkspace } from '@/lib/super-admin-merchandising-data';
 import {
@@ -15,10 +15,43 @@ const initialState: HomepageMutationState = {
   message: '',
 };
 
+const HOMEPAGE_BLOCK_TEMPLATES = [
+  { type: 'hero', label: 'Hero' },
+  { type: 'featured-tours', label: 'Featured tours' },
+  { type: 'category-highlights', label: 'Category highlights' },
+  { type: 'destination-highlights', label: 'Destination highlights' },
+  { type: 'promo-banner', label: 'Promo banner' },
+  { type: 'testimonial-review-rail', label: 'Testimonial / review rail' },
+  { type: 'editorial-content', label: 'Editorial content' },
+  { type: 'faq-block', label: 'FAQ block' },
+  { type: 'cta-strip', label: 'CTA strip' },
+  { type: 'media-collage', label: 'Media collage' },
+  { type: 'stats-trust-strip', label: 'Stats / trust strip' },
+] as const;
+
+type HomepageBlockTemplateType = (typeof HOMEPAGE_BLOCK_TEMPLATES)[number]['type'];
+
+interface HomepageBlockDraft {
+  id: string;
+  type: string;
+  label: string;
+  isVisible: boolean;
+  orderIndex: number;
+  content: Record<string, unknown>;
+  layout: Record<string, unknown>;
+  state: 'draft' | 'published';
+  updatedAt?: string;
+  updatedBy?: string;
+}
+
 function asRecord(value: unknown) {
   return value && typeof value === 'object' && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : null;
+}
+
+function asString(value: unknown, fallback = '') {
+  return typeof value === 'string' ? value : fallback;
 }
 
 function asStringList(value: unknown) {
@@ -59,6 +92,102 @@ function joinOverrideLines(value: unknown) {
     .join('\n');
 }
 
+function normalizeBlockOrder(blocks: HomepageBlockDraft[]) {
+  return [...blocks]
+    .sort((left, right) => left.orderIndex - right.orderIndex)
+    .map((block, index) => ({ ...block, orderIndex: index }));
+}
+
+function templateLabel(type: string) {
+  return (
+    HOMEPAGE_BLOCK_TEMPLATES.find((template) => template.type === type)?.label ?? 'Homepage block'
+  );
+}
+
+function createTemplateBlock(
+  type: HomepageBlockTemplateType,
+  orderIndex: number
+): HomepageBlockDraft {
+  return {
+    id: `${type}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    type,
+    label: templateLabel(type),
+    isVisible: true,
+    orderIndex,
+    content: {
+      title: templateLabel(type),
+      subtitle: '',
+      body: '',
+      ctaLabel: '',
+      ctaHref: '',
+      mediaUrl: '',
+    },
+    layout: {
+      style: 'standard',
+      columns: 1,
+      variant: 'default',
+    },
+    state: 'draft',
+    updatedAt: new Date().toISOString(),
+    updatedBy: 'SeaLand staff',
+  };
+}
+
+function normalizeBlockSnapshot(value: unknown, fallbackIndex: number): HomepageBlockDraft {
+  const source = asRecord(value) ?? {};
+  const content = asRecord(source.content) ?? {};
+  const layout = asRecord(source.layout) ?? {};
+
+  return {
+    id:
+      typeof source.id === 'string' && source.id.trim().length > 0
+        ? source.id.trim()
+        : `block-${fallbackIndex + 1}`,
+    type:
+      typeof source.type === 'string' && source.type.trim().length > 0
+        ? source.type.trim()
+        : 'editorial-content',
+    label:
+      typeof source.label === 'string' && source.label.trim().length > 0
+        ? source.label.trim()
+        : templateLabel(typeof source.type === 'string' ? source.type : 'editorial-content'),
+    isVisible: asBoolean(source.isVisible, true),
+    orderIndex: asNumber(source.orderIndex, fallbackIndex),
+    content,
+    layout,
+    state: source.state === 'published' ? 'published' : 'draft',
+    updatedAt: asString(source.updatedAt, new Date().toISOString()),
+    updatedBy: asString(source.updatedBy, 'SeaLand staff'),
+  };
+}
+
+function normalizeBlocksFromSnapshot(value: unknown): HomepageBlockDraft[] {
+  if (!Array.isArray(value) || value.length === 0) {
+    return [
+      createTemplateBlock('hero', 0),
+      createTemplateBlock('featured-tours', 1),
+      createTemplateBlock('category-highlights', 2),
+      createTemplateBlock('destination-highlights', 3),
+      createTemplateBlock('testimonial-review-rail', 4),
+      createTemplateBlock('cta-strip', 5),
+    ];
+  }
+
+  return normalizeBlockOrder(value.map((item, index) => normalizeBlockSnapshot(item, index)));
+}
+
+function updateBlock(
+  blocks: HomepageBlockDraft[],
+  id: string,
+  patch: Partial<HomepageBlockDraft>
+): HomepageBlockDraft[] {
+  return blocks.map((block) =>
+    block.id === id
+      ? { ...block, ...patch, updatedAt: new Date().toISOString(), updatedBy: 'SeaLand staff' }
+      : block
+  );
+}
+
 export function HomepageControlForm({ workspace }: { workspace: HomepageMerchandisingWorkspace }) {
   const [state, formAction] = useActionState(saveHomepageDraftAction, initialState);
   const similarRules = asRecord(workspace.homepage.draftSnapshot?.similarExperienceRules);
@@ -74,6 +203,19 @@ export function HomepageControlForm({ workspace }: { workspace: HomepageMerchand
   const similarManualTourIds = asStringList(similarRules?.manualTourIds).join('\n');
   const similarOverrideRules = joinOverrideLines(similarRules?.overrides);
 
+  const initialBlocks = useMemo(
+    () => normalizeBlocksFromSnapshot(workspace.homepage.draftSnapshot?.blocks),
+    [workspace.homepage.draftSnapshot?.blocks]
+  );
+  const [blocks, setBlocks] = useState<HomepageBlockDraft[]>(initialBlocks);
+  const [newBlockType, setNewBlockType] = useState<HomepageBlockTemplateType>('hero');
+
+  useEffect(() => {
+    setBlocks(initialBlocks);
+  }, [initialBlocks]);
+
+  const serializedBlocks = useMemo(() => JSON.stringify(normalizeBlockOrder(blocks)), [blocks]);
+
   return (
     <form action={formAction} className="studio-form">
       <div className="panel-head">
@@ -82,6 +224,8 @@ export function HomepageControlForm({ workspace }: { workspace: HomepageMerchand
           <h2>Merchandising controls</h2>
         </div>
       </div>
+
+      <input type="hidden" name="homepageBlocks" value={serializedBlocks} />
 
       <div className="studio-form-grid">
         <label className="field">
@@ -149,6 +293,345 @@ export function HomepageControlForm({ workspace }: { workspace: HomepageMerchand
           />
         </label>
       </div>
+
+      <section className="selection-section">
+        <div className="selection-section-head">
+          <span className="inspector-label">Homepage blocks</span>
+          <p className="field-hint">
+            Add, duplicate, reorder, hide, and edit blocks with storefront-first templates.
+          </p>
+        </div>
+
+        <div className="inspector-actions">
+          <label className="field">
+            <span>Block template</span>
+            <select
+              value={newBlockType}
+              onChange={(event) => setNewBlockType(event.target.value as HomepageBlockTemplateType)}
+            >
+              {HOMEPAGE_BLOCK_TEMPLATES.map((template) => (
+                <option key={template.type} value={template.type}>
+                  {template.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            type="button"
+            className="control-secondary-link"
+            onClick={() =>
+              setBlocks((prev) =>
+                normalizeBlockOrder([...prev, createTemplateBlock(newBlockType, prev.length)])
+              )
+            }
+          >
+            Add block
+          </button>
+        </div>
+
+        <div className="stack-list">
+          {blocks.map((block, index) => (
+            <article key={block.id} className="workspace-panel studio-section">
+              <div className="panel-head">
+                <div>
+                  <span className="panel-kicker">{block.type}</span>
+                  <h3>{block.label}</h3>
+                </div>
+                <div className="inspector-actions">
+                  <button
+                    type="button"
+                    className="control-ghost-button"
+                    onClick={() =>
+                      setBlocks((prev) => {
+                        if (index === 0) return prev;
+                        const next = [...prev];
+                        const current = next[index];
+                        next[index] = next[index - 1];
+                        next[index - 1] = current;
+                        return normalizeBlockOrder(next);
+                      })
+                    }
+                    disabled={index === 0}
+                  >
+                    Move up
+                  </button>
+                  <button
+                    type="button"
+                    className="control-ghost-button"
+                    onClick={() =>
+                      setBlocks((prev) => {
+                        if (index === prev.length - 1) return prev;
+                        const next = [...prev];
+                        const current = next[index];
+                        next[index] = next[index + 1];
+                        next[index + 1] = current;
+                        return normalizeBlockOrder(next);
+                      })
+                    }
+                    disabled={index === blocks.length - 1}
+                  >
+                    Move down
+                  </button>
+                  <button
+                    type="button"
+                    className="control-ghost-button"
+                    onClick={() =>
+                      setBlocks((prev) => {
+                        const clone = {
+                          ...block,
+                          id: `${block.type}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+                          label: `${block.label} (Copy)`,
+                          orderIndex: prev.length,
+                          state: 'draft' as const,
+                          updatedAt: new Date().toISOString(),
+                          updatedBy: 'SeaLand staff',
+                        };
+                        return normalizeBlockOrder([...prev, clone]);
+                      })
+                    }
+                  >
+                    Duplicate
+                  </button>
+                  <button
+                    type="button"
+                    className="control-ghost-button"
+                    onClick={() =>
+                      setBlocks((prev) =>
+                        normalizeBlockOrder(prev.filter((item) => item.id !== block.id))
+                      )
+                    }
+                    disabled={blocks.length <= 1}
+                  >
+                    Remove
+                  </button>
+                </div>
+              </div>
+
+              <div className="studio-form-grid">
+                <label className="field">
+                  <span>Block label</span>
+                  <input
+                    type="text"
+                    value={block.label}
+                    onChange={(event) =>
+                      setBlocks((prev) =>
+                        updateBlock(prev, block.id, { label: event.target.value })
+                      )
+                    }
+                  />
+                </label>
+
+                <label className="field">
+                  <span>Block type</span>
+                  <select
+                    value={block.type}
+                    onChange={(event) =>
+                      setBlocks((prev) => updateBlock(prev, block.id, { type: event.target.value }))
+                    }
+                  >
+                    {HOMEPAGE_BLOCK_TEMPLATES.map((template) => (
+                      <option key={template.type} value={template.type}>
+                        {template.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="field">
+                  <span>Block state</span>
+                  <select
+                    value={block.state}
+                    onChange={(event) =>
+                      setBlocks((prev) =>
+                        updateBlock(prev, block.id, {
+                          state: event.target.value === 'published' ? 'published' : 'draft',
+                        })
+                      )
+                    }
+                  >
+                    <option value="draft">Draft</option>
+                    <option value="published">Published</option>
+                  </select>
+                </label>
+
+                <label className="studio-checkbox">
+                  <input
+                    type="checkbox"
+                    checked={block.isVisible}
+                    onChange={(event) =>
+                      setBlocks((prev) =>
+                        updateBlock(prev, block.id, { isVisible: event.target.checked })
+                      )
+                    }
+                  />
+                  <span>Visible on homepage</span>
+                </label>
+
+                <label className="field">
+                  <span>Title</span>
+                  <input
+                    type="text"
+                    value={asString(block.content.title)}
+                    onChange={(event) =>
+                      setBlocks((prev) =>
+                        updateBlock(prev, block.id, {
+                          content: { ...block.content, title: event.target.value },
+                        })
+                      )
+                    }
+                  />
+                </label>
+
+                <label className="field">
+                  <span>Subtitle</span>
+                  <input
+                    type="text"
+                    value={asString(block.content.subtitle)}
+                    onChange={(event) =>
+                      setBlocks((prev) =>
+                        updateBlock(prev, block.id, {
+                          content: { ...block.content, subtitle: event.target.value },
+                        })
+                      )
+                    }
+                  />
+                </label>
+
+                <label className="field field-span-full">
+                  <span>Body copy</span>
+                  <textarea
+                    rows={3}
+                    value={asString(block.content.body)}
+                    onChange={(event) =>
+                      setBlocks((prev) =>
+                        updateBlock(prev, block.id, {
+                          content: { ...block.content, body: event.target.value },
+                        })
+                      )
+                    }
+                  />
+                </label>
+
+                <label className="field">
+                  <span>CTA label</span>
+                  <input
+                    type="text"
+                    value={asString(block.content.ctaLabel)}
+                    onChange={(event) =>
+                      setBlocks((prev) =>
+                        updateBlock(prev, block.id, {
+                          content: { ...block.content, ctaLabel: event.target.value },
+                        })
+                      )
+                    }
+                  />
+                </label>
+
+                <label className="field">
+                  <span>CTA link</span>
+                  <input
+                    type="text"
+                    value={asString(block.content.ctaHref)}
+                    onChange={(event) =>
+                      setBlocks((prev) =>
+                        updateBlock(prev, block.id, {
+                          content: { ...block.content, ctaHref: event.target.value },
+                        })
+                      )
+                    }
+                  />
+                </label>
+
+                <label className="field field-span-full">
+                  <span>Media URL</span>
+                  <input
+                    type="text"
+                    value={asString(block.content.mediaUrl)}
+                    onChange={(event) =>
+                      setBlocks((prev) =>
+                        updateBlock(prev, block.id, {
+                          content: { ...block.content, mediaUrl: event.target.value },
+                        })
+                      )
+                    }
+                  />
+                </label>
+
+                <label className="field">
+                  <span>Layout style</span>
+                  <select
+                    value={asString(block.layout.style, 'standard')}
+                    onChange={(event) =>
+                      setBlocks((prev) =>
+                        updateBlock(prev, block.id, {
+                          layout: { ...block.layout, style: event.target.value },
+                        })
+                      )
+                    }
+                  >
+                    <option value="standard">Standard</option>
+                    <option value="full-bleed">Full bleed</option>
+                    <option value="split">Split</option>
+                    <option value="compact">Compact</option>
+                  </select>
+                </label>
+
+                <label className="field">
+                  <span>Columns</span>
+                  <input
+                    type="number"
+                    min={1}
+                    max={6}
+                    value={asNumber(block.layout.columns, 1)}
+                    onChange={(event) =>
+                      setBlocks((prev) =>
+                        updateBlock(prev, block.id, {
+                          layout: { ...block.layout, columns: Number(event.target.value) || 1 },
+                        })
+                      )
+                    }
+                  />
+                </label>
+              </div>
+
+              <div className="workspace-panel studio-section">
+                <div className="panel-head">
+                  <div>
+                    <span className="panel-kicker">Preview</span>
+                    <h4>Block output preview</h4>
+                  </div>
+                  <a
+                    href={`${workspace.previewUrls.draft}#block-${block.id}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="panel-link"
+                  >
+                    Preview in homepage context
+                  </a>
+                </div>
+                <div className="studio-fact-grid">
+                  <div>
+                    <span>Type</span>
+                    <strong>{block.type}</strong>
+                  </div>
+                  <div>
+                    <span>Visibility</span>
+                    <strong>{block.isVisible ? 'Visible' : 'Hidden'}</strong>
+                  </div>
+                  <div>
+                    <span>Title</span>
+                    <strong>{asString(block.content.title, 'Untitled block')}</strong>
+                  </div>
+                  <div>
+                    <span>Last edited</span>
+                    <strong>{asString(block.updatedBy, 'SeaLand staff')}</strong>
+                  </div>
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
 
       <div className="studio-grid-two merchandising-selection-block">
         <section className="selection-section">
