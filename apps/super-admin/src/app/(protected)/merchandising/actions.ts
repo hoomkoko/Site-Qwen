@@ -117,9 +117,7 @@ function revalidateMerchandisingSurfaces() {
   revalidatePath('/catalog/tours');
   revalidatePath('/merchandising');
   revalidatePath('/merchandising/homepage');
-  revalidatePath('/governance/releases');
   revalidatePath('/governance/audit');
-  revalidatePath('/releases');
 }
 
 export async function saveHomepageDraftAction(

@@ -352,7 +352,7 @@ export function createEmptyOptionCard(
     differenceSummary: partial?.differenceSummary ?? [],
     updatedLabel: partial?.updatedLabel ?? 'Not saved yet',
     nextAction:
-      partial?.nextAction ?? 'Complete identity, pricing, and schedule details before release.',
+      partial?.nextAction ?? 'Complete identity, pricing, and schedule details before publish.',
   };
 }
 
@@ -693,8 +693,8 @@ function getOptionReadiness(option: AdminGatewayTourOptionRecord) {
     score,
     state: (score >= 84 ? 'ready' : score >= 55 ? 'watch' : 'blocked') as ReadinessState,
     nextAction: firstFailure
-      ? `Finish ${firstFailure.toLowerCase()} setup before the option goes to release review.`
-      : 'Option is ready for preview and controlled release.',
+      ? `Finish ${firstFailure.toLowerCase()} setup before the option goes to publish review.`
+      : 'Option is ready for preview and controlled publish.',
   };
 }
 
@@ -848,7 +848,7 @@ function buildOptionAlerts(options: readonly TourStudioOptionCard[]) {
       message:
         defaultCount === 0
           ? 'No default option is assigned. Every sellable tour needs exactly one default option.'
-          : 'Multiple default options detected. Reduce this to one before release.',
+          : 'Multiple default options detected. Reduce this to one before publish.',
     });
   }
 
@@ -1107,7 +1107,7 @@ function buildStudioSteps(input: {
       id: 'preview',
       label: tourStudioStepDefinitions[13],
       summary: input.blockers.length
-        ? `${input.blockers.length} blocker(s) still prevent release.`
+        ? `${input.blockers.length} blocker(s) still prevent publishing.`
         : input.warnings.length
           ? `${input.warnings.length} warning(s) need a final pass.`
           : 'Preview package is clean.',
@@ -1118,7 +1118,7 @@ function buildStudioSteps(input: {
       label: tourStudioStepDefinitions[14],
       summary: input.blockers.length
         ? 'Do not publish until blockers are cleared.'
-        : 'Ready for release review and approval notes.',
+        : 'Ready for publish review and approval notes.',
       state: input.blockers.length ? 'blocked' : 'ready',
     },
   ] satisfies StudioStep[];

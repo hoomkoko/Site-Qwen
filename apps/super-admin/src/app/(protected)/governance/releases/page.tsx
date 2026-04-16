@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation';
 
 export default function GovernanceReleasesRedirect() {
-  redirect('/');
+  redirect('/catalog/tours?view=unpublished');
 }

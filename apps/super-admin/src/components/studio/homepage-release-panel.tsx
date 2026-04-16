@@ -29,13 +29,13 @@ export function HomepageReleasePanel({ workspace }: { workspace: HomepageMerchan
         <div className="panel-head">
           <div>
             <span className="panel-kicker">Publish control</span>
-            <h2>Release decision</h2>
+            <h2>Publish decision</h2>
           </div>
         </div>
 
         <p className="inspector-copy">
-          Push the draft only when the readiness rail is clean. Preview links open the storefront
-          payload directly from the gateway.
+          Push the draft homepage only when the readiness rail is clean. Preview links open the
+          storefront payload directly from the gateway.
         </p>
 
         <div className="inspector-actions">

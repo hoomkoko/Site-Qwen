@@ -81,44 +81,77 @@ export default async function OptionsStudioPage({
   const editorOption = createMode
     ? createEmptyOptionCard({ title: 'New option draft' })
     : workspace.selectedOption;
+  const publishWarnings = workspace.alerts.map((alert) => alert.message);
 
   return (
     <div className="workspace-page">
       <ControlPageHeader
         eyebrow="Catalog / Options"
         title="Tour options studio"
-        description="Options are first-class sellable units. Set pricing, availability, and policy before release."
-        meta={`${workspace.summary.total} option${workspace.summary.total === 1 ? '' : 's'} · ${workspace.summary.readyCount} ready · ${workspace.summary.averageReadiness}% avg readiness`}
+        description="Treat options as first-class sellable records with clear readiness, pricing, and policy posture."
+        meta={`${workspace.summary.total} option(s) in selected tour`}
         actions={
+          <>
+            <Link
+              href={`/catalog/tours/${workspace.selectedTour.id}`}
+              className="control-secondary-link"
+            >
+              Open tour studio
+            </Link>
+            <Link href="/catalog/tours?view=unpublished" className="control-secondary-link">
+              Publish queue
+            </Link>
+          </>
+        }
+      />
+
+      <section className="filter-strip">
+        <form action="/catalog/options" className="catalog-search-form">
+          <input
+            type="text"
+            name="query"
+            defaultValue={params.query ?? ''}
+            placeholder="Search tours, cities, categories"
+          />
+          {params.tour ? <input type="hidden" name="tour" value={params.tour} /> : null}
+          <button type="submit">Search</button>
+        </form>
+
+        <div className="tour-studio-header-links">
+          <Link
+            href={
+              buildOptionsHref({ query: params.query, tour: workspace.selectedTour.id }) +
+              '&create=1'
+            }
+            className="control-primary-link"
+          >
+            New option
+          </Link>
           <Link
             href={`/catalog/tours/${workspace.selectedTour.id}`}
             className="control-secondary-link"
           >
             Open tour studio
           </Link>
-        }
-      />
+          <Link href="/catalog/tours?view=unpublished" className="control-primary-link">
+            Review drafts
+          </Link>
+        </div>
+      </section>
 
       <section className="options-workspace-grid">
-        {/* ── Left: tour list with inline search ── */}
-        <aside className="options-tour-panel">
-          <div className="options-tour-panel-head">
-            <span className="panel-kicker">Tours</span>
-            <form action="/catalog/options" className="options-tour-search">
-              <input
-                type="text"
-                name="query"
-                defaultValue={params.query ?? ''}
-                placeholder="Search tours…"
-                aria-label="Search tours"
-              />
-              {params.tour ? <input type="hidden" name="tour" value={params.tour} /> : null}
-            </form>
+        <aside className="workspace-panel options-tour-list">
+          <div className="panel-head">
+            <div>
+              <span className="panel-kicker">Tours</span>
+              <h2>{workspace.tours.length} tours in view</h2>
+            </div>
           </div>
 
-          <div className="options-tour-list">
+          <div className="tour-table">
             {workspace.tours.map((tour) => {
               const isSelected = tour.id === workspace.selectedTour.id;
+
               return (
                 <Link
                   key={tour.id}
@@ -135,6 +168,7 @@ export default async function OptionsStudioPage({
                     </div>
                     <StatusBadge tone={tour.lifecycle}>{tour.lifecycle}</StatusBadge>
                   </div>
+
                   <div className="tour-row-detail">
                     <span>{tour.optionsCount} options</span>
                     <span>{tour.priceBand}</span>
@@ -145,61 +179,85 @@ export default async function OptionsStudioPage({
           </div>
         </aside>
 
-        {/* ── Center: options list for selected tour ── */}
         <div className="options-canvas">
-          <div className="options-list-head">
-            <div className="options-list-head-title">
-              <span className="panel-kicker">Selected tour</span>
-              <strong>{workspace.selectedTour.title}</strong>
+          <section className="metric-strip options-metric-strip">
+            <article className="metric-tile">
+              <span>Total options</span>
+              <strong>{workspace.summary.total}</strong>
+              <small>Sellable variants in the selected tour package</small>
+            </article>
+            <article className="metric-tile">
+              <span>Default options</span>
+              <strong>{workspace.summary.defaultCount}</strong>
+              <small>Every active tour should have exactly one default option</small>
+            </article>
+            <article className="metric-tile">
+              <span>Popular flags</span>
+              <strong>{workspace.summary.popularCount}</strong>
+              <small>High-conviction merchandising choices in play</small>
+            </article>
+            <article className="metric-tile">
+              <span>Average readiness</span>
+              <strong>{workspace.summary.averageReadiness}%</strong>
+              <small>{workspace.summary.readyCount} options already clear the quality bar</small>
+            </article>
+          </section>
+
+          {workspace.alerts.length ? (
+            <section className="workspace-panel studio-section">
+              <div className="panel-head">
+                <div>
+                  <span className="panel-kicker">Option intelligence</span>
+                  <h2>Publish warnings</h2>
+                </div>
+              </div>
+
+              <div className="readiness-grid">
+                {workspace.alerts.map((alert) => (
+                  <div key={alert.message} className="readiness-cell">
+                    <span>{alert.message}</span>
+                    <StatusBadge tone={alert.tone}>{alert.tone}</StatusBadge>
+                  </div>
+                ))}
+              </div>
+            </section>
+          ) : null}
+
+          <section className="workspace-panel studio-section">
+            <div className="panel-head">
+              <div>
+                <span className="panel-kicker">Option intelligence</span>
+                <h2>Storefront readiness warnings</h2>
+              </div>
+              <StatusBadge tone={publishWarnings.length ? 'watch' : 'ready'}>
+                {publishWarnings.length ? 'Needs review' : 'Clean'}
+              </StatusBadge>
             </div>
-            <div className="options-list-head-actions">
+
+            <ul className="support-list">
+              {publishWarnings.length ? (
+                publishWarnings.map((issue) => <li key={issue}>{issue}</li>)
+              ) : (
+                <li>Default option, pricing, schedule, and meeting posture look healthy.</li>
+              )}
+            </ul>
+          </section>
+
+          <section className="workspace-panel studio-section">
+            <div className="panel-head">
+              <div>
+                <span className="panel-kicker">Selected tour</span>
+                <h2>{workspace.selectedTour.title}</h2>
+              </div>
               <StatusBadge tone={workspace.selectedTour.lifecycle}>
                 {workspace.selectedTour.lifecycle}
               </StatusBadge>
-              <Link
-                href={
-                  buildOptionsHref({
-                    query: params.query,
-                    tour: workspace.selectedTour.id,
-                  }) + '&create=1'
-                }
-                className="control-primary-link"
-              >
-                New option
-              </Link>
             </div>
-          </div>
 
-          {workspace.alerts.length > 0 && (
-            <div className="options-alert-strip">
-              {workspace.alerts.map((alert) => (
-                <div key={alert.message} className="options-alert-item" data-tone={alert.tone}>
-                  <StatusBadge tone={alert.tone}>{alert.tone}</StatusBadge>
-                  <span>{alert.message}</span>
-                </div>
-              ))}
-            </div>
-          )}
-
-          <div className="options-list">
-            {workspace.options.length === 0 ? (
-              <div className="options-list-empty">
-                <p>No options yet for this tour.</p>
-                <Link
-                  href={
-                    buildOptionsHref({
-                      query: params.query,
-                      tour: workspace.selectedTour.id,
-                    }) + '&create=1'
-                  }
-                  className="control-primary-link"
-                >
-                  Create first option
-                </Link>
-              </div>
-            ) : (
-              workspace.options.map((option) => {
+            <div className="studio-card-grid">
+              {workspace.options.map((option) => {
                 const isSelected = option.id === workspace.selectedOption.id;
+
                 return (
                   <Link
                     key={option.id}
@@ -208,60 +266,106 @@ export default async function OptionsStudioPage({
                       tour: workspace.selectedTour.id,
                       option: option.id,
                     })}
-                    className="option-row"
+                    className="option-summary-card"
                     data-selected={isSelected ? 'true' : 'false'}
                   >
-                    <div className="option-row-head">
-                      <div className="option-row-title">
+                    <div className="option-summary-head">
+                      <div>
                         <strong>{option.title}</strong>
-                        <span className="option-row-status">{option.status}</span>
+                        <span>{option.priceLabel}</span>
                       </div>
-                      <div className="option-row-badges">
-                        {option.isDefault && (
-                          <span className="option-flag option-flag-default">Default</span>
-                        )}
-                        {option.isPopular && (
-                          <span className="option-flag option-flag-popular">Popular</span>
-                        )}
-                        <StatusBadge tone={option.state}>{option.readinessScore}%</StatusBadge>
-                      </div>
+                      <StatusBadge tone={option.state}>{option.readinessScore}%</StatusBadge>
                     </div>
 
-                    <div className="option-row-meta">
-                      <span>{option.priceLabel}</span>
-                      <span>{option.scheduleSummary}</span>
-                      <span>{option.languageSummary}</span>
-                    </div>
-
-                    {option.merchandisingBadges.length > 0 && (
-                      <div className="pill-row">
-                        {option.merchandisingBadges.map((badge) => (
+                    <div className="pill-row">
+                      {option.merchandisingBadges.length ? (
+                        option.merchandisingBadges.map((badge) => (
                           <span key={badge} className="filter-pill">
                             {badge}
                           </span>
-                        ))}
-                      </div>
-                    )}
+                        ))
+                      ) : (
+                        <span className="filter-pill">No merchandising flags</span>
+                      )}
+                    </div>
+
+                    <div className="option-summary-facts">
+                      <span>{option.scheduleSummary}</span>
+                      <span>{option.languageSummary}</span>
+                      <span>{option.cancellationSummary}</span>
+                    </div>
                   </Link>
                 );
-              })
-            )}
-          </div>
+              })}
+            </div>
+          </section>
         </div>
 
-        {/* ── Right: option editor ── */}
         <aside className="workspace-panel inspector-panel">
           <div className="panel-head">
             <div>
-              <span className="panel-kicker">Option editor</span>
-              <h2>{createMode ? 'New option draft' : editorOption.title}</h2>
+              <span className="panel-kicker">Inspector</span>
+              <h2>{createMode ? 'New option draft' : workspace.selectedOption.title}</h2>
             </div>
             <StatusBadge tone={editorOption.state}>{editorOption.state}</StatusBadge>
           </div>
 
-          {editorOption.nextAction && <p className="inspector-copy">{editorOption.nextAction}</p>}
+          <p className="inspector-copy">{editorOption.nextAction}</p>
 
-          <OptionStudioEditorForm tourId={workspace.selectedTour.id} option={editorOption} />
+          <div className="inspector-section">
+            <span className="inspector-label">Sellable summary</span>
+            <div className="studio-fact-stack">
+              <div>
+                <span>Price</span>
+                <strong>{editorOption.priceLabel}</strong>
+              </div>
+              <div>
+                <span>Schedule</span>
+                <strong>{editorOption.scheduleSummary}</strong>
+              </div>
+              <div>
+                <span>Languages</span>
+                <strong>{editorOption.languageSummary}</strong>
+              </div>
+              <div>
+                <span>Meeting</span>
+                <strong>{editorOption.meetingSummary}</strong>
+              </div>
+            </div>
+          </div>
+
+          <div className="inspector-section">
+            <span className="inspector-label">Merchandising and copy</span>
+            <div className="pill-row">
+              {editorOption.merchandisingBadges.length ? (
+                editorOption.merchandisingBadges.map((badge) => (
+                  <span key={badge} className="filter-pill">
+                    {badge}
+                  </span>
+                ))
+              ) : (
+                <span className="filter-pill">No merchandising flags</span>
+              )}
+            </div>
+            <ul className="support-list">
+              {editorOption.summaryBullets.length ? (
+                editorOption.summaryBullets.map((bullet) => <li key={bullet}>{bullet}</li>)
+              ) : (
+                <li>Summary bullets still need copy.</li>
+              )}
+            </ul>
+            {editorOption.differenceSummary.length ? (
+              <ul className="support-list">
+                {editorOption.differenceSummary.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+
+          <div className="inspector-section">
+            <OptionStudioEditorForm tourId={workspace.selectedTour.id} option={editorOption} />
+          </div>
 
           <div className="inspector-actions">
             <Link
@@ -270,8 +374,16 @@ export default async function OptionsStudioPage({
             >
               Back to tour studio
             </Link>
-            <Link href="/governance/releases" className="control-secondary-link">
-              Release governance
+            {!createMode ? (
+              <Link
+                href={`/catalog/options/${workspace.selectedOption.id}?tour=${workspace.selectedTour.id}`}
+                className="control-secondary-link"
+              >
+                Dedicated editor
+              </Link>
+            ) : null}
+            <Link href="/catalog/tours?view=unpublished" className="control-primary-link">
+              Open publish queue
             </Link>
           </div>
         </aside>

@@ -45,10 +45,10 @@ export default async function LoginPage({
     <main className="login-shell">
       <section className="login-poster">
         <span className="poster-badge">Protected Control Surface</span>
-        <h1>SeaLand Control is reserved for release owners and catalog authority.</h1>
+        <h1>SeaLand Control is reserved for SeaLand storefront operators.</h1>
         <p>
           This surface now uses the same staff credentials as storefront admin. Sign in to open the
-          dedicated control plane for catalog governance, release control, and audit-safe publish
+          dedicated control plane for tours, homepage, media, bookings, and audit-safe publish
           decisions.
         </p>
 
@@ -68,7 +68,7 @@ export default async function LoginPage({
             <strong>What this scaffold now includes</strong>
             <ul className="support-list">
               <li>Protected shell on storefront-issued staff auth</li>
-              <li>Overview, catalog, releases, and audit route structure</li>
+              <li>Dashboard, tours, homepage, media, and audit route structure</li>
               <li>Tour catalog wired to the real admin gateway</li>
             </ul>
           </div>

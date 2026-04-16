@@ -13,7 +13,7 @@ import { getSettingsWorkspaceData } from '@/lib/super-admin-control-data';
 
 type SettingRow = Awaited<ReturnType<typeof getSettingsWorkspaceData>>['settings'][number];
 
-type SettingGroupKey = 'platform' | 'release' | 'notifications' | 'integrations' | 'compliance';
+type SettingGroupKey = 'platform' | 'publishing' | 'notifications' | 'integrations' | 'compliance';
 
 const SETTING_GROUPS: ReadonlyArray<{
   key: SettingGroupKey;
@@ -26,9 +26,9 @@ const SETTING_GROUPS: ReadonlyArray<{
     description: 'Core runtime, application, and environment behavior.',
   },
   {
-    key: 'release',
-    title: 'Release',
-    description: 'Publishing, rollout, and release-gating controls.',
+    key: 'publishing',
+    title: 'Publishing',
+    description: 'Storefront publishing, rollout, and approval controls.',
   },
   {
     key: 'notifications',
@@ -55,7 +55,7 @@ function classifySetting(setting: SettingRow): SettingGroupKey {
   }
 
   if (/(release|publish|rollout|schedule|feature|flag|approve)/.test(haystack)) {
-    return 'release';
+    return 'publishing';
   }
 
   if (/(notify|notification|email|sms|slack|webhook|alert)/.test(haystack)) {
@@ -233,8 +233,8 @@ export default async function SettingsPage() {
           )}
 
           <div className="inspector-actions">
-            <Link href="/overview" className="control-secondary-link">
-              Overview
+            <Link href="/" className="control-secondary-link">
+              Dashboard
             </Link>
             <Link href="/governance/audit" className="control-secondary-link">
               Full audit

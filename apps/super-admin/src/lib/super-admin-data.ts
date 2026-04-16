@@ -193,7 +193,7 @@ function derivePublishStatus(lifecycle: TourLifecycleState) {
     case 'published':
       return 'Published';
     case 'validated':
-      return 'Ready for release';
+      return 'Ready to publish';
     case 'qa-blocked':
       return 'Blocked from publish';
     default:
@@ -301,7 +301,7 @@ function deriveNextAction(record: AdminGatewayTourRecord, lifecycle: TourLifecyc
 
   if (lifecycle === 'qa-blocked') {
     const issueSummary = issues.slice(0, 2).join(' and ').toLowerCase();
-    return `Resolve ${issueSummary || 'the blocking checks'} before release review.`;
+    return `Resolve ${issueSummary || 'the blocking checks'} before publish review.`;
   }
 
   if (lifecycle === 'draft') {
@@ -638,7 +638,7 @@ export const auditFeed: readonly AuditFeedItem[] = [
 export const catalogLanes = [
   {
     title: 'Tours',
-    description: 'Architect the sellable experience, release state, and readiness rules.',
+    description: 'Architect the sellable experience, publish state, and readiness rules.',
     href: '/catalog/tours',
   },
   {

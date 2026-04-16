@@ -134,7 +134,7 @@ export default async function OptionEditorPage({
   const sellableSummary = asRecord(optionContent?.sellableSummary);
   const languageGuide = asRecord(optionContent?.languageGuide);
   const addonsAndQuestions = asRecord(optionContent?.addonsAndQuestions);
-  const releaseMeta = asRecord(optionContent?.release);
+  const publishMeta = asRecord(optionContent?.release);
 
   return (
     <div className="workspace-page">
@@ -151,8 +151,8 @@ export default async function OptionEditorPage({
             >
               Open parent tour
             </Link>
-            <Link href="/governance/releases" className="control-secondary-link">
-              Release governance
+            <Link href="/catalog/tours?view=unpublished" className="control-secondary-link">
+              Publish queue
             </Link>
           </>
         }
@@ -205,7 +205,7 @@ export default async function OptionEditorPage({
           <section className="workspace-panel studio-section">
             <div className="panel-head">
               <div>
-                <span className="panel-kicker">Preview & release</span>
+                <span className="panel-kicker">Preview & publish</span>
                 <h2>Sellable posture</h2>
               </div>
               <StatusBadge tone={option.state}>{option.readinessScore}%</StatusBadge>
@@ -324,8 +324,8 @@ export default async function OptionEditorPage({
                   <strong>{asString(languageGuide?.guideModeNotes) || 'Not set'}</strong>
                 </div>
                 <div>
-                  <span>Release notes</span>
-                  <strong>{asString(releaseMeta?.releaseNotes) || 'Not set'}</strong>
+                  <span>Publish notes</span>
+                  <strong>{asString(publishMeta?.releaseNotes) || 'Not set'}</strong>
                 </div>
                 <div>
                   <span>Add-ons</span>
@@ -353,7 +353,7 @@ export default async function OptionEditorPage({
                 </div>
                 <div>
                   <span>Manual sold-out</span>
-                  <strong>{releaseMeta?.manualSoldOutOverride ? 'Enabled' : 'Disabled'}</strong>
+                  <strong>{publishMeta?.manualSoldOutOverride ? 'Enabled' : 'Disabled'}</strong>
                 </div>
               </div>
             ) : null}
@@ -568,7 +568,7 @@ export default async function OptionEditorPage({
                 <div className="stack-row">
                   <div className="stack-row-copy">
                     <strong>No option mappings yet</strong>
-                    <span>Map this option to channels before release.</span>
+                    <span>Map this option to channels before publishing.</span>
                   </div>
                 </div>
               )}

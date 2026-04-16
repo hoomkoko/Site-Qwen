@@ -814,9 +814,7 @@ function revalidateCatalogPaths(tourId?: string | null, optionId?: string | null
   revalidatePath('/overview');
   revalidatePath('/catalog/tours');
   revalidatePath('/catalog/options');
-  revalidatePath('/governance/releases');
   revalidatePath('/governance/audit');
-  revalidatePath('/releases');
   revalidatePath('/audit');
 
   if (tourId) {
