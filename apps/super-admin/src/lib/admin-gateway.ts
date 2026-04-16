@@ -1,5 +1,4 @@
 import type { AdminGatewayErrorResponse } from '@sealand/admin-sdk';
-import { cookies } from 'next/headers';
 
 export class AdminGatewayError extends Error {
   status: number;
@@ -21,6 +20,7 @@ export function getAdminGatewayBaseUrl() {
 }
 
 async function buildForwardedCookieHeader() {
+  const { cookies } = await import('next/headers');
   const cookieStore = await cookies();
   const forwardedCookies = cookieStore.getAll();
 

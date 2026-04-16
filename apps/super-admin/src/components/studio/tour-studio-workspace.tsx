@@ -2,8 +2,12 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
 
 import {
+  archiveOptionAction,
+  duplicateOptionAction,
+  setOptionDefaultAction,
   updateTourInlineFieldAction,
   updateTourReleaseAction,
 } from '@/app/(protected)/catalog/actions';
@@ -214,9 +218,7 @@ function WorkspaceHeader({
     data.append('tourId', studio.tour.id);
     data.append('field', 'status');
     data.append('value', next);
-    startTransition(() => {
-      void updateTourInlineFieldAction(data);
-    });
+    startTransition(() => void updateTourInlineFieldAction(data));
   }
 
   function handleVisibilityChange(e: React.ChangeEvent<HTMLSelectElement>) {
@@ -225,9 +227,7 @@ function WorkspaceHeader({
     data.append('tourId', studio.tour.id);
     data.append('field', 'visibility');
     data.append('value', next);
-    startTransition(() => {
-      void updateTourInlineFieldAction(data);
-    });
+    startTransition(() => void updateTourInlineFieldAction(data));
   }
 
   return (
@@ -282,7 +282,6 @@ function WorkspaceHeader({
             Save draft
           </button>
         </form>
-
         <form action={updateTourReleaseAction} className="ts-header-form">
           <input type="hidden" name="tourId" value={studio.tour.id} />
           <input type="hidden" name="action" value="publish" />
@@ -290,7 +289,6 @@ function WorkspaceHeader({
             Publish
           </button>
         </form>
-
         <button
           type="button"
           className="control-secondary-link ts-header-btn"
@@ -342,7 +340,7 @@ function WorkspaceHeader({
                   onOpenOptions();
                 }}
               >
-                Options studio (drawer)
+                Options (drawer)
               </button>
               <Link
                 href={`/catalog/options?tour=${studio.tour.id}`}
@@ -394,9 +392,7 @@ function SectionCardBlock({
         </div>
         <StatusBadge tone={state}>{state}</StatusBadge>
       </div>
-
       <p className="ts-section-card-summary">{summary}</p>
-
       {warnings.length > 0 && (
         <ul className="ts-section-card-warnings">
           {warnings.map((w) => (
@@ -407,7 +403,6 @@ function SectionCardBlock({
           ))}
         </ul>
       )}
-
       <div className="ts-section-card-actions">
         <button type="button" className="ts-section-edit-btn" onClick={onEdit}>
           Edit {card.label}
@@ -559,7 +554,6 @@ function SectionDialog({
   onClose: () => void;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
-
   const open = useCallback((el: HTMLDialogElement | null) => {
     if (el && !el.open) el.showModal();
   }, []);
@@ -648,9 +642,8 @@ function PreviewDialog({ studio, onClose }: { studio: SuperAdminTourStudio; onCl
       e.clientX > rect.right ||
       e.clientY < rect.top ||
       e.clientY > rect.bottom
-    ) {
+    )
       onClose();
-    }
   }
 
   function handleRefresh() {
@@ -742,7 +735,6 @@ function PreviewDialog({ studio, onClose }: { studio: SuperAdminTourStudio; onCl
             </button>
           </div>
         </div>
-
         <div className="ts-preview-body">
           {lastRefreshed ? (
             <iframe
@@ -759,7 +751,7 @@ function PreviewDialog({ studio, onClose }: { studio: SuperAdminTourStudio; onCl
               <strong>Preview not loaded</strong>
               <p>
                 Click <strong>↻ Refresh</strong> to load the current draft. Preview uses manual
-                refresh only and does not update automatically.
+                refresh only.
               </p>
               <button type="button" className="control-primary-link" onClick={handleRefresh}>
                 ↻ Load preview
@@ -772,11 +764,456 @@ function PreviewDialog({ studio, onClose }: { studio: SuperAdminTourStudio; onCl
   );
 }
 
+// ─── Option warnings helper ───────────────────────────────────────────────────
+
+function deriveOptionWarnings(
+  option: TourStudioOptionCard,
+  allOptions: TourStudioOptionCard[]
+): { text: string; severity: 'blocked' | 'warning' }[] {
+  const warnings: { text: string; severity: 'blocked' | 'warning' }[] = [];
+
+  if (!option.title.trim()) warnings.push({ text: 'Option title is missing', severity: 'blocked' });
+  if (option.price <= 0) warnings.push({ text: 'Base price is not set', severity: 'blocked' });
+  if (option.scheduleSummary === 'Schedule needed')
+    warnings.push({ text: 'No schedule or availability set', severity: 'blocked' });
+  if (!option.languages.length && !option.greetingLang)
+    warnings.push({ text: 'No guide language configured', severity: 'warning' });
+  if (!option.summaryBullets.length)
+    warnings.push({
+      text: 'No summary bullets — storefront option will look empty',
+      severity: 'warning',
+    });
+  if (option.meetingSummary === 'Meeting override needed')
+    warnings.push({ text: 'Meeting point not configured for this option', severity: 'warning' });
+
+  // Duplicate title check
+  const titleLower = option.title.trim().toLowerCase();
+  if (titleLower) {
+    const duplicates = allOptions.filter(
+      (o) => o.id !== option.id && o.title.trim().toLowerCase() === titleLower
+    );
+    if (duplicates.length)
+      warnings.push({ text: 'Title duplicates another option', severity: 'warning' });
+  }
+
+  // Differentiation check (non-default options)
+  if (!option.isDefault && !option.summaryBullets.length && !option.differenceSummary.length) {
+    warnings.push({ text: 'No differentiation from default option', severity: 'warning' });
+  }
+
+  return warnings;
+}
+
+// ─── Option preview hint ──────────────────────────────────────────────────────
+
+function OptionPreviewHint({ option }: { option: TourStudioOptionCard }) {
+  return (
+    <div className="ts-option-preview-hint">
+      <div className="ts-option-preview-hint-head">
+        <span className="ts-rail-label">Storefront appearance</span>
+        <div className="ts-option-preview-hint-badges">
+          {option.isDefault && (
+            <span className="ts-option-badge ts-option-badge-default">Default</span>
+          )}
+          {option.isPopular && (
+            <span className="ts-option-badge ts-option-badge-popular">Popular</span>
+          )}
+          {option.reserveNowPay && (
+            <span className="ts-option-badge ts-option-badge-rnpl">Reserve now</span>
+          )}
+        </div>
+      </div>
+      <div className="ts-option-preview-card">
+        <div className="ts-option-preview-title">{option.title || <em>No title yet</em>}</div>
+        <div className="ts-option-preview-price">{option.priceLabel}</div>
+        {option.summaryBullets.length > 0 ? (
+          <ul className="ts-option-preview-bullets">
+            {option.summaryBullets.slice(0, 3).map((b, i) => (
+              <li key={i}>{b}</li>
+            ))}
+          </ul>
+        ) : (
+          <p className="ts-option-preview-empty-bullets">
+            No summary bullets — add them in Commercial section
+          </p>
+        )}
+        <div className="ts-option-preview-meta">
+          <span>{option.scheduleSummary}</span>
+          <span>{option.languageSummary}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ─── Option Studio drawer ─────────────────────────────────────────────────────
 
-function OptionDrawerRow({ option, onEdit }: { option: TourStudioOptionCard; onEdit: () => void }) {
+type DrawerView = 'list' | 'edit' | 'create';
+
+function OptionStudioDrawer({
+  studio,
+  initialOptionId,
+  onClose,
+  onAfterSave,
+}: {
+  studio: SuperAdminTourStudio;
+  initialOptionId: string | null;
+  onClose: () => void;
+  onAfterSave: () => void;
+}) {
+  const [view, setView] = useState<DrawerView>(initialOptionId ? 'edit' : 'list');
+  const [selectedId, setSelectedId] = useState<string | null>(initialOptionId);
+  const [editorDirty, setEditorDirty] = useState(false);
+  const [confirmArchiveId, setConfirmArchiveId] = useState<string | null>(null);
+  const [actionPending, startActionTransition] = useTransition();
+  const [actionFeedback, setActionFeedback] = useState<{ message: string; ok: boolean } | null>(
+    null
+  );
+  const drawerRef = useRef<HTMLDivElement>(null);
+
+  // Keyboard close
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        if (view === 'edit' && editorDirty) {
+          if (!window.confirm('You have unsaved changes. Close without saving?')) return;
+        }
+        if (view === 'edit') {
+          setView('list');
+          setSelectedId(null);
+        } else onClose();
+      }
+    }
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onClose, view, editorDirty]);
+
+  // Focus first element when view changes
+  useEffect(() => {
+    const first = drawerRef.current?.querySelector<HTMLElement>(
+      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+    );
+    first?.focus();
+  }, [view, selectedId]);
+
+  // Clear feedback after 4s
+  useEffect(() => {
+    if (!actionFeedback) return;
+    const t = setTimeout(() => setActionFeedback(null), 4000);
+    return () => clearTimeout(t);
+  }, [actionFeedback]);
+
+  const selectedOption = studio.options.find((o) => o.id === selectedId) ?? null;
+
+  function handleCloseDrawer() {
+    if (view === 'edit' && editorDirty) {
+      if (!window.confirm('You have unsaved changes. Close without saving?')) return;
+    }
+    onClose();
+  }
+
+  function handleBackToList() {
+    if (editorDirty) {
+      if (!window.confirm('You have unsaved changes. Go back without saving?')) return;
+    }
+    setEditorDirty(false);
+    setView('list');
+    setSelectedId(null);
+  }
+
+  function handleEditOption(optionId: string) {
+    setSelectedId(optionId);
+    setEditorDirty(false);
+    setView('edit');
+  }
+
+  function handleSaveSuccess() {
+    setEditorDirty(false);
+    onAfterSave();
+    setActionFeedback({ message: 'Option saved.', ok: true });
+  }
+
+  function handleDuplicate(optionId: string) {
+    startActionTransition(async () => {
+      const result = await duplicateOptionAction(studio.tour.id, optionId);
+      if (result.success && result.newOptionId) {
+        onAfterSave();
+        setSelectedId(result.newOptionId);
+        setView('edit');
+        setEditorDirty(false);
+        setActionFeedback({ message: result.message, ok: true });
+      } else {
+        setActionFeedback({ message: result.message, ok: false });
+      }
+    });
+  }
+
+  function handleSetDefault(optionId: string) {
+    startActionTransition(async () => {
+      const result = await setOptionDefaultAction(studio.tour.id, optionId);
+      setActionFeedback({ message: result.message, ok: result.success });
+      if (result.success) onAfterSave();
+    });
+  }
+
+  function handleArchiveConfirm(optionId: string) {
+    startActionTransition(async () => {
+      const result = await archiveOptionAction(studio.tour.id, optionId);
+      setConfirmArchiveId(null);
+      setActionFeedback({ message: result.message, ok: result.success });
+      if (result.success) {
+        onAfterSave();
+        if (view === 'edit' && selectedId === optionId) {
+          setView('list');
+          setSelectedId(null);
+        }
+      }
+    });
+  }
+
+  const optionWarnings = selectedOption ? deriveOptionWarnings(selectedOption, studio.options) : [];
+
+  return (
+    <>
+      {/* Backdrop */}
+      <div className="ts-drawer-backdrop" aria-hidden onClick={handleCloseDrawer} />
+
+      {/* Drawer panel */}
+      <aside
+        ref={drawerRef}
+        className="ts-option-drawer"
+        role="dialog"
+        aria-modal="true"
+        aria-label={
+          view === 'list'
+            ? 'Options'
+            : selectedOption
+              ? `Edit option: ${selectedOption.title}`
+              : 'Create option'
+        }
+      >
+        {/* ── Drawer header ── */}
+        <div className="ts-drawer-header">
+          <div className="ts-drawer-header-left">
+            {view === 'edit' && selectedOption ? (
+              <div className="ts-drawer-edit-header-content">
+                <button type="button" className="ts-drawer-back-btn" onClick={handleBackToList}>
+                  ← Options
+                </button>
+                <div className="ts-drawer-edit-identity">
+                  <div className="ts-drawer-edit-title-row">
+                    <h2 className="ts-dialog-title ts-drawer-option-title">
+                      {selectedOption.title || 'Untitled option'}
+                    </h2>
+                    <StatusBadge tone={selectedOption.state}>
+                      {selectedOption.readinessScore}%
+                    </StatusBadge>
+                    {selectedOption.isDefault && (
+                      <span className="ts-option-badge ts-option-badge-default">Default</span>
+                    )}
+                  </div>
+                  <span className="ts-drawer-option-price">{selectedOption.priceLabel}</span>
+                </div>
+              </div>
+            ) : (
+              <div>
+                <span className="ts-dialog-kicker">Tour Studio</span>
+                <h2 className="ts-dialog-title">
+                  Options <span className="ts-drawer-count">({studio.options.length})</span>
+                </h2>
+              </div>
+            )}
+          </div>
+
+          <div className="ts-drawer-header-right">
+            {view === 'edit' && selectedOption && (
+              <div className="ts-drawer-edit-actions">
+                <button
+                  type="button"
+                  className="control-secondary-link ts-header-btn"
+                  onClick={() => handleDuplicate(selectedOption.id)}
+                  disabled={actionPending}
+                  title="Duplicate this option"
+                >
+                  Duplicate
+                </button>
+                <button
+                  type="button"
+                  className="ts-drawer-archive-btn"
+                  onClick={() => setConfirmArchiveId(selectedOption.id)}
+                  disabled={actionPending}
+                  title="Archive this option"
+                >
+                  Archive
+                </button>
+              </div>
+            )}
+            <button
+              type="button"
+              className="ts-dialog-close"
+              onClick={handleCloseDrawer}
+              aria-label="Close options"
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+
+        {/* ── Action feedback banner ── */}
+        {actionFeedback && (
+          <div
+            className={`ts-drawer-feedback${actionFeedback.ok ? 'ts-drawer-feedback-ok' : 'ts-drawer-feedback-err'}`}
+          >
+            {actionFeedback.message}
+          </div>
+        )}
+
+        {/* ── Archive confirmation inline ── */}
+        {confirmArchiveId &&
+          (() => {
+            const opt = studio.options.find((o) => o.id === confirmArchiveId);
+            return (
+              <div className="ts-drawer-confirm-bar">
+                <span>
+                  Archive <strong>{opt?.title ?? 'this option'}</strong>? It will be hidden from
+                  storefront.
+                </span>
+                <div className="ts-drawer-confirm-actions">
+                  <button
+                    type="button"
+                    className="control-secondary-link"
+                    onClick={() => setConfirmArchiveId(null)}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    className="ts-drawer-confirm-danger-btn"
+                    onClick={() => handleArchiveConfirm(confirmArchiveId)}
+                    disabled={actionPending}
+                  >
+                    Archive
+                  </button>
+                </div>
+              </div>
+            );
+          })()}
+
+        {/* ── Warning compact panel (edit view) ── */}
+        {view === 'edit' && optionWarnings.length > 0 && (
+          <div className="ts-drawer-warning-panel">
+            {optionWarnings.map((w, i) => (
+              <div key={i} className="ts-drawer-warning-row" data-severity={w.severity}>
+                <span className="ts-drawer-warning-dot" aria-hidden />
+                {w.text}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* ── Drawer body ── */}
+        <div className="ts-drawer-body">
+          {view === 'edit' && selectedOption ? (
+            <>
+              {/* Option preview hint */}
+              <OptionPreviewHint option={selectedOption} />
+
+              {/* Editor form */}
+              <OptionStudioEditorForm
+                tourId={studio.tour.id}
+                option={selectedOption}
+                drawerMode
+                onSaveSuccess={handleSaveSuccess}
+                onDirtyChange={setEditorDirty}
+              />
+            </>
+          ) : (
+            /* Option list view */
+            <div className="ts-drawer-option-list">
+              {/* List header actions */}
+              <div className="ts-drawer-list-header">
+                <Link
+                  href={`/catalog/options?tour=${studio.tour.id}&create=1`}
+                  className="control-secondary-link"
+                >
+                  + New option
+                </Link>
+                <Link
+                  href={`/catalog/options?tour=${studio.tour.id}`}
+                  className="control-ghost-button"
+                >
+                  Full studio ↗
+                </Link>
+              </div>
+
+              {studio.options.length === 0 ? (
+                <div className="ts-drawer-empty">
+                  <strong>No options yet</strong>
+                  <p>Create the first sellable option so this tour can be booked.</p>
+                  <Link
+                    href={`/catalog/options?tour=${studio.tour.id}&create=1`}
+                    className="control-primary-link"
+                  >
+                    Create first option
+                  </Link>
+                </div>
+              ) : (
+                studio.options.map((option) => (
+                  <OptionDrawerRow
+                    key={option.id}
+                    option={option}
+                    allOptions={studio.options}
+                    confirmArchiveId={confirmArchiveId}
+                    actionPending={actionPending}
+                    onEdit={() => handleEditOption(option.id)}
+                    onDuplicate={() => handleDuplicate(option.id)}
+                    onSetDefault={() => handleSetDefault(option.id)}
+                    onArchive={() => setConfirmArchiveId(option.id)}
+                    onCancelArchive={() => setConfirmArchiveId(null)}
+                    onArchiveConfirm={() => handleArchiveConfirm(option.id)}
+                  />
+                ))
+              )}
+            </div>
+          )}
+        </div>
+      </aside>
+    </>
+  );
+}
+
+// ─── Option drawer row ────────────────────────────────────────────────────────
+
+function OptionDrawerRow({
+  option,
+  allOptions,
+  confirmArchiveId,
+  actionPending,
+  onEdit,
+  onDuplicate,
+  onSetDefault,
+  onArchive,
+  onCancelArchive,
+  onArchiveConfirm,
+}: {
+  option: TourStudioOptionCard;
+  allOptions: TourStudioOptionCard[];
+  confirmArchiveId: string | null;
+  actionPending: boolean;
+  onEdit: () => void;
+  onDuplicate: () => void;
+  onSetDefault: () => void;
+  onArchive: () => void;
+  onCancelArchive: () => void;
+  onArchiveConfirm: () => void;
+}) {
+  const isConfirming = confirmArchiveId === option.id;
+  const rowWarnings = deriveOptionWarnings(option, allOptions);
+  const criticalWarnings = rowWarnings.filter((w) => w.severity === 'blocked');
+
   return (
     <article className="ts-option-row" data-state={option.state}>
+      {/* Title row */}
       <div className="ts-option-row-head">
         <div className="ts-option-row-identity">
           <strong className="ts-option-row-title">{option.title}</strong>
@@ -792,151 +1229,89 @@ function OptionDrawerRow({ option, onEdit }: { option: TourStudioOptionCard; onE
           <StatusBadge tone={option.state}>{option.readinessScore}%</StatusBadge>
         </div>
       </div>
+
+      {/* Summary facts */}
       <div className="ts-option-row-facts">
         <span>{option.scheduleSummary}</span>
         <span>{option.languageSummary}</span>
+        {option.meetingSummary !== 'Meeting override needed' && (
+          <span>{option.meetingSummary}</span>
+        )}
       </div>
-      <div className="ts-option-row-actions">
-        <button type="button" className="ts-section-edit-btn ts-option-edit-btn" onClick={onEdit}>
-          Edit option
-        </button>
-        <Link
-          href={`/catalog/options/${option.id}?tour=current`}
-          className="ts-section-action-link"
-        >
-          Full editor ↗
-        </Link>
-      </div>
-    </article>
-  );
-}
 
-function OptionStudioDrawer({
-  studio,
-  initialOptionId,
-  onClose,
-}: {
-  studio: SuperAdminTourStudio;
-  initialOptionId: string | null;
-  onClose: () => void;
-}) {
-  const [selectedId, setSelectedId] = useState<string | null>(initialOptionId);
-  const drawerRef = useRef<HTMLDivElement>(null);
+      {/* Critical warnings inline */}
+      {criticalWarnings.length > 0 && (
+        <ul className="ts-option-row-warnings">
+          {criticalWarnings.slice(0, 2).map((w, i) => (
+            <li key={i}>
+              <SeverityBadge severity="warning">!</SeverityBadge>
+              {w.text}
+            </li>
+          ))}
+        </ul>
+      )}
 
-  useEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') onClose();
-    }
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
-
-  useEffect(() => {
-    const first = drawerRef.current?.querySelector<HTMLElement>(
-      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-    );
-    first?.focus();
-  }, [selectedId]);
-
-  const selectedOption = studio.options.find((o) => o.id === selectedId) ?? null;
-
-  return (
-    <>
-      <div className="ts-drawer-backdrop" aria-hidden onClick={onClose} />
-
-      <aside
-        ref={drawerRef}
-        className="ts-option-drawer"
-        role="dialog"
-        aria-modal="true"
-        aria-label={selectedOption ? `Edit option: ${selectedOption.title}` : 'Options'}
-      >
-        <div className="ts-drawer-header">
-          <div className="ts-drawer-header-left">
-            {selectedOption ? (
-              <>
-                <button
-                  type="button"
-                  className="ts-drawer-back-btn"
-                  onClick={() => setSelectedId(null)}
-                >
-                  ← Options
-                </button>
-                <div>
-                  <span className="ts-dialog-kicker">Editing option</span>
-                  <h2 className="ts-dialog-title">{selectedOption.title}</h2>
-                </div>
-              </>
-            ) : (
-              <div>
-                <span className="ts-dialog-kicker">Tour Studio</span>
-                <h2 className="ts-dialog-title">
-                  Options <span className="ts-drawer-count">({studio.options.length})</span>
-                </h2>
-              </div>
-            )}
-          </div>
+      {/* Row actions */}
+      {isConfirming ? (
+        <div className="ts-option-row-confirm">
+          <span>
+            Archive <strong>{option.title}</strong>?
+          </span>
+          <button type="button" className="control-secondary-link" onClick={onCancelArchive}>
+            Cancel
+          </button>
           <button
             type="button"
-            className="ts-dialog-close"
-            onClick={onClose}
-            aria-label="Close options"
+            className="ts-drawer-confirm-danger-btn"
+            onClick={onArchiveConfirm}
+            disabled={actionPending}
           >
-            ✕
+            Confirm archive
           </button>
         </div>
-
-        <div className="ts-drawer-body">
-          {selectedOption ? (
-            <OptionStudioEditorForm
-              tourId={studio.tour.id}
-              option={selectedOption}
-              drawerMode
-              onSaveSuccess={() => setSelectedId(null)}
-            />
-          ) : (
-            <div className="ts-drawer-option-list">
-              {studio.options.length === 0 ? (
-                <div className="ts-drawer-empty">
-                  <strong>No options yet</strong>
-                  <p>Create the first sellable option so this tour can be booked.</p>
-                  <Link
-                    href={`/catalog/options?tour=${studio.tour.id}&create=1`}
-                    className="control-primary-link"
-                  >
-                    Create first option
-                  </Link>
-                </div>
-              ) : (
-                <>
-                  <div className="ts-drawer-option-actions">
-                    <Link
-                      href={`/catalog/options?tour=${studio.tour.id}&create=1`}
-                      className="control-secondary-link"
-                    >
-                      + New option
-                    </Link>
-                    <Link
-                      href={`/catalog/options?tour=${studio.tour.id}`}
-                      className="control-ghost-button"
-                    >
-                      Full studio ↗
-                    </Link>
-                  </div>
-                  {studio.options.map((option) => (
-                    <OptionDrawerRow
-                      key={option.id}
-                      option={option}
-                      onEdit={() => setSelectedId(option.id)}
-                    />
-                  ))}
-                </>
-              )}
-            </div>
+      ) : (
+        <div className="ts-option-row-actions">
+          <button type="button" className="ts-section-edit-btn ts-option-edit-btn" onClick={onEdit}>
+            Edit
+          </button>
+          {!option.isDefault && (
+            <button
+              type="button"
+              className="ts-option-row-action-btn"
+              onClick={onSetDefault}
+              disabled={actionPending}
+              title="Make this the default option"
+            >
+              Set default
+            </button>
           )}
+          <button
+            type="button"
+            className="ts-option-row-action-btn"
+            onClick={onDuplicate}
+            disabled={actionPending}
+            title="Duplicate this option"
+          >
+            Duplicate
+          </button>
+          <button
+            type="button"
+            className="ts-option-row-action-btn ts-option-row-action-danger"
+            onClick={onArchive}
+            disabled={actionPending}
+            title="Archive this option"
+          >
+            Archive
+          </button>
+          <Link
+            href={`/catalog/options/${option.id}?tour=current`}
+            className="ts-section-action-link"
+          >
+            Full editor ↗
+          </Link>
         </div>
-      </aside>
-    </>
+      )}
+    </article>
   );
 }
 
@@ -953,28 +1328,16 @@ export function TourStudioWorkspace({
   releaseFeedbackStatus: 'success' | 'error' | null;
   releaseFeedbackMessage: string | null;
 }) {
+  const router = useRouter();
   const [openSection, setOpenSection] = useState<FormSection | null>(null);
   const [drawerState, setDrawerState] = useState<DrawerState>('closed');
 
-  const handleOpenSection = useCallback((section: FormSection) => {
-    setOpenSection(section);
-  }, []);
-
-  const handleCloseSection = useCallback(() => {
-    setOpenSection(null);
-  }, []);
-
-  const handleOpenOptions = useCallback(() => {
-    setDrawerState('list');
-  }, []);
-
-  const handleOpenOption = useCallback((optionId: string) => {
-    setDrawerState(optionId);
-  }, []);
-
-  const handleCloseDrawer = useCallback(() => {
-    setDrawerState('closed');
-  }, []);
+  const handleOpenSection = useCallback((section: FormSection) => setOpenSection(section), []);
+  const handleCloseSection = useCallback(() => setOpenSection(null), []);
+  const handleOpenOptions = useCallback(() => setDrawerState('list'), []);
+  const handleOpenOption = useCallback((optionId: string) => setDrawerState(optionId), []);
+  const handleCloseDrawer = useCallback(() => setDrawerState('closed'), []);
+  const handleAfterOptionSave = useCallback(() => router.refresh(), [router]);
 
   const isPreviewOpen = openSection === 'preview';
   const isEditorOpen = openSection !== null && !isPreviewOpen;
@@ -1021,7 +1384,7 @@ export function TourStudioWorkspace({
                   className="ts-section-action-link"
                   onClick={handleOpenOptions}
                 >
-                  + Add option
+                  Manage options
                 </button>
               </div>
               <div className="studio-card-grid">
@@ -1038,13 +1401,18 @@ export function TourStudioWorkspace({
                       <span>{option.scheduleSummary}</span>
                       <span>{option.languageSummary}</span>
                     </div>
-                    <button
-                      type="button"
-                      className="control-secondary-link option-edit-link"
-                      onClick={() => handleOpenOption(option.id)}
-                    >
-                      Edit option
-                    </button>
+                    <div className="option-summary-actions">
+                      {option.isDefault && (
+                        <span className="ts-option-badge ts-option-badge-default">Default</span>
+                      )}
+                      <button
+                        type="button"
+                        className="control-secondary-link option-edit-link"
+                        onClick={() => handleOpenOption(option.id)}
+                      >
+                        Edit option
+                      </button>
+                    </div>
                   </article>
                 ))}
               </div>
@@ -1063,14 +1431,13 @@ export function TourStudioWorkspace({
           onClose={handleCloseSection}
         />
       )}
-
       {isPreviewOpen && <PreviewDialog studio={studio} onClose={handleCloseSection} />}
-
       {drawerOpen && (
         <OptionStudioDrawer
           studio={studio}
           initialOptionId={drawerInitialOptionId}
           onClose={handleCloseDrawer}
+          onAfterSave={handleAfterOptionSave}
         />
       )}
     </div>
