@@ -258,16 +258,24 @@ function GuardedBackLink({
 export function TourStudioEditorForm({
   studio,
   mediaAssets,
+  initialSection,
+  dialogMode,
+  onSaveSuccess,
 }: {
   studio: SuperAdminTourStudio;
   mediaAssets?: MediaPickerAsset[];
+  initialSection?: (typeof sections)[number][0];
+  dialogMode?: boolean;
+  onSaveSuccess?: () => void;
 }) {
   const isCreate = !studio.tour.id;
   const [state, formAction] = useActionState(
     isCreate ? createTourStudioAction : updateTourStudioAction,
     initialState
   );
-  const [activeSection, setActiveSection] = useState<(typeof sections)[number][0]>('basics');
+  const [activeSection, setActiveSection] = useState<(typeof sections)[number][0]>(
+    initialSection ?? 'basics'
+  );
 
   const { isDirty, markDirty, markClean } = useUnsavedChanges();
   const toast = useToast();
@@ -280,6 +288,7 @@ export function TourStudioEditorForm({
       if (state.status === 'success') {
         toast.success(state.message || 'Tour saved.');
         markClean();
+        onSaveSuccess?.();
       } else if (state.status === 'error') {
         toast.error(state.message || 'Save failed. Please try again.');
       }
@@ -328,9 +337,11 @@ export function TourStudioEditorForm({
             Work section-by-section, then publish only when blockers are clear.
           </p>
           {/* P1-02: Back link lives here, away from the Save button */}
-          <GuardedBackLink href="/catalog/tours" isDirty={isDirty}>
-            ← Back to tours
-          </GuardedBackLink>
+          {!dialogMode && (
+            <GuardedBackLink href="/catalog/tours" isDirty={isDirty}>
+              ← Back to tours
+            </GuardedBackLink>
+          )}
         </div>
         <StatusBadge tone={studio.tour.lifecycle}>{studio.tour.lifecycle}</StatusBadge>
       </header>
@@ -1380,7 +1391,9 @@ export function TourStudioEditorForm({
       </section>
 
       {/* P1-02: Sticky bar contains ONLY the save action — back link is in the header */}
-      <div className="sticky-action-bar sticky-action-bar-save-only">
+      <div
+        className={`sticky-action-bar sticky-action-bar-save-only${dialogMode ? 'ts-dialog-sticky-bar' : ''}`}
+      >
         <div>
           <strong>
             {isCreate ? 'Create draft and continue in studio' : 'Save changes safely'}
