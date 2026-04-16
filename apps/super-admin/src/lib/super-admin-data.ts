@@ -11,6 +11,8 @@ import { fetchAdminGateway } from './admin-gateway';
 
 export type TourLifecycleState = 'draft' | 'validated' | 'published' | 'qa-blocked';
 export type ReadinessState = 'ready' | 'watch' | 'blocked';
+export type TourVisibility = 'visible' | 'hidden' | 'limited';
+export type MediaHealthState = 'healthy' | 'warning' | 'issue';
 
 export interface TourReadinessItem {
   label: string;
@@ -39,6 +41,13 @@ export interface SuperAdminTourRecord {
   missingIndicators: string[];
   hasScheduledRelease: boolean;
   hasUnpublishedChanges: boolean;
+  visibility: TourVisibility;
+  mediaHealth: MediaHealthState;
+  mediaHealthHint: string;
+  badges: string[];
+  netRevenue: string;
+  lastPublishedDate: string | null;
+  lastPublishedLabel: string | null;
 }
 
 export interface ReleaseQueueItem {
@@ -204,6 +213,89 @@ function deriveChannelMappingStatus(record: AdminGatewayTourRecord) {
   return 'Not mapped';
 }
 
+function deriveVisibility(lifecycle: TourLifecycleState): TourVisibility {
+  if (lifecycle === 'published') return 'visible';
+  if (lifecycle === 'draft') return 'hidden';
+  return 'limited';
+}
+
+function deriveMediaHealth(record: AdminGatewayTourRecord): {
+  health: MediaHealthState;
+  hint: string;
+} {
+  const issues = new Set(record.completeness?.issues ?? []);
+  const hasMissingHero = issues.has('Main image set');
+  const hasGalleryIssue = issues.has('Gallery has 5+ images');
+  const altTextMissing = false; // not tracked in current completeness model
+
+  if (hasMissingHero) {
+    return { health: 'issue', hint: 'Missing hero image' };
+  }
+
+  if (hasGalleryIssue || altTextMissing) {
+    return {
+      health: 'warning',
+      hint: hasGalleryIssue ? 'Gallery needs more images' : 'Missing alt text',
+    };
+  }
+
+  if (!record.mainImage) {
+    return { health: 'issue', hint: 'No hero image set' };
+  }
+
+  return { health: 'healthy', hint: 'Media looks good' };
+}
+
+function deriveBadges(record: AdminGatewayTourRecord): string[] {
+  const badges: string[] = [];
+
+  if (record.completeness && record.completeness.score >= 95 && record.status === 'active') {
+    badges.push('Best seller');
+  }
+
+  if (
+    record.pricingType === 'per_person' &&
+    record._count?.bookings &&
+    record._count.bookings > 20
+  ) {
+    badges.push('Top rated');
+  }
+
+  return badges;
+}
+
+function deriveNetRevenue(record: AdminGatewayTourRecord): string {
+  const bookings = record._count?.bookings ?? 0;
+  if (!bookings) return '—';
+
+  const basePrice = record.price ?? record.adultPrice ?? 0;
+  if (!basePrice || !Number.isFinite(basePrice)) return '—';
+
+  const estimate = bookings * basePrice * 0.9;
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'TRY',
+    maximumFractionDigits: 0,
+  }).format(estimate);
+}
+
+function deriveLastPublishedLabel(
+  lifecycle: TourLifecycleState,
+  updatedAt?: string
+): string | null {
+  if (lifecycle !== 'published') return null;
+  if (!updatedAt) return 'Published';
+
+  const date = new Date(updatedAt);
+  if (Number.isNaN(date.getTime())) return 'Published';
+
+  return new Intl.DateTimeFormat('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  }).format(date);
+}
+
 function deriveNextAction(record: AdminGatewayTourRecord, lifecycle: TourLifecycleState) {
   const issues = record.completeness?.issues ?? [];
 
@@ -228,6 +320,7 @@ function deriveNextAction(record: AdminGatewayTourRecord, lifecycle: TourLifecyc
 function mapGatewayTour(record: AdminGatewayTourRecord): SuperAdminTourRecord {
   const lifecycle = deriveLifecycle(record);
   const hasScheduledRelease = releaseQueue.some((item) => item.title === record.title);
+  const { health: mediaHealth, hint: mediaHealthHint } = deriveMediaHealth(record);
 
   return {
     id: record.id,
@@ -254,6 +347,13 @@ function mapGatewayTour(record: AdminGatewayTourRecord): SuperAdminTourRecord {
     missingIndicators: deriveMissingIndicators(record),
     hasScheduledRelease,
     hasUnpublishedChanges: lifecycle !== 'published',
+    visibility: deriveVisibility(lifecycle),
+    mediaHealth,
+    mediaHealthHint,
+    badges: deriveBadges(record),
+    netRevenue: deriveNetRevenue(record),
+    lastPublishedDate: lifecycle === 'published' ? (record.updatedAt ?? null) : null,
+    lastPublishedLabel: deriveLastPublishedLabel(lifecycle, record.updatedAt),
   };
 }
 

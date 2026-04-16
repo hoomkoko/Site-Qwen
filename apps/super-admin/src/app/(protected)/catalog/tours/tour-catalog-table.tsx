@@ -1,11 +1,21 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useState } from 'react';
+import { useCallback, useOptimistic, useState, useTransition } from 'react';
 
-import { updateTourQuickAction } from '@/app/(protected)/catalog/actions';
+import {
+  updateTourInlineFieldAction,
+  updateTourQuickAction,
+} from '@/app/(protected)/catalog/actions';
 import { Drawer, DrawerFact, DrawerFactGrid, DrawerSection } from '@/components/workspace/drawer';
-import type { SuperAdminTourRecord, TourLifecycleState } from '@/lib/super-admin-data';
+import type {
+  MediaHealthState,
+  SuperAdminTourRecord,
+  TourLifecycleState,
+  TourVisibility,
+} from '@/lib/super-admin-data';
+
+// ─── Chips and indicators ─────────────────────────────────────────────────────
 
 function LifecycleChip({ state }: { state: TourLifecycleState }) {
   const labels: Record<TourLifecycleState, string> = {
@@ -22,30 +32,346 @@ function LifecycleChip({ state }: { state: TourLifecycleState }) {
   );
 }
 
-function ReadinessBar({ score }: { score: number }) {
+function VisibilityChip({ state }: { state: TourVisibility }) {
+  const labels: Record<TourVisibility, string> = {
+    visible: 'Visible',
+    hidden: 'Hidden',
+    limited: 'Limited',
+  };
+
   return (
-    <div className="readiness-bar-inline">
+    <span className="visibility-chip" data-state={state}>
+      {labels[state]}
+    </span>
+  );
+}
+
+function MediaHealthChip({
+  state,
+  hint,
+  tourId,
+}: {
+  state: MediaHealthState;
+  hint: string;
+  tourId: string;
+}) {
+  const labels: Record<MediaHealthState, string> = {
+    healthy: 'Healthy',
+    warning: 'Warning',
+    issue: 'Issue',
+  };
+
+  return (
+    <Link
+      href={`/catalog/tours/${tourId}?section=media`}
+      className="media-health-chip"
+      data-state={state}
+      title={hint}
+      onClick={(e) => e.stopPropagation()}
+    >
+      {labels[state]}
+    </Link>
+  );
+}
+
+function ReadinessBar({ score }: { score: number }) {
+  const tier = score >= 85 ? 'strong' : score >= 60 ? 'moderate' : 'weak';
+
+  return (
+    <div className="readiness-bar-inline" title={`Readiness: ${score}%`}>
       <meter className="readiness-meter" min={0} max={100} value={score} />
-      <span className="readiness-pct">{score}%</span>
+      <span className="readiness-pct" data-tier={tier}>
+        {score}%
+      </span>
     </div>
   );
 }
 
-function MissingSummary({ indicators }: { indicators: readonly string[] }) {
-  if (!indicators.length) {
-    return <span className="tour-missing-clear">Complete</span>;
-  }
-
-  if (indicators.length === 1) {
-    return <span className="tour-missing-item">{indicators[0]}</span>;
+function BadgeList({ badges, tourId }: { badges: string[]; tourId: string }) {
+  if (!badges.length) {
+    return <span className="tour-no-badges">—</span>;
   }
 
   return (
-    <span className="tour-missing-item">
-      {indicators[0]} <small>+{indicators.length - 1}</small>
-    </span>
+    <div className="tour-badge-list">
+      {badges.slice(0, 2).map((badge) => (
+        <span key={badge} className="tour-badge-chip">
+          {badge}
+        </span>
+      ))}
+      {badges.length > 2 && <span className="tour-badge-more">+{badges.length - 2}</span>}
+    </div>
   );
 }
+
+// ─── Sort controls ─────────────────────────────────────────────────────────────
+
+type SortKey =
+  | 'title'
+  | 'lifecycle'
+  | 'readinessScore'
+  | 'priceBand'
+  | 'mediaHealth'
+  | 'bookingsCount'
+  | 'netRevenue'
+  | 'ownerLabel'
+  | 'lastPublishedDate';
+
+type SortDir = 'asc' | 'desc';
+
+function sortTours(
+  tours: readonly SuperAdminTourRecord[],
+  key: SortKey,
+  dir: SortDir
+): SuperAdminTourRecord[] {
+  const lifecycleOrder: Record<TourLifecycleState, number> = {
+    published: 0,
+    validated: 1,
+    draft: 2,
+    'qa-blocked': 3,
+  };
+
+  const mediaOrder: Record<MediaHealthState, number> = {
+    issue: 0,
+    warning: 1,
+    healthy: 2,
+  };
+
+  return [...tours].sort((a, b) => {
+    let cmp = 0;
+
+    switch (key) {
+      case 'title':
+        cmp = a.title.localeCompare(b.title);
+        break;
+      case 'lifecycle':
+        cmp = lifecycleOrder[a.lifecycle] - lifecycleOrder[b.lifecycle];
+        break;
+      case 'readinessScore':
+        cmp = a.readinessScore - b.readinessScore;
+        break;
+      case 'priceBand':
+        cmp = a.priceBand.localeCompare(b.priceBand);
+        break;
+      case 'mediaHealth':
+        cmp = mediaOrder[a.mediaHealth] - mediaOrder[b.mediaHealth];
+        break;
+      case 'bookingsCount':
+        cmp = a.bookingsCount - b.bookingsCount;
+        break;
+      case 'netRevenue':
+        cmp = a.netRevenue.localeCompare(b.netRevenue);
+        break;
+      case 'ownerLabel':
+        cmp = a.ownerLabel.localeCompare(b.ownerLabel);
+        break;
+      case 'lastPublishedDate':
+        cmp = (a.lastPublishedDate ?? '').localeCompare(b.lastPublishedDate ?? '');
+        break;
+    }
+
+    return dir === 'asc' ? cmp : -cmp;
+  });
+}
+
+function SortButton({
+  label,
+  sortKey,
+  currentKey,
+  currentDir,
+  onSort,
+}: {
+  label: string;
+  sortKey: SortKey;
+  currentKey: SortKey | null;
+  currentDir: SortDir;
+  onSort: (key: SortKey) => void;
+}) {
+  const active = currentKey === sortKey;
+
+  return (
+    <button
+      type="button"
+      className="col-sort-btn"
+      data-active={active ? 'true' : 'false'}
+      onClick={() => onSort(sortKey)}
+      aria-sort={active ? (currentDir === 'asc' ? 'ascending' : 'descending') : 'none'}
+    >
+      {label}
+      <span className="col-sort-icon" aria-hidden="true">
+        {active ? (currentDir === 'asc' ? ' ↑' : ' ↓') : ' ↕'}
+      </span>
+    </button>
+  );
+}
+
+// ─── Inline edit controls ──────────────────────────────────────────────────────
+
+function InlineStatusSelect({
+  tourId,
+  current,
+  onOptimistic,
+}: {
+  tourId: string;
+  current: TourLifecycleState;
+  onOptimistic: (next: TourLifecycleState) => void;
+}) {
+  const [, startTransition] = useTransition();
+
+  function handleChange(event: React.ChangeEvent<HTMLSelectElement>) {
+    const next = event.target.value as TourLifecycleState;
+    onOptimistic(next);
+
+    const data = new FormData();
+    data.append('tourId', tourId);
+    data.append('field', 'status');
+    data.append('value', next);
+
+    startTransition(() => {
+      void updateTourInlineFieldAction(data);
+    });
+  }
+
+  return (
+    <select
+      className="tour-inline-select"
+      value={current}
+      onChange={handleChange}
+      onClick={(e) => e.stopPropagation()}
+      aria-label="Tour status"
+    >
+      <option value="draft">Draft</option>
+      <option value="validated">Validated</option>
+      <option value="published">Published</option>
+      <option value="qa-blocked">QA blocked</option>
+    </select>
+  );
+}
+
+function InlineVisibilitySelect({
+  tourId,
+  current,
+  onOptimistic,
+}: {
+  tourId: string;
+  current: TourVisibility;
+  onOptimistic: (next: TourVisibility) => void;
+}) {
+  const [, startTransition] = useTransition();
+
+  function handleChange(event: React.ChangeEvent<HTMLSelectElement>) {
+    const next = event.target.value as TourVisibility;
+    onOptimistic(next);
+
+    const data = new FormData();
+    data.append('tourId', tourId);
+    data.append('field', 'visibility');
+    data.append('value', next);
+
+    startTransition(() => {
+      void updateTourInlineFieldAction(data);
+    });
+  }
+
+  return (
+    <select
+      className="tour-inline-select"
+      value={current}
+      onChange={handleChange}
+      onClick={(e) => e.stopPropagation()}
+      aria-label="Tour visibility"
+    >
+      <option value="visible">Visible</option>
+      <option value="limited">Limited</option>
+      <option value="hidden">Hidden</option>
+    </select>
+  );
+}
+
+const AVAILABLE_BADGES = [
+  'Best seller',
+  'Top rated',
+  'Likely to sell out',
+  'Private group',
+  'Skip the line',
+  'Official guide',
+  'New',
+] as const;
+
+function InlineBadgeEditor({
+  tourId,
+  badges,
+  onOptimistic,
+}: {
+  tourId: string;
+  badges: string[];
+  onOptimistic: (next: string[]) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [, startTransition] = useTransition();
+
+  function handleToggle(badge: string) {
+    const has = badges.includes(badge);
+    const next = has ? badges.filter((b) => b !== badge) : [...badges, badge];
+    onOptimistic(next);
+
+    const data = new FormData();
+    data.append('tourId', tourId);
+    data.append('field', 'badge');
+    data.append('value', has ? '' : badge);
+
+    startTransition(() => {
+      void updateTourInlineFieldAction(data);
+    });
+  }
+
+  return (
+    <div className="tour-badge-editor" onClick={(e) => e.stopPropagation()}>
+      <button
+        type="button"
+        className="tour-badge-editor-trigger"
+        onClick={() => setOpen((prev) => !prev)}
+        aria-expanded={open}
+        aria-label="Edit badges"
+      >
+        {badges.length ? (
+          <BadgeList badges={badges} tourId={tourId} />
+        ) : (
+          <span className="tour-no-badges">+ Add badge</span>
+        )}
+      </button>
+
+      {open && (
+        <div
+          className="tour-badge-popover"
+          role="listbox"
+          aria-multiselectable="true"
+          aria-label="Available badges"
+          onMouseLeave={() => setOpen(false)}
+        >
+          {AVAILABLE_BADGES.map((badge) => {
+            const selected = badges.includes(badge);
+            return (
+              <button
+                key={badge}
+                type="button"
+                role="option"
+                aria-selected={selected}
+                className="tour-badge-option"
+                data-selected={selected ? 'true' : 'false'}
+                onClick={() => handleToggle(badge)}
+              >
+                {badge}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── Quick actions menu ────────────────────────────────────────────────────────
 
 function TourRowActions({
   tour,
@@ -69,7 +395,7 @@ function TourRowActions({
         aria-expanded={open}
         aria-haspopup="menu"
       >
-        ...
+        •••
       </button>
 
       {open && (
@@ -79,27 +405,13 @@ function TourRowActions({
           onClick={(event) => event.stopPropagation()}
           onMouseLeave={() => setOpen(false)}
         >
-          <button
-            type="button"
-            className="row-action-item"
-            role="menuitem"
-            onClick={() => {
-              onInspect(tour);
-              setOpen(false);
-            }}
-          >
-            Inspect tour
-          </button>
-
-          <div className="row-action-sep" />
-
           <Link
             href={`/catalog/tours/${tour.id}`}
             className="row-action-item row-action-link"
             role="menuitem"
             onClick={() => setOpen(false)}
           >
-            Open studio
+            Open Tour Studio
           </Link>
           <Link
             href={`/catalog/tours/${tour.id}/preview`}
@@ -110,13 +422,35 @@ function TourRowActions({
             Preview
           </Link>
           <Link
+            href={`/catalog/tours/${tour.id}?section=media`}
+            className="row-action-item row-action-link"
+            role="menuitem"
+            onClick={() => setOpen(false)}
+          >
+            Open media
+          </Link>
+          <Link
             href={`/catalog/options?tour=${tour.id}`}
             className="row-action-item row-action-link"
             role="menuitem"
             onClick={() => setOpen(false)}
           >
-            Options studio
+            Options
           </Link>
+
+          <div className="row-action-sep" />
+
+          <button
+            type="button"
+            className="row-action-item"
+            role="menuitem"
+            onClick={() => {
+              onInspect(tour);
+              setOpen(false);
+            }}
+          >
+            Inspect
+          </button>
 
           <div className="row-action-sep" />
 
@@ -150,6 +484,8 @@ function TourRowActions({
   );
 }
 
+// ─── Inspector drawer ──────────────────────────────────────────────────────────
+
 function TourInspectorDrawer({
   tour,
   onClose,
@@ -171,7 +507,7 @@ function TourInspectorDrawer({
             href={`/catalog/tours/${tour.id}`}
             className="control-primary-link tour-inspector-footer-link"
           >
-            Open studio
+            Open Tour Studio
           </Link>
           <Link
             href={`/catalog/tours/${tour.id}/preview`}
@@ -182,24 +518,13 @@ function TourInspectorDrawer({
         </div>
       }
     >
-      <DrawerSection label="Lifecycle status">
+      <DrawerSection label="Catalog state">
         <DrawerFactGrid>
-          <DrawerFact label="State" value={<LifecycleChip state={tour.lifecycle} />} />
+          <DrawerFact label="Lifecycle" value={<LifecycleChip state={tour.lifecycle} />} />
+          <DrawerFact label="Visibility" value={<VisibilityChip state={tour.visibility} />} />
           <DrawerFact label="Readiness" value={<ReadinessBar score={tour.readinessScore} />} />
-          <DrawerFact label="Publish" value={tour.publishStatus} />
-          <DrawerFact label="Channel" value={tour.channelMappingStatus} />
+          <DrawerFact label="Media" value={tour.mediaHealthHint} />
         </DrawerFactGrid>
-      </DrawerSection>
-
-      <DrawerSection label="Release context">
-        <div className="tour-inspector-readiness-grid">
-          {tour.readiness.map((item) => (
-            <div key={item.label} className="tour-inspector-readiness-item" data-state={item.state}>
-              <span>{item.label}</span>
-              <strong>{item.state}</strong>
-            </div>
-          ))}
-        </div>
       </DrawerSection>
 
       <DrawerSection label="Commercial summary">
@@ -210,19 +535,20 @@ function TourInspectorDrawer({
           />
           <DrawerFact label="Price band" value={tour.priceBand} />
           <DrawerFact label="Bookings" value={tour.bookingsCount.toLocaleString()} />
-          <DrawerFact label="Wishlist" value={tour.wishlistCount.toLocaleString()} />
+          <DrawerFact label="Net revenue" value={tour.netRevenue} />
         </DrawerFactGrid>
       </DrawerSection>
 
-      {tour.highlights.length > 0 && (
-        <DrawerSection label="Highlights">
-          <ul className="tour-inspector-list">
-            {tour.highlights.map((highlight) => (
-              <li key={highlight}>{highlight}</li>
-            ))}
-          </ul>
-        </DrawerSection>
-      )}
+      <DrawerSection label="Readiness detail">
+        <div className="tour-inspector-readiness-grid">
+          {tour.readiness.map((item) => (
+            <div key={item.label} className="tour-inspector-readiness-item" data-state={item.state}>
+              <span>{item.label}</span>
+              <strong>{item.state}</strong>
+            </div>
+          ))}
+        </div>
+      </DrawerSection>
 
       {tour.missingIndicators.length > 0 && (
         <DrawerSection label="Missing content">
@@ -244,6 +570,8 @@ function TourInspectorDrawer({
   );
 }
 
+// ─── Batch action bar ──────────────────────────────────────────────────────────
+
 function TourBatchBar({
   count,
   onClear,
@@ -260,15 +588,15 @@ function TourBatchBar({
       <span className="batch-action-count">{count} selected</span>
       <div className="batch-action-sep" />
 
-      <select name="action" form={formId} className="batch-action-select" defaultValue="archive">
-        <option value="archive">Archive selected</option>
-        <option value="unarchive">Unarchive selected</option>
+      <select name="action" form={formId} className="batch-action-select" defaultValue="mark-draft">
         <option value="mark-draft">Mark as draft</option>
         <option value="mark-active">Mark as active</option>
+        <option value="archive">Archive selected</option>
+        <option value="unarchive">Unarchive selected</option>
       </select>
 
       <button type="submit" form={formId} className="batch-action-btn">
-        Run action
+        Apply to {count}
       </button>
 
       <button
@@ -290,6 +618,126 @@ function TourBatchBar({
   );
 }
 
+// ─── Row with optimistic state ─────────────────────────────────────────────────
+
+function TourRow({
+  tour,
+  selected,
+  batchFormId,
+  onSelect,
+  onInspect,
+}: {
+  tour: SuperAdminTourRecord;
+  selected: boolean;
+  batchFormId: string;
+  onSelect: (id: string) => void;
+  onInspect: (tour: SuperAdminTourRecord) => void;
+}) {
+  const [optimisticTour, updateOptimistic] = useOptimistic(
+    tour,
+    (state, patch: Partial<SuperAdminTourRecord>) => ({ ...state, ...patch })
+  );
+
+  return (
+    <tr data-selected={selected ? 'true' : 'false'} onClick={() => onInspect(optimisticTour)}>
+      <td className="col-check" onClick={(e) => e.stopPropagation()}>
+        <input
+          form={batchFormId}
+          type="checkbox"
+          name="tourId"
+          value={tour.id}
+          checked={selected}
+          onChange={() => onSelect(tour.id)}
+          aria-label={`Select ${tour.title}`}
+        />
+      </td>
+
+      <td className="col-title">
+        <div className="tour-identity-cell">
+          <Link
+            href={`/catalog/tours/${tour.id}`}
+            className="tour-title-link"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {optimisticTour.title}
+          </Link>
+          <span>{optimisticTour.category}</span>
+          <span>{optimisticTour.city}</span>
+        </div>
+      </td>
+
+      <td className="col-status" onClick={(e) => e.stopPropagation()}>
+        <InlineStatusSelect
+          tourId={tour.id}
+          current={optimisticTour.lifecycle}
+          onOptimistic={(next) => updateOptimistic({ lifecycle: next })}
+        />
+      </td>
+
+      <td className="col-visibility" onClick={(e) => e.stopPropagation()}>
+        <InlineVisibilitySelect
+          tourId={tour.id}
+          current={optimisticTour.visibility}
+          onOptimistic={(next) => updateOptimistic({ visibility: next })}
+        />
+      </td>
+
+      <td className="col-price">
+        <span className="tour-price-band">{optimisticTour.priceBand}</span>
+      </td>
+
+      <td className="col-readiness">
+        <ReadinessBar score={optimisticTour.readinessScore} />
+      </td>
+
+      <td className="col-media-health">
+        <MediaHealthChip
+          state={optimisticTour.mediaHealth}
+          hint={optimisticTour.mediaHealthHint}
+          tourId={tour.id}
+        />
+      </td>
+
+      <td className="col-badges" onClick={(e) => e.stopPropagation()}>
+        <InlineBadgeEditor
+          tourId={tour.id}
+          badges={optimisticTour.badges}
+          onOptimistic={(next) => updateOptimistic({ badges: next })}
+        />
+      </td>
+
+      <td className="col-bookings">
+        <span className="tour-stat-value">{optimisticTour.bookingsCount.toLocaleString()}</span>
+      </td>
+
+      <td className="col-revenue">
+        <span className="tour-stat-value">{optimisticTour.netRevenue}</span>
+      </td>
+
+      <td className="col-owner">
+        <div className="tour-owner-cell">
+          <span>{optimisticTour.ownerLabel}</span>
+          <small>{optimisticTour.updatedLabel}</small>
+        </div>
+      </td>
+
+      <td className="col-last-published">
+        {optimisticTour.lastPublishedLabel ? (
+          <span className="tour-published-date">{optimisticTour.lastPublishedLabel}</span>
+        ) : (
+          <span className="tour-not-published">Not published</span>
+        )}
+      </td>
+
+      <td className="col-actions" onClick={(e) => e.stopPropagation()}>
+        <TourRowActions tour={tour} onInspect={onInspect} />
+      </td>
+    </tr>
+  );
+}
+
+// ─── Main table ────────────────────────────────────────────────────────────────
+
 interface TourCatalogTableProps {
   tours: SuperAdminTourRecord[];
   batchFormId: string;
@@ -298,6 +746,8 @@ interface TourCatalogTableProps {
 export function TourCatalogTable({ tours, batchFormId }: TourCatalogTableProps) {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [inspectedTour, setInspectedTour] = useState<SuperAdminTourRecord | null>(null);
+  const [sortKey, setSortKey] = useState<SortKey | null>(null);
+  const [sortDir, setSortDir] = useState<SortDir>('desc');
 
   const toggleSelect = useCallback((id: string) => {
     setSelectedIds((prev) => {
@@ -313,10 +763,23 @@ export function TourCatalogTable({ tours, batchFormId }: TourCatalogTableProps) 
 
   const toggleAll = useCallback(() => {
     setSelectedIds((prev) =>
-      prev.size === tours.length ? new Set() : new Set(tours.map((tour) => tour.id))
+      prev.size === tours.length ? new Set() : new Set(tours.map((t) => t.id))
     );
   }, [tours]);
 
+  const handleSort = useCallback(
+    (key: SortKey) => {
+      if (sortKey === key) {
+        setSortDir((prev) => (prev === 'asc' ? 'desc' : 'asc'));
+      } else {
+        setSortKey(key);
+        setSortDir('desc');
+      }
+    },
+    [sortKey]
+  );
+
+  const sortedTours = sortKey ? sortTours(tours, sortKey, sortDir) : tours;
   const allSelected = tours.length > 0 && selectedIds.size === tours.length;
 
   return (
@@ -328,7 +791,7 @@ export function TourCatalogTable({ tours, batchFormId }: TourCatalogTableProps) 
       />
 
       <div className="data-table-wrapper">
-        <table className="data-table" aria-label="Tours operational table">
+        <table className="data-table tours-data-table" aria-label="Tours operational table">
           <thead>
             <tr>
               <th className="col-check">
@@ -339,92 +802,124 @@ export function TourCatalogTable({ tours, batchFormId }: TourCatalogTableProps) 
                   aria-label="Select all tours"
                 />
               </th>
-              <th className="col-title">Identity</th>
-              <th>Lifecycle</th>
-              <th className="col-readiness">Readiness</th>
-              <th>Missing content</th>
-              <th>Channel posture</th>
-              <th className="col-owner">Owner / Updated</th>
-              <th className="col-next-action">Next action</th>
+              <th className="col-title">
+                <SortButton
+                  label="Tour"
+                  sortKey="title"
+                  currentKey={sortKey}
+                  currentDir={sortDir}
+                  onSort={handleSort}
+                />
+              </th>
+              <th className="col-status">
+                <SortButton
+                  label="Status"
+                  sortKey="lifecycle"
+                  currentKey={sortKey}
+                  currentDir={sortDir}
+                  onSort={handleSort}
+                />
+              </th>
+              <th className="col-visibility">Visibility</th>
+              <th className="col-price">
+                <SortButton
+                  label="Price"
+                  sortKey="priceBand"
+                  currentKey={sortKey}
+                  currentDir={sortDir}
+                  onSort={handleSort}
+                />
+              </th>
+              <th className="col-readiness">
+                <SortButton
+                  label="Readiness"
+                  sortKey="readinessScore"
+                  currentKey={sortKey}
+                  currentDir={sortDir}
+                  onSort={handleSort}
+                />
+              </th>
+              <th className="col-media-health">
+                <SortButton
+                  label="Media"
+                  sortKey="mediaHealth"
+                  currentKey={sortKey}
+                  currentDir={sortDir}
+                  onSort={handleSort}
+                />
+              </th>
+              <th className="col-badges">Badges</th>
+              <th className="col-bookings">
+                <SortButton
+                  label="Bookings"
+                  sortKey="bookingsCount"
+                  currentKey={sortKey}
+                  currentDir={sortDir}
+                  onSort={handleSort}
+                />
+              </th>
+              <th className="col-revenue">
+                <SortButton
+                  label="Revenue"
+                  sortKey="netRevenue"
+                  currentKey={sortKey}
+                  currentDir={sortDir}
+                  onSort={handleSort}
+                />
+              </th>
+              <th className="col-owner">
+                <SortButton
+                  label="Edited by"
+                  sortKey="ownerLabel"
+                  currentKey={sortKey}
+                  currentDir={sortDir}
+                  onSort={handleSort}
+                />
+              </th>
+              <th className="col-last-published">
+                <SortButton
+                  label="Published"
+                  sortKey="lastPublishedDate"
+                  currentKey={sortKey}
+                  currentDir={sortDir}
+                  onSort={handleSort}
+                />
+              </th>
               <th className="col-actions">
                 <span className="sr-only">Actions</span>
               </th>
             </tr>
           </thead>
           <tbody>
-            {tours.length === 0 && (
+            {sortedTours.length === 0 && (
               <tr>
-                <td colSpan={9}>
-                  <div className="data-table-empty">No tours match the current filters.</div>
+                <td colSpan={13}>
+                  <div className="data-table-empty">
+                    <span>No tours match the current filters.</span>
+                    <a href="/catalog/tours" className="control-ghost-button">
+                      Clear filters
+                    </a>
+                  </div>
                 </td>
               </tr>
             )}
 
-            {tours.map((tour) => (
-              <tr
+            {sortedTours.map((tour) => (
+              <TourRow
                 key={tour.id}
-                data-selected={selectedIds.has(tour.id) ? 'true' : 'false'}
-                onClick={() => setInspectedTour(tour)}
-              >
-                <td className="col-check" onClick={(event) => event.stopPropagation()}>
-                  <input
-                    form={batchFormId}
-                    type="checkbox"
-                    name="tourId"
-                    value={tour.id}
-                    checked={selectedIds.has(tour.id)}
-                    onChange={() => toggleSelect(tour.id)}
-                    aria-label={`Select ${tour.title}`}
-                  />
-                </td>
-
-                <td className="col-title">
-                  <div className="tour-identity-cell">
-                    <strong>{tour.title}</strong>
-                    <span>{tour.category}</span>
-                    <span>{tour.city}</span>
-                  </div>
-                </td>
-
-                <td>
-                  <LifecycleChip state={tour.lifecycle} />
-                </td>
-
-                <td className="col-readiness">
-                  <ReadinessBar score={tour.readinessScore} />
-                </td>
-
-                <td>
-                  <MissingSummary indicators={tour.missingIndicators} />
-                </td>
-
-                <td>
-                  <div className="tour-channel-cell">
-                    <span>{tour.publishStatus}</span>
-                    <small>{tour.channelMappingStatus}</small>
-                  </div>
-                </td>
-
-                <td className="col-owner">
-                  <div className="tour-owner-cell">
-                    <span>{tour.ownerLabel}</span>
-                    <small>{tour.updatedLabel}</small>
-                  </div>
-                </td>
-
-                <td className="col-next-action">{tour.nextAction}</td>
-
-                <td className="col-actions" onClick={(event) => event.stopPropagation()}>
-                  <TourRowActions tour={tour} onInspect={setInspectedTour} />
-                </td>
-              </tr>
+                tour={tour}
+                selected={selectedIds.has(tour.id)}
+                batchFormId={batchFormId}
+                onSelect={toggleSelect}
+                onInspect={setInspectedTour}
+              />
             ))}
           </tbody>
         </table>
 
         <div className="table-pagination">
           <span>
-            {tours.length} tour{tours.length !== 1 ? 's' : ''} in view
+            {sortedTours.length} tour{sortedTours.length !== 1 ? 's' : ''} in view
           </span>
         </div>
       </div>
