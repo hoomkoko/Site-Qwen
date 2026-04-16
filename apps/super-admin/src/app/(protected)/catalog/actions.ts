@@ -1525,6 +1525,96 @@ export async function deleteChannelMappingAction(formData: FormData) {
   );
 }
 
+// ─── Option quick actions (drawer) ───────────────────────────────────────────
+
+interface OptionActionResult {
+  success: boolean;
+  message: string;
+  newOptionId?: string;
+}
+
+export async function duplicateOptionAction(
+  tourId: string,
+  optionId: string
+): Promise<OptionActionResult> {
+  try {
+    const option = await fetchAdminGateway<Record<string, unknown>>(
+      `/api/admin/tours/${tourId}/options/${optionId}`
+    );
+
+    const clonedTitle =
+      typeof option.title === 'string' && option.title.trim().length > 0
+        ? `Copy of ${option.title.trim()}`
+        : 'Copied option';
+
+    const created = await fetchAdminGateway<{ id: string }>(`/api/admin/tours/${tourId}/options`, {
+      method: 'POST',
+      body: JSON.stringify({
+        ...option,
+        id: undefined,
+        title: clonedTitle,
+        isDefault: false,
+        status: 'draft',
+      }),
+    });
+
+    revalidateCatalogPaths(tourId, created.id);
+    return { success: true, message: `Duplicated as "${clonedTitle}".`, newOptionId: created.id };
+  } catch (error) {
+    return {
+      success: false,
+      message:
+        error instanceof AdminGatewayError
+          ? error.message
+          : 'Option could not be duplicated right now.',
+    };
+  }
+}
+
+export async function setOptionDefaultAction(
+  tourId: string,
+  optionId: string
+): Promise<OptionActionResult> {
+  try {
+    await fetchAdminGateway(`/api/admin/tours/${tourId}/options/${optionId}`, {
+      method: 'PUT',
+      body: JSON.stringify({ isDefault: true }),
+    });
+
+    await demoteOtherDefaultOptions(tourId, optionId);
+    revalidateCatalogPaths(tourId, optionId);
+    return { success: true, message: 'Default option updated.' };
+  } catch (error) {
+    return {
+      success: false,
+      message:
+        error instanceof AdminGatewayError
+          ? error.message
+          : 'Could not update default option right now.',
+    };
+  }
+}
+
+export async function archiveOptionAction(
+  tourId: string,
+  optionId: string
+): Promise<OptionActionResult> {
+  try {
+    await fetchAdminGateway(`/api/admin/tours/${tourId}/options/${optionId}`, {
+      method: 'PUT',
+      body: JSON.stringify({ status: 'inactive' }),
+    });
+
+    revalidateCatalogPaths(tourId, optionId);
+    return { success: true, message: 'Option archived.' };
+  } catch (error) {
+    return {
+      success: false,
+      message: error instanceof AdminGatewayError ? error.message : 'Option could not be archived.',
+    };
+  }
+}
+
 export async function updateCatalogQaIssueAction(formData: FormData) {
   const issueId = formData.get('issueId');
   const status = formData.get('status');

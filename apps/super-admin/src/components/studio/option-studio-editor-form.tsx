@@ -275,12 +275,14 @@ export function OptionStudioEditorForm({
   initialSection,
   drawerMode,
   onSaveSuccess,
+  onDirtyChange,
 }: {
   tourId: string;
   option: TourStudioOptionCard;
   initialSection?: (typeof sections)[number][0];
   drawerMode?: boolean;
   onSaveSuccess?: () => void;
+  onDirtyChange?: (dirty: boolean) => void;
 }) {
   const isCreate = !option.id;
   const [state, formAction] = useActionState(
@@ -349,6 +351,10 @@ export function OptionStudioEditorForm({
       toast.error(state.message);
     }
   }, [markClean, onSaveSuccess, state.message, state.status, toast]);
+
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+  }, [isDirty, onDirtyChange]);
 
   const sectionStatus = useMemo(
     () => ({

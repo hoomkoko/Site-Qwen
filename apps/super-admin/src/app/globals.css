@@ -13463,3 +13463,379 @@ body {
   line-height: 1.6;
   margin: 0 auto 16px;
 }
+
+/* ── Section 5: Option Studio drawer — new elements ──────────────────────── */
+
+/* Feedback banner */
+
+.ts-drawer-feedback {
+  padding: 10px 20px;
+  font-size: var(--text-meta);
+  font-weight: 500;
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--color-border-default);
+}
+
+.ts-drawer-feedback-ok {
+  background: rgba(30, 122, 87, 0.1);
+  color: var(--success);
+  border-bottom-color: rgba(30, 122, 87, 0.2);
+}
+
+.ts-drawer-feedback-err {
+  background: rgba(217, 64, 64, 0.08);
+  color: #d94040;
+  border-bottom-color: rgba(217, 64, 64, 0.2);
+}
+
+/* Drawer header right (close button area) */
+
+.ts-drawer-header-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+/* List view header row */
+
+.ts-drawer-list-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px 8px;
+  border-bottom: 1px solid var(--color-border-subtle);
+  gap: 8px;
+}
+
+/* Edit view header content */
+
+.ts-drawer-edit-header-content {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ts-drawer-edit-identity {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.ts-drawer-edit-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ts-drawer-option-title {
+  font-size: var(--text-heading-sm);
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 320px;
+}
+
+.ts-drawer-option-price {
+  font-size: var(--text-meta);
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.ts-drawer-edit-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+/* Archive button in edit header */
+
+.ts-drawer-archive-btn {
+  font-size: var(--text-meta);
+  color: #d94040;
+  background: none;
+  border: 1px solid rgba(217, 64, 64, 0.3);
+  border-radius: 6px;
+  padding: 4px 10px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background 0.1s;
+}
+
+.ts-drawer-archive-btn:hover {
+  background: rgba(217, 64, 64, 0.08);
+}
+
+/* Warning panel */
+
+.ts-drawer-warning-panel {
+  margin: 12px 16px 0;
+  border: 1px solid rgba(212, 138, 32, 0.3);
+  background: rgba(212, 138, 32, 0.06);
+  border-radius: 8px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.ts-drawer-warning-panel[data-severity='blocked'] {
+  border-color: rgba(217, 64, 64, 0.35);
+  background: rgba(217, 64, 64, 0.06);
+}
+
+.ts-drawer-warning-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 12px;
+  font-size: var(--text-meta);
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.ts-drawer-warning-row + .ts-drawer-warning-row {
+  border-top: 1px solid rgba(212, 138, 32, 0.15);
+}
+
+.ts-drawer-warning-panel[data-severity='blocked'] .ts-drawer-warning-row + .ts-drawer-warning-row {
+  border-top-color: rgba(217, 64, 64, 0.15);
+}
+
+.ts-drawer-warning-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  margin-top: 5px;
+  flex-shrink: 0;
+  background: #d48a20;
+}
+
+.ts-drawer-warning-panel[data-severity='blocked'] .ts-drawer-warning-dot {
+  background: #d94040;
+}
+
+/* Option preview hint card (5.17) */
+
+.ts-option-preview-hint {
+  margin: 12px 16px 0;
+  flex-shrink: 0;
+}
+
+.ts-option-preview-card {
+  border: 1px solid var(--color-border-default);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--surface-raised);
+}
+
+.ts-option-preview-hint-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px 8px;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.ts-option-preview-title {
+  font-size: var(--text-body);
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.3;
+  min-width: 0;
+}
+
+.ts-option-preview-price {
+  font-size: var(--text-meta);
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.ts-option-preview-hint-badges {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.ts-option-badge-rnpl {
+  background: rgba(56, 100, 200, 0.1);
+  color: #3864c8;
+}
+
+.ts-option-preview-bullets {
+  padding: 8px 12px;
+  margin: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ts-option-preview-bullets li {
+  font-size: var(--text-meta);
+  color: var(--text-secondary);
+  line-height: 1.4;
+  padding-left: 14px;
+  position: relative;
+}
+
+.ts-option-preview-bullets li::before {
+  content: '·';
+  position: absolute;
+  left: 4px;
+  color: var(--text-muted);
+}
+
+.ts-option-preview-empty-bullets {
+  padding: 8px 12px;
+  font-size: var(--text-meta);
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.ts-option-preview-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  padding: 6px 12px 10px;
+  font-size: 11px;
+  color: var(--text-muted);
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+/* Option row: inline warnings */
+
+.ts-option-row-warnings {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 6px 0 2px;
+}
+
+.ts-option-row-warnings span {
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.ts-option-row-warnings span[data-severity='blocked'] {
+  color: #d94040;
+}
+
+.ts-option-row-warnings span[data-severity='warning'] {
+  color: #c47c10;
+}
+
+/* Option row: inline archive confirm */
+
+.ts-option-row-confirm {
+  padding: 8px 0 2px;
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.ts-drawer-confirm-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 10px;
+  background: rgba(217, 64, 64, 0.06);
+  border: 1px solid rgba(217, 64, 64, 0.2);
+  border-radius: 7px;
+}
+
+.ts-drawer-confirm-bar p {
+  font-size: var(--text-meta);
+  color: var(--text-secondary);
+  margin: 0;
+  line-height: 1.4;
+}
+
+.ts-drawer-confirm-bar strong {
+  color: var(--text-primary);
+}
+
+.ts-drawer-confirm-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.ts-drawer-confirm-danger-btn {
+  padding: 4px 10px;
+  font-size: var(--text-meta);
+  background: #d94040;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-family: inherit;
+  font-weight: 600;
+  transition: background 0.1s;
+}
+
+.ts-drawer-confirm-danger-btn:hover {
+  background: #c03030;
+}
+
+.ts-drawer-confirm-danger-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Row action buttons (secondary/ghost) */
+
+.ts-option-row-action-btn {
+  padding: 4px 10px;
+  font-size: var(--text-meta);
+  background: none;
+  border: 1px solid var(--color-border-default);
+  border-radius: 6px;
+  cursor: pointer;
+  font-family: inherit;
+  color: var(--text-secondary);
+  transition:
+    background 0.1s,
+    border-color 0.1s;
+  white-space: nowrap;
+}
+
+.ts-option-row-action-btn:hover {
+  background: var(--surface-raised);
+  border-color: var(--color-border-strong);
+  color: var(--text-primary);
+}
+
+.ts-option-row-action-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.ts-option-row-action-danger {
+  color: #d94040;
+  border-color: rgba(217, 64, 64, 0.3);
+}
+
+.ts-option-row-action-danger:hover {
+  background: rgba(217, 64, 64, 0.06);
+  border-color: rgba(217, 64, 64, 0.5);
+  color: #d94040;
+}
+
+/* Option summary card actions (Tour Studio overview inline cards) */
+
+.option-summary-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-border-subtle);
+  margin-top: 4px;
+}
