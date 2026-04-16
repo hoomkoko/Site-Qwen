@@ -1223,6 +1223,50 @@ export async function updateTourQuickAction(formData: FormData) {
   revalidateCatalogPaths(parsed.data.tourId);
 }
 
+export async function updateTourInlineFieldAction(formData: FormData) {
+  const tourId = formData.get('tourId');
+  const field = formData.get('field');
+  const value = formData.get('value');
+
+  if (typeof tourId !== 'string' || !tourId.trim() || typeof field !== 'string' || !field.trim()) {
+    return;
+  }
+
+  const allowedFields = ['status', 'visibility', 'badge'];
+  if (!allowedFields.includes(field)) {
+    return;
+  }
+
+  const payload: Record<string, string | null> = {};
+
+  if (field === 'status') {
+    const statusMap: Record<string, string> = {
+      published: 'active',
+      validated: 'active',
+      draft: 'draft',
+      'qa-blocked': 'draft',
+      hidden: 'inactive',
+    };
+    payload.status = typeof value === 'string' ? (statusMap[value] ?? value) : null;
+  } else if (field === 'visibility') {
+    const visToStatus: Record<string, string> = {
+      visible: 'active',
+      limited: 'active',
+      hidden: 'inactive',
+    };
+    payload.status = typeof value === 'string' ? (visToStatus[value] ?? 'active') : 'inactive';
+  } else if (field === 'badge') {
+    payload.badge = typeof value === 'string' && value.trim().length > 0 ? value.trim() : null;
+  }
+
+  await fetchAdminGateway(`/api/admin/tours/${tourId.trim()}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+
+  revalidateCatalogPaths(tourId.trim());
+}
+
 export async function updateToursBatchAction(formData: FormData) {
   const actionValue = formData.get('action');
   const selectedTourIds = formData

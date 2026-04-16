@@ -43,6 +43,31 @@ export const defaultTourCatalogSavedViews: readonly CatalogSavedView[] = [
     description: 'Complete inventory across every catalog state.',
   },
   {
+    id: 'live',
+    label: 'Live tours',
+    description: 'Published tours currently visible on the storefront.',
+  },
+  {
+    id: 'draft',
+    label: 'Draft tours',
+    description: 'Unpublished tours still in progress.',
+  },
+  {
+    id: 'needs-attention',
+    label: 'Needs attention',
+    description: 'Tours with readiness gaps, media issues, or QA blocks.',
+  },
+  {
+    id: 'media-issues',
+    label: 'Media issues',
+    description: 'Tours with missing hero, broken assets, or insufficient gallery.',
+  },
+  {
+    id: 'strong-performers',
+    label: 'Strong performers',
+    description: 'Tours with solid booking activity and high readiness.',
+  },
+  {
     id: 'ready',
     label: 'Ready to release',
     description: 'High-readiness tours with clean publish posture.',

@@ -15,29 +15,48 @@ import { type SuperAdminTourRecord, listSuperAdminTours } from '@/lib/super-admi
 import { TourCatalogTable } from './tour-catalog-table';
 
 export const metadata = {
-  title: 'Tour Catalog - SeaLand Super Admin',
+  title: 'Tours - SeaLand',
 };
 
-type StatusFilter = 'all' | 'draft' | 'validated' | 'published' | 'qa-blocked';
+type LifecycleFilter = 'all' | 'draft' | 'validated' | 'published' | 'qa-blocked';
+type VisibilityFilter = 'all' | 'visible' | 'hidden' | 'limited';
+type MediaHealthFilter = 'all' | 'healthy' | 'warning' | 'issue';
+type ReadinessFilter = 'all' | 'strong' | 'moderate' | 'weak';
 
-const STATUS_FILTERS: readonly { label: string; value: StatusFilter }[] = [
-  { label: 'All tours', value: 'all' },
-  { label: 'Validated', value: 'validated' },
-  { label: 'Drafts', value: 'draft' },
+const LIFECYCLE_FILTERS: readonly { label: string; value: LifecycleFilter }[] = [
+  { label: 'All', value: 'all' },
   { label: 'Published', value: 'published' },
+  { label: 'Validated', value: 'validated' },
+  { label: 'Draft', value: 'draft' },
   { label: 'QA blocked', value: 'qa-blocked' },
 ];
 
 function applySavedView(records: readonly SuperAdminTourRecord[], view: string) {
   switch (view) {
+    case 'live':
+      return records.filter((t) => t.lifecycle === 'published');
+    case 'draft':
+      return records.filter((t) => t.lifecycle === 'draft');
+    case 'needs-attention':
+      return records.filter(
+        (t) =>
+          t.readinessScore < 60 ||
+          t.mediaHealth === 'issue' ||
+          t.lifecycle === 'qa-blocked' ||
+          t.missingIndicators.length > 1
+      );
+    case 'media-issues':
+      return records.filter((t) => t.mediaHealth !== 'healthy');
+    case 'strong-performers':
+      return records.filter((t) => t.bookingsCount >= 5 && t.readinessScore >= 75);
     case 'ready':
-      return records.filter((tour) => tour.readinessScore >= 85 && tour.lifecycle !== 'qa-blocked');
+      return records.filter((t) => t.readinessScore >= 85 && t.lifecycle !== 'qa-blocked');
     case 'missing-hero':
-      return records.filter((tour) => tour.missingIndicators.includes('Missing hero media'));
+      return records.filter((t) => t.missingIndicators.includes('Missing hero media'));
     case 'no-default-option':
-      return records.filter((tour) => tour.missingIndicators.includes('No default option'));
+      return records.filter((t) => t.missingIndicators.includes('No default option'));
     case 'unpublished':
-      return records.filter((tour) => tour.hasUnpublishedChanges);
+      return records.filter((t) => t.hasUnpublishedChanges);
     default:
       return records;
   }
@@ -46,27 +65,46 @@ function applySavedView(records: readonly SuperAdminTourRecord[], view: string) 
 function filterTours(
   records: readonly SuperAdminTourRecord[],
   query: string,
-  status: StatusFilter,
+  lifecycle: LifecycleFilter,
+  visibility: VisibilityFilter,
+  mediaHealth: MediaHealthFilter,
+  readiness: ReadinessFilter,
   view: string
 ) {
   const q = query.trim().toLowerCase();
 
   return applySavedView(records, view).filter((tour) => {
-    const matchesStatus = status === 'all' || tour.lifecycle === status;
+    const matchesLifecycle = lifecycle === 'all' || tour.lifecycle === lifecycle;
+    const matchesVisibility = visibility === 'all' || tour.visibility === visibility;
+    const matchesMediaHealth = mediaHealth === 'all' || tour.mediaHealth === mediaHealth;
+    const matchesReadiness =
+      readiness === 'all' ||
+      (readiness === 'strong' && tour.readinessScore >= 85) ||
+      (readiness === 'moderate' && tour.readinessScore >= 60 && tour.readinessScore < 85) ||
+      (readiness === 'weak' && tour.readinessScore < 60);
     const matchesQuery =
       !q ||
-      [tour.title, tour.city, tour.category, tour.statusLabel].some((value) =>
-        value.toLowerCase().includes(q)
+      [tour.title, tour.city, tour.category, tour.statusLabel].some((v) =>
+        v.toLowerCase().includes(q)
       );
 
-    return matchesStatus && matchesQuery;
+    return (
+      matchesLifecycle &&
+      matchesVisibility &&
+      matchesMediaHealth &&
+      matchesReadiness &&
+      matchesQuery
+    );
   });
 }
 
 interface PageProps {
   searchParams: Promise<{
     query?: string;
-    status?: string;
+    lifecycle?: string;
+    visibility?: string;
+    mediaHealth?: string;
+    readiness?: string;
     view?: string;
   }>;
 }
@@ -78,7 +116,10 @@ export default async function ToursCatalogPage({ searchParams }: PageProps) {
 
   const params = await searchParams;
   const query = params.query ?? '';
-  const activeStatus = (params.status as StatusFilter | undefined) ?? 'all';
+  const activeLifecycle = (params.lifecycle as LifecycleFilter | undefined) ?? 'all';
+  const activeVisibility = (params.visibility as VisibilityFilter | undefined) ?? 'all';
+  const activeMediaHealth = (params.mediaHealth as MediaHealthFilter | undefined) ?? 'all';
+  const activeReadiness = (params.readiness as ReadinessFilter | undefined) ?? 'all';
   const activeView = params.view ?? 'all';
 
   let allTours: SuperAdminTourRecord[] = [];
@@ -91,8 +132,8 @@ export default async function ToursCatalogPage({ searchParams }: PageProps) {
         <div className="workspace-page">
           <ControlPageHeader
             eyebrow="Catalog"
-            title="Tours workspace"
-            description="The workspace shell is available but live catalog data could not be loaded."
+            title="Tours"
+            description="The workspace is available but live catalog data could not be loaded."
           />
           <ErrorState title="Gateway unavailable" description={error.message} />
         </div>
@@ -102,11 +143,30 @@ export default async function ToursCatalogPage({ searchParams }: PageProps) {
     throw error;
   }
 
-  const filteredTours = filterTours(allTours, query, activeStatus, activeView);
+  const filteredTours = filterTours(
+    allTours,
+    query,
+    activeLifecycle,
+    activeVisibility,
+    activeMediaHealth,
+    activeReadiness,
+    activeView
+  );
 
-  const publishedCount = allTours.filter((tour) => tour.lifecycle === 'published').length;
-  const pendingCount = allTours.filter((tour) => tour.lifecycle === 'validated').length;
-  const blockedCount = allTours.filter((tour) => tour.lifecycle === 'qa-blocked').length;
+  const publishedCount = allTours.filter((t) => t.lifecycle === 'published').length;
+  const draftCount = allTours.filter((t) => t.lifecycle === 'draft').length;
+  const needsAttentionCount = allTours.filter(
+    (t) => t.lifecycle === 'qa-blocked' || t.mediaHealth === 'issue' || t.readinessScore < 60
+  ).length;
+  const mediaIssuesCount = allTours.filter((t) => t.mediaHealth !== 'healthy').length;
+
+  const hasActiveFilters =
+    query ||
+    activeLifecycle !== 'all' ||
+    activeVisibility !== 'all' ||
+    activeMediaHealth !== 'all' ||
+    activeReadiness !== 'all' ||
+    activeView !== 'all';
 
   return (
     <div className="workspace-page cp-tours-page">
@@ -115,36 +175,37 @@ export default async function ToursCatalogPage({ searchParams }: PageProps) {
       <ControlPageHeader
         eyebrow="Tours"
         title="Tours"
-        description="Manage your tour catalog — status, pricing, readiness, and next actions from one operational table."
+        description="Manage your catalog — status, visibility, pricing, readiness, and media health from one operational table."
         meta={`${allTours.length.toLocaleString()} tours total${
-          activeStatus !== 'all' ? ` | filtered by ${activeStatus}` : ''
-        }${activeView !== 'all' ? ` | view ${activeView}` : ''}`}
+          filteredTours.length !== allTours.length ? ` | ${filteredTours.length} in view` : ''
+        }`}
         actions={
           <Link href="/catalog/tours/new" className="control-primary-link">
-            New tour
+            Create new tour
           </Link>
         }
       />
 
       <section className="metric-strip cp-metric-strip">
-        <MetricBlock label="Total tours" value={allTours.length} support="All tours in catalog" />
+        <MetricBlock label="Total tours" value={allTours.length} support="All catalog records" />
         <MetricBlock
           label="Published"
           value={publishedCount}
           support="Live on storefront"
           tone="success"
         />
+        <MetricBlock label="Drafts" value={draftCount} support="In progress" tone="info" />
         <MetricBlock
-          label="Validated"
-          value={pendingCount}
-          support="Ready to publish"
-          tone="info"
+          label="Needs attention"
+          value={needsAttentionCount}
+          support="Low readiness, QA blocked, or media issues"
+          tone={needsAttentionCount > 0 ? 'danger' : 'default'}
         />
         <MetricBlock
-          label="QA blocked"
-          value={blockedCount}
-          support="Requires action"
-          tone={blockedCount > 0 ? 'danger' : 'default'}
+          label="Media issues"
+          value={mediaIssuesCount}
+          support="Missing or broken assets"
+          tone={mediaIssuesCount > 0 ? 'warning' : 'default'}
         />
       </section>
 
@@ -156,14 +217,13 @@ export default async function ToursCatalogPage({ searchParams }: PageProps) {
               {query && <input type="hidden" name="query" value={query} />}
 
               <label className="cp-filter-select-group" htmlFor="tourSavedView">
-                <span className="cp-filter-label">Saved views</span>
+                <span className="cp-filter-label">View</span>
                 <select
                   id="tourSavedView"
                   name="view"
                   defaultValue={activeView}
                   className="cp-toolbar-select"
                 >
-                  <option value="all">All</option>
                   {defaultTourCatalogSavedViews.map((view) => (
                     <option key={view.id} value={view.id}>
                       {view.label}
@@ -173,18 +233,63 @@ export default async function ToursCatalogPage({ searchParams }: PageProps) {
               </label>
 
               <label className="cp-filter-select-group" htmlFor="tourLifecycle">
-                <span className="cp-filter-label">Lifecycle</span>
+                <span className="cp-filter-label">Status</span>
                 <select
                   id="tourLifecycle"
-                  name="status"
-                  defaultValue={activeStatus}
+                  name="lifecycle"
+                  defaultValue={activeLifecycle}
                   className="cp-toolbar-select"
                 >
-                  {STATUS_FILTERS.map((filter) => (
-                    <option key={filter.value} value={filter.value}>
-                      {filter.label}
+                  {LIFECYCLE_FILTERS.map((f) => (
+                    <option key={f.value} value={f.value}>
+                      {f.label}
                     </option>
                   ))}
+                </select>
+              </label>
+
+              <label className="cp-filter-select-group" htmlFor="tourVisibility">
+                <span className="cp-filter-label">Visibility</span>
+                <select
+                  id="tourVisibility"
+                  name="visibility"
+                  defaultValue={activeVisibility}
+                  className="cp-toolbar-select"
+                >
+                  <option value="all">All</option>
+                  <option value="visible">Visible</option>
+                  <option value="limited">Limited</option>
+                  <option value="hidden">Hidden</option>
+                </select>
+              </label>
+
+              <label className="cp-filter-select-group" htmlFor="tourMediaHealth">
+                <span className="cp-filter-label">Media health</span>
+                <select
+                  id="tourMediaHealth"
+                  name="mediaHealth"
+                  defaultValue={activeMediaHealth}
+                  className="cp-toolbar-select"
+                >
+                  <option value="all">All</option>
+                  <option value="healthy">Healthy</option>
+                  <option value="warning">Warning</option>
+                  <option value="issue">Issue</option>
+                </select>
+              </label>
+
+              <label className="cp-filter-select-group" htmlFor="tourReadiness">
+                <span className="cp-filter-label">Readiness</span>
+                <select
+                  id="tourReadiness"
+                  name="readiness"
+                  defaultValue={activeReadiness}
+                  className="cp-toolbar-select"
+                >
+                  <option value="all">All</option>
+                  <option value="strong">Strong (85%+)</option>
+                  <option value="moderate">Moderate (60–84%)</option>
+                  <option value="weak">Weak (&lt;60%)</option>
                 </select>
               </label>
 
@@ -197,13 +302,24 @@ export default async function ToursCatalogPage({ searchParams }: PageProps) {
         trailing={
           <div className="cp-tours-toolbar-trailing">
             <form method="GET" action="/catalog/tours" className="cp-table-search-form">
-              {activeStatus !== 'all' && <input type="hidden" name="status" value={activeStatus} />}
+              {activeLifecycle !== 'all' && (
+                <input type="hidden" name="lifecycle" value={activeLifecycle} />
+              )}
+              {activeVisibility !== 'all' && (
+                <input type="hidden" name="visibility" value={activeVisibility} />
+              )}
+              {activeMediaHealth !== 'all' && (
+                <input type="hidden" name="mediaHealth" value={activeMediaHealth} />
+              )}
+              {activeReadiness !== 'all' && (
+                <input type="hidden" name="readiness" value={activeReadiness} />
+              )}
               {activeView !== 'all' && <input type="hidden" name="view" value={activeView} />}
               <input
                 type="search"
                 name="query"
                 defaultValue={query}
-                placeholder="Search title, city, category"
+                placeholder="Search by title, city, category…"
                 aria-label="Search tours"
               />
               <button type="submit" className="control-secondary-link">
@@ -211,17 +327,9 @@ export default async function ToursCatalogPage({ searchParams }: PageProps) {
               </button>
             </form>
 
-            <button
-              type="button"
-              className="control-secondary-link cp-columns-btn"
-              aria-label="Columns"
-            >
-              Columns
-            </button>
-
-            {(query || activeStatus !== 'all' || activeView !== 'all') && (
+            {hasActiveFilters && (
               <Link href="/catalog/tours" className="control-ghost-button">
-                Clear
+                Clear filters
               </Link>
             )}
           </div>
