@@ -294,6 +294,8 @@ const sections = [
   ['publish', 'Publish'],
 ] as const;
 
+export type TourStudioSection = (typeof sections)[number][0];
+
 // ─── Guarded back link ────────────────────────────────────────────────────────
 
 function GuardedBackLink({
@@ -323,13 +325,27 @@ export function TourStudioEditorForm({
   studio,
   mediaAssets,
   initialSection,
+  requestedSection,
+  createRedirectIntent,
   dialogMode,
+  showInternalHeader = true,
+  showInternalSectionNav = true,
+  onSectionChange,
+  onDirtyChange,
+  onOpenPreview,
   onSaveSuccess,
 }: {
   studio: SuperAdminTourStudio;
   mediaAssets?: MediaPickerAsset[];
-  initialSection?: (typeof sections)[number][0];
+  initialSection?: TourStudioSection;
+  requestedSection?: TourStudioSection;
+  createRedirectIntent?: string;
   dialogMode?: boolean;
+  showInternalHeader?: boolean;
+  showInternalSectionNav?: boolean;
+  onSectionChange?: (section: TourStudioSection) => void;
+  onDirtyChange?: (dirty: boolean) => void;
+  onOpenPreview?: () => void;
   onSaveSuccess?: () => void;
 }) {
   const isCreate = !studio.tour.id;
@@ -337,9 +353,7 @@ export function TourStudioEditorForm({
     isCreate ? createTourStudioAction : updateTourStudioAction,
     initialState
   );
-  const [activeSection, setActiveSection] = useState<(typeof sections)[number][0]>(
-    initialSection ?? 'basics'
-  );
+  const [activeSection, setActiveSection] = useState<TourStudioSection>(initialSection ?? 'basics');
 
   const { isDirty, markDirty, markClean } = useUnsavedChanges();
   const toast = useToast();
@@ -358,6 +372,20 @@ export function TourStudioEditorForm({
       }
     }
   }, [state.status, state.message, toast, markClean]);
+
+  useEffect(() => {
+    if (requestedSection && requestedSection !== activeSection) {
+      setActiveSection(requestedSection);
+    }
+  }, [requestedSection, activeSection]);
+
+  useEffect(() => {
+    onSectionChange?.(activeSection);
+  }, [activeSection, onSectionChange]);
+
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+  }, [isDirty, onDirtyChange]);
 
   const tourContent = asRecord(studio.tourContent);
   const admin = asRecord(tourContent?.admin);
@@ -405,42 +433,46 @@ export function TourStudioEditorForm({
   return (
     <form action={formAction} className="studio-form studio-guided-form" onChange={markDirty}>
       {!isCreate ? <input type="hidden" name="tourId" value={studio.tour.id} /> : null}
+      {isCreate && createRedirectIntent ? (
+        <input type="hidden" name="createRedirectIntent" value={createRedirectIntent} />
+      ) : null}
+      {showInternalHeader ? (
+        <header className="studio-guided-form-header">
+          <div>
+            <span className="panel-kicker">Tour Studio</span>
+            <h2>{isCreate ? 'Create draft tour' : 'Guided tour authoring'}</h2>
+            <p className="field-hint">
+              Work section-by-section, then publish only when blockers are clear.
+            </p>
+            {!dialogMode && (
+              <GuardedBackLink href="/catalog/tours" isDirty={isDirty}>
+                Back to tours
+              </GuardedBackLink>
+            )}
+          </div>
+          <StatusBadge tone={studio.tour.lifecycle}>{studio.tour.lifecycle}</StatusBadge>
+        </header>
+      ) : null}
 
-      <header className="studio-guided-form-header">
-        <div>
-          <span className="panel-kicker">Tour Studio</span>
-          <h2>{isCreate ? 'Create draft tour' : 'Guided tour authoring'}</h2>
-          <p className="field-hint">
-            Work section-by-section, then publish only when blockers are clear.
-          </p>
-          {/* P1-02: Back link lives here, away from the Save button */}
-          {!dialogMode && (
-            <GuardedBackLink href="/catalog/tours" isDirty={isDirty}>
-              ← Back to tours
-            </GuardedBackLink>
-          )}
-        </div>
-        <StatusBadge tone={studio.tour.lifecycle}>{studio.tour.lifecycle}</StatusBadge>
-      </header>
-
-      <nav className="studio-section-nav-inline" aria-label="Tour sections">
-        {sections.map(([id, label]) => (
-          <a
-            key={id}
-            href={`#tour-${id}`}
-            className="studio-section-nav-link"
-            data-active={activeSection === id ? 'true' : 'false'}
-            onClick={(event) => {
-              event.preventDefault();
-              setActiveSection(id);
-            }}
-          >
-            <span>{label}</span>
-            <StatusBadge tone={sectionStatus[id]}>{sectionStatus[id]}</StatusBadge>
-          </a>
-        ))}
-      </nav>
-
+      {showInternalSectionNav ? (
+        <nav className="studio-section-nav-inline" aria-label="Tour sections">
+          {sections.map(([id, label]) => (
+            <a
+              key={id}
+              href={`#tour-${id}`}
+              className="studio-section-nav-link"
+              data-active={activeSection === id ? 'true' : 'false'}
+              onClick={(event) => {
+                event.preventDefault();
+                setActiveSection(id);
+              }}
+            >
+              <span>{label}</span>
+              <StatusBadge tone={sectionStatus[id]}>{sectionStatus[id]}</StatusBadge>
+            </a>
+          ))}
+        </nav>
+      ) : null}
       {/* ── Basics ─────────────────────────────────────────────────────────── */}
       <section
         id="tour-basics"
@@ -1305,6 +1337,13 @@ export function TourStudioEditorForm({
             <strong>{studio.previewSurfaces.join(', ') || 'Not configured'}</strong>
           </div>
         </div>
+        {onOpenPreview ? (
+          <div className="stack-row" style={{ marginTop: 12 }}>
+            <button type="button" className="control-secondary-link" onClick={onOpenPreview}>
+              Open manual preview panel
+            </button>
+          </div>
+        ) : null}
       </section>
 
       {/* ── SEO (P2-12: split from Publish) ────────────────────────────────── */}

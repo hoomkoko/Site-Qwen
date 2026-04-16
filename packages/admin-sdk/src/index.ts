@@ -372,6 +372,18 @@ export interface AdminGatewayTourCounts {
   tourOptions?: number;
 }
 
+export interface AdminGatewayTourOptionRecord {
+  id: string;
+  title?: string | null;
+  status?: string | null;
+  price?: number | null;
+  childPrice?: number | null;
+  currency?: string | null;
+  originalPrice?: number | null;
+  pricingType?: string | null;
+  updatedAt?: string;
+}
+
 export interface AdminGatewayTourCompleteness {
   score: number;
   issues: string[];
@@ -382,6 +394,7 @@ export interface AdminGatewayTourRecord {
   title: string;
   slug?: string | null;
   status?: string | null;
+  currency?: string | null;
   price?: number | null;
   adultPrice?: number | null;
   childPrice?: number | null;
@@ -398,6 +411,7 @@ export interface AdminGatewayTourRecord {
   location?: AdminGatewayLocationRef | null;
   _count?: AdminGatewayTourCounts;
   completeness?: AdminGatewayTourCompleteness;
+  tourOptions?: AdminGatewayTourOptionRecord[] | null;
 }
 
 export interface AdminGatewayToursResponse {
@@ -489,6 +503,18 @@ export interface AdminHomepageSnapshot {
   destinationOrderIds: string[];
   visibleDestinationIds: string[];
   similarExperienceRules?: AdminHomepageSimilarExperienceRules | null;
+  blocks?: Array<{
+    id: string;
+    type: string;
+    label: string;
+    isVisible: boolean;
+    orderIndex: number;
+    content?: Record<string, unknown> | null;
+    layout?: Record<string, unknown> | null;
+    state?: 'draft' | 'published';
+    updatedAt?: string | null;
+    updatedBy?: string | null;
+  }>;
 }
 
 export interface AdminHomepageFeaturedTourRecord {

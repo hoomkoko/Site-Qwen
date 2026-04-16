@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 
 import {
@@ -18,21 +18,12 @@ import type { TourLifecycleState, TourVisibility } from '@/lib/super-admin-data'
 import type { SuperAdminTourStudio, TourStudioOptionCard } from '@/lib/super-admin-studio-data';
 
 import { OptionStudioEditorForm } from './option-studio-editor-form';
-import { TourStudioEditorForm } from './tour-studio-editor-form';
+import { TourStudioEditorForm, type TourStudioSection } from './tour-studio-editor-form';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-type FormSection =
-  | 'basics'
-  | 'taxonomy'
-  | 'media'
-  | 'commercials'
-  | 'logistics'
-  | 'content'
-  | 'quality'
-  | 'preview'
-  | 'seo'
-  | 'publish';
+type FormSection = TourStudioSection;
+type OnboardingStep = 'option' | 'media' | 'pricing' | 'studio';
 
 type DrawerState = 'closed' | 'list' | string; // 'closed' | 'list' | optionId
 
@@ -202,11 +193,13 @@ const SECTION_CARDS: SectionCardDef[] = [
 
 function WorkspaceHeader({
   studio,
-  onOpenSection,
+  onFocusSection,
+  onOpenPreview,
   onOpenOptions,
 }: {
   studio: SuperAdminTourStudio;
-  onOpenSection: (section: FormSection) => void;
+  onFocusSection: (section: FormSection) => void;
+  onOpenPreview: () => void;
   onOpenOptions: () => void;
 }) {
   const [moreOpen, setMoreOpen] = useState(false);
@@ -292,7 +285,7 @@ function WorkspaceHeader({
         <button
           type="button"
           className="control-secondary-link ts-header-btn"
-          onClick={() => onOpenSection('preview')}
+          onClick={onOpenPreview}
         >
           Preview
         </button>
@@ -315,7 +308,7 @@ function WorkspaceHeader({
                 className="ts-more-item"
                 onClick={() => {
                   setMoreOpen(false);
-                  onOpenSection('seo');
+                  onFocusSection('seo');
                 }}
               >
                 SEO & Metadata
@@ -326,7 +319,7 @@ function WorkspaceHeader({
                 className="ts-more-item"
                 onClick={() => {
                   setMoreOpen(false);
-                  onOpenSection('quality');
+                  onFocusSection('quality');
                 }}
               >
                 Quality & Governance
@@ -426,10 +419,14 @@ function SectionCardBlock({
 
 function RightRail({
   studio,
-  onOpenSection,
+  onFocusSection,
+  onOpenPreview,
+  onOpenOptions,
 }: {
   studio: SuperAdminTourStudio;
-  onOpenSection: (section: FormSection) => void;
+  onFocusSection: (section: FormSection) => void;
+  onOpenPreview: () => void;
+  onOpenOptions: () => void;
 }) {
   const allWarnings = [
     ...studio.blockers.map((b) => ({
@@ -489,7 +486,7 @@ function RightRail({
                 <button
                   type="button"
                   className="ts-warning-btn"
-                  onClick={() => onOpenSection(w.section)}
+                  onClick={() => onFocusSection(w.section)}
                   title={`Open ${w.section} editor`}
                 >
                   {w.text}
@@ -517,15 +514,12 @@ function RightRail({
       <div className="ts-rail-block">
         <span className="ts-rail-label">Quick actions</span>
         <div className="ts-rail-actions">
-          <Link
-            href={`/catalog/tours/${studio.tour.id}/preview`}
-            className="control-secondary-link"
-          >
-            Full preview page
-          </Link>
-          <Link href={`/catalog/options?tour=${studio.tour.id}`} className="control-secondary-link">
-            Options studio
-          </Link>
+          <button type="button" className="control-secondary-link" onClick={onOpenPreview}>
+            Open preview panel
+          </button>
+          <button type="button" className="control-secondary-link" onClick={onOpenOptions}>
+            Open options drawer
+          </button>
           <Link href="/content-media/library" className="control-secondary-link">
             Media library
           </Link>
@@ -623,7 +617,15 @@ function SectionDialog({
 
 type PreviewSurface = 'pdp' | 'cart' | 'checkout';
 
-function PreviewDialog({ studio, onClose }: { studio: SuperAdminTourStudio; onClose: () => void }) {
+function PreviewDialog({
+  studio,
+  stale = false,
+  onClose,
+}: {
+  studio: SuperAdminTourStudio;
+  stale?: boolean;
+  onClose: () => void;
+}) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const [surface, setSurface] = useState<PreviewSurface>('pdp');
@@ -662,7 +664,7 @@ function PreviewDialog({ studio, onClose }: { studio: SuperAdminTourStudio; onCl
     }
   }
 
-  const previewUrl = `/catalog/tours/${studio.tour.id}/preview?surface=${surface}`;
+  const previewUrl = `/catalog/tours/${studio.tour.id}/preview?tab=${surface}`;
   const refreshLabel = lastRefreshed
     ? `Refreshed ${lastRefreshed.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
     : 'Not refreshed — manual only';
@@ -708,7 +710,9 @@ function PreviewDialog({ studio, onClose }: { studio: SuperAdminTourStudio; onCl
             </div>
           </div>
           <div className="ts-preview-header-right">
-            <span className="ts-preview-stale-label">{refreshLabel}</span>
+            <span className="ts-preview-stale-label">
+              {stale ? 'Editor has unsaved changes - preview may be stale' : refreshLabel}
+            </span>
             <button
               type="button"
               className="control-secondary-link ts-header-btn"
@@ -1322,25 +1326,112 @@ export function TourStudioWorkspace({
   mediaAssets,
   releaseFeedbackStatus,
   releaseFeedbackMessage,
+  onboarding = false,
+  onboardingStep = 'option',
 }: {
   studio: SuperAdminTourStudio;
   mediaAssets?: MediaPickerAsset[];
   releaseFeedbackStatus: 'success' | 'error' | null;
   releaseFeedbackMessage: string | null;
+  onboarding?: boolean;
+  onboardingStep?: OnboardingStep;
 }) {
   const router = useRouter();
-  const [openSection, setOpenSection] = useState<FormSection | null>(null);
-  const [drawerState, setDrawerState] = useState<DrawerState>('closed');
+  const sectionByOnboardingStep: Record<OnboardingStep, FormSection> = {
+    option: 'commercials',
+    media: 'media',
+    pricing: 'commercials',
+    studio: 'basics',
+  };
 
-  const handleOpenSection = useCallback((section: FormSection) => setOpenSection(section), []);
-  const handleCloseSection = useCallback(() => setOpenSection(null), []);
+  const [onboardingActive, setOnboardingActive] = useState(onboarding);
+  const [onboardingFlowStep, setOnboardingFlowStep] = useState<OnboardingStep>(onboardingStep);
+  const [focusedSection, setFocusedSection] = useState<FormSection>(() =>
+    onboarding ? sectionByOnboardingStep[onboardingStep] : 'basics'
+  );
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [editorDirty, setEditorDirty] = useState(false);
+  const [drawerState, setDrawerState] = useState<DrawerState>(
+    onboarding && onboardingStep === 'option' ? 'list' : 'closed'
+  );
+
+  const handleFocusSection = useCallback((section: FormSection) => setFocusedSection(section), []);
+  const handleOpenPreview = useCallback(() => setPreviewOpen(true), []);
+  const handleClosePreview = useCallback(() => setPreviewOpen(false), []);
   const handleOpenOptions = useCallback(() => setDrawerState('list'), []);
   const handleOpenOption = useCallback((optionId: string) => setDrawerState(optionId), []);
   const handleCloseDrawer = useCallback(() => setDrawerState('closed'), []);
   const handleAfterOptionSave = useCallback(() => router.refresh(), [router]);
+  const handleDismissOnboarding = useCallback(() => {
+    setOnboardingActive(false);
+    router.replace(`/catalog/tours/${studio.tour.id}`);
+  }, [router, studio.tour.id]);
+  const handleOnboardingStep = useCallback(
+    (step: OnboardingStep) => {
+      setOnboardingFlowStep(step);
+      if (step === 'option') {
+        setFocusedSection('commercials');
+        setPreviewOpen(false);
+        setDrawerState('list');
+        return;
+      }
+      setDrawerState('closed');
+      if (step === 'media') {
+        setFocusedSection('media');
+        return;
+      }
+      if (step === 'pricing') {
+        setFocusedSection('commercials');
+        return;
+      }
+      setFocusedSection('basics');
+    },
+    [setDrawerState]
+  );
 
-  const isPreviewOpen = openSection === 'preview';
-  const isEditorOpen = openSection !== null && !isPreviewOpen;
+  const onboardingProgress = useMemo(() => {
+    const activeOptions = studio.options.filter(
+      (option) => option.status.toLowerCase() !== 'inactive'
+    );
+    const hasFirstOption = activeOptions.length > 0;
+    const hasHeroMedia = Boolean(studio.heroImage && studio.heroImage.trim().length > 0);
+    const hasSellablePricedOption = activeOptions.some((option) => option.price > 0);
+    const hasSellableSchedule = activeOptions.some(
+      (option) => option.scheduleSummary !== 'Schedule needed'
+    );
+    const pricingPostureComplete =
+      hasFirstOption &&
+      hasHeroMedia &&
+      studio.price > 0 &&
+      hasSellablePricedOption &&
+      hasSellableSchedule;
+
+    const currentStep: OnboardingStep = !hasFirstOption
+      ? 'option'
+      : !hasHeroMedia
+        ? 'media'
+        : !pricingPostureComplete
+          ? 'pricing'
+          : 'studio';
+
+    return {
+      hasFirstOption,
+      hasHeroMedia,
+      pricingPostureComplete,
+      currentStep,
+    };
+  }, [studio.options, studio.heroImage, studio.price]);
+
+  useEffect(() => {
+    if (!onboardingActive) {
+      return;
+    }
+
+    if (onboardingFlowStep !== onboardingProgress.currentStep) {
+      handleOnboardingStep(onboardingProgress.currentStep);
+    }
+  }, [onboardingActive, onboardingFlowStep, onboardingProgress.currentStep, handleOnboardingStep]);
+
   const drawerOpen = drawerState !== 'closed';
   const drawerInitialOptionId = drawerState === 'list' ? null : drawerState;
 
@@ -1348,7 +1439,8 @@ export function TourStudioWorkspace({
     <div className="ts-workspace">
       <WorkspaceHeader
         studio={studio}
-        onOpenSection={handleOpenSection}
+        onFocusSection={handleFocusSection}
+        onOpenPreview={handleOpenPreview}
         onOpenOptions={handleOpenOptions}
       />
 
@@ -1358,35 +1450,109 @@ export function TourStudioWorkspace({
         </p>
       )}
 
-      <div className="ts-body">
-        <main className="ts-overview">
-          <div className="ts-overview-grid">
-            {SECTION_CARDS.map((card) => (
-              <SectionCardBlock
-                key={card.overviewId}
-                card={card}
-                studio={studio}
-                onEdit={() =>
-                  card.overviewId === 'options' ? handleOpenOptions() : handleOpenSection(card.id)
-                }
-                onOpenOptions={handleOpenOptions}
-              />
-            ))}
+      {onboardingActive && (
+        <section className="workspace-panel ts-onboarding-strip" aria-label="New tour onboarding">
+          <div className="ts-onboarding-head">
+            <div>
+              <span className="panel-kicker">Guided handoff</span>
+              <h2>New draft created. Complete the remaining setup in Tour Studio.</h2>
+            </div>
+            <button
+              type="button"
+              className="control-secondary-link"
+              onClick={handleDismissOnboarding}
+            >
+              Exit onboarding
+            </button>
           </div>
-
-          {studio.options.length > 0 && (
-            <section className="ts-options-inline">
-              <div className="ts-options-inline-head">
-                <span className="ts-section-card-kicker">Options</span>
-                <h3>Sellable options ({studio.options.length})</h3>
+          <ol className="ts-onboarding-steps">
+            {(
+              [
+                {
+                  id: 'option' as const,
+                  index: 3,
+                  label: 'Create first option',
+                  hint: 'Open Option Studio drawer and define a sellable default option.',
+                  done: onboardingProgress.hasFirstOption,
+                },
+                {
+                  id: 'media' as const,
+                  index: 4,
+                  label: 'Add first media',
+                  hint: 'Set a hero image and initial gallery so storefront preview is usable.',
+                  done: onboardingProgress.hasHeroMedia,
+                },
+                {
+                  id: 'pricing' as const,
+                  index: 5,
+                  label: 'Confirm pricing and availability posture',
+                  hint: 'Validate price bands, schedule readiness, and reservation notes.',
+                  done: onboardingProgress.pricingPostureComplete,
+                },
+                {
+                  id: 'studio' as const,
+                  index: 6,
+                  label: 'Enter full studio workflow',
+                  hint: 'Continue with itinerary, logistics, quality checks, and publish decisions.',
+                  done: onboardingProgress.currentStep === 'studio',
+                },
+              ] as const
+            ).map((step) => (
+              <li
+                key={step.id}
+                className="ts-onboarding-step"
+                data-active={onboardingFlowStep === step.id ? 'true' : undefined}
+                data-done={step.done ? 'true' : undefined}
+              >
+                <span className="ts-onboarding-step-num">{step.done ? '✓' : step.index}</span>
+                <div className="ts-onboarding-step-body">
+                  <strong>{step.label}</strong>
+                  <span>{step.hint}</span>
+                </div>
                 <button
                   type="button"
                   className="ts-section-action-link"
-                  onClick={handleOpenOptions}
+                  onClick={() => handleOnboardingStep(step.id)}
                 >
-                  Manage options
+                  {step.done ? 'Review' : 'Open'}
+                </button>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
+      <div className="ts-body">
+        <main className="ts-overview">
+          <TourStudioEditorForm
+            studio={studio}
+            mediaAssets={mediaAssets}
+            requestedSection={focusedSection}
+            showInternalHeader={false}
+            showInternalSectionNav
+            onSectionChange={setFocusedSection}
+            onDirtyChange={setEditorDirty}
+            onOpenPreview={handleOpenPreview}
+          />
+
+          <section className="ts-options-inline">
+            <div className="ts-options-inline-head">
+              <span className="ts-section-card-kicker">Options</span>
+              <h3>Sellable options ({studio.options.length})</h3>
+              <button type="button" className="ts-section-action-link" onClick={handleOpenOptions}>
+                Manage options
+              </button>
+            </div>
+
+            {studio.options.length === 0 ? (
+              <div className="ts-drawer-empty">
+                <strong>No options yet</strong>
+                <p>Create the first sellable option so this tour can be booked.</p>
+                <button type="button" className="control-primary-link" onClick={handleOpenOptions}>
+                  Create first option
                 </button>
               </div>
+            ) : (
               <div className="studio-card-grid">
                 {studio.options.map((option) => (
                   <article key={option.id} className="option-summary-card">
@@ -1416,22 +1582,21 @@ export function TourStudioWorkspace({
                   </article>
                 ))}
               </div>
-            </section>
-          )}
+            )}
+          </section>
         </main>
 
-        <RightRail studio={studio} onOpenSection={handleOpenSection} />
+        <RightRail
+          studio={studio}
+          onFocusSection={handleFocusSection}
+          onOpenPreview={handleOpenPreview}
+          onOpenOptions={handleOpenOptions}
+        />
       </div>
 
-      {isEditorOpen && (
-        <SectionDialog
-          studio={studio}
-          section={openSection!}
-          mediaAssets={mediaAssets}
-          onClose={handleCloseSection}
-        />
+      {previewOpen && (
+        <PreviewDialog studio={studio} stale={editorDirty} onClose={handleClosePreview} />
       )}
-      {isPreviewOpen && <PreviewDialog studio={studio} onClose={handleCloseSection} />}
       {drawerOpen && (
         <OptionStudioDrawer
           studio={studio}

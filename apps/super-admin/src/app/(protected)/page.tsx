@@ -1,6 +1,7 @@
-import { Suspense } from 'react';
+import type { AdminReviewsResponse } from '@sealand/admin-sdk';
 import Link from 'next/link';
 
+import { normalizeRole, type StaffRole } from '@/components/shell/super-admin-route-inventory';
 import {
   ControlPageHeader,
   ControlSectionHeader,
@@ -9,70 +10,148 @@ import {
   SeverityBadge,
 } from '@/components/workspace/control-plane-primitives';
 import { DashboardDateRange } from '@/components/workspace/dashboard-date-range';
-import type { DateRangeKey } from '@/components/workspace/dashboard-date-range';
-import { AdminGatewayError } from '@/lib/admin-gateway';
-import { listBookings, getBookingMetrics } from '@/lib/super-admin-bookings-data';
+import { AdminGatewayError, fetchAdminGateway } from '@/lib/admin-gateway';
+import {
+  bookingNetAmount,
+  buildStorefrontFunnelStages,
+  calculateNetRevenueAfterCancellation,
+  inferStorefrontFunnelCounts,
+} from '@/lib/super-admin-analytics';
+import { listBookings, type BookingRecord } from '@/lib/super-admin-bookings-data';
 import { listSuperAdminTours } from '@/lib/super-admin-data';
+import {
+  buildDailyRateSeries,
+  buildDailySeries,
+  buildDayLabels,
+  calculatePercentDelta,
+  filterBookingsByDateWindow,
+  resolveDashboardDateWindow,
+  sortTasksByPriorityAndAge,
+  type DashboardTaskOrderInput,
+} from '@/lib/super-admin-dashboard-logic';
+import { getSuperAdminSession } from '@/lib/super-admin-auth';
+import { getHomepageMerchandisingWorkspace } from '@/lib/super-admin-merchandising-data';
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
+type Tone = 'success' | 'danger' | 'warning' | 'default';
+type Sev = 'blocker' | 'warning' | 'info';
+interface IssueResult {
+  type: string;
+  status: string;
+  severity: Sev;
+}
 
-function formatTRY(amount: number) {
+interface TaskRow extends DashboardTaskOrderInput {
+  title: string;
+  category: string;
+  status: string;
+  owner: string;
+  context: string;
+  ageLabel: string;
+  href: string;
+  severity: Sev;
+}
+
+interface DashboardPageProps {
+  searchParams: Promise<{ range?: string; compare?: string; from?: string; to?: string }>;
+}
+
+function formatTRY(value: number) {
   return new Intl.NumberFormat('tr-TR', {
     style: 'currency',
     currency: 'TRY',
     maximumFractionDigits: 0,
-  }).format(amount);
+  }).format(value);
 }
 
-function ageLabel(isoDate: string) {
-  const diff = Date.now() - new Date(isoDate).getTime();
-  const mins = Math.round(diff / 60_000);
-  if (mins < 60) return `${mins}m ago`;
-  const hrs = Math.round(diff / 3_600_000);
-  if (hrs < 24) return `${hrs}h ago`;
-  return `${Math.round(hrs / 24)}d ago`;
+function ageLabel(iso?: string | null) {
+  if (!iso) return '-';
+  const ts = new Date(iso).getTime();
+  if (!Number.isFinite(ts)) return '-';
+  const mins = Math.round((Date.now() - ts) / 60000);
+  if (mins < 60) return `${Math.max(0, mins)}m ago`;
+  const hours = Math.round(mins / 60);
+  if (hours < 24) return `${hours}h ago`;
+  return `${Math.round(hours / 24)}d ago`;
 }
 
-// ─── SVG line chart ───────────────────────────────────────────────────────────
-
-interface LineChartProps {
-  data: number[];
-  compareData?: number[];
-  labels: string[];
-  color?: string;
-  tone?: 'success' | 'danger' | 'warning' | 'default';
-  height?: number;
-  formatValue?: (v: number) => string;
+function deltaLabel(compare: boolean, current: number, previous: number) {
+  if (!compare) return 'Compare off';
+  const delta = calculatePercentDelta(current, previous);
+  return `${delta > 0 ? '+' : ''}${delta}% vs previous period`;
 }
 
-function LineChart({
+function inferIssue(booking: BookingRecord): IssueResult | null {
+  if (booking.paymentStatus === 'failed')
+    return { type: 'Payment mismatch', status: 'Payment failed', severity: 'blocker' as const };
+  if (booking.status === 'pending')
+    return {
+      type: 'State transition missing',
+      status: 'Pending workflow',
+      severity: 'warning' as const,
+    };
+  if (booking.flagged)
+    return { type: 'Support follow-up', status: 'Manual review', severity: 'info' as const };
+  if (
+    (booking.paymentStatus === 'paid' || booking.paymentStatus === 'partial') &&
+    booking.status !== 'confirmed' &&
+    booking.status !== 'completed'
+  ) {
+    return {
+      type: 'Fulfillment unclear',
+      status: 'Paid but not fulfilled',
+      severity: 'warning' as const,
+    };
+  }
+  if (
+    booking.status === 'cancelled' &&
+    (booking.paymentStatus === 'paid' || booking.paymentStatus === 'partial')
+  ) {
+    return {
+      type: 'Cancellation mismatch',
+      status: 'State mismatch',
+      severity: 'warning' as const,
+    };
+  }
+  return null;
+}
+
+function summary(values: number[]) {
+  const total = values.reduce((a, b) => a + b, 0);
+  const avg = Math.round((total / Math.max(values.length, 1)) * 10) / 10;
+  let best = 0;
+  let weak = 0;
+  values.forEach((value, idx) => {
+    if (value > values[best]) best = idx;
+    if (value < values[weak]) weak = idx;
+  });
+  return { total, avg, best, weak, bestValue: values[best] ?? 0, weakValue: values[weak] ?? 0 };
+}
+
+function MiniLineChart({
+  labels,
   data,
   compareData,
-  labels,
   tone = 'default',
-  height = 72,
   formatValue,
-}: LineChartProps) {
+}: {
+  labels: string[];
+  data: number[];
+  compareData?: number[] | null;
+  tone?: Tone;
+  formatValue?: (value: number) => string;
+}) {
   if (data.length < 2) return null;
-
-  const allVals = [...data, ...(compareData ?? [])];
-  const max = Math.max(...allVals, 1);
-  const min = 0;
-  const range = max - min || 1;
-  const w = 280;
-  const h = height;
-  const pad = { top: 8, bottom: 20, left: 4, right: 4 };
-  const plotW = w - pad.left - pad.right;
-  const plotH = h - pad.top - pad.bottom;
-  const step = plotW / (data.length - 1);
-
-  const toPoint = (v: number, i: number) =>
-    `${pad.left + i * step},${pad.top + plotH - ((v - min) / range) * plotH}`;
-
-  const mainPath = data.map(toPoint).join(' ');
-  const comparePath = compareData ? compareData.map(toPoint).join(' ') : null;
-
-  const strokeColor =
+  const all = [...data, ...(compareData ?? [])];
+  const max = Math.max(...all, 1);
+  const min = Math.min(...all, 0);
+  const span = max - min || 1;
+  const w = 520;
+  const h = 126;
+  const p = { t: 12, r: 12, b: 22, l: 12 };
+  const pw = w - p.l - p.r;
+  const ph = h - p.t - p.b;
+  const step = pw / (data.length - 1);
+  const stroke =
     tone === 'success'
       ? '#1e7a57'
       : tone === 'danger'
@@ -80,108 +159,80 @@ function LineChart({
         : tone === 'warning'
           ? '#926712'
           : '#2e5b8a';
-
-  const labelCount = Math.min(labels.length, 5);
-  const labelStep = Math.max(1, Math.round(labels.length / labelCount));
-  const visibleLabels = labels.filter(
-    (_, i) => i === 0 || i === labels.length - 1 || i % labelStep === 0
-  );
+  const toPoints = (arr: number[]) =>
+    arr.map((v, i) => `${p.l + i * step},${p.t + ph - ((v - min) / span) * ph}`).join(' ');
 
   return (
-    <svg
-      width="100%"
-      viewBox={`0 0 ${w} ${h}`}
-      preserveAspectRatio="none"
-      aria-hidden="true"
-      className="ds-line-chart"
-    >
-      {/* Grid lines */}
-      {[0, 0.5, 1].map((frac) => (
+    <svg width="100%" viewBox={`0 0 ${w} ${h}`} className="ds-line-chart" aria-hidden="true">
+      {[0, 0.5, 1].map((f) => (
         <line
-          key={frac}
-          x1={pad.left}
-          y1={pad.top + plotH * (1 - frac)}
-          x2={w - pad.right}
-          y2={pad.top + plotH * (1 - frac)}
-          stroke="rgba(16,32,48,0.07)"
+          key={f}
+          x1={p.l}
+          y1={p.t + ph * (1 - f)}
+          x2={w - p.r}
+          y2={p.t + ph * (1 - f)}
+          stroke="rgba(16,32,48,0.08)"
           strokeWidth="1"
         />
       ))}
-      {/* Compare line */}
-      {comparePath && (
+      {compareData?.length ? (
         <polyline
-          points={comparePath}
+          points={toPoints(compareData)}
           fill="none"
-          stroke={strokeColor}
-          strokeWidth="1.5"
-          strokeDasharray="4 3"
-          strokeOpacity="0.35"
-          strokeLinejoin="round"
-          strokeLinecap="round"
+          stroke="rgba(16,32,48,0.35)"
+          strokeWidth="1.4"
+          strokeDasharray="4 4"
         />
-      )}
-      {/* Main line */}
+      ) : null}
       <polyline
-        points={mainPath}
+        points={toPoints(data)}
         fill="none"
-        stroke={strokeColor}
+        stroke={stroke}
         strokeWidth="2"
         strokeLinejoin="round"
         strokeLinecap="round"
       />
-      {/* Axis labels */}
-      {data.length > 0 && (
-        <>
-          <text x={pad.left} y={h - 2} fontSize="9" fill="rgba(16,32,48,0.45)" textAnchor="start">
-            {labels[0]}
-          </text>
-          <text
-            x={w - pad.right}
-            y={h - 2}
-            fontSize="9"
-            fill="rgba(16,32,48,0.45)"
-            textAnchor="end"
-          >
-            {labels[labels.length - 1]}
-          </text>
-        </>
-      )}
-      {/* Y-axis top label */}
-      {formatValue && (
-        <text x={pad.left} y={pad.top + 8} fontSize="9" fill="rgba(16,32,48,0.45)">
+      <text x={p.l} y={h - 4} fontSize="9" fill="rgba(16,32,48,0.5)">
+        {labels[0]}
+      </text>
+      <text x={w - p.r} y={h - 4} fontSize="9" fill="rgba(16,32,48,0.5)" textAnchor="end">
+        {labels[labels.length - 1]}
+      </text>
+      {formatValue ? (
+        <text x={p.l} y={p.t + 8} fontSize="9" fill="rgba(16,32,48,0.5)">
           {formatValue(max)}
         </text>
-      )}
+      ) : null}
     </svg>
   );
 }
 
-// ─── Funnel component ─────────────────────────────────────────────────────────
+function Funnel({ stages }: { stages: ReturnType<typeof buildStorefrontFunnelStages> }) {
+  const max = Math.max(...stages.map((s) => s.count), 1);
+  const first = stages[0]?.count ?? 0;
 
-function ConversionFunnel({
-  stages,
-}: {
-  stages: { label: string; value: number; convPrev: number | null; convFirst: number }[];
-}) {
-  const max = Math.max(...stages.map((s) => s.value), 1);
   return (
-    <div className="ds-funnel">
-      {stages.map((stage, i) => (
-        <div key={stage.label} className="ds-funnel-row">
+    <div className="ds-funnel" role="list" aria-label="Storefront funnel">
+      {stages.map((s, i) => (
+        <div key={s.key} className="ds-funnel-row" role="listitem">
           <span className="ds-funnel-step">{i + 1}</span>
           <div className="ds-funnel-bar-wrap">
             <div
               className="ds-funnel-bar"
-              style={{ width: `${Math.max(4, Math.round((stage.value / max) * 100))}%` }}
+              style={{ width: `${Math.max(4, Math.round((s.count / max) * 100))}%` }}
             />
           </div>
           <div className="ds-funnel-info">
-            <span className="ds-funnel-label">{stage.label}</span>
-            <span className="ds-funnel-count">{stage.value.toLocaleString()}</span>
-            {stage.convPrev !== null ? (
-              <span className="ds-funnel-conv">{stage.convPrev}% from prev</span>
+            <span className="ds-funnel-label">{s.label}</span>
+            <span className="ds-funnel-count">{s.count.toLocaleString()}</span>
+            {i > 0 ? (
+              <span className="ds-funnel-conv">
+                Drop-off {s.dropOffFromPrevious ?? 0} ({s.dropOffPctFromPrevious ?? 0}%) -
+                Conversion {s.conversionPctFromPrevious ?? 0}% - From first{' '}
+                {first ? Math.round((s.count / first) * 100) : 0}%
+              </span>
             ) : (
-              <span className="ds-funnel-conv ds-funnel-entry">Entry</span>
+              <span className="ds-funnel-conv ds-funnel-entry">Entry stage</span>
             )}
           </div>
         </div>
@@ -190,99 +241,73 @@ function ConversionFunnel({
   );
 }
 
-// ─── Chart summary strip ──────────────────────────────────────────────────────
+const EMPHASIS: Record<StaffRole, readonly string[]> = {
+  super_admin: ['pending', 'issues', 'reviews', 'recent'],
+  catalog_manager: ['tours', 'pending', 'reviews'],
+  media_manager: ['tours', 'pending'],
+  booking_operations: ['issues', 'recent', 'pending'],
+  finance_reporting: ['revenue', 'bookings', 'cancellation', 'funnel'],
+  support_content: ['reviews', 'pending', 'recent'],
+};
 
-function ChartSummary({
-  total,
-  avgLabel,
-  bestLabel,
-}: {
-  total: string;
-  avgLabel: string;
-  bestLabel?: string;
-}) {
-  return (
-    <div className="ds-chart-summary">
-      <div className="ds-chart-stat">
-        <span className="ds-chart-stat-label">Period total</span>
-        <strong className="ds-chart-stat-value">{total}</strong>
-      </div>
-      <div className="ds-chart-stat">
-        <span className="ds-chart-stat-label">Daily avg</span>
-        <strong className="ds-chart-stat-value">{avgLabel}</strong>
-      </div>
-      {bestLabel && (
-        <div className="ds-chart-stat">
-          <span className="ds-chart-stat-label">Best day</span>
-          <strong className="ds-chart-stat-value">{bestLabel}</strong>
-        </div>
-      )}
-    </div>
-  );
-}
-
-// ─── Date-range helpers ───────────────────────────────────────────────────────
-
-function rangeLabel(range: DateRangeKey) {
-  return range === 'today'
-    ? 'Today'
-    : range === '7d'
-      ? 'Last 7 days'
-      : range === '30d'
-        ? 'Last 30 days'
-        : 'This month';
-}
-
-function rangeDays(range: DateRangeKey) {
-  return range === 'today' ? 1 : range === '7d' ? 7 : range === '30d' ? 30 : 30;
-}
-
-/** Build day labels like "Mon", "Tue" or "Apr 1", "Apr 2" */
-function buildDayLabels(days: number): string[] {
-  const labels: string[] = [];
-  const now = new Date();
-  for (let i = days - 1; i >= 0; i--) {
-    const d = new Date(now);
-    d.setDate(d.getDate() - i);
-    if (days <= 7) {
-      labels.push(d.toLocaleDateString('en-GB', { weekday: 'short' }));
-    } else {
-      labels.push(d.toLocaleDateString('en-GB', { month: 'short', day: 'numeric' }));
-    }
-  }
-  return labels;
-}
-
-// ─── Page ─────────────────────────────────────────────────────────────────────
-
-interface DashboardPageProps {
-  searchParams: Promise<{ range?: string; compare?: string }>;
-}
+const ACTIONS: Array<{
+  key: string;
+  href: string;
+  label: string;
+  helper: string;
+  roles: readonly StaffRole[];
+}> = [
+  {
+    key: 'tour',
+    href: '/catalog/tours/new',
+    label: 'Create new tour',
+    helper: 'Start guided setup',
+    roles: ['super_admin', 'catalog_manager', 'support_content'],
+  },
+  {
+    key: 'home',
+    href: '/merchandising/homepage',
+    label: 'Open homepage editor',
+    helper: 'Edit homepage draft',
+    roles: ['super_admin', 'catalog_manager'],
+  },
+  {
+    key: 'bookings',
+    href: '/bookings?status=pending',
+    label: 'Open bookings needing action',
+    helper: 'Review issue queue',
+    roles: ['super_admin', 'booking_operations', 'finance_reporting', 'support_content'],
+  },
+  {
+    key: 'reviews',
+    href: '/content-media/reviews',
+    label: 'Moderate reviews',
+    helper: 'Approve or reject',
+    roles: ['super_admin', 'catalog_manager', 'support_content'],
+  },
+  {
+    key: 'media',
+    href: '/content-media/library?tab=triage',
+    label: 'Open media issues',
+    helper: 'Repair broken assets',
+    roles: ['super_admin', 'media_manager', 'catalog_manager'],
+  },
+];
 
 export default async function DashboardPage({ searchParams }: DashboardPageProps) {
-  const sp = await searchParams;
-  const range = (
-    ['today', '7d', '30d', 'month'].includes(sp.range ?? '') ? sp.range : '7d'
-  ) as DateRangeKey;
-  const compareEnabled = sp.compare === 'prev';
-  const days = rangeDays(range);
+  const params = await searchParams;
+  const window = resolveDashboardDateWindow(params);
 
-  let tours = [] as Awaited<ReturnType<typeof listSuperAdminTours>>;
-  let bookingsResult = {
-    bookings: [] as Awaited<ReturnType<typeof listBookings>>['bookings'],
-    pagination: { total: 0, page: 1, limit: 50, totalPages: 1 },
-  };
+  const [sessionRes, toursRes, bookingsRes, reviewsRes, homepageRes] = await Promise.allSettled([
+    getSuperAdminSession(),
+    listSuperAdminTours(),
+    listBookings({ page: 1, limit: 240, status: '', query: '', channel: '' }),
+    fetchAdminGateway<AdminReviewsResponse>('/api/admin/reviews?status=pending&limit=40&page=1'),
+    getHomepageMerchandisingWorkspace(),
+  ]);
 
-  try {
-    [tours, bookingsResult] = await Promise.all([
-      listSuperAdminTours(),
-      listBookings({ page: 1, limit: 50, status: '', query: '', channel: '' }).catch(() => ({
-        bookings: [],
-        pagination: { total: 0, page: 1, limit: 50, totalPages: 1 },
-      })),
-    ]);
-  } catch (error) {
-    if (error instanceof AdminGatewayError) {
+  if (bookingsRes.status === 'rejected') {
+    if (bookingsRes.reason instanceof AdminGatewayError) {
       return (
         <div className="workspace-page">
           <ControlPageHeader
@@ -291,573 +316,837 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
             description="Live gateway data is currently unavailable."
           />
           <ErrorState
-            title="Gateway unavailable"
-            description={error.message}
+            title="Bookings gateway unavailable"
+            description={bookingsRes.reason.message}
             actions={
-              <Link href="/catalog/tours" className="control-secondary-link">
-                Open tours
+              <Link href="/bookings" className="control-secondary-link">
+                Open bookings
               </Link>
             }
           />
         </div>
       );
     }
-    throw error;
+    throw bookingsRes.reason;
   }
 
-  const { bookings } = bookingsResult;
-  const bookingMetrics = getBookingMetrics(bookings);
+  const role =
+    sessionRes.status === 'fulfilled'
+      ? normalizeRole(sessionRes.value?.role ?? 'super_admin')
+      : ('super_admin' as StaffRole);
+  const emphasis = new Set(EMPHASIS[role] ?? EMPHASIS.super_admin);
+  const quickActions = ACTIONS.filter((action) => action.roles.includes(role));
 
-  // ── Catalog health ─────────────────────────────────────────────────────────
-  const publishedCount = tours.filter((t) => t.lifecycle === 'published').length;
-  const draftCount = tours.filter((t) => t.lifecycle === 'draft').length;
-  const blockedCount = tours.filter((t) => t.lifecycle === 'qa-blocked').length;
-  const unpublishedChanges = tours.filter((t) => t.hasUnpublishedChanges).length;
+  const tours = toursRes.status === 'fulfilled' ? toursRes.value : [];
+  const bookings = bookingsRes.value.bookings;
+  const reviews = reviewsRes.status === 'fulfilled' ? reviewsRes.value : null;
+  const homepage = homepageRes.status === 'fulfilled' ? homepageRes.value : null;
 
-  // ── Booking stats ──────────────────────────────────────────────────────────
-  const confirmedBookings = bookings.filter((b) => b.status === 'confirmed');
-  const cancelledBookings = bookings.filter((b) => b.status === 'cancelled');
-  const confirmedCount = confirmedBookings.length;
-  const cancelledCount = cancelledBookings.length;
-  const cancellationRate =
-    bookings.length > 0 ? Math.round((cancelledCount / bookings.length) * 100) : 0;
+  const toursError = toursRes.status === 'rejected';
+  const reviewsError = reviewsRes.status === 'rejected';
+  const homepageError = homepageRes.status === 'rejected';
 
-  // ── Net revenue after cancellations (§1.2.1 / §2.5) ───────────────────────
-  const netRevenue = confirmedBookings.reduce((sum, b) => sum + b.totalAmount, 0);
+  const currentBookings = filterBookingsByDateWindow(bookings, window.from, window.to);
+  const previousBookings =
+    window.compareEnabled && window.compareFrom && window.compareTo
+      ? filterBookingsByDateWindow(bookings, window.compareFrom, window.compareTo)
+      : [];
+  const labels = buildDayLabels(window.from, window.totalDays);
 
-  // ── Booking issues (§2.12) ────────────────────────────────────────────────
-  const bookingIssues = bookings.filter(
-    (b) => b.status === 'pending' || b.paymentStatus === 'failed' || b.flagged
+  const netRevenue = calculateNetRevenueAfterCancellation(currentBookings);
+  const netRevenuePrev = calculateNetRevenueAfterCancellation(previousBookings);
+  const bookingCount = currentBookings.length;
+  const bookingPrev = previousBookings.length;
+  const cancelled = currentBookings.filter((b) => b.status === 'cancelled').length;
+  const cancelledPrev = previousBookings.filter((b) => b.status === 'cancelled').length;
+  const cancellationRate = bookingCount ? Math.round((cancelled / bookingCount) * 1000) / 10 : 0;
+  const cancellationRatePrev = bookingPrev
+    ? Math.round((cancelledPrev / bookingPrev) * 1000) / 10
+    : 0;
+
+  const bookingIssues = bookings
+    .map((booking) => {
+      const issue = inferIssue(booking);
+      return issue ? { booking, ...issue } : null;
+    })
+    .filter((row): row is NonNullable<typeof row> => Boolean(row));
+
+  const pendingReviews = (reviews?.reviews ?? []).filter(
+    (review) =>
+      review.moderationState === 'pending' || (review as { status?: string }).status === 'pending'
   );
+  const pendingReviewMediaCount = pendingReviews.filter(
+    (review) => (review.photoCount ?? 0) > 0
+  ).length;
 
-  // ── Content tasks ──────────────────────────────────────────────────────────
-  const missingHero = tours.filter((t) =>
-    t.missingIndicators.some(
-      (i) => i.toLowerCase().includes('hero') || i.toLowerCase().includes('image')
+  const brokenMediaTours = tours.filter((tour) => tour.mediaHealth === 'issue');
+  const unpublishedHomepageChanges = homepage?.pendingChanges ?? [];
+  const draftTours = tours.filter((tour) => tour.lifecycle === 'draft');
+  const lowReadinessTours = tours.filter((tour) => tour.readinessScore < 60);
+  const staleThreshold = window.to.getTime() - 45 * 86400000;
+  const staleTours = tours.filter((tour) => {
+    if (!tour.updatedAt) return false;
+    const ts = new Date(tour.updatedAt).getTime();
+    return Number.isFinite(ts) && ts < staleThreshold;
+  });
+
+  const pendingTaskSeed = [
+    ...bookingIssues
+      .slice(0, 12)
+      .map((item) => ({
+        id: `bk-${item.booking.id}`,
+        priority: 1,
+        createdAt: item.booking.createdAt,
+        title: `Booking issue - ${item.booking.reference}`,
+        category: 'Booking issues',
+        status: item.status,
+        owner: 'Booking Operations',
+        context: `${item.booking.customerName} - ${item.booking.channel}`,
+        ageLabel: ageLabel(item.booking.createdAt),
+        href: `/bookings/${item.booking.id}`,
+        severity: item.severity as Sev,
+      })),
+    ...pendingReviews
+      .slice(0, 12)
+      .map((review) => ({
+        id: `rv-${review.id}`,
+        priority: 2,
+        createdAt: review.createdAt,
+        title: `Review moderation - ${(review.user?.name ?? 'Guest').trim() || 'Guest review'}`,
+        category: 'Reviews pending approval',
+        status: (review.photoCount ?? 0) > 0 ? 'Media moderation pending' : 'Pending moderation',
+        owner: 'Support / Content Assistant',
+        context: review.tour?.title ?? 'Storefront review',
+        ageLabel: ageLabel(review.createdAt),
+        href: '/content-media/reviews',
+        severity: (review.photoCount ?? 0) > 0 ? 'warning' : 'info',
+      })),
+    ...brokenMediaTours
+      .slice(0, 8)
+      .map((tour) => ({
+        id: `md-${tour.id}`,
+        priority: 3,
+        createdAt: tour.updatedAt,
+        title: `Broken media - ${tour.title}`,
+        category: 'Broken media',
+        status: 'Asset repair needed',
+        owner: 'Media Manager',
+        context: tour.mediaHealthHint,
+        ageLabel: ageLabel(tour.updatedAt),
+        href: `/catalog/tours/${tour.id}?section=media`,
+        severity: 'warning' as const,
+      })),
+    ...unpublishedHomepageChanges
+      .slice(0, 8)
+      .map((change, idx) => ({
+        id: `hp-${idx}`,
+        priority: 4,
+        title: `Homepage draft - ${change}`,
+        category: 'Unpublished homepage changes',
+        status: 'Draft not published',
+        owner: 'Catalog Manager',
+        context: 'Homepage merchandising workspace',
+        ageLabel: '-',
+        href: '/merchandising/homepage',
+        severity: 'info' as const,
+      })),
+    ...draftTours
+      .slice(0, 8)
+      .map((tour) => ({
+        id: `dr-${tour.id}`,
+        priority: 5,
+        createdAt: tour.updatedAt,
+        title: `Draft tour - ${tour.title}`,
+        category: 'Draft tours needing completion',
+        status: `${tour.readinessScore}% readiness`,
+        owner: tour.ownerLabel,
+        context: `${tour.optionsCount} options`,
+        ageLabel: ageLabel(tour.updatedAt),
+        href: `/catalog/tours/${tour.id}`,
+        severity: 'info' as const,
+      })),
+    ...lowReadinessTours
+      .slice(0, 8)
+      .map((tour) => ({
+        id: `lr-${tour.id}`,
+        priority: 6,
+        createdAt: tour.updatedAt,
+        title: `Low readiness - ${tour.title}`,
+        category: 'Low-readiness tours',
+        status: `${tour.readinessScore}% readiness`,
+        owner: tour.ownerLabel,
+        context: tour.missingIndicators.slice(0, 2).join(', ') || 'Quality issue',
+        ageLabel: ageLabel(tour.updatedAt),
+        href: `/catalog/tours/${tour.id}`,
+        severity: 'warning' as const,
+      })),
+    ...staleTours
+      .slice(0, 8)
+      .map((tour) => ({
+        id: `st-${tour.id}`,
+        priority: 7,
+        createdAt: tour.updatedAt,
+        title: `Stale content - ${tour.title}`,
+        category: 'Stale content warnings',
+        status: 'Needs fresh review',
+        owner: tour.ownerLabel,
+        context: tour.updatedLabel,
+        ageLabel: ageLabel(tour.updatedAt),
+        href: `/catalog/tours/${tour.id}`,
+        severity: 'info' as const,
+      })),
+  ] as TaskRow[];
+  const pendingTasks = sortTasksByPriorityAndAge(pendingTaskSeed);
+
+  const prevIssues = previousBookings.filter((b) => inferIssue(b)).length;
+  const prevReviewPending =
+    window.compareEnabled && window.compareFrom && window.compareTo
+      ? pendingReviews.filter((r) => {
+          const ts = new Date(r.createdAt).getTime();
+          return (
+            Number.isFinite(ts) &&
+            ts >= window.compareFrom!.getTime() &&
+            ts <= window.compareTo!.getTime()
+          );
+        }).length
+      : 0;
+  const prevPendingCount =
+    prevIssues + prevReviewPending + brokenMediaTours.length + unpublishedHomepageChanges.length;
+
+  const netSeries = buildDailySeries(
+    currentBookings,
+    window.from,
+    window.totalDays,
+    bookingNetAmount
+  );
+  const bookingSeries = buildDailySeries(currentBookings, window.from, window.totalDays, () => 1);
+  const cancellationSeries = buildDailyRateSeries(
+    currentBookings,
+    window.from,
+    window.totalDays,
+    (b) => b.status === 'cancelled'
+  );
+  const compareNetSeries =
+    window.compareEnabled && window.compareFrom
+      ? buildDailySeries(previousBookings, window.compareFrom, window.totalDays, bookingNetAmount)
+      : null;
+  const compareBookingSeries =
+    window.compareEnabled && window.compareFrom
+      ? buildDailySeries(previousBookings, window.compareFrom, window.totalDays, () => 1)
+      : null;
+  const compareCancellationSeries =
+    window.compareEnabled && window.compareFrom
+      ? buildDailyRateSeries(
+          previousBookings,
+          window.compareFrom,
+          window.totalDays,
+          (b) => b.status === 'cancelled'
+        )
+      : null;
+
+  const revenueStats = summary(netSeries);
+  const bookingStats = summary(bookingSeries);
+  const cancellationStats = summary(cancellationSeries);
+  const funnelCounts = inferStorefrontFunnelCounts(currentBookings);
+  const funnelStages = buildStorefrontFunnelStages(funnelCounts);
+  const funnelOverall = funnelCounts.homepageVisit
+    ? Math.round((funnelCounts.paidBooking / funnelCounts.homepageVisit) * 100)
+    : 0;
+
+  const toursAttention = tours
+    .filter(
+      (tour) =>
+        tour.mediaHealth !== 'healthy' ||
+        tour.readinessScore < 80 ||
+        tour.missingIndicators.length > 0 ||
+        tour.priceBandMode === 'incomplete'
     )
-  );
-  const noOptions = tours.filter((t) => t.optionsCount === 0);
-  const missingMeetingPoint = tours.filter((t) =>
-    t.missingIndicators.some((i) => i.toLowerCase().includes('meeting'))
-  );
-  const unpublishedTours = tours.filter((t) => t.hasUnpublishedChanges);
-  const toursNeedingAttention = tours.filter(
-    (t) => t.missingIndicators.length > 0 || t.lifecycle === 'qa-blocked'
-  );
-
-  // Pending tasks total — §2.5: booking issues + content tasks
-  const pendingTaskCount =
-    bookingIssues.length + missingHero.length + noOptions.length + missingMeetingPoint.length;
-  // Reviews pending — placeholder until reviews API exists
-  const reviewsPending = 0;
-
-  // ── Trend data — illustrative 7/30-day buckets ────────────────────────────
-  const dayLabels = buildDayLabels(days);
-  // Distribute confirmed bookings across days based on createdAt
-  const revenueByDay: number[] = Array(days).fill(0);
-  const bookingsByDay: number[] = Array(days).fill(0);
-  const cancellationsByDay: number[] = Array(days).fill(0);
-  const now = Date.now();
-  for (const b of bookings) {
-    const diff = now - new Date(b.createdAt).getTime();
-    const dayIdx = days - 1 - Math.floor(diff / 86_400_000);
-    if (dayIdx >= 0 && dayIdx < days) {
-      bookingsByDay[dayIdx]++;
-      if (b.status === 'confirmed') revenueByDay[dayIdx] += b.totalAmount;
-      if (b.status === 'cancelled') cancellationsByDay[dayIdx]++;
-    }
-  }
-  // Fill illustrative baseline if data is sparse (no real historical data from API)
-  const hasRealTrend = bookings.length > 0;
-  const revTrend = hasRealTrend
-    ? revenueByDay
-    : [42000, 38000, 55000, 61000, 49000, 67000, 58000].slice(-days);
-  const bkgTrend = hasRealTrend ? bookingsByDay : [8, 12, 9, 15, 11, 18, 14].slice(-days);
-  const canTrend = hasRealTrend ? cancellationsByDay : [1, 2, 1, 3, 2, 1, 2].slice(-days);
-
-  const revTotal = revTrend.reduce((a, b) => a + b, 0);
-  const revAvg = Math.round(revTotal / days);
-  const revBest = Math.max(...revTrend);
-  const bkgTotal = bkgTrend.reduce((a, b) => a + b, 0);
-  const bkgAvg = Math.round(bkgTotal / days);
-  const bkgBest = Math.max(...bkgTrend);
-  const canTotal = canTrend.reduce((a, b) => a + b, 0);
-  const canRate = bkgTotal > 0 ? Math.round((canTotal / bkgTotal) * 100) : 0;
-
-  // ── Conversion funnel (§1.3.1 / §2.10) ───────────────────────────────────
-  const funnelRaw = [
-    { label: 'Homepage visit', value: 4200 },
-    { label: 'Tour page view', value: 1820 },
-    { label: 'Add to cart', value: 640 },
-    { label: 'Checkout', value: 280 },
-    {
-      label: 'Paid booking',
-      value: bookingMetrics.confirmedCount > 0 ? bookingMetrics.confirmedCount : 210,
-    },
-  ];
-  const funnelStages = funnelRaw.map((stage, i) => ({
-    label: stage.label,
-    value: stage.value,
-    convPrev: i === 0 ? null : Math.round((stage.value / funnelRaw[i - 1].value) * 100),
-    convFirst: Math.round((stage.value / funnelRaw[0].value) * 100),
-  }));
-  const overallConv = funnelStages[funnelStages.length - 1].convFirst;
+    .sort((a, b) => a.readinessScore - b.readinessScore)
+    .slice(0, 12);
 
   return (
     <div className="workspace-page ds-page">
-      {/* ── Page header ──────────────────────────────────────────────────────── */}
       <div className="ds-page-header-block">
         <ControlPageHeader
           eyebrow="SeaLand"
           title="Dashboard"
-          description={`${rangeLabel(range)} · Bookings, revenue, funnel and pending actions`}
-          meta={`${tours.length.toLocaleString()} tours · ${bookingsResult.pagination.total.toLocaleString()} total bookings`}
+          description="Operational overview for SeaLand storefront"
+          meta={`Range: ${window.label}${window.compareEnabled ? ` (${window.compareLabel})` : ''} - ${bookingsRes.value.pagination.total.toLocaleString()} bookings indexed`}
           actions={
             <>
-              <Link href="/content-media/reviews" className="control-secondary-link">
-                Reviews
-              </Link>
-              <Link href="/bookings" className="control-secondary-link">
-                Bookings
-              </Link>
               <Link href="/catalog/tours/new" className="control-primary-link">
-                New tour
+                Create tour
+              </Link>
+              <Link href="/bookings?status=pending" className="control-secondary-link">
+                Booking issues
               </Link>
             </>
           }
         />
-        <Suspense fallback={null}>
-          <DashboardDateRange current={range} compareEnabled={compareEnabled} />
-        </Suspense>
+        <div className="s2d-header-controls">
+          <DashboardDateRange
+            current={window.key}
+            compareEnabled={window.compareEnabled}
+            customFrom={window.fromInput}
+            customTo={window.toInput}
+          />
+          <details className="s2d-quick-menu">
+            <summary>Quick actions</summary>
+            <div className="s2d-quick-menu-list" role="menu" aria-label="Quick actions menu">
+              {quickActions.map((a) => (
+                <Link key={a.key} href={a.href} role="menuitem" className="s2d-quick-menu-item">
+                  <strong>{a.label}</strong>
+                  <span>{a.helper}</span>
+                </Link>
+              ))}
+            </div>
+          </details>
+        </div>
       </div>
-
-      {/* ── Layer A — KPI strip (§2.5) ────────────────────────────────────── */}
-      <section className="ds-kpi-strip" aria-label="Key performance indicators">
-        {/* 1. Net revenue */}
-        <Link href="/reporting" className="ds-kpi-card">
-          <span className="ds-kpi-label">Net revenue</span>
-          <strong className="ds-kpi-value">
-            {formatTRY(netRevenue > 0 ? netRevenue : revTotal)}
-          </strong>
-          <span className="ds-kpi-note">After cancellations</span>
-        </Link>
-
-        {/* 2. Bookings */}
-        <Link href="/bookings?status=confirmed" className="ds-kpi-card">
-          <span className="ds-kpi-label">Bookings</span>
-          <strong className="ds-kpi-value">{confirmedCount}</strong>
-          <span className="ds-kpi-note">Confirmed this period</span>
-        </Link>
-
-        {/* 3. Cancellation rate */}
-        <Link href="/bookings?status=cancelled" className="ds-kpi-card">
-          <span className="ds-kpi-label">Cancellation rate</span>
-          <strong className={`ds-kpi-value ${cancellationRate > 15 ? 'ds-kpi-value-warn' : ''}`}>
-            {cancellationRate}%
-          </strong>
-          <span className="ds-kpi-note">
-            {cancelledCount} of {bookings.length} bookings
-          </span>
-        </Link>
-
-        {/* 4. Pending tasks */}
-        <Link href="/bookings" className="ds-kpi-card">
-          <span className="ds-kpi-label">Pending tasks</span>
-          <strong className={`ds-kpi-value ${pendingTaskCount > 0 ? 'ds-kpi-value-warn' : ''}`}>
-            {pendingTaskCount}
-          </strong>
-          <span className="ds-kpi-note">Bookings · catalog · media</span>
-        </Link>
-
-        {/* 5. Review approvals pending */}
-        <Link href="/content-media/reviews" className="ds-kpi-card">
-          <span className="ds-kpi-label">Reviews pending</span>
-          <strong className={`ds-kpi-value ${reviewsPending > 0 ? 'ds-kpi-value-info' : ''}`}>
-            {reviewsPending}
-          </strong>
-          <span className="ds-kpi-note">Awaiting moderation</span>
-        </Link>
-
-        {/* 6. Booking issues */}
-        <Link href="/bookings" className="ds-kpi-card">
-          <span className="ds-kpi-label">Booking issues</span>
-          <strong
-            className={`ds-kpi-value ${bookingIssues.length > 0 ? 'ds-kpi-value-danger' : ''}`}
-          >
-            {bookingIssues.length}
-          </strong>
-          <span className="ds-kpi-note">{bookingIssues.length > 0 ? 'Needs action' : 'Clear'}</span>
-        </Link>
-      </section>
-
-      {/* ── Layer B — Trend charts (§2.7–2.10) ───────────────────────────── */}
-      <section className="ds-graphs-row" aria-label="Trend charts">
-        {/* Revenue trend */}
-        <article className="workspace-panel ds-graph-card">
-          <div className="ds-graph-head">
-            <div>
-              <span className="ds-graph-label">Revenue trend</span>
-              <strong className="ds-graph-value">
-                {formatTRY(revTotal > 0 ? revTotal : netRevenue)}
-              </strong>
-            </div>
-            <Link href="/reporting" className="panel-link ds-graph-link">
-              Reports →
-            </Link>
+      <section className="metric-strip cp-metric-strip s2d-kpi-strip" aria-label="Dashboard KPIs">
+        <article className="metric-tile s2d-kpi-card">
+          <div className="s2d-kpi-row">
+            <span>Net revenue</span>
+            <span className="s2d-kpi-delta">
+              {deltaLabel(window.compareEnabled, netRevenue, netRevenuePrev)}
+            </span>
           </div>
-          <ChartSummary
-            total={formatTRY(revTotal > 0 ? revTotal : netRevenue)}
-            avgLabel={formatTRY(revAvg)}
-            bestLabel={formatTRY(revBest)}
-          />
-          <LineChart data={revTrend} labels={dayLabels} tone="success" formatValue={formatTRY} />
+          <strong>{formatTRY(netRevenue)}</strong>
+          <small>Net revenue after cancellation</small>
         </article>
-
-        {/* Bookings trend */}
-        <article className="workspace-panel ds-graph-card">
-          <div className="ds-graph-head">
-            <div>
-              <span className="ds-graph-label">Bookings trend</span>
-              <strong className="ds-graph-value">{bkgTotal} bookings</strong>
-            </div>
-            <Link href="/bookings" className="panel-link ds-graph-link">
-              All →
-            </Link>
+        <article className="metric-tile s2d-kpi-card">
+          <div className="s2d-kpi-row">
+            <span>Bookings</span>
+            <span className="s2d-kpi-delta">
+              {deltaLabel(window.compareEnabled, bookingCount, bookingPrev)}
+            </span>
           </div>
-          <ChartSummary
-            total={`${bkgTotal}`}
-            avgLabel={`${bkgAvg}/day`}
-            bestLabel={`${bkgBest} peak`}
-          />
-          <LineChart data={bkgTrend} labels={dayLabels} tone="default" />
+          <strong>{bookingCount.toLocaleString()}</strong>
+          <small>Bookings in selected range</small>
         </article>
-
-        {/* Cancellation trend */}
-        <article className="workspace-panel ds-graph-card">
-          <div className="ds-graph-head">
-            <div>
-              <span className="ds-graph-label">Cancellation trend</span>
-              <strong className={`ds-graph-value ${canTotal > 0 ? 'ds-kpi-value-warn' : ''}`}>
-                {canTotal} total
-              </strong>
-            </div>
-            <Link href="/bookings?status=cancelled" className="panel-link ds-graph-link">
-              View →
-            </Link>
+        <article className="metric-tile s2d-kpi-card">
+          <div className="s2d-kpi-row">
+            <span>Cancellation rate</span>
+            <span className="s2d-kpi-delta">
+              {deltaLabel(
+                window.compareEnabled,
+                Math.round(cancellationRate),
+                Math.round(cancellationRatePrev)
+              )}
+            </span>
           </div>
-          <ChartSummary total={`${canTotal}`} avgLabel={`${canRate}% rate`} />
-          <LineChart data={canTrend} labels={dayLabels} tone="danger" />
+          <strong>{cancellationRate.toFixed(1)}%</strong>
+          <small>
+            <SeverityBadge
+              severity={
+                cancellationRate >= 20 ? 'blocker' : cancellationRate >= 12 ? 'warning' : 'info'
+              }
+            >
+              {cancelled} cancellations
+            </SeverityBadge>
+          </small>
         </article>
-
-        {/* Conversion funnel — compact summary in graph row */}
-        <article className="workspace-panel ds-graph-card">
-          <div className="ds-graph-head">
-            <div>
-              <span className="ds-graph-label">Conversion funnel</span>
-              <strong className="ds-graph-value">{overallConv}% overall</strong>
-            </div>
+        <article className="metric-tile s2d-kpi-card">
+          <div className="s2d-kpi-row">
+            <span>Pending tasks</span>
+            <span className="s2d-kpi-delta">
+              {deltaLabel(window.compareEnabled, pendingTasks.length, prevPendingCount)}
+            </span>
           </div>
-          <ChartSummary
-            total={`${overallConv}%`}
-            avgLabel={`${funnelStages[2].convPrev ?? 0}% to cart`}
-            bestLabel={`${funnelStages[3].convPrev ?? 0}% checkout`}
-          />
-          <ConversionFunnel stages={funnelStages} />
+          <strong>{pendingTasks.length.toLocaleString()}</strong>
+          <small>Operational queue items</small>
+        </article>
+        <article className="metric-tile s2d-kpi-card">
+          <div className="s2d-kpi-row">
+            <span>Review approvals pending</span>
+            <span className="s2d-kpi-delta">
+              {deltaLabel(window.compareEnabled, pendingReviews.length, prevReviewPending)}
+            </span>
+          </div>
+          <strong>{pendingReviews.length.toLocaleString()}</strong>
+          <small>{pendingReviewMediaCount} include media moderation</small>
+        </article>
+        <article className="metric-tile s2d-kpi-card">
+          <div className="s2d-kpi-row">
+            <span>Booking issues</span>
+            <span className="s2d-kpi-delta">
+              {deltaLabel(window.compareEnabled, bookingIssues.length, prevIssues)}
+            </span>
+          </div>
+          <strong>{bookingIssues.length.toLocaleString()}</strong>
+          <small>Records requiring operator action</small>
         </article>
       </section>
 
-      {/* ── Layer C — Action / queue row ─────────────────────────────────── */}
+      <section className="s2d-chart-grid" aria-label="Trend charts">
+        <article
+          className="workspace-panel s2d-panel"
+          data-emphasis={emphasis.has('revenue') ? 'high' : 'normal'}
+        >
+          <div className="s2d-panel-head">
+            <div>
+              <span className="s2d-panel-kicker">Revenue trend</span>
+              <strong className="s2d-panel-value">{formatTRY(netRevenue)}</strong>
+            </div>
+          </div>
+          <div className="ds-chart-summary">
+            <div className="ds-chart-stat">
+              <span className="ds-chart-stat-label">Current total</span>
+              <strong className="ds-chart-stat-value">{formatTRY(revenueStats.total)}</strong>
+            </div>
+            <div className="ds-chart-stat">
+              <span className="ds-chart-stat-label">Average / day</span>
+              <strong className="ds-chart-stat-value">{formatTRY(revenueStats.avg)}</strong>
+            </div>
+            <div className="ds-chart-stat">
+              <span className="ds-chart-stat-label">Best day</span>
+              <strong className="ds-chart-stat-value">
+                {labels[revenueStats.best] ?? '-'} ({formatTRY(revenueStats.bestValue)})
+              </strong>
+            </div>
+          </div>
+          <MiniLineChart
+            labels={labels}
+            data={netSeries}
+            compareData={compareNetSeries}
+            tone="success"
+            formatValue={formatTRY}
+          />
+        </article>
+        <article
+          className="workspace-panel s2d-panel"
+          data-emphasis={emphasis.has('bookings') ? 'high' : 'normal'}
+        >
+          <div className="s2d-panel-head">
+            <div>
+              <span className="s2d-panel-kicker">Bookings trend</span>
+              <strong className="s2d-panel-value">{bookingCount.toLocaleString()}</strong>
+            </div>
+          </div>
+          <div className="ds-chart-summary">
+            <div className="ds-chart-stat">
+              <span className="ds-chart-stat-label">Current total</span>
+              <strong className="ds-chart-stat-value">{bookingStats.total.toLocaleString()}</strong>
+            </div>
+            <div className="ds-chart-stat">
+              <span className="ds-chart-stat-label">Average / day</span>
+              <strong className="ds-chart-stat-value">{bookingStats.avg.toLocaleString()}</strong>
+            </div>
+            <div className="ds-chart-stat">
+              <span className="ds-chart-stat-label">Strongest day</span>
+              <strong className="ds-chart-stat-value">
+                {labels[bookingStats.best] ?? '-'} ({bookingStats.bestValue.toLocaleString()})
+              </strong>
+            </div>
+            <div className="ds-chart-stat">
+              <span className="ds-chart-stat-label">Weakest day</span>
+              <strong className="ds-chart-stat-value">
+                {labels[bookingStats.weak] ?? '-'} ({bookingStats.weakValue.toLocaleString()})
+              </strong>
+            </div>
+          </div>
+          <MiniLineChart labels={labels} data={bookingSeries} compareData={compareBookingSeries} />
+        </article>
+        <article
+          className="workspace-panel s2d-panel"
+          data-emphasis={emphasis.has('cancellation') ? 'high' : 'normal'}
+        >
+          <div className="s2d-panel-head">
+            <div>
+              <span className="s2d-panel-kicker">Cancellation trend</span>
+              <strong className="s2d-panel-value">{cancellationRate.toFixed(1)}%</strong>
+            </div>
+          </div>
+          <div className="ds-chart-summary">
+            <div className="ds-chart-stat">
+              <span className="ds-chart-stat-label">Cancellation count</span>
+              <strong className="ds-chart-stat-value">{cancelled.toLocaleString()}</strong>
+            </div>
+            <div className="ds-chart-stat">
+              <span className="ds-chart-stat-label">Average rate / day</span>
+              <strong className="ds-chart-stat-value">{cancellationStats.avg.toFixed(1)}%</strong>
+            </div>
+            <div className="ds-chart-stat">
+              <span className="ds-chart-stat-label">Highest day</span>
+              <strong className="ds-chart-stat-value">
+                {labels[cancellationStats.best] ?? '-'} ({cancellationStats.bestValue.toFixed(1)}%)
+              </strong>
+            </div>
+          </div>
+          <MiniLineChart
+            labels={labels}
+            data={cancellationSeries}
+            compareData={compareCancellationSeries}
+            tone="danger"
+            formatValue={(v) => `${v.toFixed(1)}%`}
+          />
+        </article>
+        <article
+          className="workspace-panel s2d-panel"
+          data-emphasis={emphasis.has('funnel') ? 'high' : 'normal'}
+        >
+          <div className="s2d-panel-head">
+            <div>
+              <span className="s2d-panel-kicker">Storefront conversion funnel</span>
+              <strong className="s2d-panel-value">{funnelOverall}% overall conversion</strong>
+            </div>
+          </div>
+          <Funnel stages={funnelStages} />
+        </article>
+      </section>
 
-      {/* §2.12 — Booking issues */}
-      <section className="workspace-panel ds-issues-panel">
-        <ControlSectionHeader
-          title={`Booking issues${bookingIssues.length > 0 ? ` (${bookingIssues.length})` : ''}`}
-          description="Bookings that need operational follow-up — pending payment, failed state, or flagged."
-          actions={
-            <Link href="/bookings" className="panel-link">
-              All bookings
-            </Link>
-          }
-        />
-
-        {bookingIssues.length === 0 ? (
-          <EmptyState title="No issues" description="All bookings are in a healthy state." />
-        ) : (
-          <div className="data-table-wrapper">
-            <table className="data-table ds-issues-table" aria-label="Booking issues">
-              <thead>
-                <tr>
-                  <th>Reference</th>
-                  <th>Customer</th>
-                  <th>Issue</th>
-                  <th>Age</th>
-                  <th>Status</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {bookingIssues.slice(0, 8).map((b) => {
-                  const issueType =
-                    b.paymentStatus === 'failed'
-                      ? 'Payment failed'
-                      : b.flagged
-                        ? 'Flagged for review'
-                        : 'Booking pending';
-                  return (
-                    <tr key={b.id}>
+      <section className="s2d-ops-grid">
+        <article
+          className="workspace-panel s2d-panel"
+          data-emphasis={emphasis.has('pending') ? 'high' : 'normal'}
+        >
+          <ControlSectionHeader
+            title={`Pending tasks (${pendingTasks.length})`}
+            description="Priority order: booking issues, reviews, broken media, homepage drafts, draft tours, low readiness, stale content."
+            actions={
+              <Link href="/bookings" className="panel-link">
+                Open bookings queue
+              </Link>
+            }
+          />
+          {pendingTasks.length === 0 ? (
+            <EmptyState title="No pending tasks" description="Operational queue is clear." />
+          ) : (
+            <div className="data-table-wrapper">
+              <table className="data-table" aria-label="Pending tasks queue">
+                <thead>
+                  <tr>
+                    <th>Priority</th>
+                    <th>Task type</th>
+                    <th>Item</th>
+                    <th>Status</th>
+                    <th>Owner</th>
+                    <th>Age</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pendingTasks.slice(0, 25).map((task) => (
+                    <tr key={task.id}>
                       <td>
-                        <span className="ds-booking-ref">{b.reference}</span>
+                        <span className="ds-table-meta">P{task.priority}</span>
+                      </td>
+                      <td>
+                        <span className="ds-table-title">{task.category}</span>
                       </td>
                       <td>
                         <div>
-                          <strong>{b.customerName}</strong>
-                          <span className="ds-table-meta">{b.customerEmail}</span>
+                          <strong>{task.title}</strong>
+                          <span className="ds-table-meta">{task.context}</span>
                         </div>
                       </td>
                       <td>
-                        <SeverityBadge
-                          severity={
-                            b.paymentStatus === 'failed'
-                              ? 'blocker'
-                              : b.flagged
-                                ? 'warning'
-                                : 'info'
-                          }
-                        >
-                          {issueType}
-                        </SeverityBadge>
+                        <SeverityBadge severity={task.severity}>{task.status}</SeverityBadge>
                       </td>
                       <td>
-                        <span className="ds-table-meta">{ageLabel(b.createdAt)}</span>
+                        <span className="ds-table-meta">{task.owner}</span>
                       </td>
                       <td>
-                        <SeverityBadge
-                          severity={
-                            b.status === 'cancelled'
-                              ? 'blocker'
-                              : b.status === 'pending'
-                                ? 'warning'
-                                : 'info'
-                          }
-                        >
-                          {b.status}
-                        </SeverityBadge>
+                        <span className="ds-table-meta">{task.ageLabel}</span>
                       </td>
                       <td>
-                        <div className="ds-row-actions">
-                          <Link href={`/bookings/${b.id}`} className="control-secondary-link">
-                            Open
+                        <Link href={task.href} className="control-secondary-link">
+                          Open
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </article>
+        <article className="workspace-panel s2d-panel s2d-quick-actions-panel">
+          <ControlSectionHeader
+            title="Quick actions"
+            description="Start high-value tasks in one click."
+          />
+          <div className="s2d-quick-actions-list">
+            {quickActions.map((a) => (
+              <Link key={a.key} href={a.href} className="s2d-quick-action-link">
+                <strong>{a.label}</strong>
+                <span>{a.helper}</span>
+              </Link>
+            ))}
+          </div>
+        </article>
+      </section>
+
+      <section className="s2d-two-column-grid">
+        <article
+          className="workspace-panel s2d-panel"
+          data-emphasis={emphasis.has('issues') ? 'high' : 'normal'}
+        >
+          <ControlSectionHeader
+            title={`Booking issues${bookingIssues.length ? ` (${bookingIssues.length})` : ''}`}
+            description="Failed transitions, payment mismatches, cancellation mismatches, and support-sensitive anomalies."
+            actions={
+              <Link href="/bookings" className="panel-link">
+                Open booking operations
+              </Link>
+            }
+          />
+          {bookingIssues.length === 0 ? (
+            <EmptyState
+              title="No booking issues"
+              description="Booking operations are currently healthy."
+            />
+          ) : (
+            <div className="data-table-wrapper">
+              <table className="data-table" aria-label="Booking issues">
+                <thead>
+                  <tr>
+                    <th>Booking ref</th>
+                    <th>Customer</th>
+                    <th>Issue type</th>
+                    <th>Status</th>
+                    <th>Assigned</th>
+                    <th>Age</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {bookingIssues.slice(0, 10).map((entry) => (
+                    <tr key={entry.booking.id}>
+                      <td>
+                        <span className="ds-booking-ref">{entry.booking.reference}</span>
+                      </td>
+                      <td>
+                        <div>
+                          <strong>{entry.booking.customerName}</strong>
+                          <span className="ds-table-meta">{entry.booking.customerEmail}</span>
+                        </div>
+                      </td>
+                      <td>
+                        <SeverityBadge severity={entry.severity}>{entry.type}</SeverityBadge>
+                      </td>
+                      <td>
+                        <span className="ds-table-meta">{entry.status}</span>
+                      </td>
+                      <td>
+                        <span className="ds-table-meta">Unassigned</span>
+                      </td>
+                      <td>
+                        <span className="ds-table-meta">{ageLabel(entry.booking.createdAt)}</span>
+                      </td>
+                      <td>
+                        <div className="s2d-inline-actions">
+                          <Link
+                            href={`/bookings/${entry.booking.id}`}
+                            className="control-secondary-link"
+                          >
+                            Open booking
+                          </Link>
+                          <Link
+                            href={`/bookings/${entry.booking.id}?mark=reviewed`}
+                            className="control-secondary-link"
+                          >
+                            Mark reviewed
                           </Link>
                         </div>
                       </td>
                     </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </article>
+
+        <article
+          className="workspace-panel s2d-panel"
+          data-emphasis={emphasis.has('reviews') ? 'high' : 'normal'}
+        >
+          <ControlSectionHeader
+            title={`Reviews pending approval${pendingReviews.length ? ` (${pendingReviews.length})` : ''}`}
+            description="Moderation queue for new customer reviews and review media."
+            actions={
+              <Link href="/content-media/reviews" className="panel-link">
+                Open moderation queue
+              </Link>
+            }
+          />
+          {reviewsError ? (
+            <ErrorState
+              title="Review moderation unavailable"
+              description="Review queue could not be loaded."
+              actions={
+                <Link href="/?range=7d" className="control-secondary-link">
+                  Retry
+                </Link>
+              }
+            />
+          ) : pendingReviews.length === 0 ? (
+            <EmptyState
+              title="No reviews pending"
+              description="Review moderation queue is clear."
+            />
+          ) : (
+            <div className="data-table-wrapper">
+              <table className="data-table" aria-label="Pending review approvals">
+                <thead>
+                  <tr>
+                    <th>Reviewer</th>
+                    <th>Tour</th>
+                    <th>Media attached</th>
+                    <th>Submitted</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pendingReviews.slice(0, 10).map((review) => (
+                    <tr key={review.id}>
+                      <td>
+                        <strong>{(review.user?.name ?? 'Guest').trim() || 'Guest'}</strong>
+                      </td>
+                      <td>
+                        <span className="ds-table-title">
+                          {review.tour?.title ?? 'Storefront review'}
+                        </span>
+                      </td>
+                      <td>
+                        <span className="ds-table-meta">
+                          {(review.photoCount ?? 0) > 0 ? 'Yes' : 'No'}
+                        </span>
+                      </td>
+                      <td>
+                        <span className="ds-table-meta">{ageLabel(review.createdAt)}</span>
+                      </td>
+                      <td>
+                        <SeverityBadge severity={(review.photoCount ?? 0) > 0 ? 'warning' : 'info'}>
+                          {(review.photoCount ?? 0) > 0 ? 'Media pending' : 'Pending approval'}
+                        </SeverityBadge>
+                      </td>
+                      <td>
+                        <div className="s2d-inline-actions">
+                          <Link
+                            href={`/content-media/reviews?approve=${review.id}`}
+                            className="control-secondary-link"
+                          >
+                            Approve
+                          </Link>
+                          <Link
+                            href={`/content-media/reviews?reject=${review.id}`}
+                            className="control-secondary-link"
+                          >
+                            Reject
+                          </Link>
+                          <Link href="/content-media/reviews" className="control-secondary-link">
+                            Moderate
+                          </Link>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </article>
       </section>
 
-      {/* §2.13 — Reviews pending approval */}
-      <section className="workspace-panel ds-reviews-panel">
-        <ControlSectionHeader
-          title={`Reviews pending approval${reviewsPending > 0 ? ` (${reviewsPending})` : ''}`}
-          description="Customer-submitted reviews awaiting moderation before going live."
-          actions={
-            <Link href="/content-media/reviews" className="panel-link">
-              Moderation queue
-            </Link>
-          }
-        />
-        <EmptyState
-          title="No reviews pending"
-          description="All submitted reviews have been moderated. The review queue will appear here when reviews are submitted."
-        />
-      </section>
-
-      {/* §2.11 — Pending tasks queue */}
-      <section className="workspace-panel ds-tasks-panel">
-        <ControlSectionHeader
-          title={`Pending tasks${pendingTaskCount > 0 ? ` (${pendingTaskCount})` : ''}`}
-          description="Highest-priority work items — booking issues, content gaps, publishing."
-          actions={
-            <Link href="/catalog/tours" className="panel-link">
-              Open tours
-            </Link>
-          }
-        />
-
-        {pendingTaskCount === 0 && unpublishedTours.length === 0 ? (
-          <EmptyState title="All clear" description="No tasks require immediate attention." />
-        ) : (
-          <div className="ds-task-list">
-            {/* P1: Booking issues */}
-            {bookingIssues.slice(0, 2).map((b) => (
-              <div key={`bk-${b.id}`} className="ds-task-row">
-                <SeverityBadge severity="blocker">Booking issue</SeverityBadge>
-                <span className="ds-task-name">
-                  {b.reference} — {b.tourTitle}
-                </span>
-                <span className="ds-task-meta">{ageLabel(b.createdAt)}</span>
-                <Link href={`/bookings/${b.id}`} className="control-secondary-link ds-task-action">
-                  Open booking
-                </Link>
-              </div>
-            ))}
-            {/* P3: Missing hero */}
-            {missingHero.slice(0, 3).map((t) => (
-              <div key={`hero-${t.id}`} className="ds-task-row">
-                <SeverityBadge severity="warning">Missing hero</SeverityBadge>
-                <span className="ds-task-name">{t.title}</span>
-                <span className="ds-task-meta">—</span>
-                <Link
-                  href={`/catalog/tours/${t.id}`}
-                  className="control-secondary-link ds-task-action"
-                >
-                  Fix tour
-                </Link>
-              </div>
-            ))}
-            {/* P4: No options */}
-            {noOptions.slice(0, 3).map((t) => (
-              <div key={`opt-${t.id}`} className="ds-task-row">
-                <SeverityBadge severity="warning">No options</SeverityBadge>
-                <span className="ds-task-name">{t.title}</span>
-                <span className="ds-task-meta">—</span>
-                <Link
-                  href={`/catalog/tours/${t.id}`}
-                  className="control-secondary-link ds-task-action"
-                >
-                  Fix tour
-                </Link>
-              </div>
-            ))}
-            {/* P5: Unpublished changes */}
-            {unpublishedTours.slice(0, 3).map((t) => (
-              <div key={`unpub-${t.id}`} className="ds-task-row">
-                <SeverityBadge severity="info">Unpublished</SeverityBadge>
-                <span className="ds-task-name">{t.title}</span>
-                <span className="ds-task-meta">Draft edits pending</span>
-                <Link
-                  href={`/catalog/tours/${t.id}`}
-                  className="control-secondary-link ds-task-action"
-                >
-                  Review
-                </Link>
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
-
-      {/* ── §2.14 — Recent bookings table ────────────────────────────────── */}
-      <section className="workspace-panel">
+      <article
+        className="workspace-panel s2d-panel"
+        data-emphasis={emphasis.has('recent') ? 'high' : 'normal'}
+      >
         <ControlSectionHeader
           title="Recent bookings"
-          description="Latest booking activity — review, support, and follow up directly from here."
+          description="Latest booking flow with fast operational access."
           actions={
             <Link href="/bookings" className="panel-link">
               All bookings
             </Link>
           }
         />
-
-        {bookings.length === 0 ? (
-          <EmptyState title="No bookings" description="No booking data is available right now." />
-        ) : (
-          <div className="data-table-wrapper">
-            <table className="data-table ds-bookings-table" aria-label="Recent bookings">
-              <thead>
-                <tr>
-                  <th>Reference</th>
-                  <th>Customer</th>
-                  <th>Tour</th>
-                  <th>Option</th>
-                  <th>Amount</th>
-                  <th>Payment</th>
-                  <th>Status</th>
-                  <th>Date</th>
-                  <th></th>
+        <div className="data-table-wrapper">
+          <table className="data-table" aria-label="Recent bookings">
+            <thead>
+              <tr>
+                <th>Reference</th>
+                <th>Customer</th>
+                <th>Tour</th>
+                <th>Option</th>
+                <th>Amount</th>
+                <th>Payment status</th>
+                <th>Booking status</th>
+                <th>Date / time</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {currentBookings.slice(0, 12).map((b) => (
+                <tr key={b.id}>
+                  <td>
+                    <span className="ds-booking-ref">{b.reference}</span>
+                  </td>
+                  <td>
+                    <div>
+                      <strong>{b.customerName}</strong>
+                      <span className="ds-table-meta">{b.customerEmail}</span>
+                    </div>
+                  </td>
+                  <td>
+                    <span className="ds-table-title">{b.tourTitle}</span>
+                  </td>
+                  <td>
+                    <span className="ds-table-meta">{b.optionLabel}</span>
+                  </td>
+                  <td>
+                    <strong>{formatTRY(bookingNetAmount(b))}</strong>
+                  </td>
+                  <td>
+                    <span className="ds-table-meta">{b.paymentStatus}</span>
+                  </td>
+                  <td>
+                    <span className="ds-table-meta">{b.status}</span>
+                  </td>
+                  <td>
+                    <span className="ds-table-meta">{b.createdAtLabel}</span>
+                  </td>
+                  <td>
+                    <Link href={`/bookings/${b.id}`} className="control-secondary-link">
+                      Open booking
+                    </Link>
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {bookings.slice(0, 10).map((b) => (
-                  <tr key={b.id}>
-                    <td>
-                      <span className="ds-booking-ref">{b.reference}</span>
-                    </td>
-                    <td>
-                      <div>
-                        <strong>{b.customerName}</strong>
-                        <span className="ds-table-meta">{b.customerEmail}</span>
-                      </div>
-                    </td>
-                    <td>
-                      <span className="ds-table-title">{b.tourTitle}</span>
-                    </td>
-                    <td>
-                      <span className="ds-table-meta">{b.optionLabel || '—'}</span>
-                    </td>
-                    <td>
-                      <strong>{b.formattedTotal}</strong>
-                    </td>
-                    <td>
-                      <SeverityBadge
-                        severity={
-                          b.paymentStatus === 'failed'
-                            ? 'blocker'
-                            : b.paymentStatus === 'pending'
-                              ? 'warning'
-                              : 'info'
-                        }
-                      >
-                        {b.paymentStatus}
-                      </SeverityBadge>
-                    </td>
-                    <td>
-                      <SeverityBadge
-                        severity={
-                          b.status === 'cancelled'
-                            ? 'blocker'
-                            : b.status === 'pending'
-                              ? 'warning'
-                              : 'info'
-                        }
-                      >
-                        {b.status}
-                      </SeverityBadge>
-                    </td>
-                    <td>
-                      <span className="ds-table-meta">{b.tourDateLabel}</span>
-                    </td>
-                    <td>
-                      <div className="ds-row-actions">
-                        <Link href={`/bookings/${b.id}`} className="control-secondary-link">
-                          Open
-                        </Link>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </article>
 
-      {/* ── §2.15 — Tours needing attention ──────────────────────────────── */}
-      {toursNeedingAttention.length > 0 && (
-        <section className="workspace-panel">
-          <ControlSectionHeader
-            title={`Tours needing attention (${toursNeedingAttention.length})`}
-            description="Tours with content gaps, media issues, or low readiness that affect storefront quality."
+      <article
+        className="workspace-panel s2d-panel"
+        data-emphasis={emphasis.has('tours') ? 'high' : 'normal'}
+      >
+        <ControlSectionHeader
+          title="Tours needing attention"
+          description="Tours with readiness, pricing, media, or publishing posture issues."
+          actions={
+            <Link href="/catalog/tours" className="panel-link">
+              Open tours table
+            </Link>
+          }
+        />
+        {toursError ? (
+          <ErrorState
+            title="Tours unavailable"
+            description="Tour health data could not be loaded."
             actions={
-              <Link href="/catalog/tours" className="panel-link">
-                All tours
+              <Link href="/?range=7d" className="control-secondary-link">
+                Retry
               </Link>
             }
           />
+        ) : toursAttention.length === 0 ? (
+          <EmptyState title="No tours need attention" description="Catalog readiness is healthy." />
+        ) : (
           <div className="data-table-wrapper">
             <table className="data-table" aria-label="Tours needing attention">
               <thead>
@@ -865,53 +1154,48 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
                   <th>Title</th>
                   <th>Status</th>
                   <th>Readiness</th>
-                  <th>Issues</th>
-                  <th>Last edited</th>
-                  <th>Actions</th>
+                  <th>Media health</th>
+                  <th>Last edited by</th>
+                  <th>Last published</th>
+                  <th>Quick action</th>
                 </tr>
               </thead>
               <tbody>
-                {toursNeedingAttention.slice(0, 8).map((t) => (
-                  <tr key={t.id}>
+                {toursAttention.map((tour) => (
+                  <tr key={tour.id}>
                     <td>
-                      <span className="ds-table-title">{t.title}</span>
+                      <strong>{tour.title}</strong>
                     </td>
                     <td>
-                      <SeverityBadge
-                        severity={
-                          t.lifecycle === 'qa-blocked'
-                            ? 'blocker'
-                            : t.lifecycle === 'published'
-                              ? 'info'
-                              : 'warning'
-                        }
-                      >
-                        {t.lifecycle}
+                      <span className="ds-table-meta">{tour.statusLabel}</span>
+                    </td>
+                    <td>
+                      <span className="ds-readiness-score">
+                        {tour.readinessScore}% (
+                        {tour.missingIndicators.slice(0, 2).join(', ') || 'healthy'})
+                      </span>
+                    </td>
+                    <td>
+                      <SeverityBadge severity={tour.mediaHealth === 'issue' ? 'warning' : 'info'}>
+                        {tour.mediaHealthHint}
                       </SeverityBadge>
                     </td>
                     <td>
-                      <span
-                        className={`ds-readiness-score ${t.readinessScore < 50 ? 'ds-readiness-low' : t.readinessScore < 80 ? 'ds-readiness-mid' : 'ds-readiness-ok'}`}
-                      >
-                        {t.readinessScore}%
-                      </span>
+                      <span className="ds-table-meta">{tour.ownerLabel}</span>
                     </td>
                     <td>
                       <span className="ds-table-meta">
-                        {t.missingIndicators.slice(0, 2).join(', ') || '—'}
+                        {tour.lastPublishedLabel ?? 'Not published'}
                       </span>
                     </td>
                     <td>
-                      <span className="ds-table-meta">{t.updatedLabel}</span>
-                    </td>
-                    <td>
-                      <div className="ds-row-actions">
-                        <Link href={`/catalog/tours/${t.id}`} className="control-secondary-link">
-                          Open Studio
+                      <div className="s2d-inline-actions">
+                        <Link href={`/catalog/tours/${tour.id}`} className="control-secondary-link">
+                          Open studio
                         </Link>
                         <Link
-                          href={`/catalog/tours/${t.id}/preview`}
-                          className="control-ghost-button"
+                          href={`/catalog/tours/${tour.id}?preview=1`}
+                          className="control-secondary-link"
                         >
                           Preview
                         </Link>
@@ -922,91 +1206,22 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
               </tbody>
             </table>
           </div>
-        </section>
-      )}
+        )}
+      </article>
 
-      {/* ── §2.16 — Quick actions + catalog health ───────────────────────── */}
-      <section className="ds-bottom-row">
-        <article className="workspace-panel ds-action-rail-panel">
-          <ControlSectionHeader
-            title="Quick actions"
-            description="Start common daily operations."
+      {homepageError ? (
+        <section className="workspace-panel s2d-panel s2d-inline-error">
+          <ErrorState
+            title="Homepage draft status unavailable"
+            description="Homepage draft data failed to load; publish warnings may be incomplete."
+            actions={
+              <Link href="/merchandising/homepage" className="control-secondary-link">
+                Open homepage editor
+              </Link>
+            }
           />
-          <div className="ds-action-rail">
-            <Link href="/catalog/tours/new" className="ds-action-tile">
-              <span className="ds-action-icon" aria-hidden="true">
-                TR
-              </span>
-              <strong>New tour</strong>
-              <span>Guided wizard</span>
-            </Link>
-            <Link href="/merchandising/homepage" className="ds-action-tile">
-              <span className="ds-action-icon" aria-hidden="true">
-                HP
-              </span>
-              <strong>Homepage editor</strong>
-              <span>Edit blocks</span>
-            </Link>
-            <Link href="/content-media/library?tab=review" className="ds-action-tile">
-              <span className="ds-action-icon" aria-hidden="true">
-                ML
-              </span>
-              <strong>Media issues</strong>
-              <span>Fix broken assets</span>
-            </Link>
-            <Link href="/content-media/reviews" className="ds-action-tile">
-              <span className="ds-action-icon" aria-hidden="true">
-                RV
-              </span>
-              <strong>Moderate reviews</strong>
-              <span>Approve / reject</span>
-            </Link>
-            <Link href="/bookings" className="ds-action-tile">
-              <span className="ds-action-icon" aria-hidden="true">
-                BK
-              </span>
-              <strong>Pending bookings</strong>
-              <span>Needs action</span>
-            </Link>
-          </div>
-        </article>
-
-        <article className="workspace-panel ds-health-card">
-          <ControlSectionHeader title="Catalog health" description="Live tour pipeline by stage" />
-          <div className="ds-health-bars">
-            {[
-              { label: 'Published', value: publishedCount, color: '#1e7a57' },
-              {
-                label: 'Validated',
-                value: tours.filter((t) => t.lifecycle === 'validated').length,
-                color: '#2e5b8a',
-              },
-              { label: 'Draft', value: draftCount, color: '#94a3b8' },
-              { label: 'Blocked', value: blockedCount, color: '#a13f33' },
-            ].map((item) => {
-              const total = Math.max(tours.length, 1);
-              return (
-                <div key={item.label} className="ds-mini-bar-row">
-                  <span className="ds-mini-bar-label">{item.label}</span>
-                  <div className="ds-mini-bar-track">
-                    <div
-                      className="ds-mini-bar-fill"
-                      style={{
-                        width: `${Math.round((item.value / total) * 100)}%`,
-                        background: item.color,
-                      }}
-                    />
-                  </div>
-                  <span className="ds-mini-bar-value">{item.value}</span>
-                </div>
-              );
-            })}
-          </div>
-          <Link href="/catalog/tours" className="panel-link ds-health-link">
-            Open tours workspace →
-          </Link>
-        </article>
-      </section>
+        </section>
+      ) : null}
     </div>
   );
 }

@@ -11,7 +11,12 @@ export default async function TourStudioPage({
   searchParams,
 }: {
   params: Promise<{ tourId: string }>;
-  searchParams: Promise<{ releaseStatus?: string; releaseMessage?: string }>;
+  searchParams: Promise<{
+    releaseStatus?: string;
+    releaseMessage?: string;
+    onboarding?: string;
+    step?: string;
+  }>;
 }) {
   const { tourId } = await params;
   const feedback = await searchParams;
@@ -25,6 +30,15 @@ export default async function TourStudioPage({
     typeof feedback.releaseMessage === 'string' && feedback.releaseMessage.trim().length > 0
       ? feedback.releaseMessage.trim()
       : null;
+  const onboarding =
+    feedback.onboarding === '1' || feedback.onboarding === 'true' || feedback.onboarding === 'yes';
+  const onboardingStep =
+    feedback.step === 'option' ||
+    feedback.step === 'media' ||
+    feedback.step === 'pricing' ||
+    feedback.step === 'studio'
+      ? feedback.step
+      : 'option';
 
   const studio = await getSuperAdminTourStudio(tourId).catch((error) => {
     if (error instanceof AdminGatewayError) return error;
@@ -66,6 +80,8 @@ export default async function TourStudioPage({
       mediaAssets={mediaAssets}
       releaseFeedbackStatus={releaseFeedbackStatus}
       releaseFeedbackMessage={releaseFeedbackMessage}
+      onboarding={onboarding}
+      onboardingStep={onboardingStep}
     />
   );
 }
