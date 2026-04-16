@@ -35,10 +35,20 @@ const ROLE_ACCESS: Record<string, readonly StaffRole[]> = {
   settings: ['super_admin'],
 };
 
+export function normalizeRole(role: string): StaffRole {
+  const lower = role.toLowerCase();
+  // Backend may send 'ADMIN' or 'SUPER_ADMIN' — both map to super_admin
+  if (lower === 'admin' || lower === 'super_admin') return 'super_admin';
+  // Allow the other fixed roles through directly
+  if ((FIXED_ROLES as readonly string[]).includes(lower)) return lower as StaffRole;
+  // Unknown roles fall back to most-restricted role
+  return 'support_content';
+}
+
 export function navGroupVisibleForRole(groupId: string, role: string): boolean {
   const allowed = ROLE_ACCESS[groupId];
   if (!allowed) return false;
-  const normalized = role.toLowerCase();
+  const normalized = normalizeRole(role);
   return (allowed as readonly string[]).includes(normalized);
 }
 

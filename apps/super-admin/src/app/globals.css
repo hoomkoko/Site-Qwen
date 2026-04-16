@@ -11422,6 +11422,326 @@ body {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
+   DASHBOARD — section 2 additions
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── Page header block ───────────────────────────────────────────────────── */
+
+.ds-page-header-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* ── Date range bar ──────────────────────────────────────────────────────── */
+
+.ds-date-range-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.ds-date-range-bar[data-pending='true'] {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.ds-date-presets {
+  display: flex;
+  gap: 4px;
+  background: var(--color-border-subtle);
+  border-radius: var(--radius-pill);
+  padding: 3px;
+}
+
+.ds-date-preset-btn {
+  padding: 5px 14px;
+  border: none;
+  background: transparent;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-meta);
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition:
+    background 0.1s ease,
+    color 0.1s ease;
+}
+
+.ds-date-preset-btn[data-active='true'] {
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-sm);
+}
+
+.ds-date-preset-btn:hover:not([data-active='true']) {
+  background: rgba(255, 255, 255, 0.5);
+  color: var(--text-primary);
+}
+
+.ds-compare-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-meta);
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+  user-select: none;
+}
+
+.ds-compare-toggle input[type='checkbox'] {
+  width: 14px;
+  height: 14px;
+  cursor: pointer;
+  accent-color: var(--accent);
+}
+
+.ds-refresh-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--surface-content);
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 1rem;
+  transition:
+    background 0.12s ease,
+    color 0.12s ease;
+}
+
+.ds-refresh-btn:hover {
+  background: var(--surface-raised);
+  color: var(--text-primary);
+}
+
+/* ── Line chart (SVG) ────────────────────────────────────────────────────── */
+
+.ds-line-chart {
+  display: block;
+  width: 100%;
+  height: 80px;
+  overflow: visible;
+}
+
+/* ── Chart summary strip ─────────────────────────────────────────────────── */
+
+.ds-chart-summary {
+  display: flex;
+  gap: var(--space-5);
+  margin-bottom: var(--space-2);
+}
+
+.ds-chart-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.ds-chart-stat-label {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-subtle);
+}
+
+.ds-chart-stat-value {
+  font-size: var(--text-body);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+/* ── Graph card link ─────────────────────────────────────────────────────── */
+
+.ds-graph-link {
+  font-size: var(--text-meta);
+  font-weight: 600;
+  color: var(--accent);
+  flex-shrink: 0;
+  text-decoration: none;
+}
+
+.ds-graph-link:hover {
+  text-decoration: underline;
+}
+
+/* ── Conversion funnel (ds-funnel) ───────────────────────────────────────── */
+
+.ds-funnel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: var(--space-3);
+}
+
+.ds-funnel-row {
+  display: grid;
+  grid-template-columns: 20px 1fr 180px;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.ds-funnel-step {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.68rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.ds-funnel-bar-wrap {
+  height: 8px;
+  background: var(--color-border-subtle);
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.ds-funnel-bar {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 99px;
+  transition: width 0.35s ease;
+}
+
+.ds-funnel-info {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.ds-funnel-label {
+  font-size: var(--text-meta);
+  font-weight: 500;
+  color: var(--text-primary);
+  min-width: 90px;
+}
+
+.ds-funnel-count {
+  font-size: var(--text-meta);
+  font-weight: 700;
+  color: var(--text-primary);
+  min-width: 36px;
+  text-align: right;
+}
+
+.ds-funnel-conv {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.ds-funnel-entry {
+  color: var(--success);
+}
+
+/* ── Booking issues panel ────────────────────────────────────────────────── */
+
+.ds-issues-panel {
+  padding: var(--space-5) var(--space-6);
+}
+
+.ds-issues-table th,
+.ds-issues-table td {
+  font-size: var(--text-table);
+}
+
+/* ── Reviews pending panel ───────────────────────────────────────────────── */
+
+.ds-reviews-panel {
+  padding: var(--space-5) var(--space-6);
+}
+
+/* ── Readiness score ─────────────────────────────────────────────────────── */
+
+.ds-readiness-score {
+  font-size: var(--text-meta);
+  font-weight: 700;
+  display: inline-block;
+}
+
+.ds-readiness-low {
+  color: var(--danger);
+}
+.ds-readiness-mid {
+  color: var(--warning);
+}
+.ds-readiness-ok {
+  color: var(--success);
+}
+
+/* ── Pending tasks updated layout ────────────────────────────────────────── */
+
+.ds-task-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.ds-task-row:last-child {
+  border-bottom: none;
+}
+
+.ds-task-action {
+  font-size: var(--text-meta);
+  flex-shrink: 0;
+}
+
+/* ── Bottom row (quick actions + health) ─────────────────────────────────── */
+
+.ds-bottom-row {
+  display: grid;
+  grid-template-columns: 1fr 300px;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+@media (max-width: 1024px) {
+  .ds-bottom-row {
+    grid-template-columns: 1fr;
+  }
+
+  .ds-funnel-row {
+    grid-template-columns: 20px 1fr 140px;
+  }
+}
+
+@media (max-width: 680px) {
+  .ds-funnel-row {
+    grid-template-columns: 20px 1fr;
+  }
+
+  .ds-funnel-info {
+    display: none;
+  }
+
+  .ds-date-presets {
+    width: 100%;
+    justify-content: stretch;
+  }
+
+  .ds-date-preset-btn {
+    flex: 1;
+    text-align: center;
+    padding: 5px 8px;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
    REPORTING — rp- namespace
    ═══════════════════════════════════════════════════════════════════════════ */
 
