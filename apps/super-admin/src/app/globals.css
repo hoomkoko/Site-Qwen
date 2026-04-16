@@ -10976,3 +10976,520 @@ body {
     width: 36px;
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   DASHBOARD — ds- namespace
+   Sections: page, KPI strip, graphs row, sparklines, mini-bar chart,
+             pending tasks, bookings table, action rail, catalog health
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── Page ────────────────────────────────────────────────────────────────── */
+
+.ds-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+/* ── KPI strip ───────────────────────────────────────────────────────────── */
+
+.ds-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--space-4);
+}
+
+.ds-kpi-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--space-5) var(--space-5);
+  background: var(--surface-content);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  text-decoration: none;
+  color: inherit;
+  transition:
+    box-shadow 0.15s ease,
+    border-color 0.15s ease;
+  cursor: pointer;
+}
+
+.ds-kpi-card:hover {
+  box-shadow: var(--shadow-md);
+  border-color: var(--color-border-default);
+}
+
+.ds-kpi-label {
+  font-size: var(--text-label);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.ds-kpi-value {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--text-primary);
+  letter-spacing: -0.02em;
+}
+
+.ds-kpi-value-warn {
+  color: var(--warning);
+}
+.ds-kpi-value-danger {
+  color: var(--danger);
+}
+.ds-kpi-value-info {
+  color: var(--info);
+}
+
+.ds-kpi-delta {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  letter-spacing: 0.02em;
+}
+
+.ds-kpi-delta-up {
+  color: var(--success);
+}
+
+.ds-kpi-note {
+  font-size: var(--text-meta);
+  color: var(--text-subtle);
+  margin-top: 2px;
+}
+
+/* ── Trend graphs row ────────────────────────────────────────────────────── */
+
+.ds-graphs-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-4);
+}
+
+.ds-graph-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-5);
+}
+
+.ds-graph-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.ds-graph-head > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ds-graph-label {
+  font-size: var(--text-label);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.ds-graph-value {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: -0.01em;
+}
+
+.ds-graph-actions {
+  display: flex;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+.ds-graph-axis {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--text-meta);
+  color: var(--text-subtle);
+}
+
+/* ── Sparkline (inline SVG) ──────────────────────────────────────────────── */
+
+.ds-sparkline {
+  display: block;
+  width: 100%;
+  height: 36px;
+}
+
+/* ── Mini bar chart ──────────────────────────────────────────────────────── */
+
+.ds-mini-bar-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.ds-mini-bar-row {
+  display: grid;
+  grid-template-columns: 100px 1fr 48px;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.ds-mini-bar-label {
+  font-size: var(--text-meta);
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ds-mini-bar-track {
+  height: 7px;
+  border-radius: 99px;
+  background: var(--color-border-subtle);
+  overflow: hidden;
+}
+
+.ds-mini-bar-fill {
+  height: 100%;
+  border-radius: 99px;
+  transition: width 0.3s ease;
+}
+
+.ds-mini-bar-value {
+  font-size: var(--text-meta);
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-align: right;
+}
+
+/* ── Pending tasks panel ─────────────────────────────────────────────────── */
+
+.ds-tasks-panel {
+  padding: var(--space-5) var(--space-6);
+}
+
+.ds-task-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin-top: var(--space-4);
+}
+
+.ds-task-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.ds-task-row:last-child {
+  border-bottom: none;
+}
+
+.ds-task-info {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex: 1;
+  min-width: 0;
+}
+
+.ds-task-name {
+  font-size: var(--text-body);
+  font-weight: 500;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ds-task-meta {
+  font-size: var(--text-meta);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.ds-task-fix {
+  flex-shrink: 0;
+  font-size: var(--text-meta);
+}
+
+/* ── Bookings table ──────────────────────────────────────────────────────── */
+
+.ds-bookings-table th,
+.ds-bookings-table td {
+  font-size: var(--text-table);
+}
+
+.ds-booking-ref {
+  font-size: var(--text-meta);
+  font-weight: 600;
+  font-family: var(--font-mono, monospace);
+  color: var(--text-secondary);
+}
+
+.ds-table-title {
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.ds-table-meta {
+  display: block;
+  font-size: var(--text-meta);
+  color: var(--text-muted);
+}
+
+.ds-row-actions {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+/* ── Action rail — §1.2 ──────────────────────────────────────────────────── */
+
+.ds-action-rail-panel {
+  padding: var(--space-5) var(--space-6);
+}
+
+.ds-action-rail {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.ds-action-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--space-4) var(--space-4);
+  background: var(--surface-editor);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  text-decoration: none;
+  color: inherit;
+  transition:
+    background 0.12s ease,
+    box-shadow 0.12s ease,
+    border-color 0.12s ease;
+  cursor: pointer;
+}
+
+.ds-action-tile:hover {
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-sm);
+  border-color: var(--accent-soft);
+}
+
+.ds-action-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-radius: var(--radius-xs);
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  margin-bottom: 2px;
+}
+
+.ds-action-tile strong {
+  font-size: var(--text-body);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.ds-action-tile span {
+  font-size: var(--text-meta);
+  color: var(--text-muted);
+}
+
+/* ── Catalog health card ─────────────────────────────────────────────────── */
+
+.ds-health-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--space-4);
+}
+
+.ds-health-card {
+  padding: var(--space-5) var(--space-6);
+}
+
+.ds-health-bars {
+  margin: var(--space-4) 0;
+}
+
+.ds-health-link {
+  font-size: var(--text-meta);
+  font-weight: 600;
+  color: var(--accent);
+  text-decoration: none;
+  display: block;
+  margin-top: var(--space-3);
+}
+
+.ds-health-link:hover {
+  text-decoration: underline;
+}
+
+/* Quick actions grid (legacy, kept for compatibility) */
+.ds-quick-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.ds-quick-action {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: var(--space-4);
+  background: var(--surface-editor);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-sm);
+  text-decoration: none;
+  color: inherit;
+  transition: border-color 0.12s ease;
+}
+
+.ds-quick-action:hover {
+  border-color: var(--accent-soft);
+}
+
+.ds-quick-action strong {
+  font-size: var(--text-body);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.ds-quick-action span {
+  font-size: var(--text-meta);
+  color: var(--text-muted);
+}
+
+/* ── Responsive breakpoints ──────────────────────────────────────────────── */
+
+@media (max-width: 900px) {
+  .ds-kpi-strip {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .ds-graphs-row {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .ds-action-rail {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .ds-mini-bar-row {
+    grid-template-columns: 80px 1fr 40px;
+  }
+}
+
+@media (max-width: 600px) {
+  .ds-kpi-strip {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .ds-graphs-row {
+    grid-template-columns: 1fr;
+  }
+
+  .ds-action-rail {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .ds-task-info {
+    flex-wrap: wrap;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   REPORTING — rp- namespace
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.rp-funnel-panel {
+  padding: var(--space-5) var(--space-6);
+}
+
+.rp-funnel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.rp-funnel-stage {
+  display: grid;
+  grid-template-columns: 1fr 220px;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.rp-funnel-bar-wrap {
+  height: 10px;
+  background: var(--color-border-subtle);
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.rp-funnel-bar {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 99px;
+  transition: width 0.4s ease;
+}
+
+.rp-funnel-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.rp-funnel-label {
+  font-size: var(--text-body);
+  font-weight: 500;
+  color: var(--text-primary);
+  min-width: 110px;
+}
+
+.rp-funnel-count {
+  font-size: var(--text-body);
+  font-weight: 700;
+  color: var(--text-primary);
+  min-width: 48px;
+  text-align: right;
+}
+
+.rp-funnel-drop {
+  font-size: var(--text-meta);
+  color: var(--text-muted);
+  min-width: 90px;
+}
+
+@media (max-width: 680px) {
+  .rp-funnel-stage {
+    grid-template-columns: 1fr;
+  }
+
+  .rp-funnel-bar-wrap {
+    height: 8px;
+  }
+}

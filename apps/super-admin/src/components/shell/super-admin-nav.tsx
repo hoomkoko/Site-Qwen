@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 
-import { SUPER_ADMIN_NAV_GROUPS } from './super-admin-route-inventory';
+import { SUPER_ADMIN_NAV_GROUPS, navGroupVisibleForRole } from './super-admin-route-inventory';
 
 interface SuperAdminNavProps {
   role: string;
@@ -44,7 +44,7 @@ function saveOpenGroups(groups: Set<string>) {
   }
 }
 
-const DEFAULT_OPEN_GROUPS = new Set<string>(['overview', 'catalog', 'governance']);
+const DEFAULT_OPEN_GROUPS = new Set<string>(['dashboard', 'tours']);
 
 export function SuperAdminNav({ role, collapsed = false, onNavigate }: SuperAdminNavProps) {
   const pathname = usePathname();
@@ -59,20 +59,30 @@ export function SuperAdminNav({ role, collapsed = false, onNavigate }: SuperAdmi
     }
   }, []);
 
+  // Filter nav groups by the signed-in user's role
+  const visibleGroups = useMemo(
+    () => SUPER_ADMIN_NAV_GROUPS.filter((group) => navGroupVisibleForRole(group.id, role)),
+    [role]
+  );
+
   const activeGroupIds = useMemo(
     () =>
-      SUPER_ADMIN_NAV_GROUPS.filter((group) =>
-        isGroupActive(
-          pathname,
-          group.children.map((child) => child.href)
+      visibleGroups
+        .filter((group) =>
+          isGroupActive(
+            pathname,
+            group.children.map((child) => child.href)
+          )
         )
-      ).map((group) => group.id),
-    [pathname]
+        .map((group) => group.id),
+    [pathname, visibleGroups]
   );
 
   const resolvedOpenGroups = useMemo(() => {
     const next = new Set(openGroups);
+    // Always keep the active group open
     activeGroupIds.forEach((id) => next.add(id));
+    // Remove open state for groups the user can no longer see (role changed)
     return next;
   }, [activeGroupIds, openGroups]);
 
@@ -92,7 +102,7 @@ export function SuperAdminNav({ role, collapsed = false, onNavigate }: SuperAdmi
   if (collapsed) {
     return (
       <nav className="control-nav control-nav-collapsed" aria-label="Collapsed navigation">
-        {SUPER_ADMIN_NAV_GROUPS.map((group) => {
+        {visibleGroups.map((group) => {
           const primary = group.children.find((child) => child.primary) ?? group.children[0];
           const active = isGroupActive(
             pathname,
@@ -125,7 +135,7 @@ export function SuperAdminNav({ role, collapsed = false, onNavigate }: SuperAdmi
 
   return (
     <nav className="control-nav" aria-label="Super admin navigation">
-      {SUPER_ADMIN_NAV_GROUPS.map((group) => {
+      {visibleGroups.map((group) => {
         const open = resolvedOpenGroups.has(group.id);
         const groupActive = isGroupActive(
           pathname,

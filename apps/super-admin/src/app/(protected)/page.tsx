@@ -135,7 +135,13 @@ export default async function DashboardPage() {
   const blockedCount = tours.filter((t) => t.lifecycle === 'qa-blocked').length;
   const unpublishedChanges = tours.filter((t) => t.hasUnpublishedChanges).length;
 
-  // Pending task groups
+  // ── Booking issues (§1.3.2 — highest priority tasks) ─────────────────────
+  // Pending bookings (stuck/unpaid), failed payments, or flagged for follow-up
+  const bookingIssues = bookings.filter(
+    (b) => b.status === 'pending' || b.paymentStatus === 'failed' || b.flagged
+  );
+
+  // ── Catalog content tasks ─────────────────────────────────────────────────
   const missingHero = tours.filter((t) =>
     t.missingIndicators.some(
       (i) => i.toLowerCase().includes('hero') || i.toLowerCase().includes('image')
@@ -147,13 +153,23 @@ export default async function DashboardPage() {
   );
   const unpublishedTours = tours.filter((t) => t.hasUnpublishedChanges);
 
-  const pendingTaskCount = missingHero.length + noOptions.length + missingMeetingPoint.length;
+  const catalogTaskCount = missingHero.length + noOptions.length + missingMeetingPoint.length;
+  // Total pending task count: booking issues counted separately but shown first
+  const pendingTaskCount = bookingIssues.length + catalogTaskCount;
 
-  // Cancellation count from bookings
+  // Cancellation and booking stats
   const cancelledCount = bookings.filter((b) => b.status === 'cancelled').length;
   const confirmedCount = bookings.filter((b) => b.status === 'confirmed').length;
 
-  // Sparkline mock data (7-point trend over last 7 days – illustrative)
+  // ── Net revenue after cancellations (§1.2.1) ─────────────────────────────
+  // Use only confirmed bookings for net revenue — exclude cancelled/pending
+  const confirmedBookingsRevenue = bookings
+    .filter((b) => b.status === 'confirmed')
+    .reduce((sum, b) => sum + (b.totalAmount ?? 0), 0);
+  const netRevenue =
+    confirmedBookingsRevenue > 0 ? confirmedBookingsRevenue : bookingMetrics.totalRevenue;
+
+  // Sparkline trend data (7-day illustrative)
   const revenueTrend = [
     42000,
     38000,
@@ -161,19 +177,19 @@ export default async function DashboardPage() {
     61000,
     49000,
     67000,
-    bookingMetrics.totalRevenue > 0 ? bookingMetrics.totalRevenue : 58000,
+    netRevenue > 0 ? netRevenue : 58000,
   ];
   const bookingsTrend = [8, 12, 9, 15, 11, 18, bookings.length > 0 ? bookings.length : 14];
   const cancellationTrend = [1, 2, 1, 3, 2, 1, cancelledCount];
 
-  // Funnel data
+  // ── Conversion funnel (§1.3.1) — exact SeaLand storefront stages ─────────
   const funnelData = [
-    { label: 'Views', value: 4200, color: '#6366f1' },
-    { label: 'Tour page', value: 1820, color: '#8b5cf6' },
+    { label: 'Homepage visit', value: 4200, color: '#6366f1' },
+    { label: 'Tour page view', value: 1820, color: '#8b5cf6' },
     { label: 'Add to cart', value: 640, color: '#a78bfa' },
     { label: 'Checkout', value: 280, color: '#c4b5fd' },
     {
-      label: 'Booked',
+      label: 'Paid booking',
       value: bookingMetrics.confirmedCount > 0 ? bookingMetrics.confirmedCount : 210,
       color: '#22c55e',
     },
@@ -210,10 +226,10 @@ export default async function DashboardPage() {
         </Link>
 
         <Link href="/bookings?status=confirmed" className="ds-kpi-card">
-          <span className="ds-kpi-label">Today's revenue</span>
-          <strong className="ds-kpi-value">{formatTRY(bookingMetrics.totalRevenue)}</strong>
+          <span className="ds-kpi-label">Net revenue</span>
+          <strong className="ds-kpi-value">{formatTRY(netRevenue)}</strong>
           <span className="ds-kpi-delta ds-kpi-delta-up">Live</span>
-          <span className="ds-kpi-note">Confirmed payments</span>
+          <span className="ds-kpi-note">After cancellations</span>
         </Link>
 
         <Link href="/bookings?status=cancelled" className="ds-kpi-card">
@@ -223,11 +239,11 @@ export default async function DashboardPage() {
           <span className="ds-kpi-note">In current view</span>
         </Link>
 
-        <Link href="/catalog/tours?status=qa-blocked" className="ds-kpi-card">
-          <span className="ds-kpi-label">Catalog tasks</span>
+        <Link href="/bookings" className="ds-kpi-card">
+          <span className="ds-kpi-label">Pending tasks</span>
           <strong className="ds-kpi-value ds-kpi-value-warn">{pendingTaskCount}</strong>
           <span className="ds-kpi-delta">{pendingTaskCount > 0 ? 'Action needed' : 'Clear'}</span>
-          <span className="ds-kpi-note">Tours needing fixes</span>
+          <span className="ds-kpi-note">Bookings · catalog · media</span>
         </Link>
 
         <Link href="/catalog/tours" className="ds-kpi-card">
@@ -239,11 +255,13 @@ export default async function DashboardPage() {
           <span className="ds-kpi-note">Tours with draft edits</span>
         </Link>
 
-        <Link href="/catalog/tours?status=qa-blocked" className="ds-kpi-card">
-          <span className="ds-kpi-label">QA blocked</span>
-          <strong className="ds-kpi-value ds-kpi-value-danger">{blockedCount}</strong>
-          <span className="ds-kpi-delta">{blockedCount > 0 ? 'Fix required' : 'Clear'}</span>
-          <span className="ds-kpi-note">Hard blockers open</span>
+        <Link href="/reporting" className="ds-kpi-card">
+          <span className="ds-kpi-label">Cancellation rate</span>
+          <strong className="ds-kpi-value ds-kpi-value-danger">
+            {bookings.length > 0 ? `${Math.round((cancelledCount / bookings.length) * 100)}%` : '—'}
+          </strong>
+          <span className="ds-kpi-delta">{cancelledCount > 0 ? 'Monitor' : 'Clear'}</span>
+          <span className="ds-kpi-note">Of current booking set</span>
         </Link>
       </section>
 
@@ -326,23 +344,47 @@ export default async function DashboardPage() {
         </article>
       </section>
 
-      {/* ── Pending tasks ─────────────────────────────────────────────────── */}
+      {/* ── Pending tasks — priority order per §1.3.2 ──────────────────────── */}
+      {/*   1. Booking issues  2. Reviews pending  3. Media  4. Content       */}
       <section className="workspace-panel ds-tasks-panel">
         <ControlSectionHeader
           title="Pending tasks"
-          description="Tours that need action before they are ready to sell."
+          description="Operational work that needs attention — highest priority first."
           actions={
-            <Link href="/catalog/tours" className="panel-link">
-              Open tours
+            <Link href="/bookings" className="panel-link">
+              All bookings
             </Link>
           }
         />
 
         {pendingTaskCount === 0 && unpublishedTours.length === 0 ? (
-          <EmptyState title="All clear" description="No catalog tasks require immediate action." />
+          <EmptyState title="All clear" description="No tasks require immediate attention." />
         ) : (
           <div className="ds-task-list">
-            {missingHero.slice(0, 4).map((tour) => (
+            {/* Priority 1: Booking issues */}
+            {bookingIssues.slice(0, 3).map((booking) => (
+              <div key={`bk-${booking.id}`} className="ds-task-row">
+                <div className="ds-task-info">
+                  <SeverityBadge severity="blocker">Booking issue</SeverityBadge>
+                  <span className="ds-task-name">
+                    {booking.reference} — {booking.tourTitle}
+                  </span>
+                  <span className="ds-task-meta">{booking.customerName}</span>
+                </div>
+                <Link
+                  href={`/bookings/${booking.id}`}
+                  className="control-secondary-link ds-task-fix"
+                >
+                  Review
+                </Link>
+              </div>
+            ))}
+
+            {/* Priority 2: Reviews pending approval — placeholder until reviews API is wired */}
+            {/* (reviews pending count would come from a reviews data source in production) */}
+
+            {/* Priority 3: Missing hero image */}
+            {missingHero.slice(0, 3).map((tour) => (
               <div key={`hero-${tour.id}`} className="ds-task-row">
                 <div className="ds-task-info">
                   <SeverityBadge severity="warning">Missing hero</SeverityBadge>
@@ -356,6 +398,8 @@ export default async function DashboardPage() {
                 </Link>
               </div>
             ))}
+
+            {/* Priority 4: Tours with no options (cannot sell) */}
             {noOptions.slice(0, 3).map((tour) => (
               <div key={`opt-${tour.id}`} className="ds-task-row">
                 <div className="ds-task-info">
@@ -370,20 +414,8 @@ export default async function DashboardPage() {
                 </Link>
               </div>
             ))}
-            {missingMeetingPoint.slice(0, 3).map((tour) => (
-              <div key={`mp-${tour.id}`} className="ds-task-row">
-                <div className="ds-task-info">
-                  <SeverityBadge severity="info">No meeting point</SeverityBadge>
-                  <span className="ds-task-name">{tour.title}</span>
-                </div>
-                <Link
-                  href={`/catalog/tours/${tour.id}`}
-                  className="control-secondary-link ds-task-fix"
-                >
-                  Fix
-                </Link>
-              </div>
-            ))}
+
+            {/* Priority 5: Unpublished changes needing review */}
             {unpublishedTours.slice(0, 3).map((tour) => (
               <div key={`unpub-${tour.id}`} className="ds-task-row">
                 <div className="ds-task-info">
@@ -395,6 +427,22 @@ export default async function DashboardPage() {
                   className="control-secondary-link ds-task-fix"
                 >
                   Review
+                </Link>
+              </div>
+            ))}
+
+            {/* Priority 6: Missing meeting point */}
+            {missingMeetingPoint.slice(0, 2).map((tour) => (
+              <div key={`mp-${tour.id}`} className="ds-task-row">
+                <div className="ds-task-info">
+                  <SeverityBadge severity="info">No meeting point</SeverityBadge>
+                  <span className="ds-task-name">{tour.title}</span>
+                </div>
+                <Link
+                  href={`/catalog/tours/${tour.id}`}
+                  className="control-secondary-link ds-task-fix"
+                >
+                  Fix
                 </Link>
               </div>
             ))}
@@ -483,50 +531,74 @@ export default async function DashboardPage() {
         )}
       </section>
 
-      {/* ── Catalog health row ────────────────────────────────────────────── */}
-      <section className="ds-health-row">
-        <article className="workspace-panel ds-health-card">
-          <ControlSectionHeader title="Catalog health" description="Live tour pipeline by stage" />
-          <div className="ds-health-bars">
-            <MiniBarChart
-              data={[
-                { label: 'Published', value: publishedCount, color: '#22c55e' },
-                {
-                  label: 'Validated',
-                  value: tours.filter((t) => t.lifecycle === 'validated').length,
-                  color: '#6366f1',
-                },
-                { label: 'Draft', value: draftCount, color: '#94a3b8' },
-                { label: 'Blocked', value: blockedCount, color: '#ef4444' },
-              ]}
-            />
-          </div>
-          <Link href="/catalog/tours" className="panel-link ds-health-link">
-            Open tours workspace →
+      {/* ── Action rail — §1.2 ────────────────────────────────────────────── */}
+      <section className="workspace-panel ds-action-rail-panel">
+        <ControlSectionHeader
+          title="Actions"
+          description="Start the most common operations in one click."
+        />
+        <div className="ds-action-rail">
+          <Link href="/catalog/tours/new" className="ds-action-tile">
+            <span className="ds-action-icon" aria-hidden="true">
+              TR
+            </span>
+            <strong>New tour</strong>
+            <span>Start guided wizard</span>
           </Link>
-        </article>
+          <Link href="/catalog/tours?status=draft" className="ds-action-tile">
+            <span className="ds-action-icon" aria-hidden="true">
+              DR
+            </span>
+            <strong>Open draft</strong>
+            <span>Continue work in progress</span>
+          </Link>
+          <Link href="/content-media/library?tab=review" className="ds-action-tile">
+            <span className="ds-action-icon" aria-hidden="true">
+              ML
+            </span>
+            <strong>Fix broken media</strong>
+            <span>Replace missing assets</span>
+          </Link>
+          <Link href="/merchandising/homepage" className="ds-action-tile">
+            <span className="ds-action-icon" aria-hidden="true">
+              HP
+            </span>
+            <strong>Homepage draft</strong>
+            <span>Review pending changes</span>
+          </Link>
+          <Link href="/governance/roles" className="ds-action-tile">
+            <span className="ds-action-icon" aria-hidden="true">
+              UA
+            </span>
+            <strong>Invite user</strong>
+            <span>Add team member</span>
+          </Link>
+        </div>
+      </section>
 
-        <article className="workspace-panel ds-health-card">
-          <ControlSectionHeader title="Quick actions" description="Common daily operations" />
-          <div className="ds-quick-actions">
-            <Link href="/catalog/tours/new" className="ds-quick-action">
-              <strong>New tour</strong>
-              <span>Start guided wizard</span>
-            </Link>
-            <Link href="/content-media/library" className="ds-quick-action">
-              <strong>Media library</strong>
-              <span>Fix missing assets</span>
-            </Link>
-            <Link href="/merchandising/homepage" className="ds-quick-action">
-              <strong>Edit homepage</strong>
-              <span>Update featured content</span>
-            </Link>
-            <Link href="/governance/roles" className="ds-quick-action">
-              <strong>Users & roles</strong>
-              <span>Manage access</span>
-            </Link>
-          </div>
-        </article>
+      {/* ── Catalog health ────────────────────────────────────────────────── */}
+      <section className="workspace-panel ds-health-card">
+        <ControlSectionHeader
+          title="Catalog health"
+          description="Live tour pipeline by lifecycle stage"
+        />
+        <div className="ds-health-bars">
+          <MiniBarChart
+            data={[
+              { label: 'Published', value: publishedCount, color: '#22c55e' },
+              {
+                label: 'Validated',
+                value: tours.filter((t) => t.lifecycle === 'validated').length,
+                color: '#6366f1',
+              },
+              { label: 'Draft', value: draftCount, color: '#94a3b8' },
+              { label: 'Blocked', value: blockedCount, color: '#ef4444' },
+            ]}
+          />
+        </div>
+        <Link href="/catalog/tours" className="panel-link ds-health-link">
+          Open tours workspace →
+        </Link>
       </section>
     </div>
   );

@@ -1,3 +1,49 @@
+// ─── Role definitions ─────────────────────────────────────────────────────────
+
+export const FIXED_ROLES = [
+  'super_admin',
+  'catalog_manager',
+  'media_manager',
+  'booking_operations',
+  'finance_reporting',
+  'support_content',
+] as const;
+
+export type StaffRole = (typeof FIXED_ROLES)[number];
+
+/**
+ * Maps each nav group to the roles that can see it.
+ * If a role is not listed, the group is hidden for that role.
+ * super_admin always sees everything.
+ */
+const ROLE_ACCESS: Record<string, readonly StaffRole[]> = {
+  dashboard: [
+    'super_admin',
+    'catalog_manager',
+    'media_manager',
+    'booking_operations',
+    'finance_reporting',
+    'support_content',
+  ],
+  tours: ['super_admin', 'catalog_manager', 'support_content'],
+  homepage: ['super_admin', 'catalog_manager'],
+  media: ['super_admin', 'media_manager', 'catalog_manager'],
+  taxonomy: ['super_admin', 'catalog_manager'],
+  bookings: ['super_admin', 'booking_operations', 'support_content', 'finance_reporting'],
+  reporting: ['super_admin', 'finance_reporting'],
+  users: ['super_admin'],
+  settings: ['super_admin'],
+};
+
+export function navGroupVisibleForRole(groupId: string, role: string): boolean {
+  const allowed = ROLE_ACCESS[groupId];
+  if (!allowed) return false;
+  const normalized = role.toLowerCase();
+  return (allowed as readonly string[]).includes(normalized);
+}
+
+// ─── Nav structure ────────────────────────────────────────────────────────────
+
 export interface SuperAdminNavItem {
   href: string;
   label: string;
@@ -64,7 +110,7 @@ export const SUPER_ADMIN_NAV_GROUPS: readonly SuperAdminNavGroup[] = [
   },
   {
     id: 'media',
-    label: 'Media Library',
+    label: 'Media',
     icon: 'ML',
     children: [
       {
@@ -77,23 +123,9 @@ export const SUPER_ADMIN_NAV_GROUPS: readonly SuperAdminNavGroup[] = [
     ],
   },
   {
-    id: 'bookings',
-    label: 'Bookings',
-    icon: 'BK',
-    children: [
-      {
-        href: '/bookings',
-        label: 'Bookings',
-        description: 'Live booking operations and customer fulfillment',
-        shortcut: 'G B',
-        primary: true,
-      },
-    ],
-  },
-  {
-    id: 'categories',
-    label: 'Categories & Destinations',
-    icon: 'CD',
+    id: 'taxonomy',
+    label: 'Taxonomy',
+    icon: 'TX',
     children: [
       {
         href: '/catalog/categories',
@@ -109,13 +141,41 @@ export const SUPER_ADMIN_NAV_GROUPS: readonly SuperAdminNavGroup[] = [
     ],
   },
   {
+    id: 'bookings',
+    label: 'Bookings',
+    icon: 'BK',
+    children: [
+      {
+        href: '/bookings',
+        label: 'Bookings',
+        description: 'Live booking operations and customer fulfilment',
+        shortcut: 'G B',
+        primary: true,
+      },
+    ],
+  },
+  {
+    id: 'reporting',
+    label: 'Reporting',
+    icon: 'RP',
+    children: [
+      {
+        href: '/reporting',
+        label: 'Revenue & Reports',
+        description: 'Net revenue, bookings trends, conversion funnel, and exports',
+        shortcut: 'G R',
+        primary: true,
+      },
+    ],
+  },
+  {
     id: 'users',
-    label: 'Users & Roles',
-    icon: 'UR',
+    label: 'Users & Access',
+    icon: 'UA',
     children: [
       {
         href: '/governance/roles',
-        label: 'Users & Roles',
+        label: 'Users & Access',
         description: 'Invite users, assign roles, suspend access, view audit history',
         shortcut: 'G U',
         primary: true,
@@ -144,7 +204,7 @@ export const SUPER_ADMIN_GOTO_SHORTCUTS: Readonly<Record<string, string>> = {
   h: '/merchandising/homepage',
   m: '/content-media/library',
   b: '/bookings',
-  c: '/catalog/categories',
+  r: '/reporting',
   u: '/governance/roles',
   s: '/settings',
 };
