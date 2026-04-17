@@ -2,6 +2,7 @@ import Link from 'next/link';
 
 import {
   archiveMediaAssetAction,
+  replaceMediaAssetFileAction,
   reorderMediaAssetsAction,
   restoreMediaAssetAction,
   updateMediaReviewAction,
@@ -282,6 +283,25 @@ function AssetInspector({ asset }: { asset: MediaLibraryImage }) {
             <FormSubmitButton pendingLabel="Saving...">Save review</FormSubmitButton>
           </div>
         </form>
+
+        <div className="ml-inspector-repair">
+          <strong className="cp-governance-note">Replace asset file</strong>
+          <p className="cp-governance-meta">
+            Upload a repaired file to keep this asset id and preserve every current usage reference.
+          </p>
+          <form action={replaceMediaAssetFileAction} className="studio-form-grid">
+            <input type="hidden" name="imageId" value={asset.id} />
+            <label className="field field-span-full">
+              <span>Replacement image</span>
+              <input type="file" name="file" accept="image/*" />
+            </label>
+            <div className="field-span-full inspector-actions">
+              <FormSubmitButton className="control-secondary-link" pendingLabel="Replacing...">
+                Replace asset file
+              </FormSubmitButton>
+            </div>
+          </form>
+        </div>
 
         <div className="inspector-actions">
           {!asset.isDeleted ? (

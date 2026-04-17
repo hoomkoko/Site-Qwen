@@ -1,6 +1,11 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useActionState, useEffect, useMemo, useRef, useState } from 'react';
+
+import {
+  uploadMediaInlineAction,
+  type MediaUploadQueueState,
+} from '@/app/(protected)/content-media/library/actions';
 
 export interface MediaPickerAsset {
   id: string;
@@ -9,6 +14,10 @@ export interface MediaPickerAsset {
   category?: string | null;
   heroReady: boolean;
   verticalReady: boolean;
+  needsReview?: boolean;
+  duplicateWatch?: boolean;
+  usageCount?: number;
+  usageReferences?: string[];
 }
 
 interface MediaPickerFieldProps {
@@ -17,25 +26,256 @@ interface MediaPickerFieldProps {
   defaultValue?: string;
   hint?: string;
   placeholder?: string;
-  /** Pass active media assets to enable the "Browse" modal. */
   assets?: MediaPickerAsset[];
   onChange?: () => void;
 }
 
-type PickerFilter = 'all' | 'hero-ready' | 'vertical-ready';
+interface MediaPickerMultiFieldProps {
+  name: string;
+  label?: string;
+  defaultValue?: string;
+  hint?: string;
+  assets?: MediaPickerAsset[];
+  onChange?: () => void;
+}
+
+type PickerFilter =
+  | 'all'
+  | 'hero-ready'
+  | 'vertical-ready'
+  | 'needs-review'
+  | 'in-use'
+  | 'duplicate-watch';
+
+const initialUploadState: MediaUploadQueueState = {
+  status: 'idle',
+  message: '',
+  processed: 0,
+  failed: 0,
+  items: [],
+};
+
+function assetKey(asset: Pick<MediaPickerAsset, 'id' | 'url'>) {
+  return `${asset.id}::${asset.url}`;
+}
+
+function fileSignature(file: File) {
+  return `${file.name}::${file.size}::${file.lastModified}`;
+}
+
+function uploadItemSignature(item: { name: string; size: number; lastModified: number }) {
+  return `${item.name}::${item.size}::${item.lastModified}`;
+}
+
+function dedupeAssets(assets: MediaPickerAsset[]) {
+  const seen = new Set<string>();
+  return assets.filter((asset) => {
+    const key = assetKey(asset);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
 
 function filterAssets(
   assets: MediaPickerAsset[],
   filter: PickerFilter,
   query: string
 ): MediaPickerAsset[] {
-  return assets.filter((a) => {
-    if (filter === 'hero-ready' && !a.heroReady) return false;
-    if (filter === 'vertical-ready' && !a.verticalReady) return false;
+  return assets.filter((asset) => {
+    if (filter === 'hero-ready' && !asset.heroReady) return false;
+    if (filter === 'vertical-ready' && !asset.verticalReady) return false;
+    if (filter === 'needs-review' && !asset.needsReview) return false;
+    if (filter === 'in-use' && (asset.usageCount ?? 0) === 0) return false;
+    if (filter === 'duplicate-watch' && !asset.duplicateWatch) return false;
     if (!query) return true;
-    const hay = [a.id, a.alt ?? '', a.category ?? ''].join(' ').toLowerCase();
-    return hay.includes(query.toLowerCase());
+
+    const haystack = [
+      asset.id,
+      asset.alt ?? '',
+      asset.category ?? '',
+      ...(asset.usageReferences ?? []),
+    ]
+      .join(' ')
+      .toLowerCase();
+
+    return haystack.includes(query.toLowerCase());
   });
+}
+
+function syncInputFiles(input: HTMLInputElement | null, files: File[]) {
+  if (!input) return;
+
+  const transfer = new DataTransfer();
+  files.forEach((file) => transfer.items.add(file));
+  input.files = transfer.files;
+}
+
+function useInlineUpload() {
+  const [state, formAction] = useActionState(uploadMediaInlineAction, initialUploadState);
+  const [queuedFiles, setQueuedFiles] = useState<File[]>([]);
+  const [localAssets, setLocalAssets] = useState<MediaPickerAsset[]>([]);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const lastMessageRef = useRef<string>('');
+
+  useEffect(() => {
+    syncInputFiles(fileInputRef.current, queuedFiles);
+  }, [queuedFiles]);
+
+  useEffect(() => {
+    if (!state.message || lastMessageRef.current === state.message) return;
+    lastMessageRef.current = state.message;
+
+    const uploadedAssets = state.items
+      .map((item) => item.asset)
+      .filter((asset): asset is NonNullable<typeof asset> => Boolean(asset));
+
+    if (uploadedAssets.length > 0) {
+      setLocalAssets((current) => dedupeAssets([...uploadedAssets, ...current]));
+    }
+
+    const successfulUploads = new Set(
+      state.items
+        .filter((item) => item.status === 'uploaded')
+        .map((item) => uploadItemSignature(item))
+    );
+
+    if (successfulUploads.size > 0) {
+      setQueuedFiles((current) =>
+        current.filter((file) => !successfulUploads.has(fileSignature(file)))
+      );
+    }
+  }, [state]);
+
+  function removeQueuedFile(target: File) {
+    setQueuedFiles((current) =>
+      current.filter((file) => fileSignature(file) !== fileSignature(target))
+    );
+  }
+
+  function queueFiles(nextFiles: FileList | null) {
+    const incoming = nextFiles ? Array.from(nextFiles).filter((file) => file.size > 0) : [];
+    setQueuedFiles((current) => {
+      const bySignature = new Map<string, File>();
+      [...current, ...incoming].forEach((file) => bySignature.set(fileSignature(file), file));
+      return [...bySignature.values()];
+    });
+  }
+
+  return {
+    state,
+    formAction,
+    queuedFiles,
+    localAssets,
+    fileInputRef,
+    queueFiles,
+    removeQueuedFile,
+  };
+}
+
+function AssetFlags({ asset }: { asset: MediaPickerAsset }) {
+  return (
+    <div className="mpf-asset-flags">
+      <span className="mpf-asset-flag" data-tone={asset.heroReady ? 'ready' : 'watch'}>
+        {asset.heroReady ? 'Hero-ready' : 'Hero watch'}
+      </span>
+      <span className="mpf-asset-flag" data-tone={asset.verticalReady ? 'ready' : 'watch'}>
+        {asset.verticalReady ? 'Vertical-ready' : 'Vertical watch'}
+      </span>
+      {asset.needsReview ? (
+        <span className="mpf-asset-flag" data-tone="warning">
+          Needs review
+        </span>
+      ) : null}
+      {asset.duplicateWatch ? (
+        <span className="mpf-asset-flag" data-tone="warning">
+          Duplicate watch
+        </span>
+      ) : null}
+      {(asset.usageCount ?? 0) > 0 ? (
+        <span className="mpf-asset-flag" data-tone="neutral">
+          {asset.usageCount} use{asset.usageCount === 1 ? '' : 's'}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+function UploadQueue({
+  queuedFiles,
+  onRemove,
+}: {
+  queuedFiles: File[];
+  onRemove: (file: File) => void;
+}) {
+  if (queuedFiles.length === 0) return null;
+
+  return (
+    <div className="mpf-upload-queue">
+      {queuedFiles.map((file) => (
+        <div key={fileSignature(file)} className="mpf-upload-row">
+          <div className="mpf-upload-copy">
+            <strong>{file.name}</strong>
+            <span>{Math.max(1, Math.round(file.size / 1024))} KB</span>
+          </div>
+          <button type="button" className="mpf-upload-remove" onClick={() => onRemove(file)}>
+            Remove
+          </button>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function UploadPanel({
+  formAction,
+  state,
+  queuedFiles,
+  fileInputRef,
+  queueFiles,
+  removeQueuedFile,
+}: {
+  formAction: (payload: FormData) => void;
+  state: MediaUploadQueueState;
+  queuedFiles: File[];
+  fileInputRef: React.RefObject<HTMLInputElement | null>;
+  queueFiles: (files: FileList | null) => void;
+  removeQueuedFile: (file: File) => void;
+}) {
+  return (
+    <div className="mpf-upload-panel">
+      <div className="mpf-upload-head">
+        <strong>Upload into shared library</strong>
+        <span>
+          New uploads appear here immediately and remain reusable across tours and homepage.
+        </span>
+      </div>
+      <form action={formAction} className="mpf-upload-form">
+        <input
+          ref={fileInputRef}
+          type="file"
+          name="files"
+          accept="image/*"
+          multiple
+          onChange={(event) => queueFiles(event.currentTarget.files)}
+        />
+        <div className="mpf-upload-actions">
+          <button type="submit" className="mpf-browse-btn" disabled={queuedFiles.length === 0}>
+            {queuedFiles.length === 0
+              ? 'Queue files first'
+              : `Upload ${queuedFiles.length} file(s)`}
+          </button>
+          <a className="control-secondary-link" href="/content-media/library?tab=upload">
+            Open full media workspace
+          </a>
+        </div>
+      </form>
+      <UploadQueue queuedFiles={queuedFiles} onRemove={removeQueuedFile} />
+      {state.status !== 'idle' ? (
+        <p className={`form-alert form-alert-${state.status}`}>{state.message}</p>
+      ) : null}
+    </div>
+  );
 }
 
 export function MediaPickerField({
@@ -52,54 +292,60 @@ export function MediaPickerField({
   const [filter, setFilter] = useState<PickerFilter>('all');
   const [query, setQuery] = useState('');
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const upload = useInlineUpload();
 
-  const visible = assets ? filterAssets(assets, filter, query) : [];
+  const libraryAssets = useMemo(
+    () => dedupeAssets([...(upload.localAssets ?? []), ...(assets ?? [])]),
+    [assets, upload.localAssets]
+  );
+  const visible = useMemo(
+    () => filterAssets(libraryAssets, filter, query),
+    [libraryAssets, filter, query]
+  );
+  const selectedAsset = libraryAssets.find((asset) => asset.url === url) ?? null;
 
-  // Open / close <dialog> imperatively
   useEffect(() => {
-    const el = dialogRef.current;
-    if (!el) return;
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+
     if (modalOpen) {
-      el.showModal();
-      el.focus();
-    } else {
-      el.close();
-      setQuery('');
-      setFilter('all');
+      if (!dialog.open) dialog.showModal();
+      dialog.focus();
+      return;
     }
+
+    if (dialog.open) dialog.close();
+    setQuery('');
+    setFilter('all');
   }, [modalOpen]);
 
-  // Close on Escape
   useEffect(() => {
-    const el = dialogRef.current;
-    if (!el) return;
-    const handler = () => setModalOpen(false);
-    el.addEventListener('close', handler);
-    return () => el.removeEventListener('close', handler);
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    const handleClose = () => setModalOpen(false);
+    dialog.addEventListener('close', handleClose);
+    return () => dialog.removeEventListener('close', handleClose);
   }, []);
 
-  function selectAsset(asset: MediaPickerAsset) {
-    setUrl(asset.url);
-    setModalOpen(false);
+  function handleUrlChange(nextUrl: string) {
+    setUrl(nextUrl);
     onChange?.();
   }
 
-  function handleUrlChange(value: string) {
-    setUrl(value);
-    onChange?.();
+  function selectAsset(asset: MediaPickerAsset) {
+    handleUrlChange(asset.url);
+    setModalOpen(false);
   }
 
   return (
     <div className="mpf-field">
       <label className="mpf-label">
         <span>{label}</span>
-        {hint && <p className="field-hint">{hint}</p>}
+        {hint ? <p className="field-hint">{hint}</p> : null}
       </label>
 
-      {/* Hidden serialized input */}
       <input type="hidden" name={name} value={url} />
 
-      {/* Preview */}
       {url ? (
         <div className="mpf-preview">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -108,10 +354,9 @@ export function MediaPickerField({
             type="button"
             className="mpf-clear-btn"
             onClick={() => handleUrlChange('')}
-            title="Clear selection"
             aria-label="Clear selected image"
           >
-            ×
+            x
           </button>
         </div>
       ) : (
@@ -120,102 +365,114 @@ export function MediaPickerField({
         </div>
       )}
 
-      {/* URL input row */}
+      {selectedAsset ? (
+        <div className="mpf-selection-note">
+          <div>
+            <strong>{selectedAsset.alt?.trim() || selectedAsset.id}</strong>
+            <span>{selectedAsset.category?.trim() || 'Uncategorized'}</span>
+          </div>
+          <AssetFlags asset={selectedAsset} />
+        </div>
+      ) : url ? (
+        <div className="mpf-selection-note" data-tone="warning">
+          <div>
+            <strong>Custom URL selected</strong>
+            <span>This image is not mapped to the shared media library yet.</span>
+          </div>
+        </div>
+      ) : null}
+
       <div className="mpf-input-row">
         <input
           type="url"
           className="mpf-url-input"
           value={url}
           placeholder={placeholder}
-          onChange={(e) => handleUrlChange(e.target.value)}
+          onChange={(event) => handleUrlChange(event.target.value)}
         />
-        {assets && assets.length > 0 && (
-          <button type="button" className="mpf-browse-btn" onClick={() => setModalOpen(true)}>
-            Browse
-          </button>
-        )}
+        <button type="button" className="mpf-browse-btn" onClick={() => setModalOpen(true)}>
+          Browse
+        </button>
       </div>
 
-      {/* Asset picker modal */}
-      {assets && assets.length > 0 && (
-        <dialog
-          ref={dialogRef}
-          className="mpf-dialog"
-          aria-label="Browse media assets"
-          onClick={(e) => {
-            // Close when clicking the backdrop (outside the content box)
-            if (e.target === e.currentTarget) setModalOpen(false);
-          }}
-        >
-          <div className="mpf-dialog-inner">
-            <div className="mpf-dialog-header">
-              <strong className="mpf-dialog-title">Browse media</strong>
-              <button
-                type="button"
-                className="mpf-dialog-close"
-                onClick={() => setModalOpen(false)}
-                aria-label="Close"
-              >
-                ×
-              </button>
-            </div>
-
-            <div className="mpf-dialog-toolbar">
-              <input
-                type="search"
-                className="mpf-search"
-                placeholder="Search alt, id, category…"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                autoFocus
-              />
-              <select
-                className="mpf-filter-select"
-                value={filter}
-                onChange={(e) => setFilter(e.target.value as PickerFilter)}
-              >
-                <option value="all">All active</option>
-                <option value="hero-ready">Hero-ready</option>
-                <option value="vertical-ready">Vertical-ready</option>
-              </select>
-            </div>
-
-            <div className="mpf-asset-grid">
-              {visible.length === 0 ? (
-                <div className="mpf-empty">No assets match.</div>
-              ) : (
-                visible.slice(0, 120).map((asset) => (
-                  <button
-                    key={asset.id}
-                    type="button"
-                    className="mpf-asset-btn"
-                    data-selected={url === asset.url ? 'true' : 'false'}
-                    onClick={() => selectAsset(asset)}
-                    title={asset.alt ?? asset.id}
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={asset.url} alt={asset.alt ?? ''} className="mpf-asset-img" />
-                    <span className="mpf-asset-label">{asset.alt?.trim() || asset.id}</span>
-                  </button>
-                ))
-              )}
-            </div>
+      <dialog
+        ref={dialogRef}
+        className="mpf-dialog"
+        aria-label="Browse media assets"
+        onClick={(event) => {
+          if (event.target === event.currentTarget) setModalOpen(false);
+        }}
+      >
+        <div className="mpf-dialog-inner">
+          <div className="mpf-dialog-header">
+            <strong className="mpf-dialog-title">Browse media</strong>
+            <button
+              type="button"
+              className="mpf-dialog-close"
+              onClick={() => setModalOpen(false)}
+              aria-label="Close"
+            >
+              x
+            </button>
           </div>
-        </dialog>
-      )}
+
+          <div className="mpf-dialog-toolbar">
+            <input
+              type="search"
+              className="mpf-search"
+              placeholder="Search alt, id, category, usage..."
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              autoFocus
+            />
+            <select
+              className="mpf-filter-select"
+              value={filter}
+              onChange={(event) => setFilter(event.target.value as PickerFilter)}
+            >
+              <option value="all">All active</option>
+              <option value="hero-ready">Hero-ready</option>
+              <option value="vertical-ready">Vertical-ready</option>
+              <option value="needs-review">Needs review</option>
+              <option value="in-use">In use</option>
+              <option value="duplicate-watch">Duplicate watch</option>
+            </select>
+          </div>
+
+          <UploadPanel
+            formAction={upload.formAction}
+            state={upload.state}
+            queuedFiles={upload.queuedFiles}
+            fileInputRef={upload.fileInputRef}
+            queueFiles={upload.queueFiles}
+            removeQueuedFile={upload.removeQueuedFile}
+          />
+
+          <div className="mpf-asset-grid">
+            {visible.length === 0 ? (
+              <div className="mpf-empty">No assets match this filter.</div>
+            ) : (
+              visible.slice(0, 120).map((asset) => (
+                <button
+                  key={assetKey(asset)}
+                  type="button"
+                  className="mpf-asset-btn"
+                  data-selected={url === asset.url ? 'true' : 'false'}
+                  onClick={() => selectAsset(asset)}
+                  title={asset.alt ?? asset.id}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={asset.url} alt={asset.alt ?? ''} className="mpf-asset-img" />
+                  <span className="mpf-asset-label">{asset.alt?.trim() || asset.id}</span>
+                  <AssetFlags asset={asset} />
+                </button>
+              ))
+            )}
+          </div>
+        </div>
+      </dialog>
     </div>
   );
-}
-
-// ─── Multi-image variant (for gallery fields) ─────────────────────────────────
-
-interface MediaPickerMultiFieldProps {
-  name: string;
-  label?: string;
-  defaultValue?: string; // newline-separated URLs
-  hint?: string;
-  assets?: MediaPickerAsset[];
-  onChange?: () => void;
 }
 
 export function MediaPickerMultiField({
@@ -229,194 +486,205 @@ export function MediaPickerMultiField({
   const [urls, setUrls] = useState<string[]>(() =>
     defaultValue
       .split('\n')
-      .map((u) => u.trim())
+      .map((value) => value.trim())
       .filter(Boolean)
   );
   const [modalOpen, setModalOpen] = useState(false);
   const [filter, setFilter] = useState<PickerFilter>('all');
   const [query, setQuery] = useState('');
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const upload = useInlineUpload();
 
-  const visible = assets ? filterAssets(assets, filter, query) : [];
+  const libraryAssets = useMemo(
+    () => dedupeAssets([...(upload.localAssets ?? []), ...(assets ?? [])]),
+    [assets, upload.localAssets]
+  );
+  const visible = useMemo(
+    () => filterAssets(libraryAssets, filter, query),
+    [libraryAssets, filter, query]
+  );
+  const selectedCount = urls.length;
 
   useEffect(() => {
-    const el = dialogRef.current;
-    if (!el) return;
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+
     if (modalOpen) {
-      el.showModal();
-      el.focus();
-    } else {
-      el.close();
-      setQuery('');
-      setFilter('all');
+      if (!dialog.open) dialog.showModal();
+      dialog.focus();
+      return;
     }
+
+    if (dialog.open) dialog.close();
+    setQuery('');
+    setFilter('all');
   }, [modalOpen]);
 
   useEffect(() => {
-    const el = dialogRef.current;
-    if (!el) return;
-    const handler = () => setModalOpen(false);
-    el.addEventListener('close', handler);
-    return () => el.removeEventListener('close', handler);
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    const handleClose = () => setModalOpen(false);
+    dialog.addEventListener('close', handleClose);
+    return () => dialog.removeEventListener('close', handleClose);
   }, []);
 
-  function toggleAsset(asset: MediaPickerAsset) {
-    setUrls((prev) => {
-      const already = prev.includes(asset.url);
-      const next = already ? prev.filter((u) => u !== asset.url) : [...prev, asset.url];
-      onChange?.();
-      return next;
-    });
+  function updateUrls(nextUrls: string[]) {
+    setUrls(nextUrls);
+    onChange?.();
   }
 
-  function removeUrl(url: string) {
-    setUrls((prev) => {
-      const next = prev.filter((u) => u !== url);
-      onChange?.();
-      return next;
-    });
+  function toggleAsset(asset: MediaPickerAsset) {
+    if (urls.includes(asset.url)) {
+      updateUrls(urls.filter((value) => value !== asset.url));
+      return;
+    }
+
+    updateUrls([...urls, asset.url]);
+  }
+
+  function removeUrl(targetUrl: string) {
+    updateUrls(urls.filter((value) => value !== targetUrl));
   }
 
   return (
     <div className="mpf-field mpf-field-multi">
       <label className="mpf-label">
         <span>{label}</span>
-        {hint && <p className="field-hint">{hint}</p>}
+        {hint ? <p className="field-hint">{hint}</p> : null}
       </label>
 
-      {/* Hidden serialized input (newline-separated) */}
       <input type="hidden" name={name} value={urls.join('\n')} />
 
-      {/* Selected image chips */}
-      {urls.length > 0 && (
+      {urls.length > 0 ? (
         <div className="mpf-multi-chips">
-          {urls.map((url) => (
-            <div key={url} className="mpf-multi-chip">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={url} alt="" className="mpf-chip-thumb" />
-              <button
-                type="button"
-                className="mpf-chip-remove"
-                onClick={() => removeUrl(url)}
-                aria-label="Remove"
-                title="Remove"
-              >
-                ×
-              </button>
-            </div>
-          ))}
+          {urls.map((url) => {
+            const asset = libraryAssets.find((entry) => entry.url === url) ?? null;
+            return (
+              <div key={url} className="mpf-multi-chip">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={url} alt="" className="mpf-chip-thumb" />
+                <button
+                  type="button"
+                  className="mpf-chip-remove"
+                  onClick={() => removeUrl(url)}
+                  aria-label="Remove"
+                >
+                  x
+                </button>
+                {asset?.needsReview ? (
+                  <span className="mpf-chip-badge" data-tone="warning">
+                    Review
+                  </span>
+                ) : null}
+              </div>
+            );
+          })}
         </div>
-      )}
+      ) : null}
 
-      {assets && assets.length > 0 && (
-        <button
-          type="button"
-          className="mpf-browse-btn mpf-browse-btn-multi"
-          onClick={() => setModalOpen(true)}
-        >
-          {urls.length === 0 ? 'Browse media' : `Browse media (${urls.length} selected)`}
-        </button>
-      )}
+      <button
+        type="button"
+        className="mpf-browse-btn mpf-browse-btn-multi"
+        onClick={() => setModalOpen(true)}
+      >
+        {selectedCount === 0 ? 'Browse media' : `Browse media (${selectedCount} selected)`}
+      </button>
 
-      {!assets && (
-        <textarea
-          className="mpf-url-textarea"
-          value={urls.join('\n')}
-          placeholder="One URL per line"
-          rows={4}
-          onChange={(e) => {
-            const next = e.target.value
-              .split('\n')
-              .map((u) => u.trim())
-              .filter(Boolean);
-            setUrls(next);
-            onChange?.();
-          }}
-        />
-      )}
+      <dialog
+        ref={dialogRef}
+        className="mpf-dialog"
+        aria-label="Browse media assets"
+        onClick={(event) => {
+          if (event.target === event.currentTarget) setModalOpen(false);
+        }}
+      >
+        <div className="mpf-dialog-inner">
+          <div className="mpf-dialog-header">
+            <strong className="mpf-dialog-title">
+              Browse media
+              {selectedCount > 0 ? (
+                <span className="mpf-dialog-count">{selectedCount} selected</span>
+              ) : null}
+            </strong>
+            <button
+              type="button"
+              className="mpf-dialog-close"
+              onClick={() => setModalOpen(false)}
+              aria-label="Close"
+            >
+              x
+            </button>
+          </div>
 
-      {/* Multi-select modal */}
-      {assets && assets.length > 0 && (
-        <dialog
-          ref={dialogRef}
-          className="mpf-dialog"
-          aria-label="Browse media assets"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setModalOpen(false);
-          }}
-        >
-          <div className="mpf-dialog-inner">
-            <div className="mpf-dialog-header">
-              <strong className="mpf-dialog-title">
-                Browse media
-                {urls.length > 0 && (
-                  <span className="mpf-dialog-count">{urls.length} selected</span>
-                )}
-              </strong>
-              <button
-                type="button"
-                className="mpf-dialog-close"
-                onClick={() => setModalOpen(false)}
-                aria-label="Close"
-              >
-                ×
-              </button>
-            </div>
+          <div className="mpf-dialog-toolbar">
+            <input
+              type="search"
+              className="mpf-search"
+              placeholder="Search alt, id, category, usage..."
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              autoFocus
+            />
+            <select
+              className="mpf-filter-select"
+              value={filter}
+              onChange={(event) => setFilter(event.target.value as PickerFilter)}
+            >
+              <option value="all">All active</option>
+              <option value="hero-ready">Hero-ready</option>
+              <option value="vertical-ready">Vertical-ready</option>
+              <option value="needs-review">Needs review</option>
+              <option value="in-use">In use</option>
+              <option value="duplicate-watch">Duplicate watch</option>
+            </select>
+          </div>
 
-            <div className="mpf-dialog-toolbar">
-              <input
-                type="search"
-                className="mpf-search"
-                placeholder="Search alt, id, category…"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                autoFocus
-              />
-              <select
-                className="mpf-filter-select"
-                value={filter}
-                onChange={(e) => setFilter(e.target.value as PickerFilter)}
-              >
-                <option value="all">All active</option>
-                <option value="hero-ready">Hero-ready</option>
-                <option value="vertical-ready">Vertical-ready</option>
-              </select>
-            </div>
+          <UploadPanel
+            formAction={upload.formAction}
+            state={upload.state}
+            queuedFiles={upload.queuedFiles}
+            fileInputRef={upload.fileInputRef}
+            queueFiles={upload.queueFiles}
+            removeQueuedFile={upload.removeQueuedFile}
+          />
 
-            <div className="mpf-asset-grid">
-              {visible.length === 0 ? (
-                <div className="mpf-empty">No assets match.</div>
-              ) : (
-                visible.slice(0, 120).map((asset) => (
+          <div className="mpf-asset-grid">
+            {visible.length === 0 ? (
+              <div className="mpf-empty">No assets match this filter.</div>
+            ) : (
+              visible.slice(0, 120).map((asset) => {
+                const selected = urls.includes(asset.url);
+                return (
                   <button
-                    key={asset.id}
+                    key={assetKey(asset)}
                     type="button"
                     className="mpf-asset-btn"
-                    data-selected={urls.includes(asset.url) ? 'true' : 'false'}
+                    data-selected={selected ? 'true' : 'false'}
                     onClick={() => toggleAsset(asset)}
                     title={asset.alt ?? asset.id}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={asset.url} alt={asset.alt ?? ''} className="mpf-asset-img" />
-                    {urls.includes(asset.url) && <span className="mpf-asset-selected-mark">✓</span>}
+                    {selected ? <span className="mpf-asset-selected-mark">OK</span> : null}
                     <span className="mpf-asset-label">{asset.alt?.trim() || asset.id}</span>
+                    <AssetFlags asset={asset} />
                   </button>
-                ))
-              )}
-            </div>
-
-            <div className="mpf-dialog-footer">
-              <button
-                type="button"
-                className="control-primary-link"
-                onClick={() => setModalOpen(false)}
-              >
-                Done ({urls.length} selected)
-              </button>
-            </div>
+                );
+              })
+            )}
           </div>
-        </dialog>
-      )}
+
+          <div className="mpf-dialog-footer">
+            <button
+              type="button"
+              className="control-primary-link"
+              onClick={() => setModalOpen(false)}
+            >
+              Done ({selectedCount} selected)
+            </button>
+          </div>
+        </div>
+      </dialog>
     </div>
   );
 }
