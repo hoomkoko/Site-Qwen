@@ -7,7 +7,7 @@ import {
   type HomepageMutationState,
   publishHomepageAction,
   rollbackHomepageVersionAction,
-} from '@/app/(protected)/merchandising/actions';
+} from '@/app/(protected)/homepage/actions';
 
 import { StudioSubmitButton } from './studio-submit-button';
 
@@ -34,8 +34,8 @@ export function HomepageReleasePanel({ workspace }: { workspace: HomepageMerchan
         </div>
 
         <p className="inspector-copy">
-          Push the draft homepage only when the readiness rail is clean. Preview links open the
-          storefront payload directly from the gateway.
+          Publish remains available even when warnings remain. Use the readiness rail to understand
+          what still needs attention before or after release.
         </p>
 
         <div className="inspector-actions">

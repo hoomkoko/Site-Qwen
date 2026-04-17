@@ -20,9 +20,9 @@ export const superAdminModules: readonly AdminModuleDescriptor[] = [
   },
   {
     id: 'merchandising',
-    label: 'Merchandising',
-    description: 'Control homepage placement, badges, ranking, and discovery strategy.',
-    href: '/merchandising/homepage',
+    label: 'Homepage',
+    description: 'Control homepage blocks, discovery placement, publishing, and preview strategy.',
+    href: '/homepage',
   },
   {
     id: 'release',
@@ -121,7 +121,7 @@ export const superAdminRouteInventory: readonly SuperAdminRouteDescriptor[] = [
     status: 'ready',
   },
   {
-    href: '/merchandising/homepage',
+    href: '/homepage',
     label: 'Homepage',
     description: 'Operate homepage draft, publish, and rollback',
     group: 'merchandising',
@@ -317,7 +317,7 @@ export const superAdminQuickCreateItems: readonly SuperAdminQuickCreateItem[] = 
     description: 'Audit and edit sellable options by tour.',
   },
   {
-    href: '/merchandising/homepage',
+    href: '/homepage',
     label: 'Homepage draft',
     description: 'Open homepage controls and publish posture.',
   },

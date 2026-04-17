@@ -28,6 +28,7 @@ interface MediaPickerFieldProps {
   placeholder?: string;
   assets?: MediaPickerAsset[];
   onChange?: () => void;
+  onValueChange?: (value: string) => void;
 }
 
 interface MediaPickerMultiFieldProps {
@@ -37,6 +38,7 @@ interface MediaPickerMultiFieldProps {
   hint?: string;
   assets?: MediaPickerAsset[];
   onChange?: () => void;
+  onValueChange?: (value: string[]) => void;
 }
 
 type PickerFilter =
@@ -286,6 +288,7 @@ export function MediaPickerField({
   placeholder = 'Paste image URL',
   assets,
   onChange,
+  onValueChange,
 }: MediaPickerFieldProps) {
   const [url, setUrl] = useState(defaultValue);
   const [modalOpen, setModalOpen] = useState(false);
@@ -330,6 +333,7 @@ export function MediaPickerField({
   function handleUrlChange(nextUrl: string) {
     setUrl(nextUrl);
     onChange?.();
+    onValueChange?.(nextUrl);
   }
 
   function selectAsset(asset: MediaPickerAsset) {
@@ -482,6 +486,7 @@ export function MediaPickerMultiField({
   hint,
   assets,
   onChange,
+  onValueChange,
 }: MediaPickerMultiFieldProps) {
   const [urls, setUrls] = useState<string[]>(() =>
     defaultValue
@@ -531,6 +536,7 @@ export function MediaPickerMultiField({
   function updateUrls(nextUrls: string[]) {
     setUrls(nextUrls);
     onChange?.();
+    onValueChange?.(nextUrls);
   }
 
   function toggleAsset(asset: MediaPickerAsset) {

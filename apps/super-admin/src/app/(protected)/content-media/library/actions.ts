@@ -115,6 +115,7 @@ function buildLibraryRedirectPath(status: 'success' | 'error', message: string) 
 function revalidateMediaLibraryPaths() {
   revalidatePath('/content-media/library');
   revalidatePath('/catalog/tours');
+  revalidatePath('/homepage');
   revalidatePath('/merchandising/homepage');
 }
 

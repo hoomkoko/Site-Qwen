@@ -514,7 +514,7 @@ export default async function MediaLibraryPage({
             <Link href="/catalog/tours" className="control-secondary-link">
               Tour studio
             </Link>
-            <Link href="/merchandising/homepage" className="control-secondary-link">
+            <Link href="/homepage" className="control-secondary-link">
               Homepage control
             </Link>
           </>

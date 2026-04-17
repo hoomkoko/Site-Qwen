@@ -24,20 +24,6 @@ export async function POST(req: NextRequest) {
     const currentState = await getHomepageAdminState();
     const readiness = evaluateHomepageReadiness(currentState.draftSnapshot);
 
-    if (readiness.blockers.length) {
-      logAdminOperationFailure({
-        operation: 'homepage.publish',
-        durationMs: Date.now() - startedAt,
-        statusCode: 400,
-        userId: admin.id,
-        details: {
-          reason: 'readiness-blocker',
-          blockerCount: readiness.blockers.length,
-        },
-      });
-      return errorResponse(readiness.blockers[0], 400);
-    }
-
     const result = await prisma.$transaction(async (tx) => {
       await applyHomepageSnapshot(tx, currentState.draftSnapshot);
 
@@ -90,13 +76,22 @@ export async function POST(req: NextRequest) {
       details: {
         homepageVersionId: result.homepageVersion.id,
         catalogVersionId: result.catalogVersion.id,
+        readinessStatus: readiness.status,
+        warningCount: readiness.warnings.length,
+        blockerCount: readiness.blockers.length,
       },
     });
 
     return successResponse({
-      message: 'Homepage changes published.',
+      message:
+        readiness.blockers.length > 0
+          ? `Homepage published with ${readiness.blockers.length} issue warning(s) still open.`
+          : readiness.warnings.length > 0
+            ? `Homepage published with ${readiness.warnings.length} warning(s).`
+            : 'Homepage changes published.',
       version: result.homepageVersion,
       catalogVersion: result.catalogVersion,
+      readiness,
       homepage: await getHomepageAdminState(),
     });
   } catch (err: unknown) {

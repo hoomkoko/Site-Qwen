@@ -3,10 +3,12 @@
 import { useActionState, useEffect, useMemo, useState } from 'react';
 
 import type { HomepageMerchandisingWorkspace } from '@/lib/super-admin-merchandising-data';
+import type { MediaPickerAsset } from '@/components/workspace/media-picker-field';
 import {
   type HomepageMutationState,
   saveHomepageDraftAction,
-} from '@/app/(protected)/merchandising/actions';
+} from '@/app/(protected)/homepage/actions';
+import { MediaPickerField, MediaPickerMultiField } from '@/components/workspace/media-picker-field';
 
 import { StudioSubmitButton } from './studio-submit-button';
 
@@ -42,6 +44,13 @@ interface HomepageBlockDraft {
   state: 'draft' | 'published';
   updatedAt?: string;
   updatedBy?: string;
+}
+
+interface HomepageDestinationDraft {
+  id: string;
+  name: string;
+  slug: string;
+  isVisible: boolean;
 }
 
 function asRecord(value: unknown) {
@@ -96,6 +105,17 @@ function normalizeBlockOrder(blocks: HomepageBlockDraft[]) {
   return [...blocks]
     .sort((left, right) => left.orderIndex - right.orderIndex)
     .map((block, index) => ({ ...block, orderIndex: index }));
+}
+
+function moveItem<T>(items: T[], fromIndex: number, toIndex: number) {
+  if (fromIndex === toIndex || toIndex < 0 || toIndex >= items.length) {
+    return items;
+  }
+
+  const next = [...items];
+  const [item] = next.splice(fromIndex, 1);
+  next.splice(toIndex, 0, item);
+  return next;
 }
 
 function templateLabel(type: string) {
@@ -188,7 +208,13 @@ function updateBlock(
   );
 }
 
-export function HomepageControlForm({ workspace }: { workspace: HomepageMerchandisingWorkspace }) {
+export function HomepageControlForm({
+  workspace,
+  mediaAssets,
+}: {
+  workspace: HomepageMerchandisingWorkspace;
+  mediaAssets?: MediaPickerAsset[];
+}) {
   const [state, formAction] = useActionState(saveHomepageDraftAction, initialState);
   const similarRules = asRecord(workspace.homepage.draftSnapshot?.similarExperienceRules);
   const strategyRaw = typeof similarRules?.strategy === 'string' ? similarRules.strategy : null;
@@ -209,10 +235,17 @@ export function HomepageControlForm({ workspace }: { workspace: HomepageMerchand
   );
   const [blocks, setBlocks] = useState<HomepageBlockDraft[]>(initialBlocks);
   const [newBlockType, setNewBlockType] = useState<HomepageBlockTemplateType>('hero');
+  const [destinations, setDestinations] = useState<HomepageDestinationDraft[]>(
+    workspace.destinations
+  );
 
   useEffect(() => {
     setBlocks(initialBlocks);
   }, [initialBlocks]);
+
+  useEffect(() => {
+    setDestinations(workspace.destinations);
+  }, [workspace.destinations]);
 
   const serializedBlocks = useMemo(() => JSON.stringify(normalizeBlockOrder(blocks)), [blocks]);
 
@@ -221,7 +254,7 @@ export function HomepageControlForm({ workspace }: { workspace: HomepageMerchand
       <div className="panel-head">
         <div>
           <span className="panel-kicker">Homepage draft</span>
-          <h2>Merchandising controls</h2>
+          <h2>Homepage controls</h2>
         </div>
       </div>
 
@@ -269,15 +302,15 @@ export function HomepageControlForm({ workspace }: { workspace: HomepageMerchand
           <input type="text" name="videoUrl" defaultValue={workspace.draftHero.videoUrl ?? ''} />
         </label>
 
-        <label className="field field-span-full">
-          <span>Custom image URLs</span>
-          <textarea
+        <div className="field field-span-full">
+          <MediaPickerMultiField
             name="imageUrls"
-            rows={4}
+            label="Custom hero images"
             defaultValue={workspace.draftHero.imageUrls.join('\n')}
-            placeholder="One absolute URL per line"
+            assets={mediaAssets}
+            hint="Use shared media for homepage hero rotations. These remain active even if hero mode changes later."
           />
-        </label>
+        </div>
 
         <label className="field">
           <span>Meta title</span>
@@ -542,20 +575,22 @@ export function HomepageControlForm({ workspace }: { workspace: HomepageMerchand
                   />
                 </label>
 
-                <label className="field field-span-full">
-                  <span>Media URL</span>
-                  <input
-                    type="text"
-                    value={asString(block.content.mediaUrl)}
-                    onChange={(event) =>
+                <div className="field field-span-full">
+                  <MediaPickerField
+                    name={`homepage-block-media-${block.id}`}
+                    label="Media asset"
+                    defaultValue={asString(block.content.mediaUrl)}
+                    assets={mediaAssets}
+                    hint="Assign shared media to this block instead of pasting detached URLs."
+                    onValueChange={(value) =>
                       setBlocks((prev) =>
                         updateBlock(prev, block.id, {
-                          content: { ...block.content, mediaUrl: event.target.value },
+                          content: { ...block.content, mediaUrl: value },
                         })
                       )
                     }
                   />
-                </label>
+                </div>
 
                 <label className="field">
                   <span>Layout style</span>
@@ -700,13 +735,13 @@ export function HomepageControlForm({ workspace }: { workspace: HomepageMerchand
 
       <section className="selection-section">
         <div className="selection-section-head">
-          <span className="inspector-label">Visible destinations</span>
+          <span className="inspector-label">Destination order and visibility</span>
           <p className="field-hint">
-            The existing destination order is preserved; use visibility to shape the homepage map.
+            Reorder destination rows and decide which ones stay visible on the homepage.
           </p>
         </div>
 
-        {workspace.destinations.map((destination) => (
+        {destinations.map((destination) => (
           <input
             key={`order-${destination.id}`}
             type="hidden"
@@ -715,20 +750,59 @@ export function HomepageControlForm({ workspace }: { workspace: HomepageMerchand
           />
         ))}
 
+        {destinations
+          .filter((destination) => destination.isVisible)
+          .map((destination) => (
+            <input
+              key={`visible-${destination.id}`}
+              type="hidden"
+              name="visibleDestinationIds"
+              value={destination.id}
+            />
+          ))}
+
         <div className="selection-grid selection-grid-compact">
-          {workspace.destinations.map((destination) => (
-            <label key={destination.id} className="selection-card">
-              <input
-                type="checkbox"
-                name="visibleDestinationIds"
-                value={destination.id}
-                defaultChecked={destination.isVisible}
-              />
+          {destinations.map((destination, index) => (
+            <div key={destination.id} className="selection-card">
               <div>
                 <strong>{destination.name}</strong>
                 <span>/{destination.slug}</span>
               </div>
-            </label>
+              <div className="inspector-actions">
+                <button
+                  type="button"
+                  className="control-ghost-button"
+                  onClick={() => setDestinations((prev) => moveItem(prev, index, index - 1))}
+                  disabled={index === 0}
+                >
+                  Up
+                </button>
+                <button
+                  type="button"
+                  className="control-ghost-button"
+                  onClick={() => setDestinations((prev) => moveItem(prev, index, index + 1))}
+                  disabled={index === destinations.length - 1}
+                >
+                  Down
+                </button>
+                <label className="studio-checkbox">
+                  <input
+                    type="checkbox"
+                    checked={destination.isVisible}
+                    onChange={(event) =>
+                      setDestinations((prev) =>
+                        prev.map((item) =>
+                          item.id === destination.id
+                            ? { ...item, isVisible: event.target.checked }
+                            : item
+                        )
+                      )
+                    }
+                  />
+                  <span>Visible</span>
+                </label>
+              </div>
+            </div>
           ))}
         </div>
       </section>

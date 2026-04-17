@@ -128,6 +128,7 @@ function revalidateMerchandisingSurfaces() {
   revalidatePath('/overview');
   revalidatePath('/catalog');
   revalidatePath('/catalog/tours');
+  revalidatePath('/homepage');
   revalidatePath('/merchandising');
   revalidatePath('/merchandising/homepage');
   revalidatePath('/governance/audit');

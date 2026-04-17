@@ -688,9 +688,9 @@ export const catalogLanes = [
     href: '/catalog/options',
   },
   {
-    title: 'Media and Merchandising',
+    title: 'Media and Homepage',
     description:
       'Control visuals, ranking, and discovery placement without touching operations pages.',
-    href: '/merchandising/homepage',
+    href: '/homepage',
   },
 ] as const;
