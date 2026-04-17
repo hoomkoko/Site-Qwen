@@ -23,6 +23,55 @@ export function getAdminGatewayBaseUrl() {
   return candidate.replace(/\/+$/, '');
 }
 
+export function getStorefrontPublicBaseUrl() {
+  const candidates = [
+    process.env.SEALAND_STOREFRONT_PUBLIC_URL,
+    process.env.STOREFRONT_PUBLIC_URL,
+    process.env.NEXT_PUBLIC_STOREFRONT_URL,
+    process.env.NEXT_PUBLIC_BASE_URL,
+  ];
+
+  for (const rawCandidate of candidates) {
+    if (!rawCandidate) {
+      continue;
+    }
+
+    const candidate = rawCandidate.trim();
+    if (!candidate) {
+      continue;
+    }
+
+    try {
+      const parsed = new URL(candidate);
+      const host = parsed.hostname.toLowerCase();
+
+      if (host === 'localhost' || host === '127.0.0.1') {
+        continue;
+      }
+
+      if (host.includes('-admin.')) {
+        parsed.hostname = host.replace('-admin.', '.');
+        return parsed.origin.replace(/\/+$/, '');
+      }
+
+      if (
+        host.includes('coolify') ||
+        host.includes('internal') ||
+        host === 'app' ||
+        host === 'storefront'
+      ) {
+        continue;
+      }
+
+      return parsed.origin.replace(/\/+$/, '');
+    } catch {
+      continue;
+    }
+  }
+
+  return 'https://sitesealandtrip.duckdns.org';
+}
+
 async function buildForwardedCookieHeader() {
   const { cookies } = await import('next/headers');
   const cookieStore = await cookies();

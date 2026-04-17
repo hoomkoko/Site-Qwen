@@ -46,7 +46,7 @@ services:
       retries: 5
       start_period: 45s
     volumes:
-      - sealand_uploads:/app/public/uploads
+      - sealand_uploads:/app/apps/storefront/public/uploads
     depends_on:
       db:
         condition: service_healthy

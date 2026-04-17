@@ -2,12 +2,9 @@ export const dynamic = 'force-dynamic';
 import { prisma } from '@/lib/prisma';
 import { NextRequest, NextResponse } from 'next/server';
 import { logApiTrace, startRequestTrace, withTraceHeaders } from '@/lib/api-utils';
-import { constants } from 'fs';
-import { access } from 'fs/promises';
-import { join } from 'path';
+import { getUploadDirectoryHealth } from '@/lib/upload-storage';
 
 const startTime = Date.now();
-const uploadDirectory = join(process.cwd(), 'public', 'uploads');
 
 export async function GET(req: NextRequest) {
   const trace = startRequestTrace(req, '/api/health');
@@ -16,29 +13,28 @@ export async function GET(req: NextRequest) {
 
   try {
     const [storageResult] = await Promise.all([
-      access(uploadDirectory, constants.R_OK | constants.W_OK)
-        .then(() => 'writable')
-        .catch(() => 'unavailable'),
+      getUploadDirectoryHealth(),
       prisma.$queryRaw`SELECT 1`,
     ]);
     const dbLatencyMs = Date.now() - dbStartedAt;
 
     const response = NextResponse.json(
       {
-        status: storageResult === 'writable' ? 'ok' : 'degraded',
+        status: storageResult.storage === 'writable' ? 'ok' : 'degraded',
         uptime,
         database: 'connected',
-        storage: storageResult,
-        uploadDirectory,
+        storage: storageResult.storage,
+        uploadDirectory: storageResult.writableDirectory,
+        uploadDirectories: storageResult.directories,
         dbLatencyMs,
         timestamp: new Date().toISOString(),
       },
-      { status: storageResult === 'writable' ? 200 : 503 }
+      { status: storageResult.storage === 'writable' ? 200 : 503 }
     );
     logApiTrace(trace, {
       event: 'API_HEALTH_CHECK',
-      statusCode: storageResult === 'writable' ? 200 : 503,
-      details: { uptime, dbLatencyMs, storage: storageResult },
+      statusCode: storageResult.storage === 'writable' ? 200 : 503,
+      details: { uptime, dbLatencyMs, storage: storageResult.storage },
     });
     return withTraceHeaders(response, trace);
   } catch {

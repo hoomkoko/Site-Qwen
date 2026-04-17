@@ -1,9 +1,7 @@
-import { mkdir, writeFile } from 'fs/promises';
 import { randomBytes } from 'crypto';
-import { join } from 'path';
 import sharp from 'sharp';
+import { ensureUploadDirectories, writeUploadFile } from '@/lib/upload-storage';
 
-const REVIEW_UPLOAD_DIR = join(process.cwd(), 'public', 'uploads', 'reviews');
 const DATA_URL_REGEX = /^data:(image\/[a-z0-9.+-]+);base64,(.+)$/i;
 const ALLOWED_MIME_TYPES = new Set([
   'image/jpeg',
@@ -18,7 +16,7 @@ export async function persistReviewPhotos(inputs: string[]) {
   const uniqueInputs = Array.from(new Set(inputs.filter(Boolean))).slice(0, 3);
   if (!uniqueInputs.length) return [];
 
-  await mkdir(REVIEW_UPLOAD_DIR, { recursive: true });
+  await ensureUploadDirectories('reviews');
 
   const uploadedUrls = await Promise.all(
     uniqueInputs.map(async (input) => {
@@ -36,13 +34,12 @@ export async function persistReviewPhotos(inputs: string[]) {
 
       const buffer = Buffer.from(match[2], 'base64');
       const filename = `${randomBytes(16).toString('hex')}.webp`;
-      const outputPath = join(REVIEW_UPLOAD_DIR, filename);
       const optimized = await sharp(buffer)
         .resize(1600, 1600, { fit: 'inside', withoutEnlargement: true })
         .webp({ quality: 82 })
         .toBuffer();
 
-      await writeFile(outputPath, optimized);
+      await writeUploadFile(filename, optimized, 'reviews');
       return `/uploads/reviews/${filename}`;
     })
   );
@@ -57,7 +54,7 @@ export async function persistReviewPhotos(inputs: string[]) {
 export async function persistReviewPhotoFiles(files: File[]): Promise<string[]> {
   if (!files.length) return [];
 
-  await mkdir(REVIEW_UPLOAD_DIR, { recursive: true });
+  await ensureUploadDirectories('reviews');
 
   const uploadedUrls = await Promise.all(
     files.map(async (file) => {
@@ -73,14 +70,12 @@ export async function persistReviewPhotoFiles(files: File[]): Promise<string[]> 
       const arrayBuffer = await file.arrayBuffer();
       const buffer = Buffer.from(arrayBuffer);
       const filename = `${randomBytes(16).toString('hex')}.webp`;
-      const outputPath = join(REVIEW_UPLOAD_DIR, filename);
-
       const optimized = await sharp(buffer)
         .resize(1600, 1600, { fit: 'inside', withoutEnlargement: true })
         .webp({ quality: 82 })
         .toBuffer();
 
-      await writeFile(outputPath, optimized);
+      await writeUploadFile(filename, optimized, 'reviews');
       return `/uploads/reviews/${filename}`;
     })
   );

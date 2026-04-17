@@ -1,23 +1,86 @@
 import { Suspense } from 'react';
 
+import { getFixedRoleLabel, normalizeRole } from '@/components/shell/super-admin-route-inventory';
 import {
+  ControlMetricStrip,
   ControlPageHeader,
   MetricBlock,
-  ControlMetricStrip,
 } from '@/components/workspace/control-plane-primitives';
-import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
-import { getUsersAccessWorkspace } from '@/lib/super-admin-control-data';
 import { CreateUserForm, UsersAccessTable } from '@/components/workspace/users-access-table';
+import { fetchAdminGateway } from '@/lib/admin-gateway';
+import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
+import { getUsersAccessWorkspace, type UsersAccessWorkspace } from '@/lib/super-admin-control-data';
 
 export const metadata = {
-  title: 'Users & Access — SeaLand OS',
+  title: 'Users & Access - SeaLand OS',
 };
+
+function formatFallbackDate(value?: string | null) {
+  if (!value) return 'Unknown';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? 'Unknown' : date.toLocaleDateString('en-GB');
+}
+
+function getRoleLabel(role: string) {
+  return role === 'CUSTOMER' ? 'Suspended' : getFixedRoleLabel(role);
+}
+
+async function loadUsersWorkspace(): Promise<UsersAccessWorkspace> {
+  try {
+    return await getUsersAccessWorkspace();
+  } catch {
+    const fallback = await fetchAdminGateway<{
+      users?: Array<{
+        id: string;
+        name?: string | null;
+        email?: string | null;
+        role?: string | null;
+        createdAt?: string | null;
+      }>;
+    }>('/api/admin/users?limit=200&page=1').catch(() => ({ users: [] }));
+
+    const users = (fallback.users ?? [])
+      .filter(
+        (user): user is NonNullable<typeof fallback.users>[number] & { id: string; role: string } =>
+          typeof user?.id === 'string' && user.id.trim().length > 0 && typeof user.role === 'string'
+      )
+      .map((user) => ({
+        id: user.id,
+        name: user.name ?? null,
+        email: user.email ?? null,
+        role: user.role,
+        roleLabel: getRoleLabel(user.role),
+        status: user.role === 'CUSTOMER' ? ('suspended' as const) : ('active' as const),
+        joinedLabel: formatFallbackDate(user.createdAt),
+        previousRole: null,
+      }));
+
+    const activeUsers = users.filter((user) => user.status === 'active');
+    const roleCountMap = new Map<string, number>();
+    for (const user of activeUsers) {
+      const normalizedRole = normalizeRole(user.role);
+      roleCountMap.set(normalizedRole, (roleCountMap.get(normalizedRole) ?? 0) + 1);
+    }
+
+    return {
+      users,
+      totalActive: activeUsers.length,
+      totalSuspended: users.filter((user) => user.status === 'suspended').length,
+      adminCount: activeUsers.filter((user) => normalizeRole(user.role) === 'super_admin').length,
+      rolesBreakdown: [...roleCountMap.entries()].map(([role, count]) => ({
+        role,
+        label: getRoleLabel(role),
+        count,
+      })),
+      recentAudit: [],
+    };
+  }
+}
 
 export default async function UsersAccessPage() {
   await requireSuperAdminSurfaceAccess('users');
 
-  const workspace = await getUsersAccessWorkspace();
-
+  const workspace = await loadUsersWorkspace();
   const hasSuspended = workspace.totalSuspended > 0;
 
   return (
@@ -28,7 +91,6 @@ export default async function UsersAccessPage() {
         description="Manage staff accounts, roles, and access. Suspend or reactivate users. Review recent governance actions."
       />
 
-      {/* KPI strip */}
       <ControlMetricStrip>
         <MetricBlock label="Active staff" value={workspace.totalActive} />
         <MetricBlock
@@ -42,7 +104,6 @@ export default async function UsersAccessPage() {
         ))}
       </ControlMetricStrip>
 
-      {/* Create user */}
       <section className="ur-section">
         <div className="ur-section-header">
           <h2 className="ur-section-title">Create staff user</h2>
@@ -54,17 +115,15 @@ export default async function UsersAccessPage() {
         <CreateUserForm />
       </section>
 
-      {/* Users table */}
       <section className="ur-section">
         <div className="ur-section-header">
           <h2 className="ur-section-title">Staff users</h2>
         </div>
-        <Suspense fallback={<div className="ur-loading">Loading users…</div>}>
+        <Suspense fallback={<div className="ur-loading">Loading users...</div>}>
           <UsersAccessTable users={workspace.users} showSuspended={hasSuspended} />
         </Suspense>
       </section>
 
-      {/* Fixed roles reference */}
       <section className="ur-section">
         <div className="ur-section-header">
           <h2 className="ur-section-title">Role definitions</h2>
@@ -113,7 +172,6 @@ export default async function UsersAccessPage() {
         </div>
       </section>
 
-      {/* Recent audit */}
       {workspace.recentAudit.length > 0 && (
         <section className="ur-section">
           <div className="ur-section-header">
