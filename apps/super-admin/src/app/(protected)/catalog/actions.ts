@@ -17,6 +17,7 @@ import { AdminGatewayError, fetchAdminGateway } from '@/lib/admin-gateway';
 export interface StudioMutationState {
   status: 'idle' | 'success' | 'error';
   message: string;
+  entityId?: string;
 }
 
 function parseOptionalNumber(value: FormDataEntryValue | null) {
@@ -1046,6 +1047,8 @@ export async function createOptionStudioAction(
   _previousState: StudioMutationState,
   formData: FormData
 ): Promise<StudioMutationState> {
+  const createMode =
+    typeof formData.get('createMode') === 'string' ? String(formData.get('createMode')) : null;
   const parsed = superAdminOptionStudioCreateSchema.safeParse(buildOptionPayload(formData));
 
   if (!parsed.success) {
@@ -1095,6 +1098,14 @@ export async function createOptionStudioAction(
     }
 
     revalidateCatalogPaths(parsed.data.tourId, created.id);
+    if (createMode === 'drawer') {
+      return {
+        status: 'success',
+        message: 'Option created and synced to Tour Studio.',
+        entityId: created.id,
+      };
+    }
+
     redirect(`/catalog/options/${created.id}?tour=${parsed.data.tourId}`);
   } catch (error) {
     return {
