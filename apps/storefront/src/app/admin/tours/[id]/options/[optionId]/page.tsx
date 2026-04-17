@@ -7,5 +7,5 @@ export default async function AdminTourOptionEditPage({
 }) {
   const { id, optionId } = await params;
   const superAdminBaseUrl = process.env.NEXT_PUBLIC_SUPER_ADMIN_URL || 'http://localhost:3002';
-  redirect(`${superAdminBaseUrl}/catalog/options/${optionId}?tour=${id}`);
+  redirect(`${superAdminBaseUrl}/tours/${id}?section=options&optionId=${optionId}`);
 }

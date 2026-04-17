@@ -809,7 +809,7 @@ export function TourStudioEditorForm({
               className="control-secondary-link"
               onClick={() => onOpenOptions?.()}
             >
-              Manage options ↗
+              Open options drawer
             </button>
           </div>
           {studio.options.length === 0 ? (
@@ -835,7 +835,7 @@ export function TourStudioEditorForm({
                     className="studio-option-summary-item-edit"
                     onClick={() => onOpenOptions?.(opt.id)}
                   >
-                    Edit ↗
+                    Edit in drawer
                   </button>
                 </li>
               ))}
