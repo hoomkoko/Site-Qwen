@@ -72,20 +72,30 @@ interface GalleryResponse {
   images: GalleryImageRecord[];
 }
 
+interface AdminReviewRecord {
+  id: string;
+  title?: string | null;
+  content?: string | null;
+  status?: string | null;
+  moderationState?: string | null;
+  overallRating?: number | null;
+  verified?: boolean;
+  photoCount?: number;
+  sourceLabel?: string | null;
+  isFeatured?: boolean;
+  adminReply?: string | null;
+  adminReplyDate?: string | null;
+  adminName?: string | null;
+  images?: string[];
+  categoryRatings?: Record<string, number>;
+  createdAt: string;
+  updatedAt?: string;
+  user?: { id?: string; name?: string | null; image?: string | null };
+  tour?: { id?: string; title?: string | null; slug?: string | null };
+}
+
 interface AdminReviewsResponse {
-  reviews: Array<{
-    id: string;
-    title?: string | null;
-    content?: string | null;
-    moderationState?: 'approved' | 'pending' | 'rejected' | 'hidden';
-    overallRating?: number | null;
-    verified?: boolean;
-    photoCount?: number;
-    sourceLabel?: string | null;
-    createdAt: string;
-    user?: { name?: string | null };
-    tour?: { id?: string; title?: string | null };
-  }>;
+  reviews: AdminReviewRecord[];
   counts?: {
     total?: number;
     pending?: number;
@@ -94,6 +104,53 @@ interface AdminReviewsResponse {
     hidden?: number;
     verified?: number;
     lowScore?: number;
+  };
+  pagination?: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+}
+
+// ─── Reviews workspace types ──────────────────────────────────────────────────
+
+export interface ReviewRecord {
+  id: string;
+  title: string;
+  content: string;
+  status: string;
+  overallRating: number;
+  verified: boolean;
+  photoCount: number;
+  isFeatured: boolean;
+  adminReply: string | null;
+  adminName: string | null;
+  images: string[];
+  categoryRatings: Record<string, number>;
+  sourceLabel: string;
+  ageLabel: string;
+  createdAt: string;
+  user: { id: string; name: string; image: string | null };
+  tour: { id: string; title: string; slug: string };
+}
+
+export interface ReviewsWorkspace {
+  reviews: ReviewRecord[];
+  counts: {
+    total: number;
+    pending: number;
+    approved: number;
+    rejected: number;
+    hidden: number;
+    verified: number;
+    lowScore: number;
+  };
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
   };
 }
 
@@ -820,6 +877,77 @@ export async function getReviewsGovernanceData() {
     reviews: response.reviews,
     counts: response.counts ?? {},
   };
+}
+
+export async function getReviewsWorkspace(params?: {
+  status?: string;
+  tourId?: string;
+  page?: number;
+  q?: string;
+  lowScore?: boolean;
+}): Promise<ReviewsWorkspace> {
+  const search = new URLSearchParams();
+  search.set('page', String(params?.page ?? 1));
+  search.set('limit', '30');
+  if (params?.status && params.status !== 'all') search.set('status', params.status);
+  if (params?.tourId && params.tourId !== 'all') search.set('tourId', params.tourId);
+  if (params?.q) search.set('q', params.q);
+  if (params?.lowScore) search.set('lowScore', 'true');
+
+  const response = await fetchAdminGateway<AdminReviewsResponse>(
+    `/api/admin/reviews?${search.toString()}`
+  );
+
+  const reviews: ReviewRecord[] = (response.reviews ?? []).map((r) => {
+    const status = r.moderationState ?? r.status ?? 'pending';
+    const createdAt = r.createdAt ?? '';
+    return {
+      id: r.id,
+      title: r.title ?? '(no title)',
+      content: r.content ?? '',
+      status,
+      overallRating: r.overallRating ?? 0,
+      verified: r.verified ?? false,
+      photoCount: r.photoCount ?? r.images?.length ?? 0,
+      isFeatured: r.isFeatured ?? false,
+      adminReply: r.adminReply ?? null,
+      adminName: r.adminName ?? null,
+      images: r.images ?? [],
+      categoryRatings: r.categoryRatings ?? {},
+      sourceLabel: r.sourceLabel ?? (r.verified ? 'Verified booking' : 'Internal review'),
+      ageLabel: formatDateLabel(createdAt),
+      createdAt,
+      user: {
+        id: r.user?.id ?? '',
+        name: r.user?.name ?? 'Anonymous',
+        image: r.user?.image ?? null,
+      },
+      tour: {
+        id: r.tour?.id ?? '',
+        title: r.tour?.title ?? 'Unknown tour',
+        slug: r.tour?.slug ?? '',
+      },
+    };
+  });
+
+  const counts = {
+    total: response.counts?.total ?? 0,
+    pending: response.counts?.pending ?? 0,
+    approved: response.counts?.approved ?? 0,
+    rejected: response.counts?.rejected ?? 0,
+    hidden: response.counts?.hidden ?? 0,
+    verified: response.counts?.verified ?? 0,
+    lowScore: response.counts?.lowScore ?? 0,
+  };
+
+  const pagination = response.pagination ?? {
+    page: params?.page ?? 1,
+    limit: 30,
+    total: counts.total,
+    totalPages: Math.ceil(counts.total / 30),
+  };
+
+  return { reviews, counts, pagination };
 }
 
 export async function getCollectionsWorkspaceData() {
