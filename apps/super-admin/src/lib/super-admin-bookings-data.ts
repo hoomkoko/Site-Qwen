@@ -587,6 +587,20 @@ export async function listBookings(params: ListBookingsParams = {}): Promise<Boo
       filtered = filtered.filter((b) => b.channel === channel);
     }
 
+    if (dateFrom) {
+      const fromTs = new Date(`${dateFrom}T00:00:00`).getTime();
+      if (Number.isFinite(fromTs)) {
+        filtered = filtered.filter((b) => new Date(b.createdAt).getTime() >= fromTs);
+      }
+    }
+
+    if (dateTo) {
+      const toTs = new Date(`${dateTo}T23:59:59.999`).getTime();
+      if (Number.isFinite(toTs)) {
+        filtered = filtered.filter((b) => new Date(b.createdAt).getTime() <= toTs);
+      }
+    }
+
     const total = filtered.length;
     const start = (page - 1) * limit;
     const end = start + limit;

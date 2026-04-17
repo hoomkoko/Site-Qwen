@@ -11180,6 +11180,39 @@ body {
   min-width: 90px;
 }
 
+.rp-page {
+  gap: var(--space-4);
+}
+
+.rp-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.rp-metric-strip {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.rp-chart-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.rp-chart-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.rp-lower-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(320px, 1fr);
+  gap: var(--space-4);
+}
+
 @media (max-width: 680px) {
   .rp-funnel-stage {
     grid-template-columns: 1fr;
@@ -11187,6 +11220,14 @@ body {
 
   .rp-funnel-bar-wrap {
     height: 8px;
+  }
+}
+
+@media (max-width: 1080px) {
+  .rp-chart-grid,
+  .rp-lower-grid,
+  .rp-metric-strip {
+    grid-template-columns: 1fr;
   }
 }
 
