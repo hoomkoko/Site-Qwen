@@ -405,9 +405,16 @@ export async function getCategoryGovernanceData() {
     (sum, category) => sum + (category._count?.tours ?? 0),
     0
   );
+  const categoriesWithUsage = categories.map((category) => ({
+    ...category,
+    usageReferences: tours
+      .filter((tour) => tour.category.trim().toLowerCase() === category.name.trim().toLowerCase())
+      .slice(0, 6)
+      .map((tour) => tour.title),
+  }));
 
   return {
-    categories,
+    categories: categoriesWithUsage,
     summary: {
       total: categories.length,
       empty: emptyCategories.length,
@@ -429,9 +436,26 @@ export async function getDestinationGovernanceData() {
   const destinationsWithoutImage = destinations.filter(
     (destination) => !destination.image || destination.image.trim().length === 0
   ).length;
+  const orderedList = homepageWorkspace.homepage.draftSnapshot?.destinationOrderIds ?? [];
+  const enrichedDestinations = destinations.map((destination) => ({
+    ...destination,
+    slug:
+      typeof destination.langKey === 'string' && destination.langKey.trim().length > 0
+        ? destination.langKey.trim().toLowerCase()
+        : destination.name.trim().toLowerCase().replace(/\s+/g, '-'),
+    homepageVisible: visibleIds.has(destination.id),
+    homepageOrder:
+      orderedList.findIndex((entry) => entry === destination.id) >= 0
+        ? orderedList.findIndex((entry) => entry === destination.id) + 1
+        : null,
+    usageReferences: [
+      ...(visibleIds.has(destination.id) ? ['Homepage visible'] : []),
+      ...(orderedIds.has(destination.id) ? ['Homepage ordered'] : []),
+    ],
+  }));
 
   return {
-    destinations,
+    destinations: enrichedDestinations,
     orderedIds,
     visibleIds,
     summary: {
