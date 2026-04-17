@@ -1,5 +1,3 @@
-// ─── Role definitions ─────────────────────────────────────────────────────────
-
 export const FIXED_ROLES = [
   'super_admin',
   'catalog_manager',
@@ -11,11 +9,6 @@ export const FIXED_ROLES = [
 
 export type StaffRole = (typeof FIXED_ROLES)[number];
 
-/**
- * Maps each nav group to the roles that can see it.
- * If a role is not listed, the group is hidden for that role.
- * super_admin always sees everything.
- */
 const ROLE_ACCESS: Record<string, readonly StaffRole[]> = {
   dashboard: [
     'super_admin',
@@ -32,27 +25,26 @@ const ROLE_ACCESS: Record<string, readonly StaffRole[]> = {
   bookings: ['super_admin', 'booking_operations', 'support_content', 'finance_reporting'],
   reporting: ['super_admin', 'finance_reporting'],
   users: ['super_admin'],
+  reviews: ['super_admin', 'catalog_manager', 'support_content'],
   settings: ['super_admin'],
 };
 
 export function normalizeRole(role: string): StaffRole {
   const lower = role.toLowerCase();
-  // Backend may send 'ADMIN' or 'SUPER_ADMIN' — both map to super_admin
+
   if (lower === 'admin' || lower === 'super_admin') return 'super_admin';
-  // Allow the other fixed roles through directly
   if ((FIXED_ROLES as readonly string[]).includes(lower)) return lower as StaffRole;
-  // Unknown roles fall back to most-restricted role
+
   return 'support_content';
 }
 
 export function navGroupVisibleForRole(groupId: string, role: string): boolean {
   const allowed = ROLE_ACCESS[groupId];
   if (!allowed) return false;
+
   const normalized = normalizeRole(role);
   return (allowed as readonly string[]).includes(normalized);
 }
-
-// ─── Nav structure ────────────────────────────────────────────────────────────
 
 export interface SuperAdminNavItem {
   href: string;
@@ -76,9 +68,9 @@ export const SUPER_ADMIN_NAV_GROUPS: readonly SuperAdminNavGroup[] = [
     icon: 'DS',
     children: [
       {
-        href: '/',
+        href: '/dashboard',
         label: 'Dashboard',
-        description: 'Operational overview — bookings, revenue, pending tasks',
+        description: 'Operational overview - bookings, revenue, pending tasks',
         shortcut: 'G O',
         primary: true,
       },
@@ -90,14 +82,14 @@ export const SUPER_ADMIN_NAV_GROUPS: readonly SuperAdminNavGroup[] = [
     icon: 'TR',
     children: [
       {
-        href: '/catalog/tours',
+        href: '/tours',
         label: 'All Tours',
-        description: 'Tour catalog — manage lifecycle, pricing, and readiness',
+        description: 'Tour catalog - manage lifecycle, pricing, and readiness',
         shortcut: 'G T',
         primary: true,
       },
       {
-        href: '/catalog/tours/new',
+        href: '/tours/new',
         label: 'New Tour',
         description: 'Create a new tour via guided wizard',
         shortcut: 'N T',
@@ -110,7 +102,7 @@ export const SUPER_ADMIN_NAV_GROUPS: readonly SuperAdminNavGroup[] = [
     icon: 'HP',
     children: [
       {
-        href: '/merchandising/homepage',
+        href: '/homepage',
         label: 'Homepage Editor',
         description: 'Edit blocks, featured tours, hero, and homepage sections',
         shortcut: 'G H',
@@ -124,7 +116,7 @@ export const SUPER_ADMIN_NAV_GROUPS: readonly SuperAdminNavGroup[] = [
     icon: 'ML',
     children: [
       {
-        href: '/content-media/library',
+        href: '/media',
         label: 'Media Library',
         description: 'Upload, organize, crop, and manage all media assets',
         shortcut: 'G M',
@@ -138,15 +130,15 @@ export const SUPER_ADMIN_NAV_GROUPS: readonly SuperAdminNavGroup[] = [
     icon: 'TX',
     children: [
       {
-        href: '/catalog/categories',
+        href: '/taxonomy/categories',
         label: 'Categories',
-        description: 'Manage tour categories — create, edit, reorder, archive',
+        description: 'Manage tour categories - create, edit, reorder, archive',
         primary: true,
       },
       {
-        href: '/catalog/destinations',
+        href: '/taxonomy/destinations',
         label: 'Destinations',
-        description: 'Manage destinations — create, edit, assign media, visibility',
+        description: 'Manage destinations - create, edit, assign media, visibility',
       },
     ],
   },
@@ -171,7 +163,7 @@ export const SUPER_ADMIN_NAV_GROUPS: readonly SuperAdminNavGroup[] = [
     children: [
       {
         href: '/reporting',
-        label: 'Revenue & Reports',
+        label: 'Revenue and Reports',
         description: 'Net revenue, bookings trends, conversion funnel, and exports',
         shortcut: 'G R',
         primary: true,
@@ -184,10 +176,23 @@ export const SUPER_ADMIN_NAV_GROUPS: readonly SuperAdminNavGroup[] = [
     icon: 'UA',
     children: [
       {
-        href: '/governance/roles',
+        href: '/users-access',
         label: 'Users & Access',
         description: 'Invite users, assign roles, suspend access, view audit history',
         shortcut: 'G U',
+        primary: true,
+      },
+    ],
+  },
+  {
+    id: 'reviews',
+    label: 'Reviews',
+    icon: 'RV',
+    children: [
+      {
+        href: '/reviews',
+        label: 'Moderation Queue',
+        description: 'Review customer feedback, approve, reject, and inspect media',
         primary: true,
       },
     ],
@@ -209,13 +214,13 @@ export const SUPER_ADMIN_NAV_GROUPS: readonly SuperAdminNavGroup[] = [
 ] as const;
 
 export const SUPER_ADMIN_GOTO_SHORTCUTS: Readonly<Record<string, string>> = {
-  o: '/',
-  t: '/catalog/tours',
-  h: '/merchandising/homepage',
-  m: '/content-media/library',
+  o: '/dashboard',
+  t: '/tours',
+  h: '/homepage',
+  m: '/media',
   b: '/bookings',
   r: '/reporting',
-  u: '/governance/roles',
+  u: '/users-access',
   s: '/settings',
 };
 
@@ -229,7 +234,7 @@ export const SUPER_ADMIN_COMMAND_ITEMS = SUPER_ADMIN_NAV_GROUPS.flatMap((group) 
 
 const SUPER_ADMIN_QUICK_ACTIONS = [
   {
-    href: '/catalog/tours/new',
+    href: '/tours/new',
     label: 'New Tour',
     description: 'Start guided tour creation wizard',
     shortcut: 'N T',
@@ -238,7 +243,7 @@ const SUPER_ADMIN_QUICK_ACTIONS = [
     primary: true,
   },
   {
-    href: '/content-media/library',
+    href: '/media',
     label: 'Open Media Library',
     description: 'Go to the media library',
     shortcut: 'N M',
@@ -246,7 +251,7 @@ const SUPER_ADMIN_QUICK_ACTIONS = [
     icon: 'AC',
   },
   {
-    href: '/governance/roles',
+    href: '/users-access',
     label: 'Invite User',
     description: 'Invite a new team member',
     shortcut: 'N U',

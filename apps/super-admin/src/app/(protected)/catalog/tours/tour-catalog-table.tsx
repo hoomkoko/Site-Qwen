@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useCallback, useOptimistic, useState, useTransition } from 'react';
 
 import {
@@ -63,7 +64,7 @@ function MediaHealthChip({
 
   return (
     <Link
-      href={`/catalog/tours/${tourId}?section=media`}
+      href={`/tours/${tourId}?section=media`}
       className="media-health-chip"
       data-state={state}
       title={hint}
@@ -87,7 +88,7 @@ function ReadinessBar({ score }: { score: number }) {
   );
 }
 
-function BadgeList({ badges, tourId }: { badges: string[]; tourId: string }) {
+function BadgeList({ badges }: { badges: string[] }) {
   if (!badges.length) {
     return <span className="tour-no-badges">—</span>;
   }
@@ -124,6 +125,12 @@ function sortTours(
   key: SortKey,
   dir: SortDir
 ): SuperAdminTourRecord[] {
+  const numericValue = (input: string) => {
+    const normalized = input.replace(/[^0-9.,-]/g, '').replaceAll(',', '');
+    const parsed = Number.parseFloat(normalized);
+    return Number.isFinite(parsed) ? parsed : -1;
+  };
+
   const lifecycleOrder: Record<TourLifecycleState, number> = {
     published: 0,
     validated: 1,
@@ -151,7 +158,7 @@ function sortTours(
         cmp = a.readinessScore - b.readinessScore;
         break;
       case 'priceBand':
-        cmp = a.priceBand.localeCompare(b.priceBand);
+        cmp = numericValue(a.priceBand) - numericValue(b.priceBand);
         break;
       case 'mediaHealth':
         cmp = mediaOrder[a.mediaHealth] - mediaOrder[b.mediaHealth];
@@ -160,7 +167,7 @@ function sortTours(
         cmp = a.bookingsCount - b.bookingsCount;
         break;
       case 'netRevenue':
-        cmp = a.netRevenue.localeCompare(b.netRevenue);
+        cmp = numericValue(a.netRevenue) - numericValue(b.netRevenue);
         break;
       case 'ownerLabel':
         cmp = a.ownerLabel.localeCompare(b.ownerLabel);
@@ -195,7 +202,7 @@ function SortButton({
       className="col-sort-btn"
       data-active={active ? 'true' : 'false'}
       onClick={() => onSort(sortKey)}
-      aria-sort={active ? (currentDir === 'asc' ? 'ascending' : 'descending') : 'none'}
+      aria-pressed={active}
     >
       {label}
       <span className="col-sort-icon" aria-hidden="true">
@@ -335,7 +342,7 @@ function InlineBadgeEditor({
         aria-label="Edit badges"
       >
         {badges.length ? (
-          <BadgeList badges={badges} tourId={tourId} />
+          <BadgeList badges={badges} />
         ) : (
           <span className="tour-no-badges">+ Add badge</span>
         )}
@@ -406,7 +413,7 @@ function TourRowActions({
           onMouseLeave={() => setOpen(false)}
         >
           <Link
-            href={`/catalog/tours/${tour.id}`}
+            href={`/tours/${tour.id}`}
             className="row-action-item row-action-link"
             role="menuitem"
             onClick={() => setOpen(false)}
@@ -414,7 +421,7 @@ function TourRowActions({
             Open Tour Studio
           </Link>
           <Link
-            href={`/catalog/tours/${tour.id}/preview`}
+            href={`/tours/${tour.id}/preview`}
             className="row-action-item row-action-link"
             role="menuitem"
             onClick={() => setOpen(false)}
@@ -422,22 +429,13 @@ function TourRowActions({
             Preview
           </Link>
           <Link
-            href={`/catalog/tours/${tour.id}?section=media`}
+            href={`/tours/${tour.id}?section=media`}
             className="row-action-item row-action-link"
             role="menuitem"
             onClick={() => setOpen(false)}
           >
             Open media
           </Link>
-          <Link
-            href={`/catalog/options?tour=${tour.id}`}
-            className="row-action-item row-action-link"
-            role="menuitem"
-            onClick={() => setOpen(false)}
-          >
-            Options
-          </Link>
-
           <div className="row-action-sep" />
 
           <button
@@ -504,13 +502,13 @@ function TourInspectorDrawer({
       footer={
         <div className="tour-inspector-footer-actions">
           <Link
-            href={`/catalog/tours/${tour.id}`}
+            href={`/tours/${tour.id}`}
             className="control-primary-link tour-inspector-footer-link"
           >
             Open Tour Studio
           </Link>
           <Link
-            href={`/catalog/tours/${tour.id}/preview`}
+            href={`/tours/${tour.id}/preview`}
             className="control-secondary-link tour-inspector-footer-link"
           >
             Preview
@@ -633,13 +631,19 @@ function TourRow({
   onSelect: (id: string) => void;
   onInspect: (tour: SuperAdminTourRecord) => void;
 }) {
+  const router = useRouter();
   const [optimisticTour, updateOptimistic] = useOptimistic(
     tour,
     (state, patch: Partial<SuperAdminTourRecord>) => ({ ...state, ...patch })
   );
+  const studioHref = `/tours/${tour.id}`;
 
   return (
-    <tr data-selected={selected ? 'true' : 'false'} onClick={() => onInspect(optimisticTour)}>
+    <tr
+      className="tour-table-row"
+      data-selected={selected ? 'true' : 'false'}
+      onClick={() => router.push(studioHref)}
+    >
       <td className="col-check" onClick={(e) => e.stopPropagation()}>
         <input
           form={batchFormId}
@@ -654,11 +658,7 @@ function TourRow({
 
       <td className="col-title">
         <div className="tour-identity-cell">
-          <Link
-            href={`/catalog/tours/${tour.id}`}
-            className="tour-title-link"
-            onClick={(e) => e.stopPropagation()}
-          >
+          <Link href={studioHref} className="tour-title-link" onClick={(e) => e.stopPropagation()}>
             {optimisticTour.title}
           </Link>
           <span>{optimisticTour.category}</span>
@@ -686,6 +686,13 @@ function TourRow({
         <div className="tour-price-band-cell">
           <span className="tour-price-band" data-mode={optimisticTour.priceBandMode}>
             {optimisticTour.priceBand}
+          </span>
+          <span className="tour-price-band-mode" data-mode={optimisticTour.priceBandMode}>
+            {optimisticTour.priceBandMode === 'single'
+              ? 'Single price'
+              : optimisticTour.priceBandMode === 'range'
+                ? 'Range shown'
+                : 'Incomplete pricing'}
           </span>
           {optimisticTour.priceBandStale && (
             <span
@@ -908,9 +915,9 @@ export function TourCatalogTable({ tours, batchFormId }: TourCatalogTableProps) 
                 <td colSpan={13}>
                   <div className="data-table-empty">
                     <span>No tours match the current filters.</span>
-                    <a href="/catalog/tours" className="control-ghost-button">
+                    <Link href="/tours" className="control-ghost-button">
                       Clear filters
-                    </a>
+                    </Link>
                   </div>
                 </td>
               </tr>

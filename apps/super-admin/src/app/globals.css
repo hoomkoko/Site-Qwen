@@ -5991,6 +5991,10 @@ body {
   min-width: 1300px;
 }
 
+.tour-table-row {
+  cursor: pointer;
+}
+
 /* Tour title as link */
 .tour-title-link {
   font-size: 0.86rem;
@@ -6183,6 +6187,18 @@ body {
 .tour-price-band {
   font-size: 0.82rem;
   color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.tour-price-band-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tour-price-band-mode {
+  font-size: 0.72rem;
+  color: var(--text-muted);
   white-space: nowrap;
 }
 

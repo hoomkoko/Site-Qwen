@@ -131,7 +131,7 @@ export default async function ToursCatalogPage({ searchParams }: PageProps) {
       return (
         <div className="workspace-page">
           <ControlPageHeader
-            eyebrow="Catalog"
+            eyebrow="Tours"
             title="Tours"
             description="The workspace is available but live catalog data could not be loaded."
           />
@@ -180,7 +180,7 @@ export default async function ToursCatalogPage({ searchParams }: PageProps) {
           filteredTours.length !== allTours.length ? ` | ${filteredTours.length} in view` : ''
         }`}
         actions={
-          <Link href="/catalog/tours/new" className="control-primary-link">
+          <Link href="/tours/new" className="control-primary-link">
             Create new tour
           </Link>
         }
@@ -213,7 +213,7 @@ export default async function ToursCatalogPage({ searchParams }: PageProps) {
         sticky
         leading={
           <div className="cp-tours-toolbar-leading">
-            <form method="GET" action="/catalog/tours" className="cp-toolbar-filter-form">
+            <form method="GET" action="/tours" className="cp-toolbar-filter-form">
               {query && <input type="hidden" name="query" value={query} />}
 
               <label className="cp-filter-select-group" htmlFor="tourSavedView">
@@ -301,7 +301,7 @@ export default async function ToursCatalogPage({ searchParams }: PageProps) {
         }
         trailing={
           <div className="cp-tours-toolbar-trailing">
-            <form method="GET" action="/catalog/tours" className="cp-table-search-form">
+            <form method="GET" action="/tours" className="cp-table-search-form">
               {activeLifecycle !== 'all' && (
                 <input type="hidden" name="lifecycle" value={activeLifecycle} />
               )}
@@ -328,7 +328,7 @@ export default async function ToursCatalogPage({ searchParams }: PageProps) {
             </form>
 
             {hasActiveFilters && (
-              <Link href="/catalog/tours" className="control-ghost-button">
+              <Link href="/tours" className="control-ghost-button">
                 Clear filters
               </Link>
             )}

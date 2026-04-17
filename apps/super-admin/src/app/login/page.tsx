@@ -34,7 +34,7 @@ export default async function LoginPage({
   }
 
   if (session) {
-    redirect('/');
+    redirect('/dashboard');
   }
 
   const params = await searchParams;
@@ -45,11 +45,11 @@ export default async function LoginPage({
     <main className="login-shell">
       <section className="login-poster">
         <span className="poster-badge">Protected Control Surface</span>
-        <h1>SeaLand Control is reserved for SeaLand storefront operators.</h1>
+        <h1>SeaLand Ops is reserved for SeaLand storefront operators.</h1>
         <p>
           This surface now uses the same staff credentials as storefront admin. Sign in to open the
-          dedicated control plane for tours, homepage, media, bookings, and audit-safe publish
-          decisions.
+          dedicated internal operating system for tours, homepage, media, bookings, and audit-safe
+          publish decisions.
         </p>
 
         <div className="login-support-grid">
@@ -78,7 +78,7 @@ export default async function LoginPage({
       <section className="login-panel">
         <div className="login-panel-head">
           <span className="eyebrow">Sign In</span>
-          <h2>Enter the control plane</h2>
+          <h2>Enter SeaLand Ops</h2>
           <p>Use the same staff account that signs into the storefront admin.</p>
         </div>
 
@@ -119,7 +119,7 @@ export default async function LoginPage({
 
         <p className="login-footnote">
           Operator admin stays in storefront. This surface reuses the same staff identity but keeps
-          the control-plane responsibilities separate.
+          the operating-system responsibilities separate.
         </p>
         <span className="login-footnote">
           When storefront and super-admin use different domains, sign-in and sign-out are managed
