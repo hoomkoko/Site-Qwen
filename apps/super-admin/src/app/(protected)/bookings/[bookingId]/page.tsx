@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { SeverityBadge } from '@/components/workspace/control-plane-primitives';
-import { requireSuperAdminSession } from '@/lib/super-admin-auth';
+import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
 import {
   getBookingDetail,
   type BookingIssueSeverity,
@@ -56,7 +56,7 @@ function toSeverity(issue: BookingIssueSeverity): 'blocker' | 'warning' | 'info'
 }
 
 export default async function BookingDetailPage({ params }: PageProps) {
-  await requireSuperAdminSession();
+  await requireSuperAdminSurfaceAccess('bookings');
   const { bookingId } = await params;
 
   let booking;

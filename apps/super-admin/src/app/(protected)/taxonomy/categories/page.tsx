@@ -10,6 +10,7 @@ import {
   SeverityBadge,
 } from '@/components/workspace/control-plane-primitives';
 import { AdminGatewayError } from '@/lib/admin-gateway';
+import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
 import { getCategoryGovernanceData } from '@/lib/super-admin-control-data';
 import {
   createCategoryAction,
@@ -30,6 +31,8 @@ export default async function TaxonomyCategoriesPage({
     selected?: string;
   }>;
 }) {
+  await requireSuperAdminSurfaceAccess('taxonomy');
+
   const params = await searchParams;
   const workspace = await getCategoryGovernanceData().catch((error) => {
     if (error instanceof AdminGatewayError) return error;

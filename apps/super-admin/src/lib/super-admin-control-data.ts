@@ -1,6 +1,11 @@
 import { fetchAdminGateway } from './admin-gateway';
 import { getHomepageMerchandisingWorkspace } from './super-admin-merchandising-data';
 import { listSuperAdminTours, type SuperAdminTourRecord } from './super-admin-data';
+import {
+  FIXED_ROLES,
+  getFixedRoleLabel,
+  normalizeRole,
+} from '@/components/shell/super-admin-route-inventory';
 
 interface CategoryRecord {
   id: string;
@@ -345,19 +350,31 @@ interface AuditLogsResponse {
   };
 }
 
-const ROLE_LABELS: Record<string, string> = {
-  SUPER_ADMIN: 'Super Admin',
-  ADMIN: 'Admin',
-  EDITOR: 'Editor',
-  OPERATIONS_MANAGER: 'Operations Manager',
-  SUPPORT_AGENT: 'Support Agent',
-  FINANCE_VIEWER: 'Finance Viewer',
-  CONTENT_MANAGER: 'Content Manager',
-  CUSTOMER: 'Customer',
-};
-
 function getRoleLabel(role: string): string {
-  return ROLE_LABELS[role] ?? role;
+  const upper = role.trim().toUpperCase();
+  const lower = role.trim().toLowerCase();
+
+  if (upper === 'CUSTOMER') {
+    return 'Suspended';
+  }
+
+  if (
+    [
+      'SUPER_ADMIN',
+      'ADMIN',
+      'EDITOR',
+      'OPERATIONS_MANAGER',
+      'SUPPORT_AGENT',
+      'FINANCE_VIEWER',
+      'CONTENT_MANAGER',
+      'MEDIA_MANAGER',
+    ].includes(upper) ||
+    (FIXED_ROLES as readonly string[]).includes(lower)
+  ) {
+    return getFixedRoleLabel(role);
+  }
+
+  return role;
 }
 
 export async function getUsersAccessWorkspace(): Promise<UsersAccessWorkspace> {
@@ -444,12 +461,15 @@ export async function getUsersAccessWorkspace(): Promise<UsersAccessWorkspace> {
   const allUsers = [...activeStaff, ...suspendedUsers];
   const totalActive = activeStaff.length;
   const totalSuspended = suspendedUsers.length;
-  const adminCount = activeStaff.filter((u) => ['SUPER_ADMIN', 'ADMIN'].includes(u.role)).length;
+  const adminCount = activeStaff.filter(
+    (user) => normalizeRole(user.role) === 'super_admin'
+  ).length;
 
   // Roles breakdown from active staff
   const roleCountMap = new Map<string, number>();
   for (const user of activeStaff) {
-    roleCountMap.set(user.role, (roleCountMap.get(user.role) ?? 0) + 1);
+    const normalizedRole = normalizeRole(user.role);
+    roleCountMap.set(normalizedRole, (roleCountMap.get(normalizedRole) ?? 0) + 1);
   }
   const rolesBreakdown = [...roleCountMap.entries()].map(([role, count]) => ({
     role,

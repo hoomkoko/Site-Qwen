@@ -8,8 +8,39 @@ export const FIXED_ROLES = [
 ] as const;
 
 export type StaffRole = (typeof FIXED_ROLES)[number];
+export type SuperAdminSurfaceId =
+  | 'dashboard'
+  | 'tours'
+  | 'homepage'
+  | 'media'
+  | 'taxonomy'
+  | 'bookings'
+  | 'reporting'
+  | 'users'
+  | 'reviews'
+  | 'settings';
 
-const ROLE_ACCESS: Record<string, readonly StaffRole[]> = {
+const LEGACY_ROLE_MAP: Record<string, StaffRole> = {
+  SUPER_ADMIN: 'super_admin',
+  ADMIN: 'super_admin',
+  EDITOR: 'catalog_manager',
+  CONTENT_MANAGER: 'catalog_manager',
+  MEDIA_MANAGER: 'media_manager',
+  OPERATIONS_MANAGER: 'booking_operations',
+  FINANCE_VIEWER: 'finance_reporting',
+  SUPPORT_AGENT: 'support_content',
+};
+
+export const FIXED_ROLE_LABELS: Record<StaffRole, string> = {
+  super_admin: 'Super Admin',
+  catalog_manager: 'Catalog Manager',
+  media_manager: 'Media Manager',
+  booking_operations: 'Booking Operations',
+  finance_reporting: 'Finance / Reporting',
+  support_content: 'Support / Content Assistant',
+};
+
+const ROLE_ACCESS: Record<SuperAdminSurfaceId, readonly StaffRole[]> = {
   dashboard: [
     'super_admin',
     'catalog_manager',
@@ -30,7 +61,12 @@ const ROLE_ACCESS: Record<string, readonly StaffRole[]> = {
 };
 
 export function normalizeRole(role: string): StaffRole {
-  const lower = role.toLowerCase();
+  const upper = role.trim().toUpperCase();
+  if (LEGACY_ROLE_MAP[upper]) {
+    return LEGACY_ROLE_MAP[upper];
+  }
+
+  const lower = role.trim().toLowerCase();
 
   if (lower === 'admin' || lower === 'super_admin') return 'super_admin';
   if ((FIXED_ROLES as readonly string[]).includes(lower)) return lower as StaffRole;
@@ -38,12 +74,18 @@ export function normalizeRole(role: string): StaffRole {
   return 'support_content';
 }
 
-export function navGroupVisibleForRole(groupId: string, role: string): boolean {
-  const allowed = ROLE_ACCESS[groupId];
-  if (!allowed) return false;
-
+export function canAccessSurface(surfaceId: SuperAdminSurfaceId, role: string): boolean {
+  const allowed = ROLE_ACCESS[surfaceId];
   const normalized = normalizeRole(role);
   return (allowed as readonly string[]).includes(normalized);
+}
+
+export function navGroupVisibleForRole(groupId: string, role: string): boolean {
+  return groupId in ROLE_ACCESS ? canAccessSurface(groupId as SuperAdminSurfaceId, role) : false;
+}
+
+export function getFixedRoleLabel(role: string): string {
+  return FIXED_ROLE_LABELS[normalizeRole(role)];
 }
 
 export interface SuperAdminNavItem {

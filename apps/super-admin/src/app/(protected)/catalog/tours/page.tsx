@@ -9,7 +9,7 @@ import {
   TableToolbar,
 } from '@/components/workspace/control-plane-primitives';
 import { AdminGatewayError } from '@/lib/admin-gateway';
-import { requireSuperAdminSession } from '@/lib/super-admin-auth';
+import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
 import { type SuperAdminTourRecord, listSuperAdminTours } from '@/lib/super-admin-data';
 
 import { TourCatalogTable } from './tour-catalog-table';
@@ -112,7 +112,7 @@ interface PageProps {
 const BATCH_FORM_ID = 'tour-batch-form';
 
 export default async function ToursCatalogPage({ searchParams }: PageProps) {
-  await requireSuperAdminSession();
+  await requireSuperAdminSurfaceAccess('tours');
 
   const params = await searchParams;
   const query = params.query ?? '';

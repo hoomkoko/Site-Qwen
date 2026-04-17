@@ -8,6 +8,11 @@ import type { StaffLoginInput } from '@sealand/validation';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 
+import {
+  canAccessSurface,
+  type SuperAdminSurfaceId,
+} from '@/components/shell/super-admin-route-inventory';
+
 import { AdminGatewayError, fetchAdminGateway, getAdminGatewayBaseUrl } from './admin-gateway';
 
 const controlSessionCookie = getSharedStaffSessionCookieName();
@@ -132,4 +137,14 @@ export async function requireSuperAdminSession() {
 
     throw error;
   }
+}
+
+export async function requireSuperAdminSurfaceAccess(surfaceId: SuperAdminSurfaceId) {
+  const session = await requireSuperAdminSession();
+
+  if (!canAccessSurface(surfaceId, session.role)) {
+    redirect('/dashboard');
+  }
+
+  return session;
 }

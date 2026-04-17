@@ -5,7 +5,7 @@ import {
   MetricBlock,
   ControlMetricStrip,
 } from '@/components/workspace/control-plane-primitives';
-import { requireSuperAdminSession } from '@/lib/super-admin-auth';
+import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
 import { getUsersAccessWorkspace } from '@/lib/super-admin-control-data';
 import { CreateUserForm, UsersAccessTable } from '@/components/workspace/users-access-table';
 
@@ -14,7 +14,7 @@ export const metadata = {
 };
 
 export default async function UsersAccessPage() {
-  await requireSuperAdminSession();
+  await requireSuperAdminSurfaceAccess('users');
 
   const workspace = await getUsersAccessWorkspace();
 
@@ -36,7 +36,7 @@ export default async function UsersAccessPage() {
           value={workspace.totalSuspended}
           tone={workspace.totalSuspended > 0 ? 'warning' : 'default'}
         />
-        <MetricBlock label="Admin / Super Admin" value={workspace.adminCount} />
+        <MetricBlock label="Super Admin seats" value={workspace.adminCount} />
         {workspace.rolesBreakdown.map((rb) => (
           <MetricBlock key={rb.role} label={rb.label} value={rb.count} />
         ))}
@@ -75,39 +75,34 @@ export default async function UsersAccessPage() {
         <div className="ur-roles-grid">
           {[
             {
-              role: 'SUPER_ADMIN',
+              role: 'Super Admin',
               label: 'Super Admin',
               desc: 'Full access to all surfaces and mutations. Assign sparingly.',
             },
             {
-              role: 'ADMIN',
-              label: 'Admin',
-              desc: 'Full access excluding super-admin governance actions.',
+              role: 'Catalog Manager',
+              label: 'Catalog Manager',
+              desc: 'Owns tours, homepage, taxonomy, preview quality, and related publishing workflows.',
             },
             {
-              role: 'EDITOR',
-              label: 'Editor',
-              desc: 'Can create and edit tours, options, media, homepage, and taxonomy.',
+              role: 'Media Manager',
+              label: 'Media Manager',
+              desc: 'Owns the media library, asset health, replacements, and embedded media supply.',
             },
             {
-              role: 'OPERATIONS_MANAGER',
-              label: 'Operations Manager',
-              desc: 'Can manage bookings, triage issues, and view reporting.',
+              role: 'Booking Operations',
+              label: 'Booking Operations',
+              desc: 'Runs booking triage, customer follow-up, and operational queue actions.',
             },
             {
-              role: 'SUPPORT_AGENT',
-              label: 'Support Agent',
-              desc: 'Can view bookings and reviews. No catalog write access.',
-            },
-            {
-              role: 'FINANCE_VIEWER',
+              role: 'Finance / Reporting',
               label: 'Finance / Reporting',
-              desc: 'Read-only access to revenue data and reporting surfaces.',
+              desc: 'Owns reporting access and revenue visibility across the operating system.',
             },
             {
-              role: 'CONTENT_MANAGER',
-              label: 'Content Manager',
-              desc: 'Can edit editorial content, reviews, and homepage blocks.',
+              role: 'Support / Content Assistant',
+              label: 'Support / Content Assistant',
+              desc: 'Handles review moderation, support-linked queues, and content cleanup tasks.',
             },
           ].map((r) => (
             <div key={r.role} className="ur-role-card">

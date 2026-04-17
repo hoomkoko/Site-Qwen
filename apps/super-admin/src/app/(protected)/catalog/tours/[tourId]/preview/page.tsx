@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { StatusBadge } from '@/components/shell/status-badge';
 import { ControlPageHeader, SeverityBadge } from '@/components/workspace/control-plane-primitives';
 import { AdminGatewayError } from '@/lib/admin-gateway';
+import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
 import { getSuperAdminTourStudio } from '@/lib/super-admin-studio-data';
 
 type PreviewTab = 'pdp' | 'cart' | 'checkout';
@@ -14,6 +15,8 @@ interface PageProps {
 }
 
 export default async function TourPreviewPage({ params, searchParams }: PageProps) {
+  await requireSuperAdminSurfaceAccess('tours');
+
   const { tourId } = await params;
   const sp = await searchParams;
   const activeTab = (sp.tab ?? 'pdp') as PreviewTab;

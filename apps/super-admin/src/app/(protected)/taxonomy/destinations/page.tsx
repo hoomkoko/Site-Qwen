@@ -11,6 +11,7 @@ import {
 } from '@/components/workspace/control-plane-primitives';
 import { MediaPickerField } from '@/components/workspace/media-picker-field';
 import { AdminGatewayError } from '@/lib/admin-gateway';
+import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
 import { getDestinationGovernanceData, getMediaLibraryData } from '@/lib/super-admin-control-data';
 import {
   createDestinationAction,
@@ -31,6 +32,8 @@ export default async function TaxonomyDestinationsPage({
     selected?: string;
   }>;
 }) {
+  await requireSuperAdminSurfaceAccess('taxonomy');
+
   const params = await searchParams;
   const [workspaceResult, mediaLibraryResult] = await Promise.allSettled([
     getDestinationGovernanceData(),

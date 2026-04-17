@@ -6,6 +6,7 @@ import type { TourStudioSection } from '@/components/studio/tour-studio-editor-f
 import { AdminGatewayError } from '@/lib/admin-gateway';
 import { getSuperAdminTourStudio } from '@/lib/super-admin-studio-data';
 import { getMediaLibraryData } from '@/lib/super-admin-control-data';
+import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
 
 const STUDIO_SECTIONS = new Set([
   'basics',
@@ -36,6 +37,8 @@ export default async function TourStudioPage({
     preview?: string;
   }>;
 }) {
+  await requireSuperAdminSurfaceAccess('tours');
+
   const { tourId } = await params;
   const feedback = await searchParams;
   const releaseFeedbackStatus =
