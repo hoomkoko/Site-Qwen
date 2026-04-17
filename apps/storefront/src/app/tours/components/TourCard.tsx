@@ -319,7 +319,7 @@ export function TourCard({
   const reviewSummary = formatTourReviewSummary(tour.reviewCount, lang);
   const fromLabel = translateWithFallback(t, 'from', 'From');
   const saveLabel = translateWithFallback(t, 'save', 'Save');
-  const ctaLabel = translateWithFallback(t, 'check_availability', 'Check availability');
+  const ctaLabel = translateWithFallback(t, 'check_availability', 'Check');
 
   return (
     <Card
