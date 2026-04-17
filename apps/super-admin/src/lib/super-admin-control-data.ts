@@ -77,6 +77,24 @@ interface GalleryResponse {
   images: GalleryImageRecord[];
 }
 
+function normalizeGalleryResponse(
+  response: GalleryResponse | GalleryImageRecord[] | Record<string, unknown> | null | undefined
+) {
+  if (Array.isArray(response)) {
+    return response;
+  }
+
+  if (
+    response &&
+    typeof response === 'object' &&
+    Array.isArray((response as { images?: unknown }).images)
+  ) {
+    return (response as { images: GalleryImageRecord[] }).images;
+  }
+
+  return [];
+}
+
 interface AdminReviewRecord {
   id: string;
   title?: string | null;
@@ -796,8 +814,9 @@ export async function getMediaLibraryData(params?: { page?: number }) {
   const response = await fetchAdminGateway<GalleryResponse>(
     `/api/gallery?page=${page}&limit=200&includeDeleted=1&includeUsage=1`
   );
+  const rawImages = normalizeGalleryResponse(response);
 
-  const images = response.images.map((image) => {
+  const images = rawImages.map((image) => {
     const review = getGalleryReview(image);
     const warnings = getGalleryWarnings(image);
     const qualityScore = getGalleryQualityScore(image);
@@ -871,7 +890,7 @@ export async function getMediaLibraryData(params?: { page?: number }) {
     // Fix 2: expose pagination metadata so the page can render prev/next controls
     pagination: {
       page,
-      hasMore: response.images.length === 200,
+      hasMore: rawImages.length === 200,
     },
     summary: {
       total: images.length,
