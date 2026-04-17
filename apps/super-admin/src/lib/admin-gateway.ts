@@ -1,4 +1,8 @@
 import type { AdminGatewayErrorResponse } from '@sealand/admin-sdk';
+import { randomBytes } from 'crypto';
+
+const CSRF_COOKIE_NAME = 'csrf_token';
+const CSRF_HEADER_NAME = 'x-csrf-token';
 
 export class AdminGatewayError extends Error {
   status: number;
@@ -31,9 +35,18 @@ async function buildForwardedCookieHeader() {
   return forwardedCookies.map((cookie) => `${cookie.name}=${cookie.value}`).join('; ');
 }
 
+function isMutationMethod(method: string | null | undefined) {
+  return method === 'POST' || method === 'PUT' || method === 'PATCH' || method === 'DELETE';
+}
+
+function createCsrfToken() {
+  return randomBytes(32).toString('hex');
+}
+
 export async function fetchAdminGateway<T>(path: string, init?: RequestInit): Promise<T> {
   const headers = new Headers(init?.headers);
   const isFormDataBody = typeof FormData !== 'undefined' && init?.body instanceof FormData;
+  const method = (init?.method ?? 'GET').toUpperCase();
 
   if (!headers.has('accept')) {
     headers.set('accept', 'application/json');
@@ -44,9 +57,25 @@ export async function fetchAdminGateway<T>(path: string, init?: RequestInit): Pr
   }
 
   const forwardedCookies = await buildForwardedCookieHeader();
+  const needsCsrf = isMutationMethod(method);
+  const existingCsrfCookieMatch = forwardedCookies?.match(
+    new RegExp(`(?:^|;\\s*)${CSRF_COOKIE_NAME}=([^;]+)`)
+  );
+  const csrfToken = existingCsrfCookieMatch?.[1] ?? (needsCsrf ? createCsrfToken() : null);
 
   if (forwardedCookies) {
-    headers.set('cookie', forwardedCookies);
+    headers.set(
+      'cookie',
+      csrfToken && !existingCsrfCookieMatch
+        ? `${forwardedCookies}; ${CSRF_COOKIE_NAME}=${csrfToken}`
+        : forwardedCookies
+    );
+  } else if (csrfToken) {
+    headers.set('cookie', `${CSRF_COOKIE_NAME}=${csrfToken}`);
+  }
+
+  if (csrfToken && needsCsrf && !headers.has(CSRF_HEADER_NAME)) {
+    headers.set(CSRF_HEADER_NAME, csrfToken);
   }
 
   let response: Response;
