@@ -206,7 +206,7 @@ export default function ToursPageClient({
   const searchTerm = searchQuery.trim();
 
   const searchPlaceholder = normalizeEllipsis(
-    translateOrFallback('search_placeholder', 'Search tours, cruises, sunsets, private yachts...')
+    translateOrFallback('search_placeholder', 'Bosphorus, Dinner Cruise, Sunset Yacht...')
   );
 
   const sortOptions = useMemo(
