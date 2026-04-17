@@ -1,1 +1,5 @@
-export { default } from '../../audit/page';
+import { redirect } from 'next/navigation';
+
+export default function GovernanceAuditRedirect() {
+  redirect('/users-access');
+}

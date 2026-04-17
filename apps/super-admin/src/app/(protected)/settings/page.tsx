@@ -9,7 +9,10 @@ import {
 } from '@/components/workspace/control-plane-primitives';
 import { StatusBadge } from '@/components/shell/status-badge';
 import { AdminGatewayError, getAdminGatewayBaseUrl } from '@/lib/admin-gateway';
-import { getSettingsWorkspaceData } from '@/lib/super-admin-control-data';
+import {
+  getSettingsWorkspaceData,
+  getFeatureFlagGovernanceData,
+} from '@/lib/super-admin-control-data';
 
 type SettingRow = Awaited<ReturnType<typeof getSettingsWorkspaceData>>['settings'][number];
 
@@ -70,13 +73,13 @@ function classifySetting(setting: SettingRow): SettingGroupKey {
 }
 
 export default async function SettingsPage() {
-  const workspace = await getSettingsWorkspaceData().catch((error) => {
-    if (error instanceof AdminGatewayError) {
-      return error;
-    }
-
-    throw error;
-  });
+  const [workspace, flagsData] = await Promise.all([
+    getSettingsWorkspaceData().catch((error) => {
+      if (error instanceof AdminGatewayError) return error;
+      throw error;
+    }),
+    getFeatureFlagGovernanceData().catch(() => null),
+  ]);
 
   if (workspace instanceof AdminGatewayError) {
     return (
@@ -104,15 +107,12 @@ export default async function SettingsPage() {
       <ControlPageHeader
         eyebrow="Settings"
         title="Platform settings"
-        description="Settings are grouped into operational configuration domains for safer governance reviews."
+        description="Global configuration for the SeaLand storefront. Only true system-wide settings belong here — tour, booking, and user workflows live in their own modules."
         meta={`${workspace.settings.length} settings across ${SETTING_GROUPS.length} domains`}
         actions={
           <>
-            <Link href="/governance/audit" className="control-secondary-link">
-              Audit timeline
-            </Link>
-            <Link href="/governance/roles" className="control-secondary-link">
-              Roles and access
+            <Link href="/users-access" className="control-secondary-link">
+              Users & Access
             </Link>
           </>
         }
@@ -144,6 +144,58 @@ export default async function SettingsPage() {
           tone="success"
         />
       </section>
+
+      {/* Feature flags */}
+      {flagsData && (
+        <section className="workspace-panel">
+          <ControlSectionHeader
+            title={`Feature flags (${flagsData.counts.total})`}
+            description={`${flagsData.counts.active} active · ${flagsData.counts.scheduled} scheduled · ${flagsData.counts.expired} expired`}
+          />
+          {flagsData.flags.length > 0 ? (
+            <div className="data-table-wrapper">
+              <table className="data-table cp-governance-table">
+                <thead>
+                  <tr>
+                    <th>Key</th>
+                    <th>State</th>
+                    <th>Variants</th>
+                    <th>Updated</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {flagsData.flags.map((flag) => (
+                    <tr key={flag.id}>
+                      <td>
+                        <div className="cp-governance-row-title">
+                          <strong>{flag.name}</strong>
+                          <span>{flag.description ?? ''}</span>
+                          <span className="cp-governance-note">{flag.key}</span>
+                        </div>
+                      </td>
+                      <td>
+                        <StatusBadge tone={flag.isActive ? 'ready' : 'idle'}>
+                          {flag.isActive ? 'active' : 'inactive'}
+                        </StatusBadge>
+                      </td>
+                      <td>
+                        <span className="cp-governance-meta">
+                          {flag.variants.join(', ') || '—'}
+                        </span>
+                      </td>
+                      <td>
+                        <span className="cp-governance-meta">{flag.updatedAtLabel}</span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <EmptyState title="No feature flags" description="No feature flags configured." />
+          )}
+        </section>
+      )}
 
       <section className="workspace-grid cp-settings-grid">
         <div className="cp-settings-main">
@@ -233,11 +285,11 @@ export default async function SettingsPage() {
           )}
 
           <div className="inspector-actions">
-            <Link href="/" className="control-secondary-link">
+            <Link href="/dashboard" className="control-secondary-link">
               Dashboard
             </Link>
-            <Link href="/governance/audit" className="control-secondary-link">
-              Full audit
+            <Link href="/users-access" className="control-secondary-link">
+              Users & Access
             </Link>
           </div>
         </aside>
