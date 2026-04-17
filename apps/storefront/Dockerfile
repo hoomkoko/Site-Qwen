@@ -66,6 +66,7 @@ RUN addgroup --system --gid 1001 nodejs && \
 # that resolve correctly only when the original apps/storefront path is kept.
 COPY --from=builder --chown=nextjs:nodejs /app/apps/storefront/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/apps/storefront/.next/static ./apps/storefront/.next/static
+COPY --from=builder --chown=nextjs:nodejs /app/apps/storefront/public ./apps/storefront/public
 COPY --from=deps --chown=nextjs:nodejs /app/apps/storefront/prisma ./prisma
 COPY --from=builder --chown=nextjs:nodejs /app/apps/storefront/prisma.config.ts ./prisma.config.ts
 
@@ -98,8 +99,8 @@ RUN chmod +x /entrypoint.sh
 # cron.js uses Node.js built-in http — no curl/wget needed for cleanup job
 COPY --chown=nextjs:nodejs apps/storefront/cron.js /app/apps/storefront/cron.js
 
-RUN mkdir -p /app/apps/storefront/public/uploads /app/apps/storefront/public/fotolar /app/apps/storefront/public/logolar /app/logs && \
-    chown -R nextjs:nodejs /app/apps/storefront/public/uploads /app/apps/storefront/public/fotolar /app/apps/storefront/public/logolar /app/logs
+RUN mkdir -p /app/apps/storefront/public/uploads /app/logs && \
+    chown -R nextjs:nodejs /app/apps/storefront/public /app/logs
 
 # Mark upload directory as a volume for runtime persistence.
 # Do NOT volume-mount fotolar/ and logolar/ — they contain static assets

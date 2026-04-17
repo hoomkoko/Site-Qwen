@@ -19,6 +19,9 @@ const controlSerif = localFont({
 export const metadata: Metadata = {
   title: 'SeaLand Control',
   description: 'Super admin control plane for SeaLand.',
+  icons: {
+    icon: '/logolar/favicon.png',
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
