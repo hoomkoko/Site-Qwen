@@ -3,12 +3,10 @@ import { NextRequest } from 'next/server';
 import { requireAuth, AuthError } from '@/lib/auth';
 import { errorResponse, successResponse } from '@/lib/api-utils';
 import { prisma } from '@/lib/prisma';
-import { writeFile, mkdir } from 'fs/promises';
-import { join } from 'path';
 import { randomBytes } from 'crypto';
 import sharp from 'sharp';
+import { writeUploadFile } from '@/lib/upload-storage';
 
-const UPLOAD_DIR = join(process.cwd(), 'public', 'uploads');
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/avif'];
 
@@ -27,14 +25,12 @@ export async function POST(req: NextRequest) {
     const hash = randomBytes(16).toString('hex');
     const outputFilename = `avatar-${hash}.webp`;
 
-    await mkdir(UPLOAD_DIR, { recursive: true });
-
     const optimized = await sharp(buffer)
       .resize(256, 256, { fit: 'cover' })
       .webp({ quality: 80 })
       .toBuffer();
 
-    await writeFile(join(UPLOAD_DIR, outputFilename), optimized);
+    await writeUploadFile(outputFilename, optimized);
 
     const url = `/uploads/${outputFilename}`;
 

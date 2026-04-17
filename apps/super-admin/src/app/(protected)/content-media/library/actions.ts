@@ -3,7 +3,11 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 
-import { AdminGatewayError, fetchAdminGateway } from '@/lib/admin-gateway';
+import {
+  AdminGatewayError,
+  fetchAdminGateway,
+  getStorefrontPublicBaseUrl,
+} from '@/lib/admin-gateway';
 import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
 
 export interface MediaUploadQueueState {
@@ -148,6 +152,18 @@ function asNumber(value: unknown) {
   return typeof value === 'number' && Number.isFinite(value) ? value : null;
 }
 
+function resolveStorefrontAssetUrl(url: string | null | undefined) {
+  const normalized = typeof url === 'string' ? url.trim() : '';
+  if (!normalized) return '';
+  if (/^https?:\/\//i.test(normalized)) return normalized;
+  if (normalized.startsWith('//')) return `https:${normalized}`;
+  if (normalized.startsWith('/')) return `${getStorefrontPublicBaseUrl()}${normalized}`;
+  if (normalized.startsWith('public/')) {
+    return `${getStorefrontPublicBaseUrl()}/${normalized.replace(/^public\//, '')}`;
+  }
+  return `${getStorefrontPublicBaseUrl()}/${normalized.replace(/^\.?\//, '')}`;
+}
+
 function getAutomationRecord(automation: Record<string, unknown> | null | undefined) {
   return asRecord(automation);
 }
@@ -229,7 +245,7 @@ function needsMediaReview(asset: {
 function toPickerAsset(asset: GalleryImageResponse) {
   return {
     id: asset.id,
-    url: asset.url,
+    url: resolveStorefrontAssetUrl(asset.url),
     alt: asset.alt ?? null,
     category: asset.category ?? null,
     heroReady: hasHeroAutomation(asset, asset.automation),

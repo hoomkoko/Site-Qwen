@@ -9,14 +9,12 @@ import {
   withTraceHeaders,
 } from '@/lib/api-utils';
 import { log } from '@/lib/logger';
-import { writeFile, mkdir } from 'fs/promises';
-import { join } from 'path';
 import { randomBytes } from 'crypto';
 import sharp from 'sharp';
 
 import { analyzeImageAutomation } from '@/lib/media-automation';
+import { writeUploadFile } from '@/lib/upload-storage';
 
-const UPLOAD_DIR = join(process.cwd(), 'public', 'uploads');
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/gif'];
 const ALLOWED_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp', '.avif', '.gif'];
@@ -85,9 +83,6 @@ export async function POST(req: NextRequest) {
     const hash = randomBytes(16).toString('hex');
     const outputFilename = `${hash}.webp`;
 
-    // Ensure upload directory exists
-    await mkdir(UPLOAD_DIR, { recursive: true });
-
     // Optimize with sharp: resize if too large, convert to WebP
     let optimized: Buffer;
     let optimizedMetadata: sharp.Metadata;
@@ -108,7 +103,7 @@ export async function POST(req: NextRequest) {
       return withTraceHeaders(response, trace);
     }
 
-    await writeFile(join(UPLOAD_DIR, outputFilename), optimized);
+    await writeUploadFile(outputFilename, optimized);
 
     const url = `/uploads/${outputFilename}`;
     const automation = await analyzeImageAutomation({

@@ -9,7 +9,8 @@ log() {
 # Coolify creates host directories as root; the app runs as nextjs (uid 1001).
 # This entrypoint runs as root, fixes permissions, then drops to nextjs.
 log "Fixing runtime directory ownership..."
-chown -R nextjs:nodejs /app/apps/storefront/public/uploads /app/apps/storefront/public/fotolar /app/apps/storefront/public/logolar 2>/dev/null || true
+mkdir -p /app/apps/storefront/public/uploads /app/public/uploads 2>/dev/null || true
+chown -R nextjs:nodejs /app/apps/storefront/public/uploads /app/public/uploads /app/apps/storefront/public/fotolar /app/apps/storefront/public/logolar 2>/dev/null || true
 
 # Validate that DATABASE_URL is set before attempting anything.
 if [ -z "$DATABASE_URL" ]; then

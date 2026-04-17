@@ -1,4 +1,4 @@
-import { fetchAdminGateway, getAdminGatewayBaseUrl } from './admin-gateway';
+import { fetchAdminGateway, getStorefrontPublicBaseUrl } from './admin-gateway';
 import { getHomepageMerchandisingWorkspace } from './super-admin-merchandising-data';
 import { listSuperAdminTours, type SuperAdminTourRecord } from './super-admin-data';
 import {
@@ -106,10 +106,23 @@ function normalizeGalleryResponse(
 }
 
 function resolveStorefrontAssetUrl(url: string | null | undefined) {
-  if (!url) return '';
-  if (/^https?:\/\//i.test(url)) return url;
-  if (!url.startsWith('/')) return url;
-  return `${getAdminGatewayBaseUrl()}${url}`;
+  const normalized = typeof url === 'string' ? url.trim() : '';
+  if (!normalized) return '';
+  if (/^https?:\/\//i.test(normalized)) return normalized;
+  if (normalized.startsWith('//')) return `https:${normalized}`;
+  if (normalized.startsWith('/')) return `${getStorefrontPublicBaseUrl()}${normalized}`;
+  if (normalized.startsWith('public/')) {
+    return `${getStorefrontPublicBaseUrl()}/${normalized.replace(/^public\//, '')}`;
+  }
+  return `${getStorefrontPublicBaseUrl()}/${normalized.replace(/^\.?\//, '')}`;
+}
+
+function asTrimmedString(value: unknown) {
+  return typeof value === 'string' && value.trim().length > 0 ? value.trim() : null;
+}
+
+function getSafeRoleValue(role: unknown) {
+  return asTrimmedString(role) ?? 'SUPPORT_AGENT';
 }
 
 function normalizeRoleGroups(
@@ -413,9 +426,14 @@ interface AuditLogsResponse {
   };
 }
 
-function getRoleLabel(role: string): string {
-  const upper = role.trim().toUpperCase();
-  const lower = role.trim().toLowerCase();
+function getRoleLabel(role: unknown): string {
+  const value = asTrimmedString(role);
+  if (!value) {
+    return 'Unassigned';
+  }
+
+  const upper = value.toUpperCase();
+  const lower = value.toLowerCase();
 
   if (upper === 'CUSTOMER') {
     return 'Suspended';
@@ -434,10 +452,10 @@ function getRoleLabel(role: string): string {
     ].includes(upper) ||
     (FIXED_ROLES as readonly string[]).includes(lower)
   ) {
-    return getFixedRoleLabel(role);
+    return getFixedRoleLabel(value);
   }
 
-  return role;
+  return value;
 }
 
 export async function getUsersAccessWorkspace(): Promise<UsersAccessWorkspace> {
