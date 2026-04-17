@@ -17,6 +17,11 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   output: 'standalone',
   poweredByHeader: false,
+  typescript: {
+    // Docker deploy pipeline runs explicit `npm run typecheck` first.
+    // Skip Next's second TS pass in constrained builders to avoid opaque TS-stage crashes.
+    ignoreBuildErrors: process.env.SKIP_NEXT_TYPECHECK === '1',
+  },
   transpilePackages: [
     '@sealand/admin-sdk',
     '@sealand/auth',
