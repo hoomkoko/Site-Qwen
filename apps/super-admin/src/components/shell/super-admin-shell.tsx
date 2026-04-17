@@ -16,7 +16,12 @@ import { SuperAdminNav } from './super-admin-nav';
 
 const BREADCRUMB_LABELS: Readonly<Record<string, string>> = {
   '': 'Dashboard',
+  dashboard: 'Dashboard',
   bookings: 'Bookings',
+  homepage: 'Homepage',
+  media: 'Media',
+  taxonomy: 'Taxonomy',
+  'users-access': 'Users & Access',
   catalog: 'Catalog',
   tours: 'Tours',
   options: 'Options',
@@ -26,7 +31,6 @@ const BREADCRUMB_LABELS: Readonly<Record<string, string>> = {
   library: 'Media Library',
   reviews: 'Reviews',
   merchandising: 'Homepage',
-  homepage: 'Homepage Editor',
   governance: 'Users & Access',
   audit: 'Audit Log',
   roles: 'Users & Access',
@@ -61,7 +65,7 @@ const INITIAL_NOTIFICATIONS: Notification[] = [
     id: 'rv-1',
     title: '3 customer reviews pending approval',
     time: '28m ago',
-    href: '/content-media/reviews',
+    href: '/reviews',
     unread: true,
     severity: 'warning',
   },
@@ -69,7 +73,7 @@ const INITIAL_NOTIFICATIONS: Notification[] = [
     id: 'med-1',
     title: 'Media health: 5 broken images detected',
     time: '2h ago',
-    href: '/content-media/library',
+    href: '/media',
     unread: false,
     severity: 'info',
   },
@@ -79,7 +83,7 @@ function Breadcrumb({ pathname }: { pathname: string }) {
   const segments = pathname.split('/').filter(Boolean);
 
   const crumbs = [
-    { label: 'SeaLand', href: '/' },
+    { label: 'SeaLand', href: '/dashboard' },
     ...segments.map((segment, index) => ({
       label: BREADCRUMB_LABELS[segment] ?? segment,
       href: '/' + segments.slice(0, index + 1).join('/'),
@@ -413,9 +417,9 @@ export function SuperAdminShell({
         >
           <div className="control-sidebar-top">
             <div className="control-brand-lockup">
-              <Link href="/" className="control-brand-mark" aria-label="SeaLand home">
+              <Link href="/dashboard" className="control-brand-mark" aria-label="SeaLand home">
                 SeaLand
-                <span className="control-brand-accent">Control</span>
+                <span className="control-brand-accent">Ops</span>
               </Link>
               {!sidebarCollapsed && (
                 <p className="control-brand-copy">SeaLand internal operating system</p>
@@ -477,10 +481,7 @@ export function SuperAdminShell({
                 }}
               />
 
-              <Link
-                href="/catalog/tours/new"
-                className="control-primary-link toolbar-primary-action"
-              >
+              <Link href="/tours/new" className="control-primary-link toolbar-primary-action">
                 New Tour
               </Link>
 

@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation';
 
 export default function AvailabilityRedirect() {
-  redirect('/catalog/tours');
+  redirect('/tours');
 }

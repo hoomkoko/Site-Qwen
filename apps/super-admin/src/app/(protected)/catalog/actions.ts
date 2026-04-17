@@ -811,13 +811,21 @@ function buildOptionPayload(formData: FormData) {
 
 function revalidateCatalogPaths(tourId?: string | null, optionId?: string | null) {
   revalidatePath('/');
+  revalidatePath('/dashboard');
   revalidatePath('/overview');
+  revalidatePath('/tours');
   revalidatePath('/catalog/tours');
   revalidatePath('/catalog/options');
+  revalidatePath('/homepage');
+  revalidatePath('/media');
+  revalidatePath('/users-access');
+  revalidatePath('/reviews');
   revalidatePath('/governance/audit');
   revalidatePath('/audit');
 
   if (tourId) {
+    revalidatePath(`/tours/${tourId}`);
+    revalidatePath(`/tours/${tourId}/preview`);
     revalidatePath(`/catalog/tours/${tourId}`);
     revalidatePath(`/catalog/tours/${tourId}/preview`);
     revalidatePath(`/catalog/options?tour=${tourId}`);
@@ -938,9 +946,9 @@ export async function createTourStudioAction(
 
     revalidateCatalogPaths(created.id);
     if (createRedirectIntent === 'wizard') {
-      redirect(`/catalog/tours/${created.id}?onboarding=1&step=option`);
+      redirect(`/tours/${created.id}?onboarding=1&step=option`);
     }
-    redirect(`/catalog/tours/${created.id}`);
+    redirect(`/tours/${created.id}`);
   } catch (error) {
     return {
       status: 'error',
@@ -1218,7 +1226,7 @@ export async function updateTourQuickAction(formData: FormData) {
     });
 
     revalidateCatalogPaths(created.id);
-    redirect(`/catalog/tours/${created.id}`);
+    redirect(`/tours/${created.id}`);
   }
 
   await fetchAdminGateway(`/api/admin/tours/${parsed.data.tourId}`, {
@@ -1332,7 +1340,7 @@ export async function updateTourReleaseAction(formData: FormData) {
 
     revalidateCatalogPaths(parsed.data.tourId);
     redirect(
-      `/catalog/tours/${parsed.data.tourId}?releaseStatus=success&releaseMessage=${encodeURIComponent(
+      `/tours/${parsed.data.tourId}?releaseStatus=success&releaseMessage=${encodeURIComponent(
         response.message ?? 'Release action completed.'
       )}`
     );
@@ -1343,7 +1351,7 @@ export async function updateTourReleaseAction(formData: FormData) {
         : 'The release action could not be completed right now.';
 
     redirect(
-      `/catalog/tours/${parsed.data.tourId}?releaseStatus=error&releaseMessage=${encodeURIComponent(
+      `/tours/${parsed.data.tourId}?releaseStatus=error&releaseMessage=${encodeURIComponent(
         message
       )}`
     );

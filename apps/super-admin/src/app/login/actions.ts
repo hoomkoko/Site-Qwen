@@ -26,7 +26,7 @@ export async function loginAction(formData: FormData) {
     redirect(`/login?${params.toString()}`);
   }
 
-  redirect('/');
+  redirect('/dashboard');
 }
 
 export async function logoutAction() {

@@ -259,14 +259,14 @@ const ACTIONS: Array<{
 }> = [
   {
     key: 'tour',
-    href: '/catalog/tours/new',
+    href: '/tours/new',
     label: 'Create new tour',
     helper: 'Start guided setup',
     roles: ['super_admin', 'catalog_manager', 'support_content'],
   },
   {
     key: 'home',
-    href: '/merchandising/homepage',
+    href: '/homepage',
     label: 'Open homepage editor',
     helper: 'Edit homepage draft',
     roles: ['super_admin', 'catalog_manager'],
@@ -280,14 +280,14 @@ const ACTIONS: Array<{
   },
   {
     key: 'reviews',
-    href: '/content-media/reviews',
+    href: '/reviews',
     label: 'Moderate reviews',
     helper: 'Approve or reject',
     roles: ['super_admin', 'catalog_manager', 'support_content'],
   },
   {
     key: 'media',
-    href: '/content-media/library?tab=triage',
+    href: '/media?tab=review',
     label: 'Open media issues',
     helper: 'Repair broken assets',
     roles: ['super_admin', 'media_manager', 'catalog_manager'],
@@ -414,7 +414,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
       owner: 'Support / Content Assistant',
       context: review.tour?.title ?? 'Storefront review',
       ageLabel: ageLabel(review.createdAt),
-      href: '/content-media/reviews',
+      href: '/reviews',
       severity: (review.photoCount ?? 0) > 0 ? 'warning' : 'info',
     })),
     ...brokenMediaTours.slice(0, 8).map((tour) => ({
@@ -427,7 +427,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
       owner: 'Media Manager',
       context: tour.mediaHealthHint,
       ageLabel: ageLabel(tour.updatedAt),
-      href: `/catalog/tours/${tour.id}?section=media`,
+      href: `/tours/${tour.id}?section=media`,
       severity: 'warning' as const,
     })),
     ...unpublishedHomepageChanges.slice(0, 8).map((change, idx) => ({
@@ -439,7 +439,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
       owner: 'Catalog Manager',
       context: 'Homepage merchandising workspace',
       ageLabel: '-',
-      href: '/merchandising/homepage',
+      href: '/homepage',
       severity: 'info' as const,
     })),
     ...draftTours.slice(0, 8).map((tour) => ({
@@ -452,7 +452,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
       owner: tour.ownerLabel,
       context: `${tour.optionsCount} options`,
       ageLabel: ageLabel(tour.updatedAt),
-      href: `/catalog/tours/${tour.id}`,
+      href: `/tours/${tour.id}`,
       severity: 'info' as const,
     })),
     ...lowReadinessTours.slice(0, 8).map((tour) => ({
@@ -465,7 +465,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
       owner: tour.ownerLabel,
       context: tour.missingIndicators.slice(0, 2).join(', ') || 'Quality issue',
       ageLabel: ageLabel(tour.updatedAt),
-      href: `/catalog/tours/${tour.id}`,
+      href: `/tours/${tour.id}`,
       severity: 'warning' as const,
     })),
     ...staleTours.slice(0, 8).map((tour) => ({
@@ -478,7 +478,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
       owner: tour.ownerLabel,
       context: tour.updatedLabel,
       ageLabel: ageLabel(tour.updatedAt),
-      href: `/catalog/tours/${tour.id}`,
+      href: `/tours/${tour.id}`,
       severity: 'info' as const,
     })),
   ] as TaskRow[];
@@ -560,7 +560,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
           meta={`Range: ${window.label}${window.compareEnabled ? ` (${window.compareLabel})` : ''} - ${bookingsRes.value.pagination.total.toLocaleString()} bookings indexed`}
           actions={
             <>
-              <Link href="/catalog/tours/new" className="control-primary-link">
+              <Link href="/tours/new" className="control-primary-link">
                 Create tour
               </Link>
               <Link href="/bookings?status=pending" className="control-secondary-link">
@@ -970,7 +970,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
             title={`Reviews pending approval${pendingReviews.length ? ` (${pendingReviews.length})` : ''}`}
             description="Moderation queue for new customer reviews and review media."
             actions={
-              <Link href="/content-media/reviews" className="panel-link">
+              <Link href="/reviews" className="panel-link">
                 Open moderation queue
               </Link>
             }
@@ -980,7 +980,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
               title="Review moderation unavailable"
               description="Review queue could not be loaded."
               actions={
-                <Link href="/?range=7d" className="control-secondary-link">
+                <Link href="/dashboard?range=7d" className="control-secondary-link">
                   Retry
                 </Link>
               }
@@ -1038,18 +1038,18 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
                       <td>
                         <div className="s2d-inline-actions">
                           <Link
-                            href={`/content-media/reviews?approve=${review.id}`}
+                            href={`/reviews?approve=${review.id}`}
                             className="control-secondary-link"
                           >
                             Approve
                           </Link>
                           <Link
-                            href={`/content-media/reviews?reject=${review.id}`}
+                            href={`/reviews?reject=${review.id}`}
                             className="control-secondary-link"
                           >
                             Reject
                           </Link>
-                          <Link href="/content-media/reviews" className="control-secondary-link">
+                          <Link href="/reviews" className="control-secondary-link">
                             Moderate
                           </Link>
                         </div>
@@ -1152,7 +1152,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
           title="Tours needing attention"
           description="Tours with readiness, pricing, media, or publishing posture issues."
           actions={
-            <Link href="/catalog/tours" className="panel-link">
+            <Link href="/tours" className="panel-link">
               Open tours table
             </Link>
           }
@@ -1162,7 +1162,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
             title="Tours unavailable"
             description="Tour health data could not be loaded."
             actions={
-              <Link href="/?range=7d" className="control-secondary-link">
+              <Link href="/dashboard?range=7d" className="control-secondary-link">
                 Retry
               </Link>
             }
@@ -1222,11 +1222,11 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
                     </td>
                     <td>
                       <div className="s2d-inline-actions">
-                        <Link href={`/catalog/tours/${tour.id}`} className="control-secondary-link">
+                        <Link href={`/tours/${tour.id}`} className="control-secondary-link">
                           Open studio
                         </Link>
                         <Link
-                          href={`/catalog/tours/${tour.id}?preview=1`}
+                          href={`/tours/${tour.id}?preview=1`}
                           className="control-secondary-link"
                         >
                           Preview
@@ -1247,7 +1247,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
             title="Homepage draft status unavailable"
             description="Homepage draft data failed to load; publish warnings may be incomplete."
             actions={
-              <Link href="/merchandising/homepage" className="control-secondary-link">
+              <Link href="/homepage" className="control-secondary-link">
                 Open homepage editor
               </Link>
             }
