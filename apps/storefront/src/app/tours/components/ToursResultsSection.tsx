@@ -34,6 +34,7 @@ type ToursResultsSectionProps = {
   isRefreshing: boolean;
   formatPrice: (price: number) => string;
   onVideoClick: (url: string, title: string) => void;
+  selectedCategories?: string[];
 };
 
 export function ToursResultsSection({
@@ -49,6 +50,7 @@ export function ToursResultsSection({
   isRefreshing,
   formatPrice,
   onVideoClick,
+  selectedCategories = [],
 }: ToursResultsSectionProps) {
   const showActiveFilterStrip = hasActiveFilters && activeFilterPills.length > 0;
   const showPromo = tours.length >= 2;
@@ -191,6 +193,7 @@ export function ToursResultsSection({
                     formatPrice={formatPrice}
                     onVideoClick={onVideoClick}
                     imagePriority={index < 4}
+                    selectedCategories={selectedCategories}
                   />
                 </div>
               ))}

@@ -71,6 +71,20 @@ function getDurationFilters(selectedDurations: string[]): Prisma.TourWhereInput[
   return filters;
 }
 
+function computeContentQuality(tour: ListingTour): number {
+  let score = 0;
+  if (tour.mainImage) score += 3;
+  if ((tour.adultPrice ?? tour.price) > 0) score += 2;
+  if (tour.durationHours != null && tour.durationHours > 0) score += 1;
+  if (tour.highlights.length > 0) score += 1;
+  if (tour.rating > 0 && tour.reviewCount > 0) score += 2;
+  if (tour.subtitle || tour.description) score += 1;
+  if (tour.title.length >= 15) score += 1;
+  return score;
+}
+
+const CONTENT_QUALITY_THRESHOLD = 6;
+
 const getFilterFacets = unstable_cache(
   async () =>
     Promise.all([
@@ -191,7 +205,7 @@ export default async function ToursPage({ searchParams }: PageProps) {
       : {}),
   };
 
-  const [tours, [categories, locations]] = await Promise.all([
+  const [rawTours, [categories, locations]] = await Promise.all([
     prisma.tour.findMany({
       where,
       orderBy: getTourOrder(sortBy),
@@ -225,6 +239,16 @@ export default async function ToursPage({ searchParams }: PageProps) {
     }) as Promise<ListingTour[]>,
     getFilterFacets(),
   ]);
+
+  const tours =
+    sortBy === 'recommended'
+      ? [...rawTours].sort((a, b) => {
+          const aWeak = computeContentQuality(a) < CONTENT_QUALITY_THRESHOLD;
+          const bWeak = computeContentQuality(b) < CONTENT_QUALITY_THRESHOLD;
+          if (aWeak !== bWeak) return aWeak ? 1 : -1;
+          return 0;
+        })
+      : rawTours;
 
   const initialFilters: ToursPageInitialFilters = {
     searchQuery,

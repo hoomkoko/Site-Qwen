@@ -427,6 +427,7 @@ export default function ToursPageClient({
           setActiveVideo(url);
           setActiveVideoTitle(title);
         }}
+        selectedCategories={selectedCategories}
       />
 
       {activeVideo && (

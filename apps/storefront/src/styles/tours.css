@@ -47,9 +47,17 @@
   background: rgba(251, 247, 240, 0.92);
 }
 
+.tours-toolbar__row {
+  gap: 0.5rem;
+}
+
 .tours-toolbar__filters,
 .tours-toolbar__quick-chips {
-  gap: 0.65rem;
+  gap: 0.5rem;
+}
+
+.tours-toolbar__quick-chips {
+  padding-top: 0.125rem;
 }
 
 .tours-filter-button,
@@ -61,7 +69,7 @@
 
 .tours-filter-button:hover,
 .tours-sort-selector__trigger:hover {
-  box-shadow: 0 4px 12px rgba(49, 66, 76, 0.04);
+  box-shadow: 0 2px 8px rgba(49, 66, 76, 0.03);
 }
 
 .tours-toolbar__search-input::placeholder {
@@ -112,7 +120,7 @@
   border-color: rgba(77, 124, 138, 0.1);
   border-radius: 1.75rem;
   background: #fff;
-  box-shadow: 0 2px 8px rgba(49, 66, 76, 0.04);
+  box-shadow: 0 1px 4px rgba(49, 66, 76, 0.03);
   transition:
     transform var(--duration-base) var(--ease-standard),
     box-shadow var(--duration-base) var(--ease-standard),
@@ -120,9 +128,9 @@
 }
 
 .tour-listing-card:hover {
-  transform: translateY(-0.1rem);
-  border-color: rgba(77, 124, 138, 0.16);
-  box-shadow: 0 8px 20px rgba(49, 66, 76, 0.07);
+  transform: translateY(-0.075rem);
+  border-color: rgba(77, 124, 138, 0.14);
+  box-shadow: 0 6px 16px rgba(49, 66, 76, 0.06);
 }
 
 .tour-listing-card__media {

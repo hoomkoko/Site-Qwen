@@ -29,6 +29,7 @@ import { useCart } from '@/context/CartContext';
 import { useI18n } from '@/context/I18nContext';
 import { cn } from '@/lib/utils';
 import type { ListingTour } from '../ToursPageClient';
+import { BADGE_LABELS } from '../badgeConstants';
 import {
   formatLocalizedNumber,
   formatTourDuration,
@@ -41,6 +42,7 @@ type TourCardProps = {
   formatPrice: (price: number) => string;
   onVideoClick: (url: string, title: string) => void;
   imagePriority?: boolean;
+  selectedCategories?: string[];
 };
 
 type TourBadgeVariant = 'teal' | 'coral' | 'sunset' | 'dark';
@@ -130,42 +132,46 @@ function getMeetingFact(tour: ListingTour, t: Translator): MetaFact | null {
 
   if (meetingType === 'PICKUP_ONLY') {
     return {
-      label: translateWithFallback(t, 'pickup_included', 'Pickup included'),
+      label: translateWithFallback(t, 'pickup_available', BADGE_LABELS.facts.pickupAvailable),
       icon: CarFront,
     };
   }
 
   if (meetingType === 'MEET_OR_PICKUP') {
     return {
-      label: translateWithFallback(t, 'meet_up_or_pickup', 'Meet-up or pickup'),
+      label: translateWithFallback(t, 'meet_up_or_pickup', BADGE_LABELS.facts.meetUpOrPickup),
       icon: CarFront,
     };
   }
 
   if (meetingType === 'MEETING_POINT') {
     return {
-      label: translateWithFallback(t, 'central_meet_up', 'Central meet-up'),
+      label: translateWithFallback(
+        t,
+        'meet_at_starting_point',
+        BADGE_LABELS.facts.meetAtStartingPoint
+      ),
       icon: MapPin,
     };
   }
 
   if (meetingType === 'PRIVATE_TRANSFER') {
     return {
-      label: translateWithFallback(t, 'private_transfer', 'Private transfer'),
+      label: translateWithFallback(t, 'private_transfer', BADGE_LABELS.facts.privateTransfer),
       icon: CarFront,
     };
   }
 
   if (hasPickupDetails) {
     return {
-      label: translateWithFallback(t, 'pickup_available', 'Pickup available'),
+      label: translateWithFallback(t, 'pickup_available', BADGE_LABELS.facts.pickupAvailable),
       icon: CarFront,
     };
   }
 
   if (tour.isGroupPackage || tour.category?.slug?.includes('private')) {
     return {
-      label: translateWithFallback(t, 'private_group', 'Private group'),
+      label: translateWithFallback(t, 'private_group', BADGE_LABELS.facts.privateGroup),
       icon: Users,
     };
   }
@@ -189,13 +195,13 @@ function getPrimaryHighlight(tour: ListingTour, meetingFactLabel: string | null)
 
 function getUrgencyBadgeLabel(likelyToSellOut: boolean, t: Translator) {
   return likelyToSellOut
-    ? translateWithFallback(t, 'likely_to_sell_out', 'Likely to sell out')
+    ? translateWithFallback(t, 'likely_to_sell_out', BADGE_LABELS.urgency.likelyToSellOut)
     : null;
 }
 
 function getTrustLabel(tour: ListingTour, t: Translator) {
   if (tour.rating >= 4.8 && tour.reviewCount >= 150) {
-    return translateWithFallback(t, 'top_rated', 'Top rated');
+    return translateWithFallback(t, 'top_rated', BADGE_LABELS.trust.topRated);
   }
 
   return null;
@@ -238,11 +244,26 @@ function getTrustBadgeVariant(label: string | null): 'secondary' | 'outline' {
   return label.toLowerCase().includes('new') ? 'outline' : 'secondary';
 }
 
+function computeCardQuality(tour: ListingTour): number {
+  let score = 0;
+  if (tour.mainImage) score += 3;
+  if ((tour.adultPrice ?? tour.price) > 0) score += 2;
+  if (tour.durationHours != null && tour.durationHours > 0) score += 1;
+  if (tour.highlights.length > 0) score += 1;
+  if (tour.rating > 0 && tour.reviewCount > 0) score += 2;
+  if (tour.subtitle || tour.description) score += 1;
+  if (tour.title.length >= 15) score += 1;
+  return score;
+}
+
+const CARD_QUALITY_THRESHOLD = 6;
+
 export function TourCard({
   tour,
   formatPrice,
   onVideoClick,
   imagePriority = false,
+  selectedCategories = [],
 }: TourCardProps) {
   const { toggleWishlist, isInWishlist } = useCart();
   const { t, lang } = useI18n();
@@ -267,10 +288,11 @@ export function TourCard({
     normalizeCopy(tour.customTag) ?? getTranslatedBadgeLabel(t, normalizeCopy(tour.badge));
   const urgencyLabel = getUrgencyBadgeLabel(likelyToSellOut, t);
   const categoryBadgeVariant = getCategoryBadgeVariant(tour.category?.slug);
+  const skipCategoryBadge = selectedCategories.includes(tour.category?.slug ?? '');
   const imageBadges = getTopBadges({
     urgencyLabel,
     merchandisingLabel,
-    categoryName: tour.category?.name ?? null,
+    categoryName: skipCategoryBadge ? null : (tour.category?.name ?? null),
     categoryVariant: categoryBadgeVariant,
   });
   const trustLabel = getTrustLabel(tour, t);
@@ -280,6 +302,13 @@ export function TourCard({
     meetingFact,
   ].filter(Boolean) as MetaFact[];
   const highlightLine = getPrimaryHighlight(tour, meetingFact?.label ?? null);
+
+  const cardQuality = computeCardQuality(tour);
+  const isWeakContent = cardQuality < CARD_QUALITY_THRESHOLD;
+  const effectiveBadges = isWeakContent ? imageBadges.slice(0, 1) : imageBadges;
+  const effectiveHighlight = isWeakContent ? null : highlightLine;
+  const effectiveTrustLabel = isWeakContent ? null : trustLabel;
+
   const ratingLabel =
     tour.rating > 0
       ? formatLocalizedNumber(tour.rating, lang, {
@@ -317,7 +346,7 @@ export function TourCard({
             <span aria-hidden="true" className="sl-card__highlight-bar" />
 
             <div className="absolute top-3 left-3 z-20 flex max-w-[72%] flex-wrap gap-1.5">
-              {imageBadges.map((badge) => (
+              {effectiveBadges.map((badge) => (
                 <TourBadge key={badge.label} label={badge.label} variant={badge.variant} />
               ))}
             </div>
@@ -386,12 +415,12 @@ export function TourCard({
                   <span className="text-muted-foreground text-[0.8rem]">{reviewSummary}</span>
                 )}
 
-                {trustLabel ? (
+                {effectiveTrustLabel ? (
                   <Badge
-                    variant={getTrustBadgeVariant(trustLabel)}
+                    variant={getTrustBadgeVariant(effectiveTrustLabel)}
                     className="border-border/70 bg-background/80 text-foreground/80 px-2 py-0.5 text-[0.72rem] font-medium shadow-none"
                   >
-                    {trustLabel}
+                    {effectiveTrustLabel}
                   </Badge>
                 ) : null}
               </div>
@@ -410,10 +439,10 @@ export function TourCard({
               </div>
             ) : null}
 
-            {highlightLine ? (
+            {effectiveHighlight ? (
               <CardDescription className="sl-listing-card__description text-foreground/85 flex items-start gap-2 text-[0.84rem] leading-6">
                 <Sparkles aria-hidden="true" className="text-primary mt-1 size-3.5 shrink-0" />
-                <span className="line-clamp-2 text-pretty">{highlightLine}</span>
+                <span className="line-clamp-2 text-pretty">{effectiveHighlight}</span>
               </CardDescription>
             ) : null}
           </CardContent>

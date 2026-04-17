@@ -425,211 +425,13 @@ export function FilterToolbar({
   return (
     <div className="tours-toolbar site-header-sticky-offset border-border/60 bg-background/92 sticky z-[200] border-b py-2.5 backdrop-blur-lg lg:py-2">
       <div className="tours-toolbar__container sl-container sl-container--catalog">
-        <div className="tours-toolbar__row flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="tours-toolbar__filters order-2 hidden flex-wrap items-center gap-2 lg:flex lg:flex-1">
-            <Popover
-              open={openDesktopFilter === 'category'}
-              onOpenChange={(open) => setOpenDesktopFilter(open ? 'category' : null)}
+        <div className="tours-toolbar__row flex flex-col gap-2.5 lg:gap-2">
+          <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-2">
+            <div
+              role="search"
+              aria-label="Tour search"
+              className="min-w-0 lg:w-52 lg:flex-none xl:w-60"
             >
-              <PopoverTrigger asChild>
-                <Button
-                  type="button"
-                  aria-expanded={openDesktopFilter === 'category'}
-                  aria-label={getFilterTriggerAriaLabel('Category', selectedCategories.length)}
-                  variant="outline"
-                  pill
-                  className={filterButtonClass('category', selectedCategories.length)}
-                >
-                  <span>Category</span>
-                  {selectedCategories.length > 0 ? (
-                    <span className="sr-only">{selectedCategories.length} selected</span>
-                  ) : null}
-                  {renderFilterCounter(selectedCategories.length, 'category')}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent
-                align="start"
-                sideOffset={8}
-                className="border-border/70 bg-popover shadow-dropdown w-[300px] rounded-[24px] p-0"
-              >
-                <FacetCommandPanel
-                  title="Category"
-                  description="Choose one or more experience types."
-                  options={categoryOptions}
-                  selectedValues={selectedCategories}
-                  onToggle={(value) =>
-                    setSelectedCategories((current) => toggleValue(current, value))
-                  }
-                  onReset={() => setSelectedCategories([])}
-                  searchPlaceholder={'Search categories\u2026'}
-                  emptyText="No categories match your search."
-                />
-              </PopoverContent>
-            </Popover>
-
-            <Popover
-              open={openDesktopFilter === 'location'}
-              onOpenChange={(open) => setOpenDesktopFilter(open ? 'location' : null)}
-            >
-              <PopoverTrigger asChild>
-                <Button
-                  type="button"
-                  aria-expanded={openDesktopFilter === 'location'}
-                  aria-label={getFilterTriggerAriaLabel('Location', selectedLocations.length)}
-                  variant="outline"
-                  pill
-                  className={filterButtonClass('location', selectedLocations.length)}
-                >
-                  <span>Location</span>
-                  {selectedLocations.length > 0 ? (
-                    <span className="sr-only">{selectedLocations.length} selected</span>
-                  ) : null}
-                  {renderFilterCounter(selectedLocations.length, 'location')}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent
-                align="start"
-                sideOffset={8}
-                className="border-border/70 bg-popover shadow-dropdown w-[300px] rounded-[24px] p-0"
-              >
-                <FacetCommandPanel
-                  title="Location"
-                  description="Focus on the area that fits your route."
-                  options={locationOptions}
-                  selectedValues={selectedLocations}
-                  onToggle={(value) =>
-                    setSelectedLocations((current) => toggleValue(current, value))
-                  }
-                  onReset={() => setSelectedLocations([])}
-                  searchPlaceholder={'Search locations\u2026'}
-                  emptyText="No locations match your search."
-                />
-              </PopoverContent>
-            </Popover>
-
-            <Popover
-              open={openDesktopFilter === 'duration'}
-              onOpenChange={(open) => setOpenDesktopFilter(open ? 'duration' : null)}
-            >
-              <PopoverTrigger asChild>
-                <Button
-                  type="button"
-                  aria-expanded={openDesktopFilter === 'duration'}
-                  aria-label={getFilterTriggerAriaLabel('Duration', selectedDurations.length)}
-                  variant="outline"
-                  pill
-                  className={filterButtonClass('duration', selectedDurations.length)}
-                >
-                  <span>Duration</span>
-                  {selectedDurations.length > 0 ? (
-                    <span className="sr-only">{selectedDurations.length} selected</span>
-                  ) : null}
-                  {renderFilterCounter(selectedDurations.length, 'duration')}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent
-                align="start"
-                sideOffset={8}
-                className="border-border/70 bg-popover shadow-dropdown w-[300px] rounded-[24px] p-0"
-              >
-                <FacetCommandPanel
-                  title="Duration"
-                  description="From quick outings to full-day itineraries."
-                  options={durationFacetOptions}
-                  selectedValues={selectedDurations}
-                  onToggle={(value) =>
-                    setSelectedDurations((current) => toggleValue(current, value))
-                  }
-                  onReset={() => setSelectedDurations([])}
-                  emptyText="No duration filters are available."
-                />
-              </PopoverContent>
-            </Popover>
-
-            <Popover
-              open={openDesktopFilter === 'price'}
-              onOpenChange={(open) => setOpenDesktopFilter(open ? 'price' : null)}
-            >
-              <PopoverTrigger asChild>
-                <Button
-                  type="button"
-                  aria-expanded={openDesktopFilter === 'price'}
-                  aria-label={
-                    priceFilterActive
-                      ? `Price filter, maximum ${formatPrice(maxPrice)} selected`
-                      : 'Price filter'
-                  }
-                  variant="outline"
-                  pill
-                  className={filterButtonClass('price', priceFilterActive ? 1 : 0)}
-                >
-                  <span>Price</span>
-                  {priceFilterActive ? (
-                    <span className="sr-only">Maximum {formatPrice(maxPrice)} selected</span>
-                  ) : null}
-                  {renderFilterCounter(priceFilterActive ? 1 : 0, 'price')}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent
-                align="start"
-                sideOffset={8}
-                className="border-border/70 bg-popover shadow-dropdown w-[300px] rounded-[24px] p-0"
-              >
-                <FilterPanel
-                  title="Price"
-                  description="Set the maximum listing price."
-                  onReset={() => setMaxPrice(maxAvailablePrice)}
-                >
-                  <div className="px-1">
-                    <div className="mb-3 flex justify-between gap-4">
-                      <span className="text-muted-foreground text-sm">Up to</span>
-                      <span className="text-foreground text-sm font-extrabold">
-                        {formatPrice(maxPrice)}
-                      </span>
-                    </div>
-                    <Slider
-                      aria-label="Maximum price"
-                      aria-valuetext={`Maximum price ${formatPrice(maxPrice)}`}
-                      min={0}
-                      max={maxAvailablePrice}
-                      step={5}
-                      value={[maxPrice]}
-                      onValueChange={(value) => setMaxPrice(value[0] ?? maxPrice)}
-                      className="[&_[role=slider]]:border-primary [&_[role=slider]]:bg-background [&_[data-slot='slider-range']]:bg-primary [&_[data-slot='slider-track']]:bg-primary/12 [&_[role=slider]]:size-5 [&_[role=slider]]:shadow-sm [&_[role=slider]]:ring-offset-2"
-                    />
-                    <div className="mt-1.5 flex justify-between">
-                      <span className="text-muted-foreground text-xs">{formatPrice(0)}</span>
-                      <span className="text-muted-foreground text-xs">
-                        {formatPrice(maxAvailablePrice)}
-                      </span>
-                    </div>
-                  </div>
-                </FilterPanel>
-              </PopoverContent>
-            </Popover>
-
-            <div className="ml-auto hidden lg:block">
-              <SortSelector value={sortBy} onChange={setSortBy} options={sortOptions} />
-            </div>
-
-            {hasActiveFilters ? (
-              <button
-                type="button"
-                onClick={onClearAll}
-                className="text-muted-foreground hover:text-foreground hidden items-center gap-1 px-1 text-sm font-semibold transition-colors lg:flex"
-              >
-                <X aria-hidden="true" className="size-3.5" />
-                Clear all
-              </button>
-            ) : null}
-          </div>
-
-          <div
-            role="search"
-            aria-label="Tour search and quick actions"
-            className="tours-toolbar__actions order-1 flex flex-col gap-3 lg:ml-auto lg:w-auto lg:flex-none"
-          >
-            <div className="flex min-w-0 flex-1 flex-col gap-1.5 lg:w-[min(28rem,40vw)] lg:flex-none">
               <Label htmlFor={searchFieldId} className="sr-only">
                 Search
               </Label>
@@ -648,7 +450,7 @@ export function FilterToolbar({
                   placeholder={searchPlaceholder}
                   value={searchQuery}
                   onChange={(event) => setSearchQuery(event.target.value)}
-                  className="tours-toolbar__search-input border-border/70 bg-background/92 h-11 rounded-full pr-12 pl-10 text-sm shadow-none"
+                  className="tours-toolbar__search-input border-border/70 bg-background/92 h-10 rounded-full pr-12 pl-10 text-sm shadow-none"
                 />
                 {searchQuery.trim() ? (
                   <Button
@@ -664,6 +466,210 @@ export function FilterToolbar({
                   </Button>
                 ) : null}
               </div>
+            </div>
+
+            <div className="tours-toolbar__filters hidden items-center gap-2 lg:flex">
+              <Popover
+                open={openDesktopFilter === 'category'}
+                onOpenChange={(open) => setOpenDesktopFilter(open ? 'category' : null)}
+              >
+                <PopoverTrigger asChild>
+                  <Button
+                    type="button"
+                    aria-expanded={openDesktopFilter === 'category'}
+                    aria-label={getFilterTriggerAriaLabel('Category', selectedCategories.length)}
+                    variant="outline"
+                    pill
+                    className={filterButtonClass('category', selectedCategories.length)}
+                  >
+                    <span>Category</span>
+                    {selectedCategories.length > 0 ? (
+                      <span className="sr-only">{selectedCategories.length} selected</span>
+                    ) : null}
+                    {renderFilterCounter(selectedCategories.length, 'category')}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent
+                  align="start"
+                  sideOffset={8}
+                  className="border-border/70 bg-popover shadow-dropdown w-[300px] rounded-[24px] p-0"
+                >
+                  <FacetCommandPanel
+                    title="Category"
+                    description="Choose one or more experience types."
+                    options={categoryOptions}
+                    selectedValues={selectedCategories}
+                    onToggle={(value) =>
+                      setSelectedCategories((current) => toggleValue(current, value))
+                    }
+                    onReset={() => setSelectedCategories([])}
+                    searchPlaceholder={'Search categories\u2026'}
+                    emptyText="No categories match your search."
+                  />
+                </PopoverContent>
+              </Popover>
+
+              <Popover
+                open={openDesktopFilter === 'location'}
+                onOpenChange={(open) => setOpenDesktopFilter(open ? 'location' : null)}
+              >
+                <PopoverTrigger asChild>
+                  <Button
+                    type="button"
+                    aria-expanded={openDesktopFilter === 'location'}
+                    aria-label={getFilterTriggerAriaLabel('Location', selectedLocations.length)}
+                    variant="outline"
+                    pill
+                    className={filterButtonClass('location', selectedLocations.length)}
+                  >
+                    <span>Location</span>
+                    {selectedLocations.length > 0 ? (
+                      <span className="sr-only">{selectedLocations.length} selected</span>
+                    ) : null}
+                    {renderFilterCounter(selectedLocations.length, 'location')}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent
+                  align="start"
+                  sideOffset={8}
+                  className="border-border/70 bg-popover shadow-dropdown w-[300px] rounded-[24px] p-0"
+                >
+                  <FacetCommandPanel
+                    title="Location"
+                    description="Focus on the area that fits your route."
+                    options={locationOptions}
+                    selectedValues={selectedLocations}
+                    onToggle={(value) =>
+                      setSelectedLocations((current) => toggleValue(current, value))
+                    }
+                    onReset={() => setSelectedLocations([])}
+                    searchPlaceholder={'Search locations\u2026'}
+                    emptyText="No locations match your search."
+                  />
+                </PopoverContent>
+              </Popover>
+
+              <Popover
+                open={openDesktopFilter === 'duration'}
+                onOpenChange={(open) => setOpenDesktopFilter(open ? 'duration' : null)}
+              >
+                <PopoverTrigger asChild>
+                  <Button
+                    type="button"
+                    aria-expanded={openDesktopFilter === 'duration'}
+                    aria-label={getFilterTriggerAriaLabel('Duration', selectedDurations.length)}
+                    variant="outline"
+                    pill
+                    className={filterButtonClass('duration', selectedDurations.length)}
+                  >
+                    <span>Duration</span>
+                    {selectedDurations.length > 0 ? (
+                      <span className="sr-only">{selectedDurations.length} selected</span>
+                    ) : null}
+                    {renderFilterCounter(selectedDurations.length, 'duration')}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent
+                  align="start"
+                  sideOffset={8}
+                  className="border-border/70 bg-popover shadow-dropdown w-[300px] rounded-[24px] p-0"
+                >
+                  <FacetCommandPanel
+                    title="Duration"
+                    description="From quick outings to full-day itineraries."
+                    options={durationFacetOptions}
+                    selectedValues={selectedDurations}
+                    onToggle={(value) =>
+                      setSelectedDurations((current) => toggleValue(current, value))
+                    }
+                    onReset={() => setSelectedDurations([])}
+                    emptyText="No duration filters are available."
+                  />
+                </PopoverContent>
+              </Popover>
+
+              <Popover
+                open={openDesktopFilter === 'price'}
+                onOpenChange={(open) => setOpenDesktopFilter(open ? 'price' : null)}
+              >
+                <PopoverTrigger asChild>
+                  <Button
+                    type="button"
+                    aria-expanded={openDesktopFilter === 'price'}
+                    aria-label={
+                      priceFilterActive
+                        ? `Price filter, maximum ${formatPrice(maxPrice)} selected`
+                        : 'Price filter'
+                    }
+                    variant="outline"
+                    pill
+                    className={filterButtonClass('price', priceFilterActive ? 1 : 0)}
+                  >
+                    <span>Price</span>
+                    {priceFilterActive ? (
+                      <span className="sr-only">Maximum {formatPrice(maxPrice)} selected</span>
+                    ) : null}
+                    {renderFilterCounter(priceFilterActive ? 1 : 0, 'price')}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent
+                  align="start"
+                  sideOffset={8}
+                  className="border-border/70 bg-popover shadow-dropdown w-[300px] rounded-[24px] p-0"
+                >
+                  <FilterPanel
+                    title="Price"
+                    description="Set the maximum listing price."
+                    onReset={() => setMaxPrice(maxAvailablePrice)}
+                  >
+                    <div className="px-1">
+                      <div className="mb-3 flex justify-between gap-4">
+                        <span className="text-muted-foreground text-sm">Up to</span>
+                        <span className="text-foreground text-sm font-extrabold">
+                          {formatPrice(maxPrice)}
+                        </span>
+                      </div>
+                      <Slider
+                        aria-label="Maximum price"
+                        aria-valuetext={`Maximum price ${formatPrice(maxPrice)}`}
+                        min={0}
+                        max={maxAvailablePrice}
+                        step={5}
+                        value={[maxPrice]}
+                        onValueChange={(value) => setMaxPrice(value[0] ?? maxPrice)}
+                        className="[&_[role=slider]]:border-primary [&_[role=slider]]:bg-background [&_[data-slot='slider-range']]:bg-primary [&_[data-slot='slider-track']]:bg-primary/12 [&_[role=slider]]:size-5 [&_[role=slider]]:shadow-sm [&_[role=slider]]:ring-offset-2"
+                      />
+                      <div className="mt-1.5 flex justify-between">
+                        <span className="text-muted-foreground text-xs">{formatPrice(0)}</span>
+                        <span className="text-muted-foreground text-xs">
+                          {formatPrice(maxAvailablePrice)}
+                        </span>
+                      </div>
+                    </div>
+                  </FilterPanel>
+                </PopoverContent>
+              </Popover>
+            </div>
+
+            <div className="ml-auto hidden items-center gap-2.5 lg:flex">
+              <span
+                role="status"
+                aria-live="polite"
+                className="text-muted-foreground text-sm font-medium tabular-nums"
+              >
+                {resultCountLabel}
+              </span>
+              <SortSelector value={sortBy} onChange={setSortBy} options={sortOptions} />
+              {hasActiveFilters ? (
+                <button
+                  type="button"
+                  onClick={onClearAll}
+                  className="text-muted-foreground hover:text-foreground flex items-center gap-1 px-1 text-sm font-semibold transition-colors"
+                >
+                  <X aria-hidden="true" className="size-3.5" />
+                  Clear all
+                </button>
+              ) : null}
             </div>
 
             {hasActiveFilters ? (
@@ -883,52 +889,52 @@ export function FilterToolbar({
                 </SheetContent>
               </Sheet>
             </div>
-
-            {quickChips.length > 0 ? (
-              <>
-                {isRefreshing ? (
-                  <Badge
-                    variant="secondary"
-                    className="w-fit rounded-full px-3 py-1 text-[0.68rem] font-medium"
-                  >
-                    Updating results...
-                  </Badge>
-                ) : null}
-                <div className="tours-toolbar__quick-chips hidden flex-wrap items-center gap-2 lg:flex">
-                  {visibleQuickChips.map((chip) => (
-                    <Button
-                      key={chip.key}
-                      type="button"
-                      variant="outline"
-                      pill
-                      className={quickChipClassName(chip.active)}
-                      onClick={chip.onSelect}
-                    >
-                      {chip.label}
-                    </Button>
-                  ))}
-                </div>
-                <div className="tours-toolbar__quick-chips lg:hidden">
-                  <ScrollArea className="w-full whitespace-nowrap">
-                    <div className="flex w-max gap-2 pr-4 pb-1">
-                      {visibleQuickChips.map((chip) => (
-                        <Button
-                          key={chip.key}
-                          type="button"
-                          variant="outline"
-                          pill
-                          className={quickChipClassName(chip.active)}
-                          onClick={chip.onSelect}
-                        >
-                          {chip.label}
-                        </Button>
-                      ))}
-                    </div>
-                  </ScrollArea>
-                </div>
-              </>
-            ) : null}
           </div>
+
+          {visibleQuickChips.length > 0 ? (
+            <>
+              {isRefreshing ? (
+                <Badge
+                  variant="secondary"
+                  className="w-fit rounded-full px-3 py-1 text-[0.68rem] font-medium"
+                >
+                  Updating results...
+                </Badge>
+              ) : null}
+              <div className="tours-toolbar__quick-chips hidden flex-wrap items-center gap-2 lg:flex">
+                {visibleQuickChips.map((chip) => (
+                  <Button
+                    key={chip.key}
+                    type="button"
+                    variant="outline"
+                    pill
+                    className={quickChipClassName(chip.active)}
+                    onClick={chip.onSelect}
+                  >
+                    {chip.label}
+                  </Button>
+                ))}
+              </div>
+              <div className="tours-toolbar__quick-chips lg:hidden">
+                <ScrollArea className="w-full whitespace-nowrap">
+                  <div className="flex w-max gap-2 pr-4 pb-1">
+                    {visibleQuickChips.map((chip) => (
+                      <Button
+                        key={chip.key}
+                        type="button"
+                        variant="outline"
+                        pill
+                        className={quickChipClassName(chip.active)}
+                        onClick={chip.onSelect}
+                      >
+                        {chip.label}
+                      </Button>
+                    ))}
+                  </div>
+                </ScrollArea>
+              </div>
+            </>
+          ) : null}
         </div>
       </div>
     </div>
