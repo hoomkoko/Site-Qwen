@@ -30,6 +30,7 @@ import { cn } from '@/lib/utils';
 import type { ListingCategory, ListingLocation } from '../ToursPageClient';
 import { toggleValue } from '../tourUtils';
 import { CheckItem } from './CheckItem';
+import { SortSelector } from './SortSelector';
 
 type DurationOption = {
   value: string;
@@ -419,11 +420,13 @@ export function FilterToolbar({
     },
   ];
 
+  const visibleQuickChips = quickChips.slice(0, 4);
+
   return (
     <div className="tours-toolbar site-header-sticky-offset border-border/60 bg-background/88 sticky z-[200] border-b py-2.5 backdrop-blur-xl lg:py-2">
       <div className="tours-toolbar__container sl-container sl-container--catalog">
         <div className="tours-toolbar__row flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="tours-toolbar__filters order-2 hidden flex-wrap items-center gap-2 lg:flex">
+          <div className="tours-toolbar__filters order-2 hidden flex-wrap items-center gap-2 lg:flex lg:flex-1">
             <Popover
               open={openDesktopFilter === 'category'}
               onOpenChange={(open) => setOpenDesktopFilter(open ? 'category' : null)}
@@ -604,6 +607,21 @@ export function FilterToolbar({
                 </FilterPanel>
               </PopoverContent>
             </Popover>
+
+            <div className="ml-auto hidden lg:block">
+              <SortSelector value={sortBy} onChange={setSortBy} options={sortOptions} />
+            </div>
+
+            {hasActiveFilters ? (
+              <button
+                type="button"
+                onClick={onClearAll}
+                className="text-muted-foreground hover:text-foreground hidden items-center gap-1 px-1 text-sm font-semibold transition-colors lg:flex"
+              >
+                <X aria-hidden="true" className="size-3.5" />
+                Clear all
+              </button>
+            ) : null}
           </div>
 
           <div
@@ -877,7 +895,7 @@ export function FilterToolbar({
                   </Badge>
                 ) : null}
                 <div className="tours-toolbar__quick-chips hidden flex-wrap items-center gap-2 lg:flex">
-                  {quickChips.map((chip) => (
+                  {visibleQuickChips.map((chip) => (
                     <Button
                       key={chip.key}
                       type="button"
@@ -893,7 +911,7 @@ export function FilterToolbar({
                 <div className="tours-toolbar__quick-chips lg:hidden">
                   <ScrollArea className="w-full whitespace-nowrap">
                     <div className="flex w-max gap-2 pr-4 pb-1">
-                      {quickChips.map((chip) => (
+                      {visibleQuickChips.map((chip) => (
                         <Button
                           key={chip.key}
                           type="button"

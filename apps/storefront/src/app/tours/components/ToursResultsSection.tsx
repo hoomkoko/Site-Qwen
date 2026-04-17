@@ -1,4 +1,3 @@
-import { Fragment } from 'react';
 import Link from 'next/link';
 import { ArrowRight, SearchX, Sparkles } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -11,12 +10,9 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { Label } from '@/components/ui/label';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 import type { ListingTour } from '../ToursPageClient';
 import { FilterPill } from './FilterPill';
-import { SortSelector } from './SortSelector';
 import { TourCard } from './TourCard';
 
 type ActiveFilterPill = {
@@ -70,29 +66,7 @@ export function ToursResultsSection({
   onVideoClick,
 }: ToursResultsSectionProps) {
   const showActiveFilterStrip = hasActiveFilters && activeFilterPills.length > 0;
-  const xlRemainder = tours.length % 3;
-  const twoXlRemainder = tours.length % 4;
-  const showMobilePromo = tours.length >= 2;
-  const showXlPromo = tours.length >= 3;
-  const showTwoXlPromo = tours.length >= 4;
-
-  const getGridItemClassName = (index: number) => {
-    const isLastItem = index === tours.length - 1;
-
-    if (!isLastItem || tours.length < 7) {
-      return '';
-    }
-
-    if (twoXlRemainder === 1) {
-      return 'xl:col-span-3 xl:mx-auto xl:w-full xl:max-w-[23rem] 2xl:col-span-2 2xl:col-start-2 2xl:mx-auto 2xl:w-full 2xl:max-w-[20rem]';
-    }
-
-    if (xlRemainder === 1) {
-      return 'xl:col-span-3 xl:mx-auto xl:w-full xl:max-w-[23rem]';
-    }
-
-    return '';
-  };
+  const showPromo = tours.length >= 2;
 
   const promoCard = (className?: string) => (
     <Card
@@ -156,85 +130,33 @@ export function ToursResultsSection({
   return (
     <section className="tours-results" aria-busy={isRefreshing}>
       <div className="tours-results__inner sl-container sl-container--catalog pt-5 pb-20 md:pb-24">
-        <div className="tours-results__top mb-6 flex flex-col gap-4">
-          <div className="tours-results__header flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-            <div className="tours-results__copy sl-section-header mb-0 max-w-[44rem]">
-              <span className="sl-section-header__eyebrow">{resultEyebrow}</span>
-              {resultContextLine ? (
-                <p className="tours-results__context text-muted-foreground mb-2 text-[0.78rem] font-medium tracking-[0.02em]">
-                  {resultContextLine}
-                </p>
-              ) : null}
-              <h2 className="sl-section-header__title text-[1.45rem] text-balance sm:text-[1.72rem]">
-                {resultTitle}
-              </h2>
-              <p className="sl-section-header__subtitle max-w-[40rem] text-sm leading-6 text-pretty sm:text-base">
-                {resultSubtitle}
-              </p>
+        <div className="tours-results__top mb-5 flex flex-col gap-3">
+          <div className="tours-results__header flex items-center justify-between gap-4">
+            <div className="flex items-baseline gap-2">
+              <span className="text-muted-foreground text-[0.7rem] font-semibold tracking-[0.16em] uppercase">
+                {resultEyebrow}
+              </span>
             </div>
-
-            <div className="tours-results__sort hidden w-full items-end gap-3 lg:flex lg:max-w-[360px] lg:justify-end">
+            <div className="hidden lg:block">
               {isRefreshing ? (
-                <Badge
-                  variant="secondary"
-                  className="rounded-full px-3 py-1 text-[0.68rem] font-medium"
-                >
-                  Refreshing catalog...
-                </Badge>
+                <span className="text-muted-foreground text-xs">Refreshing…</span>
               ) : null}
-
-              <div className="w-full max-w-[250px]">
-                <Label className="text-muted-foreground mb-1.5 block text-[0.68rem] font-semibold tracking-[0.18em] uppercase">
-                  Sort
-                </Label>
-                <SortSelector value={sortBy} onChange={setSortBy} options={sortOptions} />
-              </div>
             </div>
           </div>
 
           {showActiveFilterStrip ? (
-            <Card className="tours-results__filters border-border/70 bg-background/92 rounded-[24px] shadow-none">
-              <CardContent className="flex flex-col gap-3 p-3.5 sm:p-4">
-                <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge
-                      variant="secondary"
-                      className="rounded-full px-3 py-1 text-[0.66rem] tracking-[0.16em] uppercase"
-                    >
-                      Filtered View
-                    </Badge>
-                    <p className="text-muted-foreground text-sm">
-                      Refine your shortlist or remove filters individually.
-                    </p>
-                  </div>
-                  <Button
-                    type="button"
-                    onClick={onClearAll}
-                    variant="ghost"
-                    pill
-                    className="w-fit text-sm font-semibold"
-                  >
-                    Clear all filters
-                  </Button>
-                </div>
-
-                <div className="sm:hidden">
-                  <ScrollArea className="w-full whitespace-nowrap">
-                    <div className="flex w-max gap-2 pr-4 pb-1">
-                      {activeFilterPills.map((pill) => (
-                        <FilterPill key={pill.key} label={pill.label} onRemove={pill.onRemove} />
-                      ))}
-                    </div>
-                  </ScrollArea>
-                </div>
-
-                <div className="hidden flex-wrap items-center gap-2 sm:flex">
-                  {activeFilterPills.map((pill) => (
-                    <FilterPill key={pill.key} label={pill.label} onRemove={pill.onRemove} />
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
+            <div className="tours-results__filters flex flex-wrap items-center gap-2 py-1">
+              {activeFilterPills.map((pill) => (
+                <FilterPill key={pill.key} label={pill.label} onRemove={pill.onRemove} />
+              ))}
+              <button
+                type="button"
+                onClick={onClearAll}
+                className="text-muted-foreground hover:text-foreground ml-1 text-[0.78rem] font-semibold transition-colors"
+              >
+                Clear all
+              </button>
+            </div>
           ) : null}
         </div>
 
@@ -279,25 +201,17 @@ export function ToursResultsSection({
           </Card>
         ) : (
           <div className="flex flex-col gap-6">
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-5 xl:grid-cols-3 2xl:grid-cols-4">
+            {showPromo ? <div className="w-full">{promoCard()}</div> : null}
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-5 xl:grid-cols-3">
               {tours.map((tour, index) => (
-                <Fragment key={tour.id}>
-                  <div className={getGridItemClassName(index)}>
-                    <TourCard
-                      tour={tour}
-                      formatPrice={formatPrice}
-                      onVideoClick={onVideoClick}
-                      imagePriority={index < 4}
-                    />
-                  </div>
-                  {showMobilePromo && index === 1 ? promoCard('md:col-span-2 xl:hidden') : null}
-                  {showXlPromo && index === 2
-                    ? promoCard('hidden xl:block 2xl:hidden xl:col-span-3')
-                    : null}
-                  {showTwoXlPromo && index === 3
-                    ? promoCard('hidden 2xl:block 2xl:col-span-4')
-                    : null}
-                </Fragment>
+                <div key={tour.id}>
+                  <TourCard
+                    tour={tour}
+                    formatPrice={formatPrice}
+                    onVideoClick={onVideoClick}
+                    imagePriority={index < 4}
+                  />
+                </div>
               ))}
             </div>
           </div>

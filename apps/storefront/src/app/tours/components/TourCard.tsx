@@ -282,7 +282,6 @@ export function TourCard({
   const metaFacts = [
     durationLabel ? { label: durationLabel, icon: Clock3 } : null,
     meetingFact,
-    tour.location?.name ? { label: tour.location.name, icon: MapPin } : null,
   ].filter(Boolean) as MetaFact[];
   const highlightLine = getPrimaryHighlight(tour, meetingFact?.label ?? null);
   const ratingLabel =
