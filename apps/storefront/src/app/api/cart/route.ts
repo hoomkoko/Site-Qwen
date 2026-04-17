@@ -74,16 +74,12 @@ export async function POST(req: NextRequest) {
     });
     if (!tour) return NextResponse.json({ error: 'Tour not found' }, { status: 404 });
 
-    // If a date is provided, use atomic transaction with advisory lock for slot safety
+    // If a date is provided, use Serializable transaction for slot safety
     if (date) {
       const tourDate = new Date(date);
 
       const item = await prisma.$transaction(
         async (tx) => {
-          // Advisory lock: prevents concurrent slot allocation for same tour+date
-          const lockKey = `${tourId}-${tourDate.toISOString()}`;
-          await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`;
-
           // Uniqueness: tourId + date combination
           const duplicate = await tx.cartItem.findFirst({
             where: { userId: user.id, tourId, date },
