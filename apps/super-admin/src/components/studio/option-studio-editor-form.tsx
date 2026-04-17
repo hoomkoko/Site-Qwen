@@ -281,7 +281,7 @@ export function OptionStudioEditorForm({
   option: TourStudioOptionCard;
   initialSection?: (typeof sections)[number][0];
   drawerMode?: boolean;
-  onSaveSuccess?: () => void;
+  onSaveSuccess?: (result: StudioMutationState) => void;
   onDirtyChange?: (dirty: boolean) => void;
 }) {
   const isCreate = !option.id;
@@ -344,13 +344,13 @@ export function OptionStudioEditorForm({
     if (state.status === 'success') {
       toast.success(state.message);
       markClean();
-      onSaveSuccess?.();
+      onSaveSuccess?.(state);
     }
 
     if (state.status === 'error') {
       toast.error(state.message);
     }
-  }, [markClean, onSaveSuccess, state.message, state.status, toast]);
+  }, [markClean, onSaveSuccess, state, toast]);
 
   useEffect(() => {
     onDirtyChange?.(isDirty);
@@ -423,6 +423,7 @@ export function OptionStudioEditorForm({
     <form action={formAction} className="studio-form studio-guided-form" onChange={markDirty}>
       <input type="hidden" name="tourId" value={tourId} />
       {!isCreate ? <input type="hidden" name="optionId" value={option.id} /> : null}
+      {drawerMode && isCreate ? <input type="hidden" name="createMode" value="drawer" /> : null}
 
       <header className="studio-guided-form-header">
         <div>
@@ -432,7 +433,7 @@ export function OptionStudioEditorForm({
             Drive sellability with strict availability, pricing, and policy posture.
           </p>
           {!drawerMode && (
-            <GuardedBackLink href={`/catalog/tours/${tourId}`} isDirty={isDirty}>
+            <GuardedBackLink href={`/tours/${tourId}`} isDirty={isDirty}>
               ← Back to tour
             </GuardedBackLink>
           )}
@@ -1346,12 +1347,11 @@ export function OptionStudioEditorForm({
           lastUpdated={option.updatedLabel}
           hint={option.nextAction}
           actions={
-            <Link
-              href={`/catalog/options/${option.id}?tour=${tourId}`}
-              className="control-secondary-link"
-            >
-              Open dedicated editor
-            </Link>
+            drawerMode ? null : (
+              <Link href={`/tours/${tourId}`} className="control-secondary-link">
+                Back to Tour Studio
+              </Link>
+            )
           }
         />
       </section>

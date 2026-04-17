@@ -1,18 +1,16 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import { TourStudioEditorForm } from '@/components/studio/tour-studio-editor-form';
 import { createEmptyTourStudio, type TourEditorReferenceData } from '@/lib/super-admin-studio-data';
-
-// ─── Tour type templates ───────────────────────────────────────────────────────
 
 interface TourType {
   id: string;
   label: string;
   description: string;
-  icon: string;
+  badge: string;
   defaultCategory: string;
   hints: string[];
 }
@@ -21,56 +19,56 @@ const TOUR_TYPES: TourType[] = [
   {
     id: 'city-tour',
     label: 'City tour',
-    description: 'Guided walking or bus tour exploring key city landmarks and neighborhoods.',
-    icon: '🏙',
+    description: 'Guided walking or vehicle tours covering the main city landmarks and districts.',
+    badge: 'CITY',
     defaultCategory: 'City Tours',
-    hints: ['Add 5–8 stops for a full route', 'Hero image should show a city landmark'],
+    hints: ['Map 5 to 8 itinerary stops.', 'Choose a landmark-led hero image.'],
   },
   {
     id: 'day-trip',
     label: 'Day trip',
-    description: 'Full-day excursion departing from a city hub to a destination or attraction.',
-    icon: '🚌',
+    description: 'Full-day excursions that leave a city hub and return the same day.',
+    badge: 'DAY',
     defaultCategory: 'Day Trips',
-    hints: ['Include departure time in the itinerary', 'Clearly state pickup/drop-off point'],
+    hints: ['Include departure time early.', 'Make pickup and drop-off exact.'],
   },
   {
     id: 'private-tour',
     label: 'Private tour',
-    description: 'Exclusive tour for a single group — no shared guests.',
-    icon: '🔒',
+    description: 'Exclusive tours for one booking party with no shared guests.',
+    badge: 'PRIVATE',
     defaultCategory: 'Private Tours',
-    hints: ['Set capacity to reflect group max', 'Mention private/exclusive in subtitle'],
+    hints: ['Set capacity to the real group max.', 'Call out exclusivity in the subtitle.'],
   },
   {
     id: 'cultural',
     label: 'Cultural experience',
-    description: 'Museum, heritage site, workshop, or cultural immersion tour.',
-    icon: '🏛',
+    description: 'Museums, heritage sites, workshops, and guided cultural visits.',
+    badge: 'CULTURE',
     defaultCategory: 'Cultural',
-    hints: ['Highlight what guests learn or experience', 'Gallery should include venue photos'],
+    hints: ['Lead with what guests learn.', 'Use venue and atmosphere photos.'],
   },
   {
     id: 'adventure',
-    label: 'Adventure & outdoor',
-    description: 'Hiking, rafting, cycling, zip-line, or any activity-based experience.',
-    icon: '🏔',
+    label: 'Adventure and outdoor',
+    description: 'Hiking, rafting, cycling, zipline, and other activity-first experiences.',
+    badge: 'ACTIVE',
     defaultCategory: 'Adventure',
-    hints: ['Include safety/fitness level in important info', 'Meeting point is critical here'],
+    hints: ['Surface fitness and safety notes.', 'Meeting point detail matters here.'],
   },
   {
     id: 'boat-cruise',
-    label: 'Boat & cruise',
-    description: 'Bosphorus cruise, yacht tour, sunset boat trip, or ferry-based excursion.',
-    icon: '⛵',
+    label: 'Boat and cruise',
+    description: 'Sunset cruises, Bosphorus routes, yacht tours, and ferry-based experiences.',
+    badge: 'BOAT',
     defaultCategory: 'Boat Tours',
-    hints: ['Add departure pier as meeting point', "Include what's on board in inclusions"],
+    hints: ['Name the departure pier.', 'List what is onboard in the inclusions.'],
   },
 ];
 
 const WIZARD_STEPS = [
   { step: 1, label: 'Choose type' },
-  { step: 2, label: 'Identity' },
+  { step: 2, label: 'Basics' },
   { step: 3, label: 'First option' },
   { step: 4, label: 'First media' },
   { step: 5, label: 'Pricing posture' },
@@ -78,23 +76,22 @@ const WIZARD_STEPS = [
 ] as const;
 
 const FIRST_SAVE_CHECKLIST = [
-  'Public title and URL slug',
-  'Category and city location',
-  'Hero image (hero-ready asset)',
-  'One sellable option with base price',
-  'Short description (180+ chars)',
-  'At least 3 highlights',
-  '2+ inclusions',
-  'Meeting point configured',
+  'Public title and slug',
+  'Category and city',
+  'Hero-ready image plan',
+  'Base pricing posture',
+  'Short description foundation',
+  'Meeting point direction',
 ];
 
 function buildWizardSeedStudio(references: TourEditorReferenceData, selectedType: TourType | null) {
   const studio = createEmptyTourStudio(references);
+
   studio.tour.title = '';
   studio.subtitle = '';
   studio.description = '';
   studio.tour.nextAction =
-    'Complete basics, create draft, then continue guided setup in Tour Studio.';
+    'Create the draft, then continue with the first option, media, and pricing setup in Tour Studio.';
 
   if (!selectedType) {
     return studio;
@@ -122,58 +119,61 @@ function buildWizardSeedStudio(references: TourEditorReferenceData, selectedType
   return studio;
 }
 
-// ─── Component ─────────────────────────────────────────────────────────────────
-
 export function NewTourWizard({ references }: { references: TourEditorReferenceData }) {
   const [step, setStep] = useState<1 | 2>(1);
   const [selectedType, setSelectedType] = useState<TourType | null>(null);
 
-  const studio = buildWizardSeedStudio(references, selectedType);
+  const studio = useMemo(
+    () => buildWizardSeedStudio(references, selectedType),
+    [references, selectedType]
+  );
 
   function handleTypeSelect(type: TourType) {
     setSelectedType(type);
     setStep(2);
   }
 
+  function handleSkipType() {
+    setSelectedType(null);
+    setStep(2);
+  }
+
   return (
     <div className="workspace-page ts-new-page">
-      {/* Header */}
       <header className="ts-new-header">
         <div className="ts-new-header-left">
-          <Link href="/catalog/tours" className="ts-back-link">
-            ← Tours
+          <Link href="/tours" className="ts-back-link">
+            Back to tours
           </Link>
           <div>
-            <span className="ts-new-eyebrow">Catalog · New tour</span>
+            <span className="ts-new-eyebrow">Tours / New draft</span>
             <h1 className="ts-new-title">
-              {step === 1 ? 'Choose a tour type' : 'Set up your tour'}
+              {step === 1 ? 'Choose a tour template' : 'Create the starter draft'}
             </h1>
             <p className="ts-new-subtitle">
               {step === 1
-                ? 'Pick the type that best matches this tour. You can change everything later.'
-                : 'Complete the basics to create the draft record. The full workspace opens after the first save.'}
+                ? 'Start with the closest template. The type only seeds smart defaults for SeaLand.'
+                : 'Save the draft once, then continue the remaining guided setup inside Tour Studio.'}
             </p>
           </div>
         </div>
 
-        {/* Step track */}
-        <ol className="ts-wizard-track" aria-label="Creation steps">
-          {WIZARD_STEPS.map(({ step: s, label }) => (
+        <ol className="ts-wizard-track" aria-label="New tour creation steps">
+          {WIZARD_STEPS.map(({ step: wizardStep, label }) => (
             <li
-              key={s}
+              key={wizardStep}
               className="ts-wizard-step"
-              data-active={s === step ? 'true' : undefined}
-              data-done={s < step ? 'true' : undefined}
+              data-active={wizardStep === step ? 'true' : undefined}
+              data-done={wizardStep < step ? 'true' : undefined}
             >
-              <span className="ts-wizard-num">{s < step ? '✓' : s}</span>
+              <span className="ts-wizard-num">{wizardStep < step ? 'Done' : wizardStep}</span>
               <span className="ts-wizard-label">{label}</span>
             </li>
           ))}
         </ol>
       </header>
 
-      {/* Step 1 — Type selection */}
-      {step === 1 && (
+      {step === 1 ? (
         <div className="ts-type-selection">
           <div className="ts-type-grid">
             {TOUR_TYPES.map((type) => (
@@ -182,16 +182,16 @@ export function NewTourWizard({ references }: { references: TourEditorReferenceD
                 type="button"
                 className="ts-type-card"
                 onClick={() => handleTypeSelect(type)}
-                aria-label={`Select tour type: ${type.label}`}
+                aria-label={`Select ${type.label}`}
               >
                 <span className="ts-type-icon" aria-hidden>
-                  {type.icon}
+                  {type.badge}
                 </span>
                 <strong className="ts-type-label">{type.label}</strong>
                 <p className="ts-type-desc">{type.description}</p>
                 <ul className="ts-type-hints">
-                  {type.hints.map((h) => (
-                    <li key={h}>{h}</li>
+                  {type.hints.map((hint) => (
+                    <li key={hint}>{hint}</li>
                   ))}
                 </ul>
               </button>
@@ -199,44 +199,35 @@ export function NewTourWizard({ references }: { references: TourEditorReferenceD
           </div>
 
           <p className="ts-type-skip">
-            Not sure?{' '}
-            <button
-              type="button"
-              className="ts-type-skip-btn"
-              onClick={() => {
-                setSelectedType(null);
-                setStep(2);
-              }}
-            >
-              Skip type selection and start with basics
+            Not sure yet?{' '}
+            <button type="button" className="ts-type-skip-btn" onClick={handleSkipType}>
+              Start from a blank guided draft
             </button>
           </p>
         </div>
-      )}
-
-      {/* Step 2 — Basics form */}
-      {step === 2 && (
+      ) : (
         <div className="ts-new-body">
           <main className="ts-new-canvas">
-            {selectedType && (
+            {selectedType ? (
               <div className="ts-type-context-bar">
                 <span className="ts-type-context-icon" aria-hidden>
-                  {selectedType.icon}
+                  {selectedType.badge}
                 </span>
                 <span>
-                  <strong>{selectedType.label}</strong> — {selectedType.description}
+                  <strong>{selectedType.label}</strong> seeds the category and template posture for
+                  this draft.
                 </span>
                 <button type="button" className="ts-type-context-change" onClick={() => setStep(1)}>
                   Change type
                 </button>
               </div>
-            )}
+            ) : null}
 
             <section className="workspace-panel ts-new-form-panel">
               <div className="panel-head">
                 <div>
                   <span className="panel-kicker">Step 2 of 6</span>
-                  <h2>Identity — basics</h2>
+                  <h2>Identity and draft setup</h2>
                 </div>
               </div>
               <TourStudioEditorForm
@@ -246,48 +237,53 @@ export function NewTourWizard({ references }: { references: TourEditorReferenceD
                 showInternalHeader={false}
                 showInternalSectionNav={false}
                 createRedirectIntent="wizard"
+                createCta={{
+                  heading: 'Create the draft and continue to guided setup',
+                  idleLabel: 'Create draft and open Tour Studio',
+                  pendingLabel: 'Creating draft and opening Tour Studio...',
+                }}
               />
             </section>
           </main>
 
           <aside className="ts-new-sidebar">
-            {selectedType && (
+            {selectedType ? (
               <div className="workspace-panel ts-new-type-hints-panel">
                 <div className="panel-head">
                   <div>
                     <span className="panel-kicker">{selectedType.label} tips</span>
-                    <h2>Guidance for this type</h2>
+                    <h2>Template guidance</h2>
                   </div>
                 </div>
                 <ul className="ts-new-checklist">
                   {selectedType.hints.map((hint) => (
                     <li key={hint} className="ts-new-checklist-item">
                       <span className="ts-new-check-icon" aria-hidden>
-                        →
+                        Tip
                       </span>
                       {hint}
                     </li>
                   ))}
                 </ul>
               </div>
-            )}
+            ) : null}
 
             <div className="workspace-panel ts-new-checklist-panel">
               <div className="panel-head">
                 <div>
-                  <span className="panel-kicker">First-save checklist</span>
-                  <h2>What you need</h2>
+                  <span className="panel-kicker">Before first save</span>
+                  <h2>Minimum draft shape</h2>
                 </div>
               </div>
               <p className="inspector-copy">
-                You can save a partial draft, but the tour won't reach Release until all required
-                fields are complete.
+                Keep the first save lean. The rest of the guided setup continues in the live Tour
+                Studio workspace after the draft exists.
               </p>
               <ul className="ts-new-checklist">
                 {FIRST_SAVE_CHECKLIST.map((item) => (
                   <li key={item} className="ts-new-checklist-item">
                     <span className="ts-new-check-icon" aria-hidden>
-                      ○
+                      Check
                     </span>
                     {item}
                   </li>
@@ -298,8 +294,8 @@ export function NewTourWizard({ references }: { references: TourEditorReferenceD
             <div className="workspace-panel ts-new-steps-panel">
               <div className="panel-head">
                 <div>
-                  <span className="panel-kicker">Safe handoff</span>
-                  <h2>What unlocks</h2>
+                  <span className="panel-kicker">After the draft exists</span>
+                  <h2>Guided handoff</h2>
                 </div>
               </div>
               <ol className="ts-new-steps-list">
@@ -307,30 +303,32 @@ export function NewTourWizard({ references }: { references: TourEditorReferenceD
                   <span className="ts-new-step-num">3</span>
                   <div>
                     <strong>First option</strong>
-                    <span>Add pricing, schedule, and the default sellable option.</span>
+                    <span>Create the first sellable option in the Tour Studio drawer.</span>
                   </div>
                 </li>
                 <li className="ts-new-step-item">
                   <span className="ts-new-step-num">4</span>
                   <div>
                     <strong>First media</strong>
-                    <span>Assign hero image and starter gallery from your media library.</span>
+                    <span>
+                      Assign the hero image and starter gallery from the shared media system.
+                    </span>
                   </div>
                 </li>
                 <li className="ts-new-step-item">
                   <span className="ts-new-step-num">5</span>
                   <div>
                     <strong>Pricing posture</strong>
-                    <span>Confirm option pricing, schedule, and availability state.</span>
+                    <span>
+                      Confirm base pricing, availability shape, and default option posture.
+                    </span>
                   </div>
                 </li>
                 <li className="ts-new-step-item">
                   <span className="ts-new-step-num">6</span>
                   <div>
-                    <strong>Full studio workflow</strong>
-                    <span>
-                      Continue itinerary, logistics, quality checks, preview, and publish.
-                    </span>
+                    <strong>Full Tour Studio</strong>
+                    <span>Continue itinerary, logistics, preview, and publish decisions.</span>
                   </div>
                 </li>
               </ol>

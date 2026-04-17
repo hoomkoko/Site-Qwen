@@ -263,12 +263,14 @@ export function TourStudioEditorForm({
   initialSection,
   requestedSection,
   createRedirectIntent,
+  createCta,
   dialogMode,
   showInternalHeader = true,
   showInternalSectionNav = true,
   onSectionChange,
   onDirtyChange,
   onOpenPreview,
+  onOpenOptions,
   onSaveSuccess,
 }: {
   studio: SuperAdminTourStudio;
@@ -276,12 +278,18 @@ export function TourStudioEditorForm({
   initialSection?: TourStudioSection;
   requestedSection?: TourStudioSection;
   createRedirectIntent?: string;
+  createCta?: {
+    heading: string;
+    idleLabel: string;
+    pendingLabel: string;
+  };
   dialogMode?: boolean;
   showInternalHeader?: boolean;
   showInternalSectionNav?: boolean;
   onSectionChange?: (section: TourStudioSection) => void;
   onDirtyChange?: (dirty: boolean) => void;
   onOpenPreview?: () => void;
+  onOpenOptions?: (optionId?: string) => void;
   onSaveSuccess?: () => void;
 }) {
   const isCreate = !studio.tour.id;
@@ -290,6 +298,7 @@ export function TourStudioEditorForm({
     initialState
   );
   const [activeSection, setActiveSection] = useState<TourStudioSection>(initialSection ?? 'basics');
+  const currentSection = requestedSection ?? activeSection;
 
   const { isDirty, markDirty, markClean } = useUnsavedChanges();
   const toast = useToast();
@@ -307,17 +316,11 @@ export function TourStudioEditorForm({
         toast.error(state.message || 'Save failed. Please try again.');
       }
     }
-  }, [state.status, state.message, toast, markClean]);
+  }, [state.status, state.message, toast, markClean, onSaveSuccess]);
 
   useEffect(() => {
-    if (requestedSection && requestedSection !== activeSection) {
-      setActiveSection(requestedSection);
-    }
-  }, [requestedSection, activeSection]);
-
-  useEffect(() => {
-    onSectionChange?.(activeSection);
-  }, [activeSection, onSectionChange]);
+    onSectionChange?.(currentSection);
+  }, [currentSection, onSectionChange]);
 
   useEffect(() => {
     onDirtyChange?.(isDirty);
@@ -368,7 +371,7 @@ export function TourStudioEditorForm({
               Work section-by-section, then publish only when blockers are clear.
             </p>
             {!dialogMode && (
-              <GuardedBackLink href="/catalog/tours" isDirty={isDirty}>
+              <GuardedBackLink href="/tours" isDirty={isDirty}>
                 Back to tours
               </GuardedBackLink>
             )}
@@ -384,7 +387,7 @@ export function TourStudioEditorForm({
               key={id}
               href={`#tour-${id}`}
               className="studio-section-nav-link"
-              data-active={activeSection === id ? 'true' : 'false'}
+              data-active={currentSection === id ? 'true' : 'false'}
               onClick={(event) => {
                 event.preventDefault();
                 setActiveSection(id);
@@ -400,8 +403,8 @@ export function TourStudioEditorForm({
       <section
         id="tour-basics"
         className="studio-guided-section"
-        hidden={activeSection !== 'basics'}
-        aria-hidden={activeSection !== 'basics'}
+        hidden={currentSection !== 'basics'}
+        aria-hidden={currentSection !== 'basics'}
       >
         <div className="studio-guided-section-head">
           <h3>Basics</h3>
@@ -472,8 +475,8 @@ export function TourStudioEditorForm({
       <section
         id="tour-taxonomy"
         className="studio-guided-section"
-        hidden={activeSection !== 'taxonomy'}
-        aria-hidden={activeSection !== 'taxonomy'}
+        hidden={currentSection !== 'taxonomy'}
+        aria-hidden={currentSection !== 'taxonomy'}
       >
         <div className="studio-guided-section-head">
           <h3>Taxonomy</h3>
@@ -609,8 +612,8 @@ export function TourStudioEditorForm({
       <section
         id="tour-media"
         className="studio-guided-section"
-        hidden={activeSection !== 'media'}
-        aria-hidden={activeSection !== 'media'}
+        hidden={currentSection !== 'media'}
+        aria-hidden={currentSection !== 'media'}
       >
         <div className="studio-guided-section-head">
           <h3>Media</h3>
@@ -681,8 +684,8 @@ export function TourStudioEditorForm({
       <section
         id="tour-commercials"
         className="studio-guided-section"
-        hidden={activeSection !== 'commercials'}
-        aria-hidden={activeSection !== 'commercials'}
+        hidden={currentSection !== 'commercials'}
+        aria-hidden={currentSection !== 'commercials'}
       >
         <div className="studio-guided-section-head">
           <h3>Commercials</h3>
@@ -801,12 +804,13 @@ export function TourStudioEditorForm({
         <div className="studio-option-summary-list">
           <div className="studio-option-summary-list-header">
             <span>Options ({studio.options.length})</span>
-            <Link
-              href={`/catalog/options?tourId=${studio.tour.id}`}
+            <button
+              type="button"
               className="control-secondary-link"
+              onClick={() => onOpenOptions?.()}
             >
               Manage options ↗
-            </Link>
+            </button>
           </div>
           {studio.options.length === 0 ? (
             <p className="studio-option-summary-empty">
@@ -826,12 +830,13 @@ export function TourStudioEditorForm({
                     {opt.isDefault && <span className="studio-option-summary-badge">Default</span>}
                     {opt.isPopular && <span className="studio-option-summary-badge">Popular</span>}
                   </div>
-                  <Link
-                    href={`/catalog/tours/${studio.tour.id}/options/${opt.id}`}
+                  <button
+                    type="button"
                     className="studio-option-summary-item-edit"
+                    onClick={() => onOpenOptions?.(opt.id)}
                   >
                     Edit ↗
-                  </Link>
+                  </button>
                 </li>
               ))}
             </ul>
@@ -843,8 +848,8 @@ export function TourStudioEditorForm({
       <section
         id="tour-logistics"
         className="studio-guided-section"
-        hidden={activeSection !== 'logistics'}
-        aria-hidden={activeSection !== 'logistics'}
+        hidden={currentSection !== 'logistics'}
+        aria-hidden={currentSection !== 'logistics'}
       >
         <div className="studio-guided-section-head">
           <h3>Logistics</h3>
@@ -995,8 +1000,8 @@ export function TourStudioEditorForm({
       <section
         id="tour-content"
         className="studio-guided-section"
-        hidden={activeSection !== 'content'}
-        aria-hidden={activeSection !== 'content'}
+        hidden={currentSection !== 'content'}
+        aria-hidden={currentSection !== 'content'}
       >
         <div className="studio-guided-section-head">
           <h3>Content</h3>
@@ -1157,8 +1162,8 @@ export function TourStudioEditorForm({
       <section
         id="tour-quality"
         className="studio-guided-section"
-        hidden={activeSection !== 'quality'}
-        aria-hidden={activeSection !== 'quality'}
+        hidden={currentSection !== 'quality'}
+        aria-hidden={currentSection !== 'quality'}
       >
         <div className="studio-guided-section-head">
           <h3>Quality</h3>
@@ -1219,8 +1224,8 @@ export function TourStudioEditorForm({
       <section
         id="tour-preview"
         className="studio-guided-section"
-        hidden={activeSection !== 'preview'}
-        aria-hidden={activeSection !== 'preview'}
+        hidden={currentSection !== 'preview'}
+        aria-hidden={currentSection !== 'preview'}
       >
         <div className="studio-guided-section-head">
           <h3>Preview</h3>
@@ -1258,8 +1263,8 @@ export function TourStudioEditorForm({
       <section
         id="tour-seo"
         className="studio-guided-section"
-        hidden={activeSection !== 'seo'}
-        aria-hidden={activeSection !== 'seo'}
+        hidden={currentSection !== 'seo'}
+        aria-hidden={currentSection !== 'seo'}
       >
         <div className="studio-guided-section-head">
           <h3>SEO</h3>
@@ -1308,8 +1313,8 @@ export function TourStudioEditorForm({
       <section
         id="tour-publish"
         className="studio-guided-section"
-        hidden={activeSection !== 'publish'}
-        aria-hidden={activeSection !== 'publish'}
+        hidden={currentSection !== 'publish'}
+        aria-hidden={currentSection !== 'publish'}
       >
         <div className="studio-guided-section-head">
           <h3>Publish</h3>
@@ -1414,14 +1419,11 @@ export function TourStudioEditorForm({
           actions={
             <>
               {!isCreate ? (
-                <Link
-                  href={`/catalog/tours/${studio.tour.id}/preview`}
-                  className="control-secondary-link"
-                >
+                <Link href={`/tours/${studio.tour.id}/preview`} className="control-secondary-link">
                   Preview
                 </Link>
               ) : null}
-              <Link href="/catalog/tours?view=unpublished" className="control-secondary-link">
+              <Link href="/tours?view=unpublished" className="control-secondary-link">
                 Publish queue
               </Link>
             </>
@@ -1435,7 +1437,9 @@ export function TourStudioEditorForm({
       >
         <div>
           <strong>
-            {isCreate ? 'Create draft and continue in studio' : 'Save changes safely'}
+            {isCreate
+              ? (createCta?.heading ?? 'Create draft and continue in studio')
+              : 'Save changes safely'}
           </strong>
           <span>
             {studio.blockers.length
@@ -1446,8 +1450,12 @@ export function TourStudioEditorForm({
         </div>
         <div className="sticky-action-bar-actions">
           <StudioSubmitButton
-            idleLabel={isCreate ? 'Create draft tour' : 'Save studio changes'}
-            pendingLabel={isCreate ? 'Creating draft...' : 'Saving changes...'}
+            idleLabel={
+              isCreate ? (createCta?.idleLabel ?? 'Create draft tour') : 'Save studio changes'
+            }
+            pendingLabel={
+              isCreate ? (createCta?.pendingLabel ?? 'Creating draft...') : 'Saving changes...'
+            }
           />
         </div>
       </div>

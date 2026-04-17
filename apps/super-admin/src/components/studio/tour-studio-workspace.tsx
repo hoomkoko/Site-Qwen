@@ -15,7 +15,11 @@ import { StatusBadge } from '@/components/shell/status-badge';
 import { SeverityBadge } from '@/components/workspace/control-plane-primitives';
 import type { MediaPickerAsset } from '@/components/workspace/media-picker-field';
 import type { TourLifecycleState, TourVisibility } from '@/lib/super-admin-data';
-import type { SuperAdminTourStudio, TourStudioOptionCard } from '@/lib/super-admin-studio-data';
+import {
+  createEmptyOptionCard,
+  type SuperAdminTourStudio,
+  type TourStudioOptionCard,
+} from '@/lib/super-admin-studio-data';
 
 import { OptionStudioEditorForm } from './option-studio-editor-form';
 import { TourStudioEditorForm, type TourStudioSection } from './tour-studio-editor-form';
@@ -39,6 +43,7 @@ interface SectionCardDef {
 
 // ─── Section card definitions ─────────────────────────────────────────────────
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const SECTION_CARDS: SectionCardDef[] = [
   {
     id: 'basics',
@@ -226,7 +231,7 @@ function WorkspaceHeader({
   return (
     <header className="ts-header">
       <div className="ts-header-left">
-        <Link href="/catalog/tours" className="ts-back-link">
+        <Link href="/tours" className="ts-back-link">
           ← Tours
         </Link>
         <div className="ts-header-identity">
@@ -336,7 +341,7 @@ function WorkspaceHeader({
                 Options (drawer)
               </button>
               <Link
-                href={`/catalog/options?tour=${studio.tour.id}`}
+                href={`/tours/${studio.tour.id}`}
                 role="menuitem"
                 className="ts-more-item ts-more-link"
                 onClick={() => setMoreOpen(false)}
@@ -361,6 +366,7 @@ function WorkspaceHeader({
 
 // ─── Section card ─────────────────────────────────────────────────────────────
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 function SectionCardBlock({
   card,
   studio,
@@ -406,7 +412,7 @@ function SectionCardBlock({
           </button>
         )}
         {card.overviewId === 'media' && (
-          <Link href="/content-media/library" className="ts-section-action-link">
+          <Link href="/media" className="ts-section-action-link">
             Media library ↗
           </Link>
         )}
@@ -520,7 +526,7 @@ function RightRail({
           <button type="button" className="control-secondary-link" onClick={onOpenOptions}>
             Open options drawer
           </button>
-          <Link href="/content-media/library" className="control-secondary-link">
+          <Link href="/media" className="control-secondary-link">
             Media library
           </Link>
         </div>
@@ -536,6 +542,7 @@ function RightRail({
 
 // ─── Section dialog ───────────────────────────────────────────────────────────
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 function SectionDialog({
   studio,
   section,
@@ -664,7 +671,7 @@ function PreviewDialog({
     }
   }
 
-  const previewUrl = `/catalog/tours/${studio.tour.id}/preview?tab=${surface}`;
+  const previewUrl = `/tours/${studio.tour.id}/preview?tab=${surface}`;
   const refreshLabel = lastRefreshed
     ? `Refreshed ${lastRefreshed.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
     : 'Not refreshed — manual only';
@@ -853,6 +860,7 @@ function OptionPreviewHint({ option }: { option: TourStudioOptionCard }) {
 // ─── Option Studio drawer ─────────────────────────────────────────────────────
 
 type DrawerView = 'list' | 'edit' | 'create';
+const NEW_OPTION_DRAFT_ID = '__new_option__';
 
 function OptionStudioDrawer({
   studio,
@@ -879,10 +887,10 @@ function OptionStudioDrawer({
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.key === 'Escape') {
-        if (view === 'edit' && editorDirty) {
+        if ((view === 'edit' || view === 'create') && editorDirty) {
           if (!window.confirm('You have unsaved changes. Close without saving?')) return;
         }
-        if (view === 'edit') {
+        if (view === 'edit' || view === 'create') {
           setView('list');
           setSelectedId(null);
         } else onClose();
@@ -907,10 +915,19 @@ function OptionStudioDrawer({
     return () => clearTimeout(t);
   }, [actionFeedback]);
 
-  const selectedOption = studio.options.find((o) => o.id === selectedId) ?? null;
+  const selectedOption = useMemo(() => {
+    if (view === 'create') {
+      return createEmptyOptionCard({
+        isDefault: studio.options.length === 0,
+        price: studio.price > 0 ? studio.price : 0,
+      });
+    }
+
+    return studio.options.find((o) => o.id === selectedId) ?? null;
+  }, [selectedId, studio.options, studio.price, view]);
 
   function handleCloseDrawer() {
-    if (view === 'edit' && editorDirty) {
+    if ((view === 'edit' || view === 'create') && editorDirty) {
       if (!window.confirm('You have unsaved changes. Close without saving?')) return;
     }
     onClose();
@@ -931,10 +948,21 @@ function OptionStudioDrawer({
     setView('edit');
   }
 
-  function handleSaveSuccess() {
+  function handleCreateOption() {
+    setConfirmArchiveId(null);
+    setSelectedId(NEW_OPTION_DRAFT_ID);
+    setEditorDirty(false);
+    setView('create');
+  }
+
+  function handleSaveSuccess(result?: { entityId?: string; message: string }) {
     setEditorDirty(false);
     onAfterSave();
-    setActionFeedback({ message: 'Option saved.', ok: true });
+    if (result?.entityId) {
+      setSelectedId(result.entityId);
+      setView('edit');
+    }
+    setActionFeedback({ message: result?.message ?? 'Option saved.', ok: true });
   }
 
   function handleDuplicate(optionId: string) {
@@ -991,15 +1019,17 @@ function OptionStudioDrawer({
         aria-label={
           view === 'list'
             ? 'Options'
-            : selectedOption
-              ? `Edit option: ${selectedOption.title}`
-              : 'Create option'
+            : view === 'create'
+              ? 'Create option'
+              : selectedOption
+                ? `Edit option: ${selectedOption.title}`
+                : 'Create option'
         }
       >
         {/* ── Drawer header ── */}
         <div className="ts-drawer-header">
           <div className="ts-drawer-header-left">
-            {view === 'edit' && selectedOption ? (
+            {view !== 'list' && selectedOption ? (
               <div className="ts-drawer-edit-header-content">
                 <button type="button" className="ts-drawer-back-btn" onClick={handleBackToList}>
                   ← Options
@@ -1007,12 +1037,12 @@ function OptionStudioDrawer({
                 <div className="ts-drawer-edit-identity">
                   <div className="ts-drawer-edit-title-row">
                     <h2 className="ts-dialog-title ts-drawer-option-title">
-                      {selectedOption.title || 'Untitled option'}
+                      {view === 'create' ? 'New option' : selectedOption.title || 'Untitled option'}
                     </h2>
                     <StatusBadge tone={selectedOption.state}>
                       {selectedOption.readinessScore}%
                     </StatusBadge>
-                    {selectedOption.isDefault && (
+                    {view === 'edit' && selectedOption.isDefault && (
                       <span className="ts-option-badge ts-option-badge-default">Default</span>
                     )}
                   </div>
@@ -1030,7 +1060,7 @@ function OptionStudioDrawer({
           </div>
 
           <div className="ts-drawer-header-right">
-            {view === 'edit' && selectedOption && (
+            {view === 'edit' && selectedOption && selectedOption.id && (
               <div className="ts-drawer-edit-actions">
                 <button
                   type="button"
@@ -1104,7 +1134,7 @@ function OptionStudioDrawer({
           })()}
 
         {/* ── Warning compact panel (edit view) ── */}
-        {view === 'edit' && optionWarnings.length > 0 && (
+        {view !== 'list' && optionWarnings.length > 0 && (
           <div className="ts-drawer-warning-panel">
             {optionWarnings.map((w, i) => (
               <div key={i} className="ts-drawer-warning-row" data-severity={w.severity}>
@@ -1117,7 +1147,7 @@ function OptionStudioDrawer({
 
         {/* ── Drawer body ── */}
         <div className="ts-drawer-body">
-          {view === 'edit' && selectedOption ? (
+          {view !== 'list' && selectedOption ? (
             <>
               {/* Option preview hint */}
               <OptionPreviewHint option={selectedOption} />
@@ -1136,30 +1166,29 @@ function OptionStudioDrawer({
             <div className="ts-drawer-option-list">
               {/* List header actions */}
               <div className="ts-drawer-list-header">
-                <Link
-                  href={`/catalog/options?tour=${studio.tour.id}&create=1`}
+                <button
+                  type="button"
                   className="control-secondary-link"
+                  onClick={handleCreateOption}
                 >
                   + New option
-                </Link>
-                <Link
-                  href={`/catalog/options?tour=${studio.tour.id}`}
-                  className="control-ghost-button"
-                >
+                </button>
+                <button type="button" className="control-ghost-button" onClick={handleCloseDrawer}>
                   Full studio ↗
-                </Link>
+                </button>
               </div>
 
               {studio.options.length === 0 ? (
                 <div className="ts-drawer-empty">
                   <strong>No options yet</strong>
                   <p>Create the first sellable option so this tour can be booked.</p>
-                  <Link
-                    href={`/catalog/options?tour=${studio.tour.id}&create=1`}
+                  <button
+                    type="button"
                     className="control-primary-link"
+                    onClick={handleCreateOption}
                   >
                     Create first option
-                  </Link>
+                  </button>
                 </div>
               ) : (
                 studio.options.map((option) => (
@@ -1307,12 +1336,9 @@ function OptionDrawerRow({
           >
             Archive
           </button>
-          <Link
-            href={`/catalog/options/${option.id}?tour=current`}
-            className="ts-section-action-link"
-          >
+          <button type="button" className="ts-section-action-link" onClick={onEdit}>
             Full editor ↗
-          </Link>
+          </button>
         </div>
       )}
     </article>
@@ -1345,7 +1371,6 @@ export function TourStudioWorkspace({
   };
 
   const [onboardingActive, setOnboardingActive] = useState(onboarding);
-  const [onboardingFlowStep, setOnboardingFlowStep] = useState<OnboardingStep>(onboardingStep);
   const [focusedSection, setFocusedSection] = useState<FormSection>(() =>
     onboarding ? sectionByOnboardingStep[onboardingStep] : 'basics'
   );
@@ -1364,11 +1389,10 @@ export function TourStudioWorkspace({
   const handleAfterOptionSave = useCallback(() => router.refresh(), [router]);
   const handleDismissOnboarding = useCallback(() => {
     setOnboardingActive(false);
-    router.replace(`/catalog/tours/${studio.tour.id}`);
+    router.replace(`/tours/${studio.tour.id}`);
   }, [router, studio.tour.id]);
   const handleOnboardingStep = useCallback(
     (step: OnboardingStep) => {
-      setOnboardingFlowStep(step);
       if (step === 'option') {
         setFocusedSection('commercials');
         setPreviewOpen(false);
@@ -1421,16 +1445,17 @@ export function TourStudioWorkspace({
       currentStep,
     };
   }, [studio.options, studio.heroImage, studio.price]);
+  const activeOnboardingStep = onboardingActive ? onboardingProgress.currentStep : onboardingStep;
 
   useEffect(() => {
     if (!onboardingActive) {
       return;
     }
 
-    if (onboardingFlowStep !== onboardingProgress.currentStep) {
+    queueMicrotask(() => {
       handleOnboardingStep(onboardingProgress.currentStep);
-    }
-  }, [onboardingActive, onboardingFlowStep, onboardingProgress.currentStep, handleOnboardingStep]);
+    });
+  }, [onboardingActive, onboardingProgress.currentStep, handleOnboardingStep]);
 
   const drawerOpen = drawerState !== 'closed';
   const drawerInitialOptionId = drawerState === 'list' ? null : drawerState;
@@ -1501,7 +1526,7 @@ export function TourStudioWorkspace({
               <li
                 key={step.id}
                 className="ts-onboarding-step"
-                data-active={onboardingFlowStep === step.id ? 'true' : undefined}
+                data-active={activeOnboardingStep === step.id ? 'true' : undefined}
                 data-done={step.done ? 'true' : undefined}
               >
                 <span className="ts-onboarding-step-num">{step.done ? '✓' : step.index}</span>
@@ -1533,6 +1558,9 @@ export function TourStudioWorkspace({
             onSectionChange={setFocusedSection}
             onDirtyChange={setEditorDirty}
             onOpenPreview={handleOpenPreview}
+            onOpenOptions={(optionId) =>
+              optionId ? handleOpenOption(optionId) : handleOpenOptions()
+            }
           />
 
           <section className="ts-options-inline">
