@@ -195,6 +195,23 @@ export default function Navbar() {
           </Link>
           <div className="mob-topbar-right">
             <button
+              className="mob-sel-btn"
+              onClick={() => setLangModalOpen(true)}
+              aria-label={`Language: ${lang.toUpperCase()}`}
+            >
+              <Globe size={13} />
+              <span>{lang.toUpperCase()}</span>
+            </button>
+            <button
+              className="mob-sel-btn"
+              onClick={() => setLangModalOpen(true)}
+              aria-label={`Currency: ${currency}`}
+            >
+              <span>
+                {currSymbols[currency]} {currency}
+              </span>
+            </button>
+            <button
               className="mob-icon-btn"
               onClick={() => setCartOpen(true)}
               aria-label={`Shopping cart, ${cartCount} items`}

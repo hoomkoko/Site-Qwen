@@ -2,9 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import {
-  X,
   LogOut,
   Compass,
   BookOpen,
@@ -17,28 +15,6 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import { useI18n } from '@/context/I18nContext';
-import { useCurrency } from '@/context/CurrencyContext';
-
-const langNames: Record<string, string> = {
-  en: 'English',
-  tr: 'Turkce',
-  ru: 'Russki',
-  es: 'Espanol',
-  fr: 'Francais',
-};
-const langFlags: Record<string, string> = {
-  en: 'https://flagcdn.com/w20/gb.png',
-  tr: 'https://flagcdn.com/w20/tr.png',
-  ru: 'https://flagcdn.com/w20/ru.png',
-  es: 'https://flagcdn.com/w20/es.png',
-  fr: 'https://flagcdn.com/w20/fr.png',
-};
-const currSymbols: Record<string, string> = {
-  USD: '$',
-  TRY: '\u20BA',
-  EUR: '\u20AC',
-  GBP: '\u00A3',
-};
 
 interface MobileUser {
   name?: string | null;
@@ -74,8 +50,7 @@ export function MobileDrawer({
   setMobExpanded,
   recentPosts,
 }: MobileDrawerProps) {
-  const { t, lang, setLang, supportedLangs } = useI18n();
-  const { currency, setCurrency, currencies } = useCurrency();
+  const { t } = useI18n();
 
   return (
     <>
@@ -90,19 +65,6 @@ export function MobileDrawer({
         aria-modal="true"
         aria-label="Navigation menu"
       >
-        <div className="mob-fs-header">
-          <Image
-            src="/logolar/SealandLogo.png"
-            alt="SeaLand Trip"
-            width={120}
-            height={32}
-            style={{ objectFit: 'contain', width: 'auto', height: 'auto' }}
-          />
-          <button className="mob-fs-close" onClick={onClose} aria-label="Close menu">
-            <X size={20} />
-          </button>
-        </div>
-
         {user ? (
           <div className="mob-fs-user">
             <div className="mob-fs-avatar">{user.name?.charAt(0)?.toUpperCase() || 'U'}</div>
@@ -253,46 +215,6 @@ export function MobileDrawer({
             </Link>
           )}
         </nav>
-
-        <div className="mob-fs-selectors">
-          <div className="mob-fs-sel-group">
-            <div className="mob-fs-sel-label">Language</div>
-            <div className="mob-fs-pills">
-              {supportedLangs.map((l) => (
-                <button
-                  key={l}
-                  className={`mob-fs-pill${lang === l ? 'active' : ''}`}
-                  onClick={() => setLang(l)}
-                >
-                  <Image
-                    src={langFlags[l]}
-                    alt={langNames[l]}
-                    className="sel-flag-img"
-                    style={{ marginRight: 6, width: 'auto', height: 'auto' }}
-                    width={20}
-                    height={15}
-                    unoptimized
-                  />
-                  {langNames[l]}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="mob-fs-sel-group">
-            <div className="mob-fs-sel-label">Currency</div>
-            <div className="mob-fs-pills">
-              {currencies.map((c) => (
-                <button
-                  key={c}
-                  className={`mob-fs-pill${currency === c ? 'active' : ''}`}
-                  onClick={() => setCurrency(c)}
-                >
-                  {currSymbols[c]} {c}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
       </div>
     </>
   );

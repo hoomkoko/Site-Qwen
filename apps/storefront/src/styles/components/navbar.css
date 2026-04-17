@@ -1953,7 +1953,30 @@
   .mob-topbar-right {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
+  }
+
+  /* Lang/Currency mini buttons in topbar */
+  .mob-sel-btn {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: white;
+    height: 36px;
+    padding: 0 9px;
+    border-radius: 8px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: var(--font-ui);
+    white-space: nowrap;
+    transition: background 0.2s;
+    letter-spacing: 0.02em;
+  }
+  .mob-sel-btn:hover {
+    background: rgba(255, 255, 255, 0.22);
   }
 
   /* Cart icon button */
@@ -2178,7 +2201,7 @@
   .mob-fs-username {
     font-weight: 700;
     font-size: 0.9rem;
-    color: white;
+    color: var(--primary);
   }
   .mob-fs-useremail {
     font-size: 0.72rem;
