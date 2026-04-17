@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useState, useTransition } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { FilterToolbar } from './components/FilterToolbar';
-import { ToursDiscoveryHeader } from './components/ToursDiscoveryHeader';
 import { ToursResultsSection } from './components/ToursResultsSection';
 import { ToursVideoModal } from './components/ToursVideoModal';
 import { buildQueryString, normalizeEllipsis, type ToursPageFilters } from './tourUtils';
@@ -383,8 +382,6 @@ export default function ToursPageClient({
 
       <div className="site-header-spacer" />
 
-      <ToursDiscoveryHeader />
-
       <FilterToolbar
         categories={categories}
         locations={locations}
@@ -403,7 +400,6 @@ export default function ToursPageClient({
         searchQuery={searchQuery}
         setSearchQuery={setSearchQuery}
         hasActiveFilters={hasActiveFilters}
-        isRefreshing={isPending}
         resultCount={initialTours.length}
         sortOptions={sortOptions}
         sortBy={sortBy}

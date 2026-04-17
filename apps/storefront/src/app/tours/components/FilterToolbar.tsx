@@ -60,7 +60,6 @@ type FilterToolbarProps = {
   searchQuery: string;
   setSearchQuery: Dispatch<SetStateAction<string>>;
   hasActiveFilters: boolean;
-  isRefreshing: boolean;
   resultCount: number;
   sortOptions: SortOption[];
   sortBy: string;
@@ -247,7 +246,6 @@ export function FilterToolbar({
   searchQuery,
   setSearchQuery,
   hasActiveFilters,
-  isRefreshing,
   resultCount,
   sortOptions,
   sortBy,
@@ -323,109 +321,10 @@ export function FilterToolbar({
   const priceFilterActive = maxPrice < maxAvailablePrice;
   const resultCountLabel = `${resultCount} ${resultCount === 1 ? 'tour' : 'tours'}`;
 
-  const findCategoryMatch = (...keywords: string[]) =>
-    categories.find((category) => {
-      const haystack = `${category.slug} ${category.name}`.toLowerCase();
-      return keywords.some((keyword) => haystack.includes(keyword));
-    });
-
-  const sunsetCategory = findCategoryMatch('sunset');
-  const privateYachtCategory = findCategoryMatch('private yacht', 'private', 'yacht');
-  const dinnerCategory = findCategoryMatch('dinner');
-  const cityToursCategory = findCategoryMatch('city');
-
-  const quickChipClassName = (active: boolean) =>
-    cn(
-      'h-9 rounded-full border px-3.5 text-sm font-medium shadow-none transition-colors',
-      active
-        ? 'border-primary/25 bg-primary/10 text-foreground hover:bg-primary/14'
-        : 'border-border/60 bg-background/90 text-muted-foreground hover:border-border hover:bg-muted/55 hover:text-foreground'
-    );
-
-  const quickChips = [
-    {
-      key: 'best-sellers',
-      label: 'Best Sellers',
-      active: sortBy === 'rating',
-      onSelect: () => setSortBy((current) => (current === 'rating' ? 'recommended' : 'rating')),
-    },
-    ...(sunsetCategory
-      ? [
-          {
-            key: 'sunset-cruises',
-            label: 'Sunset Cruises',
-            active: selectedCategories.includes(sunsetCategory.slug),
-            onSelect: () =>
-              setSelectedCategories((current) =>
-                current.length === 1 && current.includes(sunsetCategory.slug)
-                  ? []
-                  : [sunsetCategory.slug]
-              ),
-          },
-        ]
-      : []),
-    ...(privateYachtCategory
-      ? [
-          {
-            key: 'private-yachts',
-            label: 'Private Yachts',
-            active: selectedCategories.includes(privateYachtCategory.slug),
-            onSelect: () =>
-              setSelectedCategories((current) =>
-                current.length === 1 && current.includes(privateYachtCategory.slug)
-                  ? []
-                  : [privateYachtCategory.slug]
-              ),
-          },
-        ]
-      : []),
-    ...(dinnerCategory
-      ? [
-          {
-            key: 'dinner-cruises',
-            label: 'Dinner Cruises',
-            active: selectedCategories.includes(dinnerCategory.slug),
-            onSelect: () =>
-              setSelectedCategories((current) =>
-                current.length === 1 && current.includes(dinnerCategory.slug)
-                  ? []
-                  : [dinnerCategory.slug]
-              ),
-          },
-        ]
-      : []),
-    ...(cityToursCategory
-      ? [
-          {
-            key: 'city-tours',
-            label: 'City Tours',
-            active: selectedCategories.includes(cityToursCategory.slug),
-            onSelect: () =>
-              setSelectedCategories((current) =>
-                current.length === 1 && current.includes(cityToursCategory.slug)
-                  ? []
-                  : [cityToursCategory.slug]
-              ),
-          },
-        ]
-      : []),
-    {
-      key: 'under-3-hours',
-      label: 'Under 3 Hours',
-      active: selectedDurations.includes('short'),
-      onSelect: () =>
-        setSelectedDurations((current) =>
-          current.length === 1 && current.includes('short') ? [] : ['short']
-        ),
-    },
-  ];
-
-  const visibleQuickChips = quickChips.slice(0, 3);
-
   return (
     <div className="tours-toolbar site-header-sticky-offset border-border/60 bg-background/92 sticky z-[200] border-b py-2.5 backdrop-blur-lg lg:py-2">
       <div className="tours-toolbar__container sl-container sl-container--catalog">
-        <div className="tours-toolbar__row flex flex-col gap-2.5 lg:gap-2">
+        <div className="tours-toolbar__row">
           <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-2">
             <div
               role="search"
@@ -890,51 +789,6 @@ export function FilterToolbar({
               </Sheet>
             </div>
           </div>
-
-          {visibleQuickChips.length > 0 ? (
-            <>
-              {isRefreshing ? (
-                <Badge
-                  variant="secondary"
-                  className="w-fit rounded-full px-3 py-1 text-[0.68rem] font-medium"
-                >
-                  Updating results...
-                </Badge>
-              ) : null}
-              <div className="tours-toolbar__quick-chips hidden flex-wrap items-center gap-2 lg:flex">
-                {visibleQuickChips.map((chip) => (
-                  <Button
-                    key={chip.key}
-                    type="button"
-                    variant="outline"
-                    pill
-                    className={quickChipClassName(chip.active)}
-                    onClick={chip.onSelect}
-                  >
-                    {chip.label}
-                  </Button>
-                ))}
-              </div>
-              <div className="tours-toolbar__quick-chips lg:hidden">
-                <ScrollArea className="w-full whitespace-nowrap">
-                  <div className="flex w-max gap-2 pr-4 pb-1">
-                    {visibleQuickChips.map((chip) => (
-                      <Button
-                        key={chip.key}
-                        type="button"
-                        variant="outline"
-                        pill
-                        className={quickChipClassName(chip.active)}
-                        onClick={chip.onSelect}
-                      >
-                        {chip.label}
-                      </Button>
-                    ))}
-                  </div>
-                </ScrollArea>
-              </div>
-            </>
-          ) : null}
         </div>
       </div>
     </div>
