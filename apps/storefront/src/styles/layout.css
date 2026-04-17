@@ -9,6 +9,7 @@
 
 .public-site-main {
   flex: 1 0 auto;
+  padding-top: var(--site-header-offset);
 }
 
 .container,

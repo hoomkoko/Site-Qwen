@@ -50,7 +50,8 @@
 
 .home-hero {
   overflow: clip;
-  min-height: max(44rem, calc(100svh - var(--site-header-offset)));
+  margin-top: calc(-1 * var(--site-header-offset));
+  min-height: 100svh;
 }
 
 .home-hero::after {
