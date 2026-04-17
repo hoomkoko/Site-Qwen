@@ -34,6 +34,14 @@ export interface PdpPricing {
   pricingType: 'PER_PERSON' | 'PER_GROUP' | 'PER_HOUR';
   isGroupPackage: boolean;
   customTag: string | null;
+  adultPrice: number;
+  childPrice: number;
+  infantPrice: number;
+  basePrice: number;
+  adultDiscount: number;
+  childDiscount: number;
+  infantDiscount: number;
+  basePriceDiscount: number;
 }
 
 export interface PdpMedia {
@@ -200,8 +208,6 @@ export interface TourPdpViewModel {
   addons: PdpAddon[];
   bookingQuestions: PdpBookingQuestion[];
   policyFaqs: { q: string; a: string }[];
-  /** Raw tour data for backward compatibility during migration */
-  _raw: any;
 }
 
 // ─── Section Presence ────────────────────────────────────────────────────────

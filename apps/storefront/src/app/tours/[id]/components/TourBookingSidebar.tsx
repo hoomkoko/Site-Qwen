@@ -16,7 +16,6 @@ import {
   Link as LinkIcon,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import { DatePicker } from './DatePicker';
 import { toast } from '@/components/Toast';
 import type { TourPdpViewModel } from '../lib/pdp-view-model';
@@ -26,6 +25,9 @@ interface TourBookingSidebarProps {
   vm: TourPdpViewModel;
   booking: UseBookingSelectionResult;
   formatPrice: (n: number) => string;
+  availabilityChecked: boolean;
+  onAvailabilityCheck: () => void;
+  onResetAvailability: () => void;
   onAddToCart: () => Promise<boolean>;
   onBookNow: () => Promise<void>;
   uiText: (key: string, fallback: string) => string;
@@ -35,6 +37,9 @@ export function TourBookingSidebar({
   vm,
   booking,
   formatPrice,
+  availabilityChecked,
+  onAvailabilityCheck,
+  onResetAvailability,
   onAddToCart,
   onBookNow,
   uiText,
@@ -45,17 +50,10 @@ export function TourBookingSidebar({
     bookDate,
     setBookDate,
     activeOption,
-    availabilityChecked,
-    setAvailabilityChecked,
     selectedTime,
     setSelectedTime,
     selectedLang,
     setSelectedLang,
-    selectedAddons,
-    setSelectedAddons,
-    bookingAnswers,
-    setBookingAnswers,
-    timeSlots,
     availableLanguages,
     totalPrice,
     addonsTotal,
@@ -75,7 +73,6 @@ export function TourBookingSidebar({
   } = booking;
 
   const today = new Date().toISOString().split('T')[0];
-  const raw = vm._raw;
 
   return (
     <>
@@ -95,8 +92,10 @@ export function TourBookingSidebar({
             {(() => {
               const base = activeOption
                 ? activeOption.price
-                : raw?.adultPrice || raw?.price || raw?.basePrice || 0;
-              const disc = activeOption ? 0 : raw?.adultDiscount || raw?.basePriceDiscount || 0;
+                : vm.pricing.adultPrice || vm.pricing.basePrice || 0;
+              const disc = activeOption
+                ? 0
+                : vm.pricing.adultDiscount || vm.pricing.basePriceDiscount || 0;
               const finalPrice = disc > 0 ? base * (1 - disc / 100) : base;
               const otaP = vm.pricing.otaPrice || 0;
               return (
@@ -139,7 +138,7 @@ export function TourBookingSidebar({
           </div>
           {/* Loyalty points */}
           {(() => {
-            const base = activeOption ? activeOption.price : raw?.adultPrice || raw?.price || 0;
+            const base = activeOption ? activeOption.price : vm.pricing.adultPrice || 0;
             const pts = Math.floor(base * counts.adult * 10);
             if (pts <= 0) return null;
             return (
@@ -321,7 +320,7 @@ export function TourBookingSidebar({
                       inline={true}
                       onChange={(d) => {
                         setBookDate(d);
-                        setAvailabilityChecked(false);
+                        onResetAvailability();
                         setSelectedTime(null);
                         setDateOpen(false);
                       }}
@@ -397,109 +396,16 @@ export function TourBookingSidebar({
             <button
               type="button"
               className="bg-marine hover:bg-marine/90 w-full rounded-xl py-3 text-base font-bold text-white shadow-md transition-colors"
-              onClick={() => {
-                setAvailabilityChecked(true);
-                if (!selectedTime && timeSlots.length > 0) setSelectedTime(timeSlots[0]);
-                if (!selectedLang && availableLanguages.length > 0)
-                  setSelectedLang(availableLanguages[0]);
-              }}
+              onClick={onAvailabilityCheck}
             >
               Check Availability
             </button>
           </div>
         )}
 
-        {/* Steps revealed after availability check */}
+        {/* Price breakdown + CTAs (revealed after availability check) */}
         {availabilityChecked && (
           <div className="mt-4">
-            {/* Time slots */}
-            {timeSlots.length > 0 && (
-              <div className="mb-4">
-                <p className="text-foreground mb-2 flex items-center gap-2 text-sm font-semibold">
-                  <span className="bg-marine flex h-5 w-5 items-center justify-center rounded-full text-xs font-bold text-white">
-                    4
-                  </span>{' '}
-                  Select time
-                </p>
-                <div className="grid grid-cols-3 gap-2">
-                  {timeSlots.map((slot) => (
-                    <button
-                      key={slot}
-                      type="button"
-                      className={`rounded-lg border py-2 text-sm font-semibold transition-colors ${selectedTime === slot ? 'border-marine bg-marine text-white' : 'border-border text-foreground hover:border-marine/50 bg-card'}`}
-                      onClick={() => setSelectedTime(slot)}
-                    >
-                      {slot}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Add-ons */}
-            {vm.addons.length > 0 && (
-              <div className="mb-4">
-                <p className="text-foreground mb-2 text-sm font-semibold">Optional extras</p>
-                {vm.addons.map((addon) => {
-                  const checked = selectedAddons.includes(addon.id);
-                  return (
-                    <label
-                      key={addon.id}
-                      className="hover:bg-muted/30 mb-2 flex cursor-pointer items-center gap-3 rounded-lg p-2 transition-colors"
-                    >
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() =>
-                          setSelectedAddons((prev) =>
-                            checked ? prev.filter((id) => id !== addon.id) : [...prev, addon.id]
-                          )
-                        }
-                        style={{ display: 'none' }}
-                      />
-                      <span
-                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border-2 transition-colors ${checked ? 'border-marine bg-marine' : 'border-border bg-card'}`}
-                      >
-                        {checked && <Check size={10} strokeWidth={3} color="white" />}
-                      </span>
-                      <span className="text-foreground flex-1 text-sm">{addon.label}</span>
-                      <span className="text-marine text-sm font-bold">
-                        +{formatPrice(addon.price)}
-                        {addon.perPerson ? '/pp' : ''}
-                      </span>
-                    </label>
-                  );
-                })}
-              </div>
-            )}
-
-            {/* Booking questions */}
-            {vm.bookingQuestions.length > 0 && (
-              <div className="mb-4">
-                <p className="text-foreground mb-2 text-sm font-semibold">Required info</p>
-                {vm.bookingQuestions.map((q) => (
-                  <div key={q.question} className="mb-3">
-                    <label className="text-foreground mb-1 block text-sm">
-                      {q.question}
-                      {q.required ? ' *' : ''}
-                    </label>
-                    <input
-                      className="border-border focus:ring-marine/30 w-full rounded-lg border px-3 py-2 text-sm outline-none focus:ring-2"
-                      type="text"
-                      value={bookingAnswers[q.question] || ''}
-                      onChange={(e) =>
-                        setBookingAnswers((prev) => ({
-                          ...prev,
-                          [q.question]: e.target.value,
-                        }))
-                      }
-                      placeholder="Your answer..."
-                    />
-                  </div>
-                ))}
-              </div>
-            )}
-
             {/* Price breakdown */}
             <div className="bg-muted/30 mb-4 rounded-xl p-4">
               {activeOption?.pricingType === 'PER_GROUP' ? (
@@ -513,11 +419,11 @@ export function TourBookingSidebar({
                     <div className="flex justify-between text-sm">
                       <span>
                         {counts.adult} Adult{counts.adult !== 1 ? 's' : ''} x{' '}
-                        {formatPrice(activeOption?.price || raw?.adultPrice || raw?.price || 0)}
+                        {formatPrice(activeOption?.price || vm.pricing.adultPrice || 0)}
                       </span>
                       <span>
                         {formatPrice(
-                          counts.adult * (activeOption?.price || raw?.adultPrice || raw?.price || 0)
+                          counts.adult * (activeOption?.price || vm.pricing.adultPrice || 0)
                         )}
                       </span>
                     </div>
@@ -526,11 +432,11 @@ export function TourBookingSidebar({
                     <div className="flex justify-between text-sm">
                       <span>
                         {counts.child} Child{counts.child !== 1 ? 'ren' : ''} x{' '}
-                        {formatPrice(activeOption?.childPrice || raw?.childPrice || 0)}
+                        {formatPrice(activeOption?.childPrice || vm.pricing.childPrice || 0)}
                       </span>
                       <span>
                         {formatPrice(
-                          counts.child * (activeOption?.childPrice || raw?.childPrice || 0)
+                          counts.child * (activeOption?.childPrice || vm.pricing.childPrice || 0)
                         )}
                       </span>
                     </div>
@@ -554,7 +460,7 @@ export function TourBookingSidebar({
               <div className="border-border text-foreground mt-3 flex justify-between border-t pt-3 text-base font-black">
                 <span>Total</span>
                 <span>
-                  {formatPrice(totalPrice || raw?.adultPrice || raw?.price || raw?.basePrice || 0)}
+                  {formatPrice(totalPrice || vm.pricing.adultPrice || vm.pricing.basePrice || 0)}
                 </span>
               </div>
             </div>

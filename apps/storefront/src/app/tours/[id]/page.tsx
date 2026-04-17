@@ -1,11 +1,95 @@
 import type { Metadata } from 'next';
 import { prisma } from '@/lib/prisma';
+import { serializeReview } from '@/lib/reviews';
 import TourDetailClient from './TourDetailClient';
 
 export const dynamic = 'force-dynamic';
 
 interface Props {
   params: Promise<{ id: string }>;
+}
+
+/** Full select matching the public API shape that buildViewModel() expects. */
+const tourDetailSelect = {
+  id: true,
+  title: true,
+  slug: true,
+  description: true,
+  price: true,
+  durationParams: true,
+  durationText: true,
+  durationHours: true,
+  includes: true,
+  excludes: true,
+  currency: true,
+  capacity: true,
+  mainImage: true,
+  sideImages: true,
+  images: true,
+  gallery: true,
+  badge: true,
+  highlights: true,
+  itinerary: true,
+  rating: true,
+  reviewCount: true,
+  pricingType: true,
+  customTag: true,
+  basePriceDiscount: true,
+  adultPrice: true,
+  adultDiscount: true,
+  childPrice: true,
+  childDiscount: true,
+  infantPrice: true,
+  infantDiscount: true,
+  isGroupPackage: true,
+  isFeatured: true,
+  packageTourIds: true,
+  comboDiscount: true,
+  otaPrice: true,
+  importantInfo: true,
+  bookingQuestions: true,
+  addons: true,
+  guideInfo: true,
+  meetingInfo: true,
+  tourContent: true,
+  startDate: true,
+  endDate: true,
+  status: true,
+  subtitle: true,
+  videoUrl: true,
+  verticalVideo: true,
+  createdAt: true,
+  updatedAt: true,
+  category: true,
+  location: true,
+  cancellationPolicy: true,
+  tourOptions: {
+    where: { status: 'active' },
+    orderBy: [
+      { isDefault: 'desc' as const },
+      { isPopular: 'desc' as const },
+      { sortOrder: 'asc' as const },
+    ],
+  },
+  reviews: {
+    where: { status: 'approved' },
+    include: {
+      user: { select: { id: true, name: true, image: true } },
+      ratings: true,
+      photos: { orderBy: { uploadedAt: 'asc' as const } },
+    },
+    orderBy: [{ verified: 'desc' as const }, { createdAt: 'desc' as const }],
+  },
+};
+
+/** Recursively convert Date instances to ISO strings for safe serialization. */
+function serializeDates(obj: unknown): unknown {
+  if (obj instanceof Date) return obj.toISOString();
+  if (Array.isArray(obj)) return obj.map(serializeDates);
+  if (obj !== null && typeof obj === 'object') {
+    return Object.fromEntries(Object.entries(obj).map(([k, v]) => [k, serializeDates(v)]));
+  }
+  return obj;
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -47,19 +131,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function TourPage({ params }: Props) {
   const { id } = await params;
   const tour = await prisma.tour.findFirst({
-    where: { OR: [{ id }, { slug: id }] },
-    select: {
-      title: true,
-      description: true,
-      mainImage: true,
-      price: true,
-      currency: true,
-      rating: true,
-      reviewCount: true,
-      slug: true,
-      id: true,
-    },
+    where: { status: 'active', OR: [{ id }, { slug: id }] },
+    select: tourDetailSelect,
   });
+
+  // Serialize for client: convert Dates + flatten reviews
+  const initialTour = tour
+    ? (serializeDates({
+        ...tour,
+        reviews: tour.reviews.map(serializeReview),
+      }) as Record<string, unknown>)
+    : undefined;
 
   const jsonLd = tour
     ? {
@@ -95,7 +177,7 @@ export default async function TourPage({ params }: Props) {
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
       )}
-      <TourDetailClient />
+      <TourDetailClient initialTour={initialTour} />
     </>
   );
 }

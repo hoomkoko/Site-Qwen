@@ -3,29 +3,10 @@
 import { useState } from 'react';
 import { ChevronDown, ChevronUp, Check, CreditCard } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-
-interface TourOption {
-  id: string;
-  title: string;
-  description?: string;
-  price: number;
-  childPrice?: number | null;
-  originalPrice?: number;
-  discountPct?: number;
-  isPopular: boolean;
-  isDefault?: boolean;
-  greetingLang?: string;
-  meetingPoint?: string;
-  cancellationHrs?: number;
-  reserveNowPay: boolean;
-  languages?: string[];
-  timeSlots?: string[];
-  summaryBullets?: string[];
-  availabilityNote?: string;
-}
+import type { TourOptionViewModel } from '../lib/pdp-view-model';
 
 interface Props {
-  options: TourOption[];
+  options: TourOptionViewModel[];
   selectedDate: string;
   selectedTime: string;
   formatPrice: (n: number) => string;
