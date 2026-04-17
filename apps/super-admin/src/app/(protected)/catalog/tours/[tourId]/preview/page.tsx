@@ -37,12 +37,19 @@ export default async function TourPreviewPage({ params, searchParams }: PageProp
 
   if (!studio) notFound();
 
-  const warningItems: { label: string; severity: 'blocker' | 'warning' | 'info' }[] = [
+  const warningItems: {
+    label: string;
+    severity: 'blocker' | 'warning' | 'info';
+    href: string;
+    actionLabel: string;
+  }[] = [
     ...(!studio.heroImage
       ? [
           {
             label: 'Missing hero image — storefront card will show placeholder',
             severity: 'warning' as const,
+            href: `/catalog/tours/${tourId}?section=media`,
+            actionLabel: 'Fix media',
           },
         ]
       : []),
@@ -51,6 +58,8 @@ export default async function TourPreviewPage({ params, searchParams }: PageProp
           {
             label: 'Subtitle not set — homepage and card subtitle will be empty',
             severity: 'warning' as const,
+            href: `/catalog/tours/${tourId}?section=basics`,
+            actionLabel: 'Fix basics',
           },
         ]
       : []),
@@ -59,21 +68,49 @@ export default async function TourPreviewPage({ params, searchParams }: PageProp
           {
             label: 'No itinerary stops — itinerary section will be empty on PDP',
             severity: 'info' as const,
+            href: `/catalog/tours/${tourId}?section=content`,
+            actionLabel: 'Fix content',
           },
         ]
       : []),
     ...(studio.options.length === 0
-      ? [{ label: 'No active options — tour cannot be booked', severity: 'blocker' as const }]
+      ? [
+          {
+            label: 'No active options — tour cannot be booked',
+            severity: 'blocker' as const,
+            href: `/catalog/tours/${tourId}?section=options`,
+            actionLabel: 'Open options',
+          },
+        ]
       : []),
     ...(studio.meetingPointsCount === 0
       ? [
           {
             label: 'Meeting point not configured — missing from checkout',
             severity: 'warning' as const,
+            href: `/catalog/tours/${tourId}?section=logistics`,
+            actionLabel: 'Fix logistics',
           },
         ]
       : []),
-    ...studio.warnings.map((w) => ({ label: w, severity: 'info' as const })),
+    ...studio.warnings.map((w) => ({
+      label: w,
+      severity: 'info' as const,
+      href: /option|price/i.test(w)
+        ? `/catalog/tours/${tourId}?section=options`
+        : /hero|media|image|gallery/i.test(w)
+          ? `/catalog/tours/${tourId}?section=media`
+          : /meeting|pickup|location/i.test(w)
+            ? `/catalog/tours/${tourId}?section=logistics`
+            : `/catalog/tours/${tourId}?section=content`,
+      actionLabel: /option|price/i.test(w)
+        ? 'Review options'
+        : /hero|media|image|gallery/i.test(w)
+          ? 'Fix media'
+          : /meeting|pickup|location/i.test(w)
+            ? 'Fix logistics'
+            : 'Fix content',
+    })),
   ];
 
   const buildTabHref = (tab: PreviewTab) => `/catalog/tours/${tourId}/preview?tab=${tab}`;
@@ -330,14 +367,19 @@ export default async function TourPreviewPage({ params, searchParams }: PageProp
               <ul className="preview-warnings-list">
                 {warningItems.map((item, i) => (
                   <li key={i} className="preview-warning-row">
-                    <SeverityBadge severity={item.severity}>
-                      {item.severity === 'blocker'
-                        ? 'Blocker'
-                        : item.severity === 'warning'
-                          ? 'Warn'
-                          : 'Info'}
-                    </SeverityBadge>
-                    <span>{item.label}</span>
+                    <div className="preview-warning-copy">
+                      <SeverityBadge severity={item.severity}>
+                        {item.severity === 'blocker'
+                          ? 'Issue'
+                          : item.severity === 'warning'
+                            ? 'Warn'
+                            : 'Info'}
+                      </SeverityBadge>
+                      <span>{item.label}</span>
+                    </div>
+                    <Link href={item.href} className="control-secondary-link">
+                      {item.actionLabel}
+                    </Link>
                   </li>
                 ))}
               </ul>
