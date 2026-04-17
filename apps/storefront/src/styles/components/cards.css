@@ -67,7 +67,7 @@
 .sl-card__image {
   position: relative;
   overflow: hidden;
-  aspect-ratio: 16 / 10;
+  aspect-ratio: 4 / 3;
 }
 
 .sl-card__image img {
@@ -139,7 +139,7 @@
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-2);
   padding: var(--space-3) var(--card-p) 0;
 }
 
@@ -148,7 +148,7 @@
   min-width: 0;
   flex: 1 1 auto;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-1);
 }
 
 .sl-listing-card__title-link {
@@ -176,10 +176,10 @@
 .sl-listing-card__meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.45rem 0.95rem;
+  gap: 0.3rem 0.75rem;
   color: var(--text-muted);
   font-size: var(--text-ui-sm);
-  line-height: 1.5;
+  line-height: 1.4;
 }
 
 .sl-listing-card__meta-item {
@@ -205,9 +205,9 @@
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: var(--space-3);
+  gap: var(--space-2);
   margin-top: auto;
-  padding: var(--space-3) var(--card-p) var(--card-p);
+  padding: var(--space-2) var(--card-p) var(--space-3);
   border-top: 1px solid var(--border-light);
 }
 
@@ -215,7 +215,7 @@
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: 0.2rem;
 }
 
 .sl-listing-card__saving {

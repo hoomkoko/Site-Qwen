@@ -345,7 +345,7 @@ export function FilterToolbar({
                   placeholder={searchPlaceholder}
                   value={searchQuery}
                   onChange={(event) => setSearchQuery(event.target.value)}
-                  className="tours-toolbar__search-input border-border/70 bg-background/92 h-10 rounded-full pr-12 pl-11 text-sm shadow-none"
+                  className="tours-toolbar__search-input border-border/70 bg-background/92 h-10 rounded-full pr-12 pl-16 text-sm shadow-none"
                 />
                 {searchQuery.trim() ? (
                   <Button

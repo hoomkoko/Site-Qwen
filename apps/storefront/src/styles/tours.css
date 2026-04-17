@@ -76,6 +76,10 @@
   color: rgba(49, 66, 76, 0.58);
 }
 
+.tours-toolbar__search-input {
+  padding-left: 2.75rem !important;
+}
+
 .tours-sort-selector__content {
   border-color: rgba(77, 124, 138, 0.14);
   background: rgba(255, 255, 255, 0.94);

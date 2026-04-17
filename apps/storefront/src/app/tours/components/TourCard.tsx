@@ -64,7 +64,7 @@ function TourBadge({ label, variant }: TourBadgeProps) {
     <Badge
       variant={variant}
       className={cn(
-        'pointer-events-none rounded-full px-2.5 py-1 text-[0.68rem] tracking-[0.14em] uppercase shadow-sm',
+        'pointer-events-none rounded-full px-2 py-0.5 text-[0.62rem] tracking-[0.12em] uppercase shadow-sm',
         variant === 'dark' && 'bg-navy/80 border-white/10 text-white'
       )}
     >
@@ -345,7 +345,7 @@ export function TourCard({
             <div className="from-navy/36 via-navy/8 pointer-events-none absolute inset-0 bg-gradient-to-t to-transparent" />
             <span aria-hidden="true" className="sl-card__highlight-bar" />
 
-            <div className="absolute top-3 left-3 z-20 flex max-w-[72%] flex-wrap gap-1.5">
+            <div className="absolute top-2.5 left-2.5 z-20 flex max-w-[72%] flex-wrap gap-1">
               {effectiveBadges.map((badge) => (
                 <TourBadge key={badge.label} label={badge.label} variant={badge.variant} />
               ))}
@@ -353,7 +353,7 @@ export function TourCard({
           </div>
         </Link>
 
-        <div className="absolute top-3 right-3 z-30 flex items-center gap-1.5">
+        <div className="absolute top-2.5 right-2.5 z-30 flex items-center gap-1">
           {tour.videoUrl ? (
             <Button
               type="button"
@@ -361,7 +361,7 @@ export function TourCard({
               variant="on-dark"
               size="icon-sm"
               pill
-              className="size-8 touch-manipulation"
+              className="size-7 touch-manipulation"
               onClick={() => onVideoClick(tour.videoUrl!, tour.title)}
             >
               <Play aria-hidden="true" fill="currentColor" />
@@ -378,7 +378,7 @@ export function TourCard({
             size="icon"
             pill
             className={cn(
-              'size-8 touch-manipulation',
+              'size-7 touch-manipulation',
               wishlisted &&
                 'border-transparent bg-white text-rose-500 hover:bg-white hover:text-rose-500'
             )}
@@ -397,28 +397,28 @@ export function TourCard({
           className="sl-listing-card__title-link sl-listing-card__content focus-visible:outline-none"
         >
           <CardHeader className="p-0">
-            <div className="flex flex-col gap-2">
-              <CardTitle className="tour-listing-card__title sl-card__title sl-listing-card__title line-clamp-2 text-[1.02rem] leading-snug">
+            <div className="flex flex-col gap-1.5">
+              <CardTitle className="tour-listing-card__title sl-card__title sl-listing-card__title line-clamp-2 text-[0.95rem] leading-snug">
                 {tour.title}
               </CardTitle>
 
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
                 {tour.rating > 0 ? (
-                  <div className="sl-rating gap-1.5 text-[0.8rem]">
+                  <div className="sl-rating gap-1 text-[0.78rem]">
                     <span className="sl-rating__stars">
-                      <Star aria-hidden="true" className="size-3.5 fill-current" />
+                      <Star aria-hidden="true" className="size-3 fill-current" />
                     </span>
                     <span className="sl-rating__score tabular-nums">{ratingLabel}</span>
                     <span className="sl-rating__count">({reviewSummary})</span>
                   </div>
                 ) : (
-                  <span className="text-muted-foreground text-[0.78rem]">{reviewSummary}</span>
+                  <span className="text-muted-foreground text-[0.75rem]">{reviewSummary}</span>
                 )}
 
                 {effectiveTrustLabel ? (
                   <Badge
                     variant={getTrustBadgeVariant(effectiveTrustLabel)}
-                    className="border-border/70 bg-background/80 text-foreground/80 px-2 py-0.5 text-[0.72rem] font-medium shadow-none"
+                    className="border-border/70 bg-background/80 text-foreground/80 px-1.5 py-0 text-[0.68rem] font-medium shadow-none"
                   >
                     {effectiveTrustLabel}
                   </Badge>
@@ -427,7 +427,7 @@ export function TourCard({
             </div>
           </CardHeader>
 
-          <CardContent className="flex min-w-0 flex-1 flex-col gap-2 p-0">
+          <CardContent className="flex min-w-0 flex-1 flex-col gap-1 p-0">
             {metaFacts.length > 0 ? (
               <div className="tour-listing-card__meta sl-listing-card__meta">
                 {metaFacts.map(({ label, icon: Icon }) => (
@@ -440,8 +440,8 @@ export function TourCard({
             ) : null}
 
             {effectiveHighlight ? (
-              <CardDescription className="sl-listing-card__description text-foreground/85 flex items-start gap-1.5 text-[0.8rem] leading-5">
-                <Sparkles aria-hidden="true" className="text-primary mt-0.5 size-3.5 shrink-0" />
+              <CardDescription className="sl-listing-card__description text-foreground/85 flex items-start gap-1.5 text-[0.76rem] leading-5">
+                <Sparkles aria-hidden="true" className="text-primary mt-0.5 size-3 shrink-0" />
                 <span className="line-clamp-1 text-pretty">{effectiveHighlight}</span>
               </CardDescription>
             ) : null}
