@@ -9,11 +9,11 @@ import { useI18n } from '@/context/I18nContext';
 import { useCurrency } from '@/context/CurrencyContext';
 import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
-import { normalizeItinerary, normalizeMeetingPoints } from '@/lib/map-utils';
 import { GoogleMapsProvider } from '@/components/maps/GoogleMapWrapper';
 import ItineraryMap from '@/components/maps/ItineraryMap';
 import MeetingPointMap from '@/components/maps/MeetingPointMap';
 import { toast } from '@/components/Toast';
+import { useHeaderOffset } from '@/hooks/useHeaderOffset';
 
 // ─── Extracted components ────────────────────────────────────────────────────
 import { TourPageHeader } from './components/TourPageHeader';
@@ -49,7 +49,11 @@ import { useTourReviews } from './hooks/useTourReviews';
 import { Clock, Check, Info, Headphones, ChevronDown } from 'lucide-react';
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '@/components/ui/collapsible';
 
-export default function TourDetailClient() {
+interface TourDetailClientProps {
+  initialTour?: Record<string, unknown>;
+}
+
+export default function TourDetailClient({ initialTour }: TourDetailClientProps) {
   const params = useParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -71,11 +75,26 @@ export default function TourDetailClient() {
   );
 
   // ─── Data & Booking Hooks ──────────────────────────────────────────────────
-  const { vm, loading, allTours } = useTourPdpViewModel(t);
+  const { vm, loading, allTours } = useTourPdpViewModel(t, initialTour);
   const booking = useBookingSelection(vm);
 
+  // ─── Availability state (lifted for cross-component sharing) ───────────────
+  const [availabilityChecked, setAvailabilityChecked] = useState(false);
+
+  const handleAvailabilityCheck = useCallback(() => {
+    setAvailabilityChecked(true);
+    if (!booking.selectedTime && booking.timeSlots.length > 0)
+      booking.setSelectedTime(booking.timeSlots[0]);
+    if (!booking.selectedLang && booking.availableLanguages.length > 0)
+      booking.setSelectedLang(booking.availableLanguages[0]);
+    // Scroll to options section after render
+    setTimeout(() => {
+      document.getElementById('options')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 100);
+  }, [booking]);
+
   // ─── Reviews hook ─────────────────────────────────────────────────────────
-  const reviews = useTourReviews(vm?.identity.id ?? null, vm?._raw?.reviews);
+  const reviews = useTourReviews(vm?.identity.id ?? null, vm?.reviews);
 
   // ─── Share modal state ─────────────────────────────────────────────────────
   const [shareModalOpen, setShareModalOpen] = useState(false);
@@ -109,72 +128,7 @@ export default function TourDetailClient() {
   ]);
 
   // ─── Header offset measurement ────────────────────────────────────────────
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const root = document.documentElement;
-
-    const measureHeaderOffset = () => {
-      const candidates = Array.from(
-        document.querySelectorAll<HTMLElement>(
-          'header, nav, [data-sticky-header], [class*="header" i], [class*="navbar" i]'
-        )
-      );
-      let maxBottom = 0;
-      for (const el of candidates) {
-        const cs = window.getComputedStyle(el);
-        const isTopAnchored =
-          (cs.position === 'fixed' || cs.position === 'sticky') && parseFloat(cs.top || '0') <= 2;
-        if (!isTopAnchored) continue;
-        const r = el.getBoundingClientRect();
-        if (r.height <= 0) continue;
-        maxBottom = Math.max(maxBottom, r.bottom);
-      }
-      if (!maxBottom) {
-        const probe = document.elementFromPoint(
-          Math.floor(window.innerWidth / 2),
-          1
-        ) as HTMLElement | null;
-        let cur: HTMLElement | null = probe;
-        while (cur && cur !== document.body) {
-          const cs = window.getComputedStyle(cur);
-          const isTopAnchored =
-            (cs.position === 'fixed' || cs.position === 'sticky') && parseFloat(cs.top || '0') <= 2;
-          if (isTopAnchored) {
-            const r = cur.getBoundingClientRect();
-            if (r.height > 0) {
-              maxBottom = Math.max(maxBottom, r.bottom);
-              break;
-            }
-          }
-          cur = cur.parentElement;
-        }
-      }
-      const desktopOffset = Math.max(72, Math.min(180, Math.ceil(maxBottom) + 8));
-      const mobileOffset = Math.max(64, Math.min(140, Math.ceil(maxBottom) + 6));
-      root.style.setProperty('--header-offset', `${desktopOffset}px`);
-      root.style.setProperty('--header-offset-mobile', `${mobileOffset}px`);
-    };
-
-    let rafId: number | null = null;
-    const scheduleMeasure = () => {
-      if (rafId !== null) return;
-      rafId = window.requestAnimationFrame(() => {
-        rafId = null;
-        measureHeaderOffset();
-      });
-    };
-
-    measureHeaderOffset();
-    const timeoutId = window.setTimeout(scheduleMeasure, 450);
-    window.addEventListener('resize', scheduleMeasure);
-    window.addEventListener('scroll', scheduleMeasure, { passive: true });
-    return () => {
-      window.clearTimeout(timeoutId);
-      if (rafId !== null) window.cancelAnimationFrame(rafId);
-      window.removeEventListener('resize', scheduleMeasure);
-      window.removeEventListener('scroll', scheduleMeasure);
-    };
-  }, []);
+  useHeaderOffset();
 
   // ─── Escape for overlays ──────────────────────────────────────────────────
   useEffect(() => {
@@ -207,11 +161,8 @@ export default function TourDetailClient() {
   }, [vm]);
 
   // ─── Google Maps data (must be before conditional returns) ────────────────
-  const normalizedStops = useMemo(() => normalizeItinerary(vm?._raw?.itinerary), [vm]);
-  const normalizedMeetingPts = useMemo(
-    () => normalizeMeetingPoints(vm?._raw?.meetingInfo?.meetingPoints),
-    [vm]
-  );
+  const normalizedStops = useMemo(() => vm?.itinerary ?? [], [vm]);
+  const normalizedMeetingPts = useMemo(() => vm?.logistics.meetingPoints ?? [], [vm]);
 
   // ─── Booking handler ─────────────────────────────────────────────────────
   const handleBooking = useCallback(async (): Promise<boolean> => {
@@ -252,9 +203,7 @@ export default function TourDetailClient() {
   // Section presence
   const sp = getSectionPresence(vm);
 
-  // Backward-compat data for old section components
-  const raw = vm._raw;
-  const tourOptions: any[] = raw.options || raw.tourOptions || [];
+  const tourOptions = vm.options;
   const wishlisted = isInWishlist(vm.identity.id);
 
   // Package inclusions (stub — feature pending API support)
@@ -307,6 +256,9 @@ export default function TourDetailClient() {
               vm={vm}
               booking={booking}
               formatPrice={formatPrice}
+              availabilityChecked={availabilityChecked}
+              onAvailabilityCheck={handleAvailabilityCheck}
+              onResetAvailability={() => setAvailabilityChecked(false)}
               onAddToCart={async () => {
                 return await handleBooking();
               }}
@@ -331,8 +283,8 @@ export default function TourDetailClient() {
             }
           />
 
-          {/* ─── Tour Options ─── */}
-          {sp.options && (
+          {/* ─── Tour Options (revealed after Check Availability) ─── */}
+          {sp.options && availabilityChecked && (
             <TourOptionsSection
               options={tourOptions}
               selectedDate={booking.bookDate}
@@ -385,7 +337,18 @@ export default function TourDetailClient() {
               steps={itineraryItems}
               mapNode={
                 normalizedStops.length > 0 ? (
-                  <ItineraryMap stops={normalizedStops} onLoad={() => setMapLoaded(true)} />
+                  <ItineraryMap
+                    stops={normalizedStops
+                      .filter((s) => s.coords)
+                      .map((s) => ({
+                        title: s.title,
+                        description: s.description,
+                        duration: s.duration,
+                        lat: s.coords![0],
+                        lng: s.coords![1],
+                      }))}
+                    onLoad={() => setMapLoaded(true)}
+                  />
                 ) : null
               }
               itineraryRef={itineraryRef}
@@ -443,12 +406,30 @@ export default function TourDetailClient() {
           )}
 
           {/* ─── Meeting Point ─── */}
-          {sp.meeting && raw.meetingInfo && (
+          {sp.meeting && (
             <TourMeetingSection
-              meetingInfo={raw.meetingInfo}
+              meetingInfo={{
+                meetingType: vm.logistics.meetingMode,
+                pickupDetails: vm.logistics.pickupSummary ?? undefined,
+                meetingPoints: vm.logistics.meetingPoints.map((mp) => ({
+                  address: mp.address,
+                  instructions: mp.instructions ?? undefined,
+                  lat: mp.lat ?? undefined,
+                  lng: mp.lng ?? undefined,
+                })),
+              }}
               meetingMapNode={
                 normalizedMeetingPts.length > 0 ? (
-                  <MeetingPointMap points={normalizedMeetingPts} />
+                  <MeetingPointMap
+                    points={normalizedMeetingPts
+                      .filter((mp) => mp.lat != null && mp.lng != null)
+                      .map((mp) => ({
+                        address: mp.address,
+                        instructions: mp.instructions ?? undefined,
+                        lat: mp.lat!,
+                        lng: mp.lng!,
+                      }))}
+                  />
                 ) : null
               }
               uiText={uiText}
@@ -637,16 +618,18 @@ export default function TourDetailClient() {
         />
 
         {/* ─── WhatsApp Floating Button ─── */}
-        <a
-          href="https://wa.me/905551234567"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="fixed right-4 bottom-24 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-green-500 text-white shadow-2xl transition-transform hover:scale-110 md:bottom-6"
-        >
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="white">
-            <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
-          </svg>
-        </a>
+        {process.env.NEXT_PUBLIC_WHATSAPP_NUMBER && (
+          <a
+            href={`https://wa.me/${process.env.NEXT_PUBLIC_WHATSAPP_NUMBER}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="fixed right-4 bottom-24 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-green-500 text-white shadow-2xl transition-transform hover:scale-110 md:bottom-6"
+          >
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="white">
+              <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
+            </svg>
+          </a>
+        )}
       </div>
     </GoogleMapsProvider>
   );

@@ -22,16 +22,18 @@ import type {
 interface UseTourPdpViewModelResult {
   vm: TourPdpViewModel | null;
   loading: boolean;
-  /** Raw allTours array for backward-compat with SimilarToursSection */
   allTours: any[];
 }
 
-export function useTourPdpViewModel(t: (key: string) => string): UseTourPdpViewModelResult {
+export function useTourPdpViewModel(
+  t: (key: string) => string,
+  initialTour?: Record<string, unknown>
+): UseTourPdpViewModelResult {
   const params = useParams();
   const paramId = params.id as string;
 
-  const [raw, setRaw] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
+  const [raw, setRaw] = useState<any>(initialTour ?? null);
+  const [loading, setLoading] = useState(!initialTour);
   const [allTours, setAllTours] = useState<any[]>([]);
 
   const uiText = useCallback(
@@ -42,14 +44,15 @@ export function useTourPdpViewModel(t: (key: string) => string): UseTourPdpViewM
     [t]
   );
 
-  // Fetch tour data
+  // Fetch tour data (only if not provided via server props)
   useEffect(() => {
+    if (initialTour) return;
     toursApi
       .get(paramId)
       .then((res) => setRaw(res.tour || res))
       .catch(() => setRaw(null))
       .finally(() => setLoading(false));
-  }, [paramId]);
+  }, [paramId, initialTour]);
 
   // Fetch similar tours
   useEffect(() => {
@@ -168,6 +171,14 @@ function buildViewModel(
       pricingType: (raw.pricingType as 'PER_PERSON' | 'PER_GROUP' | 'PER_HOUR') || 'PER_PERSON',
       isGroupPackage: Boolean(raw.isGroupPackage),
       customTag: raw.customTag || null,
+      adultPrice: Number(raw.adultPrice || raw.price || 0),
+      childPrice: Number(raw.childPrice || 0),
+      infantPrice: Number(raw.infantPrice || 0),
+      basePrice: Number(raw.basePrice || raw.price || 0),
+      adultDiscount: Number(raw.adultDiscount || 0),
+      childDiscount: Number(raw.childDiscount || 0),
+      infantDiscount: Number(raw.infantDiscount || 0),
+      basePriceDiscount: Number(raw.basePriceDiscount || 0),
     },
     media: {
       hero: raw.mainImage || raw.image || null,
@@ -235,7 +246,6 @@ function buildViewModel(
           uiText('faq_meeting_default', 'Meeting details are shared after booking.'),
       },
     ],
-    _raw: raw,
   };
 }
 
@@ -265,29 +275,7 @@ function normalizeOptions(raw: any[]): TourOptionViewModel[] {
 
 function normalizeItinerary(raw: any[] | undefined): ItineraryStopViewModel[] {
   if (!raw || raw.length === 0) {
-    return [
-      {
-        title: 'Meeting point',
-        description: 'Kabatas Iskelesi',
-        duration: '15 min before',
-        label: 'Start',
-        coords: [41.0337, 28.9921],
-      },
-      {
-        title: 'Tour Experience',
-        description: 'Enjoy the beautiful sights of Istanbul',
-        duration: '2 hours',
-        label: 'Stop',
-        coords: [41.045, 29.015],
-      },
-      {
-        title: 'Return',
-        description: 'Back to original meeting point',
-        duration: 'End of tour',
-        label: 'Start',
-        coords: [41.0337, 28.9921],
-      },
-    ];
+    return [];
   }
   return raw.map((item: any, idx: number) => ({
     title: humanizeLabel(String(item?.title || `Stop ${idx + 1}`)),

@@ -154,19 +154,18 @@ export function useBookingSelection(vm: TourPdpViewModel | null): UseBookingSele
     });
 
     let total = 0;
-    const raw = vm._raw;
 
     if (vm.pricing.pricingType === 'PER_HOUR') {
-      const baseP = activeOption?.price || raw?.basePrice || 0;
-      const disc = activeOption ? 0 : raw?.basePriceDiscount || 0;
+      const baseP = activeOption?.price || vm.pricing.basePrice || 0;
+      const disc = activeOption ? 0 : vm.pricing.basePriceDiscount || 0;
       total = counts.hours * Math.max(0, baseP * (1 - disc / 100)) + addonsSum;
     } else {
-      const adP = activeOption?.price || raw?.adultPrice || raw?.price || 0;
-      const adDisc = activeOption ? 0 : raw?.adultDiscount || 0;
-      const chP = activeOption?.childPrice || raw?.childPrice || 0;
-      const chDisc = activeOption ? 0 : raw?.childDiscount || 0;
-      const inP = raw?.infantPrice || 0;
-      const inDisc = raw?.infantDiscount || 0;
+      const adP = activeOption?.price || vm.pricing.adultPrice || 0;
+      const adDisc = activeOption ? 0 : vm.pricing.adultDiscount || 0;
+      const chP = activeOption?.childPrice || vm.pricing.childPrice || 0;
+      const chDisc = activeOption ? 0 : vm.pricing.childDiscount || 0;
+      const inP = vm.pricing.infantPrice || 0;
+      const inDisc = vm.pricing.infantDiscount || 0;
       total =
         counts.adult * Math.max(0, adP * (1 - adDisc / 100)) +
         counts.child * Math.max(0, chP * (1 - chDisc / 100)) +
