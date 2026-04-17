@@ -1,14 +1,20 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
+import { SeverityBadge } from '@/components/workspace/control-plane-primitives';
 import { requireSuperAdminSession } from '@/lib/super-admin-auth';
-import { getBookingDetail, type BookingStatus } from '@/lib/super-admin-bookings-data';
+import {
+  getBookingDetail,
+  type BookingIssueSeverity,
+  type BookingStatus,
+  type CancellationStatus,
+} from '@/lib/super-admin-bookings-data';
 
 import {
-  cancelBookingAction,
-  confirmBookingAction,
-  flagBookingAction,
-  resendConfirmationAction,
+  cancelBookingFormAction,
+  confirmBookingFormAction,
+  flagBookingFormAction,
+  resendConfirmationFormAction,
 } from '../actions';
 
 interface PageProps {
@@ -28,6 +34,25 @@ function StatusChip({ status }: { status: BookingStatus }) {
       {labels[status]}
     </span>
   );
+}
+
+function CancellationChip({ status }: { status: CancellationStatus }) {
+  const labels: Record<CancellationStatus, string> = {
+    active: 'Active',
+    cancelled: 'Cancelled',
+    refunded: 'Refunded',
+  };
+
+  return (
+    <span className="booking-cancellation-chip" data-status={status}>
+      {labels[status]}
+    </span>
+  );
+}
+
+function toSeverity(issue: BookingIssueSeverity): 'blocker' | 'warning' | 'info' {
+  if (issue === 'issue') return 'blocker';
+  return issue;
 }
 
 export default async function BookingDetailPage({ params }: PageProps) {
@@ -60,20 +85,20 @@ export default async function BookingDetailPage({ params }: PageProps) {
         </div>
         <div className="page-header-actions">
           {booking.status === 'pending' && (
-            <form action={confirmBookingAction}>
+            <form action={confirmBookingFormAction}>
               <input type="hidden" name="bookingId" value={booking.id} />
               <button type="submit" className="control-primary-link">
                 Confirm booking
               </button>
             </form>
           )}
-          <form action={resendConfirmationAction}>
+          <form action={resendConfirmationFormAction}>
             <input type="hidden" name="bookingId" value={booking.id} />
             <button type="submit" className="control-secondary-link">
               Resend confirmation
             </button>
           </form>
-          <form action={flagBookingAction}>
+          <form action={flagBookingFormAction}>
             <input type="hidden" name="bookingId" value={booking.id} />
             <input type="hidden" name="flagged" value={String(!booking.flagged)} />
             <button type="submit" className="control-ghost-button">
@@ -103,6 +128,10 @@ export default async function BookingDetailPage({ params }: PageProps) {
                 <p className="booking-summary-value booking-summary-value-strong">
                   {booking.formattedTotal}
                 </p>
+              </article>
+              <article className="booking-summary-item">
+                <p className="booking-summary-label">Cancellation</p>
+                <CancellationChip status={booking.cancellationStatus} />
               </article>
               <article className="booking-summary-item">
                 <p className="booking-summary-label">Option</p>
@@ -142,6 +171,28 @@ export default async function BookingDetailPage({ params }: PageProps) {
                   </div>
                 </div>
               </div>
+            )}
+          </section>
+
+          <section className="workspace-panel booking-card">
+            <h2 className="booking-card-title booking-card-title-small">Issue triage</h2>
+            {booking.issues.length > 0 ? (
+              <div className="booking-detail-issue-list">
+                {booking.issues.map((issue) => (
+                  <article key={issue.code} className="booking-detail-issue-card">
+                    <div className="booking-detail-issue-head">
+                      <SeverityBadge severity={toSeverity(issue.severity)}>
+                        {issue.title}
+                      </SeverityBadge>
+                    </div>
+                    <p className="booking-detail-issue-copy">{issue.detail}</p>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <p className="booking-detail-issue-empty">
+                No active booking issues. This reservation is operationally healthy.
+              </p>
             )}
           </section>
 
@@ -194,7 +245,7 @@ export default async function BookingDetailPage({ params }: PageProps) {
             <h3 className="booking-rail-heading">Actions</h3>
             <div className="booking-rail-actions">
               {booking.status !== 'cancelled' && booking.status !== 'refunded' && (
-                <form action={cancelBookingAction}>
+                <form action={cancelBookingFormAction}>
                   <input type="hidden" name="bookingId" value={booking.id} />
                   <button type="submit" className="control-ghost-button booking-danger-action">
                     Cancel booking
@@ -206,6 +257,12 @@ export default async function BookingDetailPage({ params }: PageProps) {
                 className="control-ghost-button booking-full-width-link"
               >
                 View tour in catalog
+              </Link>
+              <Link
+                href="/bookings?issueState=actionable"
+                className="control-ghost-button booking-full-width-link"
+              >
+                Open action queue
               </Link>
             </div>
           </section>

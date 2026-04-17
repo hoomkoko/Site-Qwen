@@ -17,7 +17,11 @@ import {
   calculateNetRevenueAfterCancellation,
   inferStorefrontFunnelCounts,
 } from '@/lib/super-admin-analytics';
-import { listBookings, type BookingRecord } from '@/lib/super-admin-bookings-data';
+import {
+  listBookings,
+  type BookingIssue,
+  type BookingRecord,
+} from '@/lib/super-admin-bookings-data';
 import { listSuperAdminTours } from '@/lib/super-admin-data';
 import {
   buildDailyRateSeries,
@@ -34,11 +38,6 @@ import { getHomepageMerchandisingWorkspace } from '@/lib/super-admin-merchandisi
 
 type Tone = 'success' | 'danger' | 'warning' | 'default';
 type Sev = 'blocker' | 'warning' | 'info';
-interface IssueResult {
-  type: string;
-  status: string;
-  severity: Sev;
-}
 
 interface TaskRow extends DashboardTaskOrderInput {
   title: string;
@@ -80,39 +79,9 @@ function deltaLabel(compare: boolean, current: number, previous: number) {
   return `${delta > 0 ? '+' : ''}${delta}% vs previous period`;
 }
 
-function inferIssue(booking: BookingRecord): IssueResult | null {
-  if (booking.paymentStatus === 'failed')
-    return { type: 'Payment mismatch', status: 'Payment failed', severity: 'blocker' as const };
-  if (booking.status === 'pending')
-    return {
-      type: 'State transition missing',
-      status: 'Pending workflow',
-      severity: 'warning' as const,
-    };
-  if (booking.flagged)
-    return { type: 'Support follow-up', status: 'Manual review', severity: 'info' as const };
-  if (
-    (booking.paymentStatus === 'paid' || booking.paymentStatus === 'partial') &&
-    booking.status !== 'confirmed' &&
-    booking.status !== 'completed'
-  ) {
-    return {
-      type: 'Fulfillment unclear',
-      status: 'Paid but not fulfilled',
-      severity: 'warning' as const,
-    };
-  }
-  if (
-    booking.status === 'cancelled' &&
-    (booking.paymentStatus === 'paid' || booking.paymentStatus === 'partial')
-  ) {
-    return {
-      type: 'Cancellation mismatch',
-      status: 'State mismatch',
-      severity: 'warning' as const,
-    };
-  }
-  return null;
+function toDashboardSeverity(issue: BookingIssue): Sev {
+  if (issue.severity === 'issue') return 'blocker';
+  return issue.severity;
 }
 
 function summary(values: number[]) {
@@ -366,7 +335,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
 
   const bookingIssues = bookings
     .map((booking) => {
-      const issue = inferIssue(booking);
+      const issue = booking.topIssue;
       return issue ? { booking, ...issue } : null;
     })
     .filter((row): row is NonNullable<typeof row> => Boolean(row));
@@ -397,12 +366,12 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
       createdAt: item.booking.createdAt,
       title: `Booking issue - ${item.booking.reference}`,
       category: 'Booking issues',
-      status: item.status,
+      status: item.title,
       owner: 'Booking Operations',
       context: `${item.booking.customerName} - ${item.booking.channel}`,
       ageLabel: ageLabel(item.booking.createdAt),
       href: `/bookings/${item.booking.id}`,
-      severity: item.severity as Sev,
+      severity: toDashboardSeverity(item),
     })),
     ...pendingReviews.slice(0, 12).map((review) => ({
       id: `rv-${review.id}`,
@@ -484,7 +453,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
   ] as TaskRow[];
   const pendingTasks = sortTasksByPriorityAndAge(pendingTaskSeed);
 
-  const prevIssues = previousBookings.filter((b) => inferIssue(b)).length;
+  const prevIssues = previousBookings.filter((booking) => booking.issues.length > 0).length;
   const prevReviewPending =
     window.compareEnabled && window.compareFrom && window.compareTo
       ? pendingReviews.filter((r) => {
@@ -927,10 +896,12 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
                         </div>
                       </td>
                       <td>
-                        <SeverityBadge severity={entry.severity}>{entry.type}</SeverityBadge>
+                        <SeverityBadge severity={toDashboardSeverity(entry)}>
+                          {entry.title}
+                        </SeverityBadge>
                       </td>
                       <td>
-                        <span className="ds-table-meta">{entry.status}</span>
+                        <span className="ds-table-meta">{entry.detail}</span>
                       </td>
                       <td>
                         <span className="ds-table-meta">Unassigned</span>

@@ -5,14 +5,15 @@ import { revalidatePath } from 'next/cache';
 import { fetchAdminGateway } from '@/lib/admin-gateway';
 import { requireSuperAdminSession } from '@/lib/super-admin-auth';
 
-function revalidateBookingViews(bookingId?: string) {
+function revalidateBookingSurfaces(bookingId?: string) {
+  revalidatePath('/dashboard');
   revalidatePath('/bookings');
   if (bookingId) {
     revalidatePath(`/bookings/${bookingId}`);
   }
 }
 
-export async function confirmBookingAction(formData: FormData): Promise<void> {
+export async function confirmBookingFormAction(formData: FormData): Promise<void> {
   await requireSuperAdminSession();
   const bookingId = String(formData.get('bookingId') ?? '');
 
@@ -22,13 +23,13 @@ export async function confirmBookingAction(formData: FormData): Promise<void> {
 
   try {
     await fetchAdminGateway(`/api/admin/bookings/${bookingId}/confirm`, { method: 'POST' });
-    revalidateBookingViews(bookingId);
+    revalidateBookingSurfaces(bookingId);
   } catch (error) {
-    console.error('confirmBookingAction failed', { bookingId, error });
+    console.error('confirmBookingFormAction failed', { bookingId, error });
   }
 }
 
-export async function cancelBookingAction(formData: FormData): Promise<void> {
+export async function cancelBookingFormAction(formData: FormData): Promise<void> {
   await requireSuperAdminSession();
   const bookingId = String(formData.get('bookingId') ?? '');
   const reason = String(formData.get('reason') ?? 'Cancelled by super-admin');
@@ -43,13 +44,13 @@ export async function cancelBookingAction(formData: FormData): Promise<void> {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ reason }),
     });
-    revalidateBookingViews(bookingId);
+    revalidateBookingSurfaces(bookingId);
   } catch (error) {
-    console.error('cancelBookingAction failed', { bookingId, error });
+    console.error('cancelBookingFormAction failed', { bookingId, error });
   }
 }
 
-export async function resendConfirmationAction(formData: FormData): Promise<void> {
+export async function resendConfirmationFormAction(formData: FormData): Promise<void> {
   await requireSuperAdminSession();
   const bookingId = String(formData.get('bookingId') ?? '');
 
@@ -61,13 +62,13 @@ export async function resendConfirmationAction(formData: FormData): Promise<void
     await fetchAdminGateway(`/api/admin/bookings/${bookingId}/resend-confirmation`, {
       method: 'POST',
     });
-    revalidateBookingViews(bookingId);
+    revalidateBookingSurfaces(bookingId);
   } catch (error) {
-    console.error('resendConfirmationAction failed', { bookingId, error });
+    console.error('resendConfirmationFormAction failed', { bookingId, error });
   }
 }
 
-export async function flagBookingAction(formData: FormData): Promise<void> {
+export async function flagBookingFormAction(formData: FormData): Promise<void> {
   await requireSuperAdminSession();
   const bookingId = String(formData.get('bookingId') ?? '');
   const flagged = formData.get('flagged') === 'true';
@@ -82,13 +83,13 @@ export async function flagBookingAction(formData: FormData): Promise<void> {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ flagged }),
     });
-    revalidateBookingViews(bookingId);
+    revalidateBookingSurfaces(bookingId);
   } catch (error) {
-    console.error('flagBookingAction failed', { bookingId, flagged, error });
+    console.error('flagBookingFormAction failed', { bookingId, flagged, error });
   }
 }
 
-export async function batchConfirmBookingsAction(formData: FormData): Promise<void> {
+export async function batchConfirmBookingsFormAction(formData: FormData): Promise<void> {
   await requireSuperAdminSession();
   const ids = formData
     .getAll('bookingId')
@@ -103,8 +104,36 @@ export async function batchConfirmBookingsAction(formData: FormData): Promise<vo
     await Promise.all(
       ids.map((id) => fetchAdminGateway(`/api/admin/bookings/${id}/confirm`, { method: 'POST' }))
     );
-    revalidateBookingViews();
+    revalidateBookingSurfaces();
   } catch (error) {
-    console.error('batchConfirmBookingsAction failed', { ids, error });
+    console.error('batchConfirmBookingsFormAction failed', { ids, error });
+  }
+}
+
+export async function batchFlagBookingsFormAction(formData: FormData): Promise<void> {
+  await requireSuperAdminSession();
+  const ids = formData
+    .getAll('bookingId')
+    .map((id) => String(id).trim())
+    .filter(Boolean);
+  const flagged = formData.get('flagged') !== 'false';
+
+  if (!ids.length) {
+    return;
+  }
+
+  try {
+    await Promise.all(
+      ids.map((id) =>
+        fetchAdminGateway(`/api/admin/bookings/${id}/flag`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ flagged }),
+        })
+      )
+    );
+    revalidateBookingSurfaces();
+  } catch (error) {
+    console.error('batchFlagBookingsFormAction failed', { ids, flagged, error });
   }
 }

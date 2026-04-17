@@ -30,6 +30,9 @@ function booking(overrides: Partial<BookingRecord>): BookingRecord {
     channel: 'direct',
     notes: '',
     flagged: false,
+    cancellationStatus: 'active',
+    issues: [],
+    topIssue: null,
   };
 }
 

@@ -2,14 +2,24 @@
 
 import { useCallback, useState } from 'react';
 
+import { SeverityBadge } from '@/components/workspace/control-plane-primitives';
 import { Drawer, DrawerFact, DrawerFactGrid, DrawerSection } from '@/components/workspace/drawer';
-import type { BookingDetail, BookingRecord, BookingStatus } from '@/lib/super-admin-bookings-data';
+import type {
+  BookingDetail,
+  BookingIssue,
+  BookingIssueSeverity,
+  BookingRecord,
+  BookingStatus,
+  CancellationStatus,
+} from '@/lib/super-admin-bookings-data';
 
 import {
-  cancelBookingAction,
-  confirmBookingAction,
-  flagBookingAction,
-  resendConfirmationAction,
+  batchConfirmBookingsFormAction,
+  batchFlagBookingsFormAction,
+  cancelBookingFormAction,
+  confirmBookingFormAction,
+  flagBookingFormAction,
+  resendConfirmationFormAction,
 } from './actions';
 
 function BookingStatusChip({ status }: { status: BookingStatus }) {
@@ -27,18 +37,60 @@ function BookingStatusChip({ status }: { status: BookingStatus }) {
   );
 }
 
-function BatchBar({ count, onClear }: { count: number; onClear: () => void }) {
-  if (count === 0) return null;
+function CancellationStatusChip({ status }: { status: CancellationStatus }) {
+  const labels: Record<CancellationStatus, string> = {
+    active: 'Active',
+    cancelled: 'Cancelled',
+    refunded: 'Refunded',
+  };
+
+  return (
+    <span className="booking-cancellation-chip" data-status={status}>
+      {labels[status]}
+    </span>
+  );
+}
+
+function toSeverity(issue: BookingIssueSeverity): 'blocker' | 'warning' | 'info' {
+  if (issue === 'issue') return 'blocker';
+  return issue;
+}
+
+function BookingIssueBadge({ issue }: { issue: BookingIssue | null }) {
+  if (!issue) {
+    return <span className="booking-issue-empty">Clear</span>;
+  }
+
+  return <SeverityBadge severity={toSeverity(issue.severity)}>{issue.title}</SeverityBadge>;
+}
+
+function BatchBar({ selected, onClear }: { selected: BookingRecord[]; onClear: () => void }) {
+  if (selected.length === 0) return null;
+
+  const confirmable = selected.filter((booking) => booking.status === 'pending');
+  const flaggable = selected.filter((booking) => !booking.flagged);
+
   return (
     <div className="batch-action-bar">
-      <span className="batch-action-count">{count} selected</span>
+      <span className="batch-action-count">{selected.length} selected</span>
       <div className="batch-action-sep" />
-      <button type="button" className="batch-action-btn">
-        Confirm selected
-      </button>
-      <button type="button" className="batch-action-btn" data-tone="danger">
-        Cancel selected
-      </button>
+      <form action={batchConfirmBookingsFormAction}>
+        {confirmable.map((booking) => (
+          <input key={booking.id} type="hidden" name="bookingId" value={booking.id} />
+        ))}
+        <button type="submit" className="batch-action-btn" disabled={confirmable.length === 0}>
+          Confirm selected
+        </button>
+      </form>
+      <form action={batchFlagBookingsFormAction}>
+        {flaggable.map((booking) => (
+          <input key={booking.id} type="hidden" name="bookingId" value={booking.id} />
+        ))}
+        <input type="hidden" name="flagged" value="true" />
+        <button type="submit" className="batch-action-btn" disabled={flaggable.length === 0}>
+          Flag selected
+        </button>
+      </form>
       <button
         type="button"
         className="batch-clear-btn"
@@ -102,20 +154,20 @@ function RowActionMenu({
           </button>
           <div className="row-action-sep" />
           {booking.status === 'pending' && (
-            <form action={confirmBookingAction}>
+            <form action={confirmBookingFormAction}>
               <input type="hidden" name="bookingId" value={booking.id} />
               <button type="submit" className="row-action-item" role="menuitem">
                 Confirm booking
               </button>
             </form>
           )}
-          <form action={resendConfirmationAction}>
+          <form action={resendConfirmationFormAction}>
             <input type="hidden" name="bookingId" value={booking.id} />
             <button type="submit" className="row-action-item" role="menuitem">
               Resend email
             </button>
           </form>
-          <form action={flagBookingAction}>
+          <form action={flagBookingFormAction}>
             <input type="hidden" name="bookingId" value={booking.id} />
             <input type="hidden" name="flagged" value={String(!booking.flagged)} />
             <button type="submit" className="row-action-item" role="menuitem">
@@ -125,7 +177,7 @@ function RowActionMenu({
           {booking.status !== 'cancelled' && (
             <>
               <div className="row-action-sep" />
-              <form action={cancelBookingAction}>
+              <form action={cancelBookingFormAction}>
                 <input type="hidden" name="bookingId" value={booking.id} />
                 <button
                   type="submit"
@@ -162,14 +214,14 @@ function BookingDrawer({
       footer={
         <div className="booking-drawer-footer">
           {booking.status === 'pending' && (
-            <form action={confirmBookingAction} className="booking-drawer-footer-form">
+            <form action={confirmBookingFormAction} className="booking-drawer-footer-form">
               <input type="hidden" name="bookingId" value={booking.id} />
               <button type="submit" className="control-primary-link booking-drawer-footer-btn">
                 Confirm booking
               </button>
             </form>
           )}
-          <form action={resendConfirmationAction} className="booking-drawer-footer-form">
+          <form action={resendConfirmationFormAction} className="booking-drawer-footer-form">
             <input type="hidden" name="bookingId" value={booking.id} />
             <button type="submit" className="control-secondary-link booking-drawer-footer-btn">
               Resend email
@@ -187,10 +239,33 @@ function BookingDrawer({
           />
           <DrawerFact label="Total" value={booking.formattedTotal} />
           <DrawerFact
+            label="Cancellation"
+            value={<CancellationStatusChip status={booking.cancellationStatus} />}
+          />
+          <DrawerFact
             label="Participants"
             value={`${booking.headcount} person${booking.headcount !== 1 ? 's' : ''}`}
           />
         </DrawerFactGrid>
+      </DrawerSection>
+
+      <DrawerSection label="Issue triage">
+        {booking.issues.length > 0 ? (
+          <div className="booking-issue-list">
+            {booking.issues.map((issue) => (
+              <div key={`${booking.id}-${issue.code}`} className="booking-issue-card">
+                <div className="booking-issue-card-head">
+                  <BookingIssueBadge issue={issue} />
+                </div>
+                <p className="booking-issue-detail">{issue.detail}</p>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="booking-issue-empty-copy">
+            No open booking issues. Payment, cancellation, and support states look healthy.
+          </p>
+        )}
       </DrawerSection>
 
       <DrawerSection label="Tour details">
@@ -277,6 +352,7 @@ export function BookingsTable({
 }: BookingsTableProps) {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [drawerBooking, setDrawerBooking] = useState<BookingDetail | null>(null);
+  const selectedBookings = bookings.filter((booking) => selectedIds.has(booking.id));
 
   const toggleSelect = useCallback((id: string) => {
     setSelectedIds((prev) => {
@@ -319,7 +395,7 @@ export function BookingsTable({
 
   return (
     <>
-      <BatchBar count={selectedIds.size} onClear={() => setSelectedIds(new Set())} />
+      <BatchBar selected={selectedBookings} onClear={() => setSelectedIds(new Set())} />
 
       <div className="data-table-wrapper">
         <table className="data-table" aria-label="Bookings">
@@ -336,6 +412,7 @@ export function BookingsTable({
               <th>Reference</th>
               <th className="col-title">Tour</th>
               <th>Customer</th>
+              <th>Issue state</th>
               <th className="col-status">Status</th>
               <th className="col-amount">Total</th>
               <th className="col-date">Tour date</th>
@@ -348,7 +425,7 @@ export function BookingsTable({
           <tbody>
             {bookings.length === 0 && (
               <tr>
-                <td colSpan={9}>
+                <td colSpan={10}>
                   <div className="data-table-empty">No bookings found.</div>
                 </td>
               </tr>
@@ -391,8 +468,19 @@ export function BookingsTable({
                     <span className="booking-customer-email">{booking.customerEmail}</span>
                   </div>
                 </td>
+                <td>
+                  <div className="booking-issue-cell">
+                    <BookingIssueBadge issue={booking.topIssue} />
+                    <span className="booking-issue-meta">
+                      {booking.paymentStatus} | {booking.cancellationStatus}
+                    </span>
+                  </div>
+                </td>
                 <td className="col-status">
-                  <BookingStatusChip status={booking.status} />
+                  <div className="booking-state-stack">
+                    <BookingStatusChip status={booking.status} />
+                    <CancellationStatusChip status={booking.cancellationStatus} />
+                  </div>
                 </td>
                 <td className="col-amount">{booking.formattedTotal}</td>
                 <td className="col-date">{booking.tourDateLabel}</td>
