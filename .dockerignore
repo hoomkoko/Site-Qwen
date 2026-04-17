@@ -18,6 +18,3 @@ apps/storefront/test-results
 apps/storefront/.next
 apps/storefront/.next-playwright
 apps/storefront/public/uploads
-apps/storefront/public/fotolar
-apps/storefront/public/logolar
-apps/storefront/public/videos
