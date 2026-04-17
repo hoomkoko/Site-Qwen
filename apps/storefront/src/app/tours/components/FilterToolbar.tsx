@@ -420,10 +420,10 @@ export function FilterToolbar({
     },
   ];
 
-  const visibleQuickChips = quickChips.slice(0, 4);
+  const visibleQuickChips = quickChips.slice(0, 3);
 
   return (
-    <div className="tours-toolbar site-header-sticky-offset border-border/60 bg-background/88 sticky z-[200] border-b py-2.5 backdrop-blur-xl lg:py-2">
+    <div className="tours-toolbar site-header-sticky-offset border-border/60 bg-background/92 sticky z-[200] border-b py-2.5 backdrop-blur-lg lg:py-2">
       <div className="tours-toolbar__container sl-container sl-container--catalog">
         <div className="tours-toolbar__row flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="tours-toolbar__filters order-2 hidden flex-wrap items-center gap-2 lg:flex lg:flex-1">
@@ -450,7 +450,7 @@ export function FilterToolbar({
               <PopoverContent
                 align="start"
                 sideOffset={8}
-                className="border-border/70 bg-popover/96 shadow-dropdown w-[300px] rounded-[24px] p-0 backdrop-blur-xl"
+                className="border-border/70 bg-popover shadow-dropdown w-[300px] rounded-[24px] p-0"
               >
                 <FacetCommandPanel
                   title="Category"
@@ -490,7 +490,7 @@ export function FilterToolbar({
               <PopoverContent
                 align="start"
                 sideOffset={8}
-                className="border-border/70 bg-popover/96 shadow-dropdown w-[300px] rounded-[24px] p-0 backdrop-blur-xl"
+                className="border-border/70 bg-popover shadow-dropdown w-[300px] rounded-[24px] p-0"
               >
                 <FacetCommandPanel
                   title="Location"
@@ -530,7 +530,7 @@ export function FilterToolbar({
               <PopoverContent
                 align="start"
                 sideOffset={8}
-                className="border-border/70 bg-popover/96 shadow-dropdown w-[300px] rounded-[24px] p-0 backdrop-blur-xl"
+                className="border-border/70 bg-popover shadow-dropdown w-[300px] rounded-[24px] p-0"
               >
                 <FacetCommandPanel
                   title="Duration"
@@ -573,7 +573,7 @@ export function FilterToolbar({
               <PopoverContent
                 align="start"
                 sideOffset={8}
-                className="border-border/70 bg-popover/96 shadow-dropdown w-[300px] rounded-[24px] p-0 backdrop-blur-xl"
+                className="border-border/70 bg-popover shadow-dropdown w-[300px] rounded-[24px] p-0"
               >
                 <FilterPanel
                   title="Price"

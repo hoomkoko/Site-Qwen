@@ -21,15 +21,8 @@ type ActiveFilterPill = {
   onRemove: () => void;
 };
 
-type SortOption = {
-  value: string;
-  label: string;
-};
-
 type ToursResultsSectionProps = {
   tours: ListingTour[];
-  resultEyebrow: string;
-  resultContextLine: string | null;
   resultTitle: string;
   resultSubtitle: string;
   hasActiveFilters: boolean;
@@ -39,17 +32,12 @@ type ToursResultsSectionProps = {
   onShowBestSellers: () => void;
   onShowCruises: () => void;
   isRefreshing: boolean;
-  sortOptions: SortOption[];
-  sortBy: string;
-  setSortBy: (value: string) => void;
   formatPrice: (price: number) => string;
   onVideoClick: (url: string, title: string) => void;
 };
 
 export function ToursResultsSection({
   tours,
-  resultEyebrow,
-  resultContextLine,
   resultTitle,
   resultSubtitle,
   hasActiveFilters,
@@ -59,9 +47,6 @@ export function ToursResultsSection({
   onShowBestSellers,
   onShowCruises,
   isRefreshing,
-  sortOptions,
-  sortBy,
-  setSortBy,
   formatPrice,
   onVideoClick,
 }: ToursResultsSectionProps) {
@@ -130,29 +115,25 @@ export function ToursResultsSection({
   return (
     <section className="tours-results" aria-busy={isRefreshing}>
       <div className="tours-results__inner sl-container sl-container--catalog pt-5 pb-20 md:pb-24">
-        <div className="tours-results__top mb-5 flex flex-col gap-3">
+        <div className="tours-results__top mb-4 flex flex-col gap-2">
           <div className="tours-results__header flex items-center justify-between gap-4">
-            <div className="flex items-baseline gap-2">
-              <span className="text-muted-foreground text-[0.7rem] font-semibold tracking-[0.16em] uppercase">
-                {resultEyebrow}
-              </span>
-            </div>
-            <div className="hidden lg:block">
-              {isRefreshing ? (
-                <span className="text-muted-foreground text-xs">Refreshing…</span>
-              ) : null}
-            </div>
+            <h2 className="text-foreground text-[1.05rem] font-semibold tracking-[-0.02em]">
+              {resultTitle}
+            </h2>
+            {isRefreshing ? (
+              <span className="text-muted-foreground text-xs">Refreshing…</span>
+            ) : null}
           </div>
 
           {showActiveFilterStrip ? (
-            <div className="tours-results__filters flex flex-wrap items-center gap-2 py-1">
+            <div className="tours-results__filters flex flex-wrap items-center gap-1.5">
               {activeFilterPills.map((pill) => (
                 <FilterPill key={pill.key} label={pill.label} onRemove={pill.onRemove} />
               ))}
               <button
                 type="button"
                 onClick={onClearAll}
-                className="text-muted-foreground hover:text-foreground ml-1 text-[0.78rem] font-semibold transition-colors"
+                className="text-muted-foreground hover:text-foreground ml-1 text-[0.72rem] font-semibold transition-colors"
               >
                 Clear all
               </button>
@@ -200,8 +181,8 @@ export function ToursResultsSection({
             </CardFooter>
           </Card>
         ) : (
-          <div className="flex flex-col gap-6">
-            {showPromo ? <div className="w-full">{promoCard()}</div> : null}
+          <div className="flex flex-col gap-5">
+            {showPromo ? <div className="tours-results__promo w-full">{promoCard()}</div> : null}
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-5 xl:grid-cols-3">
               {tours.map((tour, index) => (
                 <div key={tour.id}>

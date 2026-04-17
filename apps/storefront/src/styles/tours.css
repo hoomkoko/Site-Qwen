@@ -36,15 +36,15 @@
 }
 
 .tours-discovery-header__trust .ui-badge {
-  border-color: rgba(77, 124, 138, 0.12);
-  background: rgba(255, 255, 255, 0.78);
+  border-color: rgba(77, 124, 138, 0.1);
+  background: rgba(255, 255, 255, 0.82);
   color: var(--color-brand-mineral-deep);
-  box-shadow: 0 10px 24px rgba(49, 66, 76, 0.05);
+  box-shadow: none;
 }
 
 .tours-toolbar {
-  box-shadow: 0 1px 0 rgba(77, 124, 138, 0.08);
-  background: rgba(251, 247, 240, 0.84);
+  box-shadow: 0 1px 0 rgba(77, 124, 138, 0.06);
+  background: rgba(251, 247, 240, 0.92);
 }
 
 .tours-toolbar__filters,
@@ -55,13 +55,13 @@
 .tours-filter-button,
 .tours-toolbar__search-input,
 .tours-sort-selector__trigger {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(10px);
+  box-shadow: none;
+  backdrop-filter: none;
 }
 
 .tours-filter-button:hover,
 .tours-sort-selector__trigger:hover {
-  box-shadow: 0 8px 16px rgba(49, 66, 76, 0.06);
+  box-shadow: 0 4px 12px rgba(49, 66, 76, 0.04);
 }
 
 .tours-toolbar__search-input::placeholder {
@@ -83,7 +83,7 @@
 }
 
 .tours-results__top {
-  gap: 1.5rem;
+  gap: 0.75rem;
 }
 
 .tours-results__copy .sl-section-header__title {
@@ -109,10 +109,10 @@
 }
 
 .tour-listing-card {
-  border-color: rgba(77, 124, 138, 0.12);
+  border-color: rgba(77, 124, 138, 0.1);
   border-radius: 1.75rem;
   background: #fff;
-  box-shadow: 0 4px 16px rgba(49, 66, 76, 0.05);
+  box-shadow: 0 2px 8px rgba(49, 66, 76, 0.04);
   transition:
     transform var(--duration-base) var(--ease-standard),
     box-shadow var(--duration-base) var(--ease-standard),
@@ -120,9 +120,9 @@
 }
 
 .tour-listing-card:hover {
-  transform: translateY(-0.2rem);
-  border-color: rgba(77, 124, 138, 0.18);
-  box-shadow: 0 12px 32px rgba(49, 66, 76, 0.09);
+  transform: translateY(-0.1rem);
+  border-color: rgba(77, 124, 138, 0.16);
+  box-shadow: 0 8px 20px rgba(49, 66, 76, 0.07);
 }
 
 .tour-listing-card__media {
@@ -135,11 +135,11 @@
 
 .tour-listing-card:hover .sl-listing-card__media,
 .tour-listing-card:focus-within .sl-listing-card__media {
-  transform: scale(1.05);
+  transform: scale(1.03);
 }
 
 .tour-listing-card__body {
-  background: linear-gradient(180deg, #ffffff 0%, #fffdf9 100%);
+  background: #ffffff;
 }
 
 .tour-listing-card__title {

@@ -77,15 +77,6 @@ const SORT_OPTIONS = [
   { value: 'newest', label: 'Newest' },
 ];
 
-function formatContextLine(tokens: string[]) {
-  if (tokens.length === 0) return null;
-
-  const visibleTokens = tokens.slice(0, 3);
-  const remainder = tokens.length - visibleTokens.length;
-
-  return `Showing results for: ${visibleTokens.join(' + ')}${remainder > 0 ? ` +${remainder} more` : ''}`;
-}
-
 function buildResultsTitle(
   resultCount: number,
   searchTerm: string,
@@ -269,14 +260,6 @@ export default function ToursPageClient({
 
   const resultsCopy = useMemo(() => {
     const resultCount = initialTours.length;
-    const contextTokens = [
-      ...(searchTerm ? [`"${searchTerm}"`] : []),
-      ...selectedCategoryLabels,
-      ...selectedLocationLabels,
-      ...selectedDurationLabels,
-    ];
-
-    const contextLine = formatContextLine(contextTokens);
     const title = buildResultsTitle(
       resultCount,
       searchTerm,
@@ -296,19 +279,10 @@ export default function ToursPageClient({
     }
 
     return {
-      eyebrow: hasActiveFilters ? 'Filtered Istanbul Catalog' : 'Curated Istanbul Catalog',
-      contextLine,
       title,
       subtitle,
     };
-  }, [
-    hasActiveFilters,
-    initialTours.length,
-    searchTerm,
-    selectedCategoryLabels,
-    selectedDurationLabels,
-    selectedLocationLabels,
-  ]);
+  }, [initialTours.length, searchTerm, selectedCategoryLabels, selectedLocationLabels]);
 
   const activeFilterPills = useMemo(
     () => [
@@ -439,8 +413,6 @@ export default function ToursPageClient({
 
       <ToursResultsSection
         tours={initialTours}
-        resultEyebrow={resultsCopy.eyebrow}
-        resultContextLine={resultsCopy.contextLine}
         resultTitle={resultsCopy.title}
         resultSubtitle={resultsCopy.subtitle}
         hasActiveFilters={hasActiveFilters}
@@ -450,9 +422,6 @@ export default function ToursPageClient({
         onShowBestSellers={showBestSellers}
         onShowCruises={showCruises}
         isRefreshing={isPending}
-        sortOptions={sortOptions}
-        sortBy={sortBy}
-        setSortBy={setSortBy}
         formatPrice={formatPrice}
         onVideoClick={(url, title) => {
           setActiveVideo(url);

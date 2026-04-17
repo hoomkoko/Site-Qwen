@@ -194,10 +194,6 @@ function getUrgencyBadgeLabel(likelyToSellOut: boolean, t: Translator) {
 }
 
 function getTrustLabel(tour: ListingTour, t: Translator) {
-  if (tour.reviewCount <= 0 || tour.rating <= 0) {
-    return translateWithFallback(t, 'new_this_season', 'New this season');
-  }
-
   if (tour.rating >= 4.8 && tour.reviewCount >= 150) {
     return translateWithFallback(t, 'top_rated', 'Top rated');
   }
@@ -317,7 +313,7 @@ export function TourCard({
               className="sl-listing-card__media object-cover"
               loading={imagePriority ? undefined : 'lazy'}
             />
-            <div className="from-navy/52 via-navy/10 pointer-events-none absolute inset-0 bg-gradient-to-t to-white/5" />
+            <div className="from-navy/36 via-navy/8 pointer-events-none absolute inset-0 bg-gradient-to-t to-transparent" />
             <span aria-hidden="true" className="sl-card__highlight-bar" />
 
             <div className="absolute top-3 left-3 z-20 flex max-w-[72%] flex-wrap gap-1.5">
