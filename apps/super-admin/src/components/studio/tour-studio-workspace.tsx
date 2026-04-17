@@ -1101,7 +1101,7 @@ function OptionStudioDrawer({
         {/* ── Action feedback banner ── */}
         {actionFeedback && (
           <div
-            className={`ts-drawer-feedback${actionFeedback.ok ? 'ts-drawer-feedback-ok' : 'ts-drawer-feedback-err'}`}
+            className={`ts-drawer-feedback ${actionFeedback.ok ? 'ts-drawer-feedback-ok' : 'ts-drawer-feedback-err'}`}
           >
             {actionFeedback.message}
           </div>
@@ -1113,10 +1113,10 @@ function OptionStudioDrawer({
             const opt = studio.options.find((o) => o.id === confirmArchiveId);
             return (
               <div className="ts-drawer-confirm-bar">
-                <span>
+                <p>
                   Archive <strong>{opt?.title ?? 'this option'}</strong>? It will be hidden from
                   storefront.
-                </span>
+                </p>
                 <div className="ts-drawer-confirm-actions">
                   <button
                     type="button"
@@ -1178,9 +1178,13 @@ function OptionStudioDrawer({
                 >
                   + New option
                 </button>
-                <button type="button" className="control-ghost-button" onClick={handleCloseDrawer}>
+                <Link
+                  href={`/catalog/options?tour=${studio.tour.id}`}
+                  className="control-ghost-button"
+                  onClick={handleCloseDrawer}
+                >
                   Full studio ↗
-                </button>
+                </Link>
               </div>
 
               {studio.options.length === 0 ? (
