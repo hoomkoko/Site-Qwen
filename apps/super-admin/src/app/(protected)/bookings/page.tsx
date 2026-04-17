@@ -95,8 +95,8 @@ export default async function BookingsPage({ searchParams }: PageProps) {
         description="Run SeaLand booking operations with explicit issue triage, payment visibility, and customer follow-up from one queue."
         meta={`${pagination.total.toLocaleString()} bookings${status ? ` | booking status: ${status}` : ''}${issueState ? ` | issue state: ${issueState}` : ''}`}
         actions={
-          <Link href="/customers" className="control-secondary-link">
-            Customer records
+          <Link href="/bookings?issueState=actionable" className="control-secondary-link">
+            Action queue
           </Link>
         }
       />

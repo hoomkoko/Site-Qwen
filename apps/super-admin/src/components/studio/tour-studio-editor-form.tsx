@@ -55,45 +55,6 @@ function joinLines(values: string[]) {
   return values.join('\n');
 }
 
-function joinFaqs(value: unknown) {
-  return Array.isArray(value)
-    ? value
-        .map((item) => {
-          const record = asRecord(item);
-          const question = record ? asString(record.question) : '';
-          const answer = record ? asString(record.answer) : '';
-          return question && answer ? `${question} | ${answer}` : '';
-        })
-        .filter(Boolean)
-        .join('\n')
-    : '';
-}
-
-function joinMeetingPoints(value: unknown) {
-  return Array.isArray(value)
-    ? value
-        .map((item) => {
-          const record = asRecord(item);
-          if (!record) return '';
-          return [record.address, record.instructions, record.lat ?? '', record.lng ?? '']
-            .map((part) => String(part ?? '').trim())
-            .join(' | ');
-        })
-        .filter(Boolean)
-        .join('\n')
-    : '';
-}
-
-function joinItinerary(value: SuperAdminTourStudio['itineraryDraft']) {
-  return value
-    .map((item) =>
-      [item.title, item.description, item.duration, item.type, item.lat ?? '', item.lng ?? '']
-        .map((part) => String(part ?? '').trim())
-        .join(' | ')
-    )
-    .join('\n');
-}
-
 function joinSupportedLangs(value: unknown, key: 'inPerson' | 'audio' | 'written') {
   return Array.isArray(value)
     ? value
@@ -117,18 +78,6 @@ function issues(messages: string[], severity: 'blocker' | 'warning') {
 }
 
 // ─── Serialisers for InlineRepeaterTable initial values ──────────────────────
-
-function joinQuestions(value: SuperAdminTourStudio['bookingQuestions']) {
-  return value
-    .map((item) => `${item.question} | ${item.required ? 'required' : 'optional'}`)
-    .join('\n');
-}
-
-function joinAddons(value: SuperAdminTourStudio['addons']) {
-  return value
-    .map((item) => `${item.label} | ${item.price} | ${item.perPerson ? 'per-person' : 'one-time'}`)
-    .join('\n');
-}
 
 // ─── RowData parse helpers for InlineRepeaterTable ───────────────────────────
 
@@ -283,18 +232,39 @@ const faqColumns = [
 
 const sections = [
   ['basics', 'Basics'],
-  ['taxonomy', 'Taxonomy'],
   ['media', 'Media'],
-  ['commercials', 'Commercials'],
-  ['logistics', 'Logistics'],
-  ['content', 'Content'],
-  ['quality', 'Quality'],
+  ['itinerary', 'Itinerary'],
+  ['meeting-point', 'Meeting Point'],
+  ['pricing-availability', 'Pricing & Availability'],
+  ['options', 'Options'],
   ['preview', 'Preview'],
-  ['seo', 'SEO'],
-  ['publish', 'Publish'],
+  ['homepage-merchandising', 'Homepage & Merchandising'],
 ] as const;
 
-export type TourStudioSection = (typeof sections)[number][0];
+type CanonicalTourStudioSection = (typeof sections)[number][0];
+type LegacyTourStudioSection =
+  | 'taxonomy'
+  | 'commercials'
+  | 'logistics'
+  | 'content'
+  | 'quality'
+  | 'seo'
+  | 'publish';
+
+export type TourStudioSection = CanonicalTourStudioSection | LegacyTourStudioSection;
+
+function toCanonicalTourStudioSection(
+  section: TourStudioSection | undefined
+): CanonicalTourStudioSection {
+  if (!section) return 'basics';
+  if (section === 'taxonomy') return 'basics';
+  if (section === 'commercials') return 'pricing-availability';
+  if (section === 'logistics') return 'meeting-point';
+  if (section === 'content') return 'itinerary';
+  if (section === 'quality') return 'options';
+  if (section === 'seo' || section === 'publish') return 'homepage-merchandising';
+  return section;
+}
 
 // ─── Guarded back link ────────────────────────────────────────────────────────
 
@@ -362,7 +332,7 @@ export function TourStudioEditorForm({
     initialState
   );
   const [activeSection, setActiveSection] = useState<TourStudioSection>(initialSection ?? 'basics');
-  const currentSection = requestedSection ?? activeSection;
+  const currentSection = toCanonicalTourStudioSection(requestedSection ?? activeSection);
 
   const { isDirty, markDirty, markClean } = useUnsavedChanges();
   const toast = useToast();
@@ -398,7 +368,6 @@ export function TourStudioEditorForm({
   const summary = asRecord(tourContent?.summary);
   const aboutActivity = asRecord(tourContent?.aboutActivity);
   const importantDetails = asRecord(tourContent?.important);
-  const policies = asRecord(tourContent?.policies);
   const seo = asRecord(tourContent?.seo);
   const guideInfo = asRecord(studio.guideInfo);
   const supportedLangs = Array.isArray(guideInfo?.supportedLangs) ? guideInfo.supportedLangs : [];
@@ -417,21 +386,35 @@ export function TourStudioEditorForm({
   );
   const [faqRows, setFaqRows] = useState<RowData[]>(() => parseFaqRows(tourContent?.faqs));
 
-  const sectionStatus = useMemo(
-    () => ({
+  const sectionStatus = useMemo(() => {
+    const canonical = {
       basics: !studio.tour.title || !studio.status ? 'blocked' : 'ready',
-      taxonomy: studio.categoryId && studio.locationId ? 'ready' : 'watch',
       media: studio.heroImage ? 'ready' : 'blocked',
-      commercials: studio.price > 0 && studio.options.length > 0 ? 'ready' : 'watch',
-      logistics: studio.meetingPointsCount > 0 ? 'ready' : 'watch',
-      content: studio.highlights.length >= 3 ? 'ready' : 'watch',
-      quality: studio.blockers.length ? 'blocked' : studio.warnings.length ? 'watch' : 'ready',
+      itinerary: studio.itineraryStops.length > 0 ? 'ready' : 'watch',
+      'meeting-point': studio.meetingPointsCount > 0 ? 'ready' : 'watch',
+      'pricing-availability': studio.price > 0 && studio.options.length > 0 ? 'ready' : 'watch',
+      options:
+        studio.options.length === 0
+          ? 'blocked'
+          : studio.options.some((option) => option.isDefault)
+            ? 'ready'
+            : 'watch',
       preview: studio.previewSurfaces.length ? 'ready' : 'watch',
-      seo: 'optional' as const,
-      publish: studio.blockers.length ? 'blocked' : 'ready',
-    }),
-    [studio]
-  );
+      'homepage-merchandising':
+        studio.isFeatured || studio.badge || studio.customTag ? 'ready' : 'watch',
+    } as const;
+
+    return {
+      ...canonical,
+      taxonomy: canonical.basics,
+      commercials: canonical['pricing-availability'],
+      logistics: canonical['meeting-point'],
+      content: canonical.itinerary,
+      quality: canonical.options,
+      seo: canonical['homepage-merchandising'],
+      publish: canonical['homepage-merchandising'],
+    };
+  }, [studio]);
 
   return (
     <form action={formAction} className="studio-form studio-guided-form" onChange={markDirty}>
@@ -552,8 +535,8 @@ export function TourStudioEditorForm({
       <section
         id="tour-taxonomy"
         className="studio-guided-section"
-        hidden={currentSection !== 'taxonomy'}
-        aria-hidden={currentSection !== 'taxonomy'}
+        hidden={currentSection !== 'basics'}
+        aria-hidden={currentSection !== 'basics'}
       >
         <div className="studio-guided-section-head">
           <h3>Taxonomy</h3>
@@ -761,8 +744,8 @@ export function TourStudioEditorForm({
       <section
         id="tour-commercials"
         className="studio-guided-section"
-        hidden={currentSection !== 'commercials'}
-        aria-hidden={currentSection !== 'commercials'}
+        hidden={currentSection !== 'pricing-availability'}
+        aria-hidden={currentSection !== 'pricing-availability'}
       >
         <div className="studio-guided-section-head">
           <h3>Commercials</h3>
@@ -931,8 +914,8 @@ export function TourStudioEditorForm({
       <section
         id="tour-logistics"
         className="studio-guided-section"
-        hidden={currentSection !== 'logistics'}
-        aria-hidden={currentSection !== 'logistics'}
+        hidden={currentSection !== 'meeting-point'}
+        aria-hidden={currentSection !== 'meeting-point'}
       >
         <div className="studio-guided-section-head">
           <h3>Logistics</h3>
@@ -1089,8 +1072,8 @@ export function TourStudioEditorForm({
       <section
         id="tour-content"
         className="studio-guided-section"
-        hidden={currentSection !== 'content'}
-        aria-hidden={currentSection !== 'content'}
+        hidden={currentSection !== 'itinerary'}
+        aria-hidden={currentSection !== 'itinerary'}
       >
         <div className="studio-guided-section-head">
           <h3>Content</h3>
@@ -1254,61 +1237,66 @@ export function TourStudioEditorForm({
       <section
         id="tour-quality"
         className="studio-guided-section"
-        hidden={currentSection !== 'quality'}
-        aria-hidden={currentSection !== 'quality'}
+        hidden={currentSection !== 'options'}
+        aria-hidden={currentSection !== 'options'}
       >
         <div className="studio-guided-section-head">
-          <h3>Quality</h3>
+          <h3>Options</h3>
           <StatusBadge tone={sectionStatus.quality}>{sectionStatus.quality}</StatusBadge>
         </div>
-        <p>Review policy details and clear blockers.</p>
-        <div className="studio-form-grid">
-          <label className="field field-span-full">
-            <span>Cancellation details</span>
-            <textarea
-              name="cancellationDetails"
-              rows={3}
-              defaultValue={asString(policies?.cancellationDetails)}
-            />
-          </label>
-          <label className="field field-span-full">
-            <span>Refund policy</span>
-            <textarea
-              name="refundPolicy"
-              rows={3}
-              defaultValue={asString(policies?.refundPolicy)}
-            />
-          </label>
-          <label className="field field-span-full">
-            <span>Weather policy</span>
-            <textarea
-              name="weatherPolicy"
-              rows={3}
-              defaultValue={asString(policies?.weatherPolicy)}
-            />
-          </label>
-          <label className="field field-span-full">
-            <span>Child policy</span>
-            <textarea name="childPolicy" rows={3} defaultValue={asString(policies?.childPolicy)} />
-          </label>
-          <label className="field field-span-full">
-            <span>ID and document rules</span>
-            <textarea
-              name="idDocumentRules"
-              rows={3}
-              defaultValue={asString(policies?.idDocumentRules)}
-            />
-          </label>
-          <label className="field field-span-full">
-            <span>Safety notes</span>
-            <textarea name="safetyNotes" rows={3} defaultValue={asString(policies?.safetyNotes)} />
-          </label>
+        <p>Manage option records without leaving Tour Studio context.</p>
+        <div className="studio-option-summary-list">
+          <div className="studio-option-summary-list-header">
+            <span>Options ({studio.options.length})</span>
+            <button
+              type="button"
+              className="control-secondary-link"
+              onClick={() => onOpenOptions?.()}
+            >
+              Open options drawer
+            </button>
+          </div>
+          {studio.options.length === 0 ? (
+            <p className="studio-option-summary-empty">
+              No options yet. Create a sellable option to make this tour bookable.
+            </p>
+          ) : (
+            <ul className="studio-option-summary-items">
+              {studio.options.map((opt: TourStudioOptionCard) => (
+                <li key={opt.id} className="studio-option-summary-item">
+                  <div className="studio-option-summary-item-main">
+                    <span className="studio-option-summary-item-title">{opt.title}</span>
+                    <span className="studio-option-summary-item-price">{opt.priceLabel}</span>
+                    <StatusBadge tone={opt.state}>{opt.state}</StatusBadge>
+                  </div>
+                  <div className="studio-option-summary-item-meta">
+                    <span>{opt.scheduleSummary}</span>
+                    <span>{opt.languageSummary}</span>
+                    {opt.isDefault && <span className="studio-option-summary-badge">Default</span>}
+                    {opt.isPopular && <span className="studio-option-summary-badge">Popular</span>}
+                  </div>
+                  <button
+                    type="button"
+                    className="studio-option-summary-item-edit"
+                    onClick={() => onOpenOptions?.(opt.id)}
+                  >
+                    Edit in drawer
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
-        {/* P1-TOUR-09: only render when there are issues */}
         <ValidationSummaryPanel
-          title="Quality findings"
+          title="Option readiness"
           hideWhenClean
-          issues={[...issues(studio.blockers, 'blocker'), ...issues(studio.warnings, 'warning')]}
+          issues={
+            studio.options.length === 0
+              ? issues(['Add at least one active default option before publishing.'], 'warning')
+              : studio.options.some((option) => option.isDefault)
+                ? []
+                : issues(['Assign one option as default.'], 'warning')
+          }
         />
       </section>
 
@@ -1355,59 +1343,85 @@ export function TourStudioEditorForm({
       <section
         id="tour-seo"
         className="studio-guided-section"
-        hidden={currentSection !== 'seo'}
-        aria-hidden={currentSection !== 'seo'}
+        hidden={currentSection !== 'homepage-merchandising'}
+        aria-hidden={currentSection !== 'homepage-merchandising'}
       >
         <div className="studio-guided-section-head">
-          <h3>SEO</h3>
+          <h3>Homepage & Merchandising</h3>
           <StatusBadge tone={sectionStatus.seo}>{sectionStatus.seo}</StatusBadge>
         </div>
-        <p>Search engine metadata. Recommended but not required to publish.</p>
+        <p>Control homepage eligibility, merchandising badges, and taxonomy placements.</p>
         <div className="studio-form-grid">
           <label className="field">
-            <span>Meta title</span>
-            <input type="text" name="metaTitle" defaultValue={asString(seo?.metaTitle)} />
+            <span>Homepage feature eligibility</span>
+            <select name="isFeatured" defaultValue={studio.isFeatured ? 'true' : 'false'}>
+              <option value="false">Not featured</option>
+              <option value="true">Featured</option>
+            </select>
           </label>
-          <label className="field field-span-full">
-            <span>Meta description</span>
-            <textarea
-              name="metaDescription"
-              rows={3}
-              defaultValue={asString(seo?.metaDescription)}
+          <label className="field">
+            <span>Priority rank</span>
+            <input
+              type="number"
+              min="0"
+              step="1"
+              name="merchPriority"
+              defaultValue={asString(admin?.merchPriority)}
             />
           </label>
           <label className="field">
-            <span>Canonical slug</span>
-            <input type="text" name="canonicalSlug" defaultValue={asString(seo?.canonicalSlug)} />
+            <span>Category placement</span>
+            <select name="categoryId" defaultValue={studio.categoryId ?? ''}>
+              <option value="">Select category</option>
+              {studio.categories.map((category) => (
+                <option key={category.id} value={category.id}>
+                  {category.name}
+                </option>
+              ))}
+            </select>
           </label>
-          <div>
-            <MediaPickerField
-              name="ogImage"
-              label="OG image"
-              defaultValue={asString(seo?.ogImage)}
-              assets={mediaAssets}
-              hint="Open Graph image for social previews (recommended 1200×630)."
-              onChange={markDirty}
+          <label className="field">
+            <span>Destination placement</span>
+            <select name="destinationId" defaultValue={asString(taxonomy?.destinationId)}>
+              <option value="">Select destination</option>
+              {studio.destinations.map((destination) => (
+                <option key={destination.id} value={destination.id}>
+                  {destination.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            <span>Primary badge</span>
+            <input type="text" name="badge" defaultValue={studio.badge ?? ''} />
+          </label>
+          <label className="field">
+            <span>Secondary tag</span>
+            <input type="text" name="customTag" defaultValue={studio.customTag ?? ''} />
+          </label>
+          <label className="field field-span-full">
+            <span>Merchandising badges</span>
+            <textarea
+              name="marketingBadges"
+              rows={3}
+              defaultValue={joinLines(asStringList(summary?.marketingBadges))}
+              placeholder="One badge per line"
             />
-          </div>
-          <label className="field field-span-full">
-            <span>Schema preview JSON</span>
-            <textarea name="schemaPreview" rows={4} defaultValue={asString(seo?.schemaPreview)} />
           </label>
           <label className="field field-span-full">
-            <span>Search snippet preview</span>
-            <textarea name="searchSnippet" rows={3} defaultValue={asString(seo?.searchSnippet)} />
+            <span>Placement notes</span>
+            <textarea
+              name="searchSnippet"
+              rows={3}
+              defaultValue={asString(seo?.searchSnippet)}
+              placeholder="Internal notes for homepage/category placement."
+            />
           </label>
         </div>
       </section>
 
       {/* ── Publish ────────────────────────────────────────────────────────── */}
-      <section
-        id="tour-publish"
-        className="studio-guided-section"
-        hidden={currentSection !== 'publish'}
-        aria-hidden={currentSection !== 'publish'}
-      >
+      <section id="tour-publish" className="studio-guided-section" hidden aria-hidden>
         <div className="studio-guided-section-head">
           <h3>Publish</h3>
           <StatusBadge tone={sectionStatus.publish}>{sectionStatus.publish}</StatusBadge>

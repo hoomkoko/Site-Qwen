@@ -121,10 +121,6 @@ function asTrimmedString(value: unknown) {
   return typeof value === 'string' && value.trim().length > 0 ? value.trim() : null;
 }
 
-function getSafeRoleValue(role: unknown) {
-  return asTrimmedString(role) ?? 'SUPPORT_AGENT';
-}
-
 function normalizeRoleGroups(
   response: AdminRolesResponse | Record<string, unknown> | null | undefined
 ) {

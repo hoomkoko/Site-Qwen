@@ -37,9 +37,7 @@ function buildRedirectPath(
 function revalidateTaxonomySurfaces() {
   revalidatePath('/taxonomy/categories');
   revalidatePath('/taxonomy/destinations');
-  revalidatePath('/catalog/categories');
-  revalidatePath('/catalog/destinations');
-  revalidatePath('/catalog/tours');
+  revalidatePath('/tours');
   revalidatePath('/homepage');
 }
 

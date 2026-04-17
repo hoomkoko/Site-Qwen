@@ -818,27 +818,22 @@ function buildOptionPayload(formData: FormData) {
 function revalidateCatalogPaths(tourId?: string | null, optionId?: string | null) {
   revalidatePath('/');
   revalidatePath('/dashboard');
-  revalidatePath('/overview');
   revalidatePath('/tours');
-  revalidatePath('/catalog/tours');
-  revalidatePath('/catalog/options');
+  revalidatePath('/tours/new');
   revalidatePath('/homepage');
   revalidatePath('/media');
+  revalidatePath('/bookings');
+  revalidatePath('/reporting');
   revalidatePath('/users-access');
   revalidatePath('/reviews');
-  revalidatePath('/governance/audit');
-  revalidatePath('/audit');
+  revalidatePath('/settings');
 
   if (tourId) {
     revalidatePath(`/tours/${tourId}`);
     revalidatePath(`/tours/${tourId}/preview`);
-    revalidatePath(`/catalog/tours/${tourId}`);
-    revalidatePath(`/catalog/tours/${tourId}/preview`);
-    revalidatePath(`/catalog/options?tour=${tourId}`);
-  }
-
-  if (optionId) {
-    revalidatePath(`/catalog/options/${optionId}`);
+    if (optionId) {
+      revalidatePath(`/tours/${tourId}`);
+    }
   }
 }
 
@@ -1364,20 +1359,18 @@ export async function updateTourReleaseAction(formData: FormData) {
 
     revalidateCatalogPaths(parsed.data.tourId);
     redirect(
-      `/tours/${parsed.data.tourId}?releaseStatus=success&releaseMessage=${encodeURIComponent(
-        response.message ?? 'Release action completed.'
+      `/tours/${parsed.data.tourId}?actionStatus=success&actionMessage=${encodeURIComponent(
+        response.message ?? 'Action completed successfully.'
       )}`
     );
   } catch (error) {
     const message =
       error instanceof AdminGatewayError
         ? error.message
-        : 'The release action could not be completed right now.';
+        : 'The action could not be completed right now.';
 
     redirect(
-      `/tours/${parsed.data.tourId}?releaseStatus=error&releaseMessage=${encodeURIComponent(
-        message
-      )}`
+      `/tours/${parsed.data.tourId}?actionStatus=error&actionMessage=${encodeURIComponent(message)}`
     );
   }
 }

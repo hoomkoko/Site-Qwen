@@ -51,7 +51,7 @@ export default async function TourPreviewPage({ params, searchParams }: PageProp
           {
             label: 'Missing hero image — storefront card will show placeholder',
             severity: 'warning' as const,
-            href: `/catalog/tours/${tourId}?section=media`,
+            href: `/tours/${tourId}?section=media`,
             actionLabel: 'Fix media',
           },
         ]
@@ -61,7 +61,7 @@ export default async function TourPreviewPage({ params, searchParams }: PageProp
           {
             label: 'Subtitle not set — homepage and card subtitle will be empty',
             severity: 'warning' as const,
-            href: `/catalog/tours/${tourId}?section=basics`,
+            href: `/tours/${tourId}?section=basics`,
             actionLabel: 'Fix basics',
           },
         ]
@@ -71,8 +71,8 @@ export default async function TourPreviewPage({ params, searchParams }: PageProp
           {
             label: 'No itinerary stops — itinerary section will be empty on PDP',
             severity: 'info' as const,
-            href: `/catalog/tours/${tourId}?section=content`,
-            actionLabel: 'Fix content',
+            href: `/tours/${tourId}?section=itinerary`,
+            actionLabel: 'Fix itinerary',
           },
         ]
       : []),
@@ -81,7 +81,7 @@ export default async function TourPreviewPage({ params, searchParams }: PageProp
           {
             label: 'No active options — tour cannot be booked',
             severity: 'blocker' as const,
-            href: `/catalog/tours/${tourId}?section=options`,
+            href: `/tours/${tourId}?section=options`,
             actionLabel: 'Open options',
           },
         ]
@@ -91,8 +91,8 @@ export default async function TourPreviewPage({ params, searchParams }: PageProp
           {
             label: 'Meeting point not configured — missing from checkout',
             severity: 'warning' as const,
-            href: `/catalog/tours/${tourId}?section=logistics`,
-            actionLabel: 'Fix logistics',
+            href: `/tours/${tourId}?section=meeting-point`,
+            actionLabel: 'Fix meeting point',
           },
         ]
       : []),
@@ -100,23 +100,23 @@ export default async function TourPreviewPage({ params, searchParams }: PageProp
       label: w,
       severity: 'info' as const,
       href: /option|price/i.test(w)
-        ? `/catalog/tours/${tourId}?section=options`
+        ? `/tours/${tourId}?section=options`
         : /hero|media|image|gallery/i.test(w)
-          ? `/catalog/tours/${tourId}?section=media`
+          ? `/tours/${tourId}?section=media`
           : /meeting|pickup|location/i.test(w)
-            ? `/catalog/tours/${tourId}?section=logistics`
-            : `/catalog/tours/${tourId}?section=content`,
+            ? `/tours/${tourId}?section=meeting-point`
+            : `/tours/${tourId}?section=itinerary`,
       actionLabel: /option|price/i.test(w)
         ? 'Review options'
         : /hero|media|image|gallery/i.test(w)
           ? 'Fix media'
           : /meeting|pickup|location/i.test(w)
-            ? 'Fix logistics'
-            : 'Fix content',
+            ? 'Fix meeting point'
+            : 'Fix itinerary',
     })),
   ];
 
-  const buildTabHref = (tab: PreviewTab) => `/catalog/tours/${tourId}/preview?tab=${tab}`;
+  const buildTabHref = (tab: PreviewTab) => `/tours/${tourId}/preview?tab=${tab}`;
 
   return (
     <div className="workspace-page">
@@ -127,14 +127,11 @@ export default async function TourPreviewPage({ params, searchParams }: PageProp
         meta={`${studio.tour.readinessScore}% ready · ${warningItems.length} warning(s)`}
         actions={
           <>
-            <Link href={`/catalog/tours/${tourId}`} className="control-secondary-link">
+            <Link href={`/tours/${tourId}`} className="control-secondary-link">
               ← Back to studio
             </Link>
-            <Link
-              href={`/catalog/tours/${tourId}#section-publish`}
-              className="control-primary-link"
-            >
-              Publish
+            <Link href={`/tours/${tourId}?section=preview`} className="control-primary-link">
+              Back to preview tab
             </Link>
           </>
         }
@@ -391,7 +388,7 @@ export default async function TourPreviewPage({ params, searchParams }: PageProp
             )}
 
             <div className="inspector-actions">
-              <Link href={`/catalog/tours/${tourId}`} className="control-secondary-link">
+              <Link href={`/tours/${tourId}`} className="control-secondary-link">
                 Back to studio
               </Link>
             </div>

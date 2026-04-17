@@ -173,7 +173,7 @@ export default async function UsersAccessPage() {
       </section>
 
       {workspace.recentAudit.length > 0 && (
-        <section className="ur-section">
+        <section className="ur-section" id="recent-governance-actions">
           <div className="ur-section-header">
             <h2 className="ur-section-title">Recent governance actions</h2>
           </div>
