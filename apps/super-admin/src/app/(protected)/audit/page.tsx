@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation';
 
 export default function AuditRootRedirect() {
-  redirect('/governance/audit');
+  redirect('/users-access');
 }
