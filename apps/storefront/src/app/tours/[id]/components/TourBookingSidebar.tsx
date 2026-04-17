@@ -15,7 +15,6 @@ import {
   MessageCircle,
   Link as LinkIcon,
 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import { DatePicker } from './DatePicker';
 import { toast } from '@/components/Toast';
 import type { TourPdpViewModel } from '../lib/pdp-view-model';
@@ -28,8 +27,6 @@ interface TourBookingSidebarProps {
   availabilityChecked: boolean;
   onAvailabilityCheck: () => void;
   onResetAvailability: () => void;
-  onAddToCart: () => Promise<boolean>;
-  onBookNow: () => Promise<void>;
   uiText: (key: string, fallback: string) => string;
 }
 
@@ -40,8 +37,6 @@ export function TourBookingSidebar({
   availabilityChecked,
   onAvailabilityCheck,
   onResetAvailability,
-  onAddToCart,
-  onBookNow,
   uiText,
 }: TourBookingSidebarProps) {
   const {
@@ -464,25 +459,6 @@ export function TourBookingSidebar({
                 </span>
               </div>
             </div>
-          </div>
-        )}
-
-        {/* CTAs */}
-        {availabilityChecked && (
-          <div className="grid grid-cols-2 gap-2">
-            <Button
-              variant="outline"
-              className="border-marine text-marine hover:bg-marine/5 rounded-xl border-2 px-4 py-3 text-sm font-bold"
-              onClick={() => void onAddToCart()}
-            >
-              Add to Cart
-            </Button>
-            <Button
-              className="bg-marine hover:bg-marine/90 rounded-xl px-4 py-3 text-sm font-bold text-white shadow-md"
-              onClick={() => void onBookNow()}
-            >
-              Book Now
-            </Button>
           </div>
         )}
 

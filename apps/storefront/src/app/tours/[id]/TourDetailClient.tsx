@@ -165,20 +165,30 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
   const normalizedMeetingPts = useMemo(() => vm?.logistics.meetingPoints ?? [], [vm]);
 
   // ─── Booking handler ─────────────────────────────────────────────────────
-  const handleBooking = useCallback(async (): Promise<boolean> => {
-    if (!vm) return false;
+  // ─── Booking handler with explicit option index (bypasses stale state) ───
+  const handleBookingForOption = useCallback(
+    async (optionIdx: number): Promise<boolean> => {
+      if (!vm) return false;
 
-    const validation = validateBooking(vm, booking);
-    if (!validation.valid) {
-      toast(uiText(validation.errorKey!, validation.errorFallback!), 'warning');
-      return false;
-    }
+      const validation = validateBooking(vm, booking);
+      if (!validation.valid) {
+        toast(uiText(validation.errorKey!, validation.errorFallback!), 'warning');
+        return false;
+      }
 
-    const payload = buildCartPayload(vm, booking);
-    const success = await addToCart(payload as any);
-    if (success) toast(uiText('added_to_cart', 'Added to cart!'), 'success');
-    return success;
-  }, [vm, booking, addToCart, uiText]);
+      const option = vm.options[optionIdx];
+      const payload = {
+        ...buildCartPayload(vm, booking),
+        option: option
+          ? { id: option.id || undefined, label: option.title || String(optionIdx + 1) }
+          : undefined,
+      };
+      const success = await addToCart(payload as any);
+      if (success) toast(uiText('added_to_cart', 'Added to cart!'), 'success');
+      return success;
+    },
+    [vm, booking, addToCart, uiText]
+  );
 
   // ─── Share helpers ────────────────────────────────────────────────────────
   const currentUrl = typeof window !== 'undefined' ? `${window.location.origin}${pathname}` : '';
@@ -259,13 +269,6 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
               availabilityChecked={availabilityChecked}
               onAvailabilityCheck={handleAvailabilityCheck}
               onResetAvailability={() => setAvailabilityChecked(false)}
-              onAddToCart={async () => {
-                return await handleBooking();
-              }}
-              onBookNow={async () => {
-                const success = await handleBooking();
-                if (success) router.push('/checkout');
-              }}
               uiText={uiText}
             />
           }
@@ -298,16 +301,25 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
                   booking.setSelectedLang(null);
                 }
               }}
-              onContinue={(id) => {
+              onAddToCart={(id) => {
                 const idx = tourOptions.findIndex((o: any) => o.id === id);
                 if (idx !== -1) {
                   booking.setSelectedOptionIdx(idx);
                   booking.setSelectedTime(null);
                   booking.setSelectedLang(null);
                 }
-                document
-                  .querySelector('[data-booking-card]')
-                  ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                void handleBookingForOption(idx);
+              }}
+              onBookNow={(id) => {
+                const idx = tourOptions.findIndex((o: any) => o.id === id);
+                if (idx !== -1) {
+                  booking.setSelectedOptionIdx(idx);
+                  booking.setSelectedTime(null);
+                  booking.setSelectedLang(null);
+                }
+                void handleBookingForOption(idx).then((success) => {
+                  if (success) router.push('/checkout');
+                });
               }}
             />
           )}

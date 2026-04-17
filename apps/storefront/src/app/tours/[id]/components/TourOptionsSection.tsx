@@ -11,7 +11,8 @@ interface Props {
   selectedTime: string;
   formatPrice: (n: number) => string;
   onSelectOption: (id: string) => void;
-  onContinue: (id: string) => void;
+  onAddToCart: (id: string) => void;
+  onBookNow: (id: string) => void;
 }
 
 export function TourOptionsSection({
@@ -20,7 +21,8 @@ export function TourOptionsSection({
   selectedTime,
   formatPrice,
   onSelectOption,
-  onContinue,
+  onAddToCart,
+  onBookNow,
 }: Props) {
   const [expandedId, setExpandedId] = useState<string>(
     options.find((option) => option.isDefault)?.id ||
@@ -154,15 +156,27 @@ export function TourOptionsSection({
                         </p>
                       ) : null}
                     </div>
-                    <Button
-                      className="bg-marine rounded-xl px-6 py-2.5 font-bold text-white"
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        onContinue(option.id);
-                      }}
-                    >
-                      Continue
-                    </Button>
+                    <div className="flex gap-2">
+                      <Button
+                        variant="outline"
+                        className="border-marine text-marine hover:bg-marine/5 rounded-xl border-2 px-4 py-2.5 text-sm font-bold"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          onAddToCart(option.id);
+                        }}
+                      >
+                        Add to Cart
+                      </Button>
+                      <Button
+                        className="bg-marine hover:bg-marine/90 rounded-xl px-4 py-2.5 font-bold text-white shadow-md"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          onBookNow(option.id);
+                        }}
+                      >
+                        Book Now
+                      </Button>
+                    </div>
                   </div>
                 </>
               ) : null}

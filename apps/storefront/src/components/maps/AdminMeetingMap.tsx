@@ -1,8 +1,9 @@
 'use client';
 
-import { GoogleMap, Marker } from '@react-google-maps/api';
-import { useMemo, useCallback } from 'react';
+import { GoogleMap } from '@react-google-maps/api';
+import { useMemo, useCallback, useState } from 'react';
 import { useGoogleMaps } from './GoogleMapWrapper';
+import { AdvancedMarker } from './AdvancedMarker';
 import { DEFAULT_CENTER } from '@/lib/map-utils';
 
 const containerStyle: React.CSSProperties = { width: '100%', height: '100%' };
@@ -21,7 +22,8 @@ interface Props {
 }
 
 export default function AdminMeetingMap({ points, onMapClick }: Props) {
-  const { isLoaded } = useGoogleMaps();
+  const { isLoaded, mapId } = useGoogleMaps();
+  const [map, setMap] = useState<google.maps.Map | null>(null);
 
   const handleClick = useCallback(
     (e: google.maps.MapMouseEvent) => {
@@ -52,10 +54,12 @@ export default function AdminMeetingMap({ points, onMapClick }: Props) {
       center={DEFAULT_CENTER}
       zoom={12}
       onClick={handleClick}
-      onLoad={(map) => {
-        if (bounds && validPoints.length > 0) map.fitBounds(bounds, 50);
+      onLoad={(m) => {
+        setMap(m);
+        if (bounds && validPoints.length > 0) m.fitBounds(bounds, 50);
       }}
       options={{
+        mapId: mapId || undefined,
         scrollwheel: true,
         mapTypeControl: false,
         streetViewControl: false,
@@ -63,19 +67,16 @@ export default function AdminMeetingMap({ points, onMapClick }: Props) {
       }}
     >
       {validPoints.map((mp, idx) => (
-        <Marker
+        <AdvancedMarker
           key={idx}
+          map={map}
           position={{ lat: mp.lat, lng: mp.lng }}
-          icon={{
-            path: 'M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z',
-            fillColor: '#0f766e',
-            fillOpacity: 1,
-            strokeColor: '#fff',
-            strokeWeight: 2,
-            scale: 1.5,
-            anchor: new google.maps.Point(12, 22),
-          }}
           title={mp.address}
+          pin={{
+            background: '#0f766e',
+            borderColor: '#fff',
+            glyphColor: '#fff',
+          }}
         />
       ))}
     </GoogleMap>

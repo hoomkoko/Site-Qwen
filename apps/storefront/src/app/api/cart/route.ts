@@ -81,11 +81,8 @@ export async function POST(req: NextRequest) {
       const item = await prisma.$transaction(
         async (tx) => {
           // Advisory lock: prevents concurrent slot allocation for same tour+date
-          await tx.$queryRawUnsafe(
-            `SELECT pg_advisory_xact_lock(hashtext($1 || '-' || $2::text))`,
-            tourId,
-            tourDate.toISOString()
-          );
+          const lockKey = `${tourId}-${tourDate.toISOString()}`;
+          await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`;
 
           // Uniqueness: tourId + date combination
           const duplicate = await tx.cartItem.findFirst({
