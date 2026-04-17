@@ -1,0 +1,303 @@
+'use client';
+
+import { useActionState, useRef, useState } from 'react';
+import type { StaffUserRecord } from '@/lib/super-admin-control-data';
+import {
+  createStaffUserAction,
+  updateUserRoleAction,
+  suspendUserAction,
+  reactivateUserAction,
+  type StudioMutationState,
+} from '@/app/(protected)/users-access/actions';
+
+type CreateUserState = StudioMutationState & { tempPassword?: string };
+import { FormSubmitButton } from './form-submit-button';
+
+const ADMIN_ROLES = [
+  { value: 'SUPER_ADMIN', label: 'Super Admin' },
+  { value: 'ADMIN', label: 'Admin' },
+  { value: 'EDITOR', label: 'Editor' },
+  { value: 'OPERATIONS_MANAGER', label: 'Operations Manager' },
+  { value: 'SUPPORT_AGENT', label: 'Support Agent' },
+  { value: 'FINANCE_VIEWER', label: 'Finance Viewer' },
+  { value: 'CONTENT_MANAGER', label: 'Content Manager' },
+];
+
+const IDLE: StudioMutationState = { status: 'idle', message: '' };
+
+// ─── Role badge ───────────────────────────────────────────────────────────────
+
+function RoleBadge({ role }: { role: string }) {
+  const tier =
+    role === 'SUPER_ADMIN'
+      ? 'super'
+      : role === 'ADMIN'
+        ? 'admin'
+        : role === 'CUSTOMER'
+          ? 'suspended'
+          : 'staff';
+  return (
+    <span className={`ur-role-badge ur-role-badge--${tier}`}>
+      {ADMIN_ROLES.find((r) => r.value === role)?.label ?? role}
+    </span>
+  );
+}
+
+// ─── Inline role editor ───────────────────────────────────────────────────────
+
+function InlineRoleEditor({ user, onDone }: { user: StaffUserRecord; onDone: () => void }) {
+  const [state, dispatch] = useActionState(updateUserRoleAction, IDLE);
+
+  if (state.status === 'success') {
+    onDone();
+  }
+
+  return (
+    <form action={dispatch} className="ur-inline-role-form">
+      <input type="hidden" name="userId" value={user.id} />
+      <select name="role" defaultValue={user.role} className="ur-role-select">
+        {ADMIN_ROLES.map((r) => (
+          <option key={r.value} value={r.value}>
+            {r.label}
+          </option>
+        ))}
+      </select>
+      <FormSubmitButton className="control-primary-link ur-action-btn" pendingLabel="Saving…">
+        Save
+      </FormSubmitButton>
+      <button type="button" className="control-ghost-button ur-action-btn" onClick={onDone}>
+        Cancel
+      </button>
+      {state.status === 'error' && <span className="ur-inline-error">{state.message}</span>}
+    </form>
+  );
+}
+
+// ─── Row actions ──────────────────────────────────────────────────────────────
+
+function UserRowActions({ user }: { user: StaffUserRecord }) {
+  const [editing, setEditing] = useState(false);
+  const [suspendState, dispatchSuspend] = useActionState(suspendUserAction, IDLE);
+  const [reactivateState, dispatchReactivate] = useActionState(reactivateUserAction, IDLE);
+
+  if (user.status === 'suspended') {
+    return (
+      <div className="ur-row-actions">
+        <form action={dispatchReactivate}>
+          <input type="hidden" name="userId" value={user.id} />
+          <input type="hidden" name="previousRole" value={user.previousRole ?? 'EDITOR'} />
+          <FormSubmitButton
+            className="ur-action-btn ur-action-btn--reactivate"
+            pendingLabel="Restoring…"
+          >
+            Reactivate
+          </FormSubmitButton>
+        </form>
+        {reactivateState.status === 'error' && (
+          <span className="ur-inline-error">{reactivateState.message}</span>
+        )}
+      </div>
+    );
+  }
+
+  if (editing) {
+    return <InlineRoleEditor user={user} onDone={() => setEditing(false)} />;
+  }
+
+  return (
+    <div className="ur-row-actions">
+      <button type="button" className="ur-action-btn" onClick={() => setEditing(true)}>
+        Change role
+      </button>
+      <form action={dispatchSuspend}>
+        <input type="hidden" name="userId" value={user.id} />
+        <FormSubmitButton
+          className="ur-action-btn ur-action-btn--danger"
+          pendingLabel="Suspending…"
+        >
+          Suspend
+        </FormSubmitButton>
+      </form>
+      {suspendState.status === 'error' && (
+        <span className="ur-inline-error">{suspendState.message}</span>
+      )}
+    </div>
+  );
+}
+
+// ─── Create user form ─────────────────────────────────────────────────────────
+
+export function CreateUserForm({ onSuccess }: { onSuccess?: (tempPassword: string) => void }) {
+  const [state, dispatch] = useActionState<CreateUserState, FormData>(createStaffUserAction, IDLE);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  if (state.status === 'success' && state.tempPassword) {
+    onSuccess?.(state.tempPassword);
+  }
+
+  return (
+    <form ref={formRef} action={dispatch} className="ur-create-form">
+      <div className="ur-create-form-fields">
+        <div className="ur-field">
+          <label className="ur-label" htmlFor="ua-name">
+            Name
+          </label>
+          <input
+            id="ua-name"
+            name="name"
+            type="text"
+            className="ur-input"
+            placeholder="Full name"
+            autoComplete="off"
+          />
+        </div>
+        <div className="ur-field">
+          <label className="ur-label" htmlFor="ua-email">
+            Email <span className="ur-required">*</span>
+          </label>
+          <input
+            id="ua-email"
+            name="email"
+            type="email"
+            className="ur-input"
+            placeholder="staff@sealandtrip.com"
+            required
+            autoComplete="off"
+          />
+        </div>
+        <div className="ur-field">
+          <label className="ur-label" htmlFor="ua-role">
+            Role <span className="ur-required">*</span>
+          </label>
+          <select id="ua-role" name="role" className="ur-role-select" required>
+            <option value="">Select role…</option>
+            {ADMIN_ROLES.filter((r) => r.value !== 'SUPER_ADMIN').map((r) => (
+              <option key={r.value} value={r.value}>
+                {r.label}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+      <div className="ur-create-form-footer">
+        <FormSubmitButton className="control-primary-link" pendingLabel="Creating…">
+          Create user
+        </FormSubmitButton>
+        {state.status === 'error' && <span className="ur-form-error">{state.message}</span>}
+        {state.status === 'success' && <span className="ur-form-success">{state.message}</span>}
+      </div>
+    </form>
+  );
+}
+
+// ─── Users table ──────────────────────────────────────────────────────────────
+
+interface UsersAccessTableProps {
+  users: StaffUserRecord[];
+  showSuspended?: boolean;
+}
+
+export function UsersAccessTable({ users, showSuspended = false }: UsersAccessTableProps) {
+  const [filter, setFilter] = useState<'all' | 'active' | 'suspended'>('active');
+  const [roleFilter, setRoleFilter] = useState('all');
+  const [q, setQ] = useState('');
+
+  const visible = users.filter((user) => {
+    if (filter === 'active' && user.status !== 'active') return false;
+    if (filter === 'suspended' && user.status !== 'suspended') return false;
+    if (roleFilter !== 'all' && user.role !== roleFilter) return false;
+    if (q) {
+      const lq = q.toLowerCase();
+      if (!user.name?.toLowerCase().includes(lq) && !user.email?.toLowerCase().includes(lq)) {
+        return false;
+      }
+    }
+    return true;
+  });
+
+  return (
+    <div className="ur-table-shell">
+      <div className="ur-table-toolbar">
+        <input
+          type="search"
+          className="ur-search"
+          placeholder="Search name or email…"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+        />
+        <div className="ur-filter-group">
+          <select
+            className="ur-role-select"
+            value={roleFilter}
+            onChange={(e) => setRoleFilter(e.target.value)}
+          >
+            <option value="all">All roles</option>
+            {ADMIN_ROLES.map((r) => (
+              <option key={r.value} value={r.value}>
+                {r.label}
+              </option>
+            ))}
+          </select>
+          {showSuspended && (
+            <select
+              className="ur-role-select"
+              value={filter}
+              onChange={(e) => setFilter(e.target.value as typeof filter)}
+            >
+              <option value="all">All users</option>
+              <option value="active">Active</option>
+              <option value="suspended">Suspended</option>
+            </select>
+          )}
+        </div>
+        <span className="ur-count">
+          {visible.length} user{visible.length !== 1 ? 's' : ''}
+        </span>
+      </div>
+
+      {visible.length === 0 ? (
+        <div className="ur-empty">No users match the current filters.</div>
+      ) : (
+        <table className="ur-table">
+          <thead>
+            <tr>
+              <th className="ur-col-name">Name</th>
+              <th className="ur-col-email">Email</th>
+              <th className="ur-col-role">Role</th>
+              <th className="ur-col-status">Status</th>
+              <th className="ur-col-joined">Joined</th>
+              <th className="ur-col-actions">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {visible.map((user) => (
+              <tr
+                key={user.id}
+                className={`ur-row ${user.status === 'suspended' ? 'ur-row--suspended' : ''}`}
+              >
+                <td className="ur-col-name">
+                  <span className="ur-user-name">{user.name ?? '—'}</span>
+                </td>
+                <td className="ur-col-email">
+                  <span className="ur-user-email">{user.email ?? '—'}</span>
+                </td>
+                <td className="ur-col-role">
+                  <RoleBadge role={user.role} />
+                </td>
+                <td className="ur-col-status">
+                  <span className={`ur-status-chip ur-status-chip--${user.status}`}>
+                    {user.status === 'suspended' ? 'Suspended' : 'Active'}
+                  </span>
+                </td>
+                <td className="ur-col-joined">{user.joinedLabel}</td>
+                <td className="ur-col-actions">
+                  <UserRowActions user={user} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </div>
+  );
+}

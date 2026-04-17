@@ -1,13 +1,17 @@
 export const dynamic = 'force-dynamic';
 import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { requireAdmin, AuthError } from '@/lib/auth';
+import { requireAdmin, AuthError, hashPassword } from '@/lib/auth';
 import {
   errorResponse,
   isDatabaseUnavailableError,
   successResponse,
   parsePagination,
+  logAudit,
+  getClientIp,
 } from '@/lib/api-utils';
+import { adminRoleValues } from '@/features/admin/shared/schemas/admin-role-schema';
+import { log } from '@/lib/logger';
 
 // GET /api/admin/users — admin only
 export async function GET(req: NextRequest) {
@@ -116,6 +120,68 @@ export async function GET(req: NextRequest) {
         pagination: { page, limit, total: 0, totalPages: 0 },
       });
     }
+    return errorResponse('Internal server error', 500);
+  }
+}
+
+// POST /api/admin/users — create a staff user
+export async function POST(req: NextRequest) {
+  try {
+    const admin = await requireAdmin();
+    const body = await req.json();
+
+    const name =
+      typeof body.name === 'string' && body.name.trim().length > 0 ? body.name.trim() : null;
+    const email =
+      typeof body.email === 'string' && body.email.trim().length > 0
+        ? body.email.trim().toLowerCase()
+        : null;
+    const role =
+      typeof body.role === 'string' && (adminRoleValues as readonly string[]).includes(body.role)
+        ? body.role
+        : null;
+
+    if (!email) return errorResponse('Email is required.', 400);
+    if (!role || role === 'CUSTOMER') return errorResponse('A valid admin role is required.', 400);
+
+    const existing = await prisma.user.findUnique({ where: { email } });
+    if (existing) return errorResponse('A user with this email already exists.', 409);
+
+    // Generate a temporary password (user must reset on first login)
+    const tempPassword = `SL-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+    const hashedPassword = await hashPassword(tempPassword);
+
+    const created = await prisma.user.create({
+      data: {
+        name,
+        email,
+        role: role as Parameters<typeof prisma.user.create>[0]['data']['role'],
+        password: hashedPassword,
+      },
+      select: { id: true, name: true, email: true, role: true, createdAt: true },
+    });
+
+    await logAudit({
+      userId: admin.id,
+      userEmail: admin.email ?? '',
+      action: 'CREATE_STAFF_USER',
+      targetType: 'User',
+      targetId: created.id,
+      metadata: { role, name, email },
+      ip: getClientIp(req),
+    });
+    log('info', 'ADMIN_ACTION', {
+      userId: admin.id,
+      ip: getClientIp(req),
+      details: { action: 'CREATE_STAFF_USER', targetId: created.id, role },
+    });
+
+    return successResponse(
+      { ...created, tempPassword, createdAt: created.createdAt.toISOString() },
+      201
+    );
+  } catch (err: unknown) {
+    if (err instanceof AuthError) return errorResponse(err.message, err.status);
     return errorResponse('Internal server error', 500);
   }
 }

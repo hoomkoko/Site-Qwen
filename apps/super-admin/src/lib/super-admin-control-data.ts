@@ -240,6 +240,200 @@ interface TourAvailabilityResponse {
   availability: TourAvailabilityRecord[];
 }
 
+// ─── Users & Access workspace types ──────────────────────────────────────────
+
+export interface StaffUserRecord {
+  id: string;
+  name: string | null;
+  email: string | null;
+  role: string;
+  roleLabel: string;
+  status: 'active' | 'suspended';
+  joinedLabel: string;
+  previousRole: string | null;
+}
+
+export interface UsersAccessWorkspace {
+  users: StaffUserRecord[];
+  totalActive: number;
+  totalSuspended: number;
+  adminCount: number;
+  rolesBreakdown: { role: string; label: string; count: number }[];
+  recentAudit: {
+    id: string;
+    actorEmail: string;
+    action: string;
+    targetEmail: string;
+    detail: string;
+    when: string;
+  }[];
+}
+
+interface AuditLogEntry {
+  id: string;
+  action: string;
+  userId?: string | null;
+  userEmail?: string | null;
+  targetType?: string | null;
+  targetId?: string | null;
+  metadata?: Record<string, unknown> | null;
+  createdAt: string;
+}
+
+interface AuditLogsResponse {
+  data: AuditLogEntry[];
+  pagination: {
+    total: number;
+    totalPages: number;
+  };
+}
+
+const ROLE_LABELS: Record<string, string> = {
+  SUPER_ADMIN: 'Super Admin',
+  ADMIN: 'Admin',
+  EDITOR: 'Editor',
+  OPERATIONS_MANAGER: 'Operations Manager',
+  SUPPORT_AGENT: 'Support Agent',
+  FINANCE_VIEWER: 'Finance Viewer',
+  CONTENT_MANAGER: 'Content Manager',
+  CUSTOMER: 'Customer',
+};
+
+function getRoleLabel(role: string): string {
+  return ROLE_LABELS[role] ?? role;
+}
+
+export async function getUsersAccessWorkspace(): Promise<UsersAccessWorkspace> {
+  const [rolesRes, auditRes] = await Promise.all([
+    fetchAdminGateway<AdminRolesResponse>('/api/admin/roles'),
+    fetchAdminGateway<AuditLogsResponse>('/api/admin/audit-logs?targetType=User&limit=50&page=1'),
+  ]);
+
+  // Build active staff list from roles response
+  const activeStaff: StaffUserRecord[] = rolesRes.roles.flatMap((roleGroup) =>
+    roleGroup.members.map((member) => ({
+      id: member.id,
+      name: member.name ?? null,
+      email: member.email ?? null,
+      role: member.role,
+      roleLabel: getRoleLabel(member.role),
+      status: 'active' as const,
+      joinedLabel: formatDateLabel(member.createdAt),
+      previousRole: null,
+    }))
+  );
+
+  // Derive suspended users from audit log:
+  // A user is suspended if the most recent UPDATE_USER_ROLE entry for them has newRole=CUSTOMER
+  const roleChangeEntries = (auditRes.data ?? []).filter(
+    (entry) => entry.action === 'UPDATE_USER_ROLE' && entry.targetId
+  );
+
+  // Map targetId → latest audit entry
+  const latestByTarget = new Map<string, AuditLogEntry>();
+  for (const entry of roleChangeEntries) {
+    if (!entry.targetId) continue;
+    const existing = latestByTarget.get(entry.targetId);
+    if (!existing || new Date(entry.createdAt) > new Date(existing.createdAt)) {
+      latestByTarget.set(entry.targetId, entry);
+    }
+  }
+
+  // Suspended = latest action set role to CUSTOMER, and not in active staff list
+  const activeIds = new Set(activeStaff.map((u) => u.id));
+  const suspendedEntries = [...latestByTarget.values()].filter(
+    (entry) =>
+      entry.metadata?.newRole === 'CUSTOMER' && entry.targetId && !activeIds.has(entry.targetId)
+  );
+
+  // Fetch suspended user details in parallel (capped at 10)
+  const suspendedUsers: StaffUserRecord[] = [];
+  if (suspendedEntries.length > 0) {
+    const fetches = suspendedEntries.slice(0, 10).map(async (entry) => {
+      try {
+        const res = await fetchAdminGateway<{
+          users: Array<{
+            id: string;
+            name?: string | null;
+            email?: string | null;
+            role: string;
+            createdAt: string;
+          }>;
+        }>(`/api/admin/users?id=${entry.targetId}`);
+        const user = res.users?.[0];
+        if (!user) return null;
+        const previousRole =
+          typeof entry.metadata?.oldRole === 'string' ? entry.metadata.oldRole : null;
+        return {
+          id: user.id,
+          name: user.name ?? null,
+          email: user.email ?? null,
+          role: user.role,
+          roleLabel: getRoleLabel(user.role),
+          status: 'suspended' as const,
+          joinedLabel: formatDateLabel(user.createdAt),
+          previousRole,
+        } satisfies StaffUserRecord;
+      } catch {
+        return null;
+      }
+    });
+    const results = await Promise.all(fetches);
+    for (const result of results) {
+      if (result) suspendedUsers.push(result);
+    }
+  }
+
+  const allUsers = [...activeStaff, ...suspendedUsers];
+  const totalActive = activeStaff.length;
+  const totalSuspended = suspendedUsers.length;
+  const adminCount = activeStaff.filter((u) => ['SUPER_ADMIN', 'ADMIN'].includes(u.role)).length;
+
+  // Roles breakdown from active staff
+  const roleCountMap = new Map<string, number>();
+  for (const user of activeStaff) {
+    roleCountMap.set(user.role, (roleCountMap.get(user.role) ?? 0) + 1);
+  }
+  const rolesBreakdown = [...roleCountMap.entries()].map(([role, count]) => ({
+    role,
+    label: getRoleLabel(role),
+    count,
+  }));
+
+  // Recent audit entries for display (user-related)
+  const recentAudit = (auditRes.data ?? []).slice(0, 20).map((entry) => {
+    const metadata = entry.metadata ?? {};
+    let detail = entry.action.replace(/_/g, ' ').toLowerCase();
+    if (entry.action === 'UPDATE_USER_ROLE') {
+      const from = typeof metadata.oldRole === 'string' ? getRoleLabel(metadata.oldRole) : '?';
+      const to = typeof metadata.newRole === 'string' ? getRoleLabel(metadata.newRole) : '?';
+      detail = `Role changed ${from} → ${to}`;
+    } else if (entry.action === 'CREATE_STAFF_USER') {
+      const role = typeof metadata.role === 'string' ? getRoleLabel(metadata.role) : '';
+      detail = `Created staff user${role ? ` as ${role}` : ''}`;
+    }
+    // Resolve target email from active users
+    const targetUser = allUsers.find((u) => u.id === entry.targetId);
+    return {
+      id: entry.id,
+      actorEmail: entry.userEmail ?? 'Unknown',
+      action: entry.action,
+      targetEmail: targetUser?.email ?? entry.targetId ?? 'Unknown',
+      detail,
+      when: formatDateLabel(entry.createdAt),
+    };
+  });
+
+  return {
+    users: allUsers,
+    totalActive,
+    totalSuspended,
+    adminCount,
+    rolesBreakdown,
+    recentAudit,
+  };
+}
+
 function formatDateLabel(value?: string | null) {
   if (!value) {
     return 'Unknown';
