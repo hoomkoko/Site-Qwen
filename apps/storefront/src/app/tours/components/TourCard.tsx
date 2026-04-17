@@ -451,38 +451,43 @@ export function TourCard({
         <CardFooter className="sl-listing-card__footer">
           <div className="tour-listing-card__price sl-listing-card__price-stack">
             <span className="sl-price__from">{fromLabel}</span>
-            <div className="sl-price flex-wrap gap-1">
+            <div className="flex items-center gap-1.5">
+              <div className="sl-price flex-wrap gap-1">
+                {hasDiscount ? (
+                  <span className="sl-price__original tabular-nums">{formatPrice(rawPrice)}</span>
+                ) : null}
+                <span
+                  className={cn(
+                    'sl-price__amount sl-price__amount--md tabular-nums',
+                    hasDiscount ? 'text-destructive' : 'text-foreground'
+                  )}
+                >
+                  {formatPrice(displayPrice)}
+                </span>
+              </div>
               {hasDiscount ? (
-                <span className="sl-price__original tabular-nums">{formatPrice(rawPrice)}</span>
+                <Badge
+                  variant="success"
+                  className="shrink-0 px-1.5 py-px text-[0.5rem] shadow-none"
+                >
+                  {saveLabel} {discountPercent}%
+                </Badge>
               ) : null}
-              <span
-                className={cn(
-                  'sl-price__amount sl-price__amount--md tabular-nums',
-                  hasDiscount ? 'text-destructive' : 'text-foreground'
-                )}
-              >
-                {formatPrice(displayPrice)}
-              </span>
             </div>
-            {hasDiscount ? (
-              <Badge variant="success" className="w-fit px-1.5 py-px text-[0.5rem] shadow-none">
-                {saveLabel} {discountPercent}%
-              </Badge>
-            ) : null}
           </div>
 
           <Button
             asChild
             variant="ghost"
             pill
-            className="text-primary hover:text-primary min-h-6 shrink-0 touch-manipulation px-0 text-[0.6rem] font-semibold hover:bg-transparent"
+            className="text-primary hover:text-primary ml-auto min-h-5 shrink-0 touch-manipulation px-0 text-[0.55rem] font-semibold hover:bg-transparent"
           >
             <Link href={href}>
               {ctaLabel}
               <ArrowUpRight
                 aria-hidden="true"
                 data-icon="inline-end"
-                className="sl-listing-card__cta-icon"
+                className="sl-listing-card__cta-icon size-3"
               />
             </Link>
           </Button>
