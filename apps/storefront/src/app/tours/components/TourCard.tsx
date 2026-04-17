@@ -397,14 +397,14 @@ export function TourCard({
           className="sl-listing-card__title-link sl-listing-card__content focus-visible:outline-none"
         >
           <CardHeader className="p-0">
-            <div className="flex flex-col gap-1.5">
-              <CardTitle className="tour-listing-card__title sl-card__title sl-listing-card__title line-clamp-2 text-[0.95rem] leading-snug">
+            <div className="flex flex-col gap-1">
+              <CardTitle className="tour-listing-card__title sl-card__title sl-listing-card__title line-clamp-2 text-[0.9rem] leading-snug">
                 {tour.title}
               </CardTitle>
 
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1">
                 {tour.rating > 0 ? (
-                  <div className="sl-rating gap-1 text-[0.78rem]">
+                  <div className="sl-rating gap-1 text-[0.76rem]">
                     <span className="sl-rating__stars">
                       <Star aria-hidden="true" className="size-3 fill-current" />
                     </span>
@@ -427,7 +427,7 @@ export function TourCard({
             </div>
           </CardHeader>
 
-          <CardContent className="flex min-w-0 flex-1 flex-col gap-1 p-0">
+          <CardContent className="flex min-w-0 flex-1 flex-col gap-0.5 p-0">
             {metaFacts.length > 0 ? (
               <div className="tour-listing-card__meta sl-listing-card__meta">
                 {metaFacts.map(({ label, icon: Icon }) => (
@@ -440,7 +440,7 @@ export function TourCard({
             ) : null}
 
             {effectiveHighlight ? (
-              <CardDescription className="sl-listing-card__description text-foreground/85 flex items-start gap-1.5 text-[0.76rem] leading-5">
+              <CardDescription className="sl-listing-card__description text-foreground/85 flex items-start gap-1 text-[0.74rem] leading-5">
                 <Sparkles aria-hidden="true" className="text-primary mt-0.5 size-3 shrink-0" />
                 <span className="line-clamp-1 text-pretty">{effectiveHighlight}</span>
               </CardDescription>
@@ -451,7 +451,7 @@ export function TourCard({
         <CardFooter className="sl-listing-card__footer">
           <div className="tour-listing-card__price sl-listing-card__price-stack">
             <span className="sl-price__from">{fromLabel}</span>
-            <div className="sl-price flex-wrap gap-2">
+            <div className="sl-price flex-wrap gap-1.5">
               {hasDiscount ? (
                 <span className="sl-price__original tabular-nums">{formatPrice(rawPrice)}</span>
               ) : null}
@@ -475,7 +475,7 @@ export function TourCard({
             asChild
             variant="ghost"
             pill
-            className="text-primary hover:text-primary min-h-9 shrink-0 touch-manipulation px-0 text-[0.8rem] font-semibold hover:bg-transparent"
+            className="text-primary hover:text-primary min-h-8 shrink-0 touch-manipulation px-0 text-[0.78rem] font-semibold hover:bg-transparent"
           >
             <Link href={href}>
               {ctaLabel}
