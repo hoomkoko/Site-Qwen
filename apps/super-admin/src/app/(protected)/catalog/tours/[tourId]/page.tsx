@@ -2,9 +2,23 @@ import { notFound } from 'next/navigation';
 
 import { ControlPageHeader, ErrorState } from '@/components/workspace/control-plane-primitives';
 import { TourStudioWorkspace } from '@/components/studio/tour-studio-workspace';
+import type { TourStudioSection } from '@/components/studio/tour-studio-editor-form';
 import { AdminGatewayError } from '@/lib/admin-gateway';
 import { getSuperAdminTourStudio } from '@/lib/super-admin-studio-data';
 import { getMediaLibraryData } from '@/lib/super-admin-control-data';
+
+const STUDIO_SECTIONS = new Set([
+  'basics',
+  'taxonomy',
+  'media',
+  'commercials',
+  'logistics',
+  'content',
+  'quality',
+  'preview',
+  'seo',
+  'publish',
+]);
 
 export default async function TourStudioPage({
   params,
@@ -16,6 +30,9 @@ export default async function TourStudioPage({
     releaseMessage?: string;
     onboarding?: string;
     step?: string;
+    section?: string;
+    optionId?: string;
+    preview?: string;
   }>;
 }) {
   const { tourId } = await params;
@@ -39,6 +56,21 @@ export default async function TourStudioPage({
     feedback.step === 'studio'
       ? feedback.step
       : 'option';
+  const requestedSection: TourStudioSection | undefined =
+    typeof feedback.section === 'string' && STUDIO_SECTIONS.has(feedback.section)
+      ? (feedback.section as TourStudioSection)
+      : feedback.section === 'options' || feedback.section === 'pricing'
+        ? 'commercials'
+        : feedback.section === 'experience' || feedback.section === 'itinerary'
+          ? 'content'
+          : undefined;
+  const initialOptionId =
+    typeof feedback.optionId === 'string' && feedback.optionId.trim().length > 0
+      ? feedback.optionId.trim()
+      : null;
+  const openOptionsDrawer = feedback.section === 'options' || initialOptionId !== null;
+  const previewRequested =
+    feedback.preview === '1' || feedback.preview === 'true' || feedback.preview === 'yes';
 
   const studio = await getSuperAdminTourStudio(tourId).catch((error) => {
     if (error instanceof AdminGatewayError) return error;
@@ -82,6 +114,10 @@ export default async function TourStudioPage({
       releaseFeedbackMessage={releaseFeedbackMessage}
       onboarding={onboarding}
       onboardingStep={onboardingStep}
+      initialSection={requestedSection}
+      initialOptionId={initialOptionId}
+      openOptionsDrawer={openOptionsDrawer}
+      initialPreviewOpen={previewRequested}
     />
   );
 }

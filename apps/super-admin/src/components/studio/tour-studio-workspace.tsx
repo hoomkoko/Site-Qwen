@@ -43,7 +43,6 @@ interface SectionCardDef {
 
 // ─── Section card definitions ─────────────────────────────────────────────────
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const SECTION_CARDS: SectionCardDef[] = [
   {
     id: 'basics',
@@ -366,16 +365,17 @@ function WorkspaceHeader({
 
 // ─── Section card ─────────────────────────────────────────────────────────────
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 function SectionCardBlock({
   card,
   studio,
   onEdit,
+  onOpenPreview,
   onOpenOptions,
 }: {
   card: SectionCardDef;
   studio: SuperAdminTourStudio;
   onEdit: () => void;
+  onOpenPreview: () => void;
   onOpenOptions: () => void;
 }) {
   const summary = card.getSummary(studio);
@@ -409,6 +409,11 @@ function SectionCardBlock({
         {card.overviewId === 'options' && (
           <button type="button" className="ts-section-action-link" onClick={onOpenOptions}>
             + Add option
+          </button>
+        )}
+        {card.overviewId === 'preview' && (
+          <button type="button" className="ts-section-action-link" onClick={onOpenPreview}>
+            Open preview
           </button>
         )}
         {card.overviewId === 'media' && (
@@ -1354,6 +1359,10 @@ export function TourStudioWorkspace({
   releaseFeedbackMessage,
   onboarding = false,
   onboardingStep = 'option',
+  initialSection,
+  initialOptionId = null,
+  openOptionsDrawer = false,
+  initialPreviewOpen = false,
 }: {
   studio: SuperAdminTourStudio;
   mediaAssets?: MediaPickerAsset[];
@@ -1361,6 +1370,10 @@ export function TourStudioWorkspace({
   releaseFeedbackMessage: string | null;
   onboarding?: boolean;
   onboardingStep?: OnboardingStep;
+  initialSection?: FormSection;
+  initialOptionId?: string | null;
+  openOptionsDrawer?: boolean;
+  initialPreviewOpen?: boolean;
 }) {
   const router = useRouter();
   const sectionByOnboardingStep: Record<OnboardingStep, FormSection> = {
@@ -1372,12 +1385,16 @@ export function TourStudioWorkspace({
 
   const [onboardingActive, setOnboardingActive] = useState(onboarding);
   const [focusedSection, setFocusedSection] = useState<FormSection>(() =>
-    onboarding ? sectionByOnboardingStep[onboardingStep] : 'basics'
+    onboarding ? sectionByOnboardingStep[onboardingStep] : (initialSection ?? 'basics')
   );
-  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(initialPreviewOpen);
   const [editorDirty, setEditorDirty] = useState(false);
   const [drawerState, setDrawerState] = useState<DrawerState>(
-    onboarding && onboardingStep === 'option' ? 'list' : 'closed'
+    initialOptionId
+      ? initialOptionId
+      : openOptionsDrawer || (onboarding && onboardingStep === 'option')
+        ? 'list'
+        : 'closed'
   );
 
   const handleFocusSection = useCallback((section: FormSection) => setFocusedSection(section), []);
@@ -1549,6 +1566,19 @@ export function TourStudioWorkspace({
 
       <div className="ts-body">
         <main className="ts-overview">
+          <section className="ts-overview-grid" aria-label="Tour Studio overview">
+            {SECTION_CARDS.map((card) => (
+              <SectionCardBlock
+                key={card.overviewId}
+                card={card}
+                studio={studio}
+                onEdit={() => handleFocusSection(card.id)}
+                onOpenPreview={handleOpenPreview}
+                onOpenOptions={handleOpenOptions}
+              />
+            ))}
+          </section>
+
           <TourStudioEditorForm
             studio={studio}
             mediaAssets={mediaAssets}
