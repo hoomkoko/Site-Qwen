@@ -1,9 +1,8 @@
 'use client';
 
-import { GoogleMap, Polyline } from '@react-google-maps/api';
-import { useMemo, useCallback, useState } from 'react';
+import { GoogleMap, Marker, Polyline } from '@react-google-maps/api';
+import { useMemo, useCallback } from 'react';
 import { useGoogleMaps } from './GoogleMapWrapper';
-import { AdvancedMarker } from './AdvancedMarker';
 import { DEFAULT_CENTER } from '@/lib/map-utils';
 
 const containerStyle: React.CSSProperties = { width: '100%', height: '100%' };
@@ -23,8 +22,7 @@ interface Props {
 }
 
 export default function AdminItineraryMap({ stops, onMapClick }: Props) {
-  const { isLoaded, mapId } = useGoogleMaps();
-  const [map, setMap] = useState<google.maps.Map | null>(null);
+  const { isLoaded } = useGoogleMaps();
 
   const handleClick = useCallback(
     (e: google.maps.MapMouseEvent) => {
@@ -35,16 +33,17 @@ export default function AdminItineraryMap({ stops, onMapClick }: Props) {
     [onMapClick]
   );
 
-  const validStops = useMemo(() => stops.filter((s) => s.lat && s.lng), [stops]);
-
-  const path = useMemo(() => validStops.map((s) => ({ lat: s.lat, lng: s.lng })), [validStops]);
+  const path = useMemo(
+    () => stops.filter((s) => s.lat && s.lng).map((s) => ({ lat: s.lat, lng: s.lng })),
+    [stops]
+  );
 
   const bounds = useMemo(() => {
-    if (!isLoaded || validStops.length === 0) return null;
+    if (!isLoaded || stops.length === 0) return null;
     const b = new google.maps.LatLngBounds();
-    validStops.forEach((s) => b.extend({ lat: s.lat, lng: s.lng }));
+    stops.filter((s) => s.lat && s.lng).forEach((s) => b.extend({ lat: s.lat, lng: s.lng }));
     return b;
-  }, [isLoaded, validStops]);
+  }, [isLoaded, stops]);
 
   if (!isLoaded)
     return (
@@ -57,32 +56,39 @@ export default function AdminItineraryMap({ stops, onMapClick }: Props) {
       center={DEFAULT_CENTER}
       zoom={12}
       onClick={handleClick}
-      onLoad={(m) => {
-        setMap(m);
-        if (bounds && validStops.length > 0) m.fitBounds(bounds, 50);
+      onLoad={(map) => {
+        if (bounds && stops.length > 0) map.fitBounds(bounds, 50);
       }}
       options={{
-        mapId: mapId || undefined,
         scrollwheel: true,
         mapTypeControl: false,
         streetViewControl: false,
         fullscreenControl: false,
       }}
     >
-      {validStops.map((stop, idx) => (
-        <AdvancedMarker
-          key={idx}
-          map={map}
-          position={{ lat: stop.lat, lng: stop.lng }}
-          title={stop.title}
-          pin={{
-            background: idx === 0 ? '#ff5a5f' : '#c56161',
-            borderColor: '#fff',
-            glyphColor: '#fff',
-            glyph: String(idx + 1),
-          }}
-        />
-      ))}
+      {stops
+        .filter((s) => s.lat && s.lng)
+        .map((stop, idx) => (
+          <Marker
+            key={idx}
+            position={{ lat: stop.lat, lng: stop.lng }}
+            label={{
+              text: String(idx + 1),
+              color: '#fff',
+              fontWeight: '700',
+              fontSize: '13px',
+            }}
+            icon={{
+              path: google.maps.SymbolPath.CIRCLE,
+              scale: 16,
+              fillColor: idx === 0 ? '#ff5a5f' : '#c56161',
+              fillOpacity: 1,
+              strokeColor: '#fff',
+              strokeWeight: 3,
+            }}
+            title={stop.title}
+          />
+        ))}
 
       {path.length > 1 && (
         <>

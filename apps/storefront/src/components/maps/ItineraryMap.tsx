@@ -1,9 +1,8 @@
 'use client';
 
-import { GoogleMap, Polyline, InfoWindow } from '@react-google-maps/api';
+import { GoogleMap, Marker, Polyline, InfoWindow } from '@react-google-maps/api';
 import { useMemo, useState } from 'react';
 import { useGoogleMaps } from './GoogleMapWrapper';
-import { AdvancedMarker } from './AdvancedMarker';
 import { DEFAULT_CENTER, type NormalizedItineraryStop } from '@/lib/map-utils';
 
 const containerStyle: React.CSSProperties = { width: '100%', height: '100%' };
@@ -26,8 +25,7 @@ interface Props {
 }
 
 export default function ItineraryMap({ stops, onLoad }: Props) {
-  const { isLoaded, mapId } = useGoogleMaps();
-  const [map, setMap] = useState<google.maps.Map | null>(null);
+  const { isLoaded } = useGoogleMaps();
   const [activeIdx, setActiveIdx] = useState<number | null>(null);
 
   /* Build unique coords — shift duplicates slightly so markers don't overlap */
@@ -68,13 +66,11 @@ export default function ItineraryMap({ stops, onLoad }: Props) {
       mapContainerStyle={containerStyle}
       center={bounds ? undefined : DEFAULT_CENTER}
       zoom={12}
-      onLoad={(m) => {
-        setMap(m);
-        if (bounds) m.fitBounds(bounds, 50);
+      onLoad={(map) => {
+        if (bounds) map.fitBounds(bounds, 50);
         onLoad?.();
       }}
       options={{
-        mapId: mapId || undefined,
         scrollwheel: false,
         mapTypeControl: false,
         streetViewControl: false,
@@ -84,40 +80,37 @@ export default function ItineraryMap({ stops, onLoad }: Props) {
       {adjustedStops.map((stop, idx) => {
         const isStart = stop.type === 'pin-start' || idx === 0;
         return (
-          <AdvancedMarker
+          <Marker
             key={idx}
-            map={map}
             position={{ lat: stop.lat, lng: stop.lng }}
+            label={{
+              text: String(idx + 1),
+              color: '#fff',
+              fontWeight: '700',
+              fontSize: '13px',
+            }}
+            icon={{
+              path: google.maps.SymbolPath.CIRCLE,
+              scale: 16,
+              fillColor: isStart ? '#ff5a5f' : '#c56161',
+              fillOpacity: 1,
+              strokeColor: '#fff',
+              strokeWeight: 3,
+            }}
             title={`${idx + 1}. ${stop.title}`}
             onClick={() => setActiveIdx(idx)}
-            pin={{
-              background: isStart ? '#ff5a5f' : '#c56161',
-              borderColor: '#fff',
-              glyphColor: '#fff',
-              glyph: String(idx + 1),
-            }}
-          />
+          >
+            {activeIdx === idx && stop.info && (
+              <InfoWindow onCloseClick={() => setActiveIdx(null)}>
+                <div style={{ maxWidth: 220, padding: '2px 0' }}>
+                  <strong style={{ fontSize: 13, color: '#1e293b' }}>{stop.title}</strong>
+                  <p style={{ fontSize: 12, color: '#475569', margin: '4px 0 0' }}>{stop.info}</p>
+                </div>
+              </InfoWindow>
+            )}
+          </Marker>
         );
       })}
-
-      {activeIdx !== null && adjustedStops[activeIdx]?.info && (
-        <InfoWindow
-          position={{
-            lat: adjustedStops[activeIdx].lat,
-            lng: adjustedStops[activeIdx].lng,
-          }}
-          onCloseClick={() => setActiveIdx(null)}
-        >
-          <div style={{ maxWidth: 220, padding: '2px 0' }}>
-            <strong style={{ fontSize: 13, color: '#1e293b' }}>
-              {adjustedStops[activeIdx].title}
-            </strong>
-            <p style={{ fontSize: 12, color: '#475569', margin: '4px 0 0' }}>
-              {adjustedStops[activeIdx].info}
-            </p>
-          </div>
-        </InfoWindow>
-      )}
 
       <Polyline path={path} options={polylineBgOptions} />
       <Polyline path={path} options={polylineOptions} />
