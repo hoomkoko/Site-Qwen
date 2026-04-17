@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 
 import { AdminGatewayError, fetchAdminGateway } from '@/lib/admin-gateway';
+import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
 
 export interface MediaUploadQueueState {
   status: 'idle' | 'success' | 'error';
@@ -328,6 +329,8 @@ export async function uploadMediaQueueAction(
   _previousState: MediaUploadQueueState,
   formData: FormData
 ): Promise<MediaUploadQueueState> {
+  await requireSuperAdminSurfaceAccess('media');
+
   const files = formData
     .getAll('files')
     .filter((value): value is File => value instanceof File && value.size > 0);
@@ -376,6 +379,8 @@ export async function uploadMediaInlineAction(
   _previousState: MediaUploadQueueState,
   formData: FormData
 ): Promise<MediaUploadQueueState> {
+  await requireSuperAdminSurfaceAccess('media');
+
   const files = formData
     .getAll('files')
     .filter((value): value is File => value instanceof File && value.size > 0);
@@ -418,6 +423,8 @@ export async function uploadMediaInlineAction(
 
 // Fix 1: redirect() moved outside try/catch so NEXT_REDIRECT is never caught
 export async function updateMediaReviewAction(formData: FormData) {
+  await requireSuperAdminSurfaceAccess('media');
+
   const imageId = parseOptionalText(formData.get('imageId'));
 
   if (!imageId) {
@@ -470,6 +477,8 @@ export async function updateMediaReviewAction(formData: FormData) {
 
 // Fix 1: redirect() moved outside try/catch
 export async function archiveMediaAssetAction(formData: FormData) {
+  await requireSuperAdminSurfaceAccess('media');
+
   const imageId = parseOptionalText(formData.get('imageId'));
 
   if (!imageId) {
@@ -490,6 +499,8 @@ export async function archiveMediaAssetAction(formData: FormData) {
 
 // Fix 1: redirect() moved outside try/catch
 export async function restoreMediaAssetAction(formData: FormData) {
+  await requireSuperAdminSurfaceAccess('media');
+
   const imageId = parseOptionalText(formData.get('imageId'));
 
   if (!imageId) {
@@ -512,6 +523,8 @@ export async function restoreMediaAssetAction(formData: FormData) {
 }
 
 export async function replaceMediaAssetFileAction(formData: FormData) {
+  await requireSuperAdminSurfaceAccess('media');
+
   const imageId = parseOptionalText(formData.get('imageId'));
   const file = formData.get('file');
 
@@ -565,6 +578,8 @@ export async function replaceMediaAssetFileAction(formData: FormData) {
 // Fix 1: redirect() moved outside try/catch
 // Fix 10: PUTs chunked into batches of 10 instead of one flat Promise.all
 export async function reorderMediaAssetsAction(formData: FormData) {
+  await requireSuperAdminSurfaceAccess('media');
+
   const orderedIds = parseOrderedIds(formData, 'imageId');
 
   if (orderedIds.length < 2) {
@@ -602,6 +617,8 @@ export async function reorderMediaAssetsAction(formData: FormData) {
 
 /** Quick-approve a single asset (sets reviewStatus=approved, heroApproved=true). */
 export async function quickApproveMediaAction(formData: FormData) {
+  await requireSuperAdminSurfaceAccess('media');
+
   const imageId = parseOptionalText(formData.get('imageId'));
 
   if (!imageId) {
@@ -637,6 +654,8 @@ export async function quickApproveMediaAction(formData: FormData) {
 
 /** Quick-flag a single asset (sets reviewStatus=needs-edit). */
 export async function quickFlagMediaAction(formData: FormData) {
+  await requireSuperAdminSurfaceAccess('media');
+
   const imageId = parseOptionalText(formData.get('imageId'));
 
   if (!imageId) {
@@ -672,6 +691,8 @@ export async function quickFlagMediaAction(formData: FormData) {
 
 /** Batch approve multiple assets by ID. */
 export async function batchApproveMediaAction(formData: FormData) {
+  await requireSuperAdminSurfaceAccess('media');
+
   const imageIds = parseOrderedIds(formData, 'imageId');
 
   if (imageIds.length === 0) {
@@ -720,6 +741,8 @@ export async function batchApproveMediaAction(formData: FormData) {
 
 /** Batch flag multiple assets for editing. */
 export async function batchFlagMediaAction(formData: FormData) {
+  await requireSuperAdminSurfaceAccess('media');
+
   const imageIds = parseOrderedIds(formData, 'imageId');
 
   if (imageIds.length === 0) {
@@ -770,6 +793,8 @@ export async function batchFlagMediaAction(formData: FormData) {
 
 /** Batch archive multiple assets. */
 export async function batchArchiveMediaAction(formData: FormData) {
+  await requireSuperAdminSurfaceAccess('media');
+
   const imageIds = parseOrderedIds(formData, 'imageId');
 
   if (imageIds.length === 0) {

@@ -15,19 +15,19 @@ import { FormSubmitButton } from './form-submit-button';
 
 const ADMIN_ROLES = [
   { value: 'SUPER_ADMIN', label: 'Super Admin' },
-  { value: 'ADMIN', label: 'Admin' },
-  { value: 'EDITOR', label: 'Editor' },
-  { value: 'OPERATIONS_MANAGER', label: 'Operations Manager' },
-  { value: 'SUPPORT_AGENT', label: 'Support Agent' },
-  { value: 'FINANCE_VIEWER', label: 'Finance Viewer' },
-  { value: 'CONTENT_MANAGER', label: 'Content Manager' },
+  { value: 'ADMIN', label: 'Super Admin (admin role)' },
+  { value: 'EDITOR', label: 'Catalog Manager' },
+  { value: 'OPERATIONS_MANAGER', label: 'Booking Operations' },
+  { value: 'SUPPORT_AGENT', label: 'Support / Content Assistant' },
+  { value: 'FINANCE_VIEWER', label: 'Finance / Reporting' },
+  { value: 'CONTENT_MANAGER', label: 'Catalog Manager (content role)' },
 ];
 
 const IDLE: StudioMutationState = { status: 'idle', message: '' };
 
 // ─── Role badge ───────────────────────────────────────────────────────────────
 
-function RoleBadge({ role }: { role: string }) {
+function RoleBadge({ role, label }: { role: string; label: string }) {
   const tier =
     role === 'SUPER_ADMIN'
       ? 'super'
@@ -36,11 +36,7 @@ function RoleBadge({ role }: { role: string }) {
         : role === 'CUSTOMER'
           ? 'suspended'
           : 'staff';
-  return (
-    <span className={`ur-role-badge ur-role-badge--${tier}`}>
-      {ADMIN_ROLES.find((r) => r.value === role)?.label ?? role}
-    </span>
-  );
+  return <span className={`ur-role-badge ur-role-badge--${tier}`}>{label}</span>;
 }
 
 // ─── Inline role editor ───────────────────────────────────────────────────────
@@ -282,7 +278,7 @@ export function UsersAccessTable({ users, showSuspended = false }: UsersAccessTa
                   <span className="ur-user-email">{user.email ?? '—'}</span>
                 </td>
                 <td className="ur-col-role">
-                  <RoleBadge role={user.role} />
+                  <RoleBadge role={user.role} label={user.roleLabel} />
                 </td>
                 <td className="ur-col-status">
                   <span className={`ur-status-chip ur-status-chip--${user.status}`}>

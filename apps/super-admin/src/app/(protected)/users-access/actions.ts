@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 
 import { fetchAdminGateway } from '@/lib/admin-gateway';
-import { requireSuperAdminSession } from '@/lib/super-admin-auth';
+import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
 import type { StudioMutationState } from '@/app/(protected)/catalog/actions';
 
 export type { StudioMutationState };
@@ -20,7 +20,7 @@ export async function createStaffUserAction(
   _prev: StudioMutationState,
   formData: FormData
 ): Promise<StudioMutationState & { tempPassword?: string }> {
-  await requireSuperAdminSession();
+  await requireSuperAdminSurfaceAccess('users');
 
   const name = (formData.get('name') as string | null)?.trim() || null;
   const email = (formData.get('email') as string | null)?.trim().toLowerCase() || null;
@@ -64,7 +64,7 @@ export async function updateUserRoleAction(
   _prev: StudioMutationState,
   formData: FormData
 ): Promise<StudioMutationState> {
-  await requireSuperAdminSession();
+  await requireSuperAdminSurfaceAccess('users');
 
   const userId = formData.get('userId') as string | null;
   const role = formData.get('role') as string | null;
@@ -93,7 +93,7 @@ export async function suspendUserAction(
   _prev: StudioMutationState,
   formData: FormData
 ): Promise<StudioMutationState> {
-  await requireSuperAdminSession();
+  await requireSuperAdminSurfaceAccess('users');
 
   const userId = formData.get('userId') as string | null;
   if (!userId) return { status: 'error', message: 'User ID is required.' };
@@ -118,7 +118,7 @@ export async function reactivateUserAction(
   _prev: StudioMutationState,
   formData: FormData
 ): Promise<StudioMutationState> {
-  await requireSuperAdminSession();
+  await requireSuperAdminSurfaceAccess('users');
 
   const userId = formData.get('userId') as string | null;
   const previousRole = formData.get('previousRole') as string | null;

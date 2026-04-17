@@ -13,11 +13,16 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 
 import { AdminGatewayError, fetchAdminGateway } from '@/lib/admin-gateway';
+import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
 
 export interface StudioMutationState {
   status: 'idle' | 'success' | 'error';
   message: string;
   entityId?: string;
+}
+
+async function requireToursSurfaceAccess() {
+  await requireSuperAdminSurfaceAccess('tours');
 }
 
 function parseOptionalNumber(value: FormDataEntryValue | null) {
@@ -892,6 +897,7 @@ export async function createTourStudioAction(
   _previousState: StudioMutationState,
   formData: FormData
 ): Promise<StudioMutationState> {
+  await requireToursSurfaceAccess();
   const parsed = superAdminTourStudioCreateSchema.safeParse(buildTourPayload(formData));
 
   if (!parsed.success) {
@@ -965,6 +971,7 @@ export async function updateTourStudioAction(
   _previousState: StudioMutationState,
   formData: FormData
 ): Promise<StudioMutationState> {
+  await requireToursSurfaceAccess();
   const parsed = superAdminTourStudioUpdateSchema.safeParse({
     tourId: formData.get('tourId'),
     ...buildTourPayload(formData),
@@ -1047,6 +1054,7 @@ export async function createOptionStudioAction(
   _previousState: StudioMutationState,
   formData: FormData
 ): Promise<StudioMutationState> {
+  await requireToursSurfaceAccess();
   const createMode =
     typeof formData.get('createMode') === 'string' ? String(formData.get('createMode')) : null;
   const parsed = superAdminOptionStudioCreateSchema.safeParse(buildOptionPayload(formData));
@@ -1122,6 +1130,7 @@ export async function updateOptionStudioAction(
   _previousState: StudioMutationState,
   formData: FormData
 ): Promise<StudioMutationState> {
+  await requireToursSurfaceAccess();
   const parsed = superAdminOptionStudioUpdateSchema.safeParse({
     optionId: formData.get('optionId'),
     ...buildOptionPayload(formData),
@@ -1210,6 +1219,7 @@ function statusForTourQuickAction(action: 'archive' | 'unarchive' | 'mark-draft'
 }
 
 export async function updateTourQuickAction(formData: FormData) {
+  await requireToursSurfaceAccess();
   const parsed = superAdminTourQuickActionSchema.safeParse({
     tourId: formData.get('tourId'),
     action: formData.get('action'),
@@ -1249,6 +1259,7 @@ export async function updateTourQuickAction(formData: FormData) {
 }
 
 export async function updateTourInlineFieldAction(formData: FormData) {
+  await requireToursSurfaceAccess();
   const tourId = formData.get('tourId');
   const field = formData.get('field');
   const value = formData.get('value');
@@ -1293,6 +1304,7 @@ export async function updateTourInlineFieldAction(formData: FormData) {
 }
 
 export async function updateToursBatchAction(formData: FormData) {
+  await requireToursSurfaceAccess();
   const actionValue = formData.get('action');
   const selectedTourIds = formData
     .getAll('tourId')
@@ -1325,6 +1337,7 @@ export async function updateToursBatchAction(formData: FormData) {
 }
 
 export async function updateTourReleaseAction(formData: FormData) {
+  await requireToursSurfaceAccess();
   const parsed = superAdminTourReleaseActionSchema.safeParse({
     tourId: formData.get('tourId'),
     action: formData.get('action'),
@@ -1370,6 +1383,7 @@ export async function updateTourReleaseAction(formData: FormData) {
 }
 
 export async function applyCatalogVersionAction(formData: FormData) {
+  await requireToursSurfaceAccess();
   const versionId = formData.get('versionId');
   const tourId = formData.get('tourId');
   const optionId = formData.get('optionId');
@@ -1394,6 +1408,7 @@ export async function applyCatalogVersionAction(formData: FormData) {
 }
 
 export async function processScheduledCatalogReleasesAction(formData: FormData) {
+  await requireToursSurfaceAccess();
   const rawLimit = formData.get('limit');
   const limit =
     typeof rawLimit === 'string' && rawLimit.trim().length > 0 ? Number(rawLimit) : undefined;
@@ -1407,6 +1422,7 @@ export async function processScheduledCatalogReleasesAction(formData: FormData) 
 }
 
 export async function batchApproveCatalogVersionsAction(formData: FormData) {
+  await requireToursSurfaceAccess();
   const versionIds = formData
     .getAll('versionId')
     .map((value) => (typeof value === 'string' ? value.trim() : ''))
@@ -1443,6 +1459,7 @@ function parseJsonAttributes(value: FormDataEntryValue | null) {
 }
 
 export async function createChannelMappingAction(formData: FormData) {
+  await requireToursSurfaceAccess();
   const entityType = formData.get('entityType');
   const entityId = formData.get('entityId');
   const parentEntityId = formData.get('parentEntityId');
@@ -1494,6 +1511,7 @@ export async function createChannelMappingAction(formData: FormData) {
 }
 
 export async function updateChannelMappingAction(formData: FormData) {
+  await requireToursSurfaceAccess();
   const mappingId = formData.get('mappingId');
   const channelCode = formData.get('channelCode');
   const externalRef = formData.get('externalRef');
@@ -1532,6 +1550,7 @@ export async function updateChannelMappingAction(formData: FormData) {
 }
 
 export async function deleteChannelMappingAction(formData: FormData) {
+  await requireToursSurfaceAccess();
   const mappingId = formData.get('mappingId');
   const tourId = formData.get('tourId');
   const optionId = formData.get('optionId');
@@ -1562,6 +1581,7 @@ export async function duplicateOptionAction(
   tourId: string,
   optionId: string
 ): Promise<OptionActionResult> {
+  await requireToursSurfaceAccess();
   try {
     const option = await fetchAdminGateway<Record<string, unknown>>(
       `/api/admin/tours/${tourId}/options/${optionId}`
@@ -1600,6 +1620,7 @@ export async function setOptionDefaultAction(
   tourId: string,
   optionId: string
 ): Promise<OptionActionResult> {
+  await requireToursSurfaceAccess();
   try {
     await fetchAdminGateway(`/api/admin/tours/${tourId}/options/${optionId}`, {
       method: 'PUT',
@@ -1624,6 +1645,7 @@ export async function archiveOptionAction(
   tourId: string,
   optionId: string
 ): Promise<OptionActionResult> {
+  await requireToursSurfaceAccess();
   try {
     await fetchAdminGateway(`/api/admin/tours/${tourId}/options/${optionId}`, {
       method: 'PUT',
@@ -1641,6 +1663,7 @@ export async function archiveOptionAction(
 }
 
 export async function updateCatalogQaIssueAction(formData: FormData) {
+  await requireToursSurfaceAccess();
   const issueId = formData.get('issueId');
   const status = formData.get('status');
   const resolutionNote = formData.get('resolutionNote');

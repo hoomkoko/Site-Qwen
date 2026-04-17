@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { fetchAdminGateway } from '@/lib/admin-gateway';
-import { requireSuperAdminSession } from '@/lib/super-admin-auth';
+import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
 import type { StudioMutationState } from '@/app/(protected)/catalog/actions';
 
 export type { StudioMutationState };
@@ -21,7 +21,7 @@ export async function approveReviewAction(
   _prev: StudioMutationState,
   formData: FormData
 ): Promise<StudioMutationState> {
-  await requireSuperAdminSession();
+  await requireSuperAdminSurfaceAccess('reviews');
   const reviewId = formData.get('reviewId') as string | null;
   if (!reviewId) return { status: 'error', message: 'Review ID is required.' };
 
@@ -44,7 +44,7 @@ export async function rejectReviewAction(
   _prev: StudioMutationState,
   formData: FormData
 ): Promise<StudioMutationState> {
-  await requireSuperAdminSession();
+  await requireSuperAdminSurfaceAccess('reviews');
   const reviewId = formData.get('reviewId') as string | null;
   if (!reviewId) return { status: 'error', message: 'Review ID is required.' };
 
@@ -67,7 +67,7 @@ export async function hideReviewAction(
   _prev: StudioMutationState,
   formData: FormData
 ): Promise<StudioMutationState> {
-  await requireSuperAdminSession();
+  await requireSuperAdminSurfaceAccess('reviews');
   const reviewId = formData.get('reviewId') as string | null;
   if (!reviewId) return { status: 'error', message: 'Review ID is required.' };
 
@@ -90,7 +90,7 @@ export async function toggleFeatureReviewAction(
   _prev: StudioMutationState,
   formData: FormData
 ): Promise<StudioMutationState> {
-  await requireSuperAdminSession();
+  await requireSuperAdminSurfaceAccess('reviews');
   const reviewId = formData.get('reviewId') as string | null;
   const featured = formData.get('isFeatured') === 'true';
   if (!reviewId) return { status: 'error', message: 'Review ID is required.' };
@@ -114,7 +114,7 @@ export async function adminReplyAction(
   _prev: StudioMutationState,
   formData: FormData
 ): Promise<StudioMutationState> {
-  await requireSuperAdminSession();
+  await requireSuperAdminSurfaceAccess('reviews');
   const reviewId = formData.get('reviewId') as string | null;
   const adminReply = (formData.get('adminReply') as string | null) ?? '';
   if (!reviewId) return { status: 'error', message: 'Review ID is required.' };

@@ -7,6 +7,7 @@ import {
 import { revalidatePath } from 'next/cache';
 
 import { AdminGatewayError, fetchAdminGateway } from '@/lib/admin-gateway';
+import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
 
 export interface HomepageMutationState {
   status: 'idle' | 'success' | 'error';
@@ -138,6 +139,8 @@ export async function saveHomepageDraftAction(
   _previousState: HomepageMutationState,
   formData: FormData
 ): Promise<HomepageMutationState> {
+  await requireSuperAdminSurfaceAccess('homepage');
+
   const parsed = superAdminHomepageDraftUpdateSchema.safeParse({
     heroTitle: formData.get('heroTitle'),
     heroSubtitle: formData.get('heroSubtitle'),
@@ -208,6 +211,8 @@ export async function publishHomepageAction(
   previousState: HomepageMutationState,
   formData: FormData
 ): Promise<HomepageMutationState> {
+  await requireSuperAdminSurfaceAccess('homepage');
+
   void previousState;
   void formData;
 
@@ -235,6 +240,8 @@ export async function rollbackHomepageVersionAction(
   _previousState: HomepageMutationState,
   formData: FormData
 ): Promise<HomepageMutationState> {
+  await requireSuperAdminSurfaceAccess('homepage');
+
   const parsed = superAdminHomepageRollbackSchema.safeParse({
     versionId: formData.get('versionId'),
   });

@@ -6,6 +6,7 @@ import { revalidatePath } from 'next/cache';
 import type { AdminHomepageResponse } from '@sealand/admin-sdk';
 
 import { AdminGatewayError, fetchAdminGateway } from '@/lib/admin-gateway';
+import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
 
 function parseOptionalText(value: FormDataEntryValue | null) {
   if (typeof value !== 'string') return null;
@@ -93,6 +94,8 @@ async function syncHomepageDestinationPlacement(input: {
 }
 
 export async function createCategoryAction(formData: FormData) {
+  await requireSuperAdminSurfaceAccess('taxonomy');
+
   try {
     await fetchAdminGateway('/api/categories', {
       method: 'POST',
@@ -114,6 +117,8 @@ export async function createCategoryAction(formData: FormData) {
 }
 
 export async function updateCategoryAction(formData: FormData) {
+  await requireSuperAdminSurfaceAccess('taxonomy');
+
   const categoryId = parseOptionalText(formData.get('categoryId'));
 
   if (!categoryId) {
@@ -141,6 +146,8 @@ export async function updateCategoryAction(formData: FormData) {
 }
 
 export async function deleteCategoryAction(formData: FormData) {
+  await requireSuperAdminSurfaceAccess('taxonomy');
+
   const categoryId = parseOptionalText(formData.get('categoryId'));
 
   if (!categoryId) {
@@ -162,6 +169,8 @@ export async function deleteCategoryAction(formData: FormData) {
 }
 
 export async function createDestinationAction(formData: FormData) {
+  await requireSuperAdminSurfaceAccess('taxonomy');
+
   const visibility =
     parseOptionalText(formData.get('visibility')) === 'hidden' ? 'hidden' : 'visible';
 
@@ -192,6 +201,8 @@ export async function createDestinationAction(formData: FormData) {
 }
 
 export async function updateDestinationAction(formData: FormData) {
+  await requireSuperAdminSurfaceAccess('taxonomy');
+
   const destinationId = parseOptionalText(formData.get('destinationId'));
   const visibility =
     parseOptionalText(formData.get('visibility')) === 'hidden' ? 'hidden' : 'visible';
@@ -228,6 +239,8 @@ export async function updateDestinationAction(formData: FormData) {
 }
 
 export async function deleteDestinationAction(formData: FormData) {
+  await requireSuperAdminSurfaceAccess('taxonomy');
+
   const destinationId = parseOptionalText(formData.get('destinationId'));
 
   if (!destinationId) {

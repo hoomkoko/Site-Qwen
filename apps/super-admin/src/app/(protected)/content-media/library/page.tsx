@@ -26,6 +26,7 @@ import { MediaPickerParityModal } from '@/components/workspace/media-picker-pari
 import { MediaUploadQueue } from '@/components/workspace/media-upload-queue';
 import { AdminGatewayError } from '@/lib/admin-gateway';
 import { formatFileSize } from '@/lib/format-helpers';
+import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
 import { getMediaLibraryData } from '@/lib/super-admin-control-data';
 
 const DUPLICATE_WATCH_LIMIT = 20;
@@ -445,6 +446,8 @@ export default async function MediaLibraryPage({
     tab?: string;
   }>;
 }) {
+  await requireSuperAdminSurfaceAccess('media');
+
   const feedback = await searchParams;
   const mediaFeedbackStatus =
     feedback.mediaStatus === 'success'

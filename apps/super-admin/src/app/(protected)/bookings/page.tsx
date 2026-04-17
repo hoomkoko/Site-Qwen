@@ -5,7 +5,7 @@ import {
   MetricBlock,
   TableToolbar,
 } from '@/components/workspace/control-plane-primitives';
-import { requireSuperAdminSession } from '@/lib/super-admin-auth';
+import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
 import {
   getBookingMetrics,
   listBookings,
@@ -47,7 +47,7 @@ interface PageProps {
 }
 
 export default async function BookingsPage({ searchParams }: PageProps) {
-  await requireSuperAdminSession();
+  await requireSuperAdminSurfaceAccess('bookings');
 
   const params = await searchParams;
   const page = Math.max(1, parseInt(params.page ?? '1', 10));

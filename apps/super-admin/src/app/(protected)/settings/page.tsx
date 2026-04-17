@@ -9,6 +9,7 @@ import {
 } from '@/components/workspace/control-plane-primitives';
 import { StatusBadge } from '@/components/shell/status-badge';
 import { AdminGatewayError, getAdminGatewayBaseUrl } from '@/lib/admin-gateway';
+import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
 import {
   getSettingsWorkspaceData,
   getFeatureFlagGovernanceData,
@@ -73,6 +74,8 @@ function classifySetting(setting: SettingRow): SettingGroupKey {
 }
 
 export default async function SettingsPage() {
+  await requireSuperAdminSurfaceAccess('settings');
+
   const [workspace, flagsData] = await Promise.all([
     getSettingsWorkspaceData().catch((error) => {
       if (error instanceof AdminGatewayError) return error;

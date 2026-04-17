@@ -3,7 +3,7 @@ import {
   MetricBlock,
   ControlMetricStrip,
 } from '@/components/workspace/control-plane-primitives';
-import { requireSuperAdminSession } from '@/lib/super-admin-auth';
+import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
 import { getReviewsWorkspace } from '@/lib/super-admin-control-data';
 import { ReviewsQueue } from '@/components/workspace/reviews-queue';
 
@@ -22,7 +22,7 @@ interface PageProps {
 }
 
 export default async function ReviewsPage({ searchParams }: PageProps) {
-  await requireSuperAdminSession();
+  await requireSuperAdminSurfaceAccess('reviews');
 
   const params = await searchParams;
   const status = params.status ?? 'all';

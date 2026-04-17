@@ -6,8 +6,8 @@ import { useMemo, useState } from 'react';
 
 import {
   SUPER_ADMIN_NAV_GROUPS,
+  getFixedRoleLabel,
   navGroupVisibleForRole,
-  normalizeRole,
 } from './super-admin-route-inventory';
 
 interface SuperAdminNavProps {
@@ -194,7 +194,7 @@ export function SuperAdminNav({ role, collapsed = false, onNavigate }: SuperAdmi
         <span className="nav-role-icon" aria-hidden="true">
           Role
         </span>
-        <span className="nav-role-label">{normalizeRole(role).replaceAll('_', ' ')}</span>
+        <span className="nav-role-label">{getFixedRoleLabel(role)}</span>
       </div>
     </nav>
   );

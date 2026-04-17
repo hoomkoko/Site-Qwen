@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 
 import { fetchAdminGateway } from '@/lib/admin-gateway';
-import { requireSuperAdminSession } from '@/lib/super-admin-auth';
+import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
 
 function revalidateBookingSurfaces(bookingId?: string) {
   revalidatePath('/dashboard');
@@ -14,7 +14,7 @@ function revalidateBookingSurfaces(bookingId?: string) {
 }
 
 export async function confirmBookingFormAction(formData: FormData): Promise<void> {
-  await requireSuperAdminSession();
+  await requireSuperAdminSurfaceAccess('bookings');
   const bookingId = String(formData.get('bookingId') ?? '');
 
   if (!bookingId) {
@@ -30,7 +30,7 @@ export async function confirmBookingFormAction(formData: FormData): Promise<void
 }
 
 export async function cancelBookingFormAction(formData: FormData): Promise<void> {
-  await requireSuperAdminSession();
+  await requireSuperAdminSurfaceAccess('bookings');
   const bookingId = String(formData.get('bookingId') ?? '');
   const reason = String(formData.get('reason') ?? 'Cancelled by super-admin');
 
@@ -51,7 +51,7 @@ export async function cancelBookingFormAction(formData: FormData): Promise<void>
 }
 
 export async function resendConfirmationFormAction(formData: FormData): Promise<void> {
-  await requireSuperAdminSession();
+  await requireSuperAdminSurfaceAccess('bookings');
   const bookingId = String(formData.get('bookingId') ?? '');
 
   if (!bookingId) {
@@ -69,7 +69,7 @@ export async function resendConfirmationFormAction(formData: FormData): Promise<
 }
 
 export async function flagBookingFormAction(formData: FormData): Promise<void> {
-  await requireSuperAdminSession();
+  await requireSuperAdminSurfaceAccess('bookings');
   const bookingId = String(formData.get('bookingId') ?? '');
   const flagged = formData.get('flagged') === 'true';
 
@@ -90,7 +90,7 @@ export async function flagBookingFormAction(formData: FormData): Promise<void> {
 }
 
 export async function batchConfirmBookingsFormAction(formData: FormData): Promise<void> {
-  await requireSuperAdminSession();
+  await requireSuperAdminSurfaceAccess('bookings');
   const ids = formData
     .getAll('bookingId')
     .map((id) => String(id).trim())
@@ -111,7 +111,7 @@ export async function batchConfirmBookingsFormAction(formData: FormData): Promis
 }
 
 export async function batchFlagBookingsFormAction(formData: FormData): Promise<void> {
-  await requireSuperAdminSession();
+  await requireSuperAdminSurfaceAccess('bookings');
   const ids = formData
     .getAll('bookingId')
     .map((id) => String(id).trim())

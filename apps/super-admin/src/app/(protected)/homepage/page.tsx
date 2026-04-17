@@ -10,6 +10,7 @@ import {
   MetricBlock,
 } from '@/components/workspace/control-plane-primitives';
 import { AdminGatewayError } from '@/lib/admin-gateway';
+import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
 import { getMediaLibraryData } from '@/lib/super-admin-control-data';
 import { getHomepageMerchandisingWorkspace } from '@/lib/super-admin-merchandising-data';
 
@@ -22,6 +23,8 @@ function toneForReadiness(status: 'ready' | 'warning' | 'blocked') {
 }
 
 export default async function HomepagePage() {
+  await requireSuperAdminSurfaceAccess('homepage');
+
   const [workspaceResult, mediaLibraryResult] = await Promise.allSettled([
     getHomepageMerchandisingWorkspace(),
     getMediaLibraryData(),
