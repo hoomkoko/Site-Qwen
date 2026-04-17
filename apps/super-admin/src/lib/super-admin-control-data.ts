@@ -1,4 +1,4 @@
-import { fetchAdminGateway } from './admin-gateway';
+import { fetchAdminGateway, getAdminGatewayBaseUrl } from './admin-gateway';
 import { getHomepageMerchandisingWorkspace } from './super-admin-merchandising-data';
 import { listSuperAdminTours, type SuperAdminTourRecord } from './super-admin-data';
 import {
@@ -77,6 +77,16 @@ interface GalleryResponse {
   images: GalleryImageRecord[];
 }
 
+interface AdminUsersResponse {
+  users?: Array<{
+    id: string;
+    name?: string | null;
+    email?: string | null;
+    role: string;
+    createdAt: string;
+  }>;
+}
+
 function normalizeGalleryResponse(
   response: GalleryResponse | GalleryImageRecord[] | Record<string, unknown> | null | undefined
 ) {
@@ -93,6 +103,41 @@ function normalizeGalleryResponse(
   }
 
   return [];
+}
+
+function resolveStorefrontAssetUrl(url: string | null | undefined) {
+  if (!url) return '';
+  if (/^https?:\/\//i.test(url)) return url;
+  if (!url.startsWith('/')) return url;
+  return `${getAdminGatewayBaseUrl()}${url}`;
+}
+
+function normalizeRoleGroups(
+  response: AdminRolesResponse | Record<string, unknown> | null | undefined
+) {
+  if (!response || typeof response !== 'object') {
+    return [] as NonNullable<AdminRolesResponse['roles']>;
+  }
+
+  const roles = (response as { roles?: unknown }).roles;
+  return Array.isArray(roles)
+    ? roles.filter((item): item is NonNullable<AdminRolesResponse['roles']>[number] =>
+        Boolean(item && typeof item === 'object')
+      )
+    : [];
+}
+
+function normalizeAuditEntries(
+  response: AuditLogsResponse | Record<string, unknown> | null | undefined
+) {
+  if (!response || typeof response !== 'object') {
+    return [] as AuditLogEntry[];
+  }
+
+  const data = (response as { data?: unknown }).data;
+  return Array.isArray(data)
+    ? data.filter((item): item is AuditLogEntry => Boolean(item && typeof item === 'object'))
+    : [];
 }
 
 interface AdminReviewRecord {
@@ -396,14 +441,21 @@ function getRoleLabel(role: string): string {
 }
 
 export async function getUsersAccessWorkspace(): Promise<UsersAccessWorkspace> {
-  const [rolesRes, auditRes] = await Promise.all([
+  const [rolesResult, auditResult, usersFallbackResult] = await Promise.allSettled([
     fetchAdminGateway<AdminRolesResponse>('/api/admin/roles'),
     fetchAdminGateway<AuditLogsResponse>('/api/admin/audit-logs?targetType=User&limit=50&page=1'),
+    fetchAdminGateway<AdminUsersResponse>('/api/admin/users?limit=200&page=1'),
   ]);
+  const roleGroups =
+    rolesResult.status === 'fulfilled' ? normalizeRoleGroups(rolesResult.value) : [];
+  const auditEntries =
+    auditResult.status === 'fulfilled' ? normalizeAuditEntries(auditResult.value) : [];
+  const fallbackUsers =
+    usersFallbackResult.status === 'fulfilled' ? (usersFallbackResult.value.users ?? []) : [];
 
   // Build active staff list from roles response
-  const activeStaff: StaffUserRecord[] = rolesRes.roles.flatMap((roleGroup) =>
-    roleGroup.members.map((member) => ({
+  const activeStaffFromRoles: StaffUserRecord[] = roleGroups.flatMap((roleGroup) =>
+    (Array.isArray(roleGroup.members) ? roleGroup.members : []).map((member) => ({
       id: member.id,
       name: member.name ?? null,
       email: member.email ?? null,
@@ -414,10 +466,25 @@ export async function getUsersAccessWorkspace(): Promise<UsersAccessWorkspace> {
       previousRole: null,
     }))
   );
+  const activeStaff: StaffUserRecord[] =
+    activeStaffFromRoles.length > 0
+      ? activeStaffFromRoles
+      : fallbackUsers
+          .filter((user) => user.role !== 'CUSTOMER')
+          .map((user) => ({
+            id: user.id,
+            name: user.name ?? null,
+            email: user.email ?? null,
+            role: user.role,
+            roleLabel: getRoleLabel(user.role),
+            status: 'active' as const,
+            joinedLabel: formatDateLabel(user.createdAt),
+            previousRole: null,
+          }));
 
   // Derive suspended users from audit log:
   // A user is suspended if the most recent UPDATE_USER_ROLE entry for them has newRole=CUSTOMER
-  const roleChangeEntries = (auditRes.data ?? []).filter(
+  const roleChangeEntries = auditEntries.filter(
     (entry) => entry.action === 'UPDATE_USER_ROLE' && entry.targetId
   );
 
@@ -496,8 +563,11 @@ export async function getUsersAccessWorkspace(): Promise<UsersAccessWorkspace> {
   }));
 
   // Recent audit entries for display (user-related)
-  const recentAudit = (auditRes.data ?? []).slice(0, 20).map((entry) => {
-    const metadata = entry.metadata ?? {};
+  const recentAudit = auditEntries.slice(0, 20).map((entry) => {
+    const metadata =
+      entry.metadata && typeof entry.metadata === 'object'
+        ? entry.metadata
+        : ({} as Record<string, unknown>);
     let detail = entry.action.replace(/_/g, ' ').toLowerCase();
     if (entry.action === 'UPDATE_USER_ROLE') {
       const from = typeof metadata.oldRole === 'string' ? getRoleLabel(metadata.oldRole) : '?';
@@ -830,6 +900,7 @@ export async function getMediaLibraryData(params?: { page?: number }) {
 
     return {
       ...image,
+      url: resolveStorefrontAssetUrl(image.url),
       heroReady,
       verticalReady,
       duplicateWatch,
