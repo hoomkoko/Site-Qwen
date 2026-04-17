@@ -1,8 +1,14 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
+import { SeverityBadge } from '@/components/workspace/control-plane-primitives';
 import { requireSuperAdminSession } from '@/lib/super-admin-auth';
-import { getBookingDetail, type BookingStatus } from '@/lib/super-admin-bookings-data';
+import {
+  getBookingDetail,
+  type BookingIssueSeverity,
+  type BookingStatus,
+  type CancellationStatus,
+} from '@/lib/super-admin-bookings-data';
 
 import {
   cancelBookingAction,
@@ -28,6 +34,25 @@ function StatusChip({ status }: { status: BookingStatus }) {
       {labels[status]}
     </span>
   );
+}
+
+function CancellationChip({ status }: { status: CancellationStatus }) {
+  const labels: Record<CancellationStatus, string> = {
+    active: 'Active',
+    cancelled: 'Cancelled',
+    refunded: 'Refunded',
+  };
+
+  return (
+    <span className="booking-cancellation-chip" data-status={status}>
+      {labels[status]}
+    </span>
+  );
+}
+
+function toSeverity(issue: BookingIssueSeverity): 'blocker' | 'warning' | 'info' {
+  if (issue === 'issue') return 'blocker';
+  return issue;
 }
 
 export default async function BookingDetailPage({ params }: PageProps) {
@@ -126,6 +151,10 @@ export default async function BookingDetailPage({ params }: PageProps) {
                 </p>
               </article>
               <article className="booking-summary-item">
+                <p className="booking-summary-label">Cancellation</p>
+                <CancellationChip status={booking.cancellationStatus} />
+              </article>
+              <article className="booking-summary-item">
                 <p className="booking-summary-label">Option</p>
                 <p className="booking-summary-value">{booking.optionLabel}</p>
               </article>
@@ -163,6 +192,28 @@ export default async function BookingDetailPage({ params }: PageProps) {
                   </div>
                 </div>
               </div>
+            )}
+          </section>
+
+          <section className="workspace-panel booking-card">
+            <h2 className="booking-card-title booking-card-title-small">Issue triage</h2>
+            {booking.issues.length > 0 ? (
+              <div className="booking-detail-issue-list">
+                {booking.issues.map((issue) => (
+                  <article key={issue.code} className="booking-detail-issue-card">
+                    <div className="booking-detail-issue-head">
+                      <SeverityBadge severity={toSeverity(issue.severity)}>
+                        {issue.title}
+                      </SeverityBadge>
+                    </div>
+                    <p className="booking-detail-issue-copy">{issue.detail}</p>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <p className="booking-detail-issue-empty">
+                No active booking issues. This reservation is operationally healthy.
+              </p>
             )}
           </section>
 
@@ -227,6 +278,12 @@ export default async function BookingDetailPage({ params }: PageProps) {
                 className="control-ghost-button booking-full-width-link"
               >
                 View tour in catalog
+              </Link>
+              <Link
+                href="/bookings?issueState=actionable"
+                className="control-ghost-button booking-full-width-link"
+              >
+                Open action queue
               </Link>
             </div>
           </section>

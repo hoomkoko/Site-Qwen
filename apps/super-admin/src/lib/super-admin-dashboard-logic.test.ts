@@ -32,6 +32,9 @@ function booking(id: string, createdAt: string): BookingRecord {
     channel: 'direct',
     notes: '',
     flagged: false,
+    cancellationStatus: 'active',
+    issues: [],
+    topIssue: null,
   };
 }
 

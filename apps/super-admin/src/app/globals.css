@@ -2996,6 +2996,12 @@ tr:hover .row-action-trigger {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
+.bookings-filter-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 .bookings-search-form {
   display: flex;
   align-items: center;
@@ -3050,6 +3056,30 @@ tr:hover .row-action-trigger {
   text-transform: uppercase;
 }
 
+.booking-cancellation-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: rgba(16, 32, 48, 0.06);
+  color: var(--text-secondary);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.booking-cancellation-chip[data-status='cancelled'] {
+  background: rgba(220, 38, 38, 0.1);
+  color: #b91c1c;
+}
+
+.booking-cancellation-chip[data-status='refunded'] {
+  background: rgba(107, 114, 128, 0.12);
+  color: #4b5563;
+}
+
 .booking-tour-cell {
   overflow: hidden;
 }
@@ -3085,6 +3115,26 @@ tr:hover .row-action-trigger {
   display: block;
   font-size: 0.76rem;
   color: var(--muted);
+}
+
+.booking-issue-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.booking-issue-meta,
+.booking-issue-empty {
+  font-size: 0.74rem;
+  color: var(--muted);
+  text-transform: capitalize;
+}
+
+.booking-state-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
 }
 
 .booking-payment-text,
@@ -3124,6 +3174,40 @@ tr:hover .row-action-trigger {
 .booking-drawer-special-value {
   font-size: 0.85rem;
   line-height: 1.5;
+}
+
+.booking-issue-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.booking-issue-card,
+.booking-detail-issue-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.74);
+}
+
+.booking-issue-card-head,
+.booking-detail-issue-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.booking-issue-detail,
+.booking-detail-issue-copy,
+.booking-issue-empty-copy,
+.booking-detail-issue-empty {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.55;
+  color: var(--text-secondary);
 }
 
 .booking-timeline-event {
@@ -3175,6 +3259,12 @@ tr:hover .row-action-trigger {
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+
+.booking-detail-issue-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .booking-card {

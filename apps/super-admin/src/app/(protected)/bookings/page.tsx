@@ -9,6 +9,7 @@ import { requireSuperAdminSession } from '@/lib/super-admin-auth';
 import {
   getBookingMetrics,
   listBookings,
+  type BookingIssueFilter,
   type BookingStatus,
 } from '@/lib/super-admin-bookings-data';
 
@@ -27,10 +28,19 @@ const STATUS_FILTERS: { label: string; value: BookingStatus | '' }[] = [
   { label: 'Refunded', value: 'refunded' },
 ];
 
+const ISSUE_FILTERS: { label: string; value: BookingIssueFilter | '' }[] = [
+  { label: 'All bookings', value: '' },
+  { label: 'Action queue', value: 'actionable' },
+  { label: 'Issues', value: 'issue' },
+  { label: 'Warnings', value: 'warning' },
+  { label: 'Info', value: 'info' },
+];
+
 interface PageProps {
   searchParams: Promise<{
     page?: string;
     status?: string;
+    issueState?: string;
     query?: string;
     channel?: string;
   }>;
@@ -42,6 +52,7 @@ export default async function BookingsPage({ searchParams }: PageProps) {
   const params = await searchParams;
   const page = Math.max(1, parseInt(params.page ?? '1', 10));
   const status = (params.status ?? '') as BookingStatus | '';
+  const issueState = (params.issueState ?? '') as BookingIssueFilter | '';
   const query = params.query ?? '';
   const channel = params.channel ?? '';
 
@@ -49,6 +60,7 @@ export default async function BookingsPage({ searchParams }: PageProps) {
     page,
     limit: 25,
     status,
+    issueState,
     query,
     channel,
   });
@@ -58,6 +70,9 @@ export default async function BookingsPage({ searchParams }: PageProps) {
   function buildUrl(overrides: Record<string, string | number | undefined>) {
     const qs = new URLSearchParams();
     if (overrides.status ?? status) qs.set('status', String(overrides.status ?? status));
+    if (overrides.issueState ?? issueState) {
+      qs.set('issueState', String(overrides.issueState ?? issueState));
+    }
     if (overrides.query ?? query) qs.set('query', String(overrides.query ?? query));
     if (overrides.channel ?? channel) qs.set('channel', String(overrides.channel ?? channel));
     const p = overrides.page ?? page;
@@ -68,6 +83,7 @@ export default async function BookingsPage({ searchParams }: PageProps) {
 
   const tableQuery = new URLSearchParams();
   if (status) tableQuery.set('status', status);
+  if (issueState) tableQuery.set('issueState', issueState);
   if (query) tableQuery.set('query', query);
   if (channel) tableQuery.set('channel', channel);
 
@@ -76,8 +92,8 @@ export default async function BookingsPage({ searchParams }: PageProps) {
       <ControlPageHeader
         eyebrow="Overview / Bookings"
         title="Bookings workspace"
-        description="Track booking lifecycle, surface pending operations, and resolve customer-impacting issues quickly."
-        meta={`${pagination.total.toLocaleString()} bookings total${status ? ` | ${status}` : ''}`}
+        description="Run SeaLand booking operations with explicit issue triage, payment visibility, and customer follow-up from one queue."
+        meta={`${pagination.total.toLocaleString()} bookings${status ? ` | booking status: ${status}` : ''}${issueState ? ` | issue state: ${issueState}` : ''}`}
         actions={
           <Link href="/customers" className="control-secondary-link">
             Customer records
@@ -93,45 +109,67 @@ export default async function BookingsPage({ searchParams }: PageProps) {
           tone="info"
         />
         <MetricBlock
-          label="Confirmed"
-          value={metrics.confirmedCount}
-          support="Active confirmed bookings"
-          tone="success"
+          label="Action queue"
+          value={metrics.actionableCount}
+          support="Bookings needing triage"
+          tone={metrics.actionableCount > 0 ? 'warning' : 'success'}
         />
         <MetricBlock
-          label="Pending"
-          value={metrics.pendingCount}
-          support="Awaiting operator action"
-          tone={metrics.pendingCount > 0 ? 'warning' : 'default'}
+          label="Payment issues"
+          value={metrics.paymentIssueCount}
+          support="Failed payment follow-up"
+          tone={metrics.paymentIssueCount > 0 ? 'danger' : 'default'}
         />
         <MetricBlock
-          label="Revenue (paid)"
-          value={metrics.formattedRevenue}
-          support="Confirmed payments only"
-          tone="default"
+          label="Pending confirmation"
+          value={metrics.pendingConfirmationCount}
+          support="Bookings awaiting state change"
+          tone={metrics.pendingConfirmationCount > 0 ? 'warning' : 'default'}
+        />
+        <MetricBlock
+          label="Refund follow-up"
+          value={metrics.cancellationFollowUpCount}
+          support="Cancelled bookings still paid"
+          tone={metrics.cancellationFollowUpCount > 0 ? 'warning' : 'default'}
         />
       </section>
 
       <TableToolbar
         sticky
         leading={
-          <div className="filter-row">
-            {STATUS_FILTERS.map((filter) => (
-              <Link
-                key={filter.value}
-                href={buildUrl({ status: filter.value, page: 1 })}
-                className="filter-chip"
-                data-active={status === filter.value ? 'true' : 'false'}
-                aria-current={status === filter.value ? 'page' : undefined}
-              >
-                {filter.label}
-              </Link>
-            ))}
+          <div className="bookings-filter-stack">
+            <div className="filter-row">
+              {ISSUE_FILTERS.map((filter) => (
+                <Link
+                  key={filter.value}
+                  href={buildUrl({ issueState: filter.value, page: 1 })}
+                  className="filter-chip"
+                  data-active={issueState === filter.value ? 'true' : 'false'}
+                  aria-current={issueState === filter.value ? 'page' : undefined}
+                >
+                  {filter.label}
+                </Link>
+              ))}
+            </div>
+            <div className="filter-row">
+              {STATUS_FILTERS.map((filter) => (
+                <Link
+                  key={filter.value}
+                  href={buildUrl({ status: filter.value, page: 1 })}
+                  className="filter-chip"
+                  data-active={status === filter.value ? 'true' : 'false'}
+                  aria-current={status === filter.value ? 'page' : undefined}
+                >
+                  {filter.label}
+                </Link>
+              ))}
+            </div>
           </div>
         }
         trailing={
           <form method="GET" action="/bookings" className="bookings-search-form">
             {status && <input type="hidden" name="status" value={status} />}
+            {issueState && <input type="hidden" name="issueState" value={issueState} />}
             {channel && <input type="hidden" name="channel" value={channel} />}
             <input
               type="search"
@@ -144,7 +182,7 @@ export default async function BookingsPage({ searchParams }: PageProps) {
             <button type="submit" className="control-secondary-link">
               Search
             </button>
-            {(query || status || channel) && (
+            {(query || status || issueState || channel) && (
               <Link href="/bookings" className="control-ghost-button">
                 Clear
               </Link>
