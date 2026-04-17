@@ -37,7 +37,9 @@ ENV NEXT_PUBLIC_BASE_URL=$NEXT_PUBLIC_BASE_URL
 ENV NEXT_TELEMETRY_DISABLED=1
 
 COPY --from=deps /app/node_modules ./node_modules
-COPY . .
+COPY package.json package-lock.json* tsconfig.base.json turbo.json ./
+COPY packages ./packages
+COPY apps/storefront ./apps/storefront
 COPY --from=deps /app/apps/storefront/src/generated ./apps/storefront/src/generated
 
 WORKDIR /app/apps/storefront
