@@ -339,14 +339,6 @@ function WorkspaceHeader({
               >
                 Options (drawer)
               </button>
-              <Link
-                href={`/tours/${studio.tour.id}`}
-                role="menuitem"
-                className="ts-more-item ts-more-link"
-                onClick={() => setMoreOpen(false)}
-              >
-                Full Options studio ↗
-              </Link>
               <div className="ts-more-sep" />
               <form action={updateTourReleaseAction}>
                 <input type="hidden" name="tourId" value={studio.tour.id} />
@@ -1178,13 +1170,6 @@ function OptionStudioDrawer({
                 >
                   + New option
                 </button>
-                <Link
-                  href={`/catalog/options?tour=${studio.tour.id}`}
-                  className="control-ghost-button"
-                  onClick={handleCloseDrawer}
-                >
-                  Full studio ↗
-                </Link>
               </div>
 
               {studio.options.length === 0 ? (
@@ -1345,9 +1330,6 @@ function OptionDrawerRow({
           >
             Archive
           </button>
-          <button type="button" className="ts-section-action-link" onClick={onEdit}>
-            Full editor ↗
-          </button>
         </div>
       )}
     </article>
@@ -1365,6 +1347,7 @@ export function TourStudioWorkspace({
   onboardingStep = 'option',
   initialSection,
   initialOptionId = null,
+  createOptionInDrawer = false,
   openOptionsDrawer = false,
   initialPreviewOpen = false,
 }: {
@@ -1376,6 +1359,7 @@ export function TourStudioWorkspace({
   onboardingStep?: OnboardingStep;
   initialSection?: FormSection;
   initialOptionId?: string | null;
+  createOptionInDrawer?: boolean;
   openOptionsDrawer?: boolean;
   initialPreviewOpen?: boolean;
 }) {
@@ -1396,9 +1380,11 @@ export function TourStudioWorkspace({
   const [drawerState, setDrawerState] = useState<DrawerState>(
     initialOptionId
       ? initialOptionId
-      : openOptionsDrawer || (onboarding && onboardingStep === 'option')
-        ? 'list'
-        : 'closed'
+      : createOptionInDrawer
+        ? 'create'
+        : openOptionsDrawer || (onboarding && onboardingStep === 'option')
+          ? 'list'
+          : 'closed'
   );
 
   const handleFocusSection = useCallback((section: FormSection) => setFocusedSection(section), []);
@@ -1602,7 +1588,7 @@ export function TourStudioWorkspace({
               <span className="ts-section-card-kicker">Options</span>
               <h3>Sellable options ({studio.options.length})</h3>
               <button type="button" className="ts-section-action-link" onClick={handleOpenOptions}>
-                Manage options
+                Open options drawer
               </button>
             </div>
 

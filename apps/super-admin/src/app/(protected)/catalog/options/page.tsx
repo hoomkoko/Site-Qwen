@@ -1,14 +1,14 @@
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 
 import { StatusBadge } from '@/components/shell/status-badge';
-import { OptionStudioEditorForm } from '@/components/studio/option-studio-editor-form';
 import {
   ControlPageHeader,
   EmptyState,
   ErrorState,
 } from '@/components/workspace/control-plane-primitives';
 import { AdminGatewayError } from '@/lib/admin-gateway';
-import { createEmptyOptionCard, getOptionsStudioWorkspace } from '@/lib/super-admin-studio-data';
+import { getOptionsStudioWorkspace } from '@/lib/super-admin-studio-data';
 
 function buildOptionsHref({
   query,
@@ -27,6 +27,20 @@ function buildOptionsHref({
 
   const queryString = params.toString();
   return queryString ? `/catalog/options?${queryString}` : '/catalog/options';
+}
+
+function buildTourStudioOptionsHref(tourId: string, optionId?: string, createOption?: boolean) {
+  const params = new URLSearchParams({ section: 'options' });
+
+  if (optionId) {
+    params.set('optionId', optionId);
+  }
+
+  if (createOption) {
+    params.set('createOption', '1');
+  }
+
+  return `/tours/${tourId}?${params.toString()}`;
 }
 
 export default async function OptionsStudioPage({
@@ -77,10 +91,11 @@ export default async function OptionsStudioPage({
     );
   }
 
-  const createMode = params.create === '1';
-  const editorOption = createMode
-    ? createEmptyOptionCard({ title: 'New option draft' })
-    : workspace.selectedOption;
+  if (params.create === '1') {
+    redirect(buildTourStudioOptionsHref(workspace.selectedTour.id, undefined, true));
+  }
+
+  const editorOption = workspace.selectedOption;
   const publishWarnings = workspace.alerts.map((alert) => alert.message);
 
   return (
@@ -119,13 +134,10 @@ export default async function OptionsStudioPage({
 
         <div className="tour-studio-header-links">
           <Link
-            href={
-              buildOptionsHref({ query: params.query, tour: workspace.selectedTour.id }) +
-              '&create=1'
-            }
+            href={buildTourStudioOptionsHref(workspace.selectedTour.id, undefined, true)}
             className="control-primary-link"
           >
-            New option
+            Create in Tour Studio
           </Link>
           <Link
             href={`/catalog/tours/${workspace.selectedTour.id}`}
@@ -261,11 +273,7 @@ export default async function OptionsStudioPage({
                 return (
                   <Link
                     key={option.id}
-                    href={buildOptionsHref({
-                      query: params.query,
-                      tour: workspace.selectedTour.id,
-                      option: option.id,
-                    })}
+                    href={buildTourStudioOptionsHref(workspace.selectedTour.id, option.id)}
                     className="option-summary-card"
                     data-selected={isSelected ? 'true' : 'false'}
                   >
@@ -304,13 +312,16 @@ export default async function OptionsStudioPage({
         <aside className="workspace-panel inspector-panel">
           <div className="panel-head">
             <div>
-              <span className="panel-kicker">Inspector</span>
-              <h2>{createMode ? 'New option draft' : workspace.selectedOption.title}</h2>
+              <span className="panel-kicker">Authoring path</span>
+              <h2>{workspace.selectedOption.title}</h2>
             </div>
             <StatusBadge tone={editorOption.state}>{editorOption.state}</StatusBadge>
           </div>
 
-          <p className="inspector-copy">{editorOption.nextAction}</p>
+          <p className="inspector-copy">
+            Option authoring now happens inside Tour Studio so pricing, readiness, and default
+            posture stay in sync with the parent tour.
+          </p>
 
           <div className="inspector-section">
             <span className="inspector-label">Sellable summary</span>
@@ -364,24 +375,30 @@ export default async function OptionsStudioPage({
           </div>
 
           <div className="inspector-section">
-            <OptionStudioEditorForm tourId={workspace.selectedTour.id} option={editorOption} />
+            <span className="inspector-label">Use Tour Studio for edits</span>
+            <ul className="support-list">
+              <li>Create, edit, duplicate, archive, and set default from the option drawer.</li>
+              <li>Tour-level price band and readiness refresh in the same workspace after save.</li>
+              <li>Keep the parent tour visible while adjusting sellable option details.</li>
+            </ul>
           </div>
 
           <div className="inspector-actions">
             <Link
-              href={`/catalog/tours/${workspace.selectedTour.id}`}
+              href={buildTourStudioOptionsHref(
+                workspace.selectedTour.id,
+                workspace.selectedOption.id
+              )}
               className="control-secondary-link"
             >
-              Back to tour studio
+              Edit in Tour Studio
             </Link>
-            {!createMode ? (
-              <Link
-                href={`/catalog/options/${workspace.selectedOption.id}?tour=${workspace.selectedTour.id}`}
-                className="control-secondary-link"
-              >
-                Dedicated editor
-              </Link>
-            ) : null}
+            <Link
+              href={buildTourStudioOptionsHref(workspace.selectedTour.id, undefined, true)}
+              className="control-secondary-link"
+            >
+              Create option in Tour Studio
+            </Link>
             <Link href="/catalog/tours?view=unpublished" className="control-primary-link">
               Open publish queue
             </Link>

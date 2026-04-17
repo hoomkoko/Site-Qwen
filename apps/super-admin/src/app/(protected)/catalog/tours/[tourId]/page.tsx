@@ -32,6 +32,7 @@ export default async function TourStudioPage({
     step?: string;
     section?: string;
     optionId?: string;
+    createOption?: string;
     preview?: string;
   }>;
 }) {
@@ -68,6 +69,10 @@ export default async function TourStudioPage({
     typeof feedback.optionId === 'string' && feedback.optionId.trim().length > 0
       ? feedback.optionId.trim()
       : null;
+  const createOptionInDrawer =
+    feedback.createOption === '1' ||
+    feedback.createOption === 'true' ||
+    feedback.createOption === 'yes';
   const openOptionsDrawer = feedback.section === 'options' || initialOptionId !== null;
   const previewRequested =
     feedback.preview === '1' || feedback.preview === 'true' || feedback.preview === 'yes';
@@ -116,6 +121,7 @@ export default async function TourStudioPage({
       onboardingStep={onboardingStep}
       initialSection={requestedSection}
       initialOptionId={initialOptionId}
+      createOptionInDrawer={createOptionInDrawer}
       openOptionsDrawer={openOptionsDrawer}
       initialPreviewOpen={previewRequested}
     />
