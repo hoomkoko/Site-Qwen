@@ -10,7 +10,6 @@ export type { StudioMutationState };
 
 function revalidateUsersSurfaces() {
   revalidatePath('/users-access');
-  revalidatePath('/governance/roles');
   revalidatePath('/dashboard');
 }
 
@@ -137,5 +136,34 @@ export async function reactivateUserAction(
     return { status: 'success', message: 'User reactivated. Access restored.' };
   } catch {
     return { status: 'error', message: 'Failed to reactivate user. Please try again.' };
+  }
+}
+
+// —— Resend invite ——---------------------------------------------------------
+
+export async function resendInviteAction(
+  _prev: StudioMutationState,
+  formData: FormData
+): Promise<StudioMutationState> {
+  await requireSuperAdminSurfaceAccess('users');
+
+  const userId = formData.get('userId') as string | null;
+  if (!userId) return { status: 'error', message: 'User ID is required.' };
+
+  try {
+    try {
+      await fetchAdminGateway(`/api/admin/users/${userId}/resend-invite`, {
+        method: 'POST',
+      });
+    } catch {
+      await fetchAdminGateway(`/api/admin/users/${userId}/invite`, {
+        method: 'POST',
+      });
+    }
+
+    revalidateUsersSurfaces();
+    return { status: 'success', message: 'Invite resent.' };
+  } catch {
+    return { status: 'error', message: 'Failed to resend invite. Please try again.' };
   }
 }

@@ -7,6 +7,7 @@ import {
   updateUserRoleAction,
   suspendUserAction,
   reactivateUserAction,
+  resendInviteAction,
   type StudioMutationState,
 } from '@/app/(protected)/users-access/actions';
 
@@ -75,6 +76,7 @@ function UserRowActions({ user }: { user: StaffUserRecord }) {
   const [editing, setEditing] = useState(false);
   const [suspendState, dispatchSuspend] = useActionState(suspendUserAction, IDLE);
   const [reactivateState, dispatchReactivate] = useActionState(reactivateUserAction, IDLE);
+  const [resendInviteState, dispatchResendInvite] = useActionState(resendInviteAction, IDLE);
 
   if (user.status === 'suspended') {
     return (
@@ -105,6 +107,12 @@ function UserRowActions({ user }: { user: StaffUserRecord }) {
       <button type="button" className="ur-action-btn" onClick={() => setEditing(true)}>
         Change role
       </button>
+      <form action={dispatchResendInvite}>
+        <input type="hidden" name="userId" value={user.id} />
+        <FormSubmitButton className="ur-action-btn" pendingLabel="Resending...">
+          Resend invite
+        </FormSubmitButton>
+      </form>
       <form action={dispatchSuspend}>
         <input type="hidden" name="userId" value={user.id} />
         <FormSubmitButton
@@ -114,6 +122,12 @@ function UserRowActions({ user }: { user: StaffUserRecord }) {
           Suspend
         </FormSubmitButton>
       </form>
+      <a href="#recent-governance-actions" className="ur-action-btn">
+        View audit history
+      </a>
+      {resendInviteState.status === 'error' && (
+        <span className="ur-inline-error">{resendInviteState.message}</span>
+      )}
       {suspendState.status === 'error' && (
         <span className="ur-inline-error">{suspendState.message}</span>
       )}

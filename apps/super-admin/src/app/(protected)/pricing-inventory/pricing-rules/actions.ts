@@ -23,10 +23,9 @@ function parseOptionalString(value: FormDataEntryValue | null) {
 }
 
 function revalidatePricingPaths() {
-  revalidatePath('/pricing-inventory/pricing-rules');
-  revalidatePath('/pricing-inventory/availability');
-  revalidatePath('/catalog/options');
-  revalidatePath('/catalog/tours');
+  revalidatePath('/reporting');
+  revalidatePath('/bookings');
+  revalidatePath('/tours');
 }
 
 export async function createPricingRuleAction(formData: FormData) {

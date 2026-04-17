@@ -22,7 +22,7 @@ function buildTabHref(tab: MediaLibraryTab, params: URLSearchParams) {
   }
   next.delete('page');
   const qs = next.toString();
-  return qs ? `/content-media/library?${qs}` : '/content-media/library';
+  return qs ? `/media?${qs}` : '/media';
 }
 
 interface MediaLibraryTabBarProps {

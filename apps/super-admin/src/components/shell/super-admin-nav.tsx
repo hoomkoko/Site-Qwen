@@ -9,9 +9,11 @@ import {
   getFixedRoleLabel,
   navGroupVisibleForRole,
 } from './super-admin-route-inventory';
+import { type SuperAdminUiLanguage, translateShellLabel } from './super-admin-i18n';
 
 interface SuperAdminNavProps {
   role: string;
+  locale: SuperAdminUiLanguage;
   collapsed?: boolean;
   onNavigate?: () => void;
 }
@@ -50,7 +52,7 @@ function saveOpenGroups(groups: Set<string>) {
 
 const DEFAULT_OPEN_GROUPS = new Set<string>(['dashboard', 'tours']);
 
-export function SuperAdminNav({ role, collapsed = false, onNavigate }: SuperAdminNavProps) {
+export function SuperAdminNav({ role, locale, collapsed = false, onNavigate }: SuperAdminNavProps) {
   const pathname = usePathname();
   const [openGroups, setOpenGroups] = useState<Set<string>>(() => {
     if (typeof window === 'undefined') {
@@ -103,7 +105,10 @@ export function SuperAdminNav({ role, collapsed = false, onNavigate }: SuperAdmi
 
   if (collapsed) {
     return (
-      <nav className="control-nav control-nav-collapsed" aria-label="Collapsed navigation">
+      <nav
+        className="control-nav control-nav-collapsed"
+        aria-label={translateShellLabel(locale, 'Primary navigation')}
+      >
         {visibleGroups.map((group) => {
           const primary = group.children.find((child) => child.primary) ?? group.children[0];
           const active = isGroupActive(
@@ -117,8 +122,8 @@ export function SuperAdminNav({ role, collapsed = false, onNavigate }: SuperAdmi
               href={primary.href}
               className="control-nav-icon-link"
               data-active={active ? 'true' : 'false'}
-              aria-label={group.label}
-              title={group.label}
+              aria-label={translateShellLabel(locale, group.label)}
+              title={translateShellLabel(locale, group.label)}
               onClick={onNavigate}
             >
               <span>{group.icon}</span>
@@ -136,7 +141,7 @@ export function SuperAdminNav({ role, collapsed = false, onNavigate }: SuperAdmi
   }
 
   return (
-    <nav className="control-nav" aria-label="Super admin navigation">
+    <nav className="control-nav" aria-label={translateShellLabel(locale, 'Primary navigation')}>
       {visibleGroups.map((group) => {
         const open = resolvedOpenGroups.has(group.id);
         const groupActive = isGroupActive(
@@ -157,7 +162,7 @@ export function SuperAdminNav({ role, collapsed = false, onNavigate }: SuperAdmi
               <span className="nav-section-icon" aria-hidden="true">
                 {group.icon}
               </span>
-              <span className="nav-section-label">{group.label}</span>
+              <span className="nav-section-label">{translateShellLabel(locale, group.label)}</span>
               <span className="nav-section-chevron" data-open={open ? 'true' : 'false'} />
             </button>
 
@@ -175,7 +180,9 @@ export function SuperAdminNav({ role, collapsed = false, onNavigate }: SuperAdmi
                       role="listitem"
                       onClick={onNavigate}
                     >
-                      <span className="nav-item-label">{child.label}</span>
+                      <span className="nav-item-label">
+                        {translateShellLabel(locale, child.label)}
+                      </span>
                       {child.shortcut && (
                         <span className="nav-item-badge" aria-label={`Shortcut ${child.shortcut}`}>
                           {child.shortcut}
@@ -192,7 +199,7 @@ export function SuperAdminNav({ role, collapsed = false, onNavigate }: SuperAdmi
 
       <div className="nav-role-badge" title={`Signed in as ${role}`}>
         <span className="nav-role-icon" aria-hidden="true">
-          Role
+          {translateShellLabel(locale, 'Role')}
         </span>
         <span className="nav-role-label">{getFixedRoleLabel(role)}</span>
       </div>

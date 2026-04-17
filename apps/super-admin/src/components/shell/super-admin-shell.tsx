@@ -12,6 +12,7 @@ import { ToastProvider } from '@/components/workspace/toast-notification';
 import { SUPER_ADMIN_GOTO_SHORTCUTS } from './super-admin-route-inventory';
 import { StatusBadge } from './status-badge';
 import { SuperAdminCommandMenu } from './super-admin-command-menu';
+import { translateShellLabel, useSuperAdminUiLanguage } from './super-admin-i18n';
 import { SuperAdminNav } from './super-admin-nav';
 
 const BREADCRUMB_LABELS: Readonly<Record<string, string>> = {
@@ -21,7 +22,7 @@ const BREADCRUMB_LABELS: Readonly<Record<string, string>> = {
   homepage: 'Homepage',
   media: 'Media',
   taxonomy: 'Taxonomy',
-  'users-access': 'Users & Access',
+  'users-access': 'Users & Roles',
   catalog: 'Catalog',
   tours: 'Tours',
   options: 'Options',
@@ -79,13 +80,14 @@ const INITIAL_NOTIFICATIONS: Notification[] = [
   },
 ];
 
-function Breadcrumb({ pathname }: { pathname: string }) {
+function Breadcrumb({ pathname, locale }: { pathname: string; locale: 'en' | 'tr' }) {
   const segments = pathname.split('/').filter(Boolean);
+  const t = (label: string) => translateShellLabel(locale, label);
 
   const crumbs = [
     { label: 'SeaLand', href: '/dashboard' },
     ...segments.map((segment, index) => ({
-      label: BREADCRUMB_LABELS[segment] ?? segment,
+      label: t(BREADCRUMB_LABELS[segment] ?? segment),
       href: '/' + segments.slice(0, index + 1).join('/'),
     })),
   ];
@@ -313,6 +315,7 @@ export function SuperAdminShell({
   session: SuperAdminSession;
   children: React.ReactNode;
 }) {
+  const { language, setLanguage } = useSuperAdminUiLanguage();
   const pathname = usePathname();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     if (typeof window === 'undefined') {
@@ -390,11 +393,12 @@ export function SuperAdminShell({
   }, [toggleSidebarCollapsed]);
 
   const environmentLabel = process.env.NEXT_PUBLIC_SUPER_ADMIN_ENV || 'Production';
+  const t = (label: string) => translateShellLabel(language, label);
 
   return (
     <>
       <a href="#main-content" className="skip-to-content">
-        Skip to main content
+        {t('Skip to main content')}
       </a>
 
       <div
@@ -405,7 +409,7 @@ export function SuperAdminShell({
         <button
           type="button"
           className="control-sidebar-backdrop"
-          aria-label="Close navigation"
+          aria-label={t('Close navigation')}
           onClick={() => setMobileSidebarOpen(false)}
         />
 
@@ -413,7 +417,7 @@ export function SuperAdminShell({
           className="control-sidebar"
           data-collapsed={sidebarCollapsed ? 'true' : 'false'}
           data-mobile-open={mobileSidebarOpen ? 'true' : 'false'}
-          aria-label="Primary navigation"
+          aria-label={t('Primary navigation')}
         >
           <div className="control-sidebar-top">
             <div className="control-brand-lockup">
@@ -422,12 +426,13 @@ export function SuperAdminShell({
                 <span className="control-brand-accent">Ops</span>
               </Link>
               {!sidebarCollapsed && (
-                <p className="control-brand-copy">SeaLand internal operating system</p>
+                <p className="control-brand-copy">{t('SeaLand internal operating system')}</p>
               )}
             </div>
 
             <SuperAdminNav
               role={session.role}
+              locale={language}
               collapsed={sidebarCollapsed}
               onNavigate={() => setMobileSidebarOpen(false)}
             />
@@ -454,12 +459,12 @@ export function SuperAdminShell({
                 type="button"
                 className="toolbar-nav-toggle"
                 onClick={() => setMobileSidebarOpen((prev) => !prev)}
-                aria-label="Toggle navigation"
+                aria-label={t('Toggle navigation')}
                 aria-expanded={mobileSidebarOpen}
               >
                 <span aria-hidden="true" />
               </button>
-              <Breadcrumb pathname={pathname} />
+              <Breadcrumb pathname={pathname} locale={language} />
             </div>
 
             <div className="toolbar-center cp-toolbar-priority-cmd">
@@ -468,6 +473,28 @@ export function SuperAdminShell({
 
             <div className="toolbar-right">
               <StatusBadge tone="environment">{environmentLabel}</StatusBadge>
+              <div
+                className="toolbar-lang-switch"
+                role="group"
+                aria-label={t('Interface language')}
+              >
+                <button
+                  type="button"
+                  className="control-ghost-button"
+                  data-active={language === 'en' ? 'true' : 'false'}
+                  onClick={() => setLanguage('en')}
+                >
+                  EN
+                </button>
+                <button
+                  type="button"
+                  className="control-ghost-button"
+                  data-active={language === 'tr' ? 'true' : 'false'}
+                  onClick={() => setLanguage('tr')}
+                >
+                  TR
+                </button>
+              </div>
 
               <NotificationBell
                 notifications={notifications}
@@ -482,7 +509,7 @@ export function SuperAdminShell({
               />
 
               <Link href="/tours/new" className="control-primary-link toolbar-primary-action">
-                New Tour
+                {t('New Tour')}
               </Link>
 
               <UserMenu session={session} />

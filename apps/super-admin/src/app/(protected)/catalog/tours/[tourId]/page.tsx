@@ -10,13 +10,18 @@ import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
 
 const STUDIO_SECTIONS = new Set([
   'basics',
-  'taxonomy',
   'media',
+  'itinerary',
+  'meeting-point',
+  'pricing-availability',
+  'options',
+  'preview',
+  'homepage-merchandising',
+  'taxonomy',
   'commercials',
   'logistics',
   'content',
   'quality',
-  'preview',
   'seo',
   'publish',
 ]);
@@ -27,6 +32,8 @@ export default async function TourStudioPage({
 }: {
   params: Promise<{ tourId: string }>;
   searchParams: Promise<{
+    actionStatus?: string;
+    actionMessage?: string;
     releaseStatus?: string;
     releaseMessage?: string;
     onboarding?: string;
@@ -41,15 +48,17 @@ export default async function TourStudioPage({
 
   const { tourId } = await params;
   const feedback = await searchParams;
+  const feedbackStatusValue = feedback.actionStatus ?? feedback.releaseStatus;
+  const feedbackMessageValue = feedback.actionMessage ?? feedback.releaseMessage;
   const releaseFeedbackStatus =
-    feedback.releaseStatus === 'success'
+    feedbackStatusValue === 'success'
       ? 'success'
-      : feedback.releaseStatus === 'error'
+      : feedbackStatusValue === 'error'
         ? 'error'
         : null;
   const releaseFeedbackMessage =
-    typeof feedback.releaseMessage === 'string' && feedback.releaseMessage.trim().length > 0
-      ? feedback.releaseMessage.trim()
+    typeof feedbackMessageValue === 'string' && feedbackMessageValue.trim().length > 0
+      ? feedbackMessageValue.trim()
       : null;
   const onboarding =
     feedback.onboarding === '1' || feedback.onboarding === 'true' || feedback.onboarding === 'yes';
@@ -63,10 +72,10 @@ export default async function TourStudioPage({
   const requestedSection: TourStudioSection | undefined =
     typeof feedback.section === 'string' && STUDIO_SECTIONS.has(feedback.section)
       ? (feedback.section as TourStudioSection)
-      : feedback.section === 'options' || feedback.section === 'pricing'
-        ? 'commercials'
+      : feedback.section === 'pricing'
+        ? 'pricing-availability'
         : feedback.section === 'experience' || feedback.section === 'itinerary'
-          ? 'content'
+          ? 'itinerary'
           : undefined;
   const initialOptionId =
     typeof feedback.optionId === 'string' && feedback.optionId.trim().length > 0
