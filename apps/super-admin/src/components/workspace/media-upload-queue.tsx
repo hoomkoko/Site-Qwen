@@ -36,38 +36,36 @@ export function MediaUploadQueue() {
   const [state, formAction] = useActionState(uploadMediaQueueAction, initialState);
   const [queuedFiles, setQueuedFiles] = useState<File[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const lastMessageRef = useRef('');
+  const uploadedSignatures = useMemo(
+    () =>
+      new Set(
+        state.items.filter((item) => item.status === 'uploaded').map((item) => itemSignature(item))
+      ),
+    [state.items]
+  );
+  const visibleQueuedFiles = useMemo(
+    () => queuedFiles.filter((file) => !uploadedSignatures.has(fileSignature(file))),
+    [queuedFiles, uploadedSignatures]
+  );
 
   useEffect(() => {
-    syncInputFiles(fileInputRef.current, queuedFiles);
-  }, [queuedFiles]);
-
-  useEffect(() => {
-    if (!state.message || lastMessageRef.current === state.message) return;
-    lastMessageRef.current = state.message;
-
-    const uploaded = new Set(
-      state.items.filter((item) => item.status === 'uploaded').map((item) => itemSignature(item))
-    );
-
-    if (uploaded.size > 0) {
-      setQueuedFiles((current) => current.filter((file) => !uploaded.has(fileSignature(file))));
-    }
-  }, [state]);
+    syncInputFiles(fileInputRef.current, visibleQueuedFiles);
+  }, [visibleQueuedFiles]);
 
   const queueSummary = useMemo(
     () => ({
-      total: queuedFiles.length,
-      bytes: queuedFiles.reduce((sum, file) => sum + file.size, 0),
+      total: visibleQueuedFiles.length,
+      bytes: visibleQueuedFiles.reduce((sum, file) => sum + file.size, 0),
     }),
-    [queuedFiles]
+    [visibleQueuedFiles]
   );
 
   function queueFiles(nextFiles: FileList | null) {
     const incoming = nextFiles ? Array.from(nextFiles).filter((file) => file.size > 0) : [];
     setQueuedFiles((current) => {
       const bySignature = new Map<string, File>();
-      [...current, ...incoming].forEach((file) => bySignature.set(fileSignature(file), file));
+      const activeCurrent = current.filter((file) => !uploadedSignatures.has(fileSignature(file)));
+      [...activeCurrent, ...incoming].forEach((file) => bySignature.set(fileSignature(file), file));
       return [...bySignature.values()];
     });
   }
@@ -133,8 +131,8 @@ export function MediaUploadQueue() {
       </div>
 
       <div className="stack-list">
-        {queuedFiles.length > 0 ? (
-          queuedFiles.map((file) => (
+        {visibleQueuedFiles.length > 0 ? (
+          visibleQueuedFiles.map((file) => (
             <div key={fileSignature(file)} className="stack-row">
               <div className="stack-row-copy">
                 <strong>{file.name}</strong>
@@ -190,8 +188,12 @@ export function MediaUploadQueue() {
             <small>{failedItems.length} failed item(s) remain queued for retry.</small>
           ) : null}
         </div>
-        <button type="submit" className="control-primary-link" disabled={queuedFiles.length === 0}>
-          {queuedFiles.length === 0 ? 'Queue files first' : 'Upload queued assets'}
+        <button
+          type="submit"
+          className="control-primary-link"
+          disabled={visibleQueuedFiles.length === 0}
+        >
+          {visibleQueuedFiles.length === 0 ? 'Queue files first' : 'Upload queued assets'}
         </button>
       </div>
     </form>

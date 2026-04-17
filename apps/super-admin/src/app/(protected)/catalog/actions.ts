@@ -1106,7 +1106,7 @@ export async function createOptionStudioAction(
       };
     }
 
-    redirect(`/catalog/options/${created.id}?tour=${parsed.data.tourId}`);
+    redirect(`/tours/${parsed.data.tourId}?section=options&optionId=${created.id}`);
   } catch (error) {
     return {
       status: 'error',

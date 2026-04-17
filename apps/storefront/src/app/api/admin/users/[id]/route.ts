@@ -7,13 +7,11 @@ import { adminUpdateUserSchema, validateBody } from '@/lib/validations';
 import { log } from '@/lib/logger';
 import { hasAdminAccess } from '@/features/admin/shared/utils/permissions';
 
-type Params = { params: Promise<{ id: string }> };
-
 // PUT /api/admin/users/[id] — admin update user role
-export async function PUT(req: NextRequest, { params }: Params) {
+export async function PUT(req: NextRequest, context: { params: Promise<unknown> }) {
   try {
     const admin = await requireAdmin();
-    const { id } = await params;
+    const { id } = (await context.params) as { id: string };
     const body = await req.json();
 
     const validation = validateBody(adminUpdateUserSchema, body);
@@ -63,4 +61,6 @@ export async function PUT(req: NextRequest, { params }: Params) {
   }
 }
 
-export const PATCH = PUT;
+export async function PATCH(req: NextRequest, context: { params: Promise<unknown> }) {
+  return PUT(req, context);
+}

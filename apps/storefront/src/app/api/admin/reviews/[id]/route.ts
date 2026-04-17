@@ -9,12 +9,10 @@ import { log } from '@/lib/logger';
 const VALID_STATUSES = ['pending', 'approved', 'rejected', 'hidden'] as const;
 type ReviewStatus = (typeof VALID_STATUSES)[number];
 
-type Params = { params: Promise<{ id: string }> };
-
-export async function PATCH(req: NextRequest, { params }: Params) {
+export async function PATCH(req: NextRequest, context: { params: Promise<unknown> }) {
   try {
     const admin = await requireAdmin();
-    const { id } = await params;
+    const { id } = (await context.params) as { id: string };
     const body = await req.json();
 
     const review = await prisma.review.findUnique({ where: { id } });

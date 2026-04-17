@@ -116,38 +116,33 @@ function syncInputFiles(input: HTMLInputElement | null, files: File[]) {
 function useInlineUpload() {
   const [state, formAction] = useActionState(uploadMediaInlineAction, initialUploadState);
   const [queuedFiles, setQueuedFiles] = useState<File[]>([]);
-  const [localAssets, setLocalAssets] = useState<MediaPickerAsset[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const lastMessageRef = useRef<string>('');
+  const uploadedSignatures = useMemo(
+    () =>
+      new Set(
+        state.items
+          .filter((item) => item.status === 'uploaded')
+          .map((item) => uploadItemSignature(item))
+      ),
+    [state.items]
+  );
+  const uploadedAssets = useMemo(
+    () =>
+      dedupeAssets(
+        state.items
+          .map((item) => item.asset)
+          .filter((asset): asset is NonNullable<typeof asset> => Boolean(asset))
+      ),
+    [state.items]
+  );
+  const visibleQueuedFiles = useMemo(
+    () => queuedFiles.filter((file) => !uploadedSignatures.has(fileSignature(file))),
+    [queuedFiles, uploadedSignatures]
+  );
 
   useEffect(() => {
-    syncInputFiles(fileInputRef.current, queuedFiles);
-  }, [queuedFiles]);
-
-  useEffect(() => {
-    if (!state.message || lastMessageRef.current === state.message) return;
-    lastMessageRef.current = state.message;
-
-    const uploadedAssets = state.items
-      .map((item) => item.asset)
-      .filter((asset): asset is NonNullable<typeof asset> => Boolean(asset));
-
-    if (uploadedAssets.length > 0) {
-      setLocalAssets((current) => dedupeAssets([...uploadedAssets, ...current]));
-    }
-
-    const successfulUploads = new Set(
-      state.items
-        .filter((item) => item.status === 'uploaded')
-        .map((item) => uploadItemSignature(item))
-    );
-
-    if (successfulUploads.size > 0) {
-      setQueuedFiles((current) =>
-        current.filter((file) => !successfulUploads.has(fileSignature(file)))
-      );
-    }
-  }, [state]);
+    syncInputFiles(fileInputRef.current, visibleQueuedFiles);
+  }, [visibleQueuedFiles]);
 
   function removeQueuedFile(target: File) {
     setQueuedFiles((current) =>
@@ -159,7 +154,8 @@ function useInlineUpload() {
     const incoming = nextFiles ? Array.from(nextFiles).filter((file) => file.size > 0) : [];
     setQueuedFiles((current) => {
       const bySignature = new Map<string, File>();
-      [...current, ...incoming].forEach((file) => bySignature.set(fileSignature(file), file));
+      const activeCurrent = current.filter((file) => !uploadedSignatures.has(fileSignature(file)));
+      [...activeCurrent, ...incoming].forEach((file) => bySignature.set(fileSignature(file), file));
       return [...bySignature.values()];
     });
   }
@@ -167,8 +163,8 @@ function useInlineUpload() {
   return {
     state,
     formAction,
-    queuedFiles,
-    localAssets,
+    queuedFiles: visibleQueuedFiles,
+    uploadedAssets,
     fileInputRef,
     queueFiles,
     removeQueuedFile,
@@ -298,14 +294,24 @@ export function MediaPickerField({
   const upload = useInlineUpload();
 
   const libraryAssets = useMemo(
-    () => dedupeAssets([...(upload.localAssets ?? []), ...(assets ?? [])]),
-    [assets, upload.localAssets]
+    () => dedupeAssets([...(upload.uploadedAssets ?? []), ...(assets ?? [])]),
+    [assets, upload.uploadedAssets]
   );
   const visible = useMemo(
     () => filterAssets(libraryAssets, filter, query),
     [libraryAssets, filter, query]
   );
   const selectedAsset = libraryAssets.find((asset) => asset.url === url) ?? null;
+
+  function resetDialogFilters() {
+    setQuery('');
+    setFilter('all');
+  }
+
+  function handleCloseModal() {
+    setModalOpen(false);
+    resetDialogFilters();
+  }
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -318,14 +324,15 @@ export function MediaPickerField({
     }
 
     if (dialog.open) dialog.close();
-    setQuery('');
-    setFilter('all');
   }, [modalOpen]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
-    const handleClose = () => setModalOpen(false);
+    const handleClose = () => {
+      setModalOpen(false);
+      resetDialogFilters();
+    };
     dialog.addEventListener('close', handleClose);
     return () => dialog.removeEventListener('close', handleClose);
   }, []);
@@ -338,7 +345,7 @@ export function MediaPickerField({
 
   function selectAsset(asset: MediaPickerAsset) {
     handleUrlChange(asset.url);
-    setModalOpen(false);
+    handleCloseModal();
   }
 
   return (
@@ -404,7 +411,7 @@ export function MediaPickerField({
         className="mpf-dialog"
         aria-label="Browse media assets"
         onClick={(event) => {
-          if (event.target === event.currentTarget) setModalOpen(false);
+          if (event.target === event.currentTarget) handleCloseModal();
         }}
       >
         <div className="mpf-dialog-inner">
@@ -413,7 +420,7 @@ export function MediaPickerField({
             <button
               type="button"
               className="mpf-dialog-close"
-              onClick={() => setModalOpen(false)}
+              onClick={handleCloseModal}
               aria-label="Close"
             >
               x
@@ -501,14 +508,24 @@ export function MediaPickerMultiField({
   const upload = useInlineUpload();
 
   const libraryAssets = useMemo(
-    () => dedupeAssets([...(upload.localAssets ?? []), ...(assets ?? [])]),
-    [assets, upload.localAssets]
+    () => dedupeAssets([...(upload.uploadedAssets ?? []), ...(assets ?? [])]),
+    [assets, upload.uploadedAssets]
   );
   const visible = useMemo(
     () => filterAssets(libraryAssets, filter, query),
     [libraryAssets, filter, query]
   );
   const selectedCount = urls.length;
+
+  function resetDialogFilters() {
+    setQuery('');
+    setFilter('all');
+  }
+
+  function handleCloseModal() {
+    setModalOpen(false);
+    resetDialogFilters();
+  }
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -521,14 +538,15 @@ export function MediaPickerMultiField({
     }
 
     if (dialog.open) dialog.close();
-    setQuery('');
-    setFilter('all');
   }, [modalOpen]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
-    const handleClose = () => setModalOpen(false);
+    const handleClose = () => {
+      setModalOpen(false);
+      resetDialogFilters();
+    };
     dialog.addEventListener('close', handleClose);
     return () => dialog.removeEventListener('close', handleClose);
   }, []);
@@ -601,7 +619,7 @@ export function MediaPickerMultiField({
         className="mpf-dialog"
         aria-label="Browse media assets"
         onClick={(event) => {
-          if (event.target === event.currentTarget) setModalOpen(false);
+          if (event.target === event.currentTarget) handleCloseModal();
         }}
       >
         <div className="mpf-dialog-inner">
@@ -615,7 +633,7 @@ export function MediaPickerMultiField({
             <button
               type="button"
               className="mpf-dialog-close"
-              onClick={() => setModalOpen(false)}
+              onClick={handleCloseModal}
               aria-label="Close"
             >
               x

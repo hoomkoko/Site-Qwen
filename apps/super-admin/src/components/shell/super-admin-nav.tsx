@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import {
   SUPER_ADMIN_NAV_GROUPS,
@@ -52,16 +52,14 @@ const DEFAULT_OPEN_GROUPS = new Set<string>(['dashboard', 'tours']);
 
 export function SuperAdminNav({ role, collapsed = false, onNavigate }: SuperAdminNavProps) {
   const pathname = usePathname();
-  // Always start with static defaults to avoid SSR/client hydration mismatch.
-  // Apply the persisted localStorage value in a useEffect (client-only).
-  const [openGroups, setOpenGroups] = useState<Set<string>>(DEFAULT_OPEN_GROUPS);
-
-  useEffect(() => {
-    const saved = loadOpenGroups();
-    if (saved.size > 0) {
-      setOpenGroups(saved);
+  const [openGroups, setOpenGroups] = useState<Set<string>>(() => {
+    if (typeof window === 'undefined') {
+      return new Set(DEFAULT_OPEN_GROUPS);
     }
-  }, []);
+
+    const saved = loadOpenGroups();
+    return saved.size > 0 ? saved : new Set(DEFAULT_OPEN_GROUPS);
+  });
 
   // Filter nav groups by the signed-in user's role
   const visibleGroups = useMemo(

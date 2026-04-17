@@ -244,7 +244,7 @@ export default async function TourPreviewPage({ params, searchParams }: PageProp
 
                     {studio.includes.length > 0 && (
                       <div>
-                        <h3 className="preview-section-title">What's included</h3>
+                        <h3 className="preview-section-title">What&apos;s included</h3>
                         <ul className="preview-list">
                           {studio.includes.map((item) => (
                             <li key={item}>{item}</li>
