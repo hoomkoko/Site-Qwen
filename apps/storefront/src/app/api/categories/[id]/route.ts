@@ -2,7 +2,7 @@ export const dynamic = 'force-dynamic';
 import { NextRequest } from 'next/server';
 import { revalidateTag } from 'next/cache';
 import { prisma } from '@/lib/prisma';
-import { requireAdmin, AuthError } from '@/lib/auth';
+import { requireAdminCapability, AuthError } from '@/lib/auth';
 import {
   errorResponse,
   successResponse,
@@ -36,7 +36,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
 // PATCH /api/categories/[id] — admin update
 export async function PATCH(req: NextRequest, { params }: Params) {
   try {
-    const admin = await requireAdmin();
+    const admin = await requireAdminCapability('taxonomy:manage');
     const { id } = await params;
     const body = await safeJsonParse(req);
     if (!body) return errorResponse('Invalid JSON body', 400);
@@ -86,7 +86,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
 // DELETE /api/categories/[id] — admin delete
 export async function DELETE(req: NextRequest, { params }: Params) {
   try {
-    const admin = await requireAdmin();
+    const admin = await requireAdminCapability('taxonomy:manage');
     const { id } = await params;
 
     const category = await prisma.tourCategory.findUnique({

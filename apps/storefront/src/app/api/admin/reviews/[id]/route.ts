@@ -2,7 +2,7 @@ export const dynamic = 'force-dynamic';
 
 import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { requireAdmin, AuthError } from '@/lib/auth';
+import { requireAdminCapability, AuthError } from '@/lib/auth';
 import { errorResponse, successResponse, logAudit, getClientIp } from '@/lib/api-utils';
 import { log } from '@/lib/logger';
 
@@ -11,7 +11,7 @@ type ReviewStatus = (typeof VALID_STATUSES)[number];
 
 export async function PATCH(req: NextRequest, context: { params: Promise<unknown> }) {
   try {
-    const admin = await requireAdmin();
+    const admin = await requireAdminCapability('reviews:moderate');
     const { id } = (await context.params) as { id: string };
     const body = await req.json();
 

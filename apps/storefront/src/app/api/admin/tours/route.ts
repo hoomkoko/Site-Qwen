@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache';
 
 import { prisma } from '@/lib/prisma';
 import { Prisma } from '@/generated/prisma';
-import { requireAdmin, requireAdminCapability, AuthError } from '@/lib/auth';
+import { requireAdminCapability, AuthError } from '@/lib/auth';
 import {
   errorResponse,
   generateSlug,
@@ -91,7 +91,7 @@ function getCompletenessMeta(tour: {
 
 export async function GET(req: NextRequest) {
   try {
-    await requireAdmin();
+    await requireAdminCapability('tours:read');
 
     const { page, limit, skip } = parsePagination(req.nextUrl.searchParams);
     const status = req.nextUrl.searchParams.get('status');

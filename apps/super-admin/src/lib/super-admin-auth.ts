@@ -49,7 +49,15 @@ async function setSharedStaffSessionToken(token: string) {
 export function getSuperAdminLoginHelp() {
   return {
     gatewayOrigin: getAdminGatewayBaseUrl(),
-    allowedRoles: ['ADMIN', 'SUPER_ADMIN'] as const,
+    allowedRoles: [
+      'ADMIN',
+      'SUPER_ADMIN',
+      'EDITOR',
+      'OPERATIONS_MANAGER',
+      'SUPPORT_AGENT',
+      'FINANCE_VIEWER',
+      'CONTENT_MANAGER',
+    ] as const,
   };
 }
 

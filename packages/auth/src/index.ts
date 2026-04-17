@@ -1,5 +1,13 @@
 export const staffSurfaceIds = ['operator-admin', 'super-admin'] as const;
-export const sharedStaffAccessRoles = ['ADMIN', 'SUPER_ADMIN'] as const;
+export const sharedStaffAccessRoles = [
+  'ADMIN',
+  'SUPER_ADMIN',
+  'EDITOR',
+  'OPERATIONS_MANAGER',
+  'SUPPORT_AGENT',
+  'FINANCE_VIEWER',
+  'CONTENT_MANAGER',
+] as const;
 export const sharedStaffSessionCookieName = 'sealand_token';
 export const sharedStaffSessionMaxAgeSeconds = 60 * 60 * 24 * 7;
 

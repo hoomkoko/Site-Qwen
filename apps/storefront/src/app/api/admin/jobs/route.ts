@@ -1,13 +1,13 @@
 export const dynamic = 'force-dynamic';
 
-import { AuthError, requireAdmin } from '@/lib/auth';
+import { AuthError, requireAdminCapability } from '@/lib/auth';
 import { errorResponse, successResponse } from '@/lib/api-utils';
 import { listAdminJobRuns } from '@/lib/admin-job-runs';
 import { adminJobCatalog } from '@/features/admin/jobs/lib/admin-job-catalog';
 
 export async function GET() {
   try {
-    await requireAdmin();
+    await requireAdminCapability('jobs:view');
 
     const runs = await listAdminJobRuns(30);
     const latestByJobKey = Object.fromEntries(

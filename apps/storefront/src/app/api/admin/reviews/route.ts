@@ -3,13 +3,13 @@ export const dynamic = 'force-dynamic';
 import { NextRequest } from 'next/server';
 
 import { prisma } from '@/lib/prisma';
-import { requireAdmin, AuthError } from '@/lib/auth';
+import { requireAdminCapability, AuthError } from '@/lib/auth';
 import { errorResponse, parsePagination, successResponse } from '@/lib/api-utils';
 import { serializeReview } from '@/lib/reviews';
 
 export async function GET(req: NextRequest) {
   try {
-    await requireAdmin();
+    await requireAdminCapability('reviews:moderate');
 
     const { page, limit, skip } = parsePagination(req.nextUrl.searchParams);
     const status = req.nextUrl.searchParams.get('status');

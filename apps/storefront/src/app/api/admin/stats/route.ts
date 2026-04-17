@@ -1,6 +1,6 @@
 export const dynamic = 'force-dynamic';
 import { prisma } from '@/lib/prisma';
-import { requireAdmin, AuthError } from '@/lib/auth';
+import { requireAdminCapability, AuthError } from '@/lib/auth';
 import { errorResponse, isDatabaseUnavailableError, successResponse } from '@/lib/api-utils';
 
 function buildDegradedStatsResponse() {
@@ -61,7 +61,7 @@ function buildDegradedStatsResponse() {
 // GET /api/admin/stats — admin dashboard overview
 export async function GET() {
   try {
-    await requireAdmin();
+    await requireAdminCapability('dashboard:view');
 
     const now = new Date();
     const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());

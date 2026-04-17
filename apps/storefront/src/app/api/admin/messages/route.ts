@@ -3,7 +3,7 @@ export const dynamic = 'force-dynamic';
 import { NextRequest } from 'next/server';
 
 import { prisma } from '@/lib/prisma';
-import { requireAdmin, AuthError } from '@/lib/auth';
+import { requireAdminCapability, AuthError } from '@/lib/auth';
 import {
   errorResponse,
   getClientIp,
@@ -91,7 +91,7 @@ function normalizeState(state: AdminMessageState) {
 
 export async function GET(req: NextRequest) {
   try {
-    await requireAdmin();
+    await requireAdminCapability('messages:manage');
 
     const { page, limit, skip } = parsePagination(req.nextUrl.searchParams);
     const view = req.nextUrl.searchParams.get('view') ?? 'all';
@@ -197,7 +197,7 @@ export async function GET(req: NextRequest) {
 
 export async function PATCH(req: NextRequest) {
   try {
-    const admin = await requireAdmin();
+    const admin = await requireAdminCapability('messages:manage');
     const body = await safeJsonParse(req);
 
     if (!body) {

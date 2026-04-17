@@ -2,7 +2,7 @@ export const dynamic = 'force-dynamic';
 import { NextRequest } from 'next/server';
 import { revalidateTag } from 'next/cache';
 import { prisma } from '@/lib/prisma';
-import { requireAdmin, AuthError } from '@/lib/auth';
+import { requireAdminCapability, AuthError } from '@/lib/auth';
 import {
   errorResponse,
   successResponse,
@@ -30,7 +30,7 @@ export async function GET() {
 // POST /api/categories — admin
 export async function POST(req: NextRequest) {
   try {
-    await requireAdmin();
+    await requireAdminCapability('taxonomy:manage');
     const body = await safeJsonParse(req);
     if (!body) return errorResponse('Invalid JSON body', 400);
 
