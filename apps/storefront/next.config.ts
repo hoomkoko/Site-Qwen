@@ -35,6 +35,7 @@ const securityHeaders = [
 ];
 
 const origin = process.env.NEXT_PUBLIC_BASE_URL ?? '';
+const adminOrigin = process.env.SUPER_ADMIN_ORIGIN ?? '';
 const distDir = process.env.NEXT_DIST_DIR?.trim();
 
 const nextConfig: NextConfig = {
@@ -92,15 +93,24 @@ const nextConfig: NextConfig = {
         headers: securityHeaders,
       },
       {
-        // Restrict API routes to same origin
+        // Restrict API routes to same origin + super-admin
         source: '/api/:path*',
         headers: [
           {
             key: 'Access-Control-Allow-Origin',
-            value: origin || 'same-origin',
+            value: adminOrigin || origin || 'same-origin',
           },
           { key: 'Access-Control-Allow-Methods', value: 'GET, POST, PUT, DELETE, OPTIONS' },
           { key: 'Access-Control-Allow-Headers', value: 'Content-Type, Authorization' },
+          { key: 'Access-Control-Allow-Credentials', value: 'true' },
+        ],
+      },
+      {
+        // Allow cross-origin loading of uploaded assets (images etc.)
+        source: '/uploads/:path*',
+        headers: [
+          { key: 'Cross-Origin-Resource-Policy', value: 'cross-origin' },
+          { key: 'Access-Control-Allow-Origin', value: '*' },
         ],
       },
     ];
