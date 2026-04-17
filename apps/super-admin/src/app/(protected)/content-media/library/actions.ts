@@ -12,9 +12,23 @@ export interface MediaUploadQueueState {
   failed: number;
   items: Array<{
     name: string;
+    size: number;
+    lastModified: number;
     status: 'uploaded' | 'failed';
     url?: string;
     error?: string;
+    asset?: {
+      id: string;
+      url: string;
+      alt?: string | null;
+      category?: string | null;
+      heroReady: boolean;
+      verticalReady: boolean;
+      needsReview: boolean;
+      duplicateWatch: boolean;
+      usageCount: number;
+      usageReferences: string[];
+    };
   }>;
 }
 
@@ -39,6 +53,30 @@ interface UploadResponse {
   contentHash?: string | null;
   perceptualHash?: string | null;
   automation?: Record<string, unknown> | null;
+}
+
+interface GalleryImageResponse {
+  id: string;
+  url: string;
+  alt?: string | null;
+  category?: string | null;
+  author?: string | null;
+  width?: number | null;
+  height?: number | null;
+  fileSize?: number | null;
+  mimeType?: string | null;
+  uploadSource?: string | null;
+  aspectRatio?: number | null;
+  aspectLabel?: string | null;
+  dominantOrientation?: string | null;
+  contentHash?: string | null;
+  perceptualHash?: string | null;
+  automation?: Record<string, unknown> | null;
+  isDeleted: boolean;
+  deletedAt?: string | null;
+  usageCount?: number | null;
+  usageReferences?: string[] | null;
+  usageSurfaces?: string[] | null;
 }
 
 function parseOptionalText(value: FormDataEntryValue | null) {
@@ -94,6 +132,196 @@ function chunkArray<T>(items: T[], size: number): T[][] {
   return chunks;
 }
 
+function asRecord(value: unknown) {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+function asString(value: unknown) {
+  return typeof value === 'string' && value.trim().length > 0 ? value.trim() : null;
+}
+
+function asNumber(value: unknown) {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null;
+}
+
+function getAutomationRecord(automation: Record<string, unknown> | null | undefined) {
+  return asRecord(automation);
+}
+
+function getReviewRecord(automation: Record<string, unknown> | null | undefined) {
+  return asRecord(getAutomationRecord(automation)?.review);
+}
+
+function getWarningList(automation: Record<string, unknown> | null | undefined) {
+  const warnings = getAutomationRecord(automation)?.warnings;
+  return Array.isArray(warnings)
+    ? warnings.filter((value): value is string => typeof value === 'string')
+    : [];
+}
+
+function hasHeroAutomation(
+  dimensions: { width?: number | null; height?: number | null },
+  automation: Record<string, unknown> | null | undefined
+) {
+  const automationRecord = getAutomationRecord(automation);
+  if (typeof automationRecord?.heroSuitable === 'boolean') {
+    return automationRecord.heroSuitable;
+  }
+
+  const width = dimensions.width ?? 0;
+  const height = dimensions.height ?? 0;
+  return width >= 1400 && height >= 800;
+}
+
+function hasVerticalAutomation(
+  dimensions: { width?: number | null; height?: number | null },
+  automation: Record<string, unknown> | null | undefined
+) {
+  const automationRecord = getAutomationRecord(automation);
+  if (typeof automationRecord?.verticalSuitable === 'boolean') {
+    return automationRecord.verticalSuitable;
+  }
+
+  const width = dimensions.width ?? 0;
+  const height = dimensions.height ?? 0;
+  return width >= 800 && height >= 1400;
+}
+
+function hasDuplicateAutomation(automation: Record<string, unknown> | null | undefined) {
+  const automationRecord = getAutomationRecord(automation);
+  const duplicateOfId = asString(automationRecord?.duplicateOfId);
+  const duplicateCandidateIds = automationRecord?.duplicateCandidateIds;
+
+  return Boolean(
+    duplicateOfId || (Array.isArray(duplicateCandidateIds) && duplicateCandidateIds.length > 0)
+  );
+}
+
+function needsMediaReview(asset: {
+  alt?: string | null;
+  isDeleted?: boolean;
+  width?: number | null;
+  height?: number | null;
+  automation?: Record<string, unknown> | null;
+}) {
+  const warnings = getWarningList(asset.automation);
+  const review = getReviewRecord(asset.automation);
+  const automationRecord = getAutomationRecord(asset.automation);
+  const qualityScore = asNumber(automationRecord?.qualityScore);
+
+  return Boolean(
+    !asset.isDeleted &&
+    (!asString(asset.alt) ||
+      !asString(review?.status) ||
+      hasDuplicateAutomation(asset.automation) ||
+      warnings.includes('quality-review') ||
+      warnings.includes('resolution-low') ||
+      warnings.includes('crop-risk-panorama') ||
+      warnings.includes('crop-risk-extreme-vertical') ||
+      (qualityScore !== null && qualityScore < 70))
+  );
+}
+
+function toPickerAsset(asset: GalleryImageResponse) {
+  return {
+    id: asset.id,
+    url: asset.url,
+    alt: asset.alt ?? null,
+    category: asset.category ?? null,
+    heroReady: hasHeroAutomation(asset, asset.automation),
+    verticalReady: hasVerticalAutomation(asset, asset.automation),
+    needsReview: needsMediaReview(asset),
+    duplicateWatch: hasDuplicateAutomation(asset.automation),
+    usageCount:
+      typeof asset.usageCount === 'number' && Number.isFinite(asset.usageCount)
+        ? asset.usageCount
+        : 0,
+    usageReferences: Array.isArray(asset.usageReferences)
+      ? asset.usageReferences.filter((entry): entry is string => typeof entry === 'string')
+      : [],
+  };
+}
+
+async function uploadAndRegisterMediaFiles(input: {
+  files: File[];
+  category: string | null;
+  author: string | null;
+  uploadSource: string;
+}) {
+  const uploadResults = await Promise.allSettled(
+    input.files.map(async (file) => {
+      const uploadForm = new FormData();
+      uploadForm.set('file', file);
+
+      const upload = await fetchAdminGateway<UploadResponse>('/api/upload', {
+        method: 'POST',
+        body: uploadForm,
+      });
+
+      const created = await fetchAdminGateway<GalleryImageResponse>('/api/gallery', {
+        method: 'POST',
+        body: JSON.stringify({
+          url: upload.url,
+          alt: deriveAltFromFilename(file.name),
+          category: input.category,
+          orderIndex: 0,
+          author: input.author,
+          width: upload.width ?? null,
+          height: upload.height ?? null,
+          fileSize: upload.fileSize ?? null,
+          mimeType: upload.mimeType ?? null,
+          uploadSource: input.uploadSource,
+          aspectRatio: upload.aspectRatio ?? null,
+          aspectLabel: upload.aspectLabel ?? null,
+          dominantOrientation: upload.dominantOrientation ?? null,
+          contentHash: upload.contentHash ?? null,
+          perceptualHash: upload.perceptualHash ?? null,
+          automation: upload.automation ?? null,
+        }),
+      });
+
+      return {
+        name: file.name,
+        size: file.size,
+        lastModified: file.lastModified,
+        url: upload.url,
+        asset: toPickerAsset(created),
+      };
+    })
+  );
+
+  let processed = 0;
+  let failed = 0;
+
+  const items: MediaUploadQueueState['items'] = uploadResults.map((result, index) => {
+    if (result.status === 'fulfilled') {
+      processed++;
+      return {
+        name: result.value.name,
+        size: result.value.size,
+        lastModified: result.value.lastModified,
+        status: 'uploaded',
+        url: result.value.url,
+        asset: result.value.asset,
+      };
+    }
+
+    failed++;
+    const error = result.reason;
+    return {
+      name: input.files[index].name,
+      size: input.files[index].size,
+      lastModified: input.files[index].lastModified,
+      status: 'failed',
+      error: error instanceof Error ? error.message : 'Upload failed.',
+    };
+  });
+
+  return { processed, failed, items };
+}
+
 // Fix 9: concurrent uploads via Promise.allSettled instead of sequential for/of
 export async function uploadMediaQueueAction(
   _previousState: MediaUploadQueueState,
@@ -113,58 +341,55 @@ export async function uploadMediaQueueAction(
     typeof categoryRaw === 'string' && categoryRaw.trim().length > 0 ? categoryRaw.trim() : null;
   const author =
     typeof authorRaw === 'string' && authorRaw.trim().length > 0 ? authorRaw.trim() : null;
+  const { processed, failed, items } = await uploadAndRegisterMediaFiles({
+    files,
+    category,
+    author,
+    uploadSource: 'super-admin-upload-queue',
+  });
 
-  const uploadResults = await Promise.allSettled(
-    files.map(async (file) => {
-      const uploadForm = new FormData();
-      uploadForm.set('file', file);
+  revalidateMediaLibraryPaths();
 
-      const upload = await fetchAdminGateway<UploadResponse>('/api/upload', {
-        method: 'POST',
-        body: uploadForm,
-      });
-
-      await fetchAdminGateway('/api/gallery', {
-        method: 'POST',
-        body: JSON.stringify({
-          url: upload.url,
-          alt: deriveAltFromFilename(file.name),
-          category,
-          orderIndex: 0,
-          author,
-          width: upload.width ?? null,
-          height: upload.height ?? null,
-          fileSize: upload.fileSize ?? null,
-          mimeType: upload.mimeType ?? null,
-          uploadSource: upload.uploadSource ?? 'super-admin-upload-queue',
-          aspectRatio: upload.aspectRatio ?? null,
-          aspectLabel: upload.aspectLabel ?? null,
-          dominantOrientation: upload.dominantOrientation ?? null,
-          contentHash: upload.contentHash ?? null,
-          perceptualHash: upload.perceptualHash ?? null,
-          automation: upload.automation ?? null,
-        }),
-      });
-
-      return { name: file.name, url: upload.url };
-    })
-  );
-
-  let processed = 0;
-  let failed = 0;
-
-  const items: MediaUploadQueueState['items'] = uploadResults.map((result, index) => {
-    if (result.status === 'fulfilled') {
-      processed++;
-      return { name: result.value.name, status: 'uploaded' as const, url: result.value.url };
-    }
-    failed++;
-    const err = result.reason;
+  if (processed === 0) {
     return {
-      name: files[index].name,
-      status: 'failed' as const,
-      error: err instanceof Error ? err.message : 'Upload failed.',
+      status: 'error',
+      message: 'No assets were uploaded successfully.',
+      processed,
+      failed,
+      items,
     };
+  }
+
+  return {
+    status: failed ? 'error' : 'success',
+    message: failed
+      ? `Uploaded ${processed} item(s), ${failed} failed.`
+      : `Uploaded ${processed} item(s) successfully.`,
+    processed,
+    failed,
+    items,
+  };
+}
+
+export async function uploadMediaInlineAction(
+  _previousState: MediaUploadQueueState,
+  formData: FormData
+): Promise<MediaUploadQueueState> {
+  const files = formData
+    .getAll('files')
+    .filter((value): value is File => value instanceof File && value.size > 0);
+
+  if (!files.length) {
+    return { ...initialState, status: 'error', message: 'Select at least one media file.' };
+  }
+
+  const category = parseOptionalText(formData.get('category'));
+  const author = parseOptionalText(formData.get('author'));
+  const { processed, failed, items } = await uploadAndRegisterMediaFiles({
+    files,
+    category,
+    author,
+    uploadSource: 'super-admin-inline-picker',
   });
 
   revalidateMediaLibraryPaths();
@@ -283,6 +508,57 @@ export async function restoreMediaAssetAction(formData: FormData) {
   }
 
   redirect(buildLibraryRedirectPath('success', 'Asset restored to the active library.'));
+}
+
+export async function replaceMediaAssetFileAction(formData: FormData) {
+  const imageId = parseOptionalText(formData.get('imageId'));
+  const file = formData.get('file');
+
+  if (!imageId) {
+    redirect(buildLibraryRedirectPath('error', 'Asset replace action is missing an asset id.'));
+  }
+
+  if (!(file instanceof File) || file.size <= 0) {
+    redirect(buildLibraryRedirectPath('error', 'Select a replacement file before saving.'));
+  }
+
+  try {
+    const uploadForm = new FormData();
+    uploadForm.set('file', file);
+
+    const upload = await fetchAdminGateway<UploadResponse>('/api/upload', {
+      method: 'POST',
+      body: uploadForm,
+    });
+
+    await fetchAdminGateway(`/api/gallery/${imageId}`, {
+      method: 'PUT',
+      body: JSON.stringify({
+        url: upload.url,
+        width: upload.width ?? null,
+        height: upload.height ?? null,
+        fileSize: upload.fileSize ?? null,
+        mimeType: upload.mimeType ?? null,
+        uploadSource: 'super-admin-replace-asset',
+        aspectRatio: upload.aspectRatio ?? null,
+        aspectLabel: upload.aspectLabel ?? null,
+        dominantOrientation: upload.dominantOrientation ?? null,
+        contentHash: upload.contentHash ?? null,
+        perceptualHash: upload.perceptualHash ?? null,
+        automation: upload.automation ?? null,
+        isDeleted: false,
+        deletedAt: null,
+      }),
+    });
+
+    revalidateMediaLibraryPaths();
+  } catch (error) {
+    const message =
+      error instanceof AdminGatewayError ? error.message : 'Asset replacement failed right now.';
+    redirect(buildLibraryRedirectPath('error', message));
+  }
+
+  redirect(buildLibraryRedirectPath('success', 'Asset file replaced and usage preserved.'));
 }
 
 // Fix 1: redirect() moved outside try/catch

@@ -1,7 +1,6 @@
 'use client';
 
-import { useActionState, useMemo, useState } from 'react';
-import { useFormStatus } from 'react-dom';
+import { useActionState, useEffect, useMemo, useRef, useState } from 'react';
 
 import {
   uploadMediaQueueAction,
@@ -17,19 +16,44 @@ const initialState: MediaUploadQueueState = {
   items: [],
 };
 
-function UploadSubmitButton() {
-  const { pending } = useFormStatus();
+function fileSignature(file: File) {
+  return `${file.name}::${file.size}::${file.lastModified}`;
+}
 
-  return (
-    <button type="submit" className="control-primary-link" disabled={pending}>
-      {pending ? 'Uploading queue...' : 'Upload queued assets'}
-    </button>
-  );
+function itemSignature(item: { name: string; size: number; lastModified: number }) {
+  return `${item.name}::${item.size}::${item.lastModified}`;
+}
+
+function syncInputFiles(input: HTMLInputElement | null, files: File[]) {
+  if (!input) return;
+
+  const transfer = new DataTransfer();
+  files.forEach((file) => transfer.items.add(file));
+  input.files = transfer.files;
 }
 
 export function MediaUploadQueue() {
   const [state, formAction] = useActionState(uploadMediaQueueAction, initialState);
   const [queuedFiles, setQueuedFiles] = useState<File[]>([]);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const lastMessageRef = useRef('');
+
+  useEffect(() => {
+    syncInputFiles(fileInputRef.current, queuedFiles);
+  }, [queuedFiles]);
+
+  useEffect(() => {
+    if (!state.message || lastMessageRef.current === state.message) return;
+    lastMessageRef.current = state.message;
+
+    const uploaded = new Set(
+      state.items.filter((item) => item.status === 'uploaded').map((item) => itemSignature(item))
+    );
+
+    if (uploaded.size > 0) {
+      setQueuedFiles((current) => current.filter((file) => !uploaded.has(fileSignature(file))));
+    }
+  }, [state]);
 
   const queueSummary = useMemo(
     () => ({
@@ -38,6 +62,23 @@ export function MediaUploadQueue() {
     }),
     [queuedFiles]
   );
+
+  function queueFiles(nextFiles: FileList | null) {
+    const incoming = nextFiles ? Array.from(nextFiles).filter((file) => file.size > 0) : [];
+    setQueuedFiles((current) => {
+      const bySignature = new Map<string, File>();
+      [...current, ...incoming].forEach((file) => bySignature.set(fileSignature(file), file));
+      return [...bySignature.values()];
+    });
+  }
+
+  function removeQueuedFile(target: File) {
+    setQueuedFiles((current) =>
+      current.filter((file) => fileSignature(file) !== fileSignature(target))
+    );
+  }
+
+  const failedItems = state.items.filter((item) => item.status === 'failed');
 
   return (
     <form action={formAction} className="studio-form">
@@ -52,14 +93,12 @@ export function MediaUploadQueue() {
         <label className="field field-span-full">
           <span>Files</span>
           <input
+            ref={fileInputRef}
             type="file"
             name="files"
             accept="image/*"
             multiple
-            onChange={(event) => {
-              const files = event.currentTarget.files;
-              setQueuedFiles(files ? Array.from(files) : []);
-            }}
+            onChange={(event) => queueFiles(event.currentTarget.files)}
           />
         </label>
 
@@ -94,13 +133,20 @@ export function MediaUploadQueue() {
       </div>
 
       <div className="stack-list">
-        {queuedFiles.length ? (
+        {queuedFiles.length > 0 ? (
           queuedFiles.map((file) => (
-            <div key={`${file.name}-${file.size}-${file.lastModified}`} className="stack-row">
+            <div key={fileSignature(file)} className="stack-row">
               <div className="stack-row-copy">
                 <strong>{file.name}</strong>
                 <span>{formatFileSize(file.size)}</span>
               </div>
+              <button
+                type="button"
+                className="control-secondary-link"
+                onClick={() => removeQueuedFile(file)}
+              >
+                Remove
+              </button>
             </div>
           ))
         ) : (
@@ -117,11 +163,11 @@ export function MediaUploadQueue() {
         <p className={`form-alert form-alert-${state.status}`}>{state.message}</p>
       ) : null}
 
-      {state.items.length ? (
+      {state.items.length > 0 ? (
         <div className="stack-list">
           {state.items.map((item) => (
             <div
-              key={`${item.name}-${item.status}-${item.url ?? item.error ?? ''}`}
+              key={`${item.name}-${item.size}-${item.lastModified}-${item.status}`}
               className="stack-row"
             >
               <div className="stack-row-copy">
@@ -137,10 +183,16 @@ export function MediaUploadQueue() {
         <div>
           <strong>Queue, upload, and register media in one action.</strong>
           <span>
-            Each file is optimized through the upload API, then persisted in the media library.
+            Successful uploads leave the queue automatically. Failed files stay queued so you can
+            retry after fixing them.
           </span>
+          {failedItems.length > 0 ? (
+            <small>{failedItems.length} failed item(s) remain queued for retry.</small>
+          ) : null}
         </div>
-        <UploadSubmitButton />
+        <button type="submit" className="control-primary-link" disabled={queuedFiles.length === 0}>
+          {queuedFiles.length === 0 ? 'Queue files first' : 'Upload queued assets'}
+        </button>
       </div>
     </form>
   );

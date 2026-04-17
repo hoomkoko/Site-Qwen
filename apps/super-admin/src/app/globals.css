@@ -8108,6 +8108,32 @@ body {
   gap: var(--space-2);
 }
 
+.mpf-selection-note {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-sm);
+  background: var(--surface-subtle);
+}
+
+.mpf-selection-note[data-tone='warning'] {
+  border-color: rgba(176, 92, 26, 0.35);
+  background: rgba(176, 92, 26, 0.08);
+}
+
+.mpf-selection-note strong,
+.mpf-upload-copy strong {
+  display: block;
+}
+
+.mpf-selection-note span,
+.mpf-upload-copy span {
+  font-size: var(--text-helper);
+  color: var(--text-secondary);
+}
+
 .mpf-url-input {
   flex: 1;
   padding: var(--space-2) var(--space-3);
@@ -8154,6 +8180,68 @@ body {
   align-self: flex-start;
 }
 
+.mpf-upload-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0 var(--space-5) var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--surface-subtle);
+}
+
+.mpf-upload-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mpf-upload-head span {
+  font-size: var(--text-helper);
+  color: var(--text-secondary);
+}
+
+.mpf-upload-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.mpf-upload-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.mpf-upload-queue {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.mpf-upload-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  border: 1px solid var(--color-border-default);
+}
+
+.mpf-upload-remove {
+  border: none;
+  background: none;
+  color: var(--color-accent);
+  font-size: var(--text-helper);
+  font-weight: 600;
+  cursor: pointer;
+}
+
 /* Multi-field chips */
 .mpf-multi-chips {
   display: flex;
@@ -8194,6 +8282,18 @@ body {
   font-size: 11px;
   cursor: pointer;
   line-height: 1;
+}
+
+.mpf-chip-badge {
+  position: absolute;
+  left: 4px;
+  bottom: 4px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(176, 92, 26, 0.9);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
 }
 
 /* Dialog */
@@ -8342,6 +8442,40 @@ body {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  font-weight: 600;
+}
+
+.mpf-asset-flags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mpf-asset-flag {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 3px 8px;
+  background: rgba(15, 23, 42, 0.08);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.mpf-asset-flag[data-tone='ready'] {
+  background: rgba(22, 101, 52, 0.12);
+  color: #166534;
+}
+
+.mpf-asset-flag[data-tone='watch'],
+.mpf-asset-flag[data-tone='warning'] {
+  background: rgba(176, 92, 26, 0.12);
+  color: #9a3412;
+}
+
+.mpf-asset-flag[data-tone='neutral'] {
+  background: rgba(30, 64, 175, 0.1);
+  color: #1d4ed8;
 }
 
 .mpf-asset-selected-mark {

@@ -108,6 +108,10 @@ export default async function TourStudioPage({
           category: img.category,
           heroReady: img.heroReady,
           verticalReady: img.verticalReady,
+          needsReview: img.needsReview,
+          duplicateWatch: img.duplicateWatch,
+          usageCount: img.usageCount,
+          usageReferences: img.usageReferences,
         }))
     : undefined;
 
