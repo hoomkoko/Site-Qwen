@@ -14,7 +14,7 @@ export function DestinationCard({ destination }: DestinationCardProps) {
     >
       <div className="absolute inset-0 overflow-hidden">
         <Image
-          src={destination.image || '/images/1.jpg'}
+          src={destination.image || '/images/placeholder.jpg'}
           alt={destination.name}
           fill
           sizes="(max-width: 768px) 70vw, (max-width: 1280px) 33vw, 22vw"

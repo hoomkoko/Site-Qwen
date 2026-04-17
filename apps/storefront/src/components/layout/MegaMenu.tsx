@@ -206,7 +206,7 @@ export function MegaMenu({
                           style={{ position: 'relative', overflow: 'hidden' }}
                         >
                           <Image
-                            src={tour.mainImage || '/images/1.jpg'}
+                            src={tour.mainImage || '/images/placeholder.jpg'}
                             alt={tour.title}
                             fill
                             sizes="120px"

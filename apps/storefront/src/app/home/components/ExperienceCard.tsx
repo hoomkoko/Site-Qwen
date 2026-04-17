@@ -38,7 +38,7 @@ export function ExperienceCard({ tour, formatPrice }: ExperienceCardProps) {
     >
       <div className="home-experience-card__media relative aspect-[4/3]">
         <Image
-          src={tour.mainImage || '/images/1.jpg'}
+          src={tour.mainImage || '/images/placeholder.jpg'}
           alt={tour.title}
           fill
           sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 25vw"

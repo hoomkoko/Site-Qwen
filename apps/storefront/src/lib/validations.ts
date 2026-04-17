@@ -81,7 +81,7 @@ const tourStatusEnum = z.enum(['active', 'inactive', 'draft']);
 
 export const createTourSchema = z.object({
   title: z.string().min(3, 'Title must be at least 3 characters').max(300),
-  price: z.number().positive('Price must be a positive number'),
+  price: z.coerce.number().positive('Price must be a positive number'),
   slug: z.string().max(300).optional(),
   status: tourStatusEnum.default('active'),
   subtitle: z.string().max(500).optional().nullable(),

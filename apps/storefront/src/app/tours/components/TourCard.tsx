@@ -274,7 +274,7 @@ export function TourCard({
       ...new Set([tour.mainImage, ...tour.gallery, ...tour.sideImages].filter(Boolean)),
     ] as string[];
 
-    return uniqueImages[0] || '/images/1.jpg';
+    return uniqueImages[0] || '/images/placeholder.jpg';
   }, [tour.gallery, tour.mainImage, tour.sideImages]);
 
   const href = `/tours/${tour.slug || tour.id}`;

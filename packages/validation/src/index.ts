@@ -196,7 +196,7 @@ export const superAdminTourStudioUpdateSchema = z.object({
   slug: z.string().trim().max(300).optional().nullable(),
   subtitle: optionalTextSchema(500),
   status: superAdminTourStatusSchema,
-  price: z.coerce.number().min(0),
+  price: z.coerce.number().positive('Price must be a positive number'),
   adultPrice: z.coerce.number().min(0).optional().nullable(),
   childPrice: z.coerce.number().min(0).optional().nullable(),
   infantPrice: z.coerce.number().min(0).optional().nullable(),

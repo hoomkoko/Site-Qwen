@@ -39,7 +39,7 @@ export function CartSidebar({ open, onClose }: CartSidebarProps) {
             cart.map((item) => (
               <div key={item.cartId} className="public-cart-drawer__item">
                 <Image
-                  src={item.image || '/images/1.jpg'}
+                  src={item.image || '/images/placeholder.jpg'}
                   alt={item.title || 'Tour'}
                   width={80}
                   height={80}
