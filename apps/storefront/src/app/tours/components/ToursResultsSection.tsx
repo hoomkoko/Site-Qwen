@@ -185,7 +185,7 @@ export function ToursResultsSection({
         ) : (
           <div className="flex flex-col gap-5">
             {showPromo ? <div className="tours-results__promo w-full">{promoCard()}</div> : null}
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-5 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-5 xl:grid-cols-3 2xl:grid-cols-4">
               {tours.map((tour, index) => (
                 <div key={tour.id}>
                   <TourCard
