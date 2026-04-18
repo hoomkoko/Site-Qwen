@@ -20,6 +20,7 @@ import {
   confirmBookingFormAction,
   flagBookingFormAction,
   resendConfirmationFormAction,
+  undoConfirmationFormAction,
 } from './actions';
 
 function BookingStatusChip({ status }: { status: BookingStatus }) {
@@ -161,6 +162,14 @@ function RowActionMenu({
               </button>
             </form>
           )}
+          {booking.status === 'confirmed' && (
+            <form action={undoConfirmationFormAction}>
+              <input type="hidden" name="bookingId" value={booking.id} />
+              <button type="submit" className="row-action-item" role="menuitem">
+                Undo confirmation
+              </button>
+            </form>
+          )}
           <form action={resendConfirmationFormAction}>
             <input type="hidden" name="bookingId" value={booking.id} />
             <button type="submit" className="row-action-item" role="menuitem">
@@ -218,6 +227,14 @@ function BookingDrawer({
               <input type="hidden" name="bookingId" value={booking.id} />
               <button type="submit" className="control-primary-link booking-drawer-footer-btn">
                 Confirm booking
+              </button>
+            </form>
+          )}
+          {booking.status === 'confirmed' && (
+            <form action={undoConfirmationFormAction} className="booking-drawer-footer-form">
+              <input type="hidden" name="bookingId" value={booking.id} />
+              <button type="submit" className="control-primary-link booking-drawer-footer-btn">
+                Undo confirmation
               </button>
             </form>
           )}
