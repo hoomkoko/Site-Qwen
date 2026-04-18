@@ -40,7 +40,10 @@ export function TourItinerarySection({
     <TourSectionShell id="itinerary" title={uiText('itinerary', 'Itinerary')}>
       <div className="flex flex-col gap-8 md:flex-row md:items-start">
         {/* Left: vertical timeline */}
-        <div ref={itineraryRef} className="relative w-full pl-8 md:w-[45%] md:flex-shrink-0">
+        <div
+          ref={itineraryRef}
+          className="relative order-2 w-full pl-8 md:order-1 md:w-[45%] md:flex-shrink-0"
+        >
           {/* Vertical connector line */}
           <div className="bg-border absolute top-2 bottom-2 left-[11px] w-0.5" />
           {visibleSteps.map((step, i) => (
@@ -90,10 +93,10 @@ export function TourItinerarySection({
         </div>
 
         {/* Right: map */}
-        <div className="border-border bg-muted relative h-[400px] flex-1 overflow-hidden rounded-2xl border">
-          {mapLoaded ? mapNode : null}
+        <div className="border-border bg-muted relative order-1 h-[320px] flex-1 overflow-hidden rounded-2xl border md:order-2 md:h-[400px]">
+          {mapNode}
           {!mapLoaded && (
-            <div className="absolute inset-0 flex items-center justify-center">
+            <div className="absolute inset-0 z-10 flex items-center justify-center">
               <div className="bg-background/90 max-w-[280px] rounded-2xl p-6 text-center shadow-[var(--shadow-card)] backdrop-blur-sm">
                 <Map size={40} className="text-marine mx-auto mb-2" />
                 <p className="text-foreground m-0 text-sm font-bold">Interactive Map</p>

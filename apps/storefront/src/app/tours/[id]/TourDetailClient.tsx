@@ -2,7 +2,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import { useParams, useRouter, usePathname } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useI18n } from '@/context/I18nContext';
@@ -34,7 +34,6 @@ import { TourItinerarySection } from './components/TourItinerarySection';
 import { TourMeetingSection } from './components/TourMeetingSection';
 import { TourImportantInfoSection } from './components/TourImportantInfoSection';
 import { TourPdpLoading, TourPdpNotFound } from './components/TourPdpEmptyStates';
-import { TourAnchorNav } from './components/TourAnchorNav';
 import { humanizeLabel } from './components/pdpUtils';
 import { ReviewLightbox } from './components/ReviewLightbox';
 import { ShareModal } from './components/ShareModal';
@@ -54,7 +53,6 @@ interface TourDetailClientProps {
 }
 
 export default function TourDetailClient({ initialTour }: TourDetailClientProps) {
-  const params = useParams();
   const router = useRouter();
   const pathname = usePathname();
   const { t } = useI18n();
@@ -62,8 +60,6 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
   const { addToCart } = useCart();
   const { toggleWishlist, isInWishlist } = useCart();
   const { user, isAdmin } = useAuth();
-
-  const paramId = params.id as string;
 
   const uiText = useCallback(
     (key: string, fallback: string) => {
@@ -101,7 +97,7 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
   const [copied, setCopied] = useState(false);
 
   // ─── Map state ─────────────────────────────────────────────────────────────
-  const [mapLoaded, setMapLoaded] = useState(false);
+  const [loadedItineraryMapKey, setLoadedItineraryMapKey] = useState<string | null>(null);
 
   // ─── Itinerary animation ref ───────────────────────────────────────────────
   const itineraryRef = useRef<HTMLDivElement>(null);
@@ -163,6 +159,26 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
   // ─── Google Maps data (must be before conditional returns) ────────────────
   const normalizedStops = useMemo(() => vm?.itinerary ?? [], [vm]);
   const normalizedMeetingPts = useMemo(() => vm?.logistics.meetingPoints ?? [], [vm]);
+  const itineraryMapStops = useMemo(
+    () =>
+      normalizedStops
+        .filter((stop) => stop.coords)
+        .map((stop) => ({
+          title: stop.title,
+          description: stop.description,
+          duration: stop.duration,
+          lat: stop.coords![0],
+          lng: stop.coords![1],
+        })),
+    [normalizedStops]
+  );
+  const itineraryMapKey = useMemo(
+    () =>
+      itineraryMapStops
+        .map((stop) => `${stop.title}:${stop.lat.toFixed(6)},${stop.lng.toFixed(6)}`)
+        .join('|'),
+    [itineraryMapStops]
+  );
 
   // ─── Booking handler ─────────────────────────────────────────────────────
   // ─── Booking handler with explicit option index (bypasses stale state) ───
@@ -348,23 +364,15 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
             <TourItinerarySection
               steps={itineraryItems}
               mapNode={
-                normalizedStops.length > 0 ? (
+                itineraryMapStops.length > 0 ? (
                   <ItineraryMap
-                    stops={normalizedStops
-                      .filter((s) => s.coords)
-                      .map((s) => ({
-                        title: s.title,
-                        description: s.description,
-                        duration: s.duration,
-                        lat: s.coords![0],
-                        lng: s.coords![1],
-                      }))}
-                    onLoad={() => setMapLoaded(true)}
+                    stops={itineraryMapStops}
+                    onLoad={() => setLoadedItineraryMapKey(itineraryMapKey)}
                   />
                 ) : null
               }
               itineraryRef={itineraryRef}
-              mapLoaded={normalizedStops.length > 0}
+              mapLoaded={itineraryMapStops.length > 0 && loadedItineraryMapKey === itineraryMapKey}
               uiText={uiText}
             />
           )}
