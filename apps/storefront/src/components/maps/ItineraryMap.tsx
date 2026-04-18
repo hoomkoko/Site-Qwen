@@ -1,7 +1,7 @@
 'use client';
 
 import { GoogleMap, Marker, Polyline, InfoWindow } from '@react-google-maps/api';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useGoogleMaps } from './GoogleMapWrapper';
 import { DEFAULT_CENTER, type NormalizedItineraryStop } from '@/lib/map-utils';
 
@@ -27,6 +27,7 @@ interface Props {
 export default function ItineraryMap({ stops, onLoad }: Props) {
   const { isLoaded } = useGoogleMaps();
   const [activeIdx, setActiveIdx] = useState<number | null>(null);
+  const hasReportedReadyRef = useRef(false);
 
   /* Build unique coords — shift duplicates slightly so markers don't overlap */
   const adjustedStops = useMemo(() => {
@@ -45,6 +46,10 @@ export default function ItineraryMap({ stops, onLoad }: Props) {
       return { ...s, lat, lng };
     });
   }, [stops]);
+
+  useEffect(() => {
+    hasReportedReadyRef.current = false;
+  }, [adjustedStops]);
 
   const path = useMemo(
     () => adjustedStops.map((s) => ({ lat: s.lat, lng: s.lng })),
@@ -68,6 +73,10 @@ export default function ItineraryMap({ stops, onLoad }: Props) {
       zoom={12}
       onLoad={(map) => {
         if (bounds) map.fitBounds(bounds, 50);
+      }}
+      onTilesLoaded={() => {
+        if (hasReportedReadyRef.current) return;
+        hasReportedReadyRef.current = true;
         onLoad?.();
       }}
       options={{
