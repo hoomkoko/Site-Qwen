@@ -1,3 +1,5 @@
+'use client';
+
 import type { Dispatch, SetStateAction } from 'react';
 import Link from 'next/link';
 import { ArrowRight, LayoutGrid, LayoutList, SearchX, Sparkles } from 'lucide-react';

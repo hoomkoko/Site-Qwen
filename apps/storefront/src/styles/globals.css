@@ -352,31 +352,33 @@ blockquote {
 }
 
 /* ── Responsive typography fine-tuning ── */
-@media (max-width: 768px) {
-  p {
-    font-size: 0.95rem;
+@layer base {
+  @media (max-width: 768px) {
+    p {
+      font-size: 0.95rem;
+    }
+
+    h4 {
+      font-size: 1.1rem;
+    }
+
+    .section-header p {
+      font-size: 0.9rem;
+    }
   }
 
-  h4 {
-    font-size: 1.1rem;
-  }
+  @media (max-width: 480px) {
+    p {
+      font-size: 0.92rem;
+      line-height: 1.55;
+    }
 
-  .section-header p {
-    font-size: 0.9rem;
-  }
-}
+    h4 {
+      font-size: 1rem;
+    }
 
-@media (max-width: 480px) {
-  p {
-    font-size: 0.92rem;
-    line-height: 1.55;
-  }
-
-  h4 {
-    font-size: 1rem;
-  }
-
-  label {
-    font-size: 0.75rem;
+    label {
+      font-size: 0.75rem;
+    }
   }
 }

@@ -1250,6 +1250,10 @@ textarea {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
+.workspace-grid-two-up {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .catalog-lane-grid {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
@@ -2085,6 +2089,43 @@ textarea {
   gap: 10px;
 }
 
+.homepage-block-panel {
+  gap: 14px;
+}
+
+.homepage-block-panel[data-expanded='false'] {
+  padding-bottom: 16px;
+}
+
+.homepage-block-heading {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.homepage-block-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.homepage-block-summary span {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.06);
+  color: var(--muted);
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+
+.homepage-block-preview {
+  background: color-mix(in srgb, var(--surface-subtle) 70%, white);
+}
+
 .selection-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2095,6 +2136,13 @@ textarea {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
+.selection-grid-scroll {
+  max-height: min(34rem, 60vh);
+  overflow: auto;
+  padding-right: 4px;
+  align-content: start;
+}
+
 .selection-card {
   display: flex;
   align-items: start;
@@ -2103,17 +2151,20 @@ textarea {
   border: 1px solid var(--line);
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.78);
+  min-width: 0;
 }
 
-.selection-card > div,
+.selection-card-copy,
 .version-row {
   display: flex;
   gap: 8px;
 }
 
-.selection-card > div,
+.selection-card-copy,
 .version-row-copy {
   min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
   gap: 2px;
 }
 
@@ -2124,6 +2175,7 @@ textarea {
   color: var(--muted);
   line-height: 1.35;
   font-size: 0.8rem;
+  overflow-wrap: anywhere;
 }
 
 .selection-card input {
@@ -3901,6 +3953,7 @@ tr:hover .row-action-trigger {
 
 @media (max-width: 1180px) {
   .workspace-grid,
+  .workspace-grid-two-up,
   .metric-strip,
   .catalog-lane-grid,
   .login-support-grid,
@@ -3935,6 +3988,30 @@ tr:hover .row-action-trigger {
 
   .studio-asset-strip {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .selection-grid-scroll {
+    max-height: none;
+    overflow: visible;
+    padding-right: 0;
+  }
+
+  .homepage-block-summary,
+  .mpf-dialog-note {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .mpf-dialog-toolbar {
+    grid-template-columns: 1fr;
+  }
+
+  .workspace-grid-two-up,
+  .selection-grid,
+  .selection-grid-compact {
+    grid-template-columns: 1fr;
   }
 }
 
@@ -9331,23 +9408,27 @@ body {
   position: absolute;
   top: var(--space-2);
   right: var(--space-2);
-  width: 22px;
-  height: 22px;
+  min-height: 28px;
   display: flex;
   align-items: center;
   justify-content: center;
   border: none;
-  border-radius: 50%;
-  background: rgba(0, 0, 0, 0.55);
+  border-radius: 999px;
+  padding: 0 10px;
+  background: rgba(0, 0, 0, 0.68);
   color: #fff;
-  font-size: 14px;
+  font-size: 0.72rem;
+  font-weight: 700;
   cursor: pointer;
   line-height: 1;
-  transition: background 0.12s;
+  transition:
+    background 0.12s,
+    transform 0.12s;
 }
 
 .mpf-clear-btn:hover {
   background: rgba(0, 0, 0, 0.8);
+  transform: translateY(-1px);
 }
 
 /* URL input row */
@@ -9405,89 +9486,32 @@ body {
 }
 
 .mpf-browse-btn {
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-accent);
-  border-radius: var(--radius-sm);
-  background: none;
-  color: var(--color-accent);
+  min-height: 38px;
+  padding: 0 var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 34%, var(--line));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--surface-raised) 88%, white);
+  color: var(--ink);
   font-size: var(--text-helper);
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
   transition:
-    background 0.12s,
-    color 0.12s;
+    background-color 0.12s,
+    border-color 0.12s,
+    color 0.12s,
+    transform 0.12s;
 }
 
 .mpf-browse-btn:hover {
-  background: var(--color-accent);
-  color: #fff;
+  background: color-mix(in srgb, var(--color-accent) 10%, white);
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+  transform: translateY(-1px);
 }
 
 .mpf-browse-btn-multi {
   align-self: flex-start;
-}
-
-.mpf-upload-panel {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  margin: 0 var(--space-5) var(--space-3);
-  padding: var(--space-3);
-  border: 1px solid var(--color-border-default);
-  border-radius: var(--radius-md);
-  background: var(--surface-subtle);
-}
-
-.mpf-upload-head {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.mpf-upload-head span {
-  font-size: var(--text-helper);
-  color: var(--text-secondary);
-}
-
-.mpf-upload-form {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  align-items: center;
-}
-
-.mpf-upload-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  align-items: center;
-}
-
-.mpf-upload-queue {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.mpf-upload-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-sm);
-  background: var(--surface-raised);
-  border: 1px solid var(--color-border-default);
-}
-
-.mpf-upload-remove {
-  border: none;
-  background: none;
-  color: var(--color-accent);
-  font-size: var(--text-helper);
-  font-weight: 600;
-  cursor: pointer;
 }
 
 /* Multi-field chips */
@@ -9516,20 +9540,29 @@ body {
 
 .mpf-chip-remove {
   position: absolute;
-  top: 2px;
-  right: 2px;
-  width: 16px;
-  height: 16px;
+  top: 4px;
+  right: 4px;
+  min-height: 22px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border: none;
-  border-radius: 50%;
-  background: rgba(0, 0, 0, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 999px;
+  padding: 0 8px;
+  background: rgba(0, 0, 0, 0.72);
   color: #fff;
-  font-size: 11px;
+  font-size: 0.65rem;
+  font-weight: 700;
   cursor: pointer;
   line-height: 1;
+  transition:
+    background-color 0.12s,
+    transform 0.12s;
+}
+
+.mpf-chip-remove:hover {
+  background: rgba(0, 0, 0, 0.86);
+  transform: translateY(-1px);
 }
 
 .mpf-chip-badge {
@@ -9551,11 +9584,10 @@ body {
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-xl, 0 24px 48px rgba(0, 0, 0, 0.25));
   background: var(--surface-raised);
-  width: min(90vw, 800px);
-  max-height: 80vh;
+  width: min(92vw, 920px);
+  max-height: min(82vh, 880px);
   overflow: hidden;
-  display: flex;
-  flex-direction: column;
+  overscroll-behavior: contain;
 }
 
 .mpf-dialog::backdrop {
@@ -9568,6 +9600,7 @@ body {
   flex-direction: column;
   height: 100%;
   overflow: hidden;
+  min-height: 0;
 }
 
 .mpf-dialog-header {
@@ -9577,6 +9610,7 @@ body {
   padding: var(--space-4) var(--space-5);
   border-bottom: 1px solid var(--color-border-default);
   flex-shrink: 0;
+  background: color-mix(in srgb, var(--surface-raised) 92%, white);
 }
 
 .mpf-dialog-title {
@@ -9595,21 +9629,51 @@ body {
 }
 
 .mpf-dialog-close {
-  width: 28px;
-  height: 28px;
-  display: flex;
+  min-height: 34px;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
+  padding: 0 12px;
   border: 1px solid var(--color-border-default);
-  border-radius: 50%;
-  background: none;
-  color: var(--text-secondary);
-  font-size: 16px;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  color: var(--text-primary);
+  font-size: var(--text-helper);
+  font-weight: 600;
   cursor: pointer;
 }
 
-.mpf-dialog-toolbar {
+.mpf-dialog-note {
   display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-5);
+  border-bottom: 1px solid var(--color-border-default);
+  background: color-mix(in srgb, var(--surface-subtle) 76%, white);
+}
+
+.mpf-dialog-note > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mpf-dialog-note strong {
+  font-size: var(--text-helper);
+  color: var(--text-primary);
+}
+
+.mpf-dialog-note span {
+  color: var(--text-secondary);
+  font-size: var(--text-helper);
+  overflow-wrap: anywhere;
+}
+
+.mpf-dialog-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--space-2);
   padding: var(--space-3) var(--space-5);
   border-bottom: 1px solid var(--color-border-default);
@@ -9637,11 +9701,12 @@ body {
 
 .mpf-asset-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-  gap: var(--space-2);
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: var(--space-3);
   padding: var(--space-4) var(--space-5);
   overflow-y: auto;
   flex: 1;
+  align-content: start;
 }
 
 .mpf-empty {
@@ -9656,19 +9721,25 @@ body {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 4px;
-  border: 2px solid transparent;
-  border-radius: var(--radius-md);
-  background: var(--surface-subtle);
+  gap: 6px;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--color-border-default);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface-subtle) 74%, white);
   cursor: pointer;
   text-align: left;
-  transition: border-color 0.12s;
+  transition:
+    border-color 0.12s,
+    transform 0.12s,
+    box-shadow 0.12s;
   overflow: hidden;
 }
 
 .mpf-asset-btn:hover {
   border-color: var(--color-accent);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 18px rgba(16, 32, 48, 0.08);
 }
 
 .mpf-asset-btn[data-selected='true'] {
@@ -9685,11 +9756,14 @@ body {
 }
 
 .mpf-asset-label {
-  font-size: 10px;
-  color: var(--text-secondary);
-  white-space: nowrap;
+  font-size: 0.75rem;
+  color: var(--text-primary);
+  line-height: 1.35;
+  min-width: 0;
+  display: -webkit-box;
   overflow: hidden;
-  text-overflow: ellipsis;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   font-weight: 600;
 }
 
@@ -9728,17 +9802,17 @@ body {
 
 .mpf-asset-selected-mark {
   position: absolute;
-  top: 6px;
-  right: 6px;
-  width: 20px;
-  height: 20px;
-  display: flex;
+  top: 12px;
+  right: 12px;
+  min-height: 24px;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 50%;
+  padding: 0 8px;
+  border-radius: 999px;
   background: var(--color-accent);
   color: #fff;
-  font-size: 12px;
+  font-size: 0.68rem;
   font-weight: 700;
 }
 

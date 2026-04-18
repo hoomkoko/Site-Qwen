@@ -148,7 +148,7 @@ export default async function TaxonomyCategoriesPage({
         />
       </section>
 
-      <section className="workspace-grid">
+      <section className="workspace-grid workspace-grid-two-up">
         <article className="workspace-panel">
           <ControlSectionHeader
             title="Create category"
