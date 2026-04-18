@@ -1,6 +1,13 @@
 'use client';
 
-import { useId, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
+import {
+  useId,
+  useMemo,
+  useState,
+  type Dispatch,
+  type ReactNode,
+  type SetStateAction,
+} from 'react';
 import { ArrowUpDown, Check, ChevronDown, Search, SlidersHorizontal, X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -278,6 +285,77 @@ export function FilterToolbar({
     label: option.label,
   }));
 
+  const quickChips = useMemo(() => {
+    type Chip = { key: string; label: string; active: boolean; onClick: () => void };
+    const chips: Chip[] = [];
+
+    const bestSellersActive =
+      sortBy === 'rating' &&
+      selectedCategories.length === 0 &&
+      selectedDurations.length === 0 &&
+      selectedLocations.length === 0;
+    chips.push({
+      key: 'best-sellers',
+      label: 'Best Sellers',
+      active: bestSellersActive,
+      onClick: () => {
+        setSortBy('rating');
+        setSelectedCategories([]);
+        setSelectedLocations([]);
+        setSelectedDurations([]);
+        setMaxPrice(maxAvailablePrice);
+      },
+    });
+
+    const under3Active = selectedDurations.length === 1 && selectedDurations.includes('short');
+    chips.push({
+      key: 'under-3h',
+      label: 'Under 3 hrs',
+      active: under3Active,
+      onClick: () =>
+        setSelectedDurations((prev) =>
+          prev.length === 1 && prev.includes('short') ? [] : ['short']
+        ),
+    });
+
+    const categoryKeywords = ['sunset', 'dinner', 'private', 'cruise', 'bosphorus'];
+    const seen = new Set<string>();
+    for (const kw of categoryKeywords) {
+      if (chips.length >= 5) break;
+      const cat = categories.find(
+        (c) =>
+          !seen.has(c.slug) &&
+          (c.slug.toLowerCase().includes(kw) || c.name.toLowerCase().includes(kw))
+      );
+      if (!cat) continue;
+      seen.add(cat.slug);
+      const catActive = selectedCategories.length === 1 && selectedCategories.includes(cat.slug);
+      chips.push({
+        key: `cat-${cat.slug}`,
+        label: cat.name,
+        active: catActive,
+        onClick: () =>
+          setSelectedCategories((prev) =>
+            prev.length === 1 && prev.includes(cat.slug) ? [] : [cat.slug]
+          ),
+      });
+    }
+
+    return chips;
+  }, [
+    categories,
+    maxAvailablePrice,
+    selectedCategories,
+    selectedDurations,
+    selectedLocations,
+    sortBy,
+    setMaxPrice,
+    setSelectedCategories,
+    setSelectedDurations,
+    setSelectedLocations,
+    setSortBy,
+  ]);
+
   const totalAppliedFilters =
     selectedCategories.length +
     selectedLocations.length +
@@ -324,7 +402,7 @@ export function FilterToolbar({
   return (
     <div className="tours-toolbar site-header-sticky-offset border-border/60 bg-background/92 sticky z-[200] border-b py-2.5 backdrop-blur-lg lg:py-2">
       <div className="tours-toolbar__container sl-container sl-container--catalog">
-        <div className="tours-toolbar__row">
+        <div className="tours-toolbar__row flex flex-col gap-2">
           <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-2">
             <div role="search" aria-label="Tour search" className="min-w-0 lg:flex-1">
               <Label htmlFor={searchFieldId} className="sr-only">
@@ -785,6 +863,27 @@ export function FilterToolbar({
               </Sheet>
             </div>
           </div>
+
+          {quickChips.length > 0 && (
+            <div
+              className="tours-toolbar__quick-chips hide-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5"
+              role="group"
+              aria-label="Quick filters"
+            >
+              {quickChips.map((chip) => (
+                <button
+                  key={chip.key}
+                  type="button"
+                  onClick={chip.onClick}
+                  aria-pressed={chip.active}
+                  className={cn('tours-quick-chip', chip.active && 'tours-quick-chip--active')}
+                >
+                  {chip.active && <Check aria-hidden="true" className="size-2.5" />}
+                  {chip.label}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>

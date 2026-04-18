@@ -1,1 +1,1 @@
-export { default } from '../page';
+export { DashboardPageContent as default } from '../page';

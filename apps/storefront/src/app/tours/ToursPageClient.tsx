@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useState, useTransition } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { FilterToolbar } from './components/FilterToolbar';
+import { ScrollToTopButton } from './components/ScrollToTopButton';
+import { ToursDiscoveryHeader } from './components/ToursDiscoveryHeader';
 import { ToursResultsSection } from './components/ToursResultsSection';
 import { ToursVideoModal } from './components/ToursVideoModal';
 import { buildQueryString, normalizeEllipsis, type ToursPageFilters } from './tourUtils';
@@ -146,6 +148,7 @@ export default function ToursPageClient({
   const [selectedDurations, setSelectedDurations] = useState(initialFilters.selectedDurations);
   const [maxPrice, setMaxPrice] = useState(initialFilters.maxPrice);
   const [sortBy, setSortBy] = useState(initialFilters.sortBy);
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [activeVideo, setActiveVideo] = useState<string | null>(null);
   const [activeVideoTitle, setActiveVideoTitle] = useState<string | null>(null);
 
@@ -382,6 +385,8 @@ export default function ToursPageClient({
 
       <div className="site-header-spacer" />
 
+      <ToursDiscoveryHeader />
+
       <FilterToolbar
         categories={categories}
         locations={locations}
@@ -424,6 +429,8 @@ export default function ToursPageClient({
           setActiveVideoTitle(title);
         }}
         selectedCategories={selectedCategories}
+        viewMode={viewMode}
+        setViewMode={setViewMode}
       />
 
       {activeVideo && (
@@ -436,6 +443,8 @@ export default function ToursPageClient({
           }}
         />
       )}
+
+      <ScrollToTopButton />
     </>
   );
 }

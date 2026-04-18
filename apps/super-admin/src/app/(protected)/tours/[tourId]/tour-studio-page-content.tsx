@@ -26,10 +26,7 @@ const STUDIO_SECTIONS = new Set([
   'publish',
 ]);
 
-export default async function TourStudioPage({
-  params,
-  searchParams,
-}: {
+interface TourStudioPageProps {
   params: Promise<{ tourId: string }>;
   searchParams: Promise<{
     actionStatus?: string;
@@ -43,7 +40,9 @@ export default async function TourStudioPage({
     createOption?: string;
     preview?: string;
   }>;
-}) {
+}
+
+export default async function TourStudioPageContent({ params, searchParams }: TourStudioPageProps) {
   await requireSuperAdminSurfaceAccess('tours');
 
   const { tourId } = await params;

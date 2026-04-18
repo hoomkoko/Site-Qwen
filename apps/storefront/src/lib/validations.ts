@@ -322,7 +322,10 @@ export const createCategorySchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters').max(100),
   slug: z.string().max(100).optional(),
   color: categoryColorSchema.optional().nullable(),
+  image: z.string().max(500).optional().nullable(),
   description: z.string().max(500).optional().nullable(),
+  isVisible: z.boolean().optional().default(true),
+  orderIndex: z.number().int().nonnegative().optional().default(0),
 });
 
 export const updateCategorySchema = createCategorySchema.partial();

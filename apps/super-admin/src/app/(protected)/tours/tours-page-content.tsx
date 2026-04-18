@@ -12,7 +12,7 @@ import { AdminGatewayError } from '@/lib/admin-gateway';
 import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
 import { type SuperAdminTourRecord, listSuperAdminTours } from '@/lib/super-admin-data';
 
-import { TourCatalogTable } from './tour-catalog-table';
+import { TourCatalogTable } from '../catalog/tours/tour-catalog-table';
 
 export const metadata = {
   title: 'Tours - SeaLand',
@@ -111,7 +111,7 @@ interface PageProps {
 
 const BATCH_FORM_ID = 'tour-batch-form';
 
-export default async function ToursCatalogPage({ searchParams }: PageProps) {
+export default async function ToursCatalogPageContent({ searchParams }: PageProps) {
   await requireSuperAdminSurfaceAccess('tours');
 
   const params = await searchParams;

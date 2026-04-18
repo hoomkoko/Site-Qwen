@@ -227,6 +227,20 @@ export const SUPER_ADMIN_NAV_GROUPS: readonly SuperAdminNavGroup[] = [
     ],
   },
   {
+    id: 'reviews',
+    label: 'Reviews',
+    icon: 'RV',
+    children: [
+      {
+        href: '/reviews',
+        label: 'Reviews',
+        description: 'Moderate pending reviews, inspect media, and clear queue backlog',
+        shortcut: 'G V',
+        primary: true,
+      },
+    ],
+  },
+  {
     id: 'settings',
     label: 'Settings',
     icon: 'SE',

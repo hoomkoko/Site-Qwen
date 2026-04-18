@@ -1,1 +1,1 @@
-export { default } from '../../catalog/tours/new/page';
+export { default } from './new-tour-page-content';

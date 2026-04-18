@@ -1,5 +1,6 @@
+import type { Dispatch, SetStateAction } from 'react';
 import Link from 'next/link';
-import { ArrowRight, SearchX, Sparkles } from 'lucide-react';
+import { ArrowRight, LayoutGrid, LayoutList, SearchX, Sparkles } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -35,6 +36,8 @@ type ToursResultsSectionProps = {
   formatPrice: (price: number) => string;
   onVideoClick: (url: string, title: string) => void;
   selectedCategories?: string[];
+  viewMode: 'grid' | 'list';
+  setViewMode: Dispatch<SetStateAction<'grid' | 'list'>>;
 };
 
 export function ToursResultsSection({
@@ -51,6 +54,8 @@ export function ToursResultsSection({
   formatPrice,
   onVideoClick,
   selectedCategories = [],
+  viewMode,
+  setViewMode,
 }: ToursResultsSectionProps) {
   const showActiveFilterStrip = hasActiveFilters && activeFilterPills.length > 0;
   const showPromo = tours.length >= 2;
@@ -117,14 +122,51 @@ export function ToursResultsSection({
   return (
     <section className="tours-results" aria-busy={isRefreshing}>
       <div className="tours-results__inner sl-container sl-container--catalog pt-5 pb-20 md:pb-24">
+        {/* ── Results header ── */}
         <div className="tours-results__top mb-4 flex flex-col gap-2">
-          <div className="tours-results__header flex items-center justify-between gap-4">
-            <h2 className="text-foreground text-[1.05rem] font-semibold tracking-[-0.02em]">
-              {resultTitle}
-            </h2>
-            {isRefreshing ? (
-              <span className="text-muted-foreground text-xs">Refreshing…</span>
-            ) : null}
+          <div className="tours-results__header flex items-start justify-between gap-4">
+            <div className="tours-results__copy flex min-w-0 flex-col gap-0.5">
+              <h2 className="text-foreground text-[1.05rem] font-semibold tracking-[-0.02em]">
+                {resultTitle}
+              </h2>
+              {resultSubtitle && (
+                <p className="text-muted-foreground max-w-[42rem] text-[0.78rem] leading-5 text-pretty">
+                  {resultSubtitle}
+                </p>
+              )}
+            </div>
+
+            <div className="flex shrink-0 items-center gap-2">
+              {isRefreshing && <span className="text-muted-foreground text-xs">Refreshing…</span>}
+              {tours.length > 0 && (
+                <div className="tours-view-toggle" role="group" aria-label="View mode">
+                  <button
+                    type="button"
+                    aria-label="Grid view"
+                    aria-pressed={viewMode === 'grid'}
+                    onClick={() => setViewMode('grid')}
+                    className={cn(
+                      'tours-view-toggle__btn',
+                      viewMode === 'grid' && 'tours-view-toggle__btn--active'
+                    )}
+                  >
+                    <LayoutGrid aria-hidden="true" size={14} />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="List view"
+                    aria-pressed={viewMode === 'list'}
+                    onClick={() => setViewMode('list')}
+                    className={cn(
+                      'tours-view-toggle__btn',
+                      viewMode === 'list' && 'tours-view-toggle__btn--active'
+                    )}
+                  >
+                    <LayoutList aria-hidden="true" size={14} />
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
 
           {showActiveFilterStrip ? (
@@ -143,6 +185,7 @@ export function ToursResultsSection({
           ) : null}
         </div>
 
+        {/* ── Tour grid / empty state ── */}
         {tours.length === 0 ? (
           <Card className="border-border/70 bg-card/96 shadow-card rounded-[32px] text-center">
             <CardHeader className="items-center gap-5 px-6 pt-12 sm:px-10">
@@ -185,7 +228,14 @@ export function ToursResultsSection({
         ) : (
           <div className="flex flex-col gap-5">
             {showPromo ? <div className="tours-results__promo w-full">{promoCard()}</div> : null}
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4 lg:grid-cols-3 xl:grid-cols-4">
+
+            <div
+              className={
+                viewMode === 'list'
+                  ? 'flex flex-col gap-2'
+                  : 'grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4 lg:grid-cols-3 xl:grid-cols-4'
+              }
+            >
               {tours.map((tour, index) => (
                 <div key={tour.id}>
                   <TourCard
@@ -194,6 +244,7 @@ export function ToursResultsSection({
                     onVideoClick={onVideoClick}
                     imagePriority={index < 4}
                     selectedCategories={selectedCategories}
+                    viewMode={viewMode}
                   />
                 </div>
               ))}

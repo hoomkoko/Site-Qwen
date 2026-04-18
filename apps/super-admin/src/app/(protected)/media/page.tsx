@@ -1,1 +1,1 @@
-export { default } from '../content-media/library/page';
+export { default } from './media-library-page-content';

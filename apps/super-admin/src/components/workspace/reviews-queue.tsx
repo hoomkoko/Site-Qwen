@@ -274,12 +274,21 @@ const STATUS_FILTERS: { label: string; value: string }[] = [
 interface ReviewsQueueProps {
   reviews: ReviewRecord[];
   totalPending: number;
+  initialStatusFilter?: string;
+  initialQuery?: string;
+  activeViewLabel?: string;
 }
 
-export function ReviewsQueue({ reviews, totalPending }: ReviewsQueueProps) {
+export function ReviewsQueue({
+  reviews,
+  totalPending,
+  initialStatusFilter = 'pending',
+  initialQuery = '',
+  activeViewLabel = 'Custom',
+}: ReviewsQueueProps) {
   const [activeReview, setActiveReview] = useState<ReviewRecord | null>(null);
-  const [statusFilter, setStatusFilter] = useState('pending');
-  const [q, setQ] = useState('');
+  const [statusFilter, setStatusFilter] = useState(initialStatusFilter);
+  const [q, setQ] = useState(initialQuery);
 
   const visible = reviews.filter((r) => {
     if (statusFilter !== 'all' && r.status !== statusFilter) return false;
@@ -315,6 +324,7 @@ export function ReviewsQueue({ reviews, totalPending }: ReviewsQueueProps) {
               </button>
             ))}
           </div>
+          <span className="cp-governance-meta">Saved view: {activeViewLabel}</span>
           <input
             type="search"
             className="rv-search"

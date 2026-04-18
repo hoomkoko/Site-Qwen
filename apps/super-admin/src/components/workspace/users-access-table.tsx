@@ -4,6 +4,7 @@ import { useActionState, useRef, useState } from 'react';
 import type { StaffUserRecord } from '@/lib/super-admin-control-data';
 import {
   createStaffUserAction,
+  inviteStaffUserAction,
   updateUserRoleAction,
   suspendUserAction,
   reactivateUserAction,
@@ -192,6 +193,69 @@ export function CreateUserForm({ onSuccess }: { onSuccess?: (tempPassword: strin
       <div className="ur-create-form-footer">
         <FormSubmitButton className="control-primary-link" pendingLabel="Creating…">
           Create user
+        </FormSubmitButton>
+        {state.status === 'error' && <span className="ur-form-error">{state.message}</span>}
+        {state.status === 'success' && <span className="ur-form-success">{state.message}</span>}
+      </div>
+    </form>
+  );
+}
+
+export function InviteUserForm({ onSuccess }: { onSuccess?: (tempPassword: string) => void }) {
+  const [state, dispatch] = useActionState<CreateUserState, FormData>(inviteStaffUserAction, IDLE);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  if (state.status === 'success' && state.tempPassword) {
+    onSuccess?.(state.tempPassword);
+  }
+
+  return (
+    <form ref={formRef} action={dispatch} className="ur-create-form">
+      <div className="ur-create-form-fields">
+        <div className="ur-field">
+          <label className="ur-label" htmlFor="ua-invite-name">
+            Name
+          </label>
+          <input
+            id="ua-invite-name"
+            name="name"
+            type="text"
+            className="ur-input"
+            placeholder="Full name"
+            autoComplete="off"
+          />
+        </div>
+        <div className="ur-field">
+          <label className="ur-label" htmlFor="ua-invite-email">
+            Email <span className="ur-required">*</span>
+          </label>
+          <input
+            id="ua-invite-email"
+            name="email"
+            type="email"
+            className="ur-input"
+            placeholder="staff@sealandtrip.com"
+            required
+            autoComplete="off"
+          />
+        </div>
+        <div className="ur-field">
+          <label className="ur-label" htmlFor="ua-invite-role">
+            Role <span className="ur-required">*</span>
+          </label>
+          <select id="ua-invite-role" name="role" className="ur-role-select" required>
+            <option value="">Select role…</option>
+            {ADMIN_ROLES.filter((r) => r.value !== 'SUPER_ADMIN').map((r) => (
+              <option key={r.value} value={r.value}>
+                {r.label}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+      <div className="ur-create-form-footer">
+        <FormSubmitButton className="control-primary-link" pendingLabel="Inviting…">
+          Send invite
         </FormSubmitButton>
         {state.status === 'error' && <span className="ur-form-error">{state.message}</span>}
         {state.status === 'success' && <span className="ur-form-success">{state.message}</span>}

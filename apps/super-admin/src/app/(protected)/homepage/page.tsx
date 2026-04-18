@@ -11,7 +11,7 @@ import {
 } from '@/components/workspace/control-plane-primitives';
 import { AdminGatewayError } from '@/lib/admin-gateway';
 import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
-import { getMediaLibraryData } from '@/lib/super-admin-control-data';
+import { getCatalogEditorReferenceData, getMediaLibraryData } from '@/lib/super-admin-control-data';
 import { getHomepageMerchandisingWorkspace } from '@/lib/super-admin-merchandising-data';
 
 function toneForReadiness(status: 'ready' | 'warning' | 'blocked') {
@@ -25,9 +25,10 @@ function toneForReadiness(status: 'ready' | 'warning' | 'blocked') {
 export default async function HomepagePage() {
   await requireSuperAdminSurfaceAccess('homepage');
 
-  const [workspaceResult, mediaLibraryResult] = await Promise.allSettled([
+  const [workspaceResult, mediaLibraryResult, referenceDataResult] = await Promise.allSettled([
     getHomepageMerchandisingWorkspace(),
     getMediaLibraryData(),
+    getCatalogEditorReferenceData(),
   ]);
 
   const workspace =
@@ -71,6 +72,8 @@ export default async function HomepagePage() {
       : undefined;
 
   const versions = workspace.homepage.versions ?? [];
+  const categories =
+    referenceDataResult.status === 'fulfilled' ? referenceDataResult.value.categories : [];
 
   return (
     <div className="workspace-page">
@@ -203,7 +206,11 @@ export default async function HomepagePage() {
           </section>
 
           <section className="workspace-panel studio-section">
-            <HomepageControlForm workspace={workspace} mediaAssets={mediaAssets} />
+            <HomepageControlForm
+              workspace={workspace}
+              mediaAssets={mediaAssets}
+              categories={categories}
+            />
           </section>
         </div>
 

@@ -3,88 +3,64 @@
 ## Primary route groups
 
 ```txt
-/overview
-/catalog
-/catalog/tours
-/catalog/tours/[tourId]
-/catalog/tours/[tourId]/preview
-/catalog/options
-/catalog/options/[optionId]
-/catalog/categories
-/catalog/destinations
-/catalog/locations
-/content-media/library
-/content-media/reviews
-/merchandising/homepage
-/merchandising/collections
-/pricing-inventory/pricing-rules
-/pricing-inventory/availability
-/governance/releases
-/governance/audit
-/governance/roles
-/governance/feature-flags
+/dashboard
+/tours
+/tours/new
+/tours/[tourId]
+/tours/[tourId]/preview
+/homepage
+/media
+/taxonomy
+/taxonomy/categories
+/taxonomy/destinations
+/bookings
+/reporting
+/users-access
+/reviews
 /settings
 ```
 
 ## Compatibility routes to keep during migration
 
 - `/`
-  - overview landing inside `super-admin`
-- `/releases`
-  - compatibility alias to governance releases
-- `/audit`
-  - compatibility alias to governance audit
-- `/merchandising`
-  - compatibility alias to merchandising homepage
-
-## Legacy storefront admin redirects (strategic editing retired)
-
-- `/admin/tours` -> `super-admin /catalog/tours`
-- `/admin/tours/new` and `/admin/add-tour` -> `super-admin /catalog/tours/new`
-- `/admin/tours/[id]` -> `super-admin /catalog/tours/[id]`
-- `/admin/tours/[id]/options*` -> `super-admin /catalog/options*`
-- `/admin/homepage` -> `super-admin /merchandising/homepage`
-- `/admin/gallery` -> `super-admin /content-media/library`
-
-## Route intentions
-
+  - redirect to `/dashboard`
 - `/overview`
-  - release posture, catalog health, QA alerts, approval focus
-- `/catalog/tours`
-  - master tour catalog workspace with list/table controls
-- `/catalog/tours/[tourId]`
-  - guided Tour Editor Studio
-- `/catalog/tours/[tourId]/preview`
-  - release-safe preview surface across card/PDP/cart/checkout states
-- `/catalog/options`
-  - options workspace by tour and release health
-- `/catalog/options/[optionId]`
-  - dedicated Option Editor Studio
+  - compatibility alias to `/dashboard`
+- `/catalog`
+  - compatibility alias to `/tours`
+- `/catalog/tours*`
+  - compatibility alias to `/tours*`
+- `/catalog/options*`
+  - compatibility alias to Tour Studio option drawer deep links
 - `/catalog/categories`
-  - taxonomy governance and category completeness
+  - compatibility alias to `/taxonomy/categories`
 - `/catalog/destinations`
-  - discovery destination ordering and destination metadata
+  - compatibility alias to `/taxonomy/destinations`
 - `/catalog/locations`
-  - meeting, map, timezone, and pickup-location governance
+  - compatibility alias to `/taxonomy/destinations`
 - `/content-media/library`
-  - shared media library and upload queue
+  - compatibility alias to `/media`
 - `/content-media/reviews`
-  - review and social-proof curation
+  - compatibility alias to `/reviews`
+- `/releases`
+  - compatibility alias to tours unpublished view
+- `/audit`
+  - compatibility alias to `/users-access`
+- `/merchandising`
+  - compatibility alias to `/homepage`
 - `/merchandising/homepage`
-  - homepage control center with draft/live/publish state
+  - compatibility alias to `/homepage`
 - `/merchandising/collections`
-  - curated collections and badge logic
+  - compatibility alias to `/homepage`
 - `/pricing-inventory/pricing-rules`
-  - pricing logic and future margin-safe override tools
+  - compatibility alias to `/tours`
 - `/pricing-inventory/availability`
-  - availability and slot-state control
+  - compatibility alias to `/tours`
 - `/governance/releases`
-  - release lane, blockers, publish decisions, rollback posture
+  - compatibility alias to tours unpublished view
 - `/governance/audit`
-  - cross-entity audit history and filtered activity feed
+  - compatibility alias to `/users-access`
 - `/governance/roles`
-  - super-admin role and permissions visibility
+  - compatibility alias to `/users-access`
 - `/governance/feature-flags`
-  - strategic flag governance
-- `/settings`
-  - environment, integration, and platform settings
+  - compatibility alias to `/settings`

@@ -9,9 +9,10 @@ import {
   MetricBlock,
   SeverityBadge,
 } from '@/components/workspace/control-plane-primitives';
+import { MediaPickerField } from '@/components/workspace/media-picker-field';
 import { AdminGatewayError } from '@/lib/admin-gateway';
 import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
-import { getCategoryGovernanceData } from '@/lib/super-admin-control-data';
+import { getCategoryGovernanceData, getMediaLibraryData } from '@/lib/super-admin-control-data';
 import {
   createCategoryAction,
   deleteCategoryAction,
@@ -34,10 +35,19 @@ export default async function TaxonomyCategoriesPage({
   await requireSuperAdminSurfaceAccess('taxonomy');
 
   const params = await searchParams;
-  const workspace = await getCategoryGovernanceData().catch((error) => {
-    if (error instanceof AdminGatewayError) return error;
-    throw error;
-  });
+  const [workspaceResult, mediaLibraryResult] = await Promise.allSettled([
+    getCategoryGovernanceData(),
+    getMediaLibraryData(),
+  ]);
+
+  const workspace =
+    workspaceResult.status === 'fulfilled'
+      ? workspaceResult.value
+      : workspaceResult.reason instanceof AdminGatewayError
+        ? workspaceResult.reason
+        : (() => {
+            throw workspaceResult.reason;
+          })();
 
   if (workspace instanceof AdminGatewayError) {
     return (
@@ -51,6 +61,24 @@ export default async function TaxonomyCategoriesPage({
       </div>
     );
   }
+
+  const mediaAssets =
+    mediaLibraryResult.status === 'fulfilled'
+      ? mediaLibraryResult.value.images
+          .filter((img) => !img.isDeleted)
+          .map((img) => ({
+            id: img.id,
+            url: img.url,
+            alt: img.alt,
+            category: img.category,
+            heroReady: img.heroReady,
+            verticalReady: img.verticalReady,
+            needsReview: img.needsReview,
+            duplicateWatch: img.duplicateWatch,
+            usageCount: img.usageCount,
+            usageReferences: img.usageReferences,
+          }))
+      : undefined;
 
   const selectedCategory =
     workspace.categories.find((category) => category.id === params.selected) ??
@@ -95,6 +123,18 @@ export default async function TaxonomyCategoriesPage({
           tone="success"
         />
         <MetricBlock
+          label="Visible"
+          value={workspace.summary.visible}
+          support="Shown in taxonomy selectors"
+          tone="default"
+        />
+        <MetricBlock
+          label="Missing image"
+          value={workspace.summary.missingImage}
+          support="Needs category media"
+          tone={workspace.summary.missingImage > 0 ? 'warning' : 'default'}
+        />
+        <MetricBlock
           label="Empty"
           value={workspace.summary.empty}
           support="Safe delete candidates"
@@ -127,6 +167,31 @@ export default async function TaxonomyCategoriesPage({
               <span>Color</span>
               <input type="text" name="color" placeholder="#0EA5E9" />
             </label>
+            <label className="field">
+              <span>Order index</span>
+              <input
+                type="number"
+                name="orderIndex"
+                min="0"
+                defaultValue={workspace.categories.length}
+              />
+            </label>
+            <label className="field">
+              <span>Visibility</span>
+              <select name="visibility" defaultValue="visible">
+                <option value="visible">Visible</option>
+                <option value="hidden">Hidden</option>
+              </select>
+            </label>
+            <div className="field field-span-full">
+              <MediaPickerField
+                name="image"
+                label="Category image"
+                defaultValue=""
+                assets={mediaAssets}
+                hint="Assign shared media for category landing cards and curated storefront modules."
+              />
+            </div>
             <label className="field field-span-full">
               <span>Description</span>
               <textarea name="description" rows={3} placeholder="Short category summary" />
@@ -160,6 +225,34 @@ export default async function TaxonomyCategoriesPage({
                   <span>Color</span>
                   <input type="text" name="color" defaultValue={selectedCategory.color ?? ''} />
                 </label>
+                <label className="field">
+                  <span>Order index</span>
+                  <input
+                    type="number"
+                    name="orderIndex"
+                    min="0"
+                    defaultValue={selectedCategory.orderIndex ?? 0}
+                  />
+                </label>
+                <label className="field">
+                  <span>Visibility</span>
+                  <select
+                    name="visibility"
+                    defaultValue={selectedCategory.isVisible ? 'visible' : 'hidden'}
+                  >
+                    <option value="visible">Visible</option>
+                    <option value="hidden">Hidden</option>
+                  </select>
+                </label>
+                <div className="field field-span-full">
+                  <MediaPickerField
+                    name="image"
+                    label="Category image"
+                    defaultValue={selectedCategory.image ?? ''}
+                    assets={mediaAssets}
+                    hint="Shared media only. Update broken category art from the media library."
+                  />
+                </div>
                 <label className="field field-span-full">
                   <span>Description</span>
                   <textarea
@@ -176,6 +269,16 @@ export default async function TaxonomyCategoriesPage({
               </form>
 
               <div className="stack-list">
+                <div className="stack-row">
+                  <div className="stack-row-copy">
+                    <strong>Discovery posture</strong>
+                    <span>
+                      {selectedCategory.isVisible
+                        ? `Visible in order ${selectedCategory.orderIndex ?? 0}`
+                        : 'Hidden from storefront-first category modules'}
+                    </span>
+                  </div>
+                </div>
                 <div className="stack-row">
                   <div className="stack-row-copy">
                     <strong>Usage references</strong>
@@ -219,6 +322,9 @@ export default async function TaxonomyCategoriesPage({
             <tr>
               <th>Category</th>
               <th>Slug</th>
+              <th>Order</th>
+              <th>Visibility</th>
+              <th>Media</th>
               <th>Tours</th>
               <th>Usage</th>
               <th>Status</th>
@@ -242,6 +348,19 @@ export default async function TaxonomyCategoriesPage({
                     <span className="cp-governance-note">{category.slug}</span>
                   </td>
                   <td>
+                    <span className="cp-governance-note">{category.orderIndex ?? 0}</span>
+                  </td>
+                  <td>
+                    <StatusBadge tone={category.isVisible ? 'ready' : 'watch'}>
+                      {category.isVisible ? 'Visible' : 'Hidden'}
+                    </StatusBadge>
+                  </td>
+                  <td>
+                    <SeverityBadge severity={category.image ? 'info' : 'warning'}>
+                      {category.image ? 'Assigned' : 'Missing image'}
+                    </SeverityBadge>
+                  </td>
+                  <td>
                     <span className="cp-governance-note">{count}</span>
                   </td>
                   <td>
@@ -251,7 +370,7 @@ export default async function TaxonomyCategoriesPage({
                   </td>
                   <td>
                     <SeverityBadge severity={count > 0 ? 'info' : 'warning'}>
-                      {count > 0 ? 'Active' : 'Cleanup candidate'}
+                      {category.isVisible ? 'Active' : 'Hidden'}
                     </SeverityBadge>
                   </td>
                 </tr>

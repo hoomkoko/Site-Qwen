@@ -43,6 +43,7 @@ type TourCardProps = {
   onVideoClick: (url: string, title: string) => void;
   imagePriority?: boolean;
   selectedCategories?: string[];
+  viewMode?: 'grid' | 'list';
 };
 
 type TourBadgeVariant = 'teal' | 'coral' | 'sunset' | 'dark';
@@ -264,7 +265,9 @@ export function TourCard({
   onVideoClick,
   imagePriority = false,
   selectedCategories = [],
+  viewMode = 'grid',
 }: TourCardProps) {
+  const isList = viewMode === 'list';
   const { toggleWishlist, isInWishlist } = useCart();
   const { t, lang } = useI18n();
   const wishlisted = isInWishlist(tour.id);
@@ -324,9 +327,17 @@ export function TourCard({
   return (
     <Card
       role="article"
-      className="tour-listing-card sl-card sl-card--bordered sl-listing-card group focus-within:ring-ring h-full overflow-hidden shadow-none focus-within:ring-2 focus-within:ring-offset-4"
+      className={cn(
+        'tour-listing-card sl-card sl-card--bordered sl-listing-card group focus-within:ring-ring overflow-hidden shadow-none focus-within:ring-2 focus-within:ring-offset-4',
+        isList ? 'tour-listing-card--list' : 'h-full'
+      )}
     >
-      <div className="tour-listing-card__media sl-card__image border-border/60 bg-muted relative border-b">
+      <div
+        className={cn(
+          'tour-listing-card__media sl-card__image bg-muted border-border/60 relative',
+          isList ? 'border-r' : 'border-b'
+        )}
+      >
         <Link
           href={href}
           aria-label={`View details for ${tour.title}`}
@@ -442,7 +453,9 @@ export function TourCard({
             {effectiveHighlight ? (
               <CardDescription className="sl-listing-card__description text-foreground/85 flex items-start gap-0.5 text-[0.58rem] leading-4">
                 <Sparkles aria-hidden="true" className="text-primary mt-px size-2.5 shrink-0" />
-                <span className="line-clamp-1 text-pretty">{effectiveHighlight}</span>
+                <span className={cn(isList ? 'line-clamp-2' : 'line-clamp-1', 'text-pretty')}>
+                  {effectiveHighlight}
+                </span>
               </CardDescription>
             ) : null}
           </CardContent>

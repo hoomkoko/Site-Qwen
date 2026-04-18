@@ -6,7 +6,11 @@ import {
   ControlPageHeader,
   MetricBlock,
 } from '@/components/workspace/control-plane-primitives';
-import { CreateUserForm, UsersAccessTable } from '@/components/workspace/users-access-table';
+import {
+  CreateUserForm,
+  InviteUserForm,
+  UsersAccessTable,
+} from '@/components/workspace/users-access-table';
 import { fetchAdminGateway } from '@/lib/admin-gateway';
 import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
 import { getUsersAccessWorkspace, type UsersAccessWorkspace } from '@/lib/super-admin-control-data';
@@ -104,16 +108,29 @@ export default async function UsersAccessPage() {
         ))}
       </ControlMetricStrip>
 
-      <section className="ur-section">
-        <div className="ur-section-header">
-          <h2 className="ur-section-title">Create staff user</h2>
-          <p className="ur-section-desc">
-            A temporary password will be generated and shown once. The user must change it on first
-            login.
-          </p>
-        </div>
-        <CreateUserForm />
-      </section>
+      <div className="workspace-grid">
+        <section className="ur-section workspace-panel">
+          <div className="ur-section-header">
+            <h2 className="ur-section-title">Invite staff user</h2>
+            <p className="ur-section-desc">
+              Create the account and trigger invite delivery when the environment supports it. If
+              invite delivery is unavailable, the temporary password is returned as a fallback.
+            </p>
+          </div>
+          <InviteUserForm />
+        </section>
+
+        <section className="ur-section workspace-panel">
+          <div className="ur-section-header">
+            <h2 className="ur-section-title">Create staff user</h2>
+            <p className="ur-section-desc">
+              Provision an account directly and hand off the one-time temporary password for secure
+              first login.
+            </p>
+          </div>
+          <CreateUserForm />
+        </section>
+      </div>
 
       <section className="ur-section">
         <div className="ur-section-header">

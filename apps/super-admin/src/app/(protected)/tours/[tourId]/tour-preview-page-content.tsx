@@ -14,7 +14,7 @@ interface PageProps {
   searchParams: Promise<{ tab?: string }>;
 }
 
-export default async function TourPreviewPage({ params, searchParams }: PageProps) {
+export default async function TourPreviewPageContent({ params, searchParams }: PageProps) {
   await requireSuperAdminSurfaceAccess('tours');
 
   const { tourId } = await params;

@@ -1,3 +1,4 @@
+import { redirect } from 'next/navigation';
 import type { AdminReviewsResponse } from '@sealand/admin-sdk';
 import Link from 'next/link';
 
@@ -259,7 +260,7 @@ const ACTIONS: Array<{
   },
 ];
 
-export default async function DashboardPage({ searchParams }: DashboardPageProps) {
+export async function DashboardPageContent({ searchParams }: DashboardPageProps) {
   const params = await searchParams;
   const window = resolveDashboardDateWindow(params);
 
@@ -1223,4 +1224,8 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
       ) : null}
     </div>
   );
+}
+
+export default function ProtectedIndexRedirect() {
+  redirect('/dashboard');
 }

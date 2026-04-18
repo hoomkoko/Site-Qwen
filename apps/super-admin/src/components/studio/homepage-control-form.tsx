@@ -53,6 +53,11 @@ interface HomepageDestinationDraft {
   isVisible: boolean;
 }
 
+interface HomepageCategoryOption {
+  id: string;
+  name: string;
+}
+
 function asRecord(value: unknown) {
   return value && typeof value === 'object' && !Array.isArray(value)
     ? (value as Record<string, unknown>)
@@ -208,12 +213,271 @@ function updateBlock(
   );
 }
 
+function updateBlockContent(
+  blocks: HomepageBlockDraft[],
+  id: string,
+  patch: Record<string, unknown>
+) {
+  return blocks.map((block) =>
+    block.id === id
+      ? {
+          ...block,
+          content: { ...block.content, ...patch },
+          updatedAt: new Date().toISOString(),
+          updatedBy: 'SeaLand staff',
+        }
+      : block
+  );
+}
+
+function joinLines(value: unknown) {
+  return asStringList(value).join('\n');
+}
+
+function parseLines(value: string) {
+  return value
+    .split(/\r?\n/)
+    .map((item) => item.trim())
+    .filter((item) => item.length > 0);
+}
+
+function toggleSelection(values: string[], id: string) {
+  return values.includes(id) ? values.filter((value) => value !== id) : [...values, id];
+}
+
+function StructuredBlockEditor({
+  block,
+  categories,
+  destinations,
+  tours,
+  reviews,
+  mediaAssets,
+  onUpdate,
+}: {
+  block: HomepageBlockDraft;
+  categories: HomepageCategoryOption[];
+  destinations: HomepageDestinationDraft[];
+  tours: Array<{ id: string; title: string; city: string; category: string }>;
+  reviews: Array<{ id: string; userName: string; tourTitle: string; rating: number }>;
+  mediaAssets?: MediaPickerAsset[];
+  onUpdate: (patch: Record<string, unknown>) => void;
+}) {
+  const selectedTourIds = asStringList(block.content.tourIds);
+  const selectedCategoryIds = asStringList(block.content.categoryIds);
+  const selectedDestinationIds = asStringList(block.content.destinationIds);
+  const selectedReviewIds = asStringList(block.content.reviewIds);
+
+  if (block.type === 'featured-tours') {
+    return (
+      <div className="field field-span-full">
+        <span className="inspector-label">Featured tour selector</span>
+        <div className="selection-grid">
+          {tours.map((tour) => (
+            <label key={tour.id} className="selection-card">
+              <input
+                type="checkbox"
+                checked={selectedTourIds.includes(tour.id)}
+                onChange={() => onUpdate({ tourIds: toggleSelection(selectedTourIds, tour.id) })}
+              />
+              <div>
+                <strong>{tour.title}</strong>
+                <span>
+                  {tour.city} · {tour.category}
+                </span>
+              </div>
+            </label>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (block.type === 'category-highlights') {
+    return (
+      <>
+        <div className="field field-span-full">
+          <span className="inspector-label">Category selector</span>
+          <div className="selection-grid">
+            {categories.map((category) => (
+              <label key={category.id} className="selection-card">
+                <input
+                  type="checkbox"
+                  checked={selectedCategoryIds.includes(category.id)}
+                  onChange={() =>
+                    onUpdate({ categoryIds: toggleSelection(selectedCategoryIds, category.id) })
+                  }
+                />
+                <div>
+                  <strong>{category.name}</strong>
+                  <span>{category.id}</span>
+                </div>
+              </label>
+            ))}
+          </div>
+        </div>
+        <label className="field">
+          <span>Card style</span>
+          <select
+            value={asString(block.content.cardStyle, 'standard')}
+            onChange={(event) => onUpdate({ cardStyle: event.target.value })}
+          >
+            <option value="standard">Standard</option>
+            <option value="immersive">Immersive</option>
+            <option value="compact">Compact</option>
+          </select>
+        </label>
+      </>
+    );
+  }
+
+  if (block.type === 'destination-highlights') {
+    return (
+      <div className="field field-span-full">
+        <span className="inspector-label">Destination selector</span>
+        <div className="selection-grid">
+          {destinations.map((destination) => (
+            <label key={destination.id} className="selection-card">
+              <input
+                type="checkbox"
+                checked={selectedDestinationIds.includes(destination.id)}
+                onChange={() =>
+                  onUpdate({
+                    destinationIds: toggleSelection(selectedDestinationIds, destination.id),
+                  })
+                }
+              />
+              <div>
+                <strong>{destination.name}</strong>
+                <span>/{destination.slug}</span>
+              </div>
+            </label>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (block.type === 'testimonial-review-rail') {
+    return (
+      <div className="field field-span-full">
+        <span className="inspector-label">Featured review selector</span>
+        <div className="selection-grid">
+          {reviews.map((review) => (
+            <label key={review.id} className="selection-card">
+              <input
+                type="checkbox"
+                checked={selectedReviewIds.includes(review.id)}
+                onChange={() =>
+                  onUpdate({ reviewIds: toggleSelection(selectedReviewIds, review.id) })
+                }
+              />
+              <div>
+                <strong>{review.userName}</strong>
+                <span>
+                  {review.tourTitle} · {review.rating}/5
+                </span>
+              </div>
+            </label>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (block.type === 'faq-block') {
+    return (
+      <label className="field field-span-full">
+        <span>FAQ entries</span>
+        <textarea
+          rows={5}
+          value={joinLines(block.content.faqItems)}
+          onChange={(event) => onUpdate({ faqItems: parseLines(event.target.value) })}
+          placeholder="One FAQ item per line"
+        />
+      </label>
+    );
+  }
+
+  if (block.type === 'stats-trust-strip') {
+    return (
+      <>
+        <label className="field field-span-full">
+          <span>Stat lines</span>
+          <textarea
+            rows={4}
+            value={joinLines(block.content.statItems)}
+            onChange={(event) => onUpdate({ statItems: parseLines(event.target.value) })}
+            placeholder="One stat per line, e.g. 4.8/5 guest rating"
+          />
+        </label>
+        <label className="field field-span-full">
+          <span>Trust lines</span>
+          <textarea
+            rows={4}
+            value={joinLines(block.content.trustItems)}
+            onChange={(event) => onUpdate({ trustItems: parseLines(event.target.value) })}
+            placeholder="One trust proof per line"
+          />
+        </label>
+      </>
+    );
+  }
+
+  if (block.type === 'media-collage') {
+    return (
+      <>
+        <div className="field field-span-full">
+          <MediaPickerMultiField
+            name={`homepage-block-collage-${block.id}`}
+            label="Collage media"
+            defaultValue={joinLines(block.content.mediaUrls)}
+            assets={mediaAssets}
+            hint="Select multiple shared assets for the collage rail."
+            onValueChange={(value) => onUpdate({ mediaUrls: value })}
+          />
+        </div>
+        <label className="field">
+          <span>Collage emphasis</span>
+          <select
+            value={asString(block.content.collageStyle, 'balanced')}
+            onChange={(event) => onUpdate({ collageStyle: event.target.value })}
+          >
+            <option value="balanced">Balanced</option>
+            <option value="hero-first">Hero first</option>
+            <option value="mosaic">Mosaic</option>
+          </select>
+        </label>
+      </>
+    );
+  }
+
+  if (block.type === 'promo-banner' || block.type === 'cta-strip') {
+    return (
+      <label className="field">
+        <span>Emphasis</span>
+        <select
+          value={asString(block.content.emphasis, 'standard')}
+          onChange={(event) => onUpdate({ emphasis: event.target.value })}
+        >
+          <option value="standard">Standard</option>
+          <option value="seasonal">Seasonal</option>
+          <option value="urgent">Urgent</option>
+        </select>
+      </label>
+    );
+  }
+
+  return null;
+}
+
 export function HomepageControlForm({
   workspace,
   mediaAssets,
+  categories,
 }: {
   workspace: HomepageMerchandisingWorkspace;
   mediaAssets?: MediaPickerAsset[];
+  categories: HomepageCategoryOption[];
 }) {
   const [state, formAction] = useActionState(saveHomepageDraftAction, initialState);
   const similarRules = asRecord(workspace.homepage.draftSnapshot?.similarExperienceRules);
@@ -507,9 +771,7 @@ export function HomepageControlForm({
                     value={asString(block.content.title)}
                     onChange={(event) =>
                       setBlocks((prev) =>
-                        updateBlock(prev, block.id, {
-                          content: { ...block.content, title: event.target.value },
-                        })
+                        updateBlockContent(prev, block.id, { title: event.target.value })
                       )
                     }
                   />
@@ -522,9 +784,7 @@ export function HomepageControlForm({
                     value={asString(block.content.subtitle)}
                     onChange={(event) =>
                       setBlocks((prev) =>
-                        updateBlock(prev, block.id, {
-                          content: { ...block.content, subtitle: event.target.value },
-                        })
+                        updateBlockContent(prev, block.id, { subtitle: event.target.value })
                       )
                     }
                   />
@@ -537,9 +797,7 @@ export function HomepageControlForm({
                     value={asString(block.content.body)}
                     onChange={(event) =>
                       setBlocks((prev) =>
-                        updateBlock(prev, block.id, {
-                          content: { ...block.content, body: event.target.value },
-                        })
+                        updateBlockContent(prev, block.id, { body: event.target.value })
                       )
                     }
                   />
@@ -552,9 +810,7 @@ export function HomepageControlForm({
                     value={asString(block.content.ctaLabel)}
                     onChange={(event) =>
                       setBlocks((prev) =>
-                        updateBlock(prev, block.id, {
-                          content: { ...block.content, ctaLabel: event.target.value },
-                        })
+                        updateBlockContent(prev, block.id, { ctaLabel: event.target.value })
                       )
                     }
                   />
@@ -567,9 +823,7 @@ export function HomepageControlForm({
                     value={asString(block.content.ctaHref)}
                     onChange={(event) =>
                       setBlocks((prev) =>
-                        updateBlock(prev, block.id, {
-                          content: { ...block.content, ctaHref: event.target.value },
-                        })
+                        updateBlockContent(prev, block.id, { ctaHref: event.target.value })
                       )
                     }
                   />
@@ -583,11 +837,7 @@ export function HomepageControlForm({
                     assets={mediaAssets}
                     hint="Assign shared media to this block instead of pasting detached URLs."
                     onValueChange={(value) =>
-                      setBlocks((prev) =>
-                        updateBlock(prev, block.id, {
-                          content: { ...block.content, mediaUrl: value },
-                        })
-                      )
+                      setBlocks((prev) => updateBlockContent(prev, block.id, { mediaUrl: value }))
                     }
                   />
                 </div>
@@ -627,6 +877,35 @@ export function HomepageControlForm({
                     }
                   />
                 </label>
+
+                <div className="field field-span-full">
+                  <span className="inspector-label">Structured editor</span>
+                  <p className="field-hint">
+                    This block type uses dedicated storefront fields instead of a one-size-fits-all
+                    content payload.
+                  </p>
+                </div>
+                <StructuredBlockEditor
+                  block={block}
+                  categories={categories}
+                  destinations={destinations}
+                  tours={workspace.featuredTourCandidates.map((tour) => ({
+                    id: tour.id,
+                    title: tour.title,
+                    city: tour.city,
+                    category: tour.category,
+                  }))}
+                  reviews={workspace.featuredReviewCandidates.map((review) => ({
+                    id: review.id,
+                    userName: review.userName,
+                    tourTitle: review.tourTitle,
+                    rating: review.rating,
+                  }))}
+                  mediaAssets={mediaAssets}
+                  onUpdate={(patch) =>
+                    setBlocks((prev) => updateBlockContent(prev, block.id, patch))
+                  }
+                />
               </div>
 
               <div className="workspace-panel studio-section">

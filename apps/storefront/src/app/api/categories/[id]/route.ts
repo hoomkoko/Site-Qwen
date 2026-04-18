@@ -56,7 +56,10 @@ export async function PATCH(req: NextRequest, { params }: Params) {
         ...(data.name !== undefined && { name: data.name }),
         ...(slug !== undefined && { slug }),
         ...(data.color !== undefined && { color: data.color ? data.color.toLowerCase() : null }),
+        ...(data.image !== undefined && { image: data.image || null }),
         ...(data.description !== undefined && { description: data.description || null }),
+        ...(data.isVisible !== undefined && { isVisible: data.isVisible }),
+        ...(data.orderIndex !== undefined && { orderIndex: data.orderIndex }),
       },
       include: { _count: { select: { tours: true } } },
     });
