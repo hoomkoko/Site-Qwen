@@ -10,17 +10,27 @@ import {
   type ReactNode,
 } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
+import { useReportWebVitals } from 'next/web-vitals';
 
 import {
+  SUPER_ADMIN_WEB_VITAL_BUDGETS,
   buildSuperAdminActionEvent,
   buildSuperAdminPageViewEvent,
   buildSuperAdminRoutePerformanceEvent,
+  type SuperAdminWebVitalName,
 } from '@/lib/super-admin-analytics';
 
 type TelemetryMetadata = Record<string, string | number | boolean | null>;
 
 interface SuperAdminTelemetryContextValue {
   trackAction: (name: string, metadata?: TelemetryMetadata) => void;
+}
+
+interface WebVitalMetric {
+  id: string;
+  name: string;
+  value: number;
+  rating?: string;
 }
 
 const SuperAdminTelemetryContext = createContext<SuperAdminTelemetryContextValue | null>(null);
@@ -65,6 +75,56 @@ export function SuperAdminTelemetryProvider({ children }: { children: ReactNode 
       })
     );
   }, []);
+
+  const handleWebVital = useCallback(
+    (metric: WebVitalMetric) => {
+      if (!(metric.name in SUPER_ADMIN_WEB_VITAL_BUDGETS)) {
+        return;
+      }
+
+      const vitalName = metric.name as SuperAdminWebVitalName;
+      const budget = SUPER_ADMIN_WEB_VITAL_BUDGETS[vitalName];
+      const metricValue =
+        vitalName === 'CLS'
+          ? Number(metric.value.toFixed(4))
+          : Math.max(0, Math.round(metric.value));
+      const exceeded = metricValue > budget;
+      const { path, search } = currentRouteRef.current;
+
+      postTelemetry(
+        buildSuperAdminRoutePerformanceEvent({
+          path,
+          search,
+          durationMs: metricValue,
+          mode: 'web-vitals',
+          metrics: {
+            [vitalName]: metricValue,
+          },
+          metadata: {
+            metricId: metric.id,
+            rating: metric.rating ?? null,
+            budget,
+            exceeded,
+          },
+        })
+      );
+
+      if (!exceeded) {
+        return;
+      }
+
+      trackAction('performance_budget_exceeded', {
+        metric: vitalName,
+        value: metricValue,
+        budget,
+      });
+    },
+    [trackAction]
+  );
+
+  useReportWebVitals((metric) => {
+    handleWebVital(metric as WebVitalMetric);
+  });
 
   useEffect(() => {
     currentRouteRef.current = {

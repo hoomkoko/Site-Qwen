@@ -18,6 +18,7 @@ import {
 import { StatusBadge } from '@/components/shell/status-badge';
 import {
   PublishReadinessPanel,
+  UnsavedChangesBar,
   ValidationSummaryPanel,
 } from '@/components/workspace/control-plane-primitives';
 import { DayOfWeekSelector } from '@/components/workspace/day-of-week-selector';
@@ -34,6 +35,7 @@ import {
 import { TimeSlotList } from '@/components/workspace/time-slot-list';
 import { TimezoneSelect } from '@/components/workspace/timezone-select';
 import { useToast } from '@/components/workspace/toast';
+import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { useUnsavedChanges } from '@/lib/use-unsaved-changes';
 
 import type { TourStudioOptionCard } from '@/lib/super-admin-studio-data';
@@ -258,15 +260,15 @@ function toCanonicalOptionSection(section: OptionSection | undefined): Canonical
 
 function GuardedBackLink({
   href,
-  isDirty,
+  confirmDiscard,
   children,
 }: {
   href: string;
-  isDirty: boolean;
+  confirmDiscard: () => boolean;
   children: ReactNode;
 }) {
   const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
-    if (isDirty && !window.confirm('You have unsaved changes. Leave without saving?')) {
+    if (!confirmDiscard()) {
       event.preventDefault();
     }
   };
@@ -304,6 +306,7 @@ export function OptionStudioEditorForm({
   const currentSection = toCanonicalOptionSection(activeSection);
 
   const { isDirty, markDirty, markClean } = useUnsavedChanges();
+  const { confirmDiscard } = useUnsavedChangesGuard(isDirty);
   const toast = useToast();
 
   const meetingOverride = asRecord(option.meetingOverride);
@@ -449,13 +452,18 @@ export function OptionStudioEditorForm({
             Drive sellability with strict availability, pricing, and policy posture.
           </p>
           {!drawerMode && (
-            <GuardedBackLink href={`/tours/${tourId}`} isDirty={isDirty}>
+            <GuardedBackLink href={`/tours/${tourId}`} confirmDiscard={confirmDiscard}>
               ← Back to tour
             </GuardedBackLink>
           )}
         </div>
         <StatusBadge tone={option.state}>{option.state}</StatusBadge>
       </header>
+      {state.status === 'error' ? (
+        <p className="form-alert form-alert-error" role="alert">
+          {state.message || 'Save failed. Please review the form and try again.'}
+        </p>
+      ) : null}
 
       <nav className="studio-section-nav-inline" aria-label="Option sections">
         {sections.map(([id, label]) => (
@@ -1372,6 +1380,9 @@ export function OptionStudioEditorForm({
         />
       </section>
 
+      {isDirty ? (
+        <UnsavedChangesBar message="You have unsaved option changes. Save before leaving this editor." />
+      ) : null}
       <div
         className={`sticky-action-bar sticky-action-bar-save-only${drawerMode ? 'ts-drawer-sticky-bar' : ''}`}
       >
@@ -1381,7 +1392,6 @@ export function OptionStudioEditorForm({
             Readiness: {option.readinessScore}% | Default: {option.isDefault ? 'yes' : 'no'} |
             Popular: {option.isPopular ? 'yes' : 'no'}
           </span>
-          {isDirty && <span className="sticky-unsaved-indicator">Unsaved changes</span>}
         </div>
         <div className="sticky-action-bar-actions">
           <StudioSubmitButton

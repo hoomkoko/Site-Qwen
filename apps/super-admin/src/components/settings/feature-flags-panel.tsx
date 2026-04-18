@@ -10,7 +10,7 @@ import {
   updateFeatureFlagAction,
 } from '@/app/(protected)/settings/actions';
 import { useSuperAdminTelemetry } from '@/components/telemetry/super-admin-telemetry';
-import { useToast } from '@/components/workspace/toast-notification';
+import { useToast } from '@/components/workspace/toast';
 import { buildFeatureFlagFormState } from './settings-config';
 import { FeatureFlagEditor } from './feature-flag-editor';
 import { FeatureFlagList } from './feature-flag-list';

@@ -56,15 +56,28 @@ export function DashboardToursAttention({
       </div>
       <div className="data-table-wrapper">
         <table className="data-table ds-tours-attention-table" aria-label="Tours needing attention">
+          <caption className="sr-only">Tours needing attention table</caption>
           <thead>
             <tr>
-              <th>Title</th>
-              <th style={{ width: 68 }}>Status</th>
-              <th style={{ width: 110 }}>Readiness</th>
-              <th style={{ width: 120 }}>Media health</th>
-              <th style={{ width: 96 }}>Edited by</th>
-              <th style={{ width: 96 }}>Published</th>
-              <th style={{ width: 120 }}>Actions</th>
+              <th scope="col">Title</th>
+              <th scope="col" style={{ width: 68 }}>
+                Status
+              </th>
+              <th scope="col" style={{ width: 110 }}>
+                Readiness
+              </th>
+              <th scope="col" style={{ width: 120 }}>
+                Media health
+              </th>
+              <th scope="col" style={{ width: 96 }}>
+                Edited by
+              </th>
+              <th scope="col" style={{ width: 96 }}>
+                Published
+              </th>
+              <th scope="col" style={{ width: 120 }}>
+                Actions
+              </th>
             </tr>
           </thead>
           <tbody>

@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import localFont from 'next/font/local';
 import './tailwind.css';
-import './globals.css';
 
 import { ToastProvider } from '@/components/workspace/toast';
 

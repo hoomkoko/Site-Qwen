@@ -11,6 +11,7 @@ import {
   quickFlagMediaAction,
   updateMediaReviewAction,
 } from '@/app/(protected)/content-media/library/actions';
+import { MediaImage } from '@/components/ui';
 
 interface ReviewAsset {
   id: string;
@@ -204,8 +205,11 @@ export function MediaLibraryBatchReview({ assets }: MediaLibraryBatchReviewProps
 
                 {/* Thumbnail */}
                 <div className="mlbr-thumb">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={asset.url} alt={asset.alt?.trim() || 'Media asset'} />
+                  <MediaImage
+                    src={asset.url}
+                    alt={asset.alt?.trim() || 'Media asset'}
+                    sizes="(max-width: 1024px) 50vw, 280px"
+                  />
                   <div className="mlbr-quick-actions">
                     <form action={quickApproveMediaAction}>
                       <input type="hidden" name="imageId" value={asset.id} />

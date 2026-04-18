@@ -2,12 +2,14 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useOptimistic, useRef, useState, useTransition } from 'react';
+import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
 
 import {
   updateTourInlineFieldAction,
   updateTourQuickAction,
 } from '@/app/(protected)/catalog/actions';
+import { AlertDialog, EmptyState, Tooltip } from '@/components/ui';
+import { useToast } from '@/components/workspace/toast';
 import { Drawer, DrawerFact, DrawerFactGrid, DrawerSection } from '@/components/workspace/drawer';
 import type {
   MediaHealthState,
@@ -214,20 +216,14 @@ function SortButton({
 
 // ─── Inline edit controls ──────────────────────────────────────────────────────
 
-function InlineStatusSelect({
-  tourId,
-  current,
-  onOptimistic,
-}: {
-  tourId: string;
-  current: TourLifecycleState;
-  onOptimistic: (next: TourLifecycleState) => void;
-}) {
-  const [, startTransition] = useTransition();
+function InlineStatusSelect({ tourId, current }: { tourId: string; current: TourLifecycleState }) {
+  const router = useRouter();
+  const toast = useToast();
+  const [inlineError, setInlineError] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
 
   function handleChange(event: React.ChangeEvent<HTMLSelectElement>) {
     const next = event.target.value as TourLifecycleState;
-    onOptimistic(next);
 
     const data = new FormData();
     data.append('tourId', tourId);
@@ -235,40 +231,45 @@ function InlineStatusSelect({
     data.append('value', next);
 
     startTransition(() => {
-      void updateTourInlineFieldAction(data);
+      setInlineError(null);
+      void updateTourInlineFieldAction(data)
+        .then(() => router.refresh())
+        .catch(() => {
+          const message = 'Status update failed. Please retry.';
+          setInlineError(message);
+          toast.error(message);
+        });
     });
   }
 
   return (
-    <select
-      className="tour-inline-select"
-      value={current}
-      onChange={handleChange}
-      onClick={(e) => e.stopPropagation()}
-      aria-label="Tour status"
-    >
-      <option value="draft">Draft</option>
-      <option value="validated">Validated</option>
-      <option value="published">Published</option>
-      <option value="qa-blocked">QA blocked</option>
-    </select>
+    <>
+      <select
+        className="tour-inline-select"
+        value={current}
+        onChange={handleChange}
+        onClick={(e) => e.stopPropagation()}
+        aria-label="Tour status"
+        disabled={isPending}
+      >
+        <option value="draft">Draft</option>
+        <option value="validated">Validated</option>
+        <option value="published">Published</option>
+        <option value="qa-blocked">QA blocked</option>
+      </select>
+      {inlineError ? <span className="tour-inline-error">{inlineError}</span> : null}
+    </>
   );
 }
 
-function InlineVisibilitySelect({
-  tourId,
-  current,
-  onOptimistic,
-}: {
-  tourId: string;
-  current: TourVisibility;
-  onOptimistic: (next: TourVisibility) => void;
-}) {
-  const [, startTransition] = useTransition();
+function InlineVisibilitySelect({ tourId, current }: { tourId: string; current: TourVisibility }) {
+  const router = useRouter();
+  const toast = useToast();
+  const [inlineError, setInlineError] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
 
   function handleChange(event: React.ChangeEvent<HTMLSelectElement>) {
     const next = event.target.value as TourVisibility;
-    onOptimistic(next);
 
     const data = new FormData();
     data.append('tourId', tourId);
@@ -276,22 +277,33 @@ function InlineVisibilitySelect({
     data.append('value', next);
 
     startTransition(() => {
-      void updateTourInlineFieldAction(data);
+      setInlineError(null);
+      void updateTourInlineFieldAction(data)
+        .then(() => router.refresh())
+        .catch(() => {
+          const message = 'Visibility update failed. Please retry.';
+          setInlineError(message);
+          toast.error(message);
+        });
     });
   }
 
   return (
-    <select
-      className="tour-inline-select"
-      value={current}
-      onChange={handleChange}
-      onClick={(e) => e.stopPropagation()}
-      aria-label="Tour visibility"
-    >
-      <option value="visible">Visible</option>
-      <option value="limited">Limited</option>
-      <option value="hidden">Hidden</option>
-    </select>
+    <>
+      <select
+        className="tour-inline-select"
+        value={current}
+        onChange={handleChange}
+        onClick={(e) => e.stopPropagation()}
+        aria-label="Tour visibility"
+        disabled={isPending}
+      >
+        <option value="visible">Visible</option>
+        <option value="limited">Limited</option>
+        <option value="hidden">Hidden</option>
+      </select>
+      {inlineError ? <span className="tour-inline-error">{inlineError}</span> : null}
+    </>
   );
 }
 
@@ -305,22 +317,17 @@ const AVAILABLE_BADGES = [
   'New',
 ] as const;
 
-function InlineBadgeEditor({
-  tourId,
-  badges,
-  onOptimistic,
-}: {
-  tourId: string;
-  badges: string[];
-  onOptimistic: (next: string[]) => void;
-}) {
+function InlineBadgeEditor({ tourId, badges }: { tourId: string; badges: string[] }) {
+  const router = useRouter();
+  const toast = useToast();
   const [open, setOpen] = useState(false);
-  const [, startTransition] = useTransition();
+  const [inlineError, setInlineError] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
 
   function handleToggle(badge: string) {
+    if (isPending) return;
+
     const has = badges.includes(badge);
-    const next = has ? badges.filter((b) => b !== badge) : [...badges, badge];
-    onOptimistic(next);
 
     const data = new FormData();
     data.append('tourId', tourId);
@@ -328,7 +335,14 @@ function InlineBadgeEditor({
     data.append('value', has ? '' : badge);
 
     startTransition(() => {
-      void updateTourInlineFieldAction(data);
+      setInlineError(null);
+      void updateTourInlineFieldAction(data)
+        .then(() => router.refresh())
+        .catch(() => {
+          const message = 'Badge update failed. Please retry.';
+          setInlineError(message);
+          toast.error(message);
+        });
     });
   }
 
@@ -340,8 +354,11 @@ function InlineBadgeEditor({
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
         aria-label="Edit badges"
+        disabled={isPending}
       >
-        {badges.length ? (
+        {isPending ? (
+          <span className="tour-no-badges">Saving...</span>
+        ) : badges.length ? (
           <BadgeList badges={badges} />
         ) : (
           <span className="tour-no-badges">+ Add badge</span>
@@ -367,6 +384,7 @@ function InlineBadgeEditor({
                 className="tour-badge-option"
                 data-selected={selected ? 'true' : 'false'}
                 onClick={() => handleToggle(badge)}
+                disabled={isPending}
               >
                 {badge}
               </button>
@@ -374,6 +392,7 @@ function InlineBadgeEditor({
           })}
         </div>
       )}
+      {inlineError ? <span className="tour-inline-error">{inlineError}</span> : null}
     </div>
   );
 }
@@ -387,10 +406,40 @@ function TourRowActions({
   tour: SuperAdminTourRecord;
   onInspect: (tour: SuperAdminTourRecord) => void;
 }) {
+  const router = useRouter();
+  const toast = useToast();
   const [open, setOpen] = useState(false);
+  const [confirmArchiveOpen, setConfirmArchiveOpen] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [actionPending, startActionTransition] = useTransition();
   const [popoverPosition, setPopoverPosition] = useState({ top: 0, left: 0 });
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const popoverRef = useRef<HTMLDivElement | null>(null);
+
+  function runQuickAction(action: 'archive' | 'unarchive') {
+    const data = new FormData();
+    data.append('tourId', tour.id);
+    data.append('action', action);
+
+    startActionTransition(() => {
+      setActionError(null);
+      void updateTourQuickAction(data)
+        .then(() => {
+          router.refresh();
+          setConfirmArchiveOpen(false);
+          setOpen(false);
+          toast.success(action === 'archive' ? 'Tour archived.' : 'Tour unarchived.');
+        })
+        .catch(() => {
+          const message =
+            action === 'archive'
+              ? 'Could not archive this tour. Please retry.'
+              : 'Could not unarchive this tour. Please retry.';
+          setActionError(message);
+          toast.error(message);
+        });
+    });
+  }
 
   useEffect(() => {
     if (!open) return;
@@ -427,11 +476,49 @@ function TourRowActions({
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        event.preventDefault();
         setOpen(false);
+        triggerRef.current?.focus();
+        return;
       }
+
+      if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
+        return;
+      }
+
+      if (!popoverRef.current?.contains(document.activeElement)) {
+        return;
+      }
+
+      const menuItems = Array.from(
+        popoverRef.current.querySelectorAll<HTMLElement>('[role="menuitem"]:not([disabled])')
+      );
+      if (menuItems.length === 0) return;
+
+      event.preventDefault();
+      const currentIndex = menuItems.indexOf(document.activeElement as HTMLElement);
+      if (event.key === 'Home') {
+        menuItems[0]?.focus();
+        return;
+      }
+      if (event.key === 'End') {
+        menuItems[menuItems.length - 1]?.focus();
+        return;
+      }
+
+      const delta = event.key === 'ArrowDown' ? 1 : -1;
+      const safeIndex = currentIndex < 0 ? 0 : currentIndex;
+      const nextIndex = (safeIndex + delta + menuItems.length) % menuItems.length;
+      menuItems[nextIndex]?.focus();
     };
 
     syncPosition();
+    window.setTimeout(() => {
+      const menuItems = popoverRef.current?.querySelectorAll<HTMLElement>(
+        '[role="menuitem"]:not([disabled])'
+      );
+      menuItems?.[0]?.focus();
+    }, 0);
     window.addEventListener('resize', syncPosition);
     window.addEventListener('scroll', syncPosition, true);
     window.addEventListener('pointerdown', handlePointerDown);
@@ -447,20 +534,22 @@ function TourRowActions({
 
   return (
     <div className="row-action-menu">
-      <button
-        ref={triggerRef}
-        type="button"
-        className="row-action-trigger"
-        onClick={(event) => {
-          event.stopPropagation();
-          setOpen((prev) => !prev);
-        }}
-        aria-label="Tour actions"
-        aria-expanded={open}
-        aria-haspopup="menu"
-      >
-        •••
-      </button>
+      <Tooltip content="Tour actions">
+        <button
+          ref={triggerRef}
+          type="button"
+          className="row-action-trigger"
+          onClick={(event) => {
+            event.stopPropagation();
+            setOpen((prev) => !prev);
+          }}
+          aria-label="Tour actions"
+          aria-expanded={open}
+          aria-haspopup="menu"
+        >
+          ...
+        </button>
+      </Tooltip>
 
       {open && (
         <div
@@ -470,6 +559,11 @@ function TourRowActions({
           style={popoverPosition}
           onClick={(event) => event.stopPropagation()}
         >
+          {actionError ? (
+            <p className="tour-inline-error" role="status">
+              {actionError}
+            </p>
+          ) : null}
           <Link
             href={`/tours/${tour.id}`}
             className="row-action-item row-action-link"
@@ -503,6 +597,7 @@ function TourRowActions({
             onClick={() => {
               onInspect(tour);
               setOpen(false);
+              triggerRef.current?.focus();
             }}
           >
             Inspect
@@ -518,29 +613,37 @@ function TourRowActions({
             </button>
           </form>
 
-          <form action={updateTourQuickAction}>
-            <input type="hidden" name="tourId" value={tour.id} />
-            <input
-              type="hidden"
-              name="action"
-              value={tour.statusLabel === 'Inactive' ? 'unarchive' : 'archive'}
-            />
-            <button
-              type="submit"
-              className="row-action-item"
-              role="menuitem"
-              data-tone={tour.statusLabel !== 'Inactive' ? 'danger' : undefined}
-            >
-              {tour.statusLabel === 'Inactive' ? 'Unarchive' : 'Archive'}
-            </button>
-          </form>
+          <button
+            type="button"
+            className="row-action-item"
+            role="menuitem"
+            data-tone={tour.statusLabel !== 'Inactive' ? 'danger' : undefined}
+            onClick={() => {
+              if (tour.statusLabel === 'Inactive') {
+                runQuickAction('unarchive');
+                return;
+              }
+              setConfirmArchiveOpen(true);
+            }}
+            disabled={actionPending}
+          >
+            {tour.statusLabel === 'Inactive' ? 'Unarchive' : 'Archive'}
+          </button>
         </div>
       )}
+      <AlertDialog
+        open={confirmArchiveOpen}
+        onClose={() => setConfirmArchiveOpen(false)}
+        title="Archive tour"
+        description={`Archive "${tour.title}"? You can unarchive it later from this table.`}
+        confirmLabel="Archive tour"
+        cancelLabel="Cancel"
+        destructive
+        onConfirm={async () => runQuickAction('archive')}
+      />
     </div>
   );
 }
-
-// ─── Inspector drawer ──────────────────────────────────────────────────────────
 
 function TourInspectorDrawer({
   tour,
@@ -655,21 +758,23 @@ function TourBatchBar({
         Apply to {count}
       </button>
 
-      <button
-        type="button"
-        className="batch-clear-btn"
-        onClick={onClear}
-        aria-label="Clear selection"
-      >
-        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
-          <path
-            d="M1 1L11 11M11 1L1 11"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-          />
-        </svg>
-      </button>
+      <Tooltip content="Clear selection">
+        <button
+          type="button"
+          className="batch-clear-btn"
+          onClick={onClear}
+          aria-label="Clear selection"
+        >
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+            <path
+              d="M1 1L11 11M11 1L1 11"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+            />
+          </svg>
+        </button>
+      </Tooltip>
     </div>
   );
 }
@@ -690,10 +795,6 @@ function TourRow({
   onInspect: (tour: SuperAdminTourRecord) => void;
 }) {
   const router = useRouter();
-  const [optimisticTour, updateOptimistic] = useOptimistic(
-    tour,
-    (state, patch: Partial<SuperAdminTourRecord>) => ({ ...state, ...patch })
-  );
   const studioHref = `/tours/${tour.id}`;
 
   return (
@@ -717,42 +818,34 @@ function TourRow({
       <td className="col-title">
         <div className="tour-identity-cell">
           <Link href={studioHref} className="tour-title-link" onClick={(e) => e.stopPropagation()}>
-            {optimisticTour.title}
+            {tour.title}
           </Link>
-          <span>{optimisticTour.category}</span>
-          <span>{optimisticTour.city}</span>
+          <span>{tour.category}</span>
+          <span>{tour.city}</span>
         </div>
       </td>
 
       <td className="col-status" onClick={(e) => e.stopPropagation()}>
-        <InlineStatusSelect
-          tourId={tour.id}
-          current={optimisticTour.lifecycle}
-          onOptimistic={(next) => updateOptimistic({ lifecycle: next })}
-        />
+        <InlineStatusSelect tourId={tour.id} current={tour.lifecycle} />
       </td>
 
       <td className="col-visibility" onClick={(e) => e.stopPropagation()}>
-        <InlineVisibilitySelect
-          tourId={tour.id}
-          current={optimisticTour.visibility}
-          onOptimistic={(next) => updateOptimistic({ visibility: next })}
-        />
+        <InlineVisibilitySelect tourId={tour.id} current={tour.visibility} />
       </td>
 
       <td className="col-price">
         <div className="tour-price-band-cell">
-          <span className="tour-price-band" data-mode={optimisticTour.priceBandMode}>
-            {optimisticTour.priceBand}
+          <span className="tour-price-band" data-mode={tour.priceBandMode}>
+            {tour.priceBand}
           </span>
-          <span className="tour-price-band-mode" data-mode={optimisticTour.priceBandMode}>
-            {optimisticTour.priceBandMode === 'single'
+          <span className="tour-price-band-mode" data-mode={tour.priceBandMode}>
+            {tour.priceBandMode === 'single'
               ? 'Single price'
-              : optimisticTour.priceBandMode === 'range'
+              : tour.priceBandMode === 'range'
                 ? 'Range shown'
                 : 'Incomplete pricing'}
           </span>
-          {optimisticTour.priceBandStale && (
+          {tour.priceBandStale && (
             <span
               className="tour-price-band-stale"
               title="Price band may be stale due to draft option pricing changes."
@@ -764,43 +857,35 @@ function TourRow({
       </td>
 
       <td className="col-readiness">
-        <ReadinessBar score={optimisticTour.readinessScore} />
+        <ReadinessBar score={tour.readinessScore} />
       </td>
 
       <td className="col-media-health">
-        <MediaHealthChip
-          state={optimisticTour.mediaHealth}
-          hint={optimisticTour.mediaHealthHint}
-          tourId={tour.id}
-        />
+        <MediaHealthChip state={tour.mediaHealth} hint={tour.mediaHealthHint} tourId={tour.id} />
       </td>
 
       <td className="col-badges" onClick={(e) => e.stopPropagation()}>
-        <InlineBadgeEditor
-          tourId={tour.id}
-          badges={optimisticTour.badges}
-          onOptimistic={(next) => updateOptimistic({ badges: next })}
-        />
+        <InlineBadgeEditor tourId={tour.id} badges={tour.badges} />
       </td>
 
       <td className="col-bookings">
-        <span className="tour-stat-value">{optimisticTour.bookingsCount.toLocaleString()}</span>
+        <span className="tour-stat-value">{tour.bookingsCount.toLocaleString()}</span>
       </td>
 
       <td className="col-revenue">
-        <span className="tour-stat-value">{optimisticTour.netRevenue}</span>
+        <span className="tour-stat-value">{tour.netRevenue}</span>
       </td>
 
       <td className="col-owner">
         <div className="tour-owner-cell">
-          <span>{optimisticTour.ownerLabel}</span>
-          <small>{optimisticTour.updatedLabel}</small>
+          <span>{tour.ownerLabel}</span>
+          <small>{tour.updatedLabel}</small>
         </div>
       </td>
 
       <td className="col-last-published">
-        {optimisticTour.lastPublishedLabel ? (
-          <span className="tour-published-date">{optimisticTour.lastPublishedLabel}</span>
+        {tour.lastPublishedLabel ? (
+          <span className="tour-published-date">{tour.lastPublishedLabel}</span>
         ) : (
           <span className="tour-not-published">Not published</span>
         )}
@@ -869,9 +954,13 @@ export function TourCatalogTable({ tours, batchFormId }: TourCatalogTableProps) 
 
       <div className="data-table-wrapper">
         <table className="data-table tours-data-table" aria-label="Tours operational table">
+          <caption className="sr-only">
+            Tours operational table with inline status, visibility, pricing, and merchandising
+            actions
+          </caption>
           <thead>
             <tr>
-              <th className="col-check">
+              <th scope="col" className="col-check">
                 <input
                   type="checkbox"
                   checked={allSelected}
@@ -879,7 +968,7 @@ export function TourCatalogTable({ tours, batchFormId }: TourCatalogTableProps) 
                   aria-label="Select all tours"
                 />
               </th>
-              <th className="col-title">
+              <th scope="col" className="col-title">
                 <SortButton
                   label="Tour"
                   sortKey="title"
@@ -888,7 +977,7 @@ export function TourCatalogTable({ tours, batchFormId }: TourCatalogTableProps) 
                   onSort={handleSort}
                 />
               </th>
-              <th className="col-status">
+              <th scope="col" className="col-status">
                 <SortButton
                   label="Status"
                   sortKey="lifecycle"
@@ -897,8 +986,10 @@ export function TourCatalogTable({ tours, batchFormId }: TourCatalogTableProps) 
                   onSort={handleSort}
                 />
               </th>
-              <th className="col-visibility">Visibility</th>
-              <th className="col-price">
+              <th scope="col" className="col-visibility">
+                Visibility
+              </th>
+              <th scope="col" className="col-price">
                 <SortButton
                   label="Price"
                   sortKey="priceBand"
@@ -907,7 +998,7 @@ export function TourCatalogTable({ tours, batchFormId }: TourCatalogTableProps) 
                   onSort={handleSort}
                 />
               </th>
-              <th className="col-readiness">
+              <th scope="col" className="col-readiness">
                 <SortButton
                   label="Readiness"
                   sortKey="readinessScore"
@@ -916,7 +1007,7 @@ export function TourCatalogTable({ tours, batchFormId }: TourCatalogTableProps) 
                   onSort={handleSort}
                 />
               </th>
-              <th className="col-media-health">
+              <th scope="col" className="col-media-health">
                 <SortButton
                   label="Media"
                   sortKey="mediaHealth"
@@ -925,8 +1016,10 @@ export function TourCatalogTable({ tours, batchFormId }: TourCatalogTableProps) 
                   onSort={handleSort}
                 />
               </th>
-              <th className="col-badges">Badges</th>
-              <th className="col-bookings">
+              <th scope="col" className="col-badges">
+                Badges
+              </th>
+              <th scope="col" className="col-bookings">
                 <SortButton
                   label="Bookings"
                   sortKey="bookingsCount"
@@ -935,7 +1028,7 @@ export function TourCatalogTable({ tours, batchFormId }: TourCatalogTableProps) 
                   onSort={handleSort}
                 />
               </th>
-              <th className="col-revenue">
+              <th scope="col" className="col-revenue">
                 <SortButton
                   label="Revenue"
                   sortKey="netRevenue"
@@ -944,7 +1037,7 @@ export function TourCatalogTable({ tours, batchFormId }: TourCatalogTableProps) 
                   onSort={handleSort}
                 />
               </th>
-              <th className="col-owner">
+              <th scope="col" className="col-owner">
                 <SortButton
                   label="Edited by"
                   sortKey="ownerLabel"
@@ -953,7 +1046,7 @@ export function TourCatalogTable({ tours, batchFormId }: TourCatalogTableProps) 
                   onSort={handleSort}
                 />
               </th>
-              <th className="col-last-published">
+              <th scope="col" className="col-last-published">
                 <SortButton
                   label="Published"
                   sortKey="lastPublishedDate"
@@ -962,7 +1055,7 @@ export function TourCatalogTable({ tours, batchFormId }: TourCatalogTableProps) 
                   onSort={handleSort}
                 />
               </th>
-              <th className="col-actions">
+              <th scope="col" className="col-actions">
                 <span className="sr-only">Actions</span>
               </th>
             </tr>
@@ -971,12 +1064,20 @@ export function TourCatalogTable({ tours, batchFormId }: TourCatalogTableProps) 
             {sortedTours.length === 0 && (
               <tr>
                 <td colSpan={13}>
-                  <div className="data-table-empty">
-                    <span>No tours match the current filters.</span>
-                    <Link href="/tours" className="control-ghost-button">
-                      Clear filters
-                    </Link>
-                  </div>
+                  <EmptyState
+                    title="No tours match these filters"
+                    description="Clear filters to see the full catalog, or create a new tour."
+                    action={
+                      <div className="data-table-empty-actions">
+                        <Link href="/tours" className="control-ghost-button">
+                          Clear filters
+                        </Link>
+                        <Link href="/tours/new" className="control-secondary-link">
+                          Add your first tour
+                        </Link>
+                      </div>
+                    }
+                  />
                 </td>
               </tr>
             )}
@@ -995,7 +1096,7 @@ export function TourCatalogTable({ tours, batchFormId }: TourCatalogTableProps) 
         </table>
 
         <div className="table-pagination">
-          <span>
+          <span aria-live="polite" aria-atomic="true">
             {sortedTours.length} tour{sortedTours.length !== 1 ? 's' : ''} in view
           </span>
         </div>

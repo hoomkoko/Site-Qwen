@@ -11,7 +11,11 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "check:client-boundaries": "node ./scripts/check-client-boundaries.mjs",
+    "check:file-limits": "node ./scripts/check-file-limits.mjs",
+    "check:optimistic-usage": "node ./scripts/check-optimistic-usage.mjs",
+    "check:performance-bars": "node ./scripts/check-performance-bars.mjs"
   },
   "dependencies": {
     "@sealand/admin-sdk": "*",

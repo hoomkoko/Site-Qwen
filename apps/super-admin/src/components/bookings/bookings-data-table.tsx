@@ -1,7 +1,9 @@
 'use client';
 
+import Link from 'next/link';
 import { useCallback, useState } from 'react';
 
+import { EmptyState } from '@/components/ui';
 import type { BookingDetail, BookingRecord } from '@/lib/super-admin-bookings-data';
 
 import { BookingBatchBar } from './booking-batch-bar';
@@ -83,7 +85,7 @@ function DataTablePagination({
 
   return (
     <div className="table-pagination">
-      <span>
+      <span aria-live="polite" aria-atomic="true">
         Showing {showing} of {total} booking{total !== 1 ? 's' : ''}
       </span>
       <div className="pagination-controls">
@@ -149,6 +151,7 @@ export function BookingsDataTable({
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [drawerBooking, setDrawerBooking] = useState<BookingDetail | null>(null);
   const [density, setDensity] = useState<Density>('comfortable');
+  const hasActiveFilters = baseQuery.trim().length > 0;
 
   const selectedBookings = bookings.filter((b) => selectedIds.has(b.id));
 
@@ -203,9 +206,12 @@ export function BookingsDataTable({
           data-density={density}
           aria-label="Bookings"
         >
+          <caption className="sr-only">
+            Bookings operations table with issue state, SLA, status, and quick actions
+          </caption>
           <thead>
             <tr>
-              <th className="col-check">
+              <th scope="col" className="col-check">
                 <input
                   type="checkbox"
                   checked={allSelected}
@@ -213,16 +219,26 @@ export function BookingsDataTable({
                   aria-label="Select all bookings"
                 />
               </th>
-              <th>Reference</th>
-              <th className="col-title">Tour</th>
-              <th>Customer</th>
-              <th>Issue state</th>
-              <th>SLA</th>
-              <th className="col-status">Status</th>
-              <th className="col-amount">Total</th>
-              <th className="col-date">Tour date</th>
-              <th className="col-date">Booked</th>
-              <th className="col-actions">
+              <th scope="col">Reference</th>
+              <th scope="col" className="col-title">
+                Tour
+              </th>
+              <th scope="col">Customer</th>
+              <th scope="col">Issue state</th>
+              <th scope="col">SLA</th>
+              <th scope="col" className="col-status">
+                Status
+              </th>
+              <th scope="col" className="col-amount">
+                Total
+              </th>
+              <th scope="col" className="col-date">
+                Tour date
+              </th>
+              <th scope="col" className="col-date">
+                Booked
+              </th>
+              <th scope="col" className="col-actions">
                 <span className="sr-only">Actions</span>
               </th>
             </tr>
@@ -231,7 +247,27 @@ export function BookingsDataTable({
             {bookings.length === 0 && (
               <tr>
                 <td colSpan={11}>
-                  <div className="data-table-empty">No bookings found.</div>
+                  <EmptyState
+                    title={
+                      hasActiveFilters ? 'No bookings match these filters' : 'No bookings found yet'
+                    }
+                    description={
+                      hasActiveFilters
+                        ? 'Adjust or clear filters to bring bookings back into view.'
+                        : 'New bookings will appear here once channels start sending traffic.'
+                    }
+                    action={
+                      hasActiveFilters ? (
+                        <Link href="/bookings" className="control-ghost-button">
+                          Clear filters
+                        </Link>
+                      ) : (
+                        <Link href="/dashboard" className="control-secondary-link">
+                          Go to dashboard
+                        </Link>
+                      )
+                    }
+                  />
                 </td>
               </tr>
             )}

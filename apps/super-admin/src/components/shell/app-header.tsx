@@ -7,6 +7,7 @@ import { logoutAction } from '@/app/login/actions';
 import type { SuperAdminSession } from '@/lib/super-admin-auth';
 
 import { useSuperAdminTelemetry } from '@/components/telemetry/super-admin-telemetry';
+import { Tooltip } from '@/components/ui';
 import { buildSuperAdminBreadcrumbs } from './super-admin-route-inventory';
 import { StatusBadge } from './status-badge';
 import { SuperAdminCommandMenu } from './super-admin-command-menu';
@@ -241,6 +242,7 @@ export interface AppHeaderProps {
   mobileOpen: boolean;
   onToggleMobile: () => void;
   onLanguageChange: (lang: 'en' | 'tr') => void;
+  onOpenShortcuts: () => void;
   tLabel: (label: string) => string;
 }
 
@@ -251,6 +253,7 @@ export function AppHeader({
   mobileOpen,
   onToggleMobile,
   onLanguageChange,
+  onOpenShortcuts,
   tLabel,
 }: AppHeaderProps) {
   const { trackAction } = useSuperAdminTelemetry();
@@ -278,6 +281,16 @@ export function AppHeader({
 
       <div className="toolbar-right">
         <StatusBadge tone="environment">{environmentLabel}</StatusBadge>
+        <Tooltip content="Keyboard shortcuts (?)">
+          <button
+            type="button"
+            className="control-ghost-button toolbar-shortcuts-help"
+            onClick={onOpenShortcuts}
+            aria-label="Open keyboard shortcuts help"
+          >
+            ?
+          </button>
+        </Tooltip>
         <div className="toolbar-lang-switch" role="group" aria-label={tLabel('Interface language')}>
           <button
             type="button"

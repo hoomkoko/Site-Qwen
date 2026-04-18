@@ -3,6 +3,12 @@
 import { revalidatePath } from 'next/cache';
 
 import { fetchAdminGateway } from '@/lib/admin-gateway';
+import {
+  actionResultFromError,
+  errorActionResult,
+  successActionResult,
+  type ServerActionResult,
+} from '@/lib/server-action-result';
 import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
 
 function revalidateBookingSurfaces(bookingId?: string) {
@@ -13,12 +19,12 @@ function revalidateBookingSurfaces(bookingId?: string) {
   }
 }
 
-export async function confirmBookingFormAction(formData: FormData): Promise<void> {
+export async function confirmBookingActionResult(formData: FormData): Promise<ServerActionResult> {
   await requireSuperAdminSurfaceAccess('bookings');
   const bookingId = String(formData.get('bookingId') ?? '');
 
   if (!bookingId) {
-    return;
+    return errorActionResult('Booking id is required.', 'missing_booking_id');
   }
 
   try {
@@ -28,17 +34,24 @@ export async function confirmBookingFormAction(formData: FormData): Promise<void
       body: JSON.stringify({ status: 'PAID' }),
     });
     revalidateBookingSurfaces(bookingId);
+    return successActionResult('Booking confirmed.');
   } catch (error) {
-    console.error('confirmBookingFormAction failed', { bookingId, error });
+    return actionResultFromError(error, 'Unable to confirm this booking.', 'confirm_failed');
   }
 }
 
-export async function undoConfirmationFormAction(formData: FormData): Promise<void> {
+export async function confirmBookingFormAction(formData: FormData): Promise<void> {
+  await confirmBookingActionResult(formData);
+}
+
+export async function undoConfirmationActionResult(
+  formData: FormData
+): Promise<ServerActionResult> {
   await requireSuperAdminSurfaceAccess('bookings');
   const bookingId = String(formData.get('bookingId') ?? '');
 
   if (!bookingId) {
-    return;
+    return errorActionResult('Booking id is required.', 'missing_booking_id');
   }
 
   try {
@@ -48,18 +61,27 @@ export async function undoConfirmationFormAction(formData: FormData): Promise<vo
       body: JSON.stringify({ status: 'PENDING' }),
     });
     revalidateBookingSurfaces(bookingId);
+    return successActionResult('Booking moved back to pending.');
   } catch (error) {
-    console.error('undoConfirmationFormAction failed', { bookingId, error });
+    return actionResultFromError(
+      error,
+      'Unable to undo booking confirmation.',
+      'undo_confirmation_failed'
+    );
   }
 }
 
-export async function cancelBookingFormAction(formData: FormData): Promise<void> {
+export async function undoConfirmationFormAction(formData: FormData): Promise<void> {
+  await undoConfirmationActionResult(formData);
+}
+
+export async function cancelBookingActionResult(formData: FormData): Promise<ServerActionResult> {
   await requireSuperAdminSurfaceAccess('bookings');
   const bookingId = String(formData.get('bookingId') ?? '');
   const reason = String(formData.get('reason') ?? 'Cancelled by super-admin');
 
   if (!bookingId) {
-    return;
+    return errorActionResult('Booking id is required.', 'missing_booking_id');
   }
 
   try {
@@ -69,17 +91,24 @@ export async function cancelBookingFormAction(formData: FormData): Promise<void>
       body: JSON.stringify({ status: 'CANCELLED', reason }),
     });
     revalidateBookingSurfaces(bookingId);
+    return successActionResult('Booking cancelled.');
   } catch (error) {
-    console.error('cancelBookingFormAction failed', { bookingId, error });
+    return actionResultFromError(error, 'Unable to cancel this booking.', 'cancel_failed');
   }
 }
 
-export async function resendConfirmationFormAction(formData: FormData): Promise<void> {
+export async function cancelBookingFormAction(formData: FormData): Promise<void> {
+  await cancelBookingActionResult(formData);
+}
+
+export async function resendConfirmationActionResult(
+  formData: FormData
+): Promise<ServerActionResult> {
   await requireSuperAdminSurfaceAccess('bookings');
   const bookingId = String(formData.get('bookingId') ?? '');
 
   if (!bookingId) {
-    return;
+    return errorActionResult('Booking id is required.', 'missing_booking_id');
   }
 
   try {
@@ -87,18 +116,27 @@ export async function resendConfirmationFormAction(formData: FormData): Promise<
       method: 'POST',
     });
     revalidateBookingSurfaces(bookingId);
+    return successActionResult('Confirmation email resent.');
   } catch (error) {
-    console.error('resendConfirmationFormAction failed', { bookingId, error });
+    return actionResultFromError(
+      error,
+      'Unable to resend confirmation email.',
+      'resend_confirmation_failed'
+    );
   }
 }
 
-export async function flagBookingFormAction(formData: FormData): Promise<void> {
+export async function resendConfirmationFormAction(formData: FormData): Promise<void> {
+  await resendConfirmationActionResult(formData);
+}
+
+export async function flagBookingActionResult(formData: FormData): Promise<ServerActionResult> {
   await requireSuperAdminSurfaceAccess('bookings');
   const bookingId = String(formData.get('bookingId') ?? '');
   const flagged = formData.get('flagged') === 'true';
 
   if (!bookingId) {
-    return;
+    return errorActionResult('Booking id is required.', 'missing_booking_id');
   }
 
   try {
@@ -108,9 +146,14 @@ export async function flagBookingFormAction(formData: FormData): Promise<void> {
       body: JSON.stringify({ flagged }),
     });
     revalidateBookingSurfaces(bookingId);
+    return successActionResult(flagged ? 'Booking flagged for review.' : 'Booking flag removed.');
   } catch (error) {
-    console.error('flagBookingFormAction failed', { bookingId, flagged, error });
+    return actionResultFromError(error, 'Unable to update booking flag.', 'flag_update_failed');
   }
+}
+
+export async function flagBookingFormAction(formData: FormData): Promise<void> {
+  await flagBookingActionResult(formData);
 }
 
 export async function batchConfirmBookingsFormAction(formData: FormData): Promise<void> {

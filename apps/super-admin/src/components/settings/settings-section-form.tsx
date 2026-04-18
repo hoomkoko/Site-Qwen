@@ -11,7 +11,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { FormSubmitButton } from '@/components/workspace/form-submit-button';
 import { useSuperAdminTelemetry } from '@/components/telemetry/super-admin-telemetry';
-import { useToast } from '@/components/workspace/toast-notification';
+import { useToast } from '@/components/workspace/toast';
 import {
   SETTINGS_FIELDS_BY_TAB,
   type ManagedSettingKey,

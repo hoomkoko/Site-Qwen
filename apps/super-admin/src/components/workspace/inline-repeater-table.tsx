@@ -302,25 +302,32 @@ export function InlineRepeaterTable({
       ) : (
         <div className="irt-table-wrap">
           <table className="irt-table">
+            <caption className="sr-only">
+              {label ? `${label} rows` : 'Inline repeater rows'}
+            </caption>
             <thead>
               <tr>
-                {sortable && <th className="irt-th irt-th-order" aria-label="Order" />}
+                {sortable && <th scope="col" className="irt-th irt-th-order" aria-label="Order" />}
                 {columns.map((col) => (
                   <th
+                    scope="col"
                     key={col.key}
                     className="irt-th"
                     style={col.width ? { width: col.width } : undefined}
                   >
                     {col.label}
                     {col.required && (
-                      <span className="irt-required" aria-hidden="true">
-                        {' '}
-                        *
-                      </span>
+                      <>
+                        <span className="irt-required" aria-hidden="true">
+                          {' '}
+                          *
+                        </span>
+                        <span className="sr-only"> (required)</span>
+                      </>
                     )}
                   </th>
                 ))}
-                <th className="irt-th irt-th-actions" aria-label="Actions" />
+                <th scope="col" className="irt-th irt-th-actions" aria-label="Actions" />
               </tr>
             </thead>
             <tbody>

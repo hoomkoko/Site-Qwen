@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from 'react';
 
+import { EmptyState, MediaImage } from '@/components/ui';
+
 interface MediaLibraryReorderAsset {
   id: string;
   url: string;
@@ -147,8 +149,11 @@ export function MediaLibraryReorderBoard({ assets, action }: MediaLibraryReorder
               >
                 <div className="media-reorder-main">
                   <div className="media-reorder-thumb">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={asset.url} alt={asset.alt?.trim() || 'Media asset'} />
+                    <MediaImage
+                      src={asset.url}
+                      alt={asset.alt?.trim() || 'Media asset'}
+                      sizes="80px"
+                    />
                   </div>
 
                   <div className="stack-row-copy">
@@ -198,12 +203,15 @@ export function MediaLibraryReorderBoard({ assets, action }: MediaLibraryReorder
               </div>
             ))
           ) : (
-            <div className="stack-row">
-              <div className="stack-row-copy">
-                <strong>No assets match this filter</strong>
-                <span>Try a broader query to continue reordering.</span>
-              </div>
-            </div>
+            <EmptyState
+              title="No assets match these filters"
+              description="Try a broader query, or clear search to continue reordering."
+              action={
+                <button type="button" className="control-ghost-button" onClick={() => setQuery('')}>
+                  Clear search
+                </button>
+              }
+            />
           )}
         </div>
 

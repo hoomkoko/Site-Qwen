@@ -42,15 +42,28 @@ export function DashboardPendingTasks({
       </div>
       <div className="data-table-wrapper">
         <table className="data-table ds-pending-table" aria-label="Pending tasks queue">
+          <caption className="sr-only">Pending tasks queue table</caption>
           <thead>
             <tr>
-              <th style={{ width: 40 }}>P</th>
-              <th style={{ width: 130 }}>Type</th>
-              <th>Item</th>
-              <th style={{ width: 140 }}>Status</th>
-              <th style={{ width: 110 }}>Owner</th>
-              <th style={{ width: 56 }}>Age</th>
-              <th style={{ width: 60 }}>Action</th>
+              <th scope="col" style={{ width: 40 }}>
+                P
+              </th>
+              <th scope="col" style={{ width: 130 }}>
+                Type
+              </th>
+              <th scope="col">Item</th>
+              <th scope="col" style={{ width: 140 }}>
+                Status
+              </th>
+              <th scope="col" style={{ width: 110 }}>
+                Owner
+              </th>
+              <th scope="col" style={{ width: 56 }}>
+                Age
+              </th>
+              <th scope="col" style={{ width: 60 }}>
+                Action
+              </th>
             </tr>
           </thead>
           <tbody>

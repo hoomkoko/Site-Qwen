@@ -35,14 +35,25 @@ export function DashboardReviewsPending({ reviews }: { reviews: PendingReviewRow
       </div>
       <div className="data-table-wrapper">
         <table className="data-table ds-reviews-table" aria-label="Pending review approvals">
+          <caption className="sr-only">Pending review approvals table</caption>
           <thead>
             <tr>
-              <th style={{ width: 120 }}>Reviewer</th>
-              <th>Tour</th>
-              <th style={{ width: 80 }}>Media</th>
-              <th style={{ width: 70 }}>Age</th>
-              <th style={{ width: 120 }}>Status</th>
-              <th style={{ width: 80 }}>Action</th>
+              <th scope="col" style={{ width: 120 }}>
+                Reviewer
+              </th>
+              <th scope="col">Tour</th>
+              <th scope="col" style={{ width: 80 }}>
+                Media
+              </th>
+              <th scope="col" style={{ width: 70 }}>
+                Age
+              </th>
+              <th scope="col" style={{ width: 120 }}>
+                Status
+              </th>
+              <th scope="col" style={{ width: 80 }}>
+                Action
+              </th>
             </tr>
           </thead>
           <tbody>

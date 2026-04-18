@@ -26,6 +26,7 @@
 - `npm run typecheck --workspace=@sealand/super-admin`
 - `npm run lint --workspace=@sealand/super-admin`
 - `npm run build --workspace=@sealand/super-admin`
+- `npm run check:performance-bars --workspace=@sealand/super-admin` after build
 - `npm run test --workspace=@sealand/super-admin`
 - `npm run test:e2e --workspace=@sealand/super-admin` for smoke and a11y coverage when credentials are available
 

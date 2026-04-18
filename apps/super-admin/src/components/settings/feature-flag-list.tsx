@@ -7,7 +7,7 @@ import { SETTINGS_IDLE_STATE, toggleFeatureFlagAction } from '@/app/(protected)/
 import { useSuperAdminTelemetry } from '@/components/telemetry/super-admin-telemetry';
 import { Badge } from '@/components/ui/badge';
 import { FormSubmitButton } from '@/components/workspace/form-submit-button';
-import { useToast } from '@/components/workspace/toast-notification';
+import { useToast } from '@/components/workspace/toast';
 import {
   deriveLifecycle,
   type FeatureFlagRecord,

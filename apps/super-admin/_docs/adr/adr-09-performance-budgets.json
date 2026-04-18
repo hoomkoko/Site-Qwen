@@ -1,0 +1,36 @@
+{
+  "bundle": {
+    "routeBudgetKb": 180,
+    "trackedRoutes": [
+      "/dashboard",
+      "/bookings",
+      "/tours",
+      "/homepage",
+      "/media",
+      "/taxonomy",
+      "/reporting",
+      "/users-access",
+      "/reviews",
+      "/settings"
+    ],
+    "routeOverridesKb": {}
+  },
+  "webVitals": {
+    "LCP": 2000,
+    "INP": 200,
+    "CLS": 0.05
+  },
+  "skeletons": {
+    "requireLoadingRouteSkeletons": true
+  },
+  "images": {
+    "enforcedFiles": [
+      "src/app/(protected)/media/media-library-page-content.tsx",
+      "src/components/workspace/media-library-workspace.tsx",
+      "src/components/workspace/media-library-batch-review.tsx",
+      "src/components/workspace/media-library-reorder-board.tsx",
+      "src/components/workspace/media-picker-parity-modal.tsx",
+      "src/app/(protected)/tours/[tourId]/tour-preview-page-content.tsx"
+    ]
+  }
+}

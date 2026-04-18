@@ -28,6 +28,8 @@ export type { CardProps, SectionProps, KPIProps } from './card';
 
 export { EmptyState } from './empty-state';
 export type { EmptyStateProps } from './empty-state';
+export { MediaImage } from './media-image';
+export type { MediaImageProps } from './media-image';
 
 export { Skeleton, SkeletonText, SkeletonRow } from './skeleton';
 export type { SkeletonProps } from './skeleton';
@@ -46,6 +48,7 @@ export type { TabsProps, TabListProps, TabProps, TabPanelProps } from './tabs';
 
 export { Tooltip } from './tooltip';
 export type { TooltipProps } from './tooltip';
+export { ConfirmSubmitButton } from './confirm-submit-button';
 
 export { DropdownMenu } from './dropdown-menu';
 export type { DropdownMenuProps, DropdownMenuItem } from './dropdown-menu';

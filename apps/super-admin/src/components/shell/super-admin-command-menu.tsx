@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import { useSuperAdminTelemetry } from '@/components/telemetry/super-admin-telemetry';
 import { SUPER_ADMIN_COMMAND_PALETTE_ITEMS } from './super-admin-route-inventory';
@@ -70,6 +70,10 @@ export function SuperAdminCommandMenu() {
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
+  const resultsRef = useRef<HTMLDivElement>(null);
+  const restoreFocusRef = useRef<HTMLElement | null>(null);
+  const listboxId = useId();
 
   const filtered = useMemo<GroupedResults[]>(() => {
     const q = query.trim().toLowerCase();
@@ -100,6 +104,7 @@ export function SuperAdminCommandMenu() {
   const flatItems = filtered.flatMap((group) => group.items);
 
   const openMenu = useCallback(() => {
+    restoreFocusRef.current = document.activeElement as HTMLElement | null;
     setOpen(true);
     setQuery('');
     setActiveIndex(0);
@@ -111,6 +116,10 @@ export function SuperAdminCommandMenu() {
     setOpen(false);
     setQuery('');
     setActiveIndex(0);
+    const restoreTarget = restoreFocusRef.current;
+    if (restoreTarget?.isConnected) {
+      window.setTimeout(() => restoreTarget.focus(), 0);
+    }
   }, []);
 
   useEffect(() => {
@@ -143,6 +152,27 @@ export function SuperAdminCommandMenu() {
         return;
       }
 
+      if (event.key === 'Tab') {
+        const root = popoverRef.current;
+        if (!root) return;
+        const focusable = root.querySelectorAll<HTMLElement>(
+          'button, [href], input, [tabindex]:not([tabindex="-1"])'
+        );
+        if (focusable.length === 0) return;
+
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (event.shiftKey) {
+          if (document.activeElement === first) {
+            event.preventDefault();
+            last.focus();
+          }
+        } else if (document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+
       if (event.key === 'ArrowDown') {
         event.preventDefault();
         setActiveIndex((prev) => Math.min(prev + 1, Math.max(flatItems.length - 1, 0)));
@@ -151,6 +181,16 @@ export function SuperAdminCommandMenu() {
       if (event.key === 'ArrowUp') {
         event.preventDefault();
         setActiveIndex((prev) => Math.max(prev - 1, 0));
+      }
+
+      if (event.key === 'Home') {
+        event.preventDefault();
+        setActiveIndex(0);
+      }
+
+      if (event.key === 'End') {
+        event.preventDefault();
+        setActiveIndex(Math.max(flatItems.length - 1, 0));
       }
 
       if (event.key === 'Enter') {
@@ -174,6 +214,14 @@ export function SuperAdminCommandMenu() {
   useEffect(() => {
     setActiveIndex(0);
   }, [query]);
+
+  useEffect(() => {
+    if (!open) return;
+    const activeOption = resultsRef.current?.querySelector<HTMLElement>(
+      `[data-command-index="${activeIndex}"]`
+    );
+    activeOption?.scrollIntoView({ block: 'nearest' });
+  }, [activeIndex, open]);
 
   if (!open) {
     return (
@@ -220,6 +268,7 @@ export function SuperAdminCommandMenu() {
       />
 
       <div
+        ref={popoverRef}
         className="command-menu-popover"
         role="dialog"
         aria-modal="true"
@@ -244,6 +293,13 @@ export function SuperAdminCommandMenu() {
             placeholder="Find pages, actions, settings"
             autoComplete="off"
             aria-label="Search command menu"
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded={open}
+            aria-controls={listboxId}
+            aria-activedescendant={
+              flatItems.length > 0 ? `${listboxId}-option-${Math.max(activeIndex, 0)}` : undefined
+            }
           />
 
           <button
@@ -256,7 +312,13 @@ export function SuperAdminCommandMenu() {
           </button>
         </div>
 
-        <div className="command-menu-results" role="listbox" aria-label="Command results">
+        <div
+          ref={resultsRef}
+          id={listboxId}
+          className="command-menu-results"
+          role="listbox"
+          aria-label="Command results"
+        >
           {filtered.length === 0 && (
             <div className="command-menu-empty">No results for &ldquo;{query}&rdquo;</div>
           )}
@@ -272,10 +334,13 @@ export function SuperAdminCommandMenu() {
                   <Link
                     key={item.href}
                     href={item.href}
+                    id={`${listboxId}-option-${index}`}
                     className="command-menu-item"
                     data-active={active ? 'true' : 'false'}
+                    data-command-index={index}
                     role="option"
                     aria-selected={active}
+                    tabIndex={active ? 0 : -1}
                     onMouseEnter={() => setActiveIndex(index)}
                     onClick={() => {
                       saveRecent(item);
@@ -312,6 +377,9 @@ export function SuperAdminCommandMenu() {
           </span>
           <span>
             <kbd>Enter</kbd> Open
+          </span>
+          <span>
+            <kbd>?</kbd> Help
           </span>
           <span>
             <kbd>Esc</kbd> Close

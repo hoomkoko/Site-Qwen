@@ -1,6 +1,14 @@
 import type { BookingRecord } from './super-admin-bookings-data';
 import type { SuperAdminTelemetryEvent } from '@sealand/validation';
 
+export const SUPER_ADMIN_WEB_VITAL_BUDGETS = {
+  LCP: 2000,
+  INP: 200,
+  CLS: 0.05,
+} as const;
+
+export type SuperAdminWebVitalName = keyof typeof SUPER_ADMIN_WEB_VITAL_BUDGETS;
+
 export interface StorefrontFunnelCounts {
   homepageVisit: number;
   tourPageView: number;
@@ -184,8 +192,9 @@ export function buildSuperAdminRoutePerformanceEvent(input: {
   path: string;
   search?: string | null;
   durationMs: number;
-  mode: 'initial-load' | 'client-navigation';
+  mode: 'initial-load' | 'client-navigation' | 'web-vitals';
   metrics?: Record<string, number> | null;
+  metadata?: Record<string, string | number | boolean | null> | null;
 }): SuperAdminTelemetryEvent {
   const path = normalizePath(input.path);
 
@@ -200,6 +209,7 @@ export function buildSuperAdminRoutePerformanceEvent(input: {
     occurredAt: new Date().toISOString(),
     metadata: {
       mode: input.mode,
+      ...(input.metadata ?? {}),
     },
   };
 }

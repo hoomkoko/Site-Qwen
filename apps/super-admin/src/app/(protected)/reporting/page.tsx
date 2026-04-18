@@ -503,14 +503,15 @@ export default async function ReportingPage({
             ) : (
               <div className="data-table-wrapper">
                 <table className="data-table" aria-label="Channel contribution">
+                  <caption className="sr-only">Channel contribution table</caption>
                   <thead>
                     <tr>
-                      <th>Channel</th>
-                      <th>Net revenue</th>
-                      <th>Bookings</th>
-                      <th>Paid</th>
-                      <th>Cancelled</th>
-                      <th>Share</th>
+                      <th scope="col">Channel</th>
+                      <th scope="col">Net revenue</th>
+                      <th scope="col">Bookings</th>
+                      <th scope="col">Paid</th>
+                      <th scope="col">Cancelled</th>
+                      <th scope="col">Share</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -583,15 +584,16 @@ export default async function ReportingPage({
             ) : (
               <div className="data-table-wrapper">
                 <table className="data-table" aria-label="Tour performance">
+                  <caption className="sr-only">Tour performance table</caption>
                   <thead>
                     <tr>
-                      <th>Tour</th>
-                      <th>Net revenue</th>
-                      <th>Bookings</th>
-                      <th>Paid</th>
-                      <th>Cancelled</th>
-                      <th>Avg booking</th>
-                      <th>Last booked</th>
+                      <th scope="col">Tour</th>
+                      <th scope="col">Net revenue</th>
+                      <th scope="col">Bookings</th>
+                      <th scope="col">Paid</th>
+                      <th scope="col">Cancelled</th>
+                      <th scope="col">Avg booking</th>
+                      <th scope="col">Last booked</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -737,11 +739,12 @@ export default async function ReportingPage({
             ) : (
               <div className="data-table-wrapper">
                 <table className="data-table" aria-label="Support issue breakdown">
+                  <caption className="sr-only">Support issue breakdown table</caption>
                   <thead>
                     <tr>
-                      <th>Bucket</th>
-                      <th>Open cases</th>
-                      <th>Notes</th>
+                      <th scope="col">Bucket</th>
+                      <th scope="col">Open cases</th>
+                      <th scope="col">Notes</th>
                     </tr>
                   </thead>
                   <tbody>

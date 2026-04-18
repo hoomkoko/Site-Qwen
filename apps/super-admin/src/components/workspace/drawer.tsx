@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 
 interface DrawerProps {
   open: boolean;
@@ -16,10 +16,19 @@ interface DrawerProps {
 export function Drawer({ open, onClose, title, subtitle, children, footer, width }: DrawerProps) {
   const drawerRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const restoreFocusRef = useRef<HTMLElement | null>(null);
+  const titleId = useId();
+  const subtitleId = useId();
 
-  // Trap focus inside drawer when open
   useEffect(() => {
     if (!open) return;
+
+    restoreFocusRef.current = document.activeElement as HTMLElement | null;
+
+    const getFocusable = () =>
+      drawerRef.current?.querySelectorAll<HTMLElement>(
+        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+      ) ?? [];
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -29,12 +38,13 @@ export function Drawer({ open, onClose, title, subtitle, children, footer, width
 
       if (e.key !== 'Tab') return;
 
-      const drawer = drawerRef.current;
-      if (!drawer) return;
+      const focusable = getFocusable();
+      if (focusable.length === 0) {
+        e.preventDefault();
+        drawerRef.current?.focus();
+        return;
+      }
 
-      const focusable = drawer.querySelectorAll<HTMLElement>(
-        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-      );
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
 
@@ -51,17 +61,25 @@ export function Drawer({ open, onClose, title, subtitle, children, footer, width
       }
     };
 
-    window.addEventListener('keydown', onKeyDown);
+    document.addEventListener('keydown', onKeyDown);
 
-    // Focus the close button on open
-    setTimeout(() => closeBtnRef.current?.focus(), 60);
-
-    // Prevent body scroll
+    window.setTimeout(() => {
+      if (closeBtnRef.current) {
+        closeBtnRef.current.focus();
+        return;
+      }
+      const focusable = getFocusable();
+      focusable[0]?.focus();
+      if (focusable.length === 0) {
+        drawerRef.current?.focus();
+      }
+    }, 60);
     document.body.style.overflow = 'hidden';
 
     return () => {
-      window.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('keydown', onKeyDown);
       document.body.style.overflow = '';
+      restoreFocusRef.current?.focus();
     };
   }, [open, onClose]);
 
@@ -75,13 +93,21 @@ export function Drawer({ open, onClose, title, subtitle, children, footer, width
         className="drawer"
         role="dialog"
         aria-modal="true"
-        aria-label={title}
+        aria-labelledby={titleId}
+        aria-describedby={subtitle ? subtitleId : undefined}
         style={width ? { width } : undefined}
+        tabIndex={-1}
       >
         <div className="drawer-header">
           <div>
-            <div className="drawer-title">{title}</div>
-            {subtitle && <div className="drawer-subtitle">{subtitle}</div>}
+            <div id={titleId} className="drawer-title">
+              {title}
+            </div>
+            {subtitle && (
+              <div id={subtitleId} className="drawer-subtitle">
+                {subtitle}
+              </div>
+            )}
           </div>
           <button
             ref={closeBtnRef}

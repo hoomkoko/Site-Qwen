@@ -1,3 +1,7 @@
+import Link from 'next/link';
+
+import { EmptyState } from '@/components/ui';
+
 interface AuditEntry {
   id: string;
   actorEmail: string;
@@ -23,16 +27,30 @@ export function AuditTab({ entries }: AuditTabProps) {
         </div>
 
         {entries.length === 0 ? (
-          <div className="ur-empty">No audit entries recorded yet.</div>
+          <EmptyState
+            title="No audit history recorded yet"
+            description="Governance events will appear here once role changes, invites, or suspensions happen."
+            action={
+              <Link
+                href="/users-access?tab=invitations#invite-staff-user"
+                className="control-secondary-link"
+              >
+                Invite first user
+              </Link>
+            }
+          />
         ) : (
           <table className="ur-audit-table">
+            <caption className="sr-only">
+              Governance audit history table with actor, action, target, and timestamp
+            </caption>
             <thead>
               <tr>
-                <th>Actor</th>
-                <th>Action</th>
-                <th>Target</th>
-                <th>Detail</th>
-                <th>When</th>
+                <th scope="col">Actor</th>
+                <th scope="col">Action</th>
+                <th scope="col">Target</th>
+                <th scope="col">Detail</th>
+                <th scope="col">When</th>
               </tr>
             </thead>
             <tbody>

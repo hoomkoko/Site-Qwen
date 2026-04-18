@@ -52,14 +52,25 @@ export function DashboardBookingIssues({ issues }: { issues: BookingIssueEntry[]
       </div>
       <div className="data-table-wrapper">
         <table className="data-table ds-issues-table" aria-label="Booking issues">
+          <caption className="sr-only">Booking issues table</caption>
           <thead>
             <tr>
-              <th style={{ width: 90 }}>Ref</th>
-              <th>Customer</th>
-              <th style={{ width: 140 }}>Issue</th>
-              <th style={{ width: 120 }}>Status</th>
-              <th style={{ width: 56 }}>Age</th>
-              <th style={{ width: 80 }}>Action</th>
+              <th scope="col" style={{ width: 90 }}>
+                Ref
+              </th>
+              <th scope="col">Customer</th>
+              <th scope="col" style={{ width: 140 }}>
+                Issue
+              </th>
+              <th scope="col" style={{ width: 120 }}>
+                Status
+              </th>
+              <th scope="col" style={{ width: 56 }}>
+                Age
+              </th>
+              <th scope="col" style={{ width: 80 }}>
+                Action
+              </th>
             </tr>
           </thead>
           <tbody>

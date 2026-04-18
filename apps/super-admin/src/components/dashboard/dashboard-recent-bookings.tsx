@@ -36,16 +36,33 @@ export function DashboardRecentBookings({ bookings }: { bookings: BookingRecord[
       </div>
       <div className="data-table-wrapper">
         <table className="data-table ds-recent-bookings-table" aria-label="Recent bookings">
+          <caption className="sr-only">Recent bookings table</caption>
           <thead>
             <tr>
-              <th style={{ width: 88 }}>Ref</th>
-              <th style={{ width: 160 }}>Customer</th>
-              <th style={{ width: 160 }}>Tour</th>
-              <th style={{ width: 80 }}>Amount</th>
-              <th style={{ width: 88 }}>Payment</th>
-              <th style={{ width: 88 }}>Status</th>
-              <th style={{ width: 96 }}>Date</th>
-              <th style={{ width: 60 }}>Open</th>
+              <th scope="col" style={{ width: 88 }}>
+                Ref
+              </th>
+              <th scope="col" style={{ width: 160 }}>
+                Customer
+              </th>
+              <th scope="col" style={{ width: 160 }}>
+                Tour
+              </th>
+              <th scope="col" style={{ width: 80 }}>
+                Amount
+              </th>
+              <th scope="col" style={{ width: 88 }}>
+                Payment
+              </th>
+              <th scope="col" style={{ width: 88 }}>
+                Status
+              </th>
+              <th scope="col" style={{ width: 96 }}>
+                Date
+              </th>
+              <th scope="col" style={{ width: 60 }}>
+                Open
+              </th>
             </tr>
           </thead>
           <tbody>

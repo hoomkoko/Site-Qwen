@@ -113,13 +113,22 @@ export function LanguageCoverageMatrix({
       {rows.length > 0 && (
         <div className="lcm-table-wrap">
           <table className="lcm-table">
+            <caption className="sr-only">Language coverage matrix by delivery mode</caption>
             <thead>
               <tr>
-                <th className="lcm-th lcm-th-lang">Language</th>
-                <th className="lcm-th lcm-th-mode">In-person</th>
-                <th className="lcm-th lcm-th-mode">Audio</th>
-                <th className="lcm-th lcm-th-mode">Written</th>
-                <th className="lcm-th lcm-th-rm" aria-label="Remove" />
+                <th scope="col" className="lcm-th lcm-th-lang">
+                  Language
+                </th>
+                <th scope="col" className="lcm-th lcm-th-mode">
+                  In-person
+                </th>
+                <th scope="col" className="lcm-th lcm-th-mode">
+                  Audio
+                </th>
+                <th scope="col" className="lcm-th lcm-th-mode">
+                  Written
+                </th>
+                <th scope="col" className="lcm-th lcm-th-rm" aria-label="Remove" />
               </tr>
             </thead>
             <tbody>

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useActionState, useEffect } from 'react';
 
 import type { StaffUserRecord } from '@/lib/super-admin-control-data';
@@ -11,7 +11,9 @@ import {
   resendInviteAction,
   type StudioMutationState,
 } from '@/app/(protected)/users-access/actions';
+import { ConfirmSubmitButton, EmptyState } from '@/components/ui';
 import { FormSubmitButton } from '@/components/workspace/form-submit-button';
+import { useToast } from '@/components/workspace/toast';
 
 const ADMIN_ROLES = [
   { value: 'SUPER_ADMIN', label: 'Super Admin' },
@@ -39,10 +41,17 @@ function RoleBadge({ role, label }: { role: string; label: string }) {
 
 function InlineRoleEditor({ user, onDone }: { user: StaffUserRecord; onDone: () => void }) {
   const [state, dispatch] = useActionState(updateUserRoleAction, IDLE);
+  const toast = useToast();
 
   useEffect(() => {
-    if (state.status === 'success') onDone();
-  }, [onDone, state.status]);
+    if (state.status === 'success') {
+      toast.success(state.message || 'Role updated.');
+      onDone();
+    }
+    if (state.status === 'error') {
+      toast.error(state.message || 'Role update failed.');
+    }
+  }, [onDone, state.message, state.status, toast]);
 
   return (
     <form action={dispatch} className="ur-inline-role-form">
@@ -70,6 +79,41 @@ function UserRowActions({ user }: { user: StaffUserRecord }) {
   const [suspendState, dispatchSuspend] = useActionState(suspendUserAction, IDLE);
   const [reactivateState, dispatchReactivate] = useActionState(reactivateUserAction, IDLE);
   const [resendInviteState, dispatchResendInvite] = useActionState(resendInviteAction, IDLE);
+  const toast = useToast();
+  const suspendedMessageRef = useRef<string | null>(null);
+  const reactivateMessageRef = useRef<string | null>(null);
+  const resendMessageRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (suspendState.status === 'idle') return;
+    const nextKey = `${suspendState.status}:${suspendState.message}`;
+    if (suspendedMessageRef.current === nextKey) return;
+    suspendedMessageRef.current = nextKey;
+    if (suspendState.status === 'error') toast.error(suspendState.message || 'Suspend failed.');
+    if (suspendState.status === 'success') toast.success(suspendState.message || 'User suspended.');
+  }, [suspendState.message, suspendState.status, toast]);
+
+  useEffect(() => {
+    if (reactivateState.status === 'idle') return;
+    const nextKey = `${reactivateState.status}:${reactivateState.message}`;
+    if (reactivateMessageRef.current === nextKey) return;
+    reactivateMessageRef.current = nextKey;
+    if (reactivateState.status === 'error')
+      toast.error(reactivateState.message || 'Reactivation failed.');
+    if (reactivateState.status === 'success')
+      toast.success(reactivateState.message || 'User reactivated.');
+  }, [reactivateState.message, reactivateState.status, toast]);
+
+  useEffect(() => {
+    if (resendInviteState.status === 'idle') return;
+    const nextKey = `${resendInviteState.status}:${resendInviteState.message}`;
+    if (resendMessageRef.current === nextKey) return;
+    resendMessageRef.current = nextKey;
+    if (resendInviteState.status === 'error')
+      toast.error(resendInviteState.message || 'Invite resend failed.');
+    if (resendInviteState.status === 'success')
+      toast.success(resendInviteState.message || 'Invite resent.');
+  }, [resendInviteState.message, resendInviteState.status, toast]);
 
   if (user.status === 'suspended') {
     return (
@@ -108,12 +152,17 @@ function UserRowActions({ user }: { user: StaffUserRecord }) {
       </form>
       <form action={dispatchSuspend}>
         <input type="hidden" name="userId" value={user.id} />
-        <FormSubmitButton
+        <ConfirmSubmitButton
           className="ur-action-btn ur-action-btn--danger"
           pendingLabel="Suspending..."
+          confirmTitle="Suspend user access"
+          confirmDescription={`Suspend ${user.email ?? user.name ?? 'this user'}? They will lose admin access immediately.`}
+          confirmLabel="Suspend access"
+          cancelLabel="Keep active"
+          typeToConfirm={user.email ?? user.name ?? user.id}
         >
           Suspend
-        </FormSubmitButton>
+        </ConfirmSubmitButton>
       </form>
       {resendInviteState.status === 'error' && (
         <span className="ur-inline-error">{resendInviteState.message}</span>
@@ -189,17 +238,48 @@ export function MembersTab({ users, showSuspended }: MembersTabProps) {
         </div>
 
         {visible.length === 0 ? (
-          <div className="ur-empty">No users match the current filters.</div>
+          <EmptyState
+            title="No users match these filters"
+            description="Adjust role/status filters or clear search to see the full access list."
+            action={
+              <button
+                type="button"
+                className="control-ghost-button"
+                onClick={() => {
+                  setFilter('active');
+                  setRoleFilter('all');
+                  setQ('');
+                }}
+              >
+                Clear filters
+              </button>
+            }
+          />
         ) : (
           <table className="ur-table">
+            <caption className="sr-only">
+              Users and roles table with governance actions for role changes and suspensions
+            </caption>
             <thead>
               <tr>
-                <th className="ur-col-name">Name</th>
-                <th className="ur-col-email">Email</th>
-                <th className="ur-col-role">Role</th>
-                <th className="ur-col-status">Status</th>
-                <th className="ur-col-joined">Joined</th>
-                <th className="ur-col-actions">Actions</th>
+                <th scope="col" className="ur-col-name">
+                  Name
+                </th>
+                <th scope="col" className="ur-col-email">
+                  Email
+                </th>
+                <th scope="col" className="ur-col-role">
+                  Role
+                </th>
+                <th scope="col" className="ur-col-status">
+                  Status
+                </th>
+                <th scope="col" className="ur-col-joined">
+                  Joined
+                </th>
+                <th scope="col" className="ur-col-actions">
+                  Actions
+                </th>
               </tr>
             </thead>
             <tbody>

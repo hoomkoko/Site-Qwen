@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 
 export interface DialogProps {
   open: boolean;
@@ -22,19 +22,31 @@ export function Dialog({
   size = 'md',
 }: DialogProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
+  const restoreFocusRef = useRef<HTMLElement | null>(null);
+  const titleId = useId();
+  const descriptionId = useId();
 
   useEffect(() => {
     if (!open) return;
+
+    restoreFocusRef.current = document.activeElement as HTMLElement | null;
+
+    const getFocusable = () =>
+      dialogRef.current?.querySelectorAll<HTMLElement>(
+        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+      ) ?? [];
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
       if (e.key !== 'Tab') return;
 
-      const el = dialogRef.current;
-      if (!el) return;
-      const focusable = el.querySelectorAll<HTMLElement>(
-        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-      );
+      const focusable = getFocusable();
+      if (focusable.length === 0) {
+        e.preventDefault();
+        dialogRef.current?.focus();
+        return;
+      }
+
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
 
@@ -51,18 +63,20 @@ export function Dialog({
       }
     };
 
-    window.addEventListener('keydown', onKeyDown);
+    document.addEventListener('keydown', onKeyDown);
     document.body.style.overflow = 'hidden';
-    setTimeout(() => {
-      const first = dialogRef.current?.querySelector<HTMLElement>(
-        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-      );
-      first?.focus();
+    window.setTimeout(() => {
+      const focusable = getFocusable();
+      focusable[0]?.focus();
+      if (focusable.length === 0) {
+        dialogRef.current?.focus();
+      }
     }, 30);
 
     return () => {
-      window.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('keydown', onKeyDown);
       document.body.style.overflow = '';
+      restoreFocusRef.current?.focus();
     };
   }, [open, onClose]);
 
@@ -75,13 +89,14 @@ export function Dialog({
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
-        aria-labelledby="dialog-title"
-        aria-describedby={description ? 'dialog-desc' : undefined}
+        aria-labelledby={titleId}
+        aria-describedby={description ? descriptionId : undefined}
         data-size={size}
         className="ui-dialog"
+        tabIndex={-1}
       >
         <div className="ui-dialog-header">
-          <h2 id="dialog-title" className="ui-dialog-title">
+          <h2 id={titleId} className="ui-dialog-title">
             {title}
           </h2>
           <button
@@ -101,7 +116,7 @@ export function Dialog({
           </button>
         </div>
         {description && (
-          <p id="dialog-desc" className="ui-dialog-description">
+          <p id={descriptionId} className="ui-dialog-description">
             {description}
           </p>
         )}

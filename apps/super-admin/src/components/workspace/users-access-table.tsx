@@ -377,14 +377,29 @@ export function UsersAccessTable({ users, showSuspended = false }: UsersAccessTa
         <div className="ur-empty">No users match the current filters.</div>
       ) : (
         <table className="ur-table">
+          <caption className="sr-only">
+            Users and roles table with status and governance actions
+          </caption>
           <thead>
             <tr>
-              <th className="ur-col-name">Name</th>
-              <th className="ur-col-email">Email</th>
-              <th className="ur-col-role">Role</th>
-              <th className="ur-col-status">Status</th>
-              <th className="ur-col-joined">Joined</th>
-              <th className="ur-col-actions">Actions</th>
+              <th scope="col" className="ur-col-name">
+                Name
+              </th>
+              <th scope="col" className="ur-col-email">
+                Email
+              </th>
+              <th scope="col" className="ur-col-role">
+                Role
+              </th>
+              <th scope="col" className="ur-col-status">
+                Status
+              </th>
+              <th scope="col" className="ur-col-joined">
+                Joined
+              </th>
+              <th scope="col" className="ur-col-actions">
+                Actions
+              </th>
             </tr>
           </thead>
           <tbody>

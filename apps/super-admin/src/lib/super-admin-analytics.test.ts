@@ -139,4 +139,25 @@ describe('super-admin-analytics', () => {
       changedFields: 3,
     });
   });
+
+  it('merges web-vitals metadata into route-performance events', () => {
+    const event = buildSuperAdminRoutePerformanceEvent({
+      path: '/dashboard',
+      durationMs: 2010.4,
+      mode: 'web-vitals',
+      metrics: { LCP: 2010 },
+      metadata: {
+        metricId: 'v3-123',
+        exceeded: true,
+      },
+    });
+
+    expect(event.durationMs).toBe(2010);
+    expect(event.metrics).toMatchObject({ LCP: 2010 });
+    expect(event.metadata).toMatchObject({
+      mode: 'web-vitals',
+      metricId: 'v3-123',
+      exceeded: true,
+    });
+  });
 });

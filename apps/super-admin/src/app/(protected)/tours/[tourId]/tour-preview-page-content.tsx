@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { StatusBadge } from '@/components/shell/status-badge';
+import { MediaImage } from '@/components/ui';
 import { ControlPageHeader, SeverityBadge } from '@/components/workspace/control-plane-primitives';
 import { AdminGatewayError } from '@/lib/admin-gateway';
 import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
@@ -179,10 +180,10 @@ export default async function TourPreviewPageContent({ params, searchParams }: P
                 {/* Hero */}
                 <div className="preview-pdp-hero">
                   {studio.heroImage ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
+                    <MediaImage
                       src={studio.heroImage}
                       alt={studio.tour.title}
+                      sizes="(max-width: 1024px) 100vw, 960px"
                       className="preview-hero-img"
                     />
                   ) : (
@@ -286,8 +287,13 @@ export default async function TourPreviewPageContent({ params, searchParams }: P
                       )}
                     </div>
                     {studio.heroImage && (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={studio.heroImage} alt="" className="preview-cart-thumb" />
+                      <MediaImage
+                        src={studio.heroImage}
+                        alt=""
+                        ariaHidden
+                        sizes="72px"
+                        className="preview-cart-thumb"
+                      />
                     )}
                   </div>
                   <div className="preview-cart-row">

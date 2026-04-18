@@ -12,6 +12,7 @@ import { useUnsavedChanges } from '@/lib/use-unsaved-changes';
 import { StatusBadge } from '@/components/shell/status-badge';
 import {
   PublishReadinessPanel,
+  UnsavedChangesBar,
   ValidationSummaryPanel,
 } from '@/components/workspace/control-plane-primitives';
 import { InlineRepeaterTable, type RowData } from '@/components/workspace/inline-repeater-table';
@@ -23,6 +24,7 @@ import {
 } from '@/components/workspace/media-picker-field';
 import { TagChipInput } from '@/components/workspace/tag-chip-input';
 import { useToast } from '@/components/workspace/toast';
+import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import type { SuperAdminTourStudio, TourStudioOptionCard } from '@/lib/super-admin-studio-data';
 
 import { StudioSubmitButton } from './studio-submit-button';
@@ -270,15 +272,15 @@ function toCanonicalTourStudioSection(
 
 function GuardedBackLink({
   href,
-  isDirty,
+  confirmDiscard,
   children,
 }: {
   href: string;
-  isDirty: boolean;
+  confirmDiscard: () => boolean;
   children: React.ReactNode;
 }) {
   const handleClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    if (isDirty && !window.confirm('You have unsaved changes. Leave without saving?')) {
+    if (!confirmDiscard()) {
       e.preventDefault();
     }
   };
@@ -356,6 +358,7 @@ export function TourStudioEditorForm({
   );
 
   const { isDirty, markDirty, markClean } = useUnsavedChanges();
+  const { confirmDiscard } = useUnsavedChangesGuard(isDirty);
   const toast = useToast();
   const prevStatus = useRef<string>('idle');
 
@@ -452,13 +455,18 @@ export function TourStudioEditorForm({
               Work section-by-section, then publish only when blockers are clear.
             </p>
             {!dialogMode && (
-              <GuardedBackLink href="/tours" isDirty={isDirty}>
+              <GuardedBackLink href="/tours" confirmDiscard={confirmDiscard}>
                 Back to tours
               </GuardedBackLink>
             )}
           </div>
           <StatusBadge tone={studio.tour.lifecycle}>{studio.tour.lifecycle}</StatusBadge>
         </header>
+      ) : null}
+      {state.status === 'error' ? (
+        <p className="form-alert form-alert-error" role="alert">
+          {state.message || 'Save failed. Please review the form and try again.'}
+        </p>
       ) : null}
 
       {showInternalSectionNav ? (
@@ -1676,6 +1684,9 @@ export function TourStudioEditorForm({
       </section>
 
       {/* P1-02: Sticky bar contains ONLY the save action — back link is in the header */}
+      {isDirty ? (
+        <UnsavedChangesBar message="You have unsaved tour changes. Save before leaving this editor." />
+      ) : null}
       <div
         className={`sticky-action-bar sticky-action-bar-save-only${dialogMode ? 'ts-dialog-sticky-bar' : ''}`}
       >
@@ -1690,7 +1701,6 @@ export function TourStudioEditorForm({
               ? `${studio.blockers.length} blocker(s) remain.`
               : `${studio.warnings.length} warning(s) remain.`}
           </span>
-          {isDirty && <span className="sticky-unsaved-indicator">Unsaved changes</span>}
         </div>
         <div className="sticky-action-bar-actions">
           <StudioSubmitButton

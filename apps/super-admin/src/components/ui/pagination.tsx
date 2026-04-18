@@ -12,6 +12,7 @@ export interface PaginationProps {
   hrefBuilder?: (page: number) => string;
   onPageChange?: (page: number) => void;
   className?: string;
+  summaryLabel?: string;
 }
 
 function pageWindow(page: number, totalPages: number) {
@@ -27,6 +28,7 @@ export function Pagination({
   hrefBuilder,
   onPageChange,
   className,
+  summaryLabel,
 }: PaginationProps) {
   if (totalPages <= 1) return null;
 
@@ -60,6 +62,9 @@ export function Pagination({
 
   return (
     <nav className={cx('ui-pagination', className)} aria-label="Pagination">
+      <span className="sr-only" aria-live="polite" aria-atomic="true">
+        {summaryLabel ?? `Page ${page} of ${totalPages}`}
+      </span>
       <div className="ui-pagination-group">
         {page > 1 ? (
           renderTrigger(page - 1, 'Previous')

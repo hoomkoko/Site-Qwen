@@ -1,10 +1,11 @@
 'use client';
 
 import type { FormEvent } from 'react';
-import { useRef, useState, useTransition } from 'react';
+import { useId, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { extractCreateStaffUserTempPassword } from '@/lib/super-admin-users-access-utils';
+import { useToast } from '@/components/workspace/toast';
 
 const ADMIN_ROLES = [
   { value: 'ADMIN', label: 'Super Admin (admin role)' },
@@ -60,6 +61,11 @@ function ProvisionForm({
   const [state, setState] = useState<FormState>(IDLE);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [, startRefreshTransition] = useTransition();
+  const toast = useToast();
+  const summaryId = useId();
+  const roleHelpId = `${idPrefix}-role-help`;
+  const errorDescribedBy = state.status === 'error' ? summaryId : undefined;
+  const roleDescribedBy = state.status === 'error' ? `${roleHelpId} ${summaryId}` : roleHelpId;
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -95,6 +101,7 @@ function ProvisionForm({
             ? result.error
             : 'Failed to create user. Please try again.';
         setState({ status: 'error', message });
+        toast.error(message);
         return;
       }
 
@@ -108,9 +115,12 @@ function ProvisionForm({
 
       formRef.current?.reset();
       setState({ status: 'success', message, tempPassword: tempPassword ?? undefined });
+      toast.success(message);
       startRefreshTransition(() => router.refresh());
     } catch {
-      setState({ status: 'error', message: 'Failed to create user. Please try again.' });
+      const message = 'Failed to create user. Please try again.';
+      setState({ status: 'error', message });
+      toast.error(message);
     } finally {
       setIsSubmitting(false);
     }
@@ -120,6 +130,11 @@ function ProvisionForm({
 
   return (
     <form ref={formRef} onSubmit={handleSubmit} className="ur-create-form">
+      {state.status === 'error' ? (
+        <p id={summaryId} className="form-alert form-alert-error" role="alert">
+          {state.message}
+        </p>
+      ) : null}
       <div className="ur-create-form-fields">
         <div className="ur-field">
           <label className="ur-label" htmlFor={`${idPrefix}-name`}>
@@ -136,7 +151,7 @@ function ProvisionForm({
         </div>
         <div className="ur-field">
           <label className="ur-label" htmlFor={`${idPrefix}-email`}>
-            Email <span className="ur-required">*</span>
+            Email (required)
           </label>
           <input
             id={`${idPrefix}-email`}
@@ -146,13 +161,24 @@ function ProvisionForm({
             placeholder="staff@sealandtrip.com"
             required
             autoComplete="off"
+            aria-required="true"
+            aria-invalid={state.status === 'error'}
+            aria-describedby={errorDescribedBy}
           />
         </div>
         <div className="ur-field ur-field--wide">
           <label className="ur-label" htmlFor={`${idPrefix}-role`}>
-            Role <span className="ur-required">*</span>
+            Role (required)
           </label>
-          <select id={`${idPrefix}-role`} name="role" className="ur-role-select" required>
+          <select
+            id={`${idPrefix}-role`}
+            name="role"
+            className="ur-role-select"
+            required
+            aria-required="true"
+            aria-invalid={state.status === 'error'}
+            aria-describedby={roleDescribedBy}
+          >
             <option value="">Select role...</option>
             {ADMIN_ROLES.map((r) => (
               <option key={r.value} value={r.value}>
@@ -160,7 +186,7 @@ function ProvisionForm({
               </option>
             ))}
           </select>
-          <p className="ur-role-help">
+          <p id={roleHelpId} className="ur-role-help">
             Pick the narrowest role that matches the operator&apos;s day-to-day job. Super Admin is
             reserved for workspace owners and governance leads.
           </p>

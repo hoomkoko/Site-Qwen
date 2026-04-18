@@ -6,8 +6,9 @@ import {
   reorderMediaAssetsAction,
   restoreMediaAssetAction,
   updateMediaReviewAction,
-} from '@/app/(protected)/content-media/library/actions';
+} from '@/app/(protected)/media/actions';
 import { StatusBadge } from '@/components/shell/status-badge';
+import { ConfirmSubmitButton, MediaImage } from '@/components/ui';
 import {
   ControlPageHeader,
   ControlSectionHeader,
@@ -159,8 +160,13 @@ function AssetInspector({ asset }: { asset: MediaLibraryImage }) {
     <div className="cp-media-inspector-stack">
       {/* Main thumbnail */}
       <div className="media-library-thumb">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={asset.url} alt={asset.alt?.trim() || 'Selected asset'} />
+        <MediaImage
+          src={asset.url}
+          alt={asset.alt?.trim() || 'Selected asset'}
+          width={asset.width}
+          height={asset.height}
+          sizes="(max-width: 1024px) 100vw, 420px"
+        />
       </div>
 
       {/* Crop previews (P3-04): hero 16:9, card 4:3, vertical 9:16 */}
@@ -168,22 +174,40 @@ function AssetInspector({ asset }: { asset: MediaLibraryImage }) {
         <div className="ml-crop-preview-wrap">
           <span className="ml-crop-label">16:9 hero</span>
           <div className="ml-crop-preview" data-ratio="16-9">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={asset.url} alt="" aria-hidden="true" />
+            <MediaImage
+              src={asset.url}
+              alt=""
+              width={asset.width}
+              height={asset.height}
+              ariaHidden
+              sizes="140px"
+            />
           </div>
         </div>
         <div className="ml-crop-preview-wrap">
           <span className="ml-crop-label">4:3 card</span>
           <div className="ml-crop-preview" data-ratio="4-3">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={asset.url} alt="" aria-hidden="true" />
+            <MediaImage
+              src={asset.url}
+              alt=""
+              width={asset.width}
+              height={asset.height}
+              ariaHidden
+              sizes="140px"
+            />
           </div>
         </div>
         <div className="ml-crop-preview-wrap">
           <span className="ml-crop-label">9:16 vertical</span>
           <div className="ml-crop-preview" data-ratio="9-16">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={asset.url} alt="" aria-hidden="true" />
+            <MediaImage
+              src={asset.url}
+              alt=""
+              width={asset.width}
+              height={asset.height}
+              ariaHidden
+              sizes="140px"
+            />
           </div>
         </div>
       </div>
@@ -300,9 +324,17 @@ function AssetInspector({ asset }: { asset: MediaLibraryImage }) {
           {!asset.isDeleted ? (
             <form action={archiveMediaAssetAction}>
               <input type="hidden" name="imageId" value={asset.id} />
-              <FormSubmitButton className="control-secondary-link" pendingLabel="Archiving...">
+              <ConfirmSubmitButton
+                className="control-secondary-link"
+                pendingLabel="Archiving..."
+                confirmTitle="Archive media asset"
+                confirmDescription={`Archive asset ${asset.id}? Existing storefront references may lose this file until replaced.`}
+                confirmLabel="Archive asset"
+                cancelLabel="Keep asset"
+                typeToConfirm={asset.id}
+              >
                 Archive asset
-              </FormSubmitButton>
+              </ConfirmSubmitButton>
             </form>
           ) : (
             <form action={restoreMediaAssetAction}>
@@ -354,8 +386,14 @@ function DuplicatePairView({ images }: { images: MediaLibraryImage[] }) {
         return (
           <div key={left.id} className="ml-dup-pair">
             <div className="ml-dup-card">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img className="ml-dup-thumb" src={left.url} alt={left.alt?.trim() || 'Asset A'} />
+              <MediaImage
+                src={left.url}
+                alt={left.alt?.trim() || 'Asset A'}
+                width={left.width}
+                height={left.height}
+                className="ml-dup-thumb"
+                sizes="(max-width: 1024px) 50vw, 220px"
+              />
               <div className="ml-dup-meta">
                 <strong>{left.alt?.trim() || left.id}</strong>
                 <span>{formatAssetMeta(left)}</span>
@@ -382,15 +420,31 @@ function DuplicatePairView({ images }: { images: MediaLibraryImage[] }) {
                   <div className="ml-dup-actions">
                     <form action={archiveMediaAssetAction}>
                       <input type="hidden" name="imageId" value={left.id} />
-                      <button type="submit" className="control-secondary-link">
+                      <ConfirmSubmitButton
+                        className="control-secondary-link"
+                        pendingLabel="Archiving..."
+                        confirmTitle="Archive duplicate asset"
+                        confirmDescription={`Archive ${left.id}? Type the asset id to confirm.`}
+                        confirmLabel="Archive left"
+                        cancelLabel="Cancel"
+                        typeToConfirm={left.id}
+                      >
                         Archive left
-                      </button>
+                      </ConfirmSubmitButton>
                     </form>
                     <form action={archiveMediaAssetAction}>
                       <input type="hidden" name="imageId" value={right.id} />
-                      <button type="submit" className="control-secondary-link">
+                      <ConfirmSubmitButton
+                        className="control-secondary-link"
+                        pendingLabel="Archiving..."
+                        confirmTitle="Archive duplicate asset"
+                        confirmDescription={`Archive ${right.id}? Type the asset id to confirm.`}
+                        confirmLabel="Archive right"
+                        cancelLabel="Cancel"
+                        typeToConfirm={right.id}
+                      >
                         Archive right
-                      </button>
+                      </ConfirmSubmitButton>
                     </form>
                   </div>
                 </>
@@ -399,11 +453,13 @@ function DuplicatePairView({ images }: { images: MediaLibraryImage[] }) {
 
             {!isSolo && (
               <div className="ml-dup-card">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  className="ml-dup-thumb"
+                <MediaImage
                   src={right.url}
                   alt={right.alt?.trim() || 'Asset B'}
+                  width={right.width}
+                  height={right.height}
+                  className="ml-dup-thumb"
+                  sizes="(max-width: 1024px) 50vw, 220px"
                 />
                 <div className="ml-dup-meta">
                   <strong>{right.alt?.trim() || right.id}</strong>
@@ -659,8 +715,13 @@ export default async function MediaLibraryPageContent({
                       data-selected={inspectorAsset?.id === image.id ? 'true' : 'false'}
                     >
                       <div className="cp-media-asset-thumb">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={image.url} alt={image.alt?.trim() || 'Media asset'} />
+                        <MediaImage
+                          src={image.url}
+                          alt={image.alt?.trim() || 'Media asset'}
+                          width={image.width}
+                          height={image.height}
+                          sizes="(max-width: 1024px) 50vw, 220px"
+                        />
                       </div>
                       {density !== 'grid-only' && (
                         <>

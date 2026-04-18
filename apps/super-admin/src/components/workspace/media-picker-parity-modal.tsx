@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { MediaImage } from '@/components/ui';
 
 interface MediaPickerParityAsset {
   id: string;
@@ -274,8 +275,11 @@ export function MediaPickerParityModal({ assets }: { assets: MediaPickerParityAs
                   >
                     <div>
                       <div className="media-picker-thumb">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={asset.url} alt={asset.alt?.trim() || 'Media asset'} />
+                        <MediaImage
+                          src={asset.url}
+                          alt={asset.alt?.trim() || 'Media asset'}
+                          sizes="(max-width: 1024px) 50vw, 160px"
+                        />
                       </div>
                       <strong>{asset.alt?.trim() || asset.id}</strong>
                       <span>{asset.category?.trim() || 'Uncategorized'}</span>

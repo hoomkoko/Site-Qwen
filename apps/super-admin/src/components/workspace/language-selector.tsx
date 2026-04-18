@@ -394,6 +394,7 @@ export function LanguageCoverageMatrix({
       {allCodes.length > 0 ? (
         <div className="lcm-table-wrap">
           <table className="lcm-table" aria-label="Language coverage matrix">
+            <caption className="sr-only">Language coverage matrix table</caption>
             <thead>
               <tr>
                 <th scope="col" className="lcm-th-lang">

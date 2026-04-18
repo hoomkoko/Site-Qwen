@@ -10,6 +10,7 @@ import { AppMain } from './app-main';
 import { AppSidebar } from './app-sidebar';
 import { SUPER_ADMIN_GOTO_SHORTCUTS } from './super-admin-route-inventory';
 import { translateShellLabel, useSuperAdminUiLanguage } from './super-admin-i18n';
+import { SuperAdminShortcutsOverlay } from './super-admin-shortcuts-overlay';
 
 const SIDEBAR_COLLAPSED_KEY = 'super-admin-sidebar-collapsed';
 
@@ -33,6 +34,7 @@ export function SuperAdminShell({
   const pathname = usePathname();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(loadSidebarCollapsedState);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
 
   const gPressed = useRef(false);
   const gTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -72,6 +74,11 @@ export function SuperAdminShell({
         gPressed.current = false;
         if (gTimeout.current) clearTimeout(gTimeout.current);
         window.location.href = destination;
+      }
+
+      if (event.key === '?' && !event.ctrlKey && !event.metaKey) {
+        event.preventDefault();
+        setShortcutsOpen(true);
       }
 
       if (event.key === '[') toggleSidebarCollapsed();
@@ -122,11 +129,13 @@ export function SuperAdminShell({
             mobileOpen={mobileSidebarOpen}
             onToggleMobile={() => setMobileSidebarOpen((p) => !p)}
             onLanguageChange={setLanguage}
+            onOpenShortcuts={() => setShortcutsOpen(true)}
             tLabel={t}
           />
           <AppMain>{children}</AppMain>
         </div>
       </div>
+      <SuperAdminShortcutsOverlay open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
     </>
   );
 }

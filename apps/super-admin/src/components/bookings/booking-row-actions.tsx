@@ -1,16 +1,18 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 
 import type { BookingRecord } from '@/lib/super-admin-bookings-data';
 
 import {
-  cancelBookingFormAction,
-  confirmBookingFormAction,
-  flagBookingFormAction,
-  resendConfirmationFormAction,
-  undoConfirmationFormAction,
+  cancelBookingActionResult,
+  confirmBookingActionResult,
+  flagBookingActionResult,
+  resendConfirmationActionResult,
+  undoConfirmationActionResult,
 } from '@/app/(protected)/bookings/actions';
+import { AlertDialog, Tooltip } from '@/components/ui';
+import { useToast } from '@/components/workspace/toast';
 
 export function BookingRowActions({
   booking,
@@ -19,8 +21,146 @@ export function BookingRowActions({
   booking: BookingRecord;
   onViewDetail: (booking: BookingRecord) => void;
 }) {
+  const toast = useToast();
   const [open, setOpen] = useState(false);
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [inlineError, setInlineError] = useState<string | null>(null);
+  const [pendingAction, startTransition] = useTransition();
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
   const primaryLabel = booking.issues.length > 0 ? 'Review issue' : 'View detail';
+
+  const availableActions = useMemo(() => {
+    const actions: Array<{ key: string; label: string; run: () => Promise<unknown> }> = [];
+    if (booking.status === 'pending') {
+      actions.push({
+        key: 'confirm',
+        label: 'Confirm booking',
+        run: async () => {
+          const formData = new FormData();
+          formData.append('bookingId', booking.id);
+          return confirmBookingActionResult(formData);
+        },
+      });
+    }
+    if (booking.status === 'confirmed') {
+      actions.push({
+        key: 'undo-confirm',
+        label: 'Undo confirmation',
+        run: async () => {
+          const formData = new FormData();
+          formData.append('bookingId', booking.id);
+          return undoConfirmationActionResult(formData);
+        },
+      });
+    }
+    actions.push(
+      {
+        key: 'resend',
+        label: 'Resend email',
+        run: async () => {
+          const formData = new FormData();
+          formData.append('bookingId', booking.id);
+          return resendConfirmationActionResult(formData);
+        },
+      },
+      {
+        key: 'flag',
+        label: booking.flagged ? 'Remove flag' : 'Flag for review',
+        run: async () => {
+          const formData = new FormData();
+          formData.append('bookingId', booking.id);
+          formData.append('flagged', String(!booking.flagged));
+          return flagBookingActionResult(formData);
+        },
+      }
+    );
+    return actions;
+  }, [booking.flagged, booking.id, booking.status]);
+
+  function runAction(action: () => Promise<unknown>) {
+    startTransition(() => {
+      setInlineError(null);
+      void action()
+        .then((result) => {
+          const status = (result as { status?: string; message?: string } | null)?.status;
+          const message = (result as { message?: string } | null)?.message;
+          if (status === 'error') {
+            const errorMessage = message || 'This booking action failed.';
+            setInlineError(errorMessage);
+            toast.error(errorMessage);
+            return;
+          }
+          if (message) {
+            toast.success(message);
+          }
+          setOpen(false);
+          triggerRef.current?.focus();
+        })
+        .catch(() => {
+          const errorMessage = 'This booking action failed.';
+          setInlineError(errorMessage);
+          toast.error(errorMessage);
+        });
+    });
+  }
+
+  useEffect(() => {
+    if (!open) return;
+
+    const menuItems = menuRef.current?.querySelectorAll<HTMLElement>(
+      '[role="menuitem"]:not([disabled])'
+    );
+    menuItems?.[0]?.focus();
+
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Node | null;
+      if (!target) return;
+      if (triggerRef.current?.contains(target) || menuRef.current?.contains(target)) {
+        return;
+      }
+      setOpen(false);
+    };
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setOpen(false);
+        triggerRef.current?.focus();
+        return;
+      }
+      if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+      if (!menuRef.current?.contains(document.activeElement)) return;
+
+      const items = Array.from(
+        menuRef.current.querySelectorAll<HTMLElement>('[role="menuitem"]:not([disabled])')
+      );
+      if (items.length === 0) return;
+
+      event.preventDefault();
+      const currentIndex = items.indexOf(document.activeElement as HTMLElement);
+      if (event.key === 'Home') {
+        items[0]?.focus();
+        return;
+      }
+      if (event.key === 'End') {
+        items[items.length - 1]?.focus();
+        return;
+      }
+
+      const delta = event.key === 'ArrowDown' ? 1 : -1;
+      const safeIndex = currentIndex < 0 ? 0 : currentIndex;
+      const nextIndex = (safeIndex + delta + items.length) % items.length;
+      items[nextIndex]?.focus();
+    };
+
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open]);
 
   return (
     <div className="row-action-menu">
@@ -34,26 +174,36 @@ export function BookingRowActions({
       >
         {primaryLabel}
       </button>
-      <button
-        type="button"
-        className="row-action-trigger"
-        onClick={(e) => {
-          e.stopPropagation();
-          setOpen((v) => !v);
-        }}
-        aria-label="Row actions"
-        aria-expanded={open}
-        aria-haspopup="menu"
-      >
-        ...
-      </button>
+
+      <Tooltip content="Booking actions">
+        <button
+          ref={triggerRef}
+          type="button"
+          className="row-action-trigger"
+          onClick={(e) => {
+            e.stopPropagation();
+            setOpen((v) => !v);
+          }}
+          aria-label="Booking actions"
+          aria-expanded={open}
+          aria-haspopup="menu"
+        >
+          ...
+        </button>
+      </Tooltip>
+
       {open && (
         <div
+          ref={menuRef}
           className="row-action-popover"
           role="menu"
           onClick={(e) => e.stopPropagation()}
-          onMouseLeave={() => setOpen(false)}
         >
+          {inlineError ? (
+            <p className="tour-inline-error" role="status">
+              {inlineError}
+            </p>
+          ) : null}
           <button
             type="button"
             className="row-action-item"
@@ -61,58 +211,59 @@ export function BookingRowActions({
             onClick={() => {
               onViewDetail(booking);
               setOpen(false);
+              triggerRef.current?.focus();
             }}
           >
             {primaryLabel}
           </button>
           <div className="row-action-sep" />
-          {booking.status === 'pending' && (
-            <form action={confirmBookingFormAction}>
-              <input type="hidden" name="bookingId" value={booking.id} />
-              <button type="submit" className="row-action-item" role="menuitem">
-                Confirm booking
-              </button>
-            </form>
-          )}
-          {booking.status === 'confirmed' && (
-            <form action={undoConfirmationFormAction}>
-              <input type="hidden" name="bookingId" value={booking.id} />
-              <button type="submit" className="row-action-item" role="menuitem">
-                Undo confirmation
-              </button>
-            </form>
-          )}
-          <form action={resendConfirmationFormAction}>
-            <input type="hidden" name="bookingId" value={booking.id} />
-            <button type="submit" className="row-action-item" role="menuitem">
-              Resend email
+          {availableActions.map((action) => (
+            <button
+              key={action.key}
+              type="button"
+              className="row-action-item"
+              role="menuitem"
+              onClick={() => runAction(action.run)}
+              disabled={pendingAction}
+            >
+              {action.label}
             </button>
-          </form>
-          <form action={flagBookingFormAction}>
-            <input type="hidden" name="bookingId" value={booking.id} />
-            <input type="hidden" name="flagged" value={String(!booking.flagged)} />
-            <button type="submit" className="row-action-item" role="menuitem">
-              {booking.flagged ? 'Remove flag' : 'Flag for review'}
-            </button>
-          </form>
+          ))}
           {booking.status !== 'cancelled' && (
             <>
               <div className="row-action-sep" />
-              <form action={cancelBookingFormAction}>
-                <input type="hidden" name="bookingId" value={booking.id} />
-                <button
-                  type="submit"
-                  className="row-action-item"
-                  role="menuitem"
-                  data-tone="danger"
-                >
-                  Cancel booking
-                </button>
-              </form>
+              <button
+                type="button"
+                className="row-action-item"
+                role="menuitem"
+                data-tone="danger"
+                onClick={() => setCancelOpen(true)}
+                disabled={pendingAction}
+              >
+                Cancel booking
+              </button>
             </>
           )}
         </div>
       )}
+
+      <AlertDialog
+        open={cancelOpen}
+        onClose={() => setCancelOpen(false)}
+        title="Cancel booking"
+        description={`Cancel booking ${booking.reference}? This cannot be undone from the operations table.`}
+        confirmLabel="Cancel booking"
+        cancelLabel="Keep booking"
+        destructive
+        typeToConfirm={booking.reference}
+        onConfirm={async () => {
+          const formData = new FormData();
+          formData.append('bookingId', booking.id);
+          formData.append('reason', 'Cancelled by booking operations');
+          runAction(async () => cancelBookingActionResult(formData));
+          setCancelOpen(false);
+        }}
+      />
     </div>
   );
 }

@@ -117,6 +117,13 @@ export interface SuperAdminBreadcrumbItem {
   label: string;
 }
 
+export interface SuperAdminShortcutHelpItem {
+  shortcut: string;
+  label: string;
+  description: string;
+  href?: string;
+}
+
 export const SUPER_ADMIN_ROUTE_INVENTORY: readonly SuperAdminRouteDescriptor[] = [
   {
     id: 'dashboard-home',
@@ -192,6 +199,7 @@ export const SUPER_ADMIN_ROUTE_INVENTORY: readonly SuperAdminRouteDescriptor[] =
     pathname: '/taxonomy',
     label: 'Taxonomy',
     description: 'Operate categories and destinations from one split workspace',
+    shortcut: 'G C',
     primary: true,
   },
   {
@@ -299,6 +307,7 @@ export const SUPER_ADMIN_NAV_GROUPS: readonly SuperAdminNavGroup[] = Array.from(
 export const SUPER_ADMIN_GOTO_SHORTCUTS: Readonly<Record<string, string>> = {
   o: '/dashboard',
   t: '/tours',
+  c: '/taxonomy',
   h: '/homepage',
   m: '/media',
   b: '/bookings',
@@ -353,6 +362,31 @@ const SUPER_ADMIN_QUICK_ACTIONS = [
 export const SUPER_ADMIN_COMMAND_PALETTE_ITEMS = [
   ...SUPER_ADMIN_COMMAND_ITEMS,
   ...SUPER_ADMIN_QUICK_ACTIONS,
+] as const;
+
+export const SUPER_ADMIN_SHORTCUT_HELP: readonly SuperAdminShortcutHelpItem[] = [
+  {
+    shortcut: 'Ctrl/Cmd + K',
+    label: 'Open Command Menu',
+    description: 'Search routes, tools, and quick actions.',
+  },
+  {
+    shortcut: '?',
+    label: 'Keyboard Help',
+    description: 'Open this shortcuts reference overlay.',
+  },
+  ...SUPER_ADMIN_ROUTE_INVENTORY.filter((route) => Boolean(route.shortcut)).map((route) => ({
+    shortcut: route.shortcut as string,
+    label: route.label,
+    description: route.description,
+    href: route.href,
+  })),
+  ...SUPER_ADMIN_QUICK_ACTIONS.filter((item) => Boolean(item.shortcut)).map((item) => ({
+    shortcut: item.shortcut as string,
+    label: item.label,
+    description: item.description,
+    href: item.href,
+  })),
 ] as const;
 
 function humanizeSegment(segment: string) {

@@ -10,3 +10,4 @@ This directory turns the architectural summary in `SeaLand-SuperAdmin-Frontend-T
 - [ADR-06](./adr-06-file-size-guardrails.md): file-size guardrails with documented exceptions
 - [ADR-07](./adr-07-component-categorization.md): component ownership boundaries
 - [ADR-08](./adr-08-optimistic-ui-only-when-needed.md): optimistic UI by exception
+- [ADR-09](./adr-09-performance-and-quality-bars.md): performance and quality bars

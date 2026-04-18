@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 
 export interface AlertDialogProps {
   open: boolean;
@@ -28,7 +28,12 @@ export function AlertDialog({
 }: AlertDialogProps) {
   const [confirming, setConfirming] = useState(false);
   const [inputValue, setInputValue] = useState('');
+  const dialogRef = useRef<HTMLDivElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
+  const restoreFocusRef = useRef<HTMLElement | null>(null);
+  const titleId = useId();
+  const descriptionId = useId();
+  const confirmFieldId = useId();
 
   const canConfirm = !typeToConfirm || inputValue === typeToConfirm;
 
@@ -38,15 +43,55 @@ export function AlertDialog({
       setConfirming(false);
       return;
     }
+
+    restoreFocusRef.current = document.activeElement as HTMLElement | null;
+
+    const getFocusable = () =>
+      dialogRef.current?.querySelectorAll<HTMLElement>(
+        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+      ) ?? [];
+
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
+      if (e.key !== 'Tab') return;
+
+      const focusable = getFocusable();
+      if (focusable.length === 0) {
+        e.preventDefault();
+        dialogRef.current?.focus();
+        return;
+      }
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+
+      if (e.shiftKey) {
+        if (document.activeElement === first) {
+          e.preventDefault();
+          last?.focus();
+        }
+      } else if (document.activeElement === last) {
+        e.preventDefault();
+        first?.focus();
+      }
     };
-    window.addEventListener('keydown', onKeyDown);
+    document.addEventListener('keydown', onKeyDown);
     document.body.style.overflow = 'hidden';
-    setTimeout(() => cancelRef.current?.focus(), 30);
+    window.setTimeout(() => {
+      if (cancelRef.current) {
+        cancelRef.current.focus();
+        return;
+      }
+      const focusable = getFocusable();
+      focusable[0]?.focus();
+      if (focusable.length === 0) {
+        dialogRef.current?.focus();
+      }
+    }, 30);
     return () => {
-      window.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('keydown', onKeyDown);
       document.body.style.overflow = '';
+      restoreFocusRef.current?.focus();
     };
   }, [open, onClose]);
 
@@ -66,33 +111,37 @@ export function AlertDialog({
     <>
       <div className="ui-dialog-overlay" onClick={onClose} aria-hidden="true" />
       <div
+        ref={dialogRef}
         role="alertdialog"
         aria-modal="true"
-        aria-labelledby="alert-dialog-title"
-        aria-describedby="alert-dialog-desc"
+        aria-labelledby={titleId}
+        aria-describedby={descriptionId}
         data-size="sm"
         data-destructive={destructive ? 'true' : undefined}
         className="ui-dialog"
+        tabIndex={-1}
       >
         <div className="ui-dialog-header">
-          <h2 id="alert-dialog-title" className="ui-dialog-title">
+          <h2 id={titleId} className="ui-dialog-title">
             {title}
           </h2>
         </div>
-        <p id="alert-dialog-desc" className="ui-dialog-description">
+        <p id={descriptionId} className="ui-dialog-description">
           {description}
         </p>
 
         {typeToConfirm && (
           <div className="ui-dialog-body">
-            <label className="ui-alert-dialog-confirm-label">
-              Type <strong>{typeToConfirm}</strong> to confirm:
+            <label className="ui-alert-dialog-confirm-label" htmlFor={confirmFieldId}>
+              Type <strong>{typeToConfirm}</strong> to confirm
               <input
+                id={confirmFieldId}
                 type="text"
                 className="ui-input"
                 value={inputValue}
                 onChange={(e) => setInputValue(e.target.value)}
                 autoComplete="off"
+                aria-describedby={descriptionId}
               />
             </label>
           </div>

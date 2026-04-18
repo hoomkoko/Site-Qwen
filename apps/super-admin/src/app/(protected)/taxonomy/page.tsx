@@ -1,6 +1,7 @@
 import Link from 'next/link';
 
 import { StatusBadge } from '@/components/shell/status-badge';
+import { ConfirmSubmitButton } from '@/components/ui';
 import {
   ControlDataTable,
   ControlPageHeader,
@@ -350,13 +351,18 @@ export default async function TaxonomyPage({
                 <form action={deleteCategoryAction}>
                   <input type="hidden" name="returnTo" value="split-pane" />
                   <input type="hidden" name="categoryId" value={selectedCategory.id} />
-                  <button
-                    type="submit"
+                  <ConfirmSubmitButton
                     className="control-secondary-link"
+                    pendingLabel="Deleting..."
+                    confirmTitle="Delete category draft"
+                    confirmDescription={`Delete category "${selectedCategory.name}"? This operation is irreversible.`}
+                    confirmLabel="Delete category"
+                    cancelLabel="Keep category"
+                    typeToConfirm={selectedCategory.name}
                     disabled={(selectedCategory._count?.tours ?? 0) > 0}
                   >
                     Delete
-                  </button>
+                  </ConfirmSubmitButton>
                 </form>
               </div>
             </section>
@@ -365,10 +371,10 @@ export default async function TaxonomyPage({
           <ControlDataTable caption="Categories">
             <thead>
               <tr>
-                <th>Category</th>
-                <th>Usage</th>
-                <th>Media</th>
-                <th>Status</th>
+                <th scope="col">Category</th>
+                <th scope="col">Usage</th>
+                <th scope="col">Media</th>
+                <th scope="col">Status</th>
               </tr>
             </thead>
             <tbody>
@@ -529,9 +535,17 @@ export default async function TaxonomyPage({
                 <form action={deleteDestinationAction}>
                   <input type="hidden" name="returnTo" value="split-pane" />
                   <input type="hidden" name="destinationId" value={selectedDestination.id} />
-                  <button type="submit" className="control-secondary-link">
+                  <ConfirmSubmitButton
+                    className="control-secondary-link"
+                    pendingLabel="Deleting..."
+                    confirmTitle="Delete destination draft"
+                    confirmDescription={`Delete destination "${selectedDestination.name}"? This operation is irreversible.`}
+                    confirmLabel="Delete destination"
+                    cancelLabel="Keep destination"
+                    typeToConfirm={selectedDestination.name}
+                  >
                     Delete
-                  </button>
+                  </ConfirmSubmitButton>
                 </form>
               </div>
             </section>
@@ -540,10 +554,10 @@ export default async function TaxonomyPage({
           <ControlDataTable caption="Destinations">
             <thead>
               <tr>
-                <th>Destination</th>
-                <th>Order</th>
-                <th>Media</th>
-                <th>Homepage</th>
+                <th scope="col">Destination</th>
+                <th scope="col">Order</th>
+                <th scope="col">Media</th>
+                <th scope="col">Homepage</th>
               </tr>
             </thead>
             <tbody>

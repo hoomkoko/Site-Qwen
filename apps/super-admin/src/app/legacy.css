@@ -1,131 +1,3 @@
-:root {
-  /* App and surface tokens */
-  --app-bg: #e9e6dd;
-  --surface-sidebar: #142331;
-  --surface-content: rgba(255, 255, 255, 0.82);
-  --surface-editor: rgba(255, 255, 255, 0.92);
-  --surface-raised: #ffffff;
-  --surface-modal: #fffcf8;
-  --surface-sticky-rail: rgba(245, 242, 236, 0.94);
-
-  /* Border tokens */
-  --color-border-subtle: rgba(16, 32, 48, 0.1);
-  --color-border-default: rgba(16, 32, 48, 0.15);
-  --color-border-strong: rgba(16, 32, 48, 0.26);
-  --color-border-inverse: rgba(255, 255, 255, 0.15);
-
-  /* Text tokens */
-  --text-primary: #102030;
-  --text-secondary: #34485c;
-  --text-muted: #55687a;
-  --text-subtle: #738392;
-  --text-inverse: rgba(255, 250, 244, 0.92);
-
-  /* Accent and status tokens */
-  --accent: #a45d38;
-  --accent-strong: #8d4e2e;
-  --accent-soft: rgba(164, 93, 56, 0.12);
-  --success: #1e7a57;
-  --success-soft: rgba(30, 122, 87, 0.14);
-  --warning: #926712;
-  --warning-soft: rgba(146, 103, 18, 0.14);
-  --danger: #a13f33;
-  --danger-soft: rgba(161, 63, 51, 0.14);
-  --info: #2e5b8a;
-  --info-soft: rgba(46, 91, 138, 0.14);
-
-  /* Focus ring */
-  --focus-ring-color: rgba(164, 93, 56, 0.35);
-  --focus-ring: 0 0 0 3px var(--focus-ring-color);
-
-  /* Spacing scale */
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 20px;
-  --space-6: 24px;
-  --space-8: 32px;
-  --space-10: 40px;
-  --space-12: 48px;
-  --space-16: 64px;
-
-  /* Radius scale */
-  --radius-xs: 6px;
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 20px;
-  --radius-pill: 999px;
-
-  /* Shadow scale */
-  --shadow-none: 0 0 0 rgba(16, 32, 48, 0);
-  --shadow-sm: 0 2px 6px rgba(16, 32, 48, 0.06);
-  --shadow-md: 0 8px 20px rgba(16, 32, 48, 0.08);
-  --shadow-lg: 0 16px 36px rgba(16, 32, 48, 0.14);
-
-  /* Layout and density tokens */
-  --sidebar-width: 264px;
-  --sidebar-collapsed: 64px;
-  --toolbar-height: 72px;
-  --phase1-toolbar-priority: 'search cmd env notifs user cta';
-  --content-max: 1440px;
-  --layout-max-reading: 980px;
-  --layout-max-wide: 1440px;
-  --layout-max-table: 1600px;
-  --drawer-width: 480px;
-  --density-row-compact: 42px;
-  --density-row-default: 48px;
-  --density-row-comfortable: 56px;
-
-  /* Typography scale */
-  --text-page-title: clamp(1.7rem, 2.1vw, 2.4rem);
-  --text-section-title: 1.12rem;
-  --text-panel-title: 0.95rem;
-  --text-metric: 1.5rem;
-  --text-label: 0.74rem;
-  --text-body: 0.9rem;
-  --text-helper: 0.8rem;
-  --text-meta: 0.78rem;
-  --text-table: 0.84rem;
-  --table-row-height: var(--density-row-default);
-
-  /* Extended shadow */
-  --shadow-xl: 0 24px 56px rgba(16, 32, 48, 0.2);
-
-  /* Surface aliases (used by workspace/studio components) */
-  --surface-base: var(--surface-content);
-  --surface-subtle: rgba(16, 32, 48, 0.04);
-
-  /* Accent alias (used by component CSS) */
-  --color-accent: var(--accent);
-  --color-accent-soft: var(--accent-soft);
-
-  /* Status tone aliases (used by StatusBadge and workspace components) */
-  --color-tone-ready: var(--success);
-  --color-tone-ready-soft: var(--success-soft);
-  --color-tone-watch: var(--warning);
-  --color-tone-watch-soft: var(--warning-soft);
-  --color-tone-blocked: var(--danger);
-  --color-tone-blocked-soft: var(--danger-soft);
-  --color-tone-info: var(--info);
-  --color-tone-info-soft: var(--info-soft);
-
-  /* Backward-compatible aliases */
-  --bg: var(--app-bg);
-  --panel: var(--surface-content);
-  --panel-strong: var(--surface-editor);
-  --sidebar: var(--surface-sidebar);
-  --ink: var(--text-primary);
-  --muted: var(--text-muted);
-  --line: var(--color-border-subtle);
-  --line-strong: var(--color-border-strong);
-  --positive: var(--success);
-  --positive-soft: var(--success-soft);
-  --nav-active: rgba(255, 255, 255, 0.14);
-  --shadow: var(--shadow-md);
-}
-
 * {
   box-sizing: border-box;
 }
@@ -2459,8 +2331,8 @@ textarea {
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline: none;
+  box-shadow: var(--ring, var(--focus-ring));
   border-radius: 3px;
 }
 
@@ -2470,8 +2342,8 @@ input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
 [tabindex]:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline: none;
+  box-shadow: var(--ring, var(--focus-ring));
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -15563,8 +15435,8 @@ body {
   padding: 0 5px;
   font-size: 10px;
   font-weight: 700;
-  background: #fbbf24;
-  color: #78350f;
+  background: var(--status-pending-bg);
+  color: var(--status-pending-fg);
   border-radius: 100px;
 }
 
@@ -17054,18 +16926,21 @@ body {
   flex-direction: column;
   gap: 20px;
   padding: var(--space-6);
+  min-height: calc(100vh - var(--toolbar-height) - var(--space-8));
 }
 
 .control-page-header-skeleton {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  min-height: 60px;
 }
 
 .control-metric-strip-skeleton {
   display: flex;
   gap: 12px;
   flex-wrap: wrap;
+  min-height: 96px;
 }
 
 .control-metric-skeleton-card {
@@ -17082,11 +16957,13 @@ body {
 .control-table-skeleton {
   display: flex;
   flex-direction: column;
+  min-height: calc(var(--table-row-height) * 8);
 }
 .control-filter-bar-skeleton {
   display: flex;
   gap: 10px;
   flex-wrap: wrap;
+  min-height: 36px;
 }
 .control-tab-bar-skeleton {
   display: flex;
@@ -17124,6 +17001,7 @@ body {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
   gap: 12px;
+  min-height: 420px;
 }
 .control-split-pane-skeleton {
   display: grid;
@@ -17988,4 +17866,43 @@ body {
     flex-direction: column;
     align-items: stretch;
   }
+}
+.toolbar-shortcuts-help {
+  min-width: 2rem;
+  font-weight: 700;
+}
+
+.sa-shortcuts-popover {
+  max-width: 760px;
+}
+
+.sa-shortcuts-results {
+  max-height: 62vh;
+}
+
+.sa-shortcuts-link {
+  display: inline-flex;
+  margin-top: 0.35rem;
+  font-size: 0.8rem;
+  color: var(--color-accent);
+}
+
+.sa-shortcuts-link:hover {
+  text-decoration: underline;
+}
+
+.data-table-empty-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.tour-inline-error {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 0.75rem;
+  color: var(--danger);
 }

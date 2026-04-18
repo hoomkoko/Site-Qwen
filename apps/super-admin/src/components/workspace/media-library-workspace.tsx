@@ -9,6 +9,7 @@ import {
   updateMediaReviewAction,
 } from '@/app/(protected)/content-media/library/actions';
 import { formatFileSize } from '@/lib/format-helpers';
+import { MediaImage } from '@/components/ui';
 
 import { FormSubmitButton } from './form-submit-button';
 import { MediaLibraryReorderBoard } from './media-library-reorder-board';
@@ -114,16 +115,27 @@ function InspectorPanel({
 
       {/* Thumbnail */}
       <div className="mlw-inspector-thumb">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={asset.url} alt={asset.alt?.trim() || 'Selected asset'} />
+        <MediaImage
+          src={asset.url}
+          alt={asset.alt?.trim() || 'Selected asset'}
+          width={asset.width}
+          height={asset.height}
+          sizes="(max-width: 1024px) 100vw, 420px"
+        />
       </div>
 
       {/* Crop ratio previews (P3-04) */}
       <div className="mlw-crop-previews">
         <div className="mlw-crop-preview" title="16:9 hero ratio">
           <div className="mlw-crop-frame" data-ratio="hero">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={asset.url} alt="" aria-hidden="true" />
+            <MediaImage
+              src={asset.url}
+              alt=""
+              width={asset.width}
+              height={asset.height}
+              ariaHidden
+              sizes="140px"
+            />
           </div>
           <span className="mlw-crop-label">
             16:9 hero
@@ -132,15 +144,27 @@ function InspectorPanel({
         </div>
         <div className="mlw-crop-preview" title="4:3 card ratio">
           <div className="mlw-crop-frame" data-ratio="card">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={asset.url} alt="" aria-hidden="true" />
+            <MediaImage
+              src={asset.url}
+              alt=""
+              width={asset.width}
+              height={asset.height}
+              ariaHidden
+              sizes="140px"
+            />
           </div>
           <span className="mlw-crop-label">4:3 card</span>
         </div>
         <div className="mlw-crop-preview" title="9:16 vertical ratio">
           <div className="mlw-crop-frame" data-ratio="vertical">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={asset.url} alt="" aria-hidden="true" />
+            <MediaImage
+              src={asset.url}
+              alt=""
+              width={asset.width}
+              height={asset.height}
+              ariaHidden
+              sizes="140px"
+            />
           </div>
           <span className="mlw-crop-label">
             9:16 vertical
@@ -321,8 +345,13 @@ function BrowseTab({
                 onClick={() => onSelect(asset.id)}
               >
                 <div className="mlw-asset-thumb">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={asset.url} alt={asset.alt?.trim() || ''} />
+                  <MediaImage
+                    src={asset.url}
+                    alt={asset.alt?.trim() || ''}
+                    width={asset.width}
+                    height={asset.height}
+                    sizes="(max-width: 1024px) 50vw, 220px"
+                  />
                 </div>
                 {density !== 'compact' && (
                   <div className="mlw-asset-copy">
@@ -380,8 +409,13 @@ function ReviewTab({
               onClick={() => onSelect(asset.id)}
             >
               <div className="mlw-triage-thumb">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={asset.url} alt={asset.alt?.trim() || ''} />
+                <MediaImage
+                  src={asset.url}
+                  alt={asset.alt?.trim() || ''}
+                  width={asset.width}
+                  height={asset.height}
+                  sizes="(max-width: 1024px) 50vw, 260px"
+                />
                 {/* Quick-action overlay (P3-03) */}
                 <div className="mlw-triage-actions" role="group" aria-label="Quick actions">
                   <form action={updateMediaReviewAction} onClick={(e) => e.stopPropagation()}>
@@ -459,8 +493,13 @@ function DuplicatesTab({ assets }: { assets: MediaWorkspaceAsset[] }) {
         return (
           <div key={asset.id} className="mlw-dupe-card">
             <div className="mlw-dupe-thumb">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={asset.url} alt={asset.alt?.trim() || ''} />
+              <MediaImage
+                src={asset.url}
+                alt={asset.alt?.trim() || ''}
+                width={asset.width}
+                height={asset.height}
+                sizes="(max-width: 1024px) 50vw, 240px"
+              />
             </div>
             <div className="mlw-dupe-info">
               <StatusBadge tone={isExact ? 'blocked' : 'watch'}>

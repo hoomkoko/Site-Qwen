@@ -475,15 +475,32 @@ export function ReviewsQueue({
           </div>
         ) : (
           <table className="rv-table">
+            <caption className="sr-only">
+              Reviews moderation queue with rating, status, age, and moderation actions
+            </caption>
             <thead>
               <tr>
-                <th className="rv-col-tour">Tour</th>
-                <th className="rv-col-author">Author</th>
-                <th className="rv-col-rating">Rating</th>
-                <th className="rv-col-status">Status</th>
-                <th className="rv-col-media">Media</th>
-                <th className="rv-col-age">Age</th>
-                <th className="rv-col-actions">Actions</th>
+                <th scope="col" className="rv-col-tour">
+                  Tour
+                </th>
+                <th scope="col" className="rv-col-author">
+                  Author
+                </th>
+                <th scope="col" className="rv-col-rating">
+                  Rating
+                </th>
+                <th scope="col" className="rv-col-status">
+                  Status
+                </th>
+                <th scope="col" className="rv-col-media">
+                  Media
+                </th>
+                <th scope="col" className="rv-col-age">
+                  Age
+                </th>
+                <th scope="col" className="rv-col-actions">
+                  Actions
+                </th>
               </tr>
             </thead>
             <tbody>
