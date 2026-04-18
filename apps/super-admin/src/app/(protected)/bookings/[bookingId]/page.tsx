@@ -15,6 +15,7 @@ import {
   confirmBookingFormAction,
   flagBookingFormAction,
   resendConfirmationFormAction,
+  undoConfirmationFormAction,
 } from '../actions';
 
 interface PageProps {
@@ -89,6 +90,14 @@ export default async function BookingDetailPage({ params }: PageProps) {
               <input type="hidden" name="bookingId" value={booking.id} />
               <button type="submit" className="control-primary-link">
                 Confirm booking
+              </button>
+            </form>
+          )}
+          {booking.status === 'confirmed' && (
+            <form action={undoConfirmationFormAction}>
+              <input type="hidden" name="bookingId" value={booking.id} />
+              <button type="submit" className="control-primary-link">
+                Undo confirmation
               </button>
             </form>
           )}

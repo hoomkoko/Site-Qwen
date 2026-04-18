@@ -33,6 +33,26 @@ export async function confirmBookingFormAction(formData: FormData): Promise<void
   }
 }
 
+export async function undoConfirmationFormAction(formData: FormData): Promise<void> {
+  await requireSuperAdminSurfaceAccess('bookings');
+  const bookingId = String(formData.get('bookingId') ?? '');
+
+  if (!bookingId) {
+    return;
+  }
+
+  try {
+    await fetchAdminGateway(`/api/bookings/${bookingId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: 'PENDING' }),
+    });
+    revalidateBookingSurfaces(bookingId);
+  } catch (error) {
+    console.error('undoConfirmationFormAction failed', { bookingId, error });
+  }
+}
+
 export async function cancelBookingFormAction(formData: FormData): Promise<void> {
   await requireSuperAdminSurfaceAccess('bookings');
   const bookingId = String(formData.get('bookingId') ?? '');
