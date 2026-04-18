@@ -372,57 +372,94 @@ function SectionCardBlock({
   onEdit,
   onOpenPreview,
   onOpenOptions,
+  isExpanded,
+  onToggle,
 }: {
   card: SectionCardDef;
   studio: SuperAdminTourStudio;
   onEdit: () => void;
   onOpenPreview: () => void;
   onOpenOptions: () => void;
+  isExpanded: boolean;
+  onToggle: () => void;
 }) {
   const summary = card.getSummary(studio);
   const warnings = card.getWarnings(studio);
   const state = card.getCompletionState(studio);
+  const cardRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (isExpanded && cardRef.current) {
+      cardRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [isExpanded]);
 
   return (
-    <article className="ts-section-card" data-state={state}>
-      <div className="ts-section-card-head">
+    <article
+      ref={cardRef}
+      className="ts-section-card"
+      data-state={state}
+      id={`overview-${card.overviewId}`}
+    >
+      <div
+        className="ts-section-card-head"
+        onClick={onToggle}
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onToggle();
+          }
+        }}
+        style={{ cursor: 'pointer' }}
+      >
         <div>
           <span className="ts-section-card-kicker">{card.kicker}</span>
           <h3 className="ts-section-card-title">{card.label}</h3>
         </div>
-        <StatusBadge tone={state}>{state}</StatusBadge>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <StatusBadge tone={state}>{state}</StatusBadge>
+          <span className="ts-section-card-chevron" data-expanded={isExpanded ? 'true' : 'false'}>
+            ▸
+          </span>
+        </div>
       </div>
-      <p className="ts-section-card-summary">{summary}</p>
-      {warnings.length > 0 && (
-        <ul className="ts-section-card-warnings">
-          {warnings.map((w) => (
-            <li key={w}>
-              <SeverityBadge severity="warning">!</SeverityBadge>
-              {w}
-            </li>
-          ))}
-        </ul>
+      {isExpanded && (
+        <>
+          <p className="ts-section-card-summary">{summary}</p>
+          {warnings.length > 0 && (
+            <ul className="ts-section-card-warnings">
+              {warnings.map((w) => (
+                <li key={w}>
+                  <SeverityBadge severity="warning">!</SeverityBadge>
+                  {w}
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="ts-section-card-actions">
+            <button type="button" className="ts-section-edit-btn" onClick={onEdit}>
+              Edit {card.label}
+            </button>
+            {card.overviewId === 'options' && (
+              <button type="button" className="ts-section-action-link" onClick={onOpenOptions}>
+                + Add option
+              </button>
+            )}
+            {card.overviewId === 'preview' && (
+              <button type="button" className="ts-section-action-link" onClick={onOpenPreview}>
+                Open preview
+              </button>
+            )}
+            {card.overviewId === 'media' && (
+              <Link href="/media" className="ts-section-action-link">
+                Media library ↗
+              </Link>
+            )}
+          </div>
+        </>
       )}
-      <div className="ts-section-card-actions">
-        <button type="button" className="ts-section-edit-btn" onClick={onEdit}>
-          Edit {card.label}
-        </button>
-        {card.overviewId === 'options' && (
-          <button type="button" className="ts-section-action-link" onClick={onOpenOptions}>
-            + Add option
-          </button>
-        )}
-        {card.overviewId === 'preview' && (
-          <button type="button" className="ts-section-action-link" onClick={onOpenPreview}>
-            Open preview
-          </button>
-        )}
-        {card.overviewId === 'media' && (
-          <Link href="/media" className="ts-section-action-link">
-            Media library ↗
-          </Link>
-        )}
-      </div>
     </article>
   );
 }
@@ -1528,6 +1565,11 @@ export function TourStudioWorkspace({
           ? 'list'
           : 'closed'
   );
+  const [expandedCardId, setExpandedCardId] = useState<string | null>(null);
+
+  const toggleCard = useCallback((overviewId: string) => {
+    setExpandedCardId((prev) => (prev === overviewId ? null : overviewId));
+  }, []);
 
   const handleFocusSection = useCallback((section: FormSection) => setFocusedSection(section), []);
   const handleOpenPreview = useCallback(() => setPreviewOpen(true), []);
@@ -1707,6 +1749,8 @@ export function TourStudioWorkspace({
                 onEdit={() => handleFocusSection(card.id)}
                 onOpenPreview={handleOpenPreview}
                 onOpenOptions={handleOpenOptions}
+                isExpanded={expandedCardId === card.overviewId}
+                onToggle={() => toggleCard(card.overviewId)}
               />
             ))}
           </section>

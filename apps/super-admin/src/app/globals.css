@@ -12923,6 +12923,18 @@ body {
   align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
+  user-select: none;
+}
+
+.ts-section-card-chevron {
+  display: inline-block;
+  font-size: 14px;
+  color: var(--text-muted);
+  transition: transform 0.2s ease;
+}
+
+.ts-section-card-chevron[data-expanded='true'] {
+  transform: rotate(90deg);
 }
 
 .ts-section-card-kicker {

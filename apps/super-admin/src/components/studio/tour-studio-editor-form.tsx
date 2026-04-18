@@ -451,6 +451,10 @@ export function TourStudioEditorForm({
               onClick={(event) => {
                 event.preventDefault();
                 setActiveSection(id);
+                requestAnimationFrame(() => {
+                  const el = document.getElementById(`tour-${id}`);
+                  el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                });
               }}
             >
               <span>{label}</span>
