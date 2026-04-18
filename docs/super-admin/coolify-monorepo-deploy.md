@@ -1,30 +1,27 @@
 # Coolify Monorepo Deploy Routing
 
-This repository uses path-based GitHub Actions deploy routing for production:
+This repository now uses a single GitHub Actions production deploy workflow:
 
-- `apps/storefront/**` changes trigger the storefront Coolify application.
-- `apps/super-admin/**` changes trigger the super-admin Coolify application.
-- shared workspace changes trigger both applications:
-  - `packages/**`
-  - `package.json`
-  - `package-lock.json`
-  - `turbo.json`
-  - `tsconfig.base.json`
+- every push to `main` triggers both Coolify applications
+- the workflow name is `Deploy Production Apps`
+- storefront deploy is triggered first, super-admin deploy follows, then smoke verification runs once after both webhook calls succeed
+
+This removes the old path-based routing behavior that could leave one app stale after a push.
 
 ## Required GitHub repository secrets
 
 - `COOLIFY_STOREFRONT_WEBHOOK`
-  - Deploy webhook URL from Coolify app `app-sitesealand`
+  - Deploy webhook URL from Coolify app `app-sealandtrip`
 - `COOLIFY_STOREFRONT_TOKEN`
-  - Coolify deploy API token for `app-sitesealand`
+  - Coolify deploy API token for `app-sealandtrip`
 - `COOLIFY_SUPER_ADMIN_WEBHOOK`
-  - Deploy webhook URL from Coolify app `app-sitesealand-admin`
+  - Deploy webhook URL from Coolify app `app-sealandtrip-admin`
 - `COOLIFY_SUPER_ADMIN_TOKEN`
-  - Coolify deploy API token for `app-sitesealand-admin`
+  - Coolify deploy API token for `app-sealandtrip-admin`
 
 ## Recommended smoke-verification secrets
 
-These power `scripts/super-admin-smoke.mjs` from both deploy workflows:
+These power `scripts/super-admin-smoke.mjs` from the production deploy workflow:
 
 - `STOREFRONT_PUBLIC_URL`
   - Public storefront origin (for example `https://example-storefront.com`)
@@ -41,5 +38,6 @@ These power `scripts/super-admin-smoke.mjs` from both deploy workflows:
 
 - Disable automatic deploy-on-push for both applications.
 - Keep Git connected for source and build context, but let GitHub Actions decide when each app should redeploy.
+- If `app-sealandtrip` still has native auto deploy enabled while GitHub Actions is also active, storefront will deploy twice for the same push.
 
 Without disabling push-based deploy inside Coolify, the old behavior can still trigger unwanted deployments.

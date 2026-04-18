@@ -6,6 +6,8 @@
 - Deploy `apps/super-admin` second with gateway URL pointed to deployed storefront.
 - Prefer `STOREFRONT_INTERNAL_URL` or `SEALAND_ADMIN_GATEWAY_URL` for server-to-server traffic.
 - In Coolify, keep the build context at the repo root and point the Dockerfile location to `apps/super-admin/Dockerfile`.
+- Production deploys are triggered from GitHub Actions workflow `Deploy Production Apps` on every push to `main`.
+- Configure the workflow with `COOLIFY_STOREFRONT_*` and `COOLIFY_SUPER_ADMIN_*` secrets, then disable native deploy-on-push in both Coolify apps so GitHub Actions is the single deploy trigger.
 
 ## Build order
 

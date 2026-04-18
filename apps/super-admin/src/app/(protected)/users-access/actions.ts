@@ -2,9 +2,8 @@
 
 import { revalidatePath } from 'next/cache';
 
-import { AdminGatewayError, fetchAdminGateway } from '@/lib/admin-gateway';
+import { fetchAdminGateway } from '@/lib/admin-gateway';
 import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
-import { extractCreateStaffUserTempPassword } from '@/lib/super-admin-users-access-utils';
 import type { StudioMutationState } from '@/app/(protected)/catalog/actions';
 
 export type { StudioMutationState };
@@ -12,49 +11,6 @@ export type { StudioMutationState };
 function revalidateUsersSurfaces() {
   revalidatePath('/users-access');
   revalidatePath('/dashboard');
-}
-
-// ─── Create staff user ────────────────────────────────────────────────────────
-
-export async function createStaffUserAction(
-  _prev: StudioMutationState,
-  formData: FormData
-): Promise<StudioMutationState & { tempPassword?: string }> {
-  await requireSuperAdminSurfaceAccess('users');
-
-  const name = (formData.get('name') as string | null)?.trim() || null;
-  const email = (formData.get('email') as string | null)?.trim().toLowerCase() || null;
-  const role = (formData.get('role') as string | null)?.trim() || null;
-
-  if (!email) return { status: 'error', message: 'Email is required.' };
-  if (!role || role === 'CUSTOMER')
-    return { status: 'error', message: 'A valid admin role is required.' };
-
-  try {
-    const result = await fetchAdminGateway<unknown>('/api/admin/users', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, email, role }),
-    });
-    const tempPassword = extractCreateStaffUserTempPassword(result);
-
-    revalidateUsersSurfaces();
-    return {
-      status: 'success',
-      message: tempPassword
-        ? `Staff user created. Temporary password: ${tempPassword}`
-        : 'Staff user created. Temporary password was not returned by the admin gateway.',
-      tempPassword: tempPassword ?? undefined,
-    };
-  } catch (err: unknown) {
-    const message =
-      err instanceof AdminGatewayError && err.status === 409
-        ? 'A user with this email already exists.'
-        : err instanceof AdminGatewayError && err.status < 500 && err.message.trim().length > 0
-          ? err.message
-          : 'Failed to create user. Please try again.';
-    return { status: 'error', message };
-  }
 }
 
 // ─── Update user role ─────────────────────────────────────────────────────────
