@@ -1,0 +1,199 @@
+'use client';
+
+import type { FormEvent } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
+
+import { extractCreateStaffUserTempPassword } from '@/lib/super-admin-users-access-utils';
+
+const ADMIN_ROLES = [
+  { value: 'ADMIN', label: 'Super Admin (admin role)' },
+  { value: 'EDITOR', label: 'Catalog Manager' },
+  { value: 'OPERATIONS_MANAGER', label: 'Booking Operations' },
+  { value: 'SUPPORT_AGENT', label: 'Support / Content Assistant' },
+  { value: 'FINANCE_VIEWER', label: 'Finance / Reporting' },
+  { value: 'CONTENT_MANAGER', label: 'Catalog Manager (content role)' },
+];
+
+type FormState = { status: 'idle' | 'success' | 'error'; message: string; tempPassword?: string };
+const IDLE: FormState = { status: 'idle', message: '' };
+
+type ProvisionMode = 'create' | 'invite';
+
+function ProvisionForm({
+  idPrefix,
+  mode,
+  submitLabel,
+  pendingLabel,
+}: {
+  idPrefix: string;
+  mode: ProvisionMode;
+  submitLabel: string;
+  pendingLabel: string;
+}) {
+  const router = useRouter();
+  const formRef = useRef<HTMLFormElement>(null);
+  const [state, setState] = useState<FormState>(IDLE);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [, startRefreshTransition] = useTransition();
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (isSubmitting) return;
+
+    setIsSubmitting(true);
+    setState(IDLE);
+
+    const formData = new FormData(event.currentTarget);
+    const payload = {
+      mode,
+      name: (formData.get('name') as string | null)?.trim() || null,
+      email: (formData.get('email') as string | null)?.trim() || null,
+      role: (formData.get('role') as string | null)?.trim() || null,
+    };
+
+    try {
+      const response = await fetch('/api/users-access/staff-users', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', accept: 'application/json' },
+        body: JSON.stringify(payload),
+      });
+
+      const result = (await response.json().catch(() => null)) as {
+        message?: unknown;
+        error?: unknown;
+        tempPassword?: unknown;
+      } | null;
+
+      if (!response.ok) {
+        const message =
+          result && typeof result.error === 'string' && result.error.trim().length > 0
+            ? result.error
+            : 'Failed to create user. Please try again.';
+        setState({ status: 'error', message });
+        return;
+      }
+
+      const tempPassword = extractCreateStaffUserTempPassword(result);
+      const message =
+        result && typeof result.message === 'string' && result.message.trim().length > 0
+          ? result.message
+          : mode === 'invite'
+            ? 'Staff invite created.'
+            : 'Staff user created.';
+
+      formRef.current?.reset();
+      setState({ status: 'success', message, tempPassword: tempPassword ?? undefined });
+      startRefreshTransition(() => router.refresh());
+    } catch {
+      setState({ status: 'error', message: 'Failed to create user. Please try again.' });
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  const isPending = isSubmitting;
+
+  return (
+    <form ref={formRef} onSubmit={handleSubmit} className="ur-create-form">
+      <div className="ur-create-form-fields">
+        <div className="ur-field">
+          <label className="ur-label" htmlFor={`${idPrefix}-name`}>
+            Name
+          </label>
+          <input
+            id={`${idPrefix}-name`}
+            name="name"
+            type="text"
+            className="ur-input"
+            placeholder="Full name"
+            autoComplete="off"
+          />
+        </div>
+        <div className="ur-field">
+          <label className="ur-label" htmlFor={`${idPrefix}-email`}>
+            Email <span className="ur-required">*</span>
+          </label>
+          <input
+            id={`${idPrefix}-email`}
+            name="email"
+            type="email"
+            className="ur-input"
+            placeholder="staff@sealandtrip.com"
+            required
+            autoComplete="off"
+          />
+        </div>
+        <div className="ur-field ur-field--wide">
+          <label className="ur-label" htmlFor={`${idPrefix}-role`}>
+            Role <span className="ur-required">*</span>
+          </label>
+          <select id={`${idPrefix}-role`} name="role" className="ur-role-select" required>
+            <option value="">Select role...</option>
+            {ADMIN_ROLES.map((r) => (
+              <option key={r.value} value={r.value}>
+                {r.label}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+      <div className="ur-create-form-footer">
+        <button type="submit" className="control-primary-link" disabled={isPending}>
+          {isPending ? pendingLabel : submitLabel}
+        </button>
+        {state.status === 'error' && <span className="ur-form-error">{state.message}</span>}
+        {state.status === 'success' && (
+          <span className="ur-form-success">
+            {state.message}
+            {state.tempPassword && (
+              <span className="ur-temp-password">
+                Temporary password: <code>{state.tempPassword}</code>
+              </span>
+            )}
+          </span>
+        )}
+      </div>
+    </form>
+  );
+}
+
+export function InvitationsTab() {
+  return (
+    <div id="ua-panel-invitations" role="tabpanel" className="ua-tab-panel">
+      <div className="workspace-grid">
+        <section className="ur-section workspace-panel">
+          <div className="ur-section-header">
+            <h2 className="ur-section-title">Invite staff user</h2>
+            <p className="ur-section-desc">
+              Create the account and trigger invite delivery when the environment supports it. If
+              invite delivery is unavailable, the temporary password is returned as a fallback.
+            </p>
+          </div>
+          <ProvisionForm
+            idPrefix="ua-invite"
+            mode="invite"
+            submitLabel="Send invite"
+            pendingLabel="Inviting..."
+          />
+        </section>
+
+        <section className="ur-section workspace-panel">
+          <div className="ur-section-header">
+            <h2 className="ur-section-title">Create staff user</h2>
+            <p className="ur-section-desc">
+              Provision an account directly and hand off the one-time temporary password for secure
+              first login.
+            </p>
+          </div>
+          <ProvisionForm
+            idPrefix="ua-create"
+            mode="create"
+            submitLabel="Create user"
+            pendingLabel="Creating..."
+          />
+        </section>
+      </div>
+    </div>
+  );
+}

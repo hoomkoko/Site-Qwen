@@ -1,5 +1,9 @@
+import { Suspense } from 'react';
+
 import Link from 'next/link';
 
+import { SavedViewSelector } from '@/components/bookings';
+import { BookingsDataTable } from '@/components/bookings';
 import {
   ControlPageHeader,
   MetricBlock,
@@ -12,8 +16,6 @@ import {
   type BookingIssueFilter,
   type BookingStatus,
 } from '@/lib/super-admin-bookings-data';
-
-import { BookingsTable } from './bookings-table';
 
 export const metadata = {
   title: 'Bookings - SeaLand Super Admin',
@@ -43,6 +45,7 @@ interface PageProps {
     issueState?: string;
     query?: string;
     channel?: string;
+    flagged?: string;
   }>;
 }
 
@@ -100,6 +103,10 @@ export default async function BookingsPage({ searchParams }: PageProps) {
           </Link>
         }
       />
+
+      <Suspense>
+        <SavedViewSelector />
+      </Suspense>
 
       <section className="metric-strip cp-metric-strip cp-bookings-metric-strip">
         <MetricBlock
@@ -191,7 +198,7 @@ export default async function BookingsPage({ searchParams }: PageProps) {
         }
       />
 
-      <BookingsTable
+      <BookingsDataTable
         bookings={bookings}
         total={pagination.total}
         page={page}

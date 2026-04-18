@@ -6,11 +6,7 @@ import {
   ControlPageHeader,
   MetricBlock,
 } from '@/components/workspace/control-plane-primitives';
-import {
-  CreateUserForm,
-  InviteUserForm,
-  UsersAccessTable,
-} from '@/components/workspace/users-access-table';
+import { UsersTabNav, UsersTabPanel, type UsersTab } from '@/components/users-access';
 import { fetchAdminGateway } from '@/lib/admin-gateway';
 import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
 import { getUsersAccessWorkspace, type UsersAccessWorkspace } from '@/lib/super-admin-control-data';
@@ -77,11 +73,21 @@ async function loadUsersWorkspace(): Promise<UsersAccessWorkspace> {
   }
 }
 
-export default async function UsersAccessPage() {
+const VALID_TABS = new Set<UsersTab>(['members', 'invitations', 'roles', 'audit']);
+
+interface UsersAccessPageProps {
+  searchParams: Promise<{ tab?: string }>;
+}
+
+export default async function UsersAccessPage({ searchParams }: UsersAccessPageProps) {
   await requireSuperAdminSurfaceAccess('users');
 
+  const params = await searchParams;
+  const tab: UsersTab = VALID_TABS.has(params.tab as UsersTab)
+    ? (params.tab as UsersTab)
+    : 'members';
+
   const workspace = await loadUsersWorkspace();
-  const hasSuspended = workspace.totalSuspended > 0;
 
   return (
     <div className="ur-workspace">
@@ -104,118 +110,11 @@ export default async function UsersAccessPage() {
         ))}
       </ControlMetricStrip>
 
-      <div className="workspace-grid">
-        <section className="ur-section workspace-panel">
-          <div className="ur-section-header">
-            <h2 className="ur-section-title">Invite staff user</h2>
-            <p className="ur-section-desc">
-              Create the account and trigger invite delivery when the environment supports it. If
-              invite delivery is unavailable, the temporary password is returned as a fallback.
-            </p>
-          </div>
-          <InviteUserForm />
-        </section>
+      <Suspense fallback={null}>
+        <UsersTabNav />
+      </Suspense>
 
-        <section className="ur-section workspace-panel">
-          <div className="ur-section-header">
-            <h2 className="ur-section-title">Create staff user</h2>
-            <p className="ur-section-desc">
-              Provision an account directly and hand off the one-time temporary password for secure
-              first login.
-            </p>
-          </div>
-          <CreateUserForm />
-        </section>
-      </div>
-
-      <section className="ur-section">
-        <div className="ur-section-header">
-          <h2 className="ur-section-title">Staff users</h2>
-        </div>
-        <Suspense fallback={<div className="ur-loading">Loading users...</div>}>
-          <UsersAccessTable users={workspace.users} showSuspended={hasSuspended} />
-        </Suspense>
-      </section>
-
-      <section className="ur-section">
-        <div className="ur-section-header">
-          <h2 className="ur-section-title">Role definitions</h2>
-          <p className="ur-section-desc">
-            SeaLand uses fixed internal roles. Custom role builders are not supported in V1.
-          </p>
-        </div>
-        <div className="ur-roles-grid">
-          {[
-            {
-              role: 'Super Admin',
-              label: 'Super Admin',
-              desc: 'Full access to all surfaces and mutations. Assign sparingly.',
-            },
-            {
-              role: 'Catalog Manager',
-              label: 'Catalog Manager',
-              desc: 'Owns tours, homepage, taxonomy, preview quality, and related publishing workflows.',
-            },
-            {
-              role: 'Media Manager',
-              label: 'Media Manager',
-              desc: 'Owns the media library, asset health, replacements, and embedded media supply.',
-            },
-            {
-              role: 'Booking Operations',
-              label: 'Booking Operations',
-              desc: 'Runs booking triage, customer follow-up, and operational queue actions.',
-            },
-            {
-              role: 'Finance / Reporting',
-              label: 'Finance / Reporting',
-              desc: 'Owns reporting access and revenue visibility across the operating system.',
-            },
-            {
-              role: 'Support / Content Assistant',
-              label: 'Support / Content Assistant',
-              desc: 'Handles review moderation, support-linked queues, and content cleanup tasks.',
-            },
-          ].map((r) => (
-            <div key={r.role} className="ur-role-card">
-              <span className="ur-role-card-title">{r.label}</span>
-              <p className="ur-role-card-desc">{r.desc}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {workspace.recentAudit.length > 0 && (
-        <section className="ur-section" id="recent-governance-actions">
-          <div className="ur-section-header">
-            <h2 className="ur-section-title">Recent governance actions</h2>
-          </div>
-          <table className="ur-audit-table">
-            <thead>
-              <tr>
-                <th>Actor</th>
-                <th>Action</th>
-                <th>Target</th>
-                <th>Detail</th>
-                <th>When</th>
-              </tr>
-            </thead>
-            <tbody>
-              {workspace.recentAudit.map((entry) => (
-                <tr key={entry.id}>
-                  <td className="ur-audit-actor">{entry.actorEmail}</td>
-                  <td>
-                    <span className="ur-audit-action">{entry.action}</span>
-                  </td>
-                  <td className="ur-audit-target">{entry.targetEmail}</td>
-                  <td className="ur-audit-detail">{entry.detail}</td>
-                  <td className="ur-audit-when">{entry.when}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
-      )}
+      <UsersTabPanel tab={tab} workspace={workspace} />
     </div>
   );
 }
