@@ -34,7 +34,7 @@ function loadGoogleMapsScript(apiKey: string): Promise<void> {
     };
 
     const script = document.createElement('script');
-    script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&callback=initGoogleMapsPicker&libraries=places`;
+    script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&callback=initGoogleMapsPicker`;
     script.async = true;
     script.defer = true;
     script.onerror = () => {
@@ -58,6 +58,7 @@ export function GoogleMapsPicker({ lat, lng, address, onLocationChange }: Google
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [mapReady, setMapReady] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
 
   const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_KEY ?? '';
 
@@ -145,31 +146,38 @@ export function GoogleMapsPicker({ lat, lng, address, onLocationChange }: Google
       reverseGeocode(position);
     });
 
-    if (searchInputRef.current) {
-      const autocomplete = new maps.places.Autocomplete(searchInputRef.current, {
-        types: ['geocode', 'establishment'],
-      });
-      autocomplete.bindTo('bounds', map);
-      autocomplete.addListener('place_changed', () => {
-        const place = autocomplete.getPlace();
-        if (!place.geometry?.location) return;
-
-        map.setCenter(place.geometry.location);
-        map.setZoom(16);
-        marker.setPosition(place.geometry.location);
-        marker.setVisible(true);
-
-        onLocationChange({
-          lat: place.geometry.location.lat().toFixed(6),
-          lng: place.geometry.location.lng().toFixed(6),
-          address: place.formatted_address || place.name || address,
-        });
-      });
-    }
-
     mapRef.current = map;
     markerRef.current = marker;
   }, [mapReady, lat, lng, address, onLocationChange, reverseGeocode]);
+
+  const handleSearch = useCallback(() => {
+    const maps = gmaps();
+    if (!maps || !searchQuery.trim()) return;
+
+    const geocoder = new maps.Geocoder();
+    geocoder.geocode({ address: searchQuery.trim() }, (results: any[] | null, status: string) => {
+      if (status === 'OK' && results?.[0]?.geometry?.location) {
+        const loc = results[0].geometry.location;
+        const map = mapRef.current;
+        const marker = markerRef.current;
+
+        if (map) {
+          map.setCenter(loc);
+          map.setZoom(16);
+        }
+        if (marker) {
+          marker.setPosition(loc);
+          marker.setVisible(true);
+        }
+
+        onLocationChange({
+          lat: loc.lat().toFixed(6),
+          lng: loc.lng().toFixed(6),
+          address: results[0].formatted_address || searchQuery,
+        });
+      }
+    });
+  }, [searchQuery, onLocationChange]);
 
   if (loadError) {
     return <p className="form-alert form-alert-error">{loadError}</p>;
@@ -177,13 +185,33 @@ export function GoogleMapsPicker({ lat, lng, address, onLocationChange }: Google
 
   return (
     <div className="gmp-picker">
-      <input
-        ref={searchInputRef}
-        type="text"
-        className="gmp-search-input"
-        placeholder="Search for a place..."
-        autoComplete="off"
-      />
+      <div style={{ display: 'flex', gap: 8 }}>
+        <input
+          ref={searchInputRef}
+          type="text"
+          className="gmp-search-input"
+          style={{ flex: 1 }}
+          placeholder="Search for a place..."
+          autoComplete="off"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              handleSearch();
+            }
+          }}
+        />
+        <button
+          type="button"
+          className="control-primary-link"
+          onClick={handleSearch}
+          disabled={!searchQuery.trim()}
+          style={{ whiteSpace: 'nowrap' }}
+        >
+          Search
+        </button>
+      </div>
       <div
         ref={mapContainerRef}
         className="gmp-map-container"
