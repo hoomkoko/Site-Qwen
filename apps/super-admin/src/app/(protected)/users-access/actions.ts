@@ -2,8 +2,9 @@
 
 import { revalidatePath } from 'next/cache';
 
-import { fetchAdminGateway } from '@/lib/admin-gateway';
+import { AdminGatewayError, fetchAdminGateway } from '@/lib/admin-gateway';
 import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
+import { extractCreateStaffUserTempPassword } from '@/lib/super-admin-users-access-utils';
 import type { StudioMutationState } from '@/app/(protected)/catalog/actions';
 
 export type { StudioMutationState };
@@ -30,29 +31,28 @@ export async function createStaffUserAction(
     return { status: 'error', message: 'A valid admin role is required.' };
 
   try {
-    const result = await fetchAdminGateway<{
-      id: string;
-      name: string | null;
-      email: string;
-      role: string;
-      tempPassword: string;
-    }>('/api/admin/users', {
+    const result = await fetchAdminGateway<unknown>('/api/admin/users', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name, email, role }),
     });
+    const tempPassword = extractCreateStaffUserTempPassword(result);
 
     revalidateUsersSurfaces();
     return {
       status: 'success',
-      message: `Staff user created. Temporary password: ${result.tempPassword}`,
-      tempPassword: result.tempPassword,
+      message: tempPassword
+        ? `Staff user created. Temporary password: ${tempPassword}`
+        : 'Staff user created. Temporary password was not returned by the admin gateway.',
+      tempPassword: tempPassword ?? undefined,
     };
   } catch (err: unknown) {
     const message =
-      err instanceof Error && err.message.includes('409')
+      err instanceof AdminGatewayError && err.status === 409
         ? 'A user with this email already exists.'
-        : 'Failed to create user. Please try again.';
+        : err instanceof AdminGatewayError && err.status < 500 && err.message.trim().length > 0
+          ? err.message
+          : 'Failed to create user. Please try again.';
     return { status: 'error', message };
   }
 }

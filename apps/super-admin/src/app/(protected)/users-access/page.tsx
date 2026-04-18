@@ -10,6 +10,7 @@ import { CreateUserForm, UsersAccessTable } from '@/components/workspace/users-a
 import { fetchAdminGateway } from '@/lib/admin-gateway';
 import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
 import { getUsersAccessWorkspace, type UsersAccessWorkspace } from '@/lib/super-admin-control-data';
+import { normalizeUsersAccessGatewayUsers } from '@/lib/super-admin-users-access-utils';
 
 export const metadata = {
   title: 'Users & Access - SeaLand OS',
@@ -39,21 +40,16 @@ async function loadUsersWorkspace(): Promise<UsersAccessWorkspace> {
       }>;
     }>('/api/admin/users?limit=200&page=1').catch(() => ({ users: [] }));
 
-    const users = (fallback.users ?? [])
-      .filter(
-        (user): user is NonNullable<typeof fallback.users>[number] & { id: string; role: string } =>
-          typeof user?.id === 'string' && user.id.trim().length > 0 && typeof user.role === 'string'
-      )
-      .map((user) => ({
-        id: user.id,
-        name: user.name ?? null,
-        email: user.email ?? null,
-        role: user.role,
-        roleLabel: getRoleLabel(user.role),
-        status: user.role === 'CUSTOMER' ? ('suspended' as const) : ('active' as const),
-        joinedLabel: formatFallbackDate(user.createdAt),
-        previousRole: null,
-      }));
+    const users = normalizeUsersAccessGatewayUsers(fallback).map((user) => ({
+      id: user.id,
+      name: user.name ?? null,
+      email: user.email ?? null,
+      role: user.role,
+      roleLabel: getRoleLabel(user.role),
+      status: user.role === 'CUSTOMER' ? ('suspended' as const) : ('active' as const),
+      joinedLabel: formatFallbackDate(user.createdAt),
+      previousRole: null,
+    }));
 
     const activeUsers = users.filter((user) => user.status === 'active');
     const roleCountMap = new Map<string, number>();

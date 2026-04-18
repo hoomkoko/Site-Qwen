@@ -2,6 +2,12 @@ import { fetchAdminGateway, resolveStorefrontAssetUrl } from './admin-gateway';
 import { getHomepageMerchandisingWorkspace } from './super-admin-merchandising-data';
 import { listSuperAdminTours, type SuperAdminTourRecord } from './super-admin-data';
 import {
+  normalizeUsersAccessAuditEntries,
+  normalizeUsersAccessGatewayUsers,
+  normalizeUsersAccessRoleMembers,
+  type NormalizedUsersAccessAuditEntry,
+} from './super-admin-users-access-utils';
+import {
   FIXED_ROLES,
   getFixedRoleLabel,
   normalizeRole,
@@ -121,19 +127,6 @@ function normalizeRoleGroups(
     ? roles.filter((item): item is NonNullable<AdminRolesResponse['roles']>[number] =>
         Boolean(item && typeof item === 'object')
       )
-    : [];
-}
-
-function normalizeAuditEntries(
-  response: AuditLogsResponse | Record<string, unknown> | null | undefined
-) {
-  if (!response || typeof response !== 'object') {
-    return [] as AuditLogEntry[];
-  }
-
-  const data = (response as { data?: unknown }).data;
-  return Array.isArray(data)
-    ? data.filter((item): item is AuditLogEntry => Boolean(item && typeof item === 'object'))
     : [];
 }
 
@@ -391,19 +384,8 @@ export interface UsersAccessWorkspace {
   }[];
 }
 
-interface AuditLogEntry {
-  id: string;
-  action: string;
-  userId?: string | null;
-  userEmail?: string | null;
-  targetType?: string | null;
-  targetId?: string | null;
-  metadata?: Record<string, unknown> | null;
-  createdAt: string;
-}
-
 interface AuditLogsResponse {
-  data: AuditLogEntry[];
+  data: Array<Record<string, unknown>>;
   pagination: {
     total: number;
     totalPages: number;
@@ -451,13 +433,15 @@ export async function getUsersAccessWorkspace(): Promise<UsersAccessWorkspace> {
   const roleGroups =
     rolesResult.status === 'fulfilled' ? normalizeRoleGroups(rolesResult.value) : [];
   const auditEntries =
-    auditResult.status === 'fulfilled' ? normalizeAuditEntries(auditResult.value) : [];
+    auditResult.status === 'fulfilled' ? normalizeUsersAccessAuditEntries(auditResult.value) : [];
   const fallbackUsers =
-    usersFallbackResult.status === 'fulfilled' ? (usersFallbackResult.value.users ?? []) : [];
+    usersFallbackResult.status === 'fulfilled'
+      ? normalizeUsersAccessGatewayUsers(usersFallbackResult.value)
+      : [];
 
   // Build active staff list from roles response
   const activeStaffFromRoles: StaffUserRecord[] = roleGroups.flatMap((roleGroup) =>
-    (Array.isArray(roleGroup.members) ? roleGroup.members : []).map((member) => ({
+    normalizeUsersAccessRoleMembers(roleGroup.members).map((member) => ({
       id: member.id,
       name: member.name ?? null,
       email: member.email ?? null,
@@ -491,7 +475,7 @@ export async function getUsersAccessWorkspace(): Promise<UsersAccessWorkspace> {
   );
 
   // Map targetId → latest audit entry
-  const latestByTarget = new Map<string, AuditLogEntry>();
+  const latestByTarget = new Map<string, NormalizedUsersAccessAuditEntry>();
   for (const entry of roleChangeEntries) {
     if (!entry.targetId) continue;
     const existing = latestByTarget.get(entry.targetId);
@@ -521,7 +505,7 @@ export async function getUsersAccessWorkspace(): Promise<UsersAccessWorkspace> {
             createdAt: string;
           }>;
         }>(`/api/admin/users?id=${entry.targetId}`);
-        const user = res.users?.[0];
+        const user = normalizeUsersAccessGatewayUsers(res)[0];
         if (!user) return null;
         const previousRole =
           typeof entry.metadata?.oldRole === 'string' ? entry.metadata.oldRole : null;
