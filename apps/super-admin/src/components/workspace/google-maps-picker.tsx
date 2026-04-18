@@ -58,7 +58,16 @@ export function GoogleMapsPicker({ lat, lng, address, onLocationChange }: Google
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [mapReady, setMapReady] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(address);
+
+  // Keep search input in sync when address is updated externally (e.g. map click)
+  const prevAddress = useRef(address);
+  useEffect(() => {
+    if (address !== prevAddress.current) {
+      setSearchQuery(address);
+      prevAddress.current = address;
+    }
+  }, [address]);
 
   const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_KEY ?? '';
 
@@ -170,10 +179,14 @@ export function GoogleMapsPicker({ lat, lng, address, onLocationChange }: Google
           marker.setVisible(true);
         }
 
+        const resolvedAddress = results[0].formatted_address || searchQuery;
+        setSearchQuery(resolvedAddress);
+        prevAddress.current = resolvedAddress;
+
         onLocationChange({
           lat: loc.lat().toFixed(6),
           lng: loc.lng().toFixed(6),
-          address: results[0].formatted_address || searchQuery,
+          address: resolvedAddress,
         });
       }
     });
