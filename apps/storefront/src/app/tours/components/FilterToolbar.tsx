@@ -404,7 +404,11 @@ export function FilterToolbar({
       <div className="tours-toolbar__container sl-container sl-container--catalog">
         <div className="tours-toolbar__row flex flex-col gap-2">
           <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-2">
-            <div role="search" aria-label="Tour search" className="min-w-0 lg:flex-1">
+            <div
+              role="search"
+              aria-label="Tour search"
+              className="min-w-0 lg:w-[220px] lg:shrink-0"
+            >
               <Label htmlFor={searchFieldId} className="sr-only">
                 Search
               </Label>

@@ -8,31 +8,6 @@
 
 .tours-discovery-header {
   position: relative;
-  overflow: clip;
-}
-
-.tours-discovery-header::before {
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(circle at top right, rgba(143, 196, 188, 0.16), transparent 18rem),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0));
-  content: '';
-  pointer-events: none;
-}
-
-.tours-discovery-header__inner {
-  position: relative;
-}
-
-.tours-discovery-header__copy .sl-section-header__title {
-  max-width: 13ch;
-  letter-spacing: -0.045em;
-}
-
-.tours-discovery-header__copy .sl-section-header__subtitle {
-  max-width: 42rem;
-  text-wrap: pretty;
 }
 
 .tours-discovery-header__trust .ui-badge {
@@ -96,16 +71,6 @@
 
 .tours-results__top {
   gap: 0.75rem;
-}
-
-.tours-results__copy .sl-section-header__title {
-  max-width: 14ch;
-  letter-spacing: -0.04em;
-}
-
-.tours-results__copy .sl-section-header__subtitle {
-  max-width: 42rem;
-  text-wrap: pretty;
 }
 
 .tours-results__context {
@@ -204,13 +169,6 @@
     var(--color-bg-page);
 }
 
-@media (max-width: 1024px) {
-  .tours-discovery-header__copy .sl-section-header__title,
-  .tours-results__copy .sl-section-header__title {
-    max-width: 16ch;
-  }
-}
-
 @media (max-width: 768px) {
   .tours-toolbar {
     background: rgba(251, 247, 240, 0.94);
@@ -226,13 +184,6 @@
 
   .tour-listing-card .sl-listing-card__footer {
     padding: 0.25rem 0.6rem 0.4rem;
-  }
-}
-
-@media (max-width: 640px) {
-  .tours-discovery-header__copy .sl-section-header__title,
-  .tours-results__copy .sl-section-header__title {
-    max-width: 18ch;
   }
 }
 
@@ -455,15 +406,14 @@
 
 .tour-listing-card--list {
   flex-direction: row;
-  min-height: 9rem;
   height: auto;
 }
 
 .tour-listing-card--list .sl-card__image {
-  width: 13.5rem;
+  width: 11.5rem;
+  height: 9.5rem;
   aspect-ratio: unset !important;
   flex-shrink: 0;
-  min-height: 9rem;
   border-radius: 0;
 }
 
@@ -477,7 +427,7 @@
   flex: 1 1 0;
   min-width: 0;
   justify-content: space-between;
-  padding: 0.55rem 0.8rem 0;
+  padding: 0.5rem 0.75rem 0;
 }
 
 .tour-listing-card--list .tour-listing-card__title {
@@ -493,13 +443,12 @@
 @media (max-width: 540px) {
   .tour-listing-card--list {
     flex-direction: column !important;
-    min-height: unset;
   }
 
   .tour-listing-card--list .sl-card__image {
     width: 100% !important;
+    height: auto !important;
     aspect-ratio: 16 / 9 !important;
-    min-height: unset;
   }
 
   .tour-listing-card--list .tour-listing-card__media {

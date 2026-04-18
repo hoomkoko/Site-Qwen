@@ -271,7 +271,7 @@ function StructuredBlockEditor({
     return (
       <div className="field field-span-full">
         <span className="inspector-label">Featured tour selector</span>
-        <div className="selection-grid">
+        <div className="selection-grid selection-grid-scroll">
           {tours.map((tour) => (
             <label key={tour.id} className="selection-card">
               <input
@@ -279,12 +279,12 @@ function StructuredBlockEditor({
                 checked={selectedTourIds.includes(tour.id)}
                 onChange={() => onUpdate({ tourIds: toggleSelection(selectedTourIds, tour.id) })}
               />
-              <div>
+              <span className="selection-card-copy">
                 <strong>{tour.title}</strong>
                 <span>
                   {tour.city} · {tour.category}
                 </span>
-              </div>
+              </span>
             </label>
           ))}
         </div>
@@ -297,7 +297,7 @@ function StructuredBlockEditor({
       <>
         <div className="field field-span-full">
           <span className="inspector-label">Category selector</span>
-          <div className="selection-grid">
+          <div className="selection-grid selection-grid-scroll">
             {categories.map((category) => (
               <label key={category.id} className="selection-card">
                 <input
@@ -307,10 +307,10 @@ function StructuredBlockEditor({
                     onUpdate({ categoryIds: toggleSelection(selectedCategoryIds, category.id) })
                   }
                 />
-                <div>
+                <span className="selection-card-copy">
                   <strong>{category.name}</strong>
                   <span>{category.id}</span>
-                </div>
+                </span>
               </label>
             ))}
           </div>
@@ -334,7 +334,7 @@ function StructuredBlockEditor({
     return (
       <div className="field field-span-full">
         <span className="inspector-label">Destination selector</span>
-        <div className="selection-grid">
+        <div className="selection-grid selection-grid-scroll">
           {destinations.map((destination) => (
             <label key={destination.id} className="selection-card">
               <input
@@ -346,10 +346,10 @@ function StructuredBlockEditor({
                   })
                 }
               />
-              <div>
+              <span className="selection-card-copy">
                 <strong>{destination.name}</strong>
                 <span>/{destination.slug}</span>
-              </div>
+              </span>
             </label>
           ))}
         </div>
@@ -361,7 +361,7 @@ function StructuredBlockEditor({
     return (
       <div className="field field-span-full">
         <span className="inspector-label">Featured review selector</span>
-        <div className="selection-grid">
+        <div className="selection-grid selection-grid-scroll">
           {reviews.map((review) => (
             <label key={review.id} className="selection-card">
               <input
@@ -371,12 +371,12 @@ function StructuredBlockEditor({
                   onUpdate({ reviewIds: toggleSelection(selectedReviewIds, review.id) })
                 }
               />
-              <div>
+              <span className="selection-card-copy">
                 <strong>{review.userName}</strong>
                 <span>
                   {review.tourTitle} · {review.rating}/5
                 </span>
-              </div>
+              </span>
             </label>
           ))}
         </div>
@@ -502,9 +502,22 @@ export function HomepageControlForm({
   const [destinations, setDestinations] = useState<HomepageDestinationDraft[]>(
     workspace.destinations
   );
+  const [expandedBlockId, setExpandedBlockId] = useState<string | null>(
+    initialBlocks[0]?.id ?? null
+  );
 
   useEffect(() => {
     setBlocks(initialBlocks);
+  }, [initialBlocks]);
+
+  useEffect(() => {
+    setExpandedBlockId((current) => {
+      if (current && initialBlocks.some((block) => block.id === current)) {
+        return current;
+      }
+
+      return initialBlocks[0]?.id ?? null;
+    });
   }, [initialBlocks]);
 
   useEffect(() => {
@@ -617,9 +630,11 @@ export function HomepageControlForm({
             type="button"
             className="control-secondary-link"
             onClick={() =>
-              setBlocks((prev) =>
-                normalizeBlockOrder([...prev, createTemplateBlock(newBlockType, prev.length)])
-              )
+              setBlocks((prev) => {
+                const nextBlock = createTemplateBlock(newBlockType, prev.length);
+                setExpandedBlockId(nextBlock.id);
+                return normalizeBlockOrder([...prev, nextBlock]);
+              })
             }
           >
             Add block
@@ -628,13 +643,32 @@ export function HomepageControlForm({
 
         <div className="stack-list">
           {blocks.map((block, index) => (
-            <article key={block.id} className="workspace-panel studio-section">
+            <article
+              key={block.id}
+              className="workspace-panel studio-section homepage-block-panel"
+              data-expanded={expandedBlockId === block.id ? 'true' : 'false'}
+            >
               <div className="panel-head">
-                <div>
+                <div className="homepage-block-heading">
                   <span className="panel-kicker">{block.type}</span>
                   <h3>{block.label}</h3>
+                  <div className="homepage-block-summary">
+                    <span>{block.isVisible ? 'Visible' : 'Hidden'}</span>
+                    <span>{block.state === 'published' ? 'Published' : 'Draft'}</span>
+                    <span>{asString(block.content.title, 'Untitled block')}</span>
+                  </div>
                 </div>
                 <div className="inspector-actions">
+                  <button
+                    type="button"
+                    className="control-secondary-link"
+                    onClick={() =>
+                      setExpandedBlockId((current) => (current === block.id ? null : block.id))
+                    }
+                    aria-expanded={expandedBlockId === block.id}
+                  >
+                    {expandedBlockId === block.id ? 'Collapse' : 'Open Editor'}
+                  </button>
                   <button
                     type="button"
                     className="control-ghost-button"
@@ -683,6 +717,7 @@ export function HomepageControlForm({
                           updatedAt: new Date().toISOString(),
                           updatedBy: 'SeaLand staff',
                         };
+                        setExpandedBlockId(clone.id);
                         return normalizeBlockOrder([...prev, clone]);
                       })
                     }
@@ -693,9 +728,17 @@ export function HomepageControlForm({
                     type="button"
                     className="control-ghost-button"
                     onClick={() =>
-                      setBlocks((prev) =>
-                        normalizeBlockOrder(prev.filter((item) => item.id !== block.id))
-                      )
+                      setBlocks((prev) => {
+                        const next = normalizeBlockOrder(
+                          prev.filter((item) => item.id !== block.id)
+                        );
+
+                        if (expandedBlockId === block.id) {
+                          setExpandedBlockId(next[Math.min(index, next.length - 1)]?.id ?? null);
+                        }
+
+                        return next;
+                      })
                     }
                     disabled={blocks.length <= 1}
                   >
@@ -704,244 +747,255 @@ export function HomepageControlForm({
                 </div>
               </div>
 
-              <div className="studio-form-grid">
-                <label className="field">
-                  <span>Block label</span>
-                  <input
-                    type="text"
-                    value={block.label}
-                    onChange={(event) =>
-                      setBlocks((prev) =>
-                        updateBlock(prev, block.id, { label: event.target.value })
-                      )
-                    }
-                  />
-                </label>
+              {expandedBlockId === block.id ? (
+                <>
+                  <div className="studio-form-grid">
+                    <label className="field">
+                      <span>Block label</span>
+                      <input
+                        type="text"
+                        value={block.label}
+                        onChange={(event) =>
+                          setBlocks((prev) =>
+                            updateBlock(prev, block.id, { label: event.target.value })
+                          )
+                        }
+                      />
+                    </label>
 
-                <label className="field">
-                  <span>Block type</span>
-                  <select
-                    value={block.type}
-                    onChange={(event) =>
-                      setBlocks((prev) => updateBlock(prev, block.id, { type: event.target.value }))
-                    }
-                  >
-                    {HOMEPAGE_BLOCK_TEMPLATES.map((template) => (
-                      <option key={template.type} value={template.type}>
-                        {template.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                    <label className="field">
+                      <span>Block type</span>
+                      <select
+                        value={block.type}
+                        onChange={(event) =>
+                          setBlocks((prev) =>
+                            updateBlock(prev, block.id, { type: event.target.value })
+                          )
+                        }
+                      >
+                        {HOMEPAGE_BLOCK_TEMPLATES.map((template) => (
+                          <option key={template.type} value={template.type}>
+                            {template.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
 
-                <label className="field">
-                  <span>Block state</span>
-                  <select
-                    value={block.state}
-                    onChange={(event) =>
-                      setBlocks((prev) =>
-                        updateBlock(prev, block.id, {
-                          state: event.target.value === 'published' ? 'published' : 'draft',
-                        })
-                      )
-                    }
-                  >
-                    <option value="draft">Draft</option>
-                    <option value="published">Published</option>
-                  </select>
-                </label>
+                    <label className="field">
+                      <span>Block state</span>
+                      <select
+                        value={block.state}
+                        onChange={(event) =>
+                          setBlocks((prev) =>
+                            updateBlock(prev, block.id, {
+                              state: event.target.value === 'published' ? 'published' : 'draft',
+                            })
+                          )
+                        }
+                      >
+                        <option value="draft">Draft</option>
+                        <option value="published">Published</option>
+                      </select>
+                    </label>
 
-                <label className="studio-checkbox">
-                  <input
-                    type="checkbox"
-                    checked={block.isVisible}
-                    onChange={(event) =>
-                      setBlocks((prev) =>
-                        updateBlock(prev, block.id, { isVisible: event.target.checked })
-                      )
-                    }
-                  />
-                  <span>Visible on homepage</span>
-                </label>
+                    <label className="studio-checkbox">
+                      <input
+                        type="checkbox"
+                        checked={block.isVisible}
+                        onChange={(event) =>
+                          setBlocks((prev) =>
+                            updateBlock(prev, block.id, { isVisible: event.target.checked })
+                          )
+                        }
+                      />
+                      <span>Visible on homepage</span>
+                    </label>
 
-                <label className="field">
-                  <span>Title</span>
-                  <input
-                    type="text"
-                    value={asString(block.content.title)}
-                    onChange={(event) =>
-                      setBlocks((prev) =>
-                        updateBlockContent(prev, block.id, { title: event.target.value })
-                      )
-                    }
-                  />
-                </label>
+                    <label className="field">
+                      <span>Title</span>
+                      <input
+                        type="text"
+                        value={asString(block.content.title)}
+                        onChange={(event) =>
+                          setBlocks((prev) =>
+                            updateBlockContent(prev, block.id, { title: event.target.value })
+                          )
+                        }
+                      />
+                    </label>
 
-                <label className="field">
-                  <span>Subtitle</span>
-                  <input
-                    type="text"
-                    value={asString(block.content.subtitle)}
-                    onChange={(event) =>
-                      setBlocks((prev) =>
-                        updateBlockContent(prev, block.id, { subtitle: event.target.value })
-                      )
-                    }
-                  />
-                </label>
+                    <label className="field">
+                      <span>Subtitle</span>
+                      <input
+                        type="text"
+                        value={asString(block.content.subtitle)}
+                        onChange={(event) =>
+                          setBlocks((prev) =>
+                            updateBlockContent(prev, block.id, { subtitle: event.target.value })
+                          )
+                        }
+                      />
+                    </label>
 
-                <label className="field field-span-full">
-                  <span>Body copy</span>
-                  <textarea
-                    rows={3}
-                    value={asString(block.content.body)}
-                    onChange={(event) =>
-                      setBlocks((prev) =>
-                        updateBlockContent(prev, block.id, { body: event.target.value })
-                      )
-                    }
-                  />
-                </label>
+                    <label className="field field-span-full">
+                      <span>Body copy</span>
+                      <textarea
+                        rows={3}
+                        value={asString(block.content.body)}
+                        onChange={(event) =>
+                          setBlocks((prev) =>
+                            updateBlockContent(prev, block.id, { body: event.target.value })
+                          )
+                        }
+                      />
+                    </label>
 
-                <label className="field">
-                  <span>CTA label</span>
-                  <input
-                    type="text"
-                    value={asString(block.content.ctaLabel)}
-                    onChange={(event) =>
-                      setBlocks((prev) =>
-                        updateBlockContent(prev, block.id, { ctaLabel: event.target.value })
-                      )
-                    }
-                  />
-                </label>
+                    <label className="field">
+                      <span>CTA label</span>
+                      <input
+                        type="text"
+                        value={asString(block.content.ctaLabel)}
+                        onChange={(event) =>
+                          setBlocks((prev) =>
+                            updateBlockContent(prev, block.id, { ctaLabel: event.target.value })
+                          )
+                        }
+                      />
+                    </label>
 
-                <label className="field">
-                  <span>CTA link</span>
-                  <input
-                    type="text"
-                    value={asString(block.content.ctaHref)}
-                    onChange={(event) =>
-                      setBlocks((prev) =>
-                        updateBlockContent(prev, block.id, { ctaHref: event.target.value })
-                      )
-                    }
-                  />
-                </label>
+                    <label className="field">
+                      <span>CTA link</span>
+                      <input
+                        type="text"
+                        value={asString(block.content.ctaHref)}
+                        onChange={(event) =>
+                          setBlocks((prev) =>
+                            updateBlockContent(prev, block.id, { ctaHref: event.target.value })
+                          )
+                        }
+                      />
+                    </label>
 
-                <div className="field field-span-full">
-                  <MediaPickerField
-                    name={`homepage-block-media-${block.id}`}
-                    label="Media asset"
-                    defaultValue={asString(block.content.mediaUrl)}
-                    assets={mediaAssets}
-                    hint="Assign shared media to this block instead of pasting detached URLs."
-                    onValueChange={(value) =>
-                      setBlocks((prev) => updateBlockContent(prev, block.id, { mediaUrl: value }))
-                    }
-                  />
-                </div>
+                    <div className="field field-span-full">
+                      <MediaPickerField
+                        name={`homepage-block-media-${block.id}`}
+                        label="Media asset"
+                        defaultValue={asString(block.content.mediaUrl)}
+                        assets={mediaAssets}
+                        hint="Assign shared media to this block instead of pasting detached URLs."
+                        onValueChange={(value) =>
+                          setBlocks((prev) =>
+                            updateBlockContent(prev, block.id, { mediaUrl: value })
+                          )
+                        }
+                      />
+                    </div>
 
-                <label className="field">
-                  <span>Layout style</span>
-                  <select
-                    value={asString(block.layout.style, 'standard')}
-                    onChange={(event) =>
-                      setBlocks((prev) =>
-                        updateBlock(prev, block.id, {
-                          layout: { ...block.layout, style: event.target.value },
-                        })
-                      )
-                    }
-                  >
-                    <option value="standard">Standard</option>
-                    <option value="full-bleed">Full bleed</option>
-                    <option value="split">Split</option>
-                    <option value="compact">Compact</option>
-                  </select>
-                </label>
+                    <label className="field">
+                      <span>Layout style</span>
+                      <select
+                        value={asString(block.layout.style, 'standard')}
+                        onChange={(event) =>
+                          setBlocks((prev) =>
+                            updateBlock(prev, block.id, {
+                              layout: { ...block.layout, style: event.target.value },
+                            })
+                          )
+                        }
+                      >
+                        <option value="standard">Standard</option>
+                        <option value="full-bleed">Full bleed</option>
+                        <option value="split">Split</option>
+                        <option value="compact">Compact</option>
+                      </select>
+                    </label>
 
-                <label className="field">
-                  <span>Columns</span>
-                  <input
-                    type="number"
-                    min={1}
-                    max={6}
-                    value={asNumber(block.layout.columns, 1)}
-                    onChange={(event) =>
-                      setBlocks((prev) =>
-                        updateBlock(prev, block.id, {
-                          layout: { ...block.layout, columns: Number(event.target.value) || 1 },
-                        })
-                      )
-                    }
-                  />
-                </label>
+                    <label className="field">
+                      <span>Columns</span>
+                      <input
+                        type="number"
+                        min={1}
+                        max={6}
+                        value={asNumber(block.layout.columns, 1)}
+                        onChange={(event) =>
+                          setBlocks((prev) =>
+                            updateBlock(prev, block.id, {
+                              layout: {
+                                ...block.layout,
+                                columns: Number(event.target.value) || 1,
+                              },
+                            })
+                          )
+                        }
+                      />
+                    </label>
 
-                <div className="field field-span-full">
-                  <span className="inspector-label">Structured editor</span>
-                  <p className="field-hint">
-                    This block type uses dedicated storefront fields instead of a one-size-fits-all
-                    content payload.
-                  </p>
-                </div>
-                <StructuredBlockEditor
-                  block={block}
-                  categories={categories}
-                  destinations={destinations}
-                  tours={workspace.featuredTourCandidates.map((tour) => ({
-                    id: tour.id,
-                    title: tour.title,
-                    city: tour.city,
-                    category: tour.category,
-                  }))}
-                  reviews={workspace.featuredReviewCandidates.map((review) => ({
-                    id: review.id,
-                    userName: review.userName,
-                    tourTitle: review.tourTitle,
-                    rating: review.rating,
-                  }))}
-                  mediaAssets={mediaAssets}
-                  onUpdate={(patch) =>
-                    setBlocks((prev) => updateBlockContent(prev, block.id, patch))
-                  }
-                />
-              </div>
-
-              <div className="workspace-panel studio-section">
-                <div className="panel-head">
-                  <div>
-                    <span className="panel-kicker">Preview</span>
-                    <h4>Block output preview</h4>
+                    <div className="field field-span-full">
+                      <span className="inspector-label">Structured editor</span>
+                      <p className="field-hint">
+                        This block type uses dedicated storefront fields instead of a
+                        one-size-fits-all content payload.
+                      </p>
+                    </div>
+                    <StructuredBlockEditor
+                      block={block}
+                      categories={categories}
+                      destinations={destinations}
+                      tours={workspace.featuredTourCandidates.map((tour) => ({
+                        id: tour.id,
+                        title: tour.title,
+                        city: tour.city,
+                        category: tour.category,
+                      }))}
+                      reviews={workspace.featuredReviewCandidates.map((review) => ({
+                        id: review.id,
+                        userName: review.userName,
+                        tourTitle: review.tourTitle,
+                        rating: review.rating,
+                      }))}
+                      mediaAssets={mediaAssets}
+                      onUpdate={(patch) =>
+                        setBlocks((prev) => updateBlockContent(prev, block.id, patch))
+                      }
+                    />
                   </div>
-                  <a
-                    href={`${workspace.previewUrls.draft}#block-${block.id}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="panel-link"
-                  >
-                    Preview in homepage context
-                  </a>
-                </div>
-                <div className="studio-fact-grid">
-                  <div>
-                    <span>Type</span>
-                    <strong>{block.type}</strong>
+
+                  <div className="workspace-panel studio-section homepage-block-preview">
+                    <div className="panel-head">
+                      <div>
+                        <span className="panel-kicker">Preview</span>
+                        <h4>Block output preview</h4>
+                      </div>
+                      <a
+                        href={`${workspace.previewUrls.draft}#block-${block.id}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="panel-link"
+                      >
+                        Preview in homepage context
+                      </a>
+                    </div>
+                    <div className="studio-fact-grid">
+                      <div>
+                        <span>Type</span>
+                        <strong>{block.type}</strong>
+                      </div>
+                      <div>
+                        <span>Visibility</span>
+                        <strong>{block.isVisible ? 'Visible' : 'Hidden'}</strong>
+                      </div>
+                      <div>
+                        <span>Title</span>
+                        <strong>{asString(block.content.title, 'Untitled block')}</strong>
+                      </div>
+                      <div>
+                        <span>Last edited</span>
+                        <strong>{asString(block.updatedBy, 'SeaLand staff')}</strong>
+                      </div>
+                    </div>
                   </div>
-                  <div>
-                    <span>Visibility</span>
-                    <strong>{block.isVisible ? 'Visible' : 'Hidden'}</strong>
-                  </div>
-                  <div>
-                    <span>Title</span>
-                    <strong>{asString(block.content.title, 'Untitled block')}</strong>
-                  </div>
-                  <div>
-                    <span>Last edited</span>
-                    <strong>{asString(block.updatedBy, 'SeaLand staff')}</strong>
-                  </div>
-                </div>
-              </div>
+                </>
+              ) : null}
             </article>
           ))}
         </div>
@@ -956,7 +1010,7 @@ export function HomepageControlForm({
             </p>
           </div>
 
-          <div className="selection-grid">
+          <div className="selection-grid selection-grid-scroll">
             {workspace.featuredTourCandidates.map((tour) => (
               <label key={tour.id} className="selection-card">
                 <input
@@ -965,7 +1019,7 @@ export function HomepageControlForm({
                   value={tour.id}
                   defaultChecked={tour.isSelected}
                 />
-                <div>
+                <span className="selection-card-copy">
                   <strong>{tour.title}</strong>
                   <span>
                     {tour.city} · {tour.category}
@@ -973,7 +1027,7 @@ export function HomepageControlForm({
                   <small>
                     {tour.lifecycle} · {tour.optionsCount} options · {tour.priceBand}
                   </small>
-                </div>
+                </span>
               </label>
             ))}
           </div>
@@ -987,7 +1041,7 @@ export function HomepageControlForm({
             </p>
           </div>
 
-          <div className="selection-grid">
+          <div className="selection-grid selection-grid-scroll">
             {workspace.featuredReviewCandidates.map((review) => (
               <label key={review.id} className="selection-card">
                 <input
@@ -996,7 +1050,7 @@ export function HomepageControlForm({
                   value={review.id}
                   defaultChecked={review.isSelected}
                 />
-                <div>
+                <span className="selection-card-copy">
                   <strong>{review.userName}</strong>
                   <span>
                     {review.tourTitle} · {review.rating}/5
@@ -1005,7 +1059,7 @@ export function HomepageControlForm({
                     {review.sourceLabel} · {review.createdLabel}
                   </small>
                   <small>{review.excerpt}</small>
-                </div>
+                </span>
               </label>
             ))}
           </div>
@@ -1040,10 +1094,10 @@ export function HomepageControlForm({
             />
           ))}
 
-        <div className="selection-grid selection-grid-compact">
+        <div className="selection-grid selection-grid-compact selection-grid-scroll">
           {destinations.map((destination, index) => (
             <div key={destination.id} className="selection-card">
-              <div>
+              <div className="selection-card-copy">
                 <strong>{destination.name}</strong>
                 <span>/{destination.slug}</span>
               </div>

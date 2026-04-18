@@ -6,26 +6,27 @@ const TRUST_POINTS = ['Instant confirmation', 'Flexible booking', 'Curated local
 
 export function ToursDiscoveryHeader() {
   return (
-    <section className="tours-discovery-header border-border/50 border-b bg-[linear-gradient(180deg,rgba(250,246,241,0.7)_0%,rgba(255,255,255,0.96)_72%)]">
-      <div className="tours-discovery-header__inner sl-container sl-container--catalog py-4 sm:py-5">
-        <div className="flex flex-col gap-3">
-          <div className="tours-discovery-header__copy sl-section-header mb-0 max-w-[46rem]">
-            <span className="sl-section-header__eyebrow">Istanbul discovery catalog</span>
-            <h1 className="sl-section-header__title max-w-[34rem] text-[1.65rem] text-balance sm:text-[2rem]">
-              Find the right Istanbul experience
+    <section className="tours-discovery-header border-border/40 border-b bg-[linear-gradient(180deg,rgba(250,246,241,0.55),rgba(255,255,255,0.98))]">
+      <div className="sl-container sl-container--catalog py-3 sm:py-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2.5">
+          {/* Title + optional description */}
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <h1 className="text-foreground text-[1.02rem] leading-tight font-semibold tracking-[-0.022em]">
+              Istanbul Tours &amp; Experiences
             </h1>
-            <p className="sl-section-header__subtitle max-w-[40rem] text-sm leading-6 text-pretty sm:text-[0.95rem]">
-              Compare cruises, city tours, private yachts, and sunset experiences in one calmer
-              catalog built for quick shortlist decisions.
+            <p className="text-muted-foreground hidden text-[0.72rem] leading-[1.45] text-pretty sm:block">
+              Cruises, private yachts, sunset dinners, and city tours — compare and book in one
+              catalog.
             </p>
           </div>
 
-          <div className="tours-discovery-header__trust flex flex-wrap gap-2">
+          {/* Trust badges */}
+          <div className="tours-discovery-header__trust flex flex-wrap items-center gap-1.5">
             {TRUST_POINTS.map((label) => (
               <Badge
                 key={label}
                 variant="secondary"
-                className="rounded-full px-3 py-1 text-[0.68rem] tracking-[0.14em] uppercase"
+                className="bg-background/80 rounded-full border-0 px-2.5 py-0.5 text-[0.6rem] tracking-[0.1em] uppercase shadow-none"
               >
                 {label}
               </Badge>
