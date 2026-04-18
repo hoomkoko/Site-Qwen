@@ -7041,7 +7041,7 @@ body {
   background: rgba(255, 255, 255, 0.78);
 }
 
-.studio-guided-section[hidden] {
+.studio-guided-section[data-collapsed='true'] > *:not(.studio-guided-section-head) {
   display: none;
 }
 
@@ -7063,6 +7063,17 @@ body {
   margin: 0;
   font-size: 1rem;
   letter-spacing: -0.01em;
+}
+
+.studio-section-chevron {
+  display: inline-block;
+  font-size: 14px;
+  color: var(--text-muted);
+  transition: transform 0.2s ease;
+}
+
+.studio-section-chevron[data-expanded='true'] {
+  transform: rotate(90deg);
 }
 
 /* ── Studio nav completion indicator ────────────────────── */
