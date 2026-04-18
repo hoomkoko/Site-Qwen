@@ -310,6 +310,114 @@ export const superAdminHomepageRollbackSchema = z.object({
   versionId: z.string().trim().min(1),
 });
 
+const optionalSettingsText = (max: number) =>
+  z.string().trim().max(max, `Must be ${max} characters or fewer.`);
+const optionalSettingsEmail = z.union([
+  z.literal(''),
+  z.string().trim().email('Enter a valid email address.'),
+]);
+const optionalSettingsUrl = z.union([z.literal(''), z.string().trim().url('Enter a valid URL.')]);
+
+export const superAdminSettingsUpdateSchema = z.object({
+  site_name: optionalSettingsText(120),
+  contact_email: optionalSettingsEmail,
+  whatsapp_number: optionalSettingsText(40),
+  phone_number: optionalSettingsText(40),
+  meta_description: optionalSettingsText(300),
+  google_analytics_id: optionalSettingsText(60),
+  google_tag_manager_id: optionalSettingsText(60),
+  default_currency: optionalSettingsText(3),
+  tursab_license: optionalSettingsText(60),
+  company_address: optionalSettingsText(300),
+  tripadvisor_url: optionalSettingsUrl,
+  getyourguide_id: optionalSettingsText(80),
+});
+
+export const superAdminFeatureFlagMutationSchema = z
+  .object({
+    key: z
+      .string()
+      .trim()
+      .min(2, 'Key must be at least 2 characters')
+      .max(80, 'Key cannot exceed 80 characters')
+      .regex(/^[a-z0-9-]+$/, 'Key must use lowercase letters, numbers, and dashes only'),
+    name: z.string().trim().min(2, 'Name must be at least 2 characters').max(120),
+    description: z.string().trim().max(500).optional().nullable(),
+    variants: z
+      .array(z.string().trim().min(1).max(64))
+      .min(1, 'At least one variant is required')
+      .max(6, 'Use up to 6 variants'),
+    allocation: z.record(z.string(), z.number().int().min(0).max(100)),
+    isActive: z.boolean().default(false),
+    startDate: z.union([z.string().datetime(), z.null()]).optional(),
+    endDate: z.union([z.string().datetime(), z.null()]).optional(),
+  })
+  .superRefine((value, ctx) => {
+    const normalizedVariants = value.variants.map((variant) => variant.trim()).filter(Boolean);
+    const uniqueVariants = new Set(normalizedVariants);
+
+    if (uniqueVariants.size !== normalizedVariants.length) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['variants'],
+        message: 'Variant names must be unique.',
+      });
+    }
+
+    const allocationKeys = Object.keys(value.allocation);
+
+    if (allocationKeys.length !== normalizedVariants.length) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['allocation'],
+        message: 'Allocation entries must match the provided variants.',
+      });
+    }
+
+    if (!normalizedVariants.every((variant) => allocationKeys.includes(variant))) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['allocation'],
+        message: 'Every variant needs an allocation entry.',
+      });
+    }
+
+    const totalAllocation = normalizedVariants.reduce(
+      (sum, variant) => sum + (value.allocation[variant] ?? 0),
+      0
+    );
+
+    if (totalAllocation !== 100) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['allocation'],
+        message: 'Allocation must total exactly 100%.',
+      });
+    }
+
+    if (value.startDate && value.endDate && new Date(value.startDate) > new Date(value.endDate)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['endDate'],
+        message: 'End date must be after the start date.',
+      });
+    }
+  });
+
+const telemetryMetadataValueSchema = z.union([z.string(), z.number(), z.boolean(), z.null()]);
+
+export const superAdminTelemetryEventSchema = z.object({
+  type: z.enum(['page_view', 'route_performance', 'action']),
+  name: z.string().trim().min(1).max(120),
+  surface: z.string().trim().min(1).max(120),
+  path: z.string().trim().min(1).max(300),
+  search: z.string().trim().max(500).optional().nullable(),
+  durationMs: z.number().min(0).max(120_000).optional().nullable(),
+  metrics: z.record(z.string(), z.number().finite()).optional().nullable(),
+  metadata: z.record(z.string(), telemetryMetadataValueSchema).optional().nullable(),
+  occurredAt: z.string().datetime(),
+});
+
 export function normalizeMultilineInput(value: FormDataEntryValue | string | null | undefined) {
   if (typeof value !== 'string') {
     return [];
@@ -337,3 +445,8 @@ export type SuperAdminHomepageDraftUpdateInput = z.infer<
   typeof superAdminHomepageDraftUpdateSchema
 >;
 export type SuperAdminHomepageRollbackInput = z.infer<typeof superAdminHomepageRollbackSchema>;
+export type SuperAdminSettingsUpdateInput = z.infer<typeof superAdminSettingsUpdateSchema>;
+export type SuperAdminFeatureFlagMutationInput = z.infer<
+  typeof superAdminFeatureFlagMutationSchema
+>;
+export type SuperAdminTelemetryEvent = z.infer<typeof superAdminTelemetryEventSchema>;

@@ -52,24 +52,29 @@ function gmaps(): any {
 }
 
 export function GoogleMapsPicker({ lat, lng, address, onLocationChange }: GoogleMapsPickerProps) {
+  const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_KEY ?? '';
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<any>(null);
   const markerRef = useRef<any>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [mapReady, setMapReady] = useState(false);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(
+    apiKey ? null : 'Google Maps API key is not configured.'
+  );
   const [searchQuery, setSearchQuery] = useState(address);
 
   // Keep search input in sync when address is updated externally (e.g. map click)
   const prevAddress = useRef(address);
   useEffect(() => {
     if (address !== prevAddress.current) {
-      setSearchQuery(address);
       prevAddress.current = address;
+      const frame = window.requestAnimationFrame(() => {
+        setSearchQuery(address);
+      });
+
+      return () => window.cancelAnimationFrame(frame);
     }
   }, [address]);
-
-  const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_KEY ?? '';
 
   const reverseGeocode = useCallback(
     (latLng: any) => {
@@ -95,7 +100,6 @@ export function GoogleMapsPicker({ lat, lng, address, onLocationChange }: Google
 
   useEffect(() => {
     if (!apiKey) {
-      setLoadError('Google Maps API key is not configured.');
       return;
     }
 

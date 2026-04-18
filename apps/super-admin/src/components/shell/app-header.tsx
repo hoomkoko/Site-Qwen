@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { logoutAction } from '@/app/login/actions';
 import type { SuperAdminSession } from '@/lib/super-admin-auth';
 
+import { useSuperAdminTelemetry } from '@/components/telemetry/super-admin-telemetry';
 import { BREADCRUMB_LABELS } from './super-admin-route-inventory';
 import { StatusBadge } from './status-badge';
 import { SuperAdminCommandMenu } from './super-admin-command-menu';
@@ -259,6 +260,7 @@ export function AppHeader({
   onLanguageChange,
   tLabel,
 }: AppHeaderProps) {
+  const { trackAction } = useSuperAdminTelemetry();
   const [notifications, setNotifications] = useState<Notification[]>(INITIAL_NOTIFICATIONS);
   const environmentLabel = process.env.NEXT_PUBLIC_SUPER_ADMIN_ENV || 'Production';
 
@@ -288,7 +290,10 @@ export function AppHeader({
             type="button"
             className="control-ghost-button"
             data-active={locale === 'en' ? 'true' : 'false'}
-            onClick={() => onLanguageChange('en')}
+            onClick={() => {
+              trackAction('language_switched', { language: 'en' });
+              onLanguageChange('en');
+            }}
           >
             EN
           </button>
@@ -296,7 +301,10 @@ export function AppHeader({
             type="button"
             className="control-ghost-button"
             data-active={locale === 'tr' ? 'true' : 'false'}
-            onClick={() => onLanguageChange('tr')}
+            onClick={() => {
+              trackAction('language_switched', { language: 'tr' });
+              onLanguageChange('tr');
+            }}
           >
             TR
           </button>
@@ -304,12 +312,16 @@ export function AppHeader({
 
         <NotificationBell
           notifications={notifications}
-          onMarkAllRead={() =>
-            setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })))
-          }
-          onItemRead={(id) =>
-            setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, unread: false } : n)))
-          }
+          onMarkAllRead={() => {
+            trackAction('notifications_mark_all_read');
+            setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })));
+          }}
+          onItemRead={(id) => {
+            trackAction('notification_opened', { notificationId: id });
+            setNotifications((prev) =>
+              prev.map((n) => (n.id === id ? { ...n, unread: false } : n))
+            );
+          }}
         />
 
         <UserMenu session={session} />

@@ -1,4 +1,5 @@
 import type { BookingRecord } from './super-admin-bookings-data';
+import type { SuperAdminTelemetryEvent } from '@sealand/validation';
 
 export interface StorefrontFunnelCounts {
   homepageVisit: number;
@@ -124,4 +125,100 @@ export function buildStorefrontFunnelStages(
       conversionPctFromPrevious: previous > 0 ? Math.round((count / previous) * 100) : 0,
     };
   });
+}
+
+function normalizePath(path: string) {
+  if (!path.startsWith('/')) {
+    return `/${path}`;
+  }
+
+  return path;
+}
+
+export function inferSuperAdminSurface(path: string) {
+  const normalized = normalizePath(path);
+
+  if (normalized === '/' || normalized.startsWith('/dashboard')) return 'dashboard';
+  if (normalized.startsWith('/tours')) return 'tours';
+  if (normalized.startsWith('/homepage')) return 'homepage';
+  if (normalized.startsWith('/media')) return 'media';
+  if (normalized.startsWith('/taxonomy')) return 'taxonomy';
+  if (normalized.startsWith('/bookings')) return 'bookings';
+  if (normalized.startsWith('/reporting')) return 'reporting';
+  if (normalized.startsWith('/users-access')) return 'users-access';
+  if (normalized.startsWith('/reviews')) return 'reviews';
+  if (normalized.startsWith('/settings')) return 'settings';
+  if (normalized.startsWith('/login')) return 'login';
+
+  return 'unknown';
+}
+
+function sanitizeSearch(search: string | null | undefined) {
+  if (!search) return null;
+  return search.startsWith('?') ? search : `?${search}`;
+}
+
+export function buildSuperAdminPageViewEvent(input: {
+  path: string;
+  search?: string | null;
+  locale?: string | null;
+  referrer?: string | null;
+}): SuperAdminTelemetryEvent {
+  const path = normalizePath(input.path);
+
+  return {
+    type: 'page_view',
+    name: 'route_view',
+    surface: inferSuperAdminSurface(path),
+    path,
+    search: sanitizeSearch(input.search),
+    occurredAt: new Date().toISOString(),
+    metadata: {
+      locale: input.locale ?? null,
+      referrer: input.referrer ?? null,
+    },
+  };
+}
+
+export function buildSuperAdminRoutePerformanceEvent(input: {
+  path: string;
+  search?: string | null;
+  durationMs: number;
+  mode: 'initial-load' | 'client-navigation';
+  metrics?: Record<string, number> | null;
+}): SuperAdminTelemetryEvent {
+  const path = normalizePath(input.path);
+
+  return {
+    type: 'route_performance',
+    name: 'route_settled',
+    surface: inferSuperAdminSurface(path),
+    path,
+    search: sanitizeSearch(input.search),
+    durationMs: Math.max(0, Math.round(input.durationMs)),
+    metrics: input.metrics ?? null,
+    occurredAt: new Date().toISOString(),
+    metadata: {
+      mode: input.mode,
+    },
+  };
+}
+
+export function buildSuperAdminActionEvent(input: {
+  name: string;
+  path: string;
+  search?: string | null;
+  metadata?: Record<string, string | number | boolean | null> | null;
+}): SuperAdminTelemetryEvent {
+  const path = normalizePath(input.path);
+
+  return {
+    type: 'action',
+    name: input.name,
+    surface: inferSuperAdminSurface(path),
+    path,
+    search: sanitizeSearch(input.search),
+    occurredAt: new Date().toISOString(),
+    metadata: input.metadata ?? null,
+  };
 }

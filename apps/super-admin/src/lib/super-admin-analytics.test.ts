@@ -2,8 +2,12 @@ import type { BookingRecord } from './super-admin-bookings-data';
 import { describe, expect, it } from 'vitest';
 import {
   bookingNetAmount,
+  buildSuperAdminActionEvent,
+  buildSuperAdminPageViewEvent,
+  buildSuperAdminRoutePerformanceEvent,
   buildStorefrontFunnelStages,
   calculateNetRevenueAfterCancellation,
+  inferSuperAdminSurface,
 } from './super-admin-analytics';
 
 function booking(overrides: Partial<BookingRecord>): BookingRecord {
@@ -82,5 +86,57 @@ describe('super-admin-analytics', () => {
     for (let index = 1; index < stages.length; index += 1) {
       expect(stages[index].count).toBeLessThanOrEqual(stages[index - 1].count);
     }
+  });
+
+  it('infers telemetry surfaces from primary route paths', () => {
+    expect(inferSuperAdminSurface('/dashboard')).toBe('dashboard');
+    expect(inferSuperAdminSurface('/settings')).toBe('settings');
+    expect(inferSuperAdminSurface('/users-access')).toBe('users-access');
+    expect(inferSuperAdminSurface('/taxonomy/categories')).toBe('taxonomy');
+  });
+
+  it('builds page-view telemetry events with normalized path and search', () => {
+    const event = buildSuperAdminPageViewEvent({
+      path: 'settings',
+      search: 'tab=workspace',
+      locale: 'en',
+      referrer: 'https://example.com/dashboard',
+    });
+
+    expect(event.type).toBe('page_view');
+    expect(event.name).toBe('route_view');
+    expect(event.surface).toBe('settings');
+    expect(event.path).toBe('/settings');
+    expect(event.search).toBe('?tab=workspace');
+    expect(event.metadata).toMatchObject({
+      locale: 'en',
+      referrer: 'https://example.com/dashboard',
+    });
+  });
+
+  it('builds route-performance and action telemetry events', () => {
+    const performanceEvent = buildSuperAdminRoutePerformanceEvent({
+      path: '/bookings',
+      durationMs: 482.6,
+      mode: 'client-navigation',
+      metrics: { renderMs: 483 },
+    });
+    const actionEvent = buildSuperAdminActionEvent({
+      name: 'settings_group_saved',
+      path: '/settings',
+      metadata: { group: 'workspace', changedFields: 3 },
+    });
+
+    expect(performanceEvent.type).toBe('route_performance');
+    expect(performanceEvent.durationMs).toBe(483);
+    expect(performanceEvent.metadata).toMatchObject({ mode: 'client-navigation' });
+
+    expect(actionEvent.type).toBe('action');
+    expect(actionEvent.name).toBe('settings_group_saved');
+    expect(actionEvent.surface).toBe('settings');
+    expect(actionEvent.metadata).toMatchObject({
+      group: 'workspace',
+      changedFields: 3,
+    });
   });
 });

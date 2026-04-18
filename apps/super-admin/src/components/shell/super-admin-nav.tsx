@@ -9,6 +9,7 @@ import {
   getFixedRoleLabel,
   navGroupVisibleForRole,
 } from './super-admin-route-inventory';
+import { useSuperAdminTelemetry } from '@/components/telemetry/super-admin-telemetry';
 import { type SuperAdminUiLanguage, translateShellLabel } from './super-admin-i18n';
 
 interface SuperAdminNavProps {
@@ -54,6 +55,7 @@ const DEFAULT_OPEN_GROUPS = new Set<string>(['dashboard', 'tours']);
 
 export function SuperAdminNav({ role, locale, collapsed = false, onNavigate }: SuperAdminNavProps) {
   const pathname = usePathname();
+  const { trackAction } = useSuperAdminTelemetry();
   const [openGroups, setOpenGroups] = useState<Set<string>>(() => {
     if (typeof window === 'undefined') {
       return new Set(DEFAULT_OPEN_GROUPS);
@@ -99,6 +101,10 @@ export function SuperAdminNav({ role, locale, collapsed = false, onNavigate }: S
         next.add(groupId);
       }
       saveOpenGroups(next);
+      trackAction('sidebar_group_toggled', {
+        group: groupId,
+        expanded: !prev.has(groupId),
+      });
       return next;
     });
   };
@@ -124,7 +130,13 @@ export function SuperAdminNav({ role, locale, collapsed = false, onNavigate }: S
               data-active={active ? 'true' : 'false'}
               aria-label={translateShellLabel(locale, group.label)}
               title={translateShellLabel(locale, group.label)}
-              onClick={onNavigate}
+              onClick={() => {
+                trackAction('sidebar_navigation', {
+                  destination: primary.href,
+                  group: group.id,
+                });
+                onNavigate?.();
+              }}
             >
               <span>{group.icon}</span>
             </Link>
@@ -178,7 +190,13 @@ export function SuperAdminNav({ role, locale, collapsed = false, onNavigate }: S
                       data-active={active ? 'true' : 'false'}
                       aria-current={active ? 'page' : undefined}
                       role="listitem"
-                      onClick={onNavigate}
+                      onClick={() => {
+                        trackAction('sidebar_navigation', {
+                          destination: child.href,
+                          group: group.id,
+                        });
+                        onNavigate?.();
+                      }}
                     >
                       <span className="nav-item-label">
                         {translateShellLabel(locale, child.label)}

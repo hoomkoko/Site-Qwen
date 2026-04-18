@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { useSuperAdminTelemetry } from '@/components/telemetry/super-admin-telemetry';
 import { SUPER_ADMIN_COMMAND_PALETTE_ITEMS } from './super-admin-route-inventory';
 
 interface CommandItem {
@@ -63,6 +64,7 @@ function groupInventory(items: readonly CommandItem[]) {
 }
 
 export function SuperAdminCommandMenu() {
+  const { trackAction } = useSuperAdminTelemetry();
   const commandItems = SUPER_ADMIN_COMMAND_PALETTE_ITEMS as readonly CommandItem[];
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -101,8 +103,9 @@ export function SuperAdminCommandMenu() {
     setOpen(true);
     setQuery('');
     setActiveIndex(0);
+    trackAction('command_menu_opened');
     window.setTimeout(() => inputRef.current?.focus(), 10);
-  }, []);
+  }, [trackAction]);
 
   const closeMenu = useCallback(() => {
     setOpen(false);
@@ -156,6 +159,9 @@ export function SuperAdminCommandMenu() {
         if (selected) {
           saveRecent(selected);
           closeMenu();
+          trackAction('command_menu_navigated', {
+            destination: selected.href,
+          });
           window.location.href = selected.href;
         }
       }
@@ -163,7 +169,7 @@ export function SuperAdminCommandMenu() {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeIndex, closeMenu, flatItems, open, openMenu]);
+  }, [activeIndex, closeMenu, flatItems, open, openMenu, trackAction]);
 
   useEffect(() => {
     setActiveIndex(0);
@@ -274,6 +280,9 @@ export function SuperAdminCommandMenu() {
                     onClick={() => {
                       saveRecent(item);
                       closeMenu();
+                      trackAction('command_menu_navigated', {
+                        destination: item.href,
+                      });
                     }}
                   >
                     <div className="command-menu-item-main">

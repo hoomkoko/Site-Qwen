@@ -1,7 +1,7 @@
 'use client';
 
 import type { UsersTab } from './users-tab-nav';
-import { MembersTab, type MembersTabProps } from './members-tab';
+import { MembersTab } from './members-tab';
 import { InvitationsTab } from './invitations-tab';
 import { RolesTab } from './roles-tab';
 import { AuditTab } from './audit-tab';

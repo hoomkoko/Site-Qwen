@@ -1,5 +1,3 @@
-import { SeverityBadge } from '@/components/workspace/control-plane-primitives';
-
 type Tone = 'success' | 'danger' | 'warning' | 'default';
 
 function formatDelta(delta: number): string {
