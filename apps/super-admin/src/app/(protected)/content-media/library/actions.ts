@@ -114,14 +114,13 @@ function parseOrderedIds(formData: FormData, key: string) {
 }
 
 function buildLibraryRedirectPath(status: 'success' | 'error', message: string) {
-  return `/content-media/library?mediaStatus=${encodeURIComponent(status)}&mediaMessage=${encodeURIComponent(message)}`;
+  return `/media?mediaStatus=${encodeURIComponent(status)}&mediaMessage=${encodeURIComponent(message)}`;
 }
 
 function revalidateMediaLibraryPaths() {
-  revalidatePath('/content-media/library');
-  revalidatePath('/catalog/tours');
+  revalidatePath('/media');
+  revalidatePath('/tours');
   revalidatePath('/homepage');
-  revalidatePath('/merchandising/homepage');
 }
 
 function deriveAltFromFilename(filename: string) {

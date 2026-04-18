@@ -154,7 +154,7 @@ export const SUPER_ADMIN_NAV_GROUPS: readonly SuperAdminNavGroup[] = [
   },
   {
     id: 'media',
-    label: 'Media',
+    label: 'Media Library',
     icon: 'ML',
     children: [
       {
@@ -168,7 +168,7 @@ export const SUPER_ADMIN_NAV_GROUPS: readonly SuperAdminNavGroup[] = [
   },
   {
     id: 'taxonomy',
-    label: 'Taxonomy',
+    label: 'Categories & Destinations',
     icon: 'TX',
     children: [
       {
@@ -214,27 +214,14 @@ export const SUPER_ADMIN_NAV_GROUPS: readonly SuperAdminNavGroup[] = [
   },
   {
     id: 'users',
-    label: 'Users & Access',
+    label: 'Users & Roles',
     icon: 'UA',
     children: [
       {
         href: '/users-access',
-        label: 'Users & Access',
+        label: 'Users & Roles',
         description: 'Invite users, assign roles, suspend access, view audit history',
         shortcut: 'G U',
-        primary: true,
-      },
-    ],
-  },
-  {
-    id: 'reviews',
-    label: 'Reviews',
-    icon: 'RV',
-    children: [
-      {
-        href: '/reviews',
-        label: 'Moderation Queue',
-        description: 'Review customer feedback, approve, reject, and inspect media',
         primary: true,
       },
     ],
@@ -261,7 +248,6 @@ export const SUPER_ADMIN_GOTO_SHORTCUTS: Readonly<Record<string, string>> = {
   h: '/homepage',
   m: '/media',
   b: '/bookings',
-  r: '/reporting',
   u: '/users-access',
   s: '/settings',
 };

@@ -93,14 +93,6 @@ function buildAutomationSummary(image: MediaLibraryImage) {
   );
 }
 
-function buildDuplicateSummary(image: MediaLibraryImage) {
-  if (!image.duplicateWatch) return 'No duplicate candidates.';
-  const relatedIds = image.duplicateCandidateIds.length
-    ? image.duplicateCandidateIds.join(', ')
-    : image.duplicateOfId || 'None';
-  return `${image.duplicateConfidence === 'exact' ? 'Exact match' : 'Probable match'} | Related ids: ${relatedIds}`;
-}
-
 function normalizeFilter(value: string | undefined): MediaFilter {
   return value === 'needs-review' ||
     value === 'hero-ready' ||
@@ -153,7 +145,7 @@ function buildLibraryHref(input: {
   if (input.density && input.density !== 'comfortable') params.set('density', input.density);
   if (input.selected) params.set('selected', input.selected);
   const query = params.toString();
-  return query.length ? `/content-media/library?${query}` : '/content-media/library';
+  return query.length ? `/media?${query}` : '/media';
 }
 
 // ── Inspector with embedded review form (P3-02, P3-04) ───────────────────────
@@ -514,7 +506,7 @@ export default async function MediaLibraryPage({
         meta={`${workspace.summary.active} active | ${workspace.summary.needsReview} need review`}
         actions={
           <>
-            <Link href="/catalog/tours" className="control-secondary-link">
+            <Link href="/tours" className="control-secondary-link">
               Tour studio
             </Link>
             <Link href="/homepage" className="control-secondary-link">
@@ -570,7 +562,7 @@ export default async function MediaLibraryPage({
           <TableToolbar
             sticky
             leading={
-              <form action="/content-media/library" className="cp-governance-toolbar-form">
+              <form action="/media" className="cp-governance-toolbar-form">
                 <input type="hidden" name="tab" value="browse" />
                 <div className="cp-governance-filter-field cp-governance-filter-field-search">
                   <label htmlFor="media-query">Search</label>
@@ -604,7 +596,7 @@ export default async function MediaLibraryPage({
                 <button type="submit" className="control-primary-link cp-toolbar-apply-btn">
                   Apply
                 </button>
-                <Link href="/content-media/library" className="control-secondary-link">
+                <Link href="/media" className="control-secondary-link">
                   Reset
                 </Link>
               </form>

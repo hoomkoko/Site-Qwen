@@ -263,7 +263,7 @@ function UploadPanel({
               ? 'Queue files first'
               : `Upload ${queuedFiles.length} file(s)`}
           </button>
-          <a className="control-secondary-link" href="/content-media/library?tab=upload">
+          <a className="control-secondary-link" href="/media?tab=upload">
             Open full media workspace
           </a>
         </div>

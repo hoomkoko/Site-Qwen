@@ -17,11 +17,7 @@ import {
   calculateNetRevenueAfterCancellation,
   inferStorefrontFunnelCounts,
 } from '@/lib/super-admin-analytics';
-import {
-  listBookings,
-  type BookingIssue,
-  type BookingRecord,
-} from '@/lib/super-admin-bookings-data';
+import { listBookings, type BookingIssue } from '@/lib/super-admin-bookings-data';
 import { listSuperAdminTours } from '@/lib/super-admin-data';
 import {
   buildDailyRateSeries,

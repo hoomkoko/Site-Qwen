@@ -82,7 +82,7 @@ const SECTION_CARDS: SectionCardDef[] = [
       !s.heroImage ? 'blocked' : s.gallery.length < 3 ? 'watch' : 'ready',
   },
   {
-    id: 'content',
+    id: 'itinerary',
     overviewId: 'experience',
     label: 'Experience Content',
     kicker: 'Description & highlights',
@@ -105,7 +105,7 @@ const SECTION_CARDS: SectionCardDef[] = [
       !s.description ? 'blocked' : s.highlights.length < 3 ? 'watch' : 'ready',
   },
   {
-    id: 'content',
+    id: 'itinerary',
     overviewId: 'itinerary',
     label: 'Itinerary',
     kicker: 'Stops & route',
@@ -117,7 +117,7 @@ const SECTION_CARDS: SectionCardDef[] = [
     getCompletionState: (s) => (!s.itineraryStops.length ? 'watch' : 'ready'),
   },
   {
-    id: 'logistics',
+    id: 'meeting-point',
     overviewId: 'logistics',
     label: 'Meeting & Logistics',
     kicker: 'Location & pickup',
@@ -136,7 +136,7 @@ const SECTION_CARDS: SectionCardDef[] = [
     getCompletionState: (s) => (s.meetingPointsCount === 0 ? 'watch' : 'ready'),
   },
   {
-    id: 'commercials',
+    id: 'pricing-availability',
     overviewId: 'pricing',
     label: 'Pricing & Availability',
     kicker: 'Commercial posture',
@@ -160,7 +160,7 @@ const SECTION_CARDS: SectionCardDef[] = [
           : 'ready',
   },
   {
-    id: 'commercials',
+    id: 'options',
     overviewId: 'options',
     label: 'Options',
     kicker: 'Sellable option architecture',
@@ -190,6 +190,26 @@ const SECTION_CARDS: SectionCardDef[] = [
         : 'Ready to preview — manual refresh',
     getWarnings: (s) => s.warnings.slice(0, 3),
     getCompletionState: (s) => (s.warnings.length > 0 ? 'watch' : 'ready'),
+  },
+  {
+    id: 'homepage-merchandising',
+    overviewId: 'merchandising',
+    label: 'Homepage & Merchandising',
+    kicker: 'Feature eligibility',
+    getSummary: (s) => {
+      const parts: string[] = [];
+      parts.push(s.isFeatured ? 'Featured on homepage' : 'Not featured');
+      if (s.badge) parts.push(`Badge: ${s.badge}`);
+      if (s.customTag) parts.push(`Tag: ${s.customTag}`);
+      return parts.join(' · ');
+    },
+    getWarnings: (s) => {
+      const w: string[] = [];
+      if (!s.isFeatured) w.push('Homepage feature eligibility not enabled');
+      if (!s.badge && !s.customTag) w.push('No merchandising badge/tag set');
+      return w;
+    },
+    getCompletionState: (s) => (s.isFeatured || s.badge || s.customTag ? 'ready' : 'watch'),
   },
 ];
 
@@ -312,21 +332,10 @@ function WorkspaceHeader({
                 className="ts-more-item"
                 onClick={() => {
                   setMoreOpen(false);
-                  onFocusSection('seo');
+                  onFocusSection('homepage-merchandising');
                 }}
               >
-                SEO & Metadata
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                className="ts-more-item"
-                onClick={() => {
-                  setMoreOpen(false);
-                  onFocusSection('quality');
-                }}
-              >
-                Quality & Governance
+                Homepage & Merchandising
               </button>
               <button
                 type="button"
@@ -435,22 +444,23 @@ function RightRail({
     ...studio.blockers.map((b) => ({
       text: b,
       severity: 'blocked' as const,
-      section: 'quality' as FormSection,
+      section: 'options' as FormSection,
     })),
     ...studio.warnings.map((w) => ({
       text: w,
       severity: 'warning' as const,
-      section: 'quality' as FormSection,
+      section: 'preview' as FormSection,
     })),
   ];
 
   const annotated = allWarnings.map((w) => {
-    let section: FormSection = 'quality';
+    let section: FormSection = 'preview';
     if (/hero|media|image|gallery|photo/i.test(w.text)) section = 'media';
-    else if (/subtitle|description|highlight|content/i.test(w.text)) section = 'content';
-    else if (/option|pricing|price/i.test(w.text)) section = 'commercials';
-    else if (/meeting|pickup|location/i.test(w.text)) section = 'logistics';
-    else if (/itinerary|stop/i.test(w.text)) section = 'content';
+    else if (/subtitle|description|highlight|content/i.test(w.text)) section = 'itinerary';
+    else if (/option/i.test(w.text)) section = 'options';
+    else if (/pricing|price/i.test(w.text)) section = 'pricing-availability';
+    else if (/meeting|pickup|location/i.test(w.text)) section = 'meeting-point';
+    else if (/itinerary|stop/i.test(w.text)) section = 'itinerary';
     return { ...w, section };
   });
 
@@ -571,8 +581,13 @@ function SectionDialog({
 
   const sectionLabels: Record<FormSection, string> = {
     basics: 'Basics',
+    'meeting-point': 'Meeting Point',
+    itinerary: 'Itinerary',
     taxonomy: 'Taxonomy',
     media: 'Media',
+    options: 'Options',
+    'pricing-availability': 'Pricing & Availability',
+    'homepage-merchandising': 'Homepage & Merchandising',
     commercials: 'Pricing & Availability',
     logistics: 'Meeting & Logistics',
     content: 'Experience Content',
@@ -732,7 +747,7 @@ function PreviewDialog({
             text: 'Configure a meeting point so checkout summary does not show missing logistics.',
             severity: 'warning' as const,
             actionLabel: 'Fix logistics',
-            action: () => onFocusSection('logistics'),
+            action: () => onFocusSection('meeting-point'),
           },
         ]
       : []),
@@ -742,7 +757,7 @@ function PreviewDialog({
             text: 'Add itinerary stops so the PDP experience section does not feel empty.',
             severity: 'info' as const,
             actionLabel: 'Fix content',
-            action: () => onFocusSection('content'),
+            action: () => onFocusSection('itinerary'),
           },
         ]
       : []),
@@ -1492,9 +1507,9 @@ export function TourStudioWorkspace({
 }) {
   const router = useRouter();
   const sectionByOnboardingStep: Record<OnboardingStep, FormSection> = {
-    option: 'commercials',
+    option: 'options',
     media: 'media',
-    pricing: 'commercials',
+    pricing: 'pricing-availability',
     studio: 'basics',
   };
 
@@ -1528,7 +1543,7 @@ export function TourStudioWorkspace({
   const handleOnboardingStep = useCallback(
     (step: OnboardingStep) => {
       if (step === 'option') {
-        setFocusedSection('commercials');
+        setFocusedSection('options');
         setPreviewOpen(false);
         setDrawerState('list');
         return;
@@ -1539,7 +1554,7 @@ export function TourStudioWorkspace({
         return;
       }
       if (step === 'pricing') {
-        setFocusedSection('commercials');
+        setFocusedSection('pricing-availability');
         return;
       }
       setFocusedSection('basics');

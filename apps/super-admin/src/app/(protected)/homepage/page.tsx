@@ -80,7 +80,7 @@ export default async function HomepagePage() {
         description="Edit blocks, featured tours, destination order, hero media, and publishing posture from one storefront-first workspace."
         meta={`${workspace.pendingChanges.length} pending change(s)`}
         actions={
-          <Link href="/governance/audit" className="control-secondary-link">
+          <Link href="/users-access" className="control-secondary-link">
             Audit history
           </Link>
         }

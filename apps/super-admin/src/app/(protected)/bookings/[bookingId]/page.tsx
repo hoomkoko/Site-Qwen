@@ -253,7 +253,7 @@ export default async function BookingDetailPage({ params }: PageProps) {
                 </form>
               )}
               <Link
-                href={`/catalog/tours/${booking.tourId}`}
+                href={`/tours/${booking.tourId}`}
                 className="control-ghost-button booking-full-width-link"
               >
                 View tour in catalog

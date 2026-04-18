@@ -126,13 +126,10 @@ function parseHomepageBlocks(value: FormDataEntryValue | null) {
 
 function revalidateMerchandisingSurfaces() {
   revalidatePath('/');
-  revalidatePath('/overview');
-  revalidatePath('/catalog');
-  revalidatePath('/catalog/tours');
+  revalidatePath('/dashboard');
+  revalidatePath('/tours');
   revalidatePath('/homepage');
-  revalidatePath('/merchandising');
-  revalidatePath('/merchandising/homepage');
-  revalidatePath('/governance/audit');
+  revalidatePath('/users-access');
 }
 
 export async function saveHomepageDraftAction(

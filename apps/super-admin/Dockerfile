@@ -2,6 +2,7 @@
 FROM node:22-alpine AS deps
 RUN apk add --no-cache libc6-compat
 WORKDIR /app
+ENV HUSKY=0
 
 COPY package.json package-lock.json* ./
 COPY packages/ ./packages/
@@ -16,12 +17,13 @@ WORKDIR /app
 
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
+ENV SKIP_NEXT_TYPECHECK=1
 
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
 WORKDIR /app/apps/super-admin
-RUN mkdir -p public && npm run build
+RUN mkdir -p public && npm run typecheck && npm run build
 
 # ── Stage 3: Production Runner ────────────────────────────
 FROM node:22-alpine AS runner

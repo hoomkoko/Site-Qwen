@@ -235,13 +235,24 @@ const conditionalQuestionColumns: ColumnDef[] = [
 
 const sections = [
   ['identity', 'Identity'],
-  ['availability', 'Availability'],
   ['pricing', 'Pricing'],
-  ['policies', 'Policies'],
-  ['guest', 'Guest & Languages'],
-  ['commercial', 'Commercial'],
-  ['publish', 'Publish'],
+  ['availability', 'Availability'],
+  ['languages', 'Languages'],
+  ['commercial-notes', 'Commercial notes'],
+  ['policy-overrides', 'Policy overrides'],
 ] as const;
+
+type CanonicalOptionSection = (typeof sections)[number][0];
+type LegacyOptionSection = 'policies' | 'guest' | 'commercial' | 'publish';
+type OptionSection = CanonicalOptionSection | LegacyOptionSection;
+
+function toCanonicalOptionSection(section: OptionSection | undefined): CanonicalOptionSection {
+  if (!section) return 'identity';
+  if (section === 'policies') return 'policy-overrides';
+  if (section === 'guest') return 'languages';
+  if (section === 'commercial' || section === 'publish') return 'commercial-notes';
+  return section;
+}
 
 // ─── Guarded back link ───────────────────────────────────────────────────────
 
@@ -279,7 +290,7 @@ export function OptionStudioEditorForm({
 }: {
   tourId: string;
   option: TourStudioOptionCard;
-  initialSection?: (typeof sections)[number][0];
+  initialSection?: OptionSection;
   drawerMode?: boolean;
   onSaveSuccess?: (result: StudioMutationState) => void;
   onDirtyChange?: (dirty: boolean) => void;
@@ -289,9 +300,8 @@ export function OptionStudioEditorForm({
     isCreate ? createOptionStudioAction : updateOptionStudioAction,
     initialState
   );
-  const [activeSection, setActiveSection] = useState<(typeof sections)[number][0]>(
-    initialSection ?? 'identity'
-  );
+  const [activeSection, setActiveSection] = useState<OptionSection>(initialSection ?? 'identity');
+  const currentSection = toCanonicalOptionSection(activeSection);
 
   const { isDirty, markDirty, markClean } = useUnsavedChanges();
   const toast = useToast();
@@ -356,18 +366,24 @@ export function OptionStudioEditorForm({
     onDirtyChange?.(isDirty);
   }, [isDirty, onDirtyChange]);
 
-  const sectionStatus = useMemo(
-    () => ({
+  const sectionStatus = useMemo(() => {
+    const canonical = {
       identity: option.title.trim().length ? 'ready' : 'blocked',
       availability: option.scheduleSummary.toLowerCase().includes('missing') ? 'watch' : 'ready',
       pricing: option.price > 0 ? 'ready' : 'blocked',
-      policies: 'ready' as const,
-      guest: option.languages.length ? 'ready' : 'watch',
-      commercial: option.summaryBullets.length >= 2 ? 'ready' : 'watch',
+      'policy-overrides': 'ready' as const,
+      languages: option.languages.length ? 'ready' : 'watch',
+      'commercial-notes': option.summaryBullets.length >= 2 ? 'ready' : 'watch',
+    };
+
+    return {
+      ...canonical,
+      policies: canonical['policy-overrides'],
+      guest: canonical.languages,
+      commercial: canonical['commercial-notes'],
       publish: option.readinessScore >= 85 ? 'ready' : 'watch',
-    }),
-    [option]
-  );
+    };
+  }, [option]);
 
   const conflictMessages = [
     ...(option.isDefault ? [] : ['No default option flag is set for this record.']),
@@ -447,7 +463,7 @@ export function OptionStudioEditorForm({
             key={id}
             href={`#option-${id}`}
             className="studio-section-nav-link"
-            data-active={activeSection === id ? 'true' : 'false'}
+            data-active={currentSection === id ? 'true' : 'false'}
             onClick={(event) => {
               event.preventDefault();
               setActiveSection(id);
@@ -462,8 +478,8 @@ export function OptionStudioEditorForm({
       <section
         id="option-identity"
         className="studio-guided-section"
-        hidden={activeSection !== 'identity'}
-        aria-hidden={activeSection !== 'identity'}
+        hidden={currentSection !== 'identity'}
+        aria-hidden={currentSection !== 'identity'}
       >
         <div className="studio-guided-section-head">
           <h3>Identity</h3>
@@ -553,8 +569,8 @@ export function OptionStudioEditorForm({
       <section
         id="option-availability"
         className="studio-guided-section"
-        hidden={activeSection !== 'availability'}
-        aria-hidden={activeSection !== 'availability'}
+        hidden={currentSection !== 'availability'}
+        aria-hidden={currentSection !== 'availability'}
       >
         <div className="studio-guided-section-head">
           <h3>Availability</h3>
@@ -765,8 +781,8 @@ export function OptionStudioEditorForm({
       <section
         id="option-pricing"
         className="studio-guided-section"
-        hidden={activeSection !== 'pricing'}
-        aria-hidden={activeSection !== 'pricing'}
+        hidden={currentSection !== 'pricing'}
+        aria-hidden={currentSection !== 'pricing'}
       >
         <div className="studio-guided-section-head">
           <h3>Pricing</h3>
@@ -845,11 +861,11 @@ export function OptionStudioEditorForm({
       <section
         id="option-policies"
         className="studio-guided-section"
-        hidden={activeSection !== 'policies'}
-        aria-hidden={activeSection !== 'policies'}
+        hidden={currentSection !== 'policy-overrides'}
+        aria-hidden={currentSection !== 'policy-overrides'}
       >
         <div className="studio-guided-section-head">
-          <h3>Policies</h3>
+          <h3>Policy overrides</h3>
           <StatusBadge tone={sectionStatus.policies}>{sectionStatus.policies}</StatusBadge>
         </div>
         <p>
@@ -980,11 +996,11 @@ export function OptionStudioEditorForm({
       <section
         id="option-guest"
         className="studio-guided-section"
-        hidden={activeSection !== 'guest'}
-        aria-hidden={activeSection !== 'guest'}
+        hidden={currentSection !== 'languages'}
+        aria-hidden={currentSection !== 'languages'}
       >
         <div className="studio-guided-section-head">
-          <h3>Guest &amp; languages</h3>
+          <h3>Languages</h3>
           <StatusBadge tone={sectionStatus.guest}>{sectionStatus.guest}</StatusBadge>
         </div>
         <p>Define language coverage, time slots, and booking questions.</p>
@@ -1064,11 +1080,11 @@ export function OptionStudioEditorForm({
       <section
         id="option-commercial"
         className="studio-guided-section"
-        hidden={activeSection !== 'commercial'}
-        aria-hidden={activeSection !== 'commercial'}
+        hidden={currentSection !== 'commercial-notes'}
+        aria-hidden={currentSection !== 'commercial-notes'}
       >
         <div className="studio-guided-section-head">
-          <h3>Commercial</h3>
+          <h3>Commercial notes</h3>
           <StatusBadge tone={sectionStatus.commercial}>{sectionStatus.commercial}</StatusBadge>
         </div>
         <p>Keep customer-facing summary, add-on posture, and differentiation clear.</p>
