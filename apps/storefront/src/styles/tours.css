@@ -104,7 +104,7 @@
 }
 
 .tour-listing-card .ui-card-title {
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   font-weight: 600;
   line-height: 1.28;
   letter-spacing: -0.02em;
@@ -112,8 +112,12 @@
 }
 
 .tour-listing-card .ui-card-description {
-  font-size: 0.6rem;
-  line-height: 1.4;
+  font-size: 0.7rem;
+  line-height: 1.45;
+}
+
+.tour-listing-card .sl-rating {
+  font-size: 0.72rem;
 }
 
 .tour-listing-card .sl-card__image {
@@ -151,6 +155,11 @@
 
 .tour-listing-card__media {
   overflow: hidden;
+  border-radius: 1.1rem 1.1rem 0 0;
+}
+
+.tour-listing-card--list .tour-listing-card__media {
+  border-radius: 1.1rem 0 0 1.1rem;
 }
 
 .tour-listing-card .sl-listing-card__media {
@@ -167,25 +176,25 @@
 }
 
 .tour-listing-card__title {
-  font-size: 0.72rem;
+  font-size: 0.875rem;
   letter-spacing: -0.02em;
   text-wrap: balance;
 }
 
 .tour-listing-card__meta .sl-listing-card__meta-item {
   color: var(--color-text-secondary);
-  font-size: 0.68rem;
+  font-size: 0.7rem;
   gap: 0.15rem;
 }
 
 .tour-listing-card .sl-listing-card__meta {
   gap: 0.15rem 0.45rem;
-  font-size: 0.68rem;
+  font-size: 0.7rem;
 }
 
 .tour-listing-card__price .sl-price__from {
   color: var(--color-text-muted);
-  font-size: 0.55rem;
+  font-size: 0.6rem;
 }
 
 .tour-listing-card__price .sl-price__amount:not(.text-destructive) {
@@ -193,11 +202,11 @@
 }
 
 .tour-listing-card__price .sl-price__amount {
-  font-size: 0.82rem;
+  font-size: 0.9rem;
 }
 
 .tour-listing-card__price .sl-price__original {
-  font-size: 0.58rem;
+  font-size: 0.65rem;
 }
 
 .tours-page--loading {
@@ -499,7 +508,7 @@
 
 .tour-listing-card--list .tour-listing-card__title,
 .tour-listing-card--list .ui-card-title {
-  font-size: 0.9rem;
+  font-size: 1rem;
   line-height: 1.3;
 }
 

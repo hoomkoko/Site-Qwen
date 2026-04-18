@@ -52,6 +52,11 @@ function extractSessionCookie(response) {
     return null;
   }
 
+  const sessionMatch = rawSetCookie.match(/(?:^|,\s*)(sealand_token=[^;]+)/);
+  if (sessionMatch?.[1]) {
+    return sessionMatch[1].trim();
+  }
+
   const firstPart = rawSetCookie.split(';')[0]?.trim();
   return firstPart || null;
 }
@@ -126,6 +131,7 @@ async function main() {
 
   if (canRunAuthChecks) {
     let sessionCookie = null;
+    let firstTourId = null;
 
     await runCheck('staff login', async () => {
       const { response, payload } = await fetchJson(`${storefrontBase}/api/auth/login`, {
@@ -153,7 +159,6 @@ async function main() {
       { name: 'catalog releases', path: '/api/admin/catalog/releases?limit=5' },
       { name: 'catalog versions', path: '/api/admin/catalog/versions?limit=5' },
       { name: 'catalog qa issues', path: '/api/admin/catalog/qa-issues?limit=5' },
-      { name: 'catalog editor sessions', path: '/api/admin/catalog/editor-sessions?limit=5' },
       { name: 'homepage admin state', path: '/api/admin/homepage' },
     ];
 
@@ -163,8 +168,27 @@ async function main() {
           headers: adminHeaders,
         });
         assertStatus(response, 200, check.path, payload);
+
+        if (check.name === 'admin tours') {
+          firstTourId =
+            payload && typeof payload === 'object' && Array.isArray(payload.tours)
+              ? payload.tours[0]?.id ?? null
+              : null;
+        }
       });
     }
+
+    await runCheck('catalog editor sessions', async () => {
+      if (!firstTourId) {
+        throw new Error('No tour id available from /api/admin/tours to test editor sessions.');
+      }
+
+      const path = `/api/admin/catalog/editor-sessions?entityType=Tour&entityId=${encodeURIComponent(firstTourId)}`;
+      const { response, payload } = await fetchJson(`${storefrontBase}${path}`, {
+        headers: adminHeaders,
+      });
+      assertStatus(response, 200, path, payload);
+    });
   }
 
   console.log('\nSuper-admin smoke results');
