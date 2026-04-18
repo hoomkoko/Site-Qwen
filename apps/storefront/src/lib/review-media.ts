@@ -1,6 +1,7 @@
 import { randomBytes } from 'crypto';
 import sharp from 'sharp';
 import { ensureUploadDirectories, writeUploadFile } from '@/lib/upload-storage';
+import { sanitizeLocalUploadAssetUrl } from '@/lib/non-gallery-upload-assets';
 
 const DATA_URL_REGEX = /^data:(image\/[a-z0-9.+-]+);base64,(.+)$/i;
 const ALLOWED_MIME_TYPES = new Set([
@@ -20,7 +21,13 @@ export async function persistReviewPhotos(inputs: string[]) {
 
   const uploadedUrls = await Promise.all(
     uniqueInputs.map(async (input) => {
-      if (input.startsWith('/uploads/')) return input;
+      if (input.startsWith('/uploads/')) {
+        const sanitized = await sanitizeLocalUploadAssetUrl(input);
+        if (!sanitized) {
+          throw new Error('Review photo no longer exists');
+        }
+        return sanitized;
+      }
 
       const match = DATA_URL_REGEX.exec(input);
       if (!match) {

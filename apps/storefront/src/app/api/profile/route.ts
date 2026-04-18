@@ -4,6 +4,10 @@ import { prisma } from '@/lib/prisma';
 import { requireAuth, AuthError } from '@/lib/auth';
 import { errorResponse, successResponse, safeJsonParse } from '@/lib/api-utils';
 import { updateProfileSchema, validateBody } from '@/lib/validations';
+import {
+  sanitizeLocalUploadAssetUrl,
+  sanitizeUserUploadAvatar,
+} from '@/lib/non-gallery-upload-assets';
 
 // GET /api/profile — get current user profile
 export async function GET() {
@@ -17,7 +21,7 @@ export async function GET() {
     ]);
 
     return successResponse({
-      ...user,
+      ...(await sanitizeUserUploadAvatar(user)),
       stats: { bookingCount, reviewCount, wishlistCount },
     });
   } catch (err: unknown) {
@@ -50,12 +54,15 @@ export async function PUT(req: NextRequest) {
         email: data.email ?? user.email,
         phone: data.phone !== undefined ? data.phone : user.phone,
         address: data.address !== undefined ? data.address : user.address,
-        image: data.image !== undefined ? data.image : user.image,
+        image:
+          data.image !== undefined
+            ? await sanitizeLocalUploadAssetUrl(data.image)
+            : await sanitizeLocalUploadAssetUrl(user.image),
       },
       omit: { password: true },
     });
 
-    return successResponse(updated);
+    return successResponse(await sanitizeUserUploadAvatar(updated));
   } catch (err: unknown) {
     if (err instanceof AuthError) return errorResponse(err.message, err.status);
     return errorResponse('Internal server error', 500);

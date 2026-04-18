@@ -12,6 +12,7 @@ import {
 } from '@/lib/api-utils';
 import { adminRoleValues } from '@/features/admin/shared/schemas/admin-role-schema';
 import { log } from '@/lib/logger';
+import { sanitizeUserUploadAvatar } from '@/lib/non-gallery-upload-assets';
 
 // GET /api/admin/users — admin only
 export async function GET(req: NextRequest) {
@@ -105,7 +106,7 @@ export async function GET(req: NextRequest) {
     ]);
 
     return successResponse({
-      users,
+      users: await Promise.all(users.map((user) => sanitizeUserUploadAvatar(user))),
       pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
     });
   } catch (err: unknown) {

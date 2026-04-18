@@ -71,15 +71,17 @@ export async function GET(req: NextRequest) {
     ]);
 
     return successResponse({
-      reviews: reviews.map((review) => {
-        const serialized = serializeReview(review);
-        return {
-          ...serialized,
-          moderationState: review.status,
-          photoCount: review.photos.length,
-          sourceLabel: review.verified ? 'Verified booking' : 'Internal review',
-        };
-      }),
+      reviews: await Promise.all(
+        reviews.map(async (review) => {
+          const serialized = await serializeReview(review);
+          return {
+            ...serialized,
+            moderationState: review.status,
+            photoCount: review.photos.length,
+            sourceLabel: review.verified ? 'Verified booking' : 'Internal review',
+          };
+        })
+      ),
       pagination: {
         page,
         limit,

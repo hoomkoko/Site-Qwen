@@ -16,6 +16,7 @@ import {
 import { buildPostAuditSnapshot } from '@/features/admin/shared/lib/admin-audit-snapshots';
 import { createPostSchema, validateBody } from '@/lib/validations';
 import { log } from '@/lib/logger';
+import { sanitizePostUploadAssets } from '@/lib/non-gallery-upload-assets';
 
 // GET /api/posts — public list
 export async function GET(req: NextRequest) {
@@ -57,7 +58,7 @@ export async function GET(req: NextRequest) {
     const nextCursor = hasMore && posts.length > 0 ? posts[posts.length - 1].id : null;
 
     return successResponse({
-      posts,
+      posts: await Promise.all(posts.map((post) => sanitizePostUploadAssets(post))),
       pagination: { page, limit, total, totalPages: Math.ceil(total / limit), nextCursor, hasMore },
     });
   } catch (err: unknown) {
@@ -82,13 +83,21 @@ export async function POST(req: NextRequest) {
     const existing = await prisma.post.findUnique({ where: { slug } });
     if (existing) return errorResponse('A post with this slug already exists', 409);
 
+    const sanitizedContent = await sanitizePostUploadAssets({
+      content: data.content ?? Prisma.DbNull,
+      image: data.image ?? null,
+      ogImage: data.ogImage ?? null,
+    });
+
     const post = await prisma.post.create({
       data: {
         title: data.title,
         slug,
-        content: data.content ? (data.content as Prisma.InputJsonValue) : Prisma.DbNull,
+        content: sanitizedContent.content
+          ? (sanitizedContent.content as Prisma.InputJsonValue)
+          : Prisma.DbNull,
         status: data.status,
-        image: data.image || null,
+        image: typeof sanitizedContent.image === 'string' ? sanitizedContent.image || null : null,
         authorId: admin.id,
         date: data.date ? new Date(data.date) : new Date(),
         categories: data.categories || [],
@@ -96,7 +105,8 @@ export async function POST(req: NextRequest) {
         metaDescription: data.metaDescription || null,
         focusKeyphrase: data.focusKeyphrase || null,
         canonicalUrl: data.canonicalUrl || null,
-        ogImage: data.ogImage || null,
+        ogImage:
+          typeof sanitizedContent.ogImage === 'string' ? sanitizedContent.ogImage || null : null,
         seoScore: data.seoScore || null,
         readability: data.readability || null,
       },
@@ -119,7 +129,7 @@ export async function POST(req: NextRequest) {
       ip: getClientIp(req),
     });
 
-    return successResponse(post, 201);
+    return successResponse(await sanitizePostUploadAssets(post), 201);
   } catch (err: unknown) {
     if (err instanceof AuthError) return errorResponse(err.message, err.status);
     const uniqueErr = handlePrismaUniqueError(err);

@@ -72,10 +72,10 @@ async function findUsageReferences(url: string) {
     }),
     prisma.siteSetting.findMany({
       where: {
-        key: { in: ['hero_image_urls'] },
+        key: { in: ['hero_image_urls', 'homepage_draft_snapshot'] },
         value: { contains: url },
       },
-      select: { value: true },
+      select: { key: true, value: true },
     }),
   ]);
 
@@ -97,15 +97,37 @@ async function findUsageReferences(url: string) {
 
   homepageSettings.forEach((setting) => {
     try {
-      const imageUrls = JSON.parse(setting.value) as string[];
-      imageUrls.forEach((imageUrl, index) => {
-        if (imageUrl === url) {
-          usage.add(`Homepage hero ${index + 1}`);
-        }
-      });
+      const parsed = JSON.parse(setting.value);
+
+      if (setting.key === 'hero_image_urls' && Array.isArray(parsed)) {
+        parsed.forEach((imageUrl, index) => {
+          if (imageUrl === url) {
+            usage.add(`Homepage hero ${index + 1}`);
+          }
+        });
+        return;
+      }
+
+      const draftHeroUrls =
+        parsed && typeof parsed === 'object' && parsed.hero && typeof parsed.hero === 'object'
+          ? (parsed.hero as { imageUrls?: unknown }).imageUrls
+          : null;
+
+      if (Array.isArray(draftHeroUrls)) {
+        draftHeroUrls.forEach((imageUrl, index) => {
+          if (imageUrl === url) {
+            usage.add(`Homepage draft hero ${index + 1}`);
+          }
+        });
+        return;
+      }
+
+      if (setting.value.includes(url)) {
+        usage.add('Homepage draft');
+      }
     } catch {
       if (setting.value.includes(url)) {
-        usage.add('Homepage hero');
+        usage.add(setting.key === 'hero_image_urls' ? 'Homepage hero' : 'Homepage draft');
       }
     }
   });

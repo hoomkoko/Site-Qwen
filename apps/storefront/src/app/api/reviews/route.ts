@@ -70,7 +70,7 @@ export async function GET(req: NextRequest) {
     const nextCursor = hasMore && reviews.length > 0 ? reviews[reviews.length - 1].id : null;
 
     const response = successResponse({
-      reviews: reviews.map(serializeReview),
+      reviews: await Promise.all(reviews.map((review) => serializeReview(review))),
       pagination: { page, limit, total, totalPages: Math.ceil(total / limit), nextCursor, hasMore },
     });
     logApiTrace(trace, {
@@ -209,7 +209,7 @@ export async function POST(req: NextRequest) {
       data: { rating: agg._avg.overallRating ?? 0, reviewCount: agg._count._all },
     });
 
-    const response = successResponse(serializeReview(review), existing ? 200 : 201);
+    const response = successResponse(await serializeReview(review), existing ? 200 : 201);
     logApiTrace(trace, {
       event: 'API_REVIEW_CREATE',
       statusCode: existing ? 200 : 201,

@@ -17,6 +17,7 @@ import {
 } from '@/lib/api-utils';
 import { updateTourSchema, validateBody } from '@/lib/validations';
 import { serializeReview } from '@/lib/reviews';
+import { sanitizeTourGalleryMediaSnapshot } from '@/lib/gallery-backed-assets';
 import {
   catalogDraftWorkspaceStatuses,
   createCatalogEntityVersion,
@@ -161,10 +162,12 @@ export async function GET(_req: NextRequest, { params }: Params) {
         }
       : tour;
 
+    const sanitizedTour = await sanitizeTourGalleryMediaSnapshot(prisma, mergedTour);
+
     return successResponse({
-      ...mergedTour,
+      ...sanitizedTour,
       tourOptions: mergedOptions,
-      reviews: tour.reviews.map(serializeReview),
+      reviews: await Promise.all(tour.reviews.map((review) => serializeReview(review))),
       versions,
     });
   } catch (err: unknown) {
@@ -210,7 +213,7 @@ export async function PUT(req: NextRequest, { params }: Params) {
     };
 
     const result = await prisma.$transaction(async (tx) => {
-      const tourSnapshot = {
+      const tourSnapshot = await sanitizeTourGalleryMediaSnapshot(tx, {
         ...baseSnapshot,
         title: data.title ?? baseSnapshot.title ?? existing.title,
         slug: data.slug ?? baseSnapshot.slug ?? existing.slug,
@@ -284,7 +287,7 @@ export async function PUT(req: NextRequest, { params }: Params) {
           endDate !== undefined ? (endDate ? endDate.toISOString() : null) : baseSnapshot.endDate,
         categoryId: data.categoryId ?? baseSnapshot.categoryId ?? existing.categoryId,
         locationId: data.locationId ?? baseSnapshot.locationId ?? existing.locationId,
-      };
+      });
 
       const version = await createCatalogEntityVersion({
         tx,

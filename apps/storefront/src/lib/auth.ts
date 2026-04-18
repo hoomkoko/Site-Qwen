@@ -9,6 +9,7 @@ import {
   hasAdminCapability,
   type AdminCapability,
 } from '@/features/admin/shared/utils/permissions';
+import { sanitizeUserUploadAvatar } from '@/lib/non-gallery-upload-assets';
 
 function getJwtSecret(): Uint8Array {
   const secret = process.env.JWT_SECRET;
@@ -124,7 +125,7 @@ export async function getCurrentUser(): Promise<SafeUser | null> {
 
   const safeUser = { ...user } as Omit<User, 'password'> & { password?: string };
   delete safeUser.password;
-  return safeUser;
+  return sanitizeUserUploadAvatar(safeUser);
 }
 
 // ─── AUTH GUARD HELPERS ─────────────────────────────────────

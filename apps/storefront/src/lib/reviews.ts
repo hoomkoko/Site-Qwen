@@ -35,15 +35,28 @@ export function clampReviewScore(score: number) {
   return Math.max(1, Math.min(5, Math.round(numeric)));
 }
 
-export function serializeReview<
+import {
+  filterExistingLocalUploadUrls,
+  sanitizeUserUploadAvatar,
+} from '@/lib/non-gallery-upload-assets';
+
+export async function serializeReview<
   T extends {
+    user?: { image?: string | null } | null;
     ratings?: Array<{ category: string; score: number }>;
     photos?: Array<{ url: string }>;
   },
 >(review: T) {
+  const sanitizedUser = review.user ? await sanitizeUserUploadAvatar(review.user) : review.user;
+  const sanitizedImages = await filterExistingLocalUploadUrls(
+    review.photos?.map((photo) => photo.url) ?? []
+  );
+
   return {
     ...review,
-    images: review.photos?.map((photo) => photo.url) ?? [],
+    user: sanitizedUser,
+    photos: (review.photos ?? []).filter((photo) => sanitizedImages.includes(photo.url)),
+    images: sanitizedImages,
     categoryRatings: Object.fromEntries(
       (review.ratings ?? []).map((rating) => [rating.category, rating.score])
     ),

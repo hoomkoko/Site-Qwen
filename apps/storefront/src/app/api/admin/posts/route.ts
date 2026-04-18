@@ -5,6 +5,7 @@ import { NextRequest } from 'next/server';
 import { requireAdminCapability, AuthError } from '@/lib/auth';
 import { errorResponse, parsePagination, successResponse } from '@/lib/api-utils';
 import { prisma } from '@/lib/prisma';
+import { sanitizePostUploadAssets } from '@/lib/non-gallery-upload-assets';
 
 export async function GET(req: NextRequest) {
   try {
@@ -72,7 +73,7 @@ export async function GET(req: NextRequest) {
     ]);
 
     return successResponse({
-      posts,
+      posts: await Promise.all(posts.map((post) => sanitizePostUploadAssets(post))),
       pagination: {
         page,
         limit,

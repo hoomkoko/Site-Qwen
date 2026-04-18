@@ -16,6 +16,7 @@ import {
 import { buildPostAuditSnapshot } from '@/features/admin/shared/lib/admin-audit-snapshots';
 import { updatePostSchema, validateBody } from '@/lib/validations';
 import { log } from '@/lib/logger';
+import { sanitizePostUploadAssets } from '@/lib/non-gallery-upload-assets';
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -46,7 +47,7 @@ export async function GET(req: NextRequest, { params }: Params) {
       prisma.post.update({ where: { slug }, data: { views: { increment: 1 } } }).catch(() => {});
     }
 
-    return successResponse(post);
+    return successResponse(await sanitizePostUploadAssets(post));
   } catch (err: unknown) {
     log('error', 'POST_DETAIL_ERROR', { details: { error: String(err) } });
     return errorResponse('Internal server error', 500);
@@ -80,17 +81,26 @@ export async function PUT(req: NextRequest, { params }: Params) {
     const parsedDate = data.date ? safeParseDate(data.date) : null;
     if (data.date && !parsedDate) return errorResponse('Invalid date format', 400);
 
+    const sanitizedPayload = await sanitizePostUploadAssets({
+      content: data.content !== undefined ? data.content : existing.content,
+      image: data.image !== undefined ? data.image : existing.image,
+      ogImage: data.ogImage !== undefined ? data.ogImage : existing.ogImage,
+    });
+
     const post = await prisma.post.update({
       where: { slug },
       data: {
         title: data.title ?? existing.title,
         slug: newSlug,
         content:
-          data.content !== undefined
-            ? ((data.content ?? Prisma.DbNull) as Prisma.InputJsonValue)
+          sanitizedPayload.content !== undefined
+            ? ((sanitizedPayload.content ?? Prisma.DbNull) as Prisma.InputJsonValue)
             : ((existing.content ?? Prisma.DbNull) as Prisma.InputJsonValue),
         status: data.status ?? existing.status,
-        image: data.image !== undefined ? data.image : existing.image,
+        image:
+          sanitizedPayload.image !== undefined
+            ? (sanitizedPayload.image as string | null)
+            : existing.image,
         date: parsedDate ?? existing.date,
         categories: data.categories ?? existing.categories,
         isCornerstone: data.isCornerstone ?? existing.isCornerstone,
@@ -99,7 +109,10 @@ export async function PUT(req: NextRequest, { params }: Params) {
         focusKeyphrase:
           data.focusKeyphrase !== undefined ? data.focusKeyphrase : existing.focusKeyphrase,
         canonicalUrl: data.canonicalUrl !== undefined ? data.canonicalUrl : existing.canonicalUrl,
-        ogImage: data.ogImage !== undefined ? data.ogImage : existing.ogImage,
+        ogImage:
+          sanitizedPayload.ogImage !== undefined
+            ? (sanitizedPayload.ogImage as string | null)
+            : existing.ogImage,
         seoScore: data.seoScore !== undefined ? data.seoScore : existing.seoScore,
         readability: data.readability !== undefined ? data.readability : existing.readability,
         outgoingLinks: data.outgoingLinks ?? existing.outgoingLinks,
@@ -125,7 +138,7 @@ export async function PUT(req: NextRequest, { params }: Params) {
       ip: getClientIp(req),
     });
 
-    return successResponse(post);
+    return successResponse(await sanitizePostUploadAssets(post));
   } catch (err: unknown) {
     if (err instanceof AuthError) return errorResponse(err.message, err.status);
     return errorResponse('Internal server error', 500);

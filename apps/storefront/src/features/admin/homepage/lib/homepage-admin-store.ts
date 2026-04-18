@@ -1,5 +1,9 @@
 import type { Prisma, PrismaClient } from '@/generated/prisma';
 import { prisma } from '@/lib/prisma';
+import {
+  filterActiveGalleryAssetUrls,
+  sanitizeHomepageBlocksGalleryAssets,
+} from '@/lib/gallery-backed-assets';
 
 const HERO_TITLE_KEY = 'hero_title';
 const HERO_SUBTITLE_KEY = 'hero_subtitle';
@@ -365,6 +369,30 @@ function normalizeHero(value: unknown, fallback?: HomepageHeroState): HomepageHe
   };
 }
 
+async function sanitizeHomepageSnapshotAssets(
+  tx: PrismaScope,
+  snapshot: HomepageSnapshot
+): Promise<HomepageSnapshot> {
+  const sanitizedHeroImageUrls = await filterActiveGalleryAssetUrls(tx, snapshot.hero.imageUrls);
+  const sanitizedBlocks = await sanitizeHomepageBlocksGalleryAssets(tx, snapshot.blocks);
+
+  if (
+    sanitizedHeroImageUrls.length === snapshot.hero.imageUrls.length &&
+    JSON.stringify(sanitizedBlocks) === JSON.stringify(snapshot.blocks)
+  ) {
+    return snapshot;
+  }
+
+  return {
+    ...snapshot,
+    hero: {
+      ...snapshot.hero,
+      imageUrls: sanitizedHeroImageUrls,
+    },
+    blocks: sanitizedBlocks as HomepageBlock[],
+  };
+}
+
 export function normalizeHomepageSnapshot(
   value: unknown,
   fallback?: HomepageSnapshot
@@ -484,12 +512,14 @@ async function readLiveHomepageSnapshot(tx: PrismaScope) {
   };
   const storedBlocks = normalizeHomepageBlocks(parseStoredJson(settingsMap[HOMEPAGE_BLOCKS_KEY]));
 
+  const snapshot = await sanitizeHomepageSnapshotAssets(tx, {
+    ...baseSnapshot,
+    blocks: storedBlocks.length ? storedBlocks : buildDefaultHomepageBlocks(baseSnapshot),
+  });
+
   return {
     settingsMap,
-    snapshot: {
-      ...baseSnapshot,
-      blocks: storedBlocks.length ? storedBlocks : buildDefaultHomepageBlocks(baseSnapshot),
-    } satisfies HomepageSnapshot,
+    snapshot,
   };
 }
 
@@ -612,62 +642,68 @@ async function upsertSiteSetting(tx: PrismaScope, key: string, value: string) {
 }
 
 export async function saveHomepageDraft(tx: PrismaScope, snapshot: HomepageSnapshot) {
-  await upsertSiteSetting(tx, DRAFT_SNAPSHOT_KEY, JSON.stringify(snapshot));
+  const sanitizedSnapshot = await sanitizeHomepageSnapshotAssets(tx, snapshot);
+  await upsertSiteSetting(tx, DRAFT_SNAPSHOT_KEY, JSON.stringify(sanitizedSnapshot));
 }
 
 export async function applyHomepageSnapshot(tx: PrismaScope, snapshot: HomepageSnapshot) {
+  const sanitizedSnapshot = await sanitizeHomepageSnapshotAssets(tx, snapshot);
   const hiddenDestinationIds = snapshot.destinationOrderIds.filter(
-    (id) => !snapshot.visibleDestinationIds.includes(id)
+    (id) => !sanitizedSnapshot.visibleDestinationIds.includes(id)
   );
 
   await Promise.all([
-    upsertSiteSetting(tx, HERO_TITLE_KEY, snapshot.hero.title),
-    upsertSiteSetting(tx, HERO_SUBTITLE_KEY, snapshot.hero.subtitle),
-    upsertSiteSetting(tx, HERO_GALLERY_CATEGORY_KEY, snapshot.hero.galleryCategory),
-    upsertSiteSetting(tx, HERO_IMAGE_MODE_KEY, snapshot.hero.imageMode),
-    upsertSiteSetting(tx, HERO_IMAGE_URLS_KEY, JSON.stringify(snapshot.hero.imageUrls)),
-    upsertSiteSetting(tx, HERO_VIDEO_URL_KEY, snapshot.hero.videoUrl),
-    upsertSiteSetting(tx, META_TITLE_KEY, snapshot.hero.metaTitle),
-    upsertSiteSetting(tx, META_DESCRIPTION_KEY, snapshot.hero.metaDescription),
-    upsertSiteSetting(tx, PREVIEW_STATE_KEY, snapshot.hero.previewState),
-    upsertSiteSetting(tx, FEATURED_TOURS_KEY, JSON.stringify(snapshot.featuredTourIds)),
-    upsertSiteSetting(tx, FEATURED_REVIEWS_KEY, JSON.stringify(snapshot.featuredReviewIds)),
+    upsertSiteSetting(tx, HERO_TITLE_KEY, sanitizedSnapshot.hero.title),
+    upsertSiteSetting(tx, HERO_SUBTITLE_KEY, sanitizedSnapshot.hero.subtitle),
+    upsertSiteSetting(tx, HERO_GALLERY_CATEGORY_KEY, sanitizedSnapshot.hero.galleryCategory),
+    upsertSiteSetting(tx, HERO_IMAGE_MODE_KEY, sanitizedSnapshot.hero.imageMode),
+    upsertSiteSetting(tx, HERO_IMAGE_URLS_KEY, JSON.stringify(sanitizedSnapshot.hero.imageUrls)),
+    upsertSiteSetting(tx, HERO_VIDEO_URL_KEY, sanitizedSnapshot.hero.videoUrl),
+    upsertSiteSetting(tx, META_TITLE_KEY, sanitizedSnapshot.hero.metaTitle),
+    upsertSiteSetting(tx, META_DESCRIPTION_KEY, sanitizedSnapshot.hero.metaDescription),
+    upsertSiteSetting(tx, PREVIEW_STATE_KEY, sanitizedSnapshot.hero.previewState),
+    upsertSiteSetting(tx, FEATURED_TOURS_KEY, JSON.stringify(sanitizedSnapshot.featuredTourIds)),
+    upsertSiteSetting(
+      tx,
+      FEATURED_REVIEWS_KEY,
+      JSON.stringify(sanitizedSnapshot.featuredReviewIds)
+    ),
     upsertSiteSetting(
       tx,
       SIMILAR_EXPERIENCE_RULES_KEY,
-      JSON.stringify(snapshot.similarExperienceRules)
+      JSON.stringify(sanitizedSnapshot.similarExperienceRules)
     ),
-    upsertSiteSetting(tx, HOMEPAGE_BLOCKS_KEY, JSON.stringify(snapshot.blocks)),
+    upsertSiteSetting(tx, HOMEPAGE_BLOCKS_KEY, JSON.stringify(sanitizedSnapshot.blocks)),
     upsertSiteSetting(tx, HIDDEN_DESTINATIONS_KEY, JSON.stringify(hiddenDestinationIds)),
-    saveHomepageDraft(tx, snapshot),
+    saveHomepageDraft(tx, sanitizedSnapshot),
   ]);
 
   await tx.tour.updateMany({
-    where: { isFeatured: true, id: { notIn: snapshot.featuredTourIds } },
+    where: { isFeatured: true, id: { notIn: sanitizedSnapshot.featuredTourIds } },
     data: { isFeatured: false },
   });
 
-  if (snapshot.featuredTourIds.length > 0) {
+  if (sanitizedSnapshot.featuredTourIds.length > 0) {
     await tx.tour.updateMany({
-      where: { id: { in: snapshot.featuredTourIds } },
+      where: { id: { in: sanitizedSnapshot.featuredTourIds } },
       data: { isFeatured: true },
     });
   }
 
   await tx.review.updateMany({
-    where: { isFeatured: true, id: { notIn: snapshot.featuredReviewIds } },
+    where: { isFeatured: true, id: { notIn: sanitizedSnapshot.featuredReviewIds } },
     data: { isFeatured: false },
   });
 
-  if (snapshot.featuredReviewIds.length > 0) {
+  if (sanitizedSnapshot.featuredReviewIds.length > 0) {
     await tx.review.updateMany({
-      where: { id: { in: snapshot.featuredReviewIds } },
+      where: { id: { in: sanitizedSnapshot.featuredReviewIds } },
       data: { isFeatured: true },
     });
   }
 
   await Promise.all(
-    snapshot.destinationOrderIds.map((id, index) =>
+    sanitizedSnapshot.destinationOrderIds.map((id, index) =>
       tx.destination.update({
         where: { id },
         data: { orderIndex: index },
@@ -740,9 +776,9 @@ export async function getHomepageAdminState(tx: PrismaScope = prisma) {
     }),
   ]);
 
-  const draftSnapshot = normalizeHomepageSnapshot(
-    parseStoredJson(settingsMap[DRAFT_SNAPSHOT_KEY]),
-    liveSnapshot
+  const draftSnapshot = await sanitizeHomepageSnapshotAssets(
+    tx,
+    normalizeHomepageSnapshot(parseStoredJson(settingsMap[DRAFT_SNAPSHOT_KEY]), liveSnapshot)
   );
 
   const [live, draft] = await Promise.all([

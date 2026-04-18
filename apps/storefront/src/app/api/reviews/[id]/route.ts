@@ -31,7 +31,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
       },
     });
     if (!review) return errorResponse('Review not found', 404);
-    return successResponse(serializeReview(review));
+    return successResponse(await serializeReview(review));
   } catch (err: unknown) {
     log('error', 'REVIEW_DETAIL_ERROR', { details: { error: String(err) } });
     return errorResponse('Internal server error', 500);
@@ -142,7 +142,7 @@ export async function PUT(req: NextRequest, { params }: Params) {
       });
     }
 
-    return successResponse(serializeReview(updated));
+    return successResponse(await serializeReview(updated));
   } catch (err: unknown) {
     if (err instanceof AuthError) return errorResponse(err.message, err.status);
     return errorResponse('Internal server error', 500);

@@ -1,6 +1,7 @@
 import { Prisma } from '@/generated/prisma';
 import type { PrismaClient } from '@/generated/prisma';
 import { prisma } from '@/lib/prisma';
+import { sanitizeTourGalleryMediaSnapshot } from '@/lib/gallery-backed-assets';
 
 import {
   catalogDraftWorkspaceStatuses,
@@ -291,13 +292,15 @@ export async function applyTourPublishFromSnapshot(params: {
         statuses: catalogDraftWorkspaceStatuses,
       });
 
-  const draftSnapshot = params.sourceSnapshot
+  const rawDraftSnapshot = params.sourceSnapshot
     ? normalizeCatalogSnapshot(params.sourceSnapshot)
     : (latestDraftVersion?.snapshot ?? (liveBefore ? normalizeCatalogSnapshot(liveBefore) : null));
 
-  if (!draftSnapshot) {
+  if (!rawDraftSnapshot) {
     throw new Error('No draft snapshot is available for this tour.');
   }
+
+  const draftSnapshot = await sanitizeTourGalleryMediaSnapshot(params.tx, rawDraftSnapshot);
 
   const liveTour = await params.tx.tour.upsert({
     where: { id: params.tourId },

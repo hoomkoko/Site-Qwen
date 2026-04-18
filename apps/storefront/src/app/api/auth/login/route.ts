@@ -7,6 +7,7 @@ import { loginSchema, validateBody } from '@/lib/validations';
 import { log } from '@/lib/logger';
 import { checkBruteForce, recordFailedAttempt, clearFailedAttempts } from '@/lib/redis';
 import bcrypt from 'bcryptjs';
+import { sanitizeUserUploadAvatar } from '@/lib/non-gallery-upload-assets';
 
 // Timing-safe: kullanıcı bulunamadığında da bcrypt çalıştırarak zaman farkını ortadan kaldırır
 const DUMMY_HASH = '$2b$12$LJ3m4ys3Lg7l/OpGj20qYeOQmYkv1Xa9CHkY2JpC4AEG0LRmsNqWy';
@@ -63,7 +64,8 @@ export async function POST(req: NextRequest) {
     log('info', 'USER_LOGIN', { userId: user.id, ip });
 
     const { password: _, ...safeUser } = user;
-    return successResponse({ user: safeUser, token });
+    const sanitizedUser = await sanitizeUserUploadAvatar(safeUser);
+    return successResponse({ user: sanitizedUser, token });
   } catch (err: unknown) {
     log('error', 'LOGIN_ERROR', { details: { error: String(err) } });
     return errorResponse('Internal server error', 500);

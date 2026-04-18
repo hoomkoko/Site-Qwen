@@ -105,7 +105,7 @@ export async function GET(req: NextRequest, { params }: Params) {
     }
     const response = successResponse({
       ...tour,
-      reviews: tour.reviews.map(serializeReview),
+      reviews: await Promise.all(tour.reviews.map((review) => serializeReview(review))),
     });
     logApiTrace(trace, {
       event: 'API_TOUR_DETAIL',

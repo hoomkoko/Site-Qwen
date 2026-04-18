@@ -22,6 +22,7 @@ import {
   catalogDraftWorkspaceStatuses,
   createCatalogEntityVersion,
 } from '@/features/admin/catalog/lib/catalog-version-store';
+import { sanitizeTourGalleryMediaSnapshot } from '@/lib/gallery-backed-assets';
 
 function hasMeaningfulText(value: unknown) {
   return typeof value === 'string' && value.trim().length > 0;
@@ -234,27 +235,30 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    const enrichedTours = tours.map((tour) => {
-      const draftSnapshot = latestDraftByTourId.get(tour.id);
-      const mergedTour = draftSnapshot
-        ? {
-            ...tour,
-            ...draftSnapshot,
-            id: tour.id,
-            category: tour.category,
-            location: tour.location,
-            tourOptions: tour.tourOptions,
-            _count: tour._count,
-          }
-        : tour;
+    const enrichedTours = await Promise.all(
+      tours.map(async (tour) => {
+        const draftSnapshot = latestDraftByTourId.get(tour.id);
+        const mergedTour = draftSnapshot
+          ? {
+              ...tour,
+              ...draftSnapshot,
+              id: tour.id,
+              category: tour.category,
+              location: tour.location,
+              tourOptions: tour.tourOptions,
+              _count: tour._count,
+            }
+          : tour;
 
-      const completeness = getCompletenessMeta(mergedTour);
+        const sanitizedTour = await sanitizeTourGalleryMediaSnapshot(prisma, mergedTour);
+        const completeness = getCompletenessMeta(sanitizedTour);
 
-      return {
-        ...mergedTour,
-        completeness,
-      };
-    });
+        return {
+          ...sanitizedTour,
+          completeness,
+        };
+      })
+    );
 
     return successResponse({
       tours: enrichedTours,
@@ -293,6 +297,13 @@ export async function POST(req: NextRequest) {
     if (data.endDate && !endDate) return errorResponse('Invalid endDate format', 400);
 
     const result = await prisma.$transaction(async (tx) => {
+      const sanitizedMedia = await sanitizeTourGalleryMediaSnapshot(tx, {
+        mainImage: data.mainImage || null,
+        sideImages: data.sideImages || [],
+        images: data.images || [],
+        gallery: data.gallery || [],
+      });
+
       const tour = await tx.tour.create({
         data: {
           title: data.title,
@@ -307,10 +318,10 @@ export async function POST(req: NextRequest) {
           durationHours: data.durationHours ?? null,
           currency: data.currency,
           capacity: data.capacity,
-          mainImage: data.mainImage || null,
-          sideImages: data.sideImages || [],
-          images: data.images || [],
-          gallery: data.gallery || [],
+          mainImage: sanitizedMedia.mainImage as string | null,
+          sideImages: sanitizedMedia.sideImages as string[],
+          images: sanitizedMedia.images as string[],
+          gallery: sanitizedMedia.gallery as string[],
           badge: data.badge || null,
           highlights: data.highlights || [],
           itinerary: data.itinerary || Prisma.DbNull,
