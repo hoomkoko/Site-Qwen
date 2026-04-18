@@ -5,7 +5,11 @@ import type {
   AdminReviewsResponse,
 } from '@sealand/admin-sdk';
 
-import { fetchAdminGateway, getAdminGatewayBaseUrl } from './admin-gateway';
+import {
+  fetchAdminGateway,
+  getAdminGatewayBaseUrl,
+  resolveStorefrontAssetUrl,
+} from './admin-gateway';
 import { listSuperAdminTours, type SuperAdminTourRecord } from './super-admin-data';
 
 export type HomepageReadinessState = 'ready' | 'warning' | 'blocked';
@@ -362,10 +366,19 @@ export async function getHomepageMerchandisingWorkspace(): Promise<HomepageMerch
   const readiness = evaluateHomepageReadiness(homepage);
   const baseUrl = getAdminGatewayBaseUrl();
 
+  const rawDraftHero = homepage.draftSnapshot?.hero ?? homepage.hero;
+  const rawLiveHero = homepage.liveSnapshot?.hero ?? homepage.hero;
+
   return {
     homepage,
-    draftHero: homepage.draftSnapshot?.hero ?? homepage.hero,
-    liveHero: homepage.liveSnapshot?.hero ?? homepage.hero,
+    draftHero: {
+      ...rawDraftHero,
+      imageUrls: rawDraftHero.imageUrls.map((u) => resolveStorefrontAssetUrl(u)),
+    },
+    liveHero: {
+      ...rawLiveHero,
+      imageUrls: rawLiveHero.imageUrls.map((u) => resolveStorefrontAssetUrl(u)),
+    },
     featuredTourCandidates: [...tours]
       .map((tour) => ({
         ...tour,

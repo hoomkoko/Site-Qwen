@@ -1,4 +1,4 @@
-import { fetchAdminGateway, getStorefrontPublicBaseUrl } from './admin-gateway';
+import { fetchAdminGateway, resolveStorefrontAssetUrl } from './admin-gateway';
 import { getHomepageMerchandisingWorkspace } from './super-admin-merchandising-data';
 import { listSuperAdminTours, type SuperAdminTourRecord } from './super-admin-data';
 import {
@@ -103,18 +103,6 @@ function normalizeGalleryResponse(
   }
 
   return [];
-}
-
-function resolveStorefrontAssetUrl(url: string | null | undefined) {
-  const normalized = typeof url === 'string' ? url.trim() : '';
-  if (!normalized) return '';
-  if (/^https?:\/\//i.test(normalized)) return normalized;
-  if (normalized.startsWith('//')) return `https:${normalized}`;
-  if (normalized.startsWith('/')) return `${getStorefrontPublicBaseUrl()}${normalized}`;
-  if (normalized.startsWith('public/')) {
-    return `${getStorefrontPublicBaseUrl()}/${normalized.replace(/^public\//, '')}`;
-  }
-  return `${getStorefrontPublicBaseUrl()}/${normalized.replace(/^\.?\//, '')}`;
 }
 
 function asTrimmedString(value: unknown) {
@@ -812,6 +800,7 @@ export async function getDestinationGovernanceData() {
   const orderedList = homepageWorkspace.homepage.draftSnapshot?.destinationOrderIds ?? [];
   const enrichedDestinations = destinations.map((destination) => ({
     ...destination,
+    image: resolveStorefrontAssetUrl(destination.image),
     slug:
       typeof destination.langKey === 'string' && destination.langKey.trim().length > 0
         ? destination.langKey.trim().toLowerCase()
