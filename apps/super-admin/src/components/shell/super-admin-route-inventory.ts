@@ -90,6 +90,7 @@ export function getFixedRoleLabel(role: string): string {
 
 export interface SuperAdminNavItem {
   href: string;
+  pathname: string;
   label: string;
   description: string;
   shortcut?: string;
@@ -103,158 +104,197 @@ export interface SuperAdminNavGroup {
   children: SuperAdminNavItem[];
 }
 
-export const SUPER_ADMIN_NAV_GROUPS: readonly SuperAdminNavGroup[] = [
+export interface SuperAdminRouteDescriptor extends SuperAdminNavItem {
+  id: string;
+  surface: SuperAdminSurfaceId;
+  groupId: string;
+  groupLabel: string;
+  icon: string;
+}
+
+export interface SuperAdminBreadcrumbItem {
+  href: string;
+  label: string;
+}
+
+export const SUPER_ADMIN_ROUTE_INVENTORY: readonly SuperAdminRouteDescriptor[] = [
   {
-    id: 'dashboard',
-    label: 'Dashboard',
+    id: 'dashboard-home',
+    surface: 'dashboard',
+    groupId: 'dashboard',
+    groupLabel: 'Dashboard',
     icon: 'DS',
-    children: [
-      {
-        href: '/dashboard',
-        label: 'Dashboard',
-        description: 'Operational overview - bookings, revenue, pending tasks',
-        shortcut: 'G O',
-        primary: true,
-      },
-    ],
+    href: '/dashboard',
+    pathname: '/dashboard',
+    label: 'Dashboard',
+    description: 'Operational overview - bookings, revenue, pending tasks',
+    shortcut: 'G O',
+    primary: true,
   },
   {
-    id: 'tours',
-    label: 'Tours',
+    id: 'tours-list',
+    surface: 'tours',
+    groupId: 'tours',
+    groupLabel: 'Tours',
     icon: 'TR',
-    children: [
-      {
-        href: '/tours',
-        label: 'All Tours',
-        description: 'Tour catalog - manage lifecycle, pricing, and readiness',
-        shortcut: 'G T',
-        primary: true,
-      },
-      {
-        href: '/tours/new',
-        label: 'New Tour',
-        description: 'Create a new tour via guided wizard',
-        shortcut: 'N T',
-      },
-    ],
+    href: '/tours',
+    pathname: '/tours',
+    label: 'All Tours',
+    description: 'Tour catalog - manage lifecycle, pricing, and readiness',
+    shortcut: 'G T',
+    primary: true,
   },
   {
-    id: 'homepage',
-    label: 'Homepage',
+    id: 'tours-new',
+    surface: 'tours',
+    groupId: 'tours',
+    groupLabel: 'Tours',
+    icon: 'TR',
+    href: '/tours/new',
+    pathname: '/tours/new',
+    label: 'New Tour',
+    description: 'Create a new tour via guided wizard',
+    shortcut: 'N T',
+  },
+  {
+    id: 'homepage-editor',
+    surface: 'homepage',
+    groupId: 'homepage',
+    groupLabel: 'Homepage',
     icon: 'HP',
-    children: [
-      {
-        href: '/homepage',
-        label: 'Homepage Editor',
-        description: 'Edit blocks, featured tours, hero, and homepage sections',
-        shortcut: 'G H',
-        primary: true,
-      },
-    ],
+    href: '/homepage',
+    pathname: '/homepage',
+    label: 'Homepage Editor',
+    description: 'Edit blocks, featured tours, hero, and homepage sections',
+    shortcut: 'G H',
+    primary: true,
   },
   {
-    id: 'media',
-    label: 'Media Library',
+    id: 'media-library',
+    surface: 'media',
+    groupId: 'media',
+    groupLabel: 'Media Library',
     icon: 'ML',
-    children: [
-      {
-        href: '/media',
-        label: 'Media Library',
-        description: 'Upload, organize, crop, and manage all media assets',
-        shortcut: 'G M',
-        primary: true,
-      },
-    ],
+    href: '/media',
+    pathname: '/media',
+    label: 'Media Library',
+    description: 'Upload, organize, crop, and manage all media assets',
+    shortcut: 'G M',
+    primary: true,
   },
   {
-    id: 'taxonomy',
-    label: 'Categories & Destinations',
+    id: 'taxonomy-home',
+    surface: 'taxonomy',
+    groupId: 'taxonomy',
+    groupLabel: 'Categories & Destinations',
     icon: 'TX',
-    children: [
-      {
-        href: '/taxonomy',
-        label: 'Taxonomy',
-        description: 'Operate categories and destinations from one split workspace',
-        primary: true,
-      },
-      {
-        href: '/taxonomy?pane=destinations',
-        label: 'Destinations',
-        description: 'Manage destinations - create, edit, assign media, visibility',
-      },
-    ],
+    href: '/taxonomy',
+    pathname: '/taxonomy',
+    label: 'Taxonomy',
+    description: 'Operate categories and destinations from one split workspace',
+    primary: true,
   },
   {
-    id: 'bookings',
-    label: 'Bookings',
+    id: 'taxonomy-destinations',
+    surface: 'taxonomy',
+    groupId: 'taxonomy',
+    groupLabel: 'Categories & Destinations',
+    icon: 'TX',
+    href: '/taxonomy?pane=destinations',
+    pathname: '/taxonomy',
+    label: 'Destinations',
+    description: 'Manage destinations - create, edit, assign media, visibility',
+  },
+  {
+    id: 'bookings-home',
+    surface: 'bookings',
+    groupId: 'bookings',
+    groupLabel: 'Bookings',
     icon: 'BK',
-    children: [
-      {
-        href: '/bookings',
-        label: 'Bookings',
-        description: 'Live booking operations and customer fulfilment',
-        shortcut: 'G B',
-        primary: true,
-      },
-    ],
+    href: '/bookings',
+    pathname: '/bookings',
+    label: 'Bookings',
+    description: 'Live booking operations and customer fulfilment',
+    shortcut: 'G B',
+    primary: true,
   },
   {
-    id: 'reporting',
-    label: 'Reporting',
+    id: 'reporting-home',
+    surface: 'reporting',
+    groupId: 'reporting',
+    groupLabel: 'Reporting',
     icon: 'RP',
-    children: [
-      {
-        href: '/reporting',
-        label: 'Revenue and Reports',
-        description: 'Net revenue, bookings trends, conversion funnel, and exports',
-        shortcut: 'G R',
-        primary: true,
-      },
-    ],
+    href: '/reporting',
+    pathname: '/reporting',
+    label: 'Revenue and Reports',
+    description: 'Net revenue, bookings trends, conversion funnel, and exports',
+    shortcut: 'G R',
+    primary: true,
   },
   {
-    id: 'users',
-    label: 'Users & Roles',
+    id: 'users-home',
+    surface: 'users',
+    groupId: 'users',
+    groupLabel: 'Users & Roles',
     icon: 'UA',
-    children: [
-      {
-        href: '/users-access',
-        label: 'Users & Roles',
-        description: 'Invite users, assign roles, suspend access, view audit history',
-        shortcut: 'G U',
-        primary: true,
-      },
-    ],
+    href: '/users-access',
+    pathname: '/users-access',
+    label: 'Users & Roles',
+    description: 'Invite users, assign roles, suspend access, view audit history',
+    shortcut: 'G U',
+    primary: true,
   },
   {
-    id: 'reviews',
-    label: 'Reviews',
+    id: 'reviews-home',
+    surface: 'reviews',
+    groupId: 'reviews',
+    groupLabel: 'Reviews',
     icon: 'RV',
-    children: [
-      {
-        href: '/reviews',
-        label: 'Reviews',
-        description: 'Moderate pending reviews, inspect media, and clear queue backlog',
-        shortcut: 'G V',
-        primary: true,
-      },
-    ],
+    href: '/reviews',
+    pathname: '/reviews',
+    label: 'Reviews',
+    description: 'Moderate pending reviews, inspect media, and clear queue backlog',
+    shortcut: 'G V',
+    primary: true,
   },
   {
-    id: 'settings',
-    label: 'Settings',
+    id: 'settings-home',
+    surface: 'settings',
+    groupId: 'settings',
+    groupLabel: 'Settings',
     icon: 'SE',
-    children: [
-      {
-        href: '/settings',
-        label: 'Settings',
-        description: 'Platform configuration and preferences',
-        shortcut: 'G S',
-        primary: true,
-      },
-    ],
+    href: '/settings',
+    pathname: '/settings',
+    label: 'Settings',
+    description: 'Platform configuration and preferences',
+    shortcut: 'G S',
+    primary: true,
   },
 ] as const;
+
+export const SUPER_ADMIN_NAV_GROUPS: readonly SuperAdminNavGroup[] = Array.from(
+  SUPER_ADMIN_ROUTE_INVENTORY.reduce((groups, route) => {
+    if (!groups.has(route.groupId)) {
+      groups.set(route.groupId, {
+        id: route.groupId,
+        label: route.groupLabel,
+        icon: route.icon,
+        children: [],
+      });
+    }
+
+    groups.get(route.groupId)?.children.push({
+      href: route.href,
+      pathname: route.pathname,
+      label: route.label,
+      description: route.description,
+      shortcut: route.shortcut,
+      primary: route.primary,
+    });
+
+    return groups;
+  }, new Map<string, SuperAdminNavGroup>()).values()
+);
 
 export const SUPER_ADMIN_GOTO_SHORTCUTS: Readonly<Record<string, string>> = {
   o: '/dashboard',
@@ -307,25 +347,54 @@ export const SUPER_ADMIN_COMMAND_PALETTE_ITEMS = [
   ...SUPER_ADMIN_QUICK_ACTIONS,
 ] as const;
 
-export const BREADCRUMB_LABELS: Readonly<Record<string, string>> = {
-  '': 'Dashboard',
-  dashboard: 'Dashboard',
-  bookings: 'Bookings',
-  homepage: 'Homepage',
-  media: 'Media Library',
-  taxonomy: 'Taxonomy',
-  'users-access': 'Users & Roles',
-  tours: 'Tours',
-  options: 'Options',
-  categories: 'Categories',
-  destinations: 'Destinations',
-  reviews: 'Reviews',
-  governance: 'Users & Access',
-  audit: 'Audit Log',
-  roles: 'Users & Access',
-  'feature-flags': 'Feature Flags',
-  reporting: 'Reporting',
-  settings: 'Settings',
-  new: 'New',
-  preview: 'Preview',
-};
+function humanizeSegment(segment: string) {
+  return segment
+    .split('-')
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ');
+}
+
+function resolveDynamicBreadcrumbLabel(segments: string[], index: number) {
+  const segment = segments[index];
+
+  if (segment === 'new') return 'New Tour';
+  if (segment === 'preview') return 'Preview';
+
+  if (segments[0] === 'bookings' && index === 1) {
+    return 'Booking Detail';
+  }
+
+  if (segments[0] === 'tours' && index === 1) {
+    return 'Tour Studio';
+  }
+
+  return humanizeSegment(segment);
+}
+
+export function buildSuperAdminBreadcrumbs(pathname: string): SuperAdminBreadcrumbItem[] {
+  const normalizedPath = pathname.split('?')[0] || '/dashboard';
+  const segments = normalizedPath.split('/').filter(Boolean);
+  const crumbs: SuperAdminBreadcrumbItem[] = [{ href: '/dashboard', label: 'SeaLand' }];
+
+  if (segments.length === 0) {
+    return crumbs;
+  }
+
+  segments.forEach((_, index) => {
+    const href = `/${segments.slice(0, index + 1).join('/')}`;
+    const exactRoute =
+      SUPER_ADMIN_ROUTE_INVENTORY.find((route) => route.pathname === href) ??
+      SUPER_ADMIN_ROUTE_INVENTORY.find(
+        (route) => route.pathname === `/${segments[0]}` && index === 0
+      );
+
+    const label = exactRoute?.label ?? resolveDynamicBreadcrumbLabel(segments, index);
+
+    const previous = crumbs[crumbs.length - 1];
+    if (!previous || previous.href !== href) {
+      crumbs.push({ href, label });
+    }
+  });
+
+  return crumbs;
+}

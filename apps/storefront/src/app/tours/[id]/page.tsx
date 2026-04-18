@@ -139,7 +139,7 @@ export default async function TourPage({ params }: Props) {
   const initialTour = tour
     ? (serializeDates({
         ...tour,
-        reviews: tour.reviews.map(serializeReview),
+        reviews: await Promise.all(tour.reviews.map(serializeReview)),
       }) as Record<string, unknown>)
     : undefined;
 

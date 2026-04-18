@@ -1,0 +1,94 @@
+[
+  {
+    "path": "src/components/studio/tour-studio-workspace.tsx",
+    "reason": "Phase 3 Tour Studio decomposition is still in progress and this file remains the compatibility shell."
+  },
+  {
+    "path": "src/components/studio/tour-studio-editor-form.tsx",
+    "reason": "Legacy Tour Studio form still owns multiple authoring sections pending extraction."
+  },
+  {
+    "path": "src/components/studio/option-studio-editor-form.tsx",
+    "reason": "Option editor remains a legacy monolith until the Phase 3 drawer split is completed."
+  },
+  {
+    "path": "src/components/studio/homepage-control-form.tsx",
+    "reason": "Homepage form is still being decomposed alongside the Phase 3 content workflow."
+  },
+  {
+    "path": "src/app/(protected)/catalog/tours/tour-catalog-table.tsx",
+    "reason": "Catalog table still carries dense row interactions and inline controls from pre-split architecture."
+  },
+  {
+    "path": "src/app/(protected)/reporting/page.tsx",
+    "reason": "Reporting page remains a temporary consolidated surface until panel extraction lands."
+  },
+  {
+    "path": "src/app/(protected)/media/media-library-page-content.tsx",
+    "reason": "Media page still owns multiple browse/review/reorder states pending feature-level extraction."
+  },
+  {
+    "path": "src/components/workspace/media-library-workspace.tsx",
+    "reason": "Legacy workspace implementation remains for compatibility while media components migrate to feature ownership."
+  },
+  {
+    "path": "src/app/(protected)/taxonomy/page.tsx",
+    "reason": "Taxonomy split-pane was rebuilt recently and still needs follow-up extraction into smaller panels."
+  },
+  {
+    "path": "src/components/workspace/media-picker-field.tsx",
+    "reason": "Media picker still serves multiple surfaces and has not yet been split into smaller primitive helpers."
+  },
+  {
+    "path": "src/app/(protected)/catalog/tours/new/new-tour-wizard.tsx",
+    "reason": "Guided new-tour wizard is still a large multi-step compatibility surface."
+  },
+  {
+    "path": "src/app/(protected)/dashboard/page.tsx",
+    "reason": "Dashboard remains a consolidated route composition file pending further panel extraction."
+  },
+  {
+    "path": "src/components/workspace/language-selector.tsx",
+    "reason": "Language selection utilities still combine multiple related components in one legacy file."
+  },
+  {
+    "path": "src/components/workspace/users-access-table.tsx",
+    "reason": "Legacy users table remains as a fallback while the tabbed Users & Access surface stabilizes."
+  },
+  {
+    "path": "src/components/workspace/inline-repeater-table.tsx",
+    "reason": "Repeater field migration to categorized form ownership has not been completed yet."
+  },
+  {
+    "path": "src/components/workspace/reviews-queue.tsx",
+    "reason": "Reviews queue still combines list and detail interactions in one legacy component."
+  },
+  {
+    "path": "src/components/workspace/control-plane-primitives.tsx",
+    "reason": "Shared control-plane primitives still need incremental migration into ui/forms/data ownership buckets."
+  },
+  {
+    "path": "src/app/(protected)/catalog/actions.ts",
+    "reason": "Catalog actions are still a large compatibility module spanning wizard and studio mutations."
+  },
+  {
+    "path": "src/lib/super-admin-studio-data.ts",
+    "reason": "Studio DTO shaping remains centralized until the Phase 3 studio split finishes."
+  },
+  {
+    "path": "src/lib/super-admin-control-data.ts",
+    "reason": "Control data still aggregates multiple surfaces and requires further seam extraction."
+  },
+  {
+    "path": "src/lib/super-admin-bookings-data.ts",
+    "reason": "Bookings logic remains consolidated until queue slices are extracted into smaller modules."
+  },
+  {
+    "path": "src/app/(protected)/content-media/library/actions.ts",
+    "reason": "Legacy content-media action shim remains for redirect compatibility."
+  },
+  {
+    "path": "src/lib/super-admin-data.ts",
+    "reason": "Catalog data normalization still serves multiple routes and has not yet been fully split."
+  }
+]
