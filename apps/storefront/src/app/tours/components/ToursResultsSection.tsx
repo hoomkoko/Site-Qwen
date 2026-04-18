@@ -239,7 +239,7 @@ export function ToursResultsSection({
               }
             >
               {tours.map((tour, index) => (
-                <div key={tour.id}>
+                <div key={tour.id} className={viewMode === 'grid' ? 'h-full' : undefined}>
                   <TourCard
                     tour={tour}
                     formatPrice={formatPrice}

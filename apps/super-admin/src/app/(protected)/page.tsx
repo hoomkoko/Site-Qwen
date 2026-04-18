@@ -179,30 +179,54 @@ function Funnel({ stages }: { stages: ReturnType<typeof buildStorefrontFunnelSta
 
   return (
     <div className="ds-funnel" role="list" aria-label="Storefront funnel">
-      {stages.map((s, i) => (
-        <div key={s.key} className="ds-funnel-row" role="listitem">
-          <span className="ds-funnel-step">{i + 1}</span>
-          <div className="ds-funnel-bar-wrap">
-            <div
-              className="ds-funnel-bar"
-              style={{ width: `${Math.max(4, Math.round((s.count / max) * 100))}%` }}
-            />
+      {stages.map((s, i) => {
+        const fromFirst = first ? Math.round((s.count / first) * 100) : 0;
+        return (
+          <div key={s.key} className="ds-funnel-row" role="listitem">
+            <div className="ds-funnel-row-head">
+              <span className="ds-funnel-step">{i + 1}</span>
+              <span className="ds-funnel-label">{s.label}</span>
+              <div className="ds-funnel-metrics">
+                <span className="ds-funnel-count">{s.count.toLocaleString()}</span>
+                {i > 0 ? (
+                  <>
+                    <span className="ds-funnel-badge ds-funnel-badge-conv">
+                      {s.conversionPctFromPrevious ?? 0}% conv
+                    </span>
+                    <span className="ds-funnel-badge ds-funnel-badge-drop">
+                      −{s.dropOffPctFromPrevious ?? 0}% drop
+                    </span>
+                  </>
+                ) : (
+                  <span className="ds-funnel-badge ds-funnel-badge-entry">Entry</span>
+                )}
+              </div>
+            </div>
+            <div className="ds-funnel-bar-row">
+              <div className="ds-funnel-bar-wrap">
+                <div
+                  className="ds-funnel-bar"
+                  style={{ width: `${Math.max(4, Math.round((s.count / max) * 100))}%` }}
+                />
+              </div>
+              {i > 0 && (
+                <div className="ds-funnel-hover-detail" role="tooltip">
+                  <span>
+                    Drop-off: <strong>{s.dropOffFromPrevious ?? 0}</strong> (
+                    {s.dropOffPctFromPrevious ?? 0}%)
+                  </span>
+                  <span>
+                    Conversion from prev: <strong>{s.conversionPctFromPrevious ?? 0}%</strong>
+                  </span>
+                  <span>
+                    From start: <strong>{fromFirst}%</strong>
+                  </span>
+                </div>
+              )}
+            </div>
           </div>
-          <div className="ds-funnel-info">
-            <span className="ds-funnel-label">{s.label}</span>
-            <span className="ds-funnel-count">{s.count.toLocaleString()}</span>
-            {i > 0 ? (
-              <span className="ds-funnel-conv">
-                Drop-off {s.dropOffFromPrevious ?? 0} ({s.dropOffPctFromPrevious ?? 0}%) -
-                Conversion {s.conversionPctFromPrevious ?? 0}% - From first{' '}
-                {first ? Math.round((s.count / first) * 100) : 0}%
-              </span>
-            ) : (
-              <span className="ds-funnel-conv ds-funnel-entry">Entry stage</span>
-            )}
-          </div>
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }
@@ -525,14 +549,9 @@ export async function DashboardPageContent({ searchParams }: DashboardPageProps)
           description="Operational overview for SeaLand storefront"
           meta={`Range: ${window.label}${window.compareEnabled ? ` (${window.compareLabel})` : ''} - ${bookingsRes.value.pagination.total.toLocaleString()} bookings indexed`}
           actions={
-            <>
-              <Link href="/tours/new" className="control-primary-link">
-                Create tour
-              </Link>
-              <Link href="/bookings?status=pending" className="control-secondary-link">
-                Booking issues
-              </Link>
-            </>
+            <Link href="/bookings?status=pending" className="control-secondary-link">
+              Booking issues
+            </Link>
           }
         />
         <div className="s2d-header-controls">
@@ -1048,29 +1067,29 @@ export async function DashboardPageContent({ searchParams }: DashboardPageProps)
           }
         />
         <div className="data-table-wrapper">
-          <table className="data-table s2d-table-wide" aria-label="Recent bookings">
+          <table className="data-table s2d-table-recent-bookings" aria-label="Recent bookings">
             <colgroup>
+              <col style={{ width: '88px' }} />
+              <col style={{ width: '160px' }} />
+              <col style={{ width: '160px' }} />
               <col style={{ width: '90px' }} />
-              <col />
-              <col style={{ width: '180px' }} />
-              <col style={{ width: '100px' }} />
               <col style={{ width: '80px' }} />
-              <col style={{ width: '90px' }} />
-              <col style={{ width: '90px' }} />
-              <col style={{ width: '100px' }} />
-              <col style={{ width: '90px' }} />
+              <col style={{ width: '88px' }} />
+              <col style={{ width: '88px' }} />
+              <col style={{ width: '96px' }} />
+              <col style={{ width: '80px' }} />
             </colgroup>
             <thead>
               <tr>
-                <th>Reference</th>
+                <th>Ref</th>
                 <th>Customer</th>
                 <th>Tour</th>
                 <th>Option</th>
                 <th>Amount</th>
-                <th>Payment status</th>
-                <th>Booking status</th>
-                <th>Date / time</th>
-                <th>Action</th>
+                <th>Payment</th>
+                <th>Status</th>
+                <th>Date</th>
+                <th>Open</th>
               </tr>
             </thead>
             <tbody>
@@ -1105,7 +1124,7 @@ export async function DashboardPageContent({ searchParams }: DashboardPageProps)
                   </td>
                   <td>
                     <Link href={`/bookings/${b.id}`} className="control-secondary-link">
-                      Open booking
+                      Open
                     </Link>
                   </td>
                 </tr>
@@ -1142,15 +1161,15 @@ export async function DashboardPageContent({ searchParams }: DashboardPageProps)
           <EmptyState title="No tours need attention" description="Catalog readiness is healthy." />
         ) : (
           <div className="data-table-wrapper">
-            <table className="data-table s2d-table-wide" aria-label="Tours needing attention">
+            <table className="data-table s2d-table-attention" aria-label="Tours needing attention">
               <colgroup>
                 <col />
-                <col style={{ width: '70px' }} />
+                <col style={{ width: '68px' }} />
+                <col style={{ width: '110px' }} />
                 <col style={{ width: '120px' }} />
-                <col style={{ width: '130px' }} />
-                <col style={{ width: '100px' }} />
-                <col style={{ width: '100px' }} />
-                <col style={{ width: '130px' }} />
+                <col style={{ width: '96px' }} />
+                <col style={{ width: '96px' }} />
+                <col style={{ width: '120px' }} />
               </colgroup>
               <thead>
                 <tr>
@@ -1158,30 +1177,40 @@ export async function DashboardPageContent({ searchParams }: DashboardPageProps)
                   <th>Status</th>
                   <th>Readiness</th>
                   <th>Media health</th>
-                  <th>Last edited by</th>
-                  <th>Last published</th>
-                  <th>Quick action</th>
+                  <th>Edited by</th>
+                  <th>Published</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {toursAttention.map((tour) => (
                   <tr key={tour.id}>
                     <td>
-                      <strong>{tour.title}</strong>
+                      <div>
+                        <strong>{tour.title}</strong>
+                        {tour.missingIndicators.length > 0 && (
+                          <span className="ds-table-meta">
+                            Missing: {tour.missingIndicators.slice(0, 2).join(', ')}
+                          </span>
+                        )}
+                      </div>
                     </td>
                     <td>
                       <span className="ds-table-meta">{tour.statusLabel}</span>
                     </td>
                     <td>
-                      <span className="ds-readiness-score">
-                        {tour.readinessScore}% (
-                        {tour.missingIndicators.slice(0, 2).join(', ') || 'healthy'})
+                      <span
+                        className={`ds-readiness-score${tour.readinessScore < 60 ? 'ds-readiness-low' : tour.readinessScore < 80 ? 'ds-readiness-mid' : 'ds-readiness-ok'}`}
+                      >
+                        {tour.readinessScore}%
                       </span>
                     </td>
                     <td>
-                      <SeverityBadge severity={tour.mediaHealth === 'issue' ? 'warning' : 'info'}>
+                      <span
+                        className={`ds-media-pill${tour.mediaHealth === 'issue' ? 'ds-media-pill-issue' : tour.mediaHealth === 'warning' ? 'ds-media-pill-warn' : 'ds-media-pill-ok'}`}
+                      >
                         {tour.mediaHealthHint}
-                      </SeverityBadge>
+                      </span>
                     </td>
                     <td>
                       <span className="ds-table-meta">{tour.ownerLabel}</span>
@@ -1192,9 +1221,9 @@ export async function DashboardPageContent({ searchParams }: DashboardPageProps)
                       </span>
                     </td>
                     <td>
-                      <div className="s2d-inline-actions">
+                      <div className="s2d-inline-actions s2d-inline-actions-start">
                         <Link href={`/tours/${tour.id}`} className="control-secondary-link">
-                          Open studio
+                          Studio
                         </Link>
                         <Link
                           href={`/tours/${tour.id}?preview=1`}

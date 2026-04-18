@@ -510,10 +510,6 @@ export function SuperAdminShell({
                 }}
               />
 
-              <Link href="/tours/new" className="control-primary-link toolbar-primary-action">
-                {t('New Tour')}
-              </Link>
-
               <UserMenu session={session} />
             </div>
           </header>

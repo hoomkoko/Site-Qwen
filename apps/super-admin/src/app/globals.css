@@ -12257,15 +12257,21 @@ body {
 .ds-funnel {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 10px;
   margin-top: var(--space-3);
 }
 
 .ds-funnel-row {
-  display: grid;
-  grid-template-columns: 20px 1fr 180px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ds-funnel-row-head {
+  display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2);
+  min-width: 0;
 }
 
 .ds-funnel-step {
@@ -12282,11 +12288,64 @@ body {
   flex-shrink: 0;
 }
 
+.ds-funnel-label {
+  font-size: var(--text-meta);
+  font-weight: 500;
+  color: var(--text-primary);
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ds-funnel-metrics {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.ds-funnel-count {
+  font-size: var(--text-meta);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.ds-funnel-badge {
+  font-size: 0.65rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 99px;
+  white-space: nowrap;
+}
+
+.ds-funnel-badge-entry {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.ds-funnel-badge-conv {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.ds-funnel-badge-drop {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.ds-funnel-bar-row {
+  position: relative;
+  padding-left: 28px;
+}
+
 .ds-funnel-bar-wrap {
   height: 8px;
   background: var(--color-border-subtle);
   border-radius: 99px;
-  overflow: hidden;
+  overflow: visible;
+  cursor: default;
 }
 
 .ds-funnel-bar {
@@ -12296,31 +12355,32 @@ body {
   transition: width 0.35s ease;
 }
 
-.ds-funnel-info {
+.ds-funnel-hover-detail {
+  display: none;
+  position: absolute;
+  top: 14px;
+  left: 28px;
+  z-index: 20;
+  background: var(--surface-raised);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 8px;
+  padding: 8px 12px;
+  flex-direction: column;
+  gap: 4px;
+  box-shadow: 0 4px 16px rgba(16, 32, 48, 0.14);
+  min-width: 230px;
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+  pointer-events: none;
+}
+
+.ds-funnel-bar-row:hover .ds-funnel-hover-detail {
   display: flex;
-  align-items: center;
-  gap: var(--space-3);
 }
 
-.ds-funnel-label {
-  font-size: var(--text-meta);
-  font-weight: 500;
+.ds-funnel-hover-detail strong {
   color: var(--text-primary);
-  min-width: 90px;
-}
-
-.ds-funnel-count {
-  font-size: var(--text-meta);
   font-weight: 700;
-  color: var(--text-primary);
-  min-width: 36px;
-  text-align: right;
-}
-
-.ds-funnel-conv {
-  font-size: 0.7rem;
-  color: var(--text-muted);
-  white-space: nowrap;
 }
 
 .ds-funnel-entry {
@@ -14585,6 +14645,12 @@ body {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+  justify-content: flex-start;
+  align-items: center;
+}
+
+.s2d-inline-actions-start {
+  justify-content: flex-start;
 }
 
 .ds-custom-range-controls {
@@ -14632,7 +14698,9 @@ body {
   }
 
   .s2d-table-medium,
-  .s2d-table-wide {
+  .s2d-table-wide,
+  .s2d-table-recent-bookings,
+  .s2d-table-attention {
     min-width: 100%;
   }
 
@@ -14665,6 +14733,48 @@ body {
 
 .s2d-table-wide {
   min-width: 1120px;
+}
+
+/* recent bookings — fixed-layout, no horizontal stretch */
+.s2d-table-recent-bookings {
+  min-width: 940px;
+  max-width: 100%;
+  table-layout: fixed;
+}
+
+/* tours needing attention — fixed-layout */
+.s2d-table-attention {
+  min-width: 860px;
+  max-width: 100%;
+  table-layout: fixed;
+}
+
+/* media health pill — replaces SeverityBadge in tours-attention table */
+.ds-media-pill {
+  display: inline-block;
+  font-size: 0.69rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 99px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.ds-media-pill-ok {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.ds-media-pill-warn {
+  background: rgba(145, 100, 18, 0.13);
+  color: #7a5510;
+}
+
+.ds-media-pill-issue {
+  background: var(--danger-soft);
+  color: var(--danger);
 }
 
 /* ── Stacked-cell (title + meta div) — prevent row height blowout ─────────── */
@@ -14729,6 +14839,7 @@ body {
 .data-table .s2d-inline-actions {
   flex-wrap: nowrap;
   align-items: center;
+  justify-content: flex-start;
 }
 
 .data-table .control-secondary-link {
