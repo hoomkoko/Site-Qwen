@@ -72,6 +72,18 @@ export function getStorefrontPublicBaseUrl() {
   return 'https://sitesealandtrip.duckdns.org';
 }
 
+export function resolveStorefrontAssetUrl(url: string | null | undefined) {
+  const normalized = typeof url === 'string' ? url.trim() : '';
+  if (!normalized) return '';
+  if (/^https?:\/\//i.test(normalized)) return normalized;
+  if (normalized.startsWith('//')) return `https:${normalized}`;
+  if (normalized.startsWith('/')) return `${getStorefrontPublicBaseUrl()}${normalized}`;
+  if (normalized.startsWith('public/')) {
+    return `${getStorefrontPublicBaseUrl()}/${normalized.replace(/^public\//, '')}`;
+  }
+  return `${getStorefrontPublicBaseUrl()}/${normalized.replace(/^\.?\//, '')}`;
+}
+
 async function buildForwardedCookieHeader() {
   const { cookies } = await import('next/headers');
   const cookieStore = await cookies();

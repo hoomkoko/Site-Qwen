@@ -6,7 +6,7 @@ import { redirect } from 'next/navigation';
 import {
   AdminGatewayError,
   fetchAdminGateway,
-  getStorefrontPublicBaseUrl,
+  resolveStorefrontAssetUrl,
 } from '@/lib/admin-gateway';
 import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
 
@@ -150,18 +150,6 @@ function asString(value: unknown) {
 
 function asNumber(value: unknown) {
   return typeof value === 'number' && Number.isFinite(value) ? value : null;
-}
-
-function resolveStorefrontAssetUrl(url: string | null | undefined) {
-  const normalized = typeof url === 'string' ? url.trim() : '';
-  if (!normalized) return '';
-  if (/^https?:\/\//i.test(normalized)) return normalized;
-  if (normalized.startsWith('//')) return `https:${normalized}`;
-  if (normalized.startsWith('/')) return `${getStorefrontPublicBaseUrl()}${normalized}`;
-  if (normalized.startsWith('public/')) {
-    return `${getStorefrontPublicBaseUrl()}/${normalized.replace(/^public\//, '')}`;
-  }
-  return `${getStorefrontPublicBaseUrl()}/${normalized.replace(/^\.?\//, '')}`;
 }
 
 function getAutomationRecord(automation: Record<string, unknown> | null | undefined) {
