@@ -9,9 +9,10 @@ interface GoogleMapsPickerProps {
   onLocationChange: (location: { lat: string; lng: string; address: string }) => void;
 }
 
+/* eslint-disable @typescript-eslint/no-explicit-any */
 declare global {
   interface Window {
-    google?: typeof google;
+    google?: any;
     initGoogleMapsPicker?: () => void;
   }
 }
@@ -46,10 +47,14 @@ function loadGoogleMapsScript(apiKey: string): Promise<void> {
   return scriptLoadPromise;
 }
 
+function gmaps(): any {
+  return window.google?.maps;
+}
+
 export function GoogleMapsPicker({ lat, lng, address, onLocationChange }: GoogleMapsPickerProps) {
   const mapContainerRef = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<google.maps.Map | null>(null);
-  const markerRef = useRef<google.maps.Marker | null>(null);
+  const mapRef = useRef<any>(null);
+  const markerRef = useRef<any>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [mapReady, setMapReady] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -57,9 +62,9 @@ export function GoogleMapsPicker({ lat, lng, address, onLocationChange }: Google
   const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_KEY ?? '';
 
   const reverseGeocode = useCallback(
-    (latLng: google.maps.LatLng) => {
-      const geocoder = new google.maps.Geocoder();
-      geocoder.geocode({ location: latLng }, (results, status) => {
+    (latLng: any) => {
+      const geocoder = new (gmaps().Geocoder)();
+      geocoder.geocode({ location: latLng }, (results: any[] | null, status: string) => {
         if (status === 'OK' && results?.[0]) {
           onLocationChange({
             lat: latLng.lat().toFixed(6),
@@ -102,10 +107,13 @@ export function GoogleMapsPicker({ lat, lng, address, onLocationChange }: Google
   useEffect(() => {
     if (!mapReady || !mapContainerRef.current || mapRef.current) return;
 
+    const maps = gmaps();
+    if (!maps) return;
+
     const initialLat = parseFloat(lat) || 41.0082;
     const initialLng = parseFloat(lng) || 28.9784;
 
-    const map = new google.maps.Map(mapContainerRef.current, {
+    const map = new maps.Map(mapContainerRef.current, {
       center: { lat: initialLat, lng: initialLng },
       zoom: lat && lng ? 15 : 12,
       mapTypeControl: false,
@@ -113,7 +121,7 @@ export function GoogleMapsPicker({ lat, lng, address, onLocationChange }: Google
       fullscreenControl: false,
     });
 
-    const marker = new google.maps.Marker({
+    const marker = new maps.Marker({
       position: { lat: initialLat, lng: initialLng },
       map,
       draggable: true,
@@ -124,7 +132,7 @@ export function GoogleMapsPicker({ lat, lng, address, onLocationChange }: Google
       marker.setVisible(false);
     }
 
-    map.addListener('click', (event: google.maps.MapMouseEvent) => {
+    map.addListener('click', (event: any) => {
       if (!event.latLng) return;
       marker.setPosition(event.latLng);
       marker.setVisible(true);
@@ -138,7 +146,7 @@ export function GoogleMapsPicker({ lat, lng, address, onLocationChange }: Google
     });
 
     if (searchInputRef.current) {
-      const autocomplete = new google.maps.places.Autocomplete(searchInputRef.current, {
+      const autocomplete = new maps.places.Autocomplete(searchInputRef.current, {
         types: ['geocode', 'establishment'],
       });
       autocomplete.bindTo('bounds', map);
