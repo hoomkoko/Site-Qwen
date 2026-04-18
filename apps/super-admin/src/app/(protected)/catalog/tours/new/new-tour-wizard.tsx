@@ -27,7 +27,6 @@ interface WizardState {
   mainImage: string;
   galleryUrls: string[];
   optionTitle: string;
-  optionPrice: string;
   optionLanguage: string;
   optionTimeSlot: string;
   pricingType: 'PER_PERSON' | 'PER_GROUP' | 'PER_HOUR';
@@ -36,10 +35,8 @@ interface WizardState {
   infantPrice: string;
   currency: string;
   meetingAddress: string;
-  meetingInstructions: string;
   meetingLat: string;
   meetingLng: string;
-  arrivalGuidance: string;
 }
 
 const IDLE_STATE: StudioMutationState = { status: 'idle', message: '' };
@@ -65,7 +62,6 @@ function buildInitialState(references: TourEditorReferenceData): WizardState {
     mainImage: '',
     galleryUrls: [],
     optionTitle: '',
-    optionPrice: '',
     optionLanguage: '',
     optionTimeSlot: '',
     pricingType: 'PER_PERSON',
@@ -74,10 +70,8 @@ function buildInitialState(references: TourEditorReferenceData): WizardState {
     infantPrice: '',
     currency: 'TRY',
     meetingAddress: '',
-    meetingInstructions: '',
     meetingLat: '',
     meetingLng: '',
-    arrivalGuidance: '',
   };
 }
 
@@ -108,12 +102,7 @@ function isStepValid(step: number, state: WizardState) {
 function meetingPointPayload(state: WizardState) {
   if (!state.meetingAddress.trim()) return '';
 
-  const parts = [
-    state.meetingAddress.trim(),
-    state.meetingInstructions.trim(),
-    state.meetingLat.trim(),
-    state.meetingLng.trim(),
-  ];
+  const parts = [state.meetingAddress.trim(), '', state.meetingLat.trim(), state.meetingLng.trim()];
 
   return parts.join('|');
 }
@@ -121,7 +110,6 @@ function meetingPointPayload(state: WizardState) {
 function firstOptionSeedBullets(state: WizardState) {
   const bullets = [
     state.optionTitle.trim() && `First option seed: ${state.optionTitle.trim()}`,
-    state.optionPrice.trim() && `Seed price: ${state.optionPrice.trim()} ${state.currency.trim()}`,
     state.optionLanguage.trim() && `Seed language: ${state.optionLanguage.trim()}`,
     state.optionTimeSlot.trim() && `Seed departure: ${state.optionTimeSlot.trim()}`,
   ].filter(Boolean);
@@ -428,17 +416,6 @@ export function NewTourWizard({
                   />
                 </label>
                 <label className="field">
-                  <span>First option price (seed)</span>
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={state.optionPrice}
-                    onChange={(event) => update('optionPrice', event.target.value)}
-                    placeholder="Optional override"
-                  />
-                </label>
-                <label className="field">
                   <span>Language (seed)</span>
                   <input
                     type="text"
@@ -470,50 +447,12 @@ export function NewTourWizard({
                   />
                 </div>
                 <label className="field field-span-full">
-                  <span>Meeting point address</span>
+                  <span>Location name</span>
                   <input
                     type="text"
                     value={state.meetingAddress}
                     onChange={(event) => update('meetingAddress', event.target.value)}
-                    placeholder="Pier, street, landmark"
-                  />
-                </label>
-                <label className="field field-span-full">
-                  <span>Meeting instructions</span>
-                  <textarea
-                    rows={3}
-                    value={state.meetingInstructions}
-                    onChange={(event) => update('meetingInstructions', event.target.value)}
-                    placeholder="How guests find the guide"
-                  />
-                </label>
-                <label className="field">
-                  <span>Latitude</span>
-                  <input
-                    type="number"
-                    step="any"
-                    value={state.meetingLat}
-                    onChange={(event) => update('meetingLat', event.target.value)}
-                    placeholder="Auto-filled from map"
-                  />
-                </label>
-                <label className="field">
-                  <span>Longitude</span>
-                  <input
-                    type="number"
-                    step="any"
-                    value={state.meetingLng}
-                    onChange={(event) => update('meetingLng', event.target.value)}
-                    placeholder="Auto-filled from map"
-                  />
-                </label>
-                <label className="field field-span-full">
-                  <span>Arrival guidance</span>
-                  <input
-                    type="text"
-                    value={state.arrivalGuidance}
-                    onChange={(event) => update('arrivalGuidance', event.target.value)}
-                    placeholder="e.g. Arrive 15 minutes early"
+                    placeholder="Auto-filled from map — click to edit"
                   />
                 </label>
               </div>
@@ -546,7 +485,7 @@ export function NewTourWizard({
 
                 <input type="hidden" name="meetingType" value="MEETING_POINT" />
                 <input type="hidden" name="meetingPoints" value={meetingPointPayload(state)} />
-                <input type="hidden" name="arrivalGuidance" value={state.arrivalGuidance} />
+                <input type="hidden" name="arrivalGuidance" value="" />
 
                 <input type="hidden" name="marketingBadges" value={firstOptionSeedBullets(state)} />
 
