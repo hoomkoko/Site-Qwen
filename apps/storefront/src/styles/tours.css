@@ -214,9 +214,31 @@
   gap: 2rem;
 }
 
+.tour-itinerary-map-panel {
+  height: 320px;
+  min-height: 320px;
+}
+
+.tour-itinerary-map-canvas,
+.tour-itinerary-map-canvas > * {
+  width: 100%;
+  height: 100%;
+}
+
+.tour-pdp-shell {
+  padding-bottom: 1.5rem;
+}
+
 /* Mobile sticky bottom bar — hidden on desktop */
 .tour-mobile-book-bar {
   display: none;
+}
+
+@media (min-width: 768px) {
+  .tour-itinerary-map-panel {
+    height: 400px;
+    min-height: 400px;
+  }
 }
 
 @media (max-width: 768px) {
@@ -226,10 +248,9 @@
     gap: 1.5rem !important;
   }
 
-  /* ── Right sidebar: show ABOVE left content on mobile ── */
+  /* ── Right sidebar: keep booking tools below the content flow on mobile ── */
   .tour-detail-sidebar {
     position: static !important;
-    order: -1;
     width: 100%;
   }
 
@@ -282,6 +303,14 @@
     box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.1);
     border-top: 1px solid #f1f5f9;
     z-index: 9900;
+  }
+
+  .tour-sticky-mobile-bar {
+    padding-bottom: calc(0.85rem + env(safe-area-inset-bottom));
+  }
+
+  .tour-pdp-shell {
+    padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
   }
 
   /* ── Push page content above sticky bars ── */

@@ -93,8 +93,8 @@ export function TourItinerarySection({
         </div>
 
         {/* Right: map */}
-        <div className="border-border bg-muted relative order-1 h-[320px] flex-1 overflow-hidden rounded-2xl border md:order-2 md:h-[400px]">
-          {mapNode}
+        <div className="tour-itinerary-map-panel border-border bg-muted relative order-1 flex-1 overflow-hidden rounded-2xl border md:order-2">
+          <div className="tour-itinerary-map-canvas">{mapNode}</div>
           {!mapLoaded && (
             <div className="absolute inset-0 z-10 flex items-center justify-center">
               <div className="bg-background/90 max-w-[280px] rounded-2xl p-6 text-center shadow-[var(--shadow-card)] backdrop-blur-sm">

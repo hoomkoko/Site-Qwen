@@ -27,8 +27,9 @@ describe('TourItinerarySection', () => {
 
     expect(html).toContain('Map Content');
     expect(html).toContain('Interactive Map');
-    expect(html).toContain('order-1 h-[320px]');
-    expect(html).toContain('order-2 relative w-full');
+    expect(html).toContain('tour-itinerary-map-panel');
+    expect(html).toContain('tour-itinerary-map-canvas');
+    expect(html).toContain('relative order-2 w-full');
   });
 
   it('removes the fallback overlay after the map is loaded', () => {
