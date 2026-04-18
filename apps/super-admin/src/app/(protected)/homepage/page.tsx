@@ -1,6 +1,7 @@
 import Link from 'next/link';
 
 import { StatusBadge } from '@/components/shell/status-badge';
+import { HomepagePreviewConsole } from '@/components/studio/homepage-preview-console';
 import { HomepageControlForm } from '@/components/studio/homepage-control-form';
 import { HomepageReleasePanel } from '@/components/studio/homepage-release-panel';
 import {
@@ -204,6 +205,16 @@ export default async function HomepagePage() {
               </p>
             )}
           </section>
+
+          <HomepagePreviewConsole
+            heroTitle={workspace.draftHero.title}
+            heroSubtitle={workspace.draftHero.subtitle}
+            blockCount={workspace.homepage.draftSnapshot?.blocks?.length ?? 0}
+            featuredTourCount={workspace.homepage.draftSnapshot?.featuredTourIds.length ?? 0}
+            destinationCount={workspace.homepage.draftSnapshot?.visibleDestinationIds.length ?? 0}
+            pendingChangeCount={workspace.pendingChanges.length}
+            previewUrls={workspace.previewUrls}
+          />
 
           <section className="workspace-panel studio-section">
             <HomepageControlForm

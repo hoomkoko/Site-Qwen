@@ -172,13 +172,13 @@ export const SUPER_ADMIN_NAV_GROUPS: readonly SuperAdminNavGroup[] = [
     icon: 'TX',
     children: [
       {
-        href: '/taxonomy/categories',
-        label: 'Categories',
-        description: 'Manage tour categories - create, edit, reorder, archive',
+        href: '/taxonomy',
+        label: 'Taxonomy',
+        description: 'Operate categories and destinations from one split workspace',
         primary: true,
       },
       {
-        href: '/taxonomy/destinations',
+        href: '/taxonomy?pane=destinations',
         label: 'Destinations',
         description: 'Manage destinations - create, edit, assign media, visibility',
       },

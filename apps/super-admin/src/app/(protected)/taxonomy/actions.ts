@@ -21,17 +21,31 @@ function parseOptionalNumber(value: FormDataEntryValue | null) {
 }
 
 function buildRedirectPath(
-  basePath: '/taxonomy/categories' | '/taxonomy/destinations',
+  basePath: '/taxonomy' | '/taxonomy/categories' | '/taxonomy/destinations',
   status: 'success' | 'error',
   message: string,
-  selected?: string | null
+  selected?: string | null,
+  pane?: 'categories' | 'destinations'
 ) {
   const params = new URLSearchParams({
     taxonomyStatus: status,
     taxonomyMessage: message,
   });
-  if (selected) params.set('selected', selected);
+  if (pane === 'categories' && selected) params.set('category', selected);
+  if (pane === 'destinations' && selected) params.set('destination', selected);
+  if (!pane && selected) params.set('selected', selected);
+  if (basePath === '/taxonomy' && pane) params.set('pane', pane);
   return `${basePath}?${params.toString()}`;
+}
+
+function resolveTaxonomyReturn(
+  formData: FormData,
+  fallbackPath: '/taxonomy/categories' | '/taxonomy/destinations',
+  pane: 'categories' | 'destinations'
+) {
+  return formData.get('returnTo') === 'split-pane'
+    ? { path: '/taxonomy' as const, pane }
+    : { path: fallbackPath, pane: undefined };
 }
 
 function revalidateTaxonomySurfaces() {
@@ -93,6 +107,7 @@ async function syncHomepageDestinationPlacement(input: {
 
 export async function createCategoryAction(formData: FormData) {
   await requireSuperAdminSurfaceAccess('taxonomy');
+  const redirectTarget = resolveTaxonomyReturn(formData, '/taxonomy/categories', 'categories');
 
   try {
     await fetchAdminGateway('/api/categories', {
@@ -111,19 +126,36 @@ export async function createCategoryAction(formData: FormData) {
   } catch (error) {
     const message =
       error instanceof AdminGatewayError ? error.message : 'Category could not be created.';
-    redirect(buildRedirectPath('/taxonomy/categories', 'error', message));
+    redirect(buildRedirectPath(redirectTarget.path, 'error', message, null, redirectTarget.pane));
   }
 
-  redirect(buildRedirectPath('/taxonomy/categories', 'success', 'Category created.'));
+  redirect(
+    buildRedirectPath(
+      redirectTarget.path,
+      'success',
+      'Category created.',
+      null,
+      redirectTarget.pane
+    )
+  );
 }
 
 export async function updateCategoryAction(formData: FormData) {
   await requireSuperAdminSurfaceAccess('taxonomy');
+  const redirectTarget = resolveTaxonomyReturn(formData, '/taxonomy/categories', 'categories');
 
   const categoryId = parseOptionalText(formData.get('categoryId'));
 
   if (!categoryId) {
-    redirect(buildRedirectPath('/taxonomy/categories', 'error', 'Category id is missing.'));
+    redirect(
+      buildRedirectPath(
+        redirectTarget.path,
+        'error',
+        'Category id is missing.',
+        null,
+        redirectTarget.pane
+      )
+    );
   }
 
   try {
@@ -143,19 +175,38 @@ export async function updateCategoryAction(formData: FormData) {
   } catch (error) {
     const message =
       error instanceof AdminGatewayError ? error.message : 'Category could not be updated.';
-    redirect(buildRedirectPath('/taxonomy/categories', 'error', message, categoryId));
+    redirect(
+      buildRedirectPath(redirectTarget.path, 'error', message, categoryId, redirectTarget.pane)
+    );
   }
 
-  redirect(buildRedirectPath('/taxonomy/categories', 'success', 'Category updated.', categoryId));
+  redirect(
+    buildRedirectPath(
+      redirectTarget.path,
+      'success',
+      'Category updated.',
+      categoryId,
+      redirectTarget.pane
+    )
+  );
 }
 
 export async function deleteCategoryAction(formData: FormData) {
   await requireSuperAdminSurfaceAccess('taxonomy');
+  const redirectTarget = resolveTaxonomyReturn(formData, '/taxonomy/categories', 'categories');
 
   const categoryId = parseOptionalText(formData.get('categoryId'));
 
   if (!categoryId) {
-    redirect(buildRedirectPath('/taxonomy/categories', 'error', 'Category id is missing.'));
+    redirect(
+      buildRedirectPath(
+        redirectTarget.path,
+        'error',
+        'Category id is missing.',
+        null,
+        redirectTarget.pane
+      )
+    );
   }
 
   try {
@@ -166,14 +217,25 @@ export async function deleteCategoryAction(formData: FormData) {
   } catch (error) {
     const message =
       error instanceof AdminGatewayError ? error.message : 'Category could not be deleted.';
-    redirect(buildRedirectPath('/taxonomy/categories', 'error', message, categoryId));
+    redirect(
+      buildRedirectPath(redirectTarget.path, 'error', message, categoryId, redirectTarget.pane)
+    );
   }
 
-  redirect(buildRedirectPath('/taxonomy/categories', 'success', 'Category removed.'));
+  redirect(
+    buildRedirectPath(
+      redirectTarget.path,
+      'success',
+      'Category removed.',
+      null,
+      redirectTarget.pane
+    )
+  );
 }
 
 export async function createDestinationAction(formData: FormData) {
   await requireSuperAdminSurfaceAccess('taxonomy');
+  const redirectTarget = resolveTaxonomyReturn(formData, '/taxonomy/destinations', 'destinations');
 
   const visibility =
     parseOptionalText(formData.get('visibility')) === 'hidden' ? 'hidden' : 'visible';
@@ -195,24 +257,39 @@ export async function createDestinationAction(formData: FormData) {
     });
     revalidateTaxonomySurfaces();
     redirect(
-      buildRedirectPath('/taxonomy/destinations', 'success', 'Destination created.', created.id)
+      buildRedirectPath(
+        redirectTarget.path,
+        'success',
+        'Destination created.',
+        created.id,
+        redirectTarget.pane
+      )
     );
   } catch (error) {
     const message =
       error instanceof AdminGatewayError ? error.message : 'Destination could not be created.';
-    redirect(buildRedirectPath('/taxonomy/destinations', 'error', message));
+    redirect(buildRedirectPath(redirectTarget.path, 'error', message, null, redirectTarget.pane));
   }
 }
 
 export async function updateDestinationAction(formData: FormData) {
   await requireSuperAdminSurfaceAccess('taxonomy');
+  const redirectTarget = resolveTaxonomyReturn(formData, '/taxonomy/destinations', 'destinations');
 
   const destinationId = parseOptionalText(formData.get('destinationId'));
   const visibility =
     parseOptionalText(formData.get('visibility')) === 'hidden' ? 'hidden' : 'visible';
 
   if (!destinationId) {
-    redirect(buildRedirectPath('/taxonomy/destinations', 'error', 'Destination id is missing.'));
+    redirect(
+      buildRedirectPath(
+        redirectTarget.path,
+        'error',
+        'Destination id is missing.',
+        null,
+        redirectTarget.pane
+      )
+    );
   }
 
   try {
@@ -234,21 +311,38 @@ export async function updateDestinationAction(formData: FormData) {
   } catch (error) {
     const message =
       error instanceof AdminGatewayError ? error.message : 'Destination could not be updated.';
-    redirect(buildRedirectPath('/taxonomy/destinations', 'error', message, destinationId));
+    redirect(
+      buildRedirectPath(redirectTarget.path, 'error', message, destinationId, redirectTarget.pane)
+    );
   }
 
   redirect(
-    buildRedirectPath('/taxonomy/destinations', 'success', 'Destination updated.', destinationId)
+    buildRedirectPath(
+      redirectTarget.path,
+      'success',
+      'Destination updated.',
+      destinationId,
+      redirectTarget.pane
+    )
   );
 }
 
 export async function deleteDestinationAction(formData: FormData) {
   await requireSuperAdminSurfaceAccess('taxonomy');
+  const redirectTarget = resolveTaxonomyReturn(formData, '/taxonomy/destinations', 'destinations');
 
   const destinationId = parseOptionalText(formData.get('destinationId'));
 
   if (!destinationId) {
-    redirect(buildRedirectPath('/taxonomy/destinations', 'error', 'Destination id is missing.'));
+    redirect(
+      buildRedirectPath(
+        redirectTarget.path,
+        'error',
+        'Destination id is missing.',
+        null,
+        redirectTarget.pane
+      )
+    );
   }
 
   try {
@@ -262,8 +356,18 @@ export async function deleteDestinationAction(formData: FormData) {
   } catch (error) {
     const message =
       error instanceof AdminGatewayError ? error.message : 'Destination could not be deleted.';
-    redirect(buildRedirectPath('/taxonomy/destinations', 'error', message, destinationId));
+    redirect(
+      buildRedirectPath(redirectTarget.path, 'error', message, destinationId, redirectTarget.pane)
+    );
   }
 
-  redirect(buildRedirectPath('/taxonomy/destinations', 'success', 'Destination removed.'));
+  redirect(
+    buildRedirectPath(
+      redirectTarget.path,
+      'success',
+      'Destination removed.',
+      null,
+      redirectTarget.pane
+    )
+  );
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useActionState, useMemo, useState } from 'react';
 
 import type { HomepageMerchandisingWorkspace } from '@/lib/super-admin-merchandising-data';
 import {
@@ -22,9 +22,106 @@ export function HomepageReleasePanel({ workspace }: { workspace: HomepageMerchan
     rollbackHomepageVersionAction,
     initialState
   );
+  const [scheduleAt, setScheduleAt] = useState('');
+  const [scheduledLocales, setScheduledLocales] = useState<string[]>(['Default']);
+  const [scheduledDevice, setScheduledDevice] = useState<'desktop' | 'mobile'>('desktop');
+  const [scheduledReleaseLabel, setScheduledReleaseLabel] = useState<string | null>(null);
+
+  const scheduleSummary = useMemo(() => {
+    if (!scheduledReleaseLabel) {
+      return null;
+    }
+
+    return `${scheduledReleaseLabel} · ${scheduledDevice} parity · ${scheduledLocales.join(', ')}`;
+  }, [scheduledDevice, scheduledLocales, scheduledReleaseLabel]);
+
+  function toggleLocale(locale: string) {
+    setScheduledLocales((current) =>
+      current.includes(locale) ? current.filter((entry) => entry !== locale) : [...current, locale]
+    );
+  }
+
+  function queueReleasePlan() {
+    if (!scheduleAt) {
+      setScheduledReleaseLabel('Choose a schedule window first');
+      return;
+    }
+
+    const date = new Date(scheduleAt);
+    setScheduledReleaseLabel(
+      Number.isNaN(date.getTime()) ? scheduleAt : date.toLocaleString('en-GB', { hour12: false })
+    );
+  }
 
   return (
     <>
+      <section className="workspace-panel studio-section">
+        <div className="panel-head">
+          <div>
+            <span className="panel-kicker">Scheduled release</span>
+            <h2>Release planner</h2>
+          </div>
+        </div>
+
+        <p className="inspector-copy">
+          Stage the next homepage push with device parity and locale scope before the final publish
+          call goes out.
+        </p>
+
+        <div className="studio-form-grid">
+          <label className="field field-span-full">
+            <span>Release window</span>
+            <input
+              type="datetime-local"
+              value={scheduleAt}
+              onChange={(event) => setScheduleAt(event.target.value)}
+            />
+          </label>
+
+          <div className="field field-span-full">
+            <span className="inspector-label">Preview device</span>
+            <div className="homepage-schedule-chip-row">
+              {(['desktop', 'mobile'] as const).map((device) => (
+                <button
+                  key={device}
+                  type="button"
+                  className="homepage-schedule-chip"
+                  data-active={scheduledDevice === device ? 'true' : undefined}
+                  onClick={() => setScheduledDevice(device)}
+                >
+                  {device}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="field field-span-full">
+            <span className="inspector-label">Locale scope</span>
+            <div className="homepage-schedule-chip-row">
+              {['Default', 'en-GB', 'tr-TR'].map((locale) => (
+                <button
+                  key={locale}
+                  type="button"
+                  className="homepage-schedule-chip"
+                  data-active={scheduledLocales.includes(locale) ? 'true' : undefined}
+                  onClick={() => toggleLocale(locale)}
+                >
+                  {locale}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="inspector-actions">
+          <button type="button" className="control-secondary-link" onClick={queueReleasePlan}>
+            Queue scheduled release
+          </button>
+        </div>
+
+        {scheduleSummary ? <p className="homepage-schedule-summary">{scheduleSummary}</p> : null}
+      </section>
+
       <section className="workspace-panel studio-section">
         <div className="panel-head">
           <div>

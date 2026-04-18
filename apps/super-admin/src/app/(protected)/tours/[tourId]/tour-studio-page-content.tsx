@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { ControlPageHeader, ErrorState } from '@/components/workspace/control-plane-primitives';
 import { TourStudioWorkspace } from '@/components/studio/tour-studio-workspace';
 import type { TourStudioSection } from '@/components/studio/tour-studio-editor-form';
+import { resolveStudioTab } from '@/components/studio/tour-studio-tab-defs';
 import { AdminGatewayError } from '@/lib/admin-gateway';
 import { getSuperAdminTourStudio } from '@/lib/super-admin-studio-data';
 import { getMediaLibraryData } from '@/lib/super-admin-control-data';
@@ -36,6 +37,7 @@ interface TourStudioPageProps {
     onboarding?: string;
     step?: string;
     section?: string;
+    tab?: string;
     optionId?: string;
     createOption?: string;
     preview?: string;
@@ -87,6 +89,7 @@ export default async function TourStudioPageContent({ params, searchParams }: To
   const openOptionsDrawer = feedback.section === 'options' || initialOptionId !== null;
   const previewRequested =
     feedback.preview === '1' || feedback.preview === 'true' || feedback.preview === 'yes';
+  const initialTab = resolveStudioTab(feedback.tab);
 
   const studio = await getSuperAdminTourStudio(tourId).catch((error) => {
     if (error instanceof AdminGatewayError) return error;
@@ -135,6 +138,7 @@ export default async function TourStudioPageContent({ params, searchParams }: To
       onboarding={onboarding}
       onboardingStep={onboardingStep}
       initialSection={requestedSection}
+      initialTab={initialTab}
       initialOptionId={initialOptionId}
       createOptionInDrawer={createOptionInDrawer}
       openOptionsDrawer={openOptionsDrawer}

@@ -177,10 +177,9 @@ function Funnel({ stages }: { stages: ReturnType<typeof buildStorefrontFunnelSta
             <span className="ds-funnel-count">{stage.count.toLocaleString()}</span>
             {index > 0 ? (
               <span className="ds-funnel-conv">
-                Drop-off {stage.dropOffFromPrevious ?? 0} ({stage.dropOffPctFromPrevious ?? 0}%)
-                {' · '}
-                Conversion {stage.conversionPctFromPrevious ?? 0}%{' · '}
-                From first {first ? Math.round((stage.count / first) * 100) : 0}%
+                Drop-off {stage.dropOffFromPrevious ?? 0} ({stage.dropOffPctFromPrevious ?? 0}%) ·
+                Conversion {stage.conversionPctFromPrevious ?? 0}% · From first{' '}
+                {first ? Math.round((stage.count / first) * 100) : 0}%
               </span>
             ) : (
               <span className="ds-funnel-conv ds-funnel-entry">Entry stage</span>
@@ -212,7 +211,6 @@ export default async function ReportingPage({
   const params = await searchParams;
   const window = resolveDashboardDateWindow(params);
   const channel = params.channel ?? '';
-
   const queryStart = window.compareEnabled && window.compareFrom ? window.compareFrom : window.from;
 
   let bookingsResult;
@@ -233,7 +231,7 @@ export default async function ReportingPage({
         <div className="workspace-page">
           <ControlPageHeader
             eyebrow="Reporting"
-            title="Revenue & Reports"
+            title="Operating review"
             description="Reporting data is currently unavailable."
           />
           <ErrorState title="Data unavailable" description={error.message} />
@@ -255,7 +253,6 @@ export default async function ReportingPage({
     'all',
     ...new Set(allBookings.map((booking) => booking.channel || 'direct')),
   ];
-
   const netRevenue = calculateNetRevenueAfterCancellation(currentBookings);
   const previousNetRevenue = calculateNetRevenueAfterCancellation(previousBookings);
   const bookingCount = currentBookings.length;
@@ -286,7 +283,6 @@ export default async function ReportingPage({
   const overallConversion = funnelCounts.homepageVisit
     ? Math.round((funnelCounts.paidBooking / funnelCounts.homepageVisit) * 100)
     : 0;
-
   const revenueSeries = buildDailySeries(
     currentBookings,
     window.from,
@@ -320,6 +316,36 @@ export default async function ReportingPage({
 
   const channelRows = buildChannelPerformanceRows(currentBookings);
   const tourRows = buildTourPerformanceRows(currentBookings).slice(0, 20);
+  const supportIssueRows = [
+    {
+      label: 'Refund follow-up',
+      count: currentBookings.filter((booking) =>
+        booking.issues.some((issue) => issue.code === 'refund-follow-up')
+      ).length,
+      note: 'Bookings still waiting on refund or finance review.',
+    },
+    {
+      label: 'Support follow-up',
+      count: currentBookings.filter((booking) =>
+        booking.issues.some((issue) => issue.code === 'support-follow-up')
+      ).length,
+      note: 'Cases explicitly flagged for manual operations review.',
+    },
+    {
+      label: 'Payment failed',
+      count: currentBookings.filter((booking) =>
+        booking.issues.some((issue) => issue.code === 'payment-failed')
+      ).length,
+      note: 'Revenue at risk because payment recovery is still open.',
+    },
+    {
+      label: 'Pending confirmation',
+      count: currentBookings.filter((booking) =>
+        booking.issues.some((issue) => issue.code === 'pending-confirmation')
+      ).length,
+      note: 'Bookings not yet confirmed for the guest.',
+    },
+  ];
 
   function buildUrl(overrides: Record<string, string | undefined>) {
     const qs = new URLSearchParams();
@@ -352,8 +378,8 @@ export default async function ReportingPage({
     <div className="workspace-page rp-page">
       <ControlPageHeader
         eyebrow="Reporting"
-        title="Revenue & Reports"
-        description="Net revenue after cancellation, booking trends, cancellation trend, funnel health, and tour performance in one finance workspace."
+        title="Operating review"
+        description="Revenue, bookings, conversion, refunds, and support load in one weekly review workspace."
         meta={`${currentBookings.length.toLocaleString()} bookings in current window${channel ? ` · channel: ${channel}` : ''}`}
         actions={
           <>
@@ -434,165 +460,351 @@ export default async function ReportingPage({
         />
       </section>
 
-      <section className="rp-chart-grid">
-        <article className="workspace-panel rp-chart-panel">
-          <ControlSectionHeader
-            title="Revenue trend"
-            description="Primary financial metric using net revenue after cancellation."
-          />
-          <MiniLineChart
-            labels={labels}
-            data={revenueSeries}
-            compareData={previousRevenueSeries}
-            tone="success"
-            formatValue={formatTRY}
-          />
-        </article>
+      <section className="rp-review-section">
+        <div className="rp-review-section-head">
+          <div>
+            <span className="panel-kicker">Operating review</span>
+            <h2>Revenue</h2>
+            <p>Primary financial performance for the selected window and comparison period.</p>
+          </div>
+          <a href={buildExportHref('bookings')} className="panel-link">
+            Export revenue base
+          </a>
+        </div>
+        <div className="rp-chart-grid">
+          <article className="workspace-panel rp-chart-panel">
+            <ControlSectionHeader
+              title="Revenue trend"
+              description="Primary financial metric using net revenue after cancellation."
+            />
+            <MiniLineChart
+              labels={labels}
+              data={revenueSeries}
+              compareData={previousRevenueSeries}
+              tone="success"
+              formatValue={formatTRY}
+            />
+          </article>
+          <article className="workspace-panel">
+            <ControlSectionHeader
+              title="Channel contribution"
+              description="Channel-level share of booking volume and net revenue."
+              actions={
+                <a href={buildExportHref('bookings')} className="panel-link">
+                  Export
+                </a>
+              }
+            />
+            {channelRows.length === 0 ? (
+              <EmptyState
+                title="No channel rows"
+                description="Current filters produced no channel contribution data."
+              />
+            ) : (
+              <div className="data-table-wrapper">
+                <table className="data-table" aria-label="Channel contribution">
+                  <thead>
+                    <tr>
+                      <th>Channel</th>
+                      <th>Net revenue</th>
+                      <th>Bookings</th>
+                      <th>Paid</th>
+                      <th>Cancelled</th>
+                      <th>Share</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {channelRows.map((row) => (
+                      <tr key={row.channel}>
+                        <td>
+                          <span className="ds-table-title">{row.channel}</span>
+                        </td>
+                        <td>
+                          <strong>{formatTRY(row.netRevenue)}</strong>
+                        </td>
+                        <td>{row.bookingCount}</td>
+                        <td>{row.paidBookings}</td>
+                        <td>{row.cancelledBookings}</td>
+                        <td>
+                          <span className="ds-table-meta">
+                            {netRevenue !== 0
+                              ? `${Math.round((row.netRevenue / Math.max(Math.abs(netRevenue), 1)) * 100)}%`
+                              : '-'}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </article>
+        </div>
+      </section>
 
-        <article className="workspace-panel rp-chart-panel">
-          <ControlSectionHeader
-            title="Bookings trend"
-            description="Booking volume over the selected window."
-          />
-          <MiniLineChart
-            labels={labels}
-            data={bookingsSeries}
-            compareData={previousBookingsSeries}
-          />
-        </article>
+      <section className="rp-review-section">
+        <div className="rp-review-section-head">
+          <div>
+            <span className="panel-kicker">Operating review</span>
+            <h2>Bookings</h2>
+            <p>Volume, pacing, and top tour performance for the current review window.</p>
+          </div>
+          <a href={buildExportHref('tours')} className="panel-link">
+            Export booking mix
+          </a>
+        </div>
+        <div className="rp-chart-grid">
+          <article className="workspace-panel rp-chart-panel">
+            <ControlSectionHeader
+              title="Bookings trend"
+              description="Booking volume over the selected window."
+            />
+            <MiniLineChart
+              labels={labels}
+              data={bookingsSeries}
+              compareData={previousBookingsSeries}
+            />
+          </article>
+          <article className="workspace-panel">
+            <ControlSectionHeader
+              title="Tour performance"
+              description="Top tours ranked by net revenue, with booking volume and cancellation posture."
+              actions={
+                <a href={buildExportHref('tours')} className="panel-link">
+                  Export
+                </a>
+              }
+            />
+            {tourRows.length === 0 ? (
+              <EmptyState
+                title="No tour performance data"
+                description="Bookings in this window have not generated tour performance rows yet."
+              />
+            ) : (
+              <div className="data-table-wrapper">
+                <table className="data-table" aria-label="Tour performance">
+                  <thead>
+                    <tr>
+                      <th>Tour</th>
+                      <th>Net revenue</th>
+                      <th>Bookings</th>
+                      <th>Paid</th>
+                      <th>Cancelled</th>
+                      <th>Avg booking</th>
+                      <th>Last booked</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {tourRows.map((row) => (
+                      <tr key={row.tourId}>
+                        <td>
+                          <div>
+                            <strong>{row.tourTitle}</strong>
+                            <span className="ds-table-meta">
+                              {row.channels.join(' · ') || 'direct'}
+                            </span>
+                          </div>
+                        </td>
+                        <td>
+                          <strong>{formatTRY(row.netRevenue)}</strong>
+                        </td>
+                        <td>{row.bookingCount}</td>
+                        <td>{row.paidBookings}</td>
+                        <td>
+                          <span className="ds-table-meta">
+                            {row.cancelledBookings} ({row.cancellationRate.toFixed(1)}%)
+                          </span>
+                        </td>
+                        <td>{formatTRY(row.averageBookingValue)}</td>
+                        <td>{ageLabel(row.lastBookedAt)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </article>
+        </div>
+      </section>
 
-        <article className="workspace-panel rp-chart-panel">
-          <ControlSectionHeader
-            title="Cancellation trend"
-            description="Daily cancellation and refund rate as a percentage of bookings."
-          />
-          <MiniLineChart
-            labels={labels}
-            data={cancellationSeries}
-            compareData={previousCancellationSeries}
-            tone="danger"
-            formatValue={(value) => `${value.toFixed(1)}%`}
-          />
-        </article>
+      <section className="rp-review-section">
+        <div className="rp-review-section-head">
+          <div>
+            <span className="panel-kicker">Operating review</span>
+            <h2>Conversion</h2>
+            <p>Storefront funnel quality from visit through paid booking.</p>
+          </div>
+          <a href={buildExportHref('bookings')} className="panel-link">
+            Export conversion inputs
+          </a>
+        </div>
+        <div className="rp-chart-grid">
+          <article className="workspace-panel rp-chart-panel">
+            <ControlSectionHeader
+              title="Storefront conversion funnel"
+              description={`Homepage visit to paid booking. Overall conversion ${overallConversion}%`}
+            />
+            <Funnel stages={funnelStages} />
+          </article>
+        </div>
+      </section>
 
-        <article className="workspace-panel rp-chart-panel">
-          <ControlSectionHeader
-            title="Storefront conversion funnel"
-            description={`Homepage visit → paid booking · overall conversion ${overallConversion}%`}
-          />
-          <Funnel stages={funnelStages} />
-        </article>
+      <section className="rp-review-section">
+        <div className="rp-review-section-head">
+          <div>
+            <span className="panel-kicker">Operating review</span>
+            <h2>Refunds</h2>
+            <p>Cancellation posture, refund pressure, and follow-up risk.</p>
+          </div>
+          <a href={buildExportHref('bookings')} className="panel-link">
+            Export refund cases
+          </a>
+        </div>
+        <div className="rp-chart-grid">
+          <article className="workspace-panel rp-chart-panel">
+            <ControlSectionHeader
+              title="Cancellation trend"
+              description="Daily cancellation and refund rate as a percentage of bookings."
+            />
+            <MiniLineChart
+              labels={labels}
+              data={cancellationSeries}
+              compareData={previousCancellationSeries}
+              tone="danger"
+              formatValue={(value) => `${value.toFixed(1)}%`}
+            />
+          </article>
+          <article className="workspace-panel rp-chart-panel">
+            <ControlSectionHeader
+              title="Refund watchlist"
+              description="Counts of bookings pushing finance or support follow-up."
+            />
+            <div className="rp-support-grid">
+              <div className="rp-support-card">
+                <span>Cancelled / refunded</span>
+                <strong>{cancelledBookings}</strong>
+              </div>
+              <div className="rp-support-card">
+                <span>Refund follow-up</span>
+                <strong>{supportIssueRows[0]?.count ?? 0}</strong>
+              </div>
+              <div className="rp-support-card">
+                <span>Cancellation rate</span>
+                <strong>{cancellationRate.toFixed(1)}%</strong>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section className="rp-review-section">
+        <div className="rp-review-section-head">
+          <div>
+            <span className="panel-kicker">Operating review</span>
+            <h2>Support</h2>
+            <p>Open operational load derived from booking issue signals in the same date window.</p>
+          </div>
+          <a href={buildExportHref('bookings')} className="panel-link">
+            Export support cases
+          </a>
+        </div>
+        <div className="rp-chart-grid">
+          <article className="workspace-panel rp-chart-panel">
+            <ControlSectionHeader
+              title="Support load"
+              description="Cases that still need operator attention before the review closes."
+            />
+            <div className="rp-support-grid">
+              {supportIssueRows.map((row) => (
+                <div key={row.label} className="rp-support-card">
+                  <span>{row.label}</span>
+                  <strong>{row.count}</strong>
+                  <small>{row.note}</small>
+                </div>
+              ))}
+            </div>
+          </article>
+          <article className="workspace-panel">
+            <ControlSectionHeader
+              title="Issue breakdown"
+              description="Operator-facing issue buckets from the booking stream."
+            />
+            {supportIssueRows.every((row) => row.count === 0) ? (
+              <EmptyState
+                title="No support cases"
+                description="The selected window produced no open issue buckets."
+              />
+            ) : (
+              <div className="data-table-wrapper">
+                <table className="data-table" aria-label="Support issue breakdown">
+                  <thead>
+                    <tr>
+                      <th>Bucket</th>
+                      <th>Open cases</th>
+                      <th>Notes</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {supportIssueRows.map((row) => (
+                      <tr key={row.label}>
+                        <td>
+                          <strong>{row.label}</strong>
+                        </td>
+                        <td>{row.count}</td>
+                        <td>
+                          <span className="ds-table-meta">{row.note}</span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </article>
+        </div>
       </section>
 
       <section className="rp-lower-grid">
         <article className="workspace-panel">
           <ControlSectionHeader
-            title="Tour performance"
-            description="Top tours ranked by net revenue, with booking volume and cancellation posture."
-            actions={
-              <a href={buildExportHref('tours')} className="panel-link">
-                Export
-              </a>
-            }
+            title="Operating review notes"
+            description="Suggested operator readout for the current date window."
           />
-          {tourRows.length === 0 ? (
-            <EmptyState
-              title="No tour performance data"
-              description="Bookings in this window have not generated tour performance rows yet."
-            />
-          ) : (
-            <div className="data-table-wrapper">
-              <table className="data-table" aria-label="Tour performance">
-                <thead>
-                  <tr>
-                    <th>Tour</th>
-                    <th>Net revenue</th>
-                    <th>Bookings</th>
-                    <th>Paid</th>
-                    <th>Cancelled</th>
-                    <th>Avg booking</th>
-                    <th>Last booked</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {tourRows.map((row) => (
-                    <tr key={row.tourId}>
-                      <td>
-                        <div>
-                          <strong>{row.tourTitle}</strong>
-                          <span className="ds-table-meta">
-                            {row.channels.join(' · ') || 'direct'}
-                          </span>
-                        </div>
-                      </td>
-                      <td>
-                        <strong>{formatTRY(row.netRevenue)}</strong>
-                      </td>
-                      <td>{row.bookingCount}</td>
-                      <td>{row.paidBookings}</td>
-                      <td>
-                        <span className="ds-table-meta">
-                          {row.cancelledBookings} ({row.cancellationRate.toFixed(1)}%)
-                        </span>
-                      </td>
-                      <td>{formatTRY(row.averageBookingValue)}</td>
-                      <td>{ageLabel(row.lastBookedAt)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+          <div className="stack-list">
+            <div className="stack-row">
+              <div className="stack-row-copy">
+                <strong>Revenue</strong>
+                <span>{formatTRY(netRevenue)} net revenue in the selected window.</span>
+              </div>
             </div>
-          )}
-        </article>
-
-        <article className="workspace-panel">
-          <ControlSectionHeader
-            title="Channel contribution"
-            description="Channel-level share of booking volume and net revenue."
-          />
-          {channelRows.length === 0 ? (
-            <EmptyState
-              title="No channel rows"
-              description="Current filters produced no channel contribution data."
-            />
-          ) : (
-            <div className="data-table-wrapper">
-              <table className="data-table" aria-label="Channel contribution">
-                <thead>
-                  <tr>
-                    <th>Channel</th>
-                    <th>Net revenue</th>
-                    <th>Bookings</th>
-                    <th>Paid</th>
-                    <th>Cancelled</th>
-                    <th>Share</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {channelRows.map((row) => (
-                    <tr key={row.channel}>
-                      <td>
-                        <span className="ds-table-title">{row.channel}</span>
-                      </td>
-                      <td>
-                        <strong>{formatTRY(row.netRevenue)}</strong>
-                      </td>
-                      <td>{row.bookingCount}</td>
-                      <td>{row.paidBookings}</td>
-                      <td>{row.cancelledBookings}</td>
-                      <td>
-                        <span className="ds-table-meta">
-                          {netRevenue !== 0
-                            ? `${Math.round((row.netRevenue / Math.max(Math.abs(netRevenue), 1)) * 100)}%`
-                            : '-'}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="stack-row">
+              <div className="stack-row-copy">
+                <strong>Bookings</strong>
+                <span>
+                  {bookingCount.toLocaleString()} bookings with {overallConversion}% overall funnel
+                  conversion.
+                </span>
+              </div>
             </div>
-          )}
+            <div className="stack-row">
+              <div className="stack-row-copy">
+                <strong>Refund pressure</strong>
+                <span>
+                  {cancelledBookings} cancelled or refunded bookings and{' '}
+                  {supportIssueRows[0]?.count ?? 0} refund follow-up case(s).
+                </span>
+              </div>
+            </div>
+            <div className="stack-row">
+              <div className="stack-row-copy">
+                <strong>Support load</strong>
+                <span>
+                  {supportIssueRows.reduce((sum, row) => sum + row.count, 0)} open operator-facing
+                  issue(s) need review.
+                </span>
+              </div>
+            </div>
+          </div>
         </article>
       </section>
     </div>

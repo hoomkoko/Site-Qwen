@@ -23,6 +23,8 @@ import {
 
 import { OptionStudioEditorForm } from './option-studio-editor-form';
 import { TourStudioEditorForm, type TourStudioSection } from './tour-studio-editor-form';
+import { DEFAULT_TAB, TAB_OVERVIEW_IDS, type TourStudioTabId } from './tour-studio-tab-defs';
+import { TourStudioTabNav } from './tour-studio-tab-nav';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -212,6 +214,34 @@ const SECTION_CARDS: SectionCardDef[] = [
     getCompletionState: (s) => (s.isFeatured || s.badge || s.customTag ? 'ready' : 'watch'),
   },
 ];
+
+const SECTION_TO_TAB: Record<FormSection, TourStudioTabId> = {
+  basics: 'overview',
+  media: 'media',
+  itinerary: 'overview',
+  'meeting-point': 'schedule',
+  'pricing-availability': 'pricing',
+  options: 'options',
+  preview: 'publish',
+  'homepage-merchandising': 'seo',
+  taxonomy: 'overview',
+  commercials: 'pricing',
+  logistics: 'schedule',
+  content: 'overview',
+  quality: 'publish',
+  seo: 'seo',
+  publish: 'publish',
+};
+
+function resolveTabForSection(section: FormSection) {
+  return SECTION_TO_TAB[section] ?? DEFAULT_TAB;
+}
+
+function getFirstSectionForTab(tabId: TourStudioTabId): FormSection {
+  return (
+    SECTION_CARDS.find((card) => TAB_OVERVIEW_IDS[tabId].includes(card.overviewId))?.id ?? 'basics'
+  );
+}
 
 // ─── Workspace header ─────────────────────────────────────────────────────────
 
@@ -1525,6 +1555,7 @@ export function TourStudioWorkspace({
   onboarding = false,
   onboardingStep = 'option',
   initialSection,
+  initialTab = DEFAULT_TAB,
   initialOptionId = null,
   createOptionInDrawer = false,
   openOptionsDrawer = false,
@@ -1537,6 +1568,7 @@ export function TourStudioWorkspace({
   onboarding?: boolean;
   onboardingStep?: OnboardingStep;
   initialSection?: FormSection;
+  initialTab?: TourStudioTabId;
   initialOptionId?: string | null;
   createOptionInDrawer?: boolean;
   openOptionsDrawer?: boolean;
@@ -1549,10 +1581,14 @@ export function TourStudioWorkspace({
     pricing: 'pricing-availability',
     studio: 'basics',
   };
+  const initialFocusedSection = onboarding
+    ? sectionByOnboardingStep[onboardingStep]
+    : (initialSection ?? getFirstSectionForTab(initialTab));
 
   const [onboardingActive, setOnboardingActive] = useState(onboarding);
-  const [focusedSection, setFocusedSection] = useState<FormSection>(() =>
-    onboarding ? sectionByOnboardingStep[onboardingStep] : (initialSection ?? 'basics')
+  const [focusedSection, setFocusedSection] = useState<FormSection>(initialFocusedSection);
+  const [activeTab, setActiveTab] = useState<TourStudioTabId>(() =>
+    onboarding ? resolveTabForSection(sectionByOnboardingStep[onboardingStep]) : initialTab
   );
   const [previewOpen, setPreviewOpen] = useState(initialPreviewOpen);
   const [editorDirty, setEditorDirty] = useState(false);
@@ -1571,7 +1607,10 @@ export function TourStudioWorkspace({
     setExpandedCardId((prev) => (prev === overviewId ? null : overviewId));
   }, []);
 
-  const handleFocusSection = useCallback((section: FormSection) => setFocusedSection(section), []);
+  const handleFocusSection = useCallback((section: FormSection) => {
+    setFocusedSection(section);
+    setActiveTab(resolveTabForSection(section));
+  }, []);
   const handleOpenPreview = useCallback(() => setPreviewOpen(true), []);
   const handleClosePreview = useCallback(() => setPreviewOpen(false), []);
   const handleOpenOptions = useCallback(() => setDrawerState('list'), []);
@@ -1585,23 +1624,23 @@ export function TourStudioWorkspace({
   const handleOnboardingStep = useCallback(
     (step: OnboardingStep) => {
       if (step === 'option') {
-        setFocusedSection('options');
+        handleFocusSection('options');
         setPreviewOpen(false);
         setDrawerState('list');
         return;
       }
       setDrawerState('closed');
       if (step === 'media') {
-        setFocusedSection('media');
+        handleFocusSection('media');
         return;
       }
       if (step === 'pricing') {
-        setFocusedSection('pricing-availability');
+        handleFocusSection('pricing-availability');
         return;
       }
-      setFocusedSection('basics');
+      handleFocusSection('basics');
     },
-    [setDrawerState]
+    [handleFocusSection]
   );
 
   const onboardingProgress = useMemo(() => {
@@ -1650,6 +1689,31 @@ export function TourStudioWorkspace({
 
   const drawerOpen = drawerState !== 'closed';
   const drawerInitialOptionId = drawerState === 'list' ? null : drawerState;
+  const visibleCards = useMemo(
+    () => SECTION_CARDS.filter((card) => TAB_OVERVIEW_IDS[activeTab].includes(card.overviewId)),
+    [activeTab]
+  );
+  const tabAlerts = useMemo(() => {
+    const alerts: Partial<Record<TourStudioTabId, { blockers: number; warnings: number }>> = {};
+
+    (Object.keys(TAB_OVERVIEW_IDS) as TourStudioTabId[]).forEach((tabId) => {
+      const tabCards = SECTION_CARDS.filter((card) =>
+        TAB_OVERVIEW_IDS[tabId].includes(card.overviewId)
+      );
+      alerts[tabId] = tabCards.reduce(
+        (acc, card) => {
+          const state = card.getCompletionState(studio);
+          const warnings = card.getWarnings(studio).length;
+          if (state === 'blocked') acc.blockers += 1;
+          if (warnings > 0 || state === 'watch') acc.warnings += 1;
+          return acc;
+        },
+        { blockers: 0, warnings: 0 }
+      );
+    });
+
+    return alerts;
+  }, [studio]);
 
   return (
     <div className="ts-workspace">
@@ -1738,10 +1802,35 @@ export function TourStudioWorkspace({
         </section>
       )}
 
+      <TourStudioTabNav activeTab={activeTab} tabAlerts={tabAlerts} />
+
+      <section className="workspace-panel ts-workspace-filterbar" aria-label="Active studio tab">
+        <div className="ts-workspace-filter-copy">
+          <span className="panel-kicker">Active workspace</span>
+          <strong>
+            {activeTab.charAt(0).toUpperCase()}
+            {activeTab.slice(1)}
+          </strong>
+        </div>
+        <div className="ts-section-filter-list">
+          {visibleCards.map((card) => (
+            <button
+              key={card.overviewId}
+              type="button"
+              className="ts-section-filter-chip"
+              data-active={focusedSection === card.id ? 'true' : undefined}
+              onClick={() => handleFocusSection(card.id)}
+            >
+              {card.label}
+            </button>
+          ))}
+        </div>
+      </section>
+
       <div className="ts-body">
         <main className="ts-overview">
           <section className="ts-overview-grid" aria-label="Tour Studio overview">
-            {SECTION_CARDS.map((card) => (
+            {visibleCards.map((card) => (
               <SectionCardBlock
                 key={card.overviewId}
                 card={card}
