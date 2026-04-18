@@ -527,7 +527,7 @@ export function NewTourWizard({
                 <input type="hidden" name="subtitle" value={state.subtitle} />
                 <input type="hidden" name="description" value={state.description} />
                 <input type="hidden" name="durationText" value={state.durationText} />
-                <input type="hidden" name="status" value="draft" />
+                <input type="hidden" name="status" value="active" />
 
                 <input type="hidden" name="categoryId" value={state.categoryId} />
                 <input type="hidden" name="destinationId" value={state.destinationId} />
