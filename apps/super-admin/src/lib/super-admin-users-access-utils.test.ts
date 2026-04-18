@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  extractCreatedStaffUserId,
   extractCreateStaffUserTempPassword,
   normalizeUsersAccessAuditEntries,
   normalizeUsersAccessGatewayUsers,
@@ -95,5 +96,11 @@ describe('super-admin-users-access-utils', () => {
     );
     expect(extractCreateStaffUserTempPassword({ tempPassword: '   ' })).toBeNull();
     expect(extractCreateStaffUserTempPassword(null)).toBeNull();
+  });
+
+  it('extracts a created staff user id from gateway payloads', () => {
+    expect(extractCreatedStaffUserId({ id: ' user-42 ' })).toBe('user-42');
+    expect(extractCreatedStaffUserId({ id: '' })).toBeNull();
+    expect(extractCreatedStaffUserId(undefined)).toBeNull();
   });
 });

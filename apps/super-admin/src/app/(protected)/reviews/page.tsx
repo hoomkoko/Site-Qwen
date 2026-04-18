@@ -24,6 +24,7 @@ interface PageProps {
 }
 
 const REVIEW_SAVED_VIEWS = [
+  { id: 'all', label: 'All', params: { status: 'all' } },
   { id: 'pending', label: 'Pending', params: { status: 'pending' } },
   { id: 'low-score', label: 'Low score', params: { status: 'all', lowScore: 'true' } },
   { id: 'approved', label: 'Approved', params: { status: 'approved' } },
@@ -34,16 +35,31 @@ export default async function ReviewsPage({ searchParams }: PageProps) {
   await requireSuperAdminSurfaceAccess('reviews');
 
   const params = await searchParams;
-  const activeView = params.view ?? 'pending';
-  const preset = REVIEW_SAVED_VIEWS.find((view) => view.id === activeView);
+  const hasExplicitScope = Boolean(
+    params.view || params.status || params.tourId || params.page || params.q || params.lowScore
+  );
+  let activeView = params.view ?? 'pending';
+  let preset = REVIEW_SAVED_VIEWS.find((view) => view.id === activeView);
   const presetLowScore = preset && 'lowScore' in preset.params ? preset.params.lowScore : undefined;
-  const status = params.status ?? preset?.params.status ?? 'all';
+  let status = params.status ?? preset?.params.status ?? 'all';
   const tourId = params.tourId ?? 'all';
   const page = Math.max(1, parseInt(params.page ?? '1', 10));
   const q = params.q ?? '';
   const lowScore = (params.lowScore ?? presetLowScore) === 'true';
 
-  const workspace = await getReviewsWorkspace({ status, tourId, page, q, lowScore });
+  let workspace = await getReviewsWorkspace({ status, tourId, page, q, lowScore });
+
+  if (
+    !hasExplicitScope &&
+    status === 'pending' &&
+    workspace.reviews.length === 0 &&
+    workspace.counts.total > 0
+  ) {
+    activeView = 'all';
+    preset = REVIEW_SAVED_VIEWS.find((view) => view.id === activeView);
+    status = 'all';
+    workspace = await getReviewsWorkspace({ status, tourId, page, q, lowScore });
+  }
 
   return (
     <div className="rv-page">

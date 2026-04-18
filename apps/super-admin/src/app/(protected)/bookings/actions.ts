@@ -22,7 +22,11 @@ export async function confirmBookingFormAction(formData: FormData): Promise<void
   }
 
   try {
-    await fetchAdminGateway(`/api/admin/bookings/${bookingId}/confirm`, { method: 'POST' });
+    await fetchAdminGateway(`/api/bookings/${bookingId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: 'PAID' }),
+    });
     revalidateBookingSurfaces(bookingId);
   } catch (error) {
     console.error('confirmBookingFormAction failed', { bookingId, error });
@@ -39,10 +43,10 @@ export async function cancelBookingFormAction(formData: FormData): Promise<void>
   }
 
   try {
-    await fetchAdminGateway(`/api/admin/bookings/${bookingId}/cancel`, {
-      method: 'POST',
+    await fetchAdminGateway(`/api/bookings/${bookingId}`, {
+      method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ reason }),
+      body: JSON.stringify({ status: 'CANCELLED', reason }),
     });
     revalidateBookingSurfaces(bookingId);
   } catch (error) {
@@ -59,7 +63,7 @@ export async function resendConfirmationFormAction(formData: FormData): Promise<
   }
 
   try {
-    await fetchAdminGateway(`/api/admin/bookings/${bookingId}/resend-confirmation`, {
+    await fetchAdminGateway(`/api/admin/bookings/${bookingId}/resend-email`, {
       method: 'POST',
     });
     revalidateBookingSurfaces(bookingId);
@@ -102,7 +106,13 @@ export async function batchConfirmBookingsFormAction(formData: FormData): Promis
 
   try {
     await Promise.all(
-      ids.map((id) => fetchAdminGateway(`/api/admin/bookings/${id}/confirm`, { method: 'POST' }))
+      ids.map((id) =>
+        fetchAdminGateway(`/api/bookings/${id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status: 'PAID' }),
+        })
+      )
     );
     revalidateBookingSurfaces();
   } catch (error) {

@@ -130,3 +130,11 @@ export function extractCreateStaffUserTempPassword(value: unknown): string | nul
 
   return asTrimmedString((value as { tempPassword?: unknown }).tempPassword);
 }
+
+export function extractCreatedStaffUserId(value: unknown): string | null {
+  if (!value || typeof value !== 'object') {
+    return null;
+  }
+
+  return asTrimmedString((value as { id?: unknown }).id);
+}

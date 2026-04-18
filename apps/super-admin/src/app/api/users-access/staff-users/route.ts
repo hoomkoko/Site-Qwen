@@ -1,15 +1,21 @@
 export const dynamic = 'force-dynamic';
 
+import { revalidatePath } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
 
 import { canAccessSurface } from '@/components/shell/super-admin-route-inventory';
 import { AdminGatewayError, fetchAdminGateway } from '@/lib/admin-gateway';
 import { getSuperAdminSession } from '@/lib/super-admin-auth';
-import { extractCreateStaffUserTempPassword } from '@/lib/super-admin-users-access-utils';
+import {
+  extractCreatedStaffUserId,
+  extractCreateStaffUserTempPassword,
+} from '@/lib/super-admin-users-access-utils';
 
 function jsonError(message: string, status: number) {
   return NextResponse.json({ error: message }, { status });
 }
+
+type StaffUserProvisionMode = 'create' | 'invite';
 
 async function requireUsersAccessSession() {
   const session = await getSuperAdminSession();
@@ -27,6 +33,46 @@ async function requireUsersAccessSession() {
 
 function readOptionalString(value: unknown) {
   return typeof value === 'string' && value.trim().length > 0 ? value.trim() : null;
+}
+
+function readProvisionMode(value: unknown): StaffUserProvisionMode {
+  return value === 'invite' ? 'invite' : 'create';
+}
+
+async function createStaffUserRecord(input: { name: string | null; email: string; role: string }) {
+  const result = await fetchAdminGateway<unknown>('/api/admin/users', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+
+  const id = extractCreatedStaffUserId(result);
+  if (!id) {
+    throw new Error('The admin gateway returned an incomplete user payload.');
+  }
+
+  return {
+    id,
+    tempPassword: extractCreateStaffUserTempPassword(result),
+  };
+}
+
+async function triggerInviteDelivery(userId: string) {
+  try {
+    await fetchAdminGateway(`/api/admin/users/${userId}/invite`, {
+      method: 'POST',
+    });
+    return true;
+  } catch {
+    try {
+      await fetchAdminGateway(`/api/admin/users/${userId}/resend-invite`, {
+        method: 'POST',
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  }
 }
 
 export async function POST(request: NextRequest) {
@@ -47,6 +93,7 @@ export async function POST(request: NextRequest) {
   const name = readOptionalString(record.name);
   const email = readOptionalString(record.email)?.toLowerCase() ?? null;
   const role = readOptionalString(record.role);
+  const mode = readProvisionMode(record.mode);
 
   if (!email) {
     return jsonError('Email is required.', 400);
@@ -57,19 +104,29 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const result = await fetchAdminGateway<unknown>('/api/admin/users', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, email, role }),
-    });
+    const created = await createStaffUserRecord({ name, email, role });
+    const tempPassword = created.tempPassword;
+    let message: string;
 
-    const tempPassword = extractCreateStaffUserTempPassword(result);
+    if (mode === 'invite') {
+      const inviteDelivered = await triggerInviteDelivery(created.id);
+      message = inviteDelivered
+        ? 'Staff invite created and invite delivery triggered.'
+        : tempPassword
+          ? `Staff user created. Invite delivery is not configured yet; use temporary password ${tempPassword}.`
+          : 'Staff user created. Invite delivery is not configured yet.';
+    } else {
+      message = tempPassword
+        ? `Staff user created. Temporary password: ${tempPassword}`
+        : 'Staff user created. Temporary password was not returned by the admin gateway.';
+    }
+
+    revalidatePath('/users-access');
+    revalidatePath('/dashboard');
 
     return NextResponse.json({
       status: 'success',
-      message: tempPassword
-        ? `Staff user created. Temporary password: ${tempPassword}`
-        : 'Staff user created. Temporary password was not returned by the admin gateway.',
+      message,
       tempPassword,
     });
   } catch (error) {
@@ -77,6 +134,11 @@ export async function POST(request: NextRequest) {
       return jsonError(error.message, error.status);
     }
 
-    return jsonError('Failed to create user. Please try again.', 500);
+    return jsonError(
+      error instanceof Error && error.message.includes('incomplete user payload')
+        ? error.message
+        : 'Failed to create user. Please try again.',
+      error instanceof Error && error.message.includes('incomplete user payload') ? 502 : 500
+    );
   }
 }

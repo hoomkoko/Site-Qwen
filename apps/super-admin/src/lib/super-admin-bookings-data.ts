@@ -247,17 +247,178 @@ function formatDateTimeLabel(value: string) {
 
 // ─── Gateway mapper ───────────────────────────────────────────────────────────
 
+function toNumber(value: unknown) {
+  const numeric = typeof value === 'number' ? value : Number(value ?? 0);
+  return Number.isFinite(numeric) ? numeric : 0;
+}
+
+function readOptionalString(value: unknown) {
+  return typeof value === 'string' && value.trim().length > 0 ? value.trim() : '';
+}
+
+function readBookingAnswersSummary(value: unknown) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return '';
+  }
+
+  const entries = Object.entries(value as Record<string, unknown>)
+    .map(([label, answer]) => {
+      const normalizedAnswer = readOptionalString(answer);
+      if (!normalizedAnswer) {
+        return '';
+      }
+
+      return `${label}: ${normalizedAnswer}`;
+    })
+    .filter(Boolean);
+
+  return entries.join(' • ');
+}
+
+function buildBookingTimeline(raw: Record<string, unknown>): BookingTimelineEvent[] {
+  const timeline: Array<{
+    id: string;
+    event: string;
+    actor: string;
+    at: string;
+    note?: string;
+  }> = [];
+  const user =
+    raw.user && typeof raw.user === 'object' ? (raw.user as Record<string, unknown>) : {};
+  const customer =
+    raw.customer && typeof raw.customer === 'object'
+      ? (raw.customer as Record<string, unknown>)
+      : {};
+
+  const createdAt = readOptionalString(raw.createdAt);
+  if (createdAt) {
+    timeline.push({
+      id: `${raw.id ?? 'booking'}-created`,
+      event: 'Booking created',
+      actor: readOptionalString(user.name) || readOptionalString(customer.name) || 'System',
+      at: createdAt,
+      note: readOptionalString(raw.sourceChannel) || readOptionalString(raw.channel) || undefined,
+    });
+  }
+
+  const communications = Array.isArray(raw.communications)
+    ? (raw.communications as Array<Record<string, unknown>>)
+    : [];
+  if (communications.length > 0) {
+    communications.forEach((entry, index) => {
+      const at = readOptionalString(entry.sentAt) || readOptionalString(entry.scheduledFor);
+      if (!at) {
+        return;
+      }
+
+      timeline.push({
+        id: readOptionalString(entry.id) || `${raw.id ?? 'booking'}-email-${index}`,
+        event: readOptionalString(entry.template)
+          ? `Email: ${entry.template}`
+          : 'Booking email update',
+        actor: 'System',
+        at,
+        note:
+          readOptionalString(entry.failureReason) || readOptionalString(entry.status) || undefined,
+      });
+    });
+  }
+
+  const refunds = Array.isArray(raw.refunds) ? (raw.refunds as Array<Record<string, unknown>>) : [];
+  if (refunds.length > 0) {
+    refunds.forEach((entry, index) => {
+      const at = readOptionalString(entry.processedAt) || readOptionalString(entry.createdAt);
+      if (!at) {
+        return;
+      }
+
+      const amount = toNumber(entry.amount);
+      timeline.push({
+        id: readOptionalString(entry.id) || `${raw.id ?? 'booking'}-refund-${index}`,
+        event: 'Refund update',
+        actor: readOptionalString(entry.processedBy) || 'Finance',
+        at,
+        note:
+          [
+            amount > 0 ? formatCurrency(amount, readOptionalString(raw.currency) || 'TRY') : '',
+            readOptionalString(entry.status),
+            readOptionalString(entry.reason),
+          ]
+            .filter(Boolean)
+            .join(' • ') || undefined,
+      });
+    });
+  }
+
+  const fraudEvents = Array.isArray(raw.fraudEvents)
+    ? (raw.fraudEvents as Array<Record<string, unknown>>)
+    : [];
+  if (fraudEvents.length > 0) {
+    fraudEvents.forEach((entry, index) => {
+      const at = readOptionalString(entry.createdAt);
+      if (!at) {
+        return;
+      }
+
+      timeline.push({
+        id: readOptionalString(entry.id) || `${raw.id ?? 'booking'}-risk-${index}`,
+        event: readOptionalString(entry.action) || 'Risk event',
+        actor: 'Risk engine',
+        at,
+        note: Array.isArray(entry.reasons)
+          ? entry.reasons.filter(Boolean).join(', ') || undefined
+          : undefined,
+      });
+    });
+  }
+
+  return timeline
+    .sort((left, right) => new Date(right.at).getTime() - new Date(left.at).getTime())
+    .map((entry) => ({
+      id: entry.id,
+      event: entry.event,
+      actor: entry.actor,
+      timestamp: formatDateTimeLabel(entry.at),
+      note: entry.note,
+    }));
+}
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function mapGatewayBooking(raw: any): BookingRecord {
+  const adultCount = Math.max(0, Math.trunc(toNumber(raw.adultCount ?? raw.adults)));
+  const childCount = Math.max(0, Math.trunc(toNumber(raw.childCount ?? raw.children)));
+  const infantCount = Math.max(0, Math.trunc(toNumber(raw.infantCount ?? raw.infants)));
+  const headcount =
+    adultCount + childCount + infantCount || Math.max(1, Math.trunc(toNumber(raw.participants)));
   const participants: BookingParticipant[] = [];
-  if (raw.adults > 0)
-    participants.push({ type: 'adult', count: raw.adults, unitPrice: raw.adultPrice ?? 0 });
-  if (raw.children > 0)
-    participants.push({ type: 'child', count: raw.children, unitPrice: raw.childPrice ?? 0 });
-  if (raw.infants > 0) participants.push({ type: 'infant', count: raw.infants, unitPrice: 0 });
+  const total = toNumber(raw.totalPrice ?? raw.total);
+  const currency = readOptionalString(raw.currency) || 'TRY';
+  const fallbackUnitPrice = headcount > 0 ? total / headcount : total;
 
-  const total = raw.totalPrice ?? raw.total ?? 0;
-  const currency = raw.currency ?? 'TRY';
+  if (adultCount > 0) {
+    participants.push({
+      type: 'adult',
+      count: adultCount,
+      unitPrice: toNumber(raw.adultPrice ?? fallbackUnitPrice),
+    });
+  }
+  if (childCount > 0) {
+    participants.push({
+      type: 'child',
+      count: childCount,
+      unitPrice: toNumber(raw.childPrice ?? raw.adultPrice ?? fallbackUnitPrice),
+    });
+  }
+  if (infantCount > 0) {
+    participants.push({
+      type: 'infant',
+      count: infantCount,
+      unitPrice: toNumber(raw.infantPrice ?? 0),
+    });
+  }
+
+  const createdAt = readOptionalString(raw.createdAt);
+  const bookingDate = readOptionalString(raw.bookingDate ?? raw.tourDate ?? raw.startDate);
 
   const status = normalizeStatus(raw.status);
   const paymentStatus = normalizePaymentStatus(raw.paymentStatus);
@@ -268,29 +429,42 @@ function mapGatewayBooking(raw: any): BookingRecord {
       raw.reference ?? raw.confirmationCode ?? `BK-${(raw.id ?? '').slice(0, 8).toUpperCase()}`,
     tourTitle: raw.tour?.title ?? raw.tourTitle ?? 'Unknown Tour',
     tourId: raw.tourId ?? raw.tour?.id ?? '',
-    optionLabel: raw.option?.name ?? raw.tourOption?.name ?? raw.optionLabel ?? 'Standard',
+    optionLabel:
+      raw.bookingOption?.label ??
+      raw.bookingOption?.title ??
+      raw.option?.label ??
+      raw.option?.name ??
+      raw.tourOption?.label ??
+      raw.tourOption?.name ??
+      raw.optionLabel ??
+      'Standard',
     customerName:
-      (raw.customer?.name ??
+      (raw.user?.name ??
+        raw.customer?.name ??
         raw.guestName ??
+        raw.name ??
         `${raw.firstName ?? ''} ${raw.lastName ?? ''}`.trim()) ||
       'Unknown Customer',
-    customerEmail: raw.customer?.email ?? raw.guestEmail ?? raw.email ?? '',
+    customerEmail: raw.user?.email ?? raw.customer?.email ?? raw.guestEmail ?? raw.email ?? '',
     status,
     paymentStatus,
     totalAmount: total,
     currency,
     formattedTotal: formatCurrency(total, currency),
     participants,
-    headcount:
-      ((raw.adults ?? 0) + (raw.children ?? 0) + (raw.infants ?? 0) || raw.participants) ?? 1,
-    tourDate: raw.tourDate ?? raw.startDate ?? '',
-    tourDateLabel: formatDateLabel(raw.tourDate ?? raw.startDate ?? ''),
-    createdAt: raw.createdAt ?? '',
-    createdAtLabel: formatDateTimeLabel(raw.createdAt ?? ''),
+    headcount,
+    tourDate: bookingDate,
+    tourDateLabel: formatDateLabel(bookingDate),
+    createdAt,
+    createdAtLabel: formatDateTimeLabel(createdAt),
     updatedAt: raw.updatedAt ?? '',
-    channel: raw.channel ?? raw.source ?? 'direct',
-    notes: raw.notes ?? raw.specialRequests ?? '',
-    flagged: raw.flagged ?? raw.isFlagged ?? false,
+    channel: raw.sourceChannel ?? raw.channel ?? raw.source ?? 'direct',
+    notes:
+      raw.notes ??
+      raw.specialRequests ??
+      readBookingAnswersSummary(raw.bookingAnswers ?? raw.bookingAnswer ?? raw.answers) ??
+      '',
+    flagged: Boolean(raw.flagged ?? raw.isFlagged ?? false),
   };
 
   return hydrateBookingRecord(baseRecord);
@@ -298,9 +472,10 @@ function mapGatewayBooking(raw: any): BookingRecord {
 
 function normalizeStatus(raw: string | undefined): BookingStatus {
   const s = (raw ?? '').toLowerCase();
-  if (s === 'confirmed' || s === 'approved') return 'confirmed';
-  if (s === 'pending' || s === 'awaiting_payment') return 'pending';
-  if (s === 'cancelled' || s === 'canceled') return 'cancelled';
+  if (s === 'paid' || s === 'confirmed' || s === 'approved') return 'confirmed';
+  if (s === 'pending' || s === 'awaiting_payment' || s === 'failed' || s === 'expired')
+    return 'pending';
+  if (s === 'cancelled' || s === 'canceled' || s === 'refund_pending') return 'cancelled';
   if (s === 'completed' || s === 'used') return 'completed';
   if (s === 'refunded') return 'refunded';
   return 'pending';
@@ -311,7 +486,7 @@ function normalizePaymentStatus(raw: string | undefined): PaymentStatus {
   if (s === 'paid' || s === 'captured') return 'paid';
   if (s === 'pending' || s === 'authorized') return 'pending';
   if (s === 'refunded') return 'refunded';
-  if (s === 'failed' || s === 'declined') return 'failed';
+  if (s === 'failed' || s === 'declined' || s === 'expired') return 'failed';
   if (s === 'partial') return 'partial';
   return 'pending';
 }
@@ -535,12 +710,13 @@ export async function listBookings(params: ListBookingsParams = {}): Promise<Boo
     const qs = new URLSearchParams();
     qs.set('page', String(page));
     qs.set('limit', String(limit));
-    if (status) qs.set('status', status);
-    if (issueState) qs.set('issueState', issueState);
-    if (query) qs.set('query', query);
+    if (status === 'confirmed') qs.set('status', 'PAID');
+    if (status === 'pending') qs.set('status', 'PENDING');
+    if (status === 'cancelled') qs.set('status', 'CANCELLED');
+    if (status === 'refunded') qs.set('status', 'REFUNDED');
+    if (query) qs.set('q', query);
     if (dateFrom) qs.set('dateFrom', dateFrom);
     if (dateTo) qs.set('dateTo', dateTo);
-    if (channel) qs.set('channel', channel);
 
     const response = await fetchAdminGateway<{
       bookings?: unknown[];
@@ -619,30 +795,74 @@ export async function listBookings(params: ListBookingsParams = {}): Promise<Boo
 
 export async function getBookingDetail(id: string): Promise<BookingDetail> {
   try {
-    const raw = await fetchAdminGateway<unknown>(`/api/admin/bookings/${id}`);
-    const base = mapGatewayBooking(raw);
+    const response = await fetchAdminGateway<{
+      bookings?: unknown[];
+      data?: unknown[];
+    }>(`/api/admin/bookings?bookingId=${encodeURIComponent(id)}&page=1&limit=1`);
+    const raw = (response.bookings ?? response.data ?? [])[0] as
+      | Record<string, unknown>
+      | undefined;
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const r = raw as any;
+    if (!raw) {
+      throw new Error(`Booking ${id} not found`);
+    }
+
+    const base = mapGatewayBooking(raw);
+    const user =
+      raw.user && typeof raw.user === 'object' ? (raw.user as Record<string, unknown>) : {};
+    const customer =
+      raw.customer && typeof raw.customer === 'object'
+        ? (raw.customer as Record<string, unknown>)
+        : {};
+    const bookingOption =
+      raw.bookingOption && typeof raw.bookingOption === 'object'
+        ? (raw.bookingOption as Record<string, unknown>)
+        : {};
+    const option =
+      raw.option && typeof raw.option === 'object' ? (raw.option as Record<string, unknown>) : {};
+    const tour =
+      raw.tour && typeof raw.tour === 'object' ? (raw.tour as Record<string, unknown>) : {};
+    const meetingInfo =
+      tour.meetingInfo && typeof tour.meetingInfo === 'object'
+        ? (tour.meetingInfo as Record<string, unknown>)
+        : {};
+    const meetingPoints = Array.isArray(meetingInfo.meetingPoints)
+      ? (meetingInfo.meetingPoints as Array<Record<string, unknown>>)
+      : [];
+
+    const refunds = Array.isArray(raw.refunds)
+      ? (raw.refunds as Array<Record<string, unknown>>)
+      : [];
+    const refundAmount =
+      refunds.length > 0
+        ? refunds.reduce((sum, refund) => sum + toNumber(refund.amount), 0)
+        : undefined;
+    const fallbackRefundAmount = toNumber(raw.refundAmount);
+    const specialRequests =
+      readOptionalString(raw.specialRequests) ||
+      readOptionalString(raw.notes) ||
+      readBookingAnswersSummary(raw.bookingAnswers ?? raw.answers);
+    const meetingPoint =
+      readOptionalString(raw.meetingPoint) ||
+      readOptionalString(bookingOption.meetingPoint) ||
+      readOptionalString(option.meetingPoint) ||
+      readOptionalString(meetingPoints[0]?.address);
 
     return {
       ...base,
-      customerPhone: r.customer?.phone ?? r.phone ?? '',
-      customerCountry: r.customer?.country ?? r.country ?? '',
-      meetingPoint: r.meetingPoint ?? r.option?.meetingPoint ?? '',
-      specialRequests: r.specialRequests ?? r.notes ?? '',
-      internalNotes: r.internalNotes ?? '',
-      refundAmount: r.refundAmount ?? undefined,
-      timeline: (r.timeline ?? []).map(
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        (ev: any): BookingTimelineEvent => ({
-          id: ev.id ?? String(Math.random()),
-          event: ev.event ?? ev.action ?? '',
-          actor: ev.actor ?? ev.user ?? 'System',
-          timestamp: formatDateTimeLabel(ev.createdAt ?? ev.timestamp ?? ''),
-          note: ev.note ?? undefined,
-        })
-      ),
+      customerPhone:
+        readOptionalString(user.phone) ||
+        readOptionalString(customer.phone) ||
+        readOptionalString(raw.phone),
+      customerCountry:
+        readOptionalString(user.country) ||
+        readOptionalString(customer.country) ||
+        readOptionalString(raw.country),
+      meetingPoint,
+      specialRequests,
+      internalNotes: readOptionalString(raw.internalNotes),
+      refundAmount: refundAmount || (fallbackRefundAmount > 0 ? fallbackRefundAmount : undefined),
+      timeline: buildBookingTimeline(raw),
     };
   } catch {
     // Fallback mock

@@ -18,53 +18,117 @@ jobs:
     name: Trigger Coolify Storefront Deploy
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      triggered: ${{ steps.trigger-status.outputs.triggered }}
     steps:
-      - name: Validate storefront secrets
+      - name: Detect storefront deploy configuration
+        id: storefront-config
         env:
-          COOLIFY_WEBHOOK: ${{ secrets.COOLIFY_STOREFRONT_WEBHOOK }}
-          COOLIFY_TOKEN: ${{ secrets.COOLIFY_STOREFRONT_TOKEN }}
+          COOLIFY_WEBHOOK: ${{ secrets.COOLIFY_STOREFRONT_WEBHOOK || vars.COOLIFY_STOREFRONT_WEBHOOK }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_STOREFRONT_TOKEN || vars.COOLIFY_STOREFRONT_TOKEN }}
         run: |
-          test -n "$COOLIFY_WEBHOOK" || { echo "Missing COOLIFY_STOREFRONT_WEBHOOK secret"; exit 1; }
-          test -n "$COOLIFY_TOKEN" || { echo "Missing COOLIFY_STOREFRONT_TOKEN secret"; exit 1; }
+          if [ -n "$COOLIFY_WEBHOOK" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "Storefront Coolify webhook secret is missing. Skipping GitHub-triggered storefront deploy."
+          fi
 
       - name: Trigger storefront deployment
+        if: steps.storefront-config.outputs.configured == 'true'
         env:
-          COOLIFY_WEBHOOK: ${{ secrets.COOLIFY_STOREFRONT_WEBHOOK }}
-          COOLIFY_TOKEN: ${{ secrets.COOLIFY_STOREFRONT_TOKEN }}
+          COOLIFY_WEBHOOK: ${{ secrets.COOLIFY_STOREFRONT_WEBHOOK || vars.COOLIFY_STOREFRONT_WEBHOOK }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_STOREFRONT_TOKEN || vars.COOLIFY_STOREFRONT_TOKEN }}
         run: |
-          curl --fail --show-error --silent \
-            --location \
-            --retry 3 \
-            --retry-all-errors \
-            --request GET "$COOLIFY_WEBHOOK" \
-            --header "Authorization: Bearer $COOLIFY_TOKEN"
+          if [ -n "$COOLIFY_TOKEN" ]; then
+            curl --fail --show-error --silent \
+              --location \
+              --retry 3 \
+              --retry-all-errors \
+              --request GET "$COOLIFY_WEBHOOK" \
+              --header "Authorization: Bearer $COOLIFY_TOKEN"
+          else
+            curl --fail --show-error --silent \
+              --location \
+              --retry 3 \
+              --retry-all-errors \
+              --request GET "$COOLIFY_WEBHOOK"
+          fi
+
+      - name: Store storefront trigger status
+        id: trigger-status
+        run: |
+          if [ "${{ steps.storefront-config.outputs.configured }}" = "true" ]; then
+            echo "triggered=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "triggered=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Summarize storefront deploy status
+        run: |
+          if [ "${{ steps.storefront-config.outputs.configured }}" = "true" ]; then
+            echo "- Storefront deploy webhook was triggered." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "- Storefront deploy webhook was skipped because COOLIFY_STOREFRONT_WEBHOOK was not configured as a GitHub secret or variable." >> "$GITHUB_STEP_SUMMARY"
+          fi
 
   deploy-super-admin:
     name: Trigger Coolify Super Admin Deploy
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    needs:
-      - deploy-storefront
+    outputs:
+      triggered: ${{ steps.trigger-status.outputs.triggered }}
     steps:
-      - name: Validate super-admin secrets
+      - name: Detect super-admin deploy configuration
+        id: super-admin-config
         env:
-          COOLIFY_WEBHOOK: ${{ secrets.COOLIFY_SUPER_ADMIN_WEBHOOK }}
-          COOLIFY_TOKEN: ${{ secrets.COOLIFY_SUPER_ADMIN_TOKEN }}
+          COOLIFY_WEBHOOK: ${{ secrets.COOLIFY_SUPER_ADMIN_WEBHOOK || vars.COOLIFY_SUPER_ADMIN_WEBHOOK }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_SUPER_ADMIN_TOKEN || vars.COOLIFY_SUPER_ADMIN_TOKEN }}
         run: |
-          test -n "$COOLIFY_WEBHOOK" || { echo "Missing COOLIFY_SUPER_ADMIN_WEBHOOK secret"; exit 1; }
-          test -n "$COOLIFY_TOKEN" || { echo "Missing COOLIFY_SUPER_ADMIN_TOKEN secret"; exit 1; }
+          if [ -n "$COOLIFY_WEBHOOK" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "Super-admin Coolify webhook secret is missing. Skipping GitHub-triggered super-admin deploy."
+          fi
 
       - name: Trigger super-admin deployment
+        if: steps.super-admin-config.outputs.configured == 'true'
         env:
-          COOLIFY_WEBHOOK: ${{ secrets.COOLIFY_SUPER_ADMIN_WEBHOOK }}
-          COOLIFY_TOKEN: ${{ secrets.COOLIFY_SUPER_ADMIN_TOKEN }}
+          COOLIFY_WEBHOOK: ${{ secrets.COOLIFY_SUPER_ADMIN_WEBHOOK || vars.COOLIFY_SUPER_ADMIN_WEBHOOK }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_SUPER_ADMIN_TOKEN || vars.COOLIFY_SUPER_ADMIN_TOKEN }}
         run: |
-          curl --fail --show-error --silent \
-            --location \
-            --retry 3 \
-            --retry-all-errors \
-            --request GET "$COOLIFY_WEBHOOK" \
-            --header "Authorization: Bearer $COOLIFY_TOKEN"
+          if [ -n "$COOLIFY_TOKEN" ]; then
+            curl --fail --show-error --silent \
+              --location \
+              --retry 3 \
+              --retry-all-errors \
+              --request GET "$COOLIFY_WEBHOOK" \
+              --header "Authorization: Bearer $COOLIFY_TOKEN"
+          else
+            curl --fail --show-error --silent \
+              --location \
+              --retry 3 \
+              --retry-all-errors \
+              --request GET "$COOLIFY_WEBHOOK"
+          fi
+
+      - name: Store super-admin trigger status
+        id: trigger-status
+        run: |
+          if [ "${{ steps.super-admin-config.outputs.configured }}" = "true" ]; then
+            echo "triggered=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "triggered=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Summarize super-admin deploy status
+        run: |
+          if [ "${{ steps.super-admin-config.outputs.configured }}" = "true" ]; then
+            echo "- Super-admin deploy webhook was triggered." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "- Super-admin deploy webhook was skipped because COOLIFY_SUPER_ADMIN_WEBHOOK was not configured as a GitHub secret or variable." >> "$GITHUB_STEP_SUMMARY"
+          fi
 
   smoke-verification:
     name: Run Production Smoke Verification
@@ -73,6 +137,7 @@ jobs:
     needs:
       - deploy-storefront
       - deploy-super-admin
+    if: ${{ needs.deploy-storefront.outputs.triggered == 'true' || needs.deploy-super-admin.outputs.triggered == 'true' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -84,8 +149,8 @@ jobs:
 
       - name: Wait for deployments to become reachable
         env:
-          SUPER_ADMIN_BASE_URL: ${{ secrets.SUPER_ADMIN_PUBLIC_URL }}
-          STOREFRONT_BASE_URL: ${{ secrets.STOREFRONT_PUBLIC_URL }}
+          SUPER_ADMIN_BASE_URL: ${{ secrets.SUPER_ADMIN_PUBLIC_URL || vars.SUPER_ADMIN_PUBLIC_URL }}
+          STOREFRONT_BASE_URL: ${{ secrets.STOREFRONT_PUBLIC_URL || vars.STOREFRONT_PUBLIC_URL }}
         run: |
           if [ -z "$SUPER_ADMIN_BASE_URL" ] || [ -z "$STOREFRONT_BASE_URL" ]; then
             echo "Smoke URLs are not configured, skipping wait."
@@ -96,11 +161,11 @@ jobs:
 
       - name: Run post-deploy smoke verification
         env:
-          SUPER_ADMIN_BASE_URL: ${{ secrets.SUPER_ADMIN_PUBLIC_URL }}
-          STOREFRONT_BASE_URL: ${{ secrets.STOREFRONT_PUBLIC_URL }}
-          SUPER_ADMIN_SMOKE_EMAIL: ${{ secrets.SUPER_ADMIN_SMOKE_EMAIL }}
-          SUPER_ADMIN_SMOKE_PASSWORD: ${{ secrets.SUPER_ADMIN_SMOKE_PASSWORD }}
-          SUPER_ADMIN_SMOKE_REQUIRE_AUTH: ${{ secrets.SUPER_ADMIN_SMOKE_REQUIRE_AUTH }}
+          SUPER_ADMIN_BASE_URL: ${{ secrets.SUPER_ADMIN_PUBLIC_URL || vars.SUPER_ADMIN_PUBLIC_URL }}
+          STOREFRONT_BASE_URL: ${{ secrets.STOREFRONT_PUBLIC_URL || vars.STOREFRONT_PUBLIC_URL }}
+          SUPER_ADMIN_SMOKE_EMAIL: ${{ secrets.SUPER_ADMIN_SMOKE_EMAIL || vars.SUPER_ADMIN_SMOKE_EMAIL }}
+          SUPER_ADMIN_SMOKE_PASSWORD: ${{ secrets.SUPER_ADMIN_SMOKE_PASSWORD || vars.SUPER_ADMIN_SMOKE_PASSWORD }}
+          SUPER_ADMIN_SMOKE_REQUIRE_AUTH: ${{ secrets.SUPER_ADMIN_SMOKE_REQUIRE_AUTH || vars.SUPER_ADMIN_SMOKE_REQUIRE_AUTH }}
         run: |
           if [ -z "$SUPER_ADMIN_BASE_URL" ] || [ -z "$STOREFRONT_BASE_URL" ]; then
             echo "Smoke URLs are not configured, skipping smoke verification."

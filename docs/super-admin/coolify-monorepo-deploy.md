@@ -4,7 +4,8 @@ This repository now uses a single GitHub Actions production deploy workflow:
 
 - every push to `main` triggers both Coolify applications
 - the workflow name is `Deploy Production Apps`
-- storefront deploy is triggered first, super-admin deploy follows, then smoke verification runs once after both webhook calls succeed
+- storefront and super-admin deploy triggers are evaluated independently, so one missing configuration no longer blocks the other
+- smoke verification runs after any GitHub-triggered deploy jobs complete
 
 This removes the old path-based routing behavior that could leave one app stale after a push.
 
@@ -18,6 +19,8 @@ This removes the old path-based routing behavior that could leave one app stale 
   - Deploy webhook URL from Coolify app `app-sealandtrip-admin`
 - `COOLIFY_SUPER_ADMIN_TOKEN`
   - Coolify deploy API token for `app-sealandtrip-admin`
+
+The workflow also accepts the same names under GitHub repository `Variables` as a fallback, but `Secrets` remain the recommended place for webhook and token values.
 
 ## Recommended smoke-verification secrets
 

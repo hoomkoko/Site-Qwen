@@ -1,11 +1,20 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('./admin-gateway', () => ({
+  fetchAdminGateway: vi.fn(),
+}));
 
 import {
   deriveBookingIssues,
+  getBookingDetail,
   getBookingIssueSummary,
+  listBookings,
   matchesBookingIssueFilter,
   type BookingRecord,
 } from './super-admin-bookings-data';
+import { fetchAdminGateway } from './admin-gateway';
+
+const fetchAdminGatewayMock = vi.mocked(fetchAdminGateway);
 
 function booking(overrides: Partial<BookingRecord> = {}): BookingRecord {
   const base: BookingRecord = {
@@ -46,6 +55,10 @@ function booking(overrides: Partial<BookingRecord> = {}): BookingRecord {
 }
 
 describe('super-admin-bookings-data', () => {
+  beforeEach(() => {
+    fetchAdminGatewayMock.mockReset();
+  });
+
   it('prioritizes payment failures above softer booking issues', () => {
     const issues = deriveBookingIssues({
       status: 'pending',
@@ -82,5 +95,108 @@ describe('super-admin-bookings-data', () => {
     expect(summary.paymentIssueCount).toBe(1);
     expect(summary.cancellationFollowUpCount).toBe(1);
     expect(summary.pendingConfirmationCount).toBe(2);
+  });
+
+  it('maps storefront booking payloads into super-admin records', async () => {
+    fetchAdminGatewayMock.mockResolvedValueOnce({
+      bookings: [
+        {
+          id: 'cmnvl8w3q000701nrjhtt43b2',
+          adultCount: 2,
+          childCount: 1,
+          infantCount: 0,
+          totalPrice: 4500,
+          status: 'PAID',
+          paymentStatus: 'PAID',
+          bookingDate: '2026-04-20T00:00:00.000Z',
+          bookingOption: { label: 'Golden Horn Morning Cruise' },
+          user: {
+            name: 'Ada Lovelace',
+            email: 'ada@sealand.test',
+          },
+          tour: {
+            id: 'tour-1',
+            title: 'Bosphorus Morning Cruise',
+            slug: 'bosphorus-morning-cruise',
+          },
+          sourceChannel: 'Guest',
+          createdAt: '2026-04-18T09:00:00.000Z',
+          updatedAt: '2026-04-18T09:30:00.000Z',
+        },
+      ],
+      pagination: { page: 1, limit: 25, total: 1, totalPages: 1 },
+    });
+
+    const result = await listBookings();
+    const [record] = result.bookings;
+
+    expect(fetchAdminGatewayMock).toHaveBeenCalledWith('/api/admin/bookings?page=1&limit=25');
+    expect(record).toMatchObject({
+      id: 'cmnvl8w3q000701nrjhtt43b2',
+      customerName: 'Ada Lovelace',
+      customerEmail: 'ada@sealand.test',
+      optionLabel: 'Golden Horn Morning Cruise',
+      status: 'confirmed',
+      paymentStatus: 'paid',
+      headcount: 3,
+      tourTitle: 'Bosphorus Morning Cruise',
+    });
+    expect(record.tourDate).toBe('2026-04-20T00:00:00.000Z');
+  });
+
+  it('loads booking detail through the real admin list contract', async () => {
+    fetchAdminGatewayMock.mockResolvedValueOnce({
+      bookings: [
+        {
+          id: 'cmnvl8w3q000701nrjhtt43b2',
+          adultCount: 2,
+          childCount: 0,
+          infantCount: 0,
+          totalPrice: 4500,
+          status: 'PAID',
+          paymentStatus: 'PAID',
+          bookingDate: '2026-04-20T00:00:00.000Z',
+          bookingOption: { label: 'Golden Horn Morning Cruise' },
+          bookingAnswers: {
+            Dietary: 'Vegetarian',
+          },
+          user: {
+            name: 'Ada Lovelace',
+            email: 'ada@sealand.test',
+            phone: '+90 555 000 00 00',
+          },
+          tour: {
+            id: 'tour-1',
+            title: 'Bosphorus Morning Cruise',
+            slug: 'bosphorus-morning-cruise',
+            meetingInfo: {
+              meetingPoints: [{ address: 'Kabatas Pier' }],
+            },
+          },
+          communications: [
+            {
+              id: 'mail-1',
+              template: 'booking-confirmation',
+              status: 'SENT',
+              sentAt: '2026-04-18T09:15:00.000Z',
+            },
+          ],
+          refunds: [],
+          fraudEvents: [],
+          createdAt: '2026-04-18T09:00:00.000Z',
+          updatedAt: '2026-04-18T09:30:00.000Z',
+        },
+      ],
+    });
+
+    const detail = await getBookingDetail('cmnvl8w3q000701nrjhtt43b2');
+
+    expect(fetchAdminGatewayMock).toHaveBeenCalledWith(
+      '/api/admin/bookings?bookingId=cmnvl8w3q000701nrjhtt43b2&page=1&limit=1'
+    );
+    expect(detail.customerPhone).toBe('+90 555 000 00 00');
+    expect(detail.meetingPoint).toBe('Kabatas Pier');
+    expect(detail.specialRequests).toContain('Dietary: Vegetarian');
+    expect(detail.timeline[0]?.event).toBe('Email: booking-confirmation');
   });
 });
