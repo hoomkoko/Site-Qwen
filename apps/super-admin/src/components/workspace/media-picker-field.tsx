@@ -454,6 +454,10 @@ export function MediaPickerMultiField({
                 >
                   Remove
                 </button>
+                <div className="mpf-chip-meta">
+                  <strong>{asset?.alt?.trim() || asset?.id || 'Custom image'}</strong>
+                  <span>{asset?.category?.trim() || 'Unmapped asset URL'}</span>
+                </div>
                 {asset?.needsReview ? (
                   <span className="mpf-chip-badge" data-tone="warning">
                     Review

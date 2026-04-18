@@ -261,7 +261,7 @@ function UserProvisionForm({
             autoComplete="off"
           />
         </div>
-        <div className="ur-field">
+        <div className="ur-field ur-field--wide">
           <label className="ur-label" htmlFor={`${idPrefix}-role`}>
             Role <span className="ur-required">*</span>
           </label>

@@ -85,6 +85,43 @@
   border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
+/* ── TOUR LISTING CARD — public-site-shell cascade reset ─────────────────
+   cards.css (loaded earlier) has unlayered .public-site-shell .ui-card* rules
+   that override Tailwind utilities (layered). We reset them here with equal
+   specificity so source order wins (tours.css loaded after cards.css).
+   ─────────────────────────────────────────────────────────────────────── */
+
+.tour-listing-card.ui-card {
+  border-radius: 1.1rem;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(49, 66, 76, 0.03);
+}
+
+.tour-listing-card .ui-card-header,
+.tour-listing-card .ui-card-content,
+.tour-listing-card .ui-card-footer {
+  padding: 0;
+}
+
+.tour-listing-card .ui-card-title {
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.28;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.tour-listing-card .ui-card-description {
+  font-size: 0.6rem;
+  line-height: 1.4;
+}
+
+.tour-listing-card .sl-card__image {
+  aspect-ratio: 3 / 2;
+}
+
+/* ─────────────────────────────────────────────────────────────────────── */
+
 .tour-listing-card {
   border-color: rgba(77, 124, 138, 0.1);
   border-radius: 1.1rem;
@@ -174,7 +211,8 @@
     background: rgba(251, 247, 240, 0.94);
   }
 
-  .tour-listing-card {
+  .tour-listing-card,
+  .tour-listing-card.ui-card {
     border-radius: 1rem;
   }
 
@@ -430,8 +468,9 @@
   padding: 0.5rem 0.75rem 0;
 }
 
-.tour-listing-card--list .tour-listing-card__title {
-  font-size: 0.84rem;
+.tour-listing-card--list .tour-listing-card__title,
+.tour-listing-card--list .ui-card-title {
+  font-size: 0.9rem;
   line-height: 1.3;
 }
 

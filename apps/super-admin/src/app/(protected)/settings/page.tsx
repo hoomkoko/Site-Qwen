@@ -210,7 +210,7 @@ export default async function SettingsPage() {
                 <ControlSectionHeader title={group.title} description={group.description} />
                 {rows.length ? (
                   <div className="data-table-wrapper">
-                    <table className="data-table cp-governance-table">
+                    <table className="data-table cp-governance-table cp-settings-table">
                       <thead>
                         <tr>
                           <th>Setting</th>
