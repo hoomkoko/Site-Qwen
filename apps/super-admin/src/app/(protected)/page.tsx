@@ -765,7 +765,10 @@ export async function DashboardPageContent({ searchParams }: DashboardPageProps)
             <EmptyState title="No pending tasks" description="Operational queue is clear." />
           ) : (
             <div className="data-table-wrapper">
-              <table className="data-table s2d-tasks-table" aria-label="Pending tasks queue">
+              <table
+                className="data-table s2d-table-medium s2d-tasks-table"
+                aria-label="Pending tasks queue"
+              >
                 <colgroup>
                   <col style={{ width: '40px' }} />
                   <col style={{ width: '130px' }} />
@@ -859,7 +862,7 @@ export async function DashboardPageContent({ searchParams }: DashboardPageProps)
             />
           ) : (
             <div className="data-table-wrapper">
-              <table className="data-table" aria-label="Booking issues">
+              <table className="data-table s2d-table-medium" aria-label="Booking issues">
                 <colgroup>
                   <col style={{ width: '90px' }} />
                   <col />
@@ -960,7 +963,7 @@ export async function DashboardPageContent({ searchParams }: DashboardPageProps)
             />
           ) : (
             <div className="data-table-wrapper">
-              <table className="data-table" aria-label="Pending review approvals">
+              <table className="data-table s2d-table-medium" aria-label="Pending review approvals">
                 <colgroup>
                   <col style={{ width: '120px' }} />
                   <col />
@@ -1045,7 +1048,7 @@ export async function DashboardPageContent({ searchParams }: DashboardPageProps)
           }
         />
         <div className="data-table-wrapper">
-          <table className="data-table" aria-label="Recent bookings">
+          <table className="data-table s2d-table-wide" aria-label="Recent bookings">
             <colgroup>
               <col style={{ width: '90px' }} />
               <col />
@@ -1139,7 +1142,7 @@ export async function DashboardPageContent({ searchParams }: DashboardPageProps)
           <EmptyState title="No tours need attention" description="Catalog readiness is healthy." />
         ) : (
           <div className="data-table-wrapper">
-            <table className="data-table" aria-label="Tours needing attention">
+            <table className="data-table s2d-table-wide" aria-label="Tours needing attention">
               <colgroup>
                 <col />
                 <col style={{ width: '70px' }} />

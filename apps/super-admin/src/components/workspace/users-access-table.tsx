@@ -176,7 +176,7 @@ export function CreateUserForm({ onSuccess }: { onSuccess?: (tempPassword: strin
             autoComplete="off"
           />
         </div>
-        <div className="ur-field">
+        <div className="ur-field ur-field--wide">
           <label className="ur-label" htmlFor="ua-role">
             Role <span className="ur-required">*</span>
           </label>
@@ -239,7 +239,7 @@ export function InviteUserForm({ onSuccess }: { onSuccess?: (tempPassword: strin
             autoComplete="off"
           />
         </div>
-        <div className="ur-field">
+        <div className="ur-field ur-field--wide">
           <label className="ur-label" htmlFor="ua-invite-role">
             Role <span className="ur-required">*</span>
           </label>
