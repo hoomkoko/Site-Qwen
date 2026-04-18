@@ -15,7 +15,7 @@ export function TourStickyMobileBar({
   formatPrice,
 }: TourStickyMobileBarProps) {
   return (
-    <div className="border-border bg-background fixed right-0 bottom-0 left-0 z-30 flex items-center justify-between border-t px-4 py-3 shadow-[var(--shadow-sticky)] md:hidden">
+    <div className="tour-sticky-mobile-bar border-border bg-background fixed right-0 bottom-0 left-0 z-30 flex items-center justify-between border-t px-4 py-3 shadow-[var(--shadow-sticky)] md:hidden">
       <div>
         <div className="text-muted-foreground text-xs">From</div>
         <div className="text-foreground text-lg font-black">
