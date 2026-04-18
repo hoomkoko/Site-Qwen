@@ -20,9 +20,20 @@ export function BookingRowActions({
   onViewDetail: (booking: BookingRecord) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const primaryLabel = booking.issues.length > 0 ? 'Review issue' : 'View detail';
 
   return (
     <div className="row-action-menu">
+      <button
+        type="button"
+        className="row-action-primary"
+        onClick={(e) => {
+          e.stopPropagation();
+          onViewDetail(booking);
+        }}
+      >
+        {primaryLabel}
+      </button>
       <button
         type="button"
         className="row-action-trigger"
@@ -52,7 +63,7 @@ export function BookingRowActions({
               setOpen(false);
             }}
           >
-            View detail
+            {primaryLabel}
           </button>
           <div className="row-action-sep" />
           {booking.status === 'pending' && (

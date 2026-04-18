@@ -50,7 +50,6 @@ const INITIAL_NOTIFICATIONS: Notification[] = [
 
 function Breadcrumb({ pathname, locale }: { pathname: string; locale: 'en' | 'tr' }) {
   const t = (label: string) => translateShellLabel(locale, label);
-
   const crumbs = buildSuperAdminBreadcrumbs(pathname).map((crumb) => ({
     ...crumb,
     label: t(crumb.label),
