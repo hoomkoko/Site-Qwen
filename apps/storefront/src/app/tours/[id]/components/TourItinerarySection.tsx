@@ -93,7 +93,7 @@ export function TourItinerarySection({
         </div>
 
         {/* Right: map */}
-        <div className="tour-itinerary-map-panel border-border bg-muted relative order-1 flex flex-1 flex-col overflow-hidden rounded-2xl border md:order-2">
+        <div className="tour-itinerary-map-panel border-border bg-muted relative order-1 flex h-[300px] flex-col overflow-hidden rounded-2xl border md:order-2 md:h-auto md:min-h-[400px] md:flex-1">
           <div
             className="tour-itinerary-map-canvas min-h-0 flex-1"
             style={{ width: '100%', height: '100%' }}
