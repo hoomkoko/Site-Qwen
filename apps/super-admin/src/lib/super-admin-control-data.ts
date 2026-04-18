@@ -280,6 +280,41 @@ interface AdminFeatureFlagsResponse {
   };
 }
 
+export interface SuperAdminMigrationFlags {
+  tourStudioPhase3Nav: boolean;
+  taxonomySplitPane: boolean;
+  homepagePreviewConsole: boolean;
+  homepageSchedulerConsole: boolean;
+  reportingOperatingReview: boolean;
+}
+
+function readBooleanFlag(value: string | undefined, fallback: boolean) {
+  if (value == null) return fallback;
+  const normalized = value.trim().toLowerCase();
+  if (['1', 'true', 'yes', 'on'].includes(normalized)) return true;
+  if (['0', 'false', 'no', 'off'].includes(normalized)) return false;
+  return fallback;
+}
+
+export function resolveSuperAdminMigrationFlags(
+  env: Record<string, string | undefined> = process.env
+): SuperAdminMigrationFlags {
+  return {
+    tourStudioPhase3Nav: readBooleanFlag(env.SUPER_ADMIN_PHASE3_TOUR_STUDIO_NAV, true),
+    taxonomySplitPane: readBooleanFlag(env.SUPER_ADMIN_PHASE3_TAXONOMY_SPLIT_PANE, true),
+    homepagePreviewConsole: readBooleanFlag(env.SUPER_ADMIN_PHASE3_HOMEPAGE_PREVIEW, true),
+    homepageSchedulerConsole: readBooleanFlag(env.SUPER_ADMIN_PHASE3_HOMEPAGE_SCHEDULER, true),
+    reportingOperatingReview: readBooleanFlag(
+      env.SUPER_ADMIN_PHASE3_REPORTING_OPERATING_REVIEW,
+      true
+    ),
+  };
+}
+
+export function getSuperAdminMigrationFlags() {
+  return resolveSuperAdminMigrationFlags();
+}
+
 interface AdminSettingsResponse {
   settings: Record<string, string>;
   descriptors: Record<

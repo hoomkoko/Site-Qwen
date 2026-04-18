@@ -16,7 +16,13 @@ const initialState: HomepageMutationState = {
   message: '',
 };
 
-export function HomepageReleasePanel({ workspace }: { workspace: HomepageMerchandisingWorkspace }) {
+export function HomepageReleasePanel({
+  workspace,
+  showScheduler = true,
+}: {
+  workspace: HomepageMerchandisingWorkspace;
+  showScheduler?: boolean;
+}) {
   const [publishState, publishAction] = useActionState(publishHomepageAction, initialState);
   const [rollbackState, rollbackAction] = useActionState(
     rollbackHomepageVersionAction,
@@ -55,72 +61,74 @@ export function HomepageReleasePanel({ workspace }: { workspace: HomepageMerchan
 
   return (
     <>
-      <section className="workspace-panel studio-section">
-        <div className="panel-head">
-          <div>
-            <span className="panel-kicker">Scheduled release</span>
-            <h2>Release planner</h2>
-          </div>
-        </div>
-
-        <p className="inspector-copy">
-          Stage the next homepage push with device parity and locale scope before the final publish
-          call goes out.
-        </p>
-
-        <div className="studio-form-grid">
-          <label className="field field-span-full">
-            <span>Release window</span>
-            <input
-              type="datetime-local"
-              value={scheduleAt}
-              onChange={(event) => setScheduleAt(event.target.value)}
-            />
-          </label>
-
-          <div className="field field-span-full">
-            <span className="inspector-label">Preview device</span>
-            <div className="homepage-schedule-chip-row">
-              {(['desktop', 'mobile'] as const).map((device) => (
-                <button
-                  key={device}
-                  type="button"
-                  className="homepage-schedule-chip"
-                  data-active={scheduledDevice === device ? 'true' : undefined}
-                  onClick={() => setScheduledDevice(device)}
-                >
-                  {device}
-                </button>
-              ))}
+      {showScheduler ? (
+        <section className="workspace-panel studio-section">
+          <div className="panel-head">
+            <div>
+              <span className="panel-kicker">Scheduled release</span>
+              <h2>Release planner</h2>
             </div>
           </div>
 
-          <div className="field field-span-full">
-            <span className="inspector-label">Locale scope</span>
-            <div className="homepage-schedule-chip-row">
-              {['Default', 'en-GB', 'tr-TR'].map((locale) => (
-                <button
-                  key={locale}
-                  type="button"
-                  className="homepage-schedule-chip"
-                  data-active={scheduledLocales.includes(locale) ? 'true' : undefined}
-                  onClick={() => toggleLocale(locale)}
-                >
-                  {locale}
-                </button>
-              ))}
+          <p className="inspector-copy">
+            Stage the next homepage push with device parity and locale scope before the final
+            publish call goes out.
+          </p>
+
+          <div className="studio-form-grid">
+            <label className="field field-span-full">
+              <span>Release window</span>
+              <input
+                type="datetime-local"
+                value={scheduleAt}
+                onChange={(event) => setScheduleAt(event.target.value)}
+              />
+            </label>
+
+            <div className="field field-span-full">
+              <span className="inspector-label">Preview device</span>
+              <div className="homepage-schedule-chip-row">
+                {(['desktop', 'mobile'] as const).map((device) => (
+                  <button
+                    key={device}
+                    type="button"
+                    className="homepage-schedule-chip"
+                    data-active={scheduledDevice === device ? 'true' : undefined}
+                    onClick={() => setScheduledDevice(device)}
+                  >
+                    {device}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="field field-span-full">
+              <span className="inspector-label">Locale scope</span>
+              <div className="homepage-schedule-chip-row">
+                {['Default', 'en-GB', 'tr-TR'].map((locale) => (
+                  <button
+                    key={locale}
+                    type="button"
+                    className="homepage-schedule-chip"
+                    data-active={scheduledLocales.includes(locale) ? 'true' : undefined}
+                    onClick={() => toggleLocale(locale)}
+                  >
+                    {locale}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
-        </div>
 
-        <div className="inspector-actions">
-          <button type="button" className="control-secondary-link" onClick={queueReleasePlan}>
-            Queue scheduled release
-          </button>
-        </div>
+          <div className="inspector-actions">
+            <button type="button" className="control-secondary-link" onClick={queueReleasePlan}>
+              Queue scheduled release
+            </button>
+          </div>
 
-        {scheduleSummary ? <p className="homepage-schedule-summary">{scheduleSummary}</p> : null}
-      </section>
+          {scheduleSummary ? <p className="homepage-schedule-summary">{scheduleSummary}</p> : null}
+        </section>
+      ) : null}
 
       <section className="workspace-panel studio-section">
         <div className="panel-head">

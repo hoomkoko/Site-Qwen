@@ -1556,6 +1556,7 @@ export function TourStudioWorkspace({
   onboardingStep = 'option',
   initialSection,
   initialTab = DEFAULT_TAB,
+  showPhase3Nav = true,
   initialOptionId = null,
   createOptionInDrawer = false,
   openOptionsDrawer = false,
@@ -1569,6 +1570,7 @@ export function TourStudioWorkspace({
   onboardingStep?: OnboardingStep;
   initialSection?: FormSection;
   initialTab?: TourStudioTabId;
+  showPhase3Nav?: boolean;
   initialOptionId?: string | null;
   createOptionInDrawer?: boolean;
   openOptionsDrawer?: boolean;
@@ -1690,8 +1692,11 @@ export function TourStudioWorkspace({
   const drawerOpen = drawerState !== 'closed';
   const drawerInitialOptionId = drawerState === 'list' ? null : drawerState;
   const visibleCards = useMemo(
-    () => SECTION_CARDS.filter((card) => TAB_OVERVIEW_IDS[activeTab].includes(card.overviewId)),
-    [activeTab]
+    () =>
+      showPhase3Nav
+        ? SECTION_CARDS.filter((card) => TAB_OVERVIEW_IDS[activeTab].includes(card.overviewId))
+        : SECTION_CARDS,
+    [activeTab, showPhase3Nav]
   );
   const tabAlerts = useMemo(() => {
     const alerts: Partial<Record<TourStudioTabId, { blockers: number; warnings: number }>> = {};
@@ -1802,30 +1807,37 @@ export function TourStudioWorkspace({
         </section>
       )}
 
-      <TourStudioTabNav activeTab={activeTab} tabAlerts={tabAlerts} />
+      {showPhase3Nav ? (
+        <>
+          <TourStudioTabNav activeTab={activeTab} tabAlerts={tabAlerts} />
 
-      <section className="workspace-panel ts-workspace-filterbar" aria-label="Active studio tab">
-        <div className="ts-workspace-filter-copy">
-          <span className="panel-kicker">Active workspace</span>
-          <strong>
-            {activeTab.charAt(0).toUpperCase()}
-            {activeTab.slice(1)}
-          </strong>
-        </div>
-        <div className="ts-section-filter-list">
-          {visibleCards.map((card) => (
-            <button
-              key={card.overviewId}
-              type="button"
-              className="ts-section-filter-chip"
-              data-active={focusedSection === card.id ? 'true' : undefined}
-              onClick={() => handleFocusSection(card.id)}
-            >
-              {card.label}
-            </button>
-          ))}
-        </div>
-      </section>
+          <section
+            className="workspace-panel ts-workspace-filterbar"
+            aria-label="Active studio tab"
+          >
+            <div className="ts-workspace-filter-copy">
+              <span className="panel-kicker">Active workspace</span>
+              <strong>
+                {activeTab.charAt(0).toUpperCase()}
+                {activeTab.slice(1)}
+              </strong>
+            </div>
+            <div className="ts-section-filter-list">
+              {visibleCards.map((card) => (
+                <button
+                  key={card.overviewId}
+                  type="button"
+                  className="ts-section-filter-chip"
+                  data-active={focusedSection === card.id ? 'true' : undefined}
+                  onClick={() => handleFocusSection(card.id)}
+                >
+                  {card.label}
+                </button>
+              ))}
+            </div>
+          </section>
+        </>
+      ) : null}
 
       <div className="ts-body">
         <main className="ts-overview">

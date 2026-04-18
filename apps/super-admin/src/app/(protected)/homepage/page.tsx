@@ -12,7 +12,11 @@ import {
 } from '@/components/workspace/control-plane-primitives';
 import { AdminGatewayError } from '@/lib/admin-gateway';
 import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
-import { getCatalogEditorReferenceData, getMediaLibraryData } from '@/lib/super-admin-control-data';
+import {
+  getCatalogEditorReferenceData,
+  getMediaLibraryData,
+  getSuperAdminMigrationFlags,
+} from '@/lib/super-admin-control-data';
 import { getHomepageMerchandisingWorkspace } from '@/lib/super-admin-merchandising-data';
 
 function toneForReadiness(status: 'ready' | 'warning' | 'blocked') {
@@ -25,6 +29,7 @@ function toneForReadiness(status: 'ready' | 'warning' | 'blocked') {
 
 export default async function HomepagePage() {
   await requireSuperAdminSurfaceAccess('homepage');
+  const migrationFlags = getSuperAdminMigrationFlags();
 
   const [workspaceResult, mediaLibraryResult, referenceDataResult] = await Promise.allSettled([
     getHomepageMerchandisingWorkspace(),
@@ -206,15 +211,17 @@ export default async function HomepagePage() {
             )}
           </section>
 
-          <HomepagePreviewConsole
-            heroTitle={workspace.draftHero.title}
-            heroSubtitle={workspace.draftHero.subtitle}
-            blockCount={workspace.homepage.draftSnapshot?.blocks?.length ?? 0}
-            featuredTourCount={workspace.homepage.draftSnapshot?.featuredTourIds.length ?? 0}
-            destinationCount={workspace.homepage.draftSnapshot?.visibleDestinationIds.length ?? 0}
-            pendingChangeCount={workspace.pendingChanges.length}
-            previewUrls={workspace.previewUrls}
-          />
+          {migrationFlags.homepagePreviewConsole ? (
+            <HomepagePreviewConsole
+              heroTitle={workspace.draftHero.title}
+              heroSubtitle={workspace.draftHero.subtitle}
+              blockCount={workspace.homepage.draftSnapshot?.blocks?.length ?? 0}
+              featuredTourCount={workspace.homepage.draftSnapshot?.featuredTourIds.length ?? 0}
+              destinationCount={workspace.homepage.draftSnapshot?.visibleDestinationIds.length ?? 0}
+              pendingChangeCount={workspace.pendingChanges.length}
+              previewUrls={workspace.previewUrls}
+            />
+          ) : null}
 
           <section className="workspace-panel studio-section">
             <HomepageControlForm
@@ -254,7 +261,10 @@ export default async function HomepagePage() {
             </div>
           </section>
 
-          <HomepageReleasePanel workspace={workspace} />
+          <HomepageReleasePanel
+            workspace={workspace}
+            showScheduler={migrationFlags.homepageSchedulerConsole}
+          />
         </aside>
       </section>
     </div>

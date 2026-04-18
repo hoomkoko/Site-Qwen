@@ -6,7 +6,7 @@ import type { TourStudioSection } from '@/components/studio/tour-studio-editor-f
 import { resolveStudioTab } from '@/components/studio/tour-studio-tab-defs';
 import { AdminGatewayError } from '@/lib/admin-gateway';
 import { getSuperAdminTourStudio } from '@/lib/super-admin-studio-data';
-import { getMediaLibraryData } from '@/lib/super-admin-control-data';
+import { getMediaLibraryData, getSuperAdminMigrationFlags } from '@/lib/super-admin-control-data';
 import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
 
 const STUDIO_SECTIONS = new Set([
@@ -46,6 +46,7 @@ interface TourStudioPageProps {
 
 export default async function TourStudioPageContent({ params, searchParams }: TourStudioPageProps) {
   await requireSuperAdminSurfaceAccess('tours');
+  const migrationFlags = getSuperAdminMigrationFlags();
 
   const { tourId } = await params;
   const feedback = await searchParams;
@@ -139,6 +140,7 @@ export default async function TourStudioPageContent({ params, searchParams }: To
       onboardingStep={onboardingStep}
       initialSection={requestedSection}
       initialTab={initialTab}
+      showPhase3Nav={migrationFlags.tourStudioPhase3Nav}
       initialOptionId={initialOptionId}
       createOptionInDrawer={createOptionInDrawer}
       openOptionsDrawer={openOptionsDrawer}
