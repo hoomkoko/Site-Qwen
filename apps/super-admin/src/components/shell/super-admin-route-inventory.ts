@@ -306,3 +306,26 @@ export const SUPER_ADMIN_COMMAND_PALETTE_ITEMS = [
   ...SUPER_ADMIN_COMMAND_ITEMS,
   ...SUPER_ADMIN_QUICK_ACTIONS,
 ] as const;
+
+export const BREADCRUMB_LABELS: Readonly<Record<string, string>> = {
+  '': 'Dashboard',
+  dashboard: 'Dashboard',
+  bookings: 'Bookings',
+  homepage: 'Homepage',
+  media: 'Media Library',
+  taxonomy: 'Taxonomy',
+  'users-access': 'Users & Roles',
+  tours: 'Tours',
+  options: 'Options',
+  categories: 'Categories',
+  destinations: 'Destinations',
+  reviews: 'Reviews',
+  governance: 'Users & Access',
+  audit: 'Audit Log',
+  roles: 'Users & Access',
+  'feature-flags': 'Feature Flags',
+  reporting: 'Reporting',
+  settings: 'Settings',
+  new: 'New',
+  preview: 'Preview',
+};

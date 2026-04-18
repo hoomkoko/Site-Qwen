@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useOptimistic, useState, useTransition } from 'react';
+import { useCallback, useEffect, useOptimistic, useRef, useState, useTransition } from 'react';
 
 import {
   updateTourInlineFieldAction,
@@ -388,10 +388,67 @@ function TourRowActions({
   onInspect: (tour: SuperAdminTourRecord) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [popoverPosition, setPopoverPosition] = useState({ top: 0, left: 0 });
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const popoverRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+
+    const syncPosition = () => {
+      const trigger = triggerRef.current;
+      if (!trigger) return;
+
+      const rect = trigger.getBoundingClientRect();
+      const estimatedWidth = 192;
+      const viewportPadding = 12;
+      const nextLeft = Math.min(
+        Math.max(viewportPadding, rect.right - estimatedWidth),
+        window.innerWidth - estimatedWidth - viewportPadding
+      );
+
+      setPopoverPosition({
+        top: rect.bottom + 6,
+        left: nextLeft,
+      });
+    };
+
+    const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target as Node | null;
+      if (
+        target &&
+        (triggerRef.current?.contains(target) || popoverRef.current?.contains(target))
+      ) {
+        return;
+      }
+
+      setOpen(false);
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setOpen(false);
+      }
+    };
+
+    syncPosition();
+    window.addEventListener('resize', syncPosition);
+    window.addEventListener('scroll', syncPosition, true);
+    window.addEventListener('pointerdown', handlePointerDown);
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      window.removeEventListener('resize', syncPosition);
+      window.removeEventListener('scroll', syncPosition, true);
+      window.removeEventListener('pointerdown', handlePointerDown);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [open]);
 
   return (
     <div className="row-action-menu">
       <button
+        ref={triggerRef}
         type="button"
         className="row-action-trigger"
         onClick={(event) => {
@@ -407,10 +464,11 @@ function TourRowActions({
 
       {open && (
         <div
+          ref={popoverRef}
           className="row-action-popover"
           role="menu"
+          style={popoverPosition}
           onClick={(event) => event.stopPropagation()}
-          onMouseLeave={() => setOpen(false)}
         >
           <Link
             href={`/tours/${tour.id}`}
