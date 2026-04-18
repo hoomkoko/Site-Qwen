@@ -10,6 +10,7 @@ import {
   superAdminTourStudioUpdateSchema,
 } from '@sealand/validation';
 import { revalidatePath } from 'next/cache';
+import { isRedirectError } from 'next/dist/client/components/redirect-error';
 import { redirect } from 'next/navigation';
 
 import { AdminGatewayError, fetchAdminGateway } from '@/lib/admin-gateway';
@@ -952,6 +953,7 @@ export async function createTourStudioAction(
     }
     redirect(`/tours/${created.id}`);
   } catch (error) {
+    if (isRedirectError(error)) throw error;
     return {
       status: 'error',
       message:

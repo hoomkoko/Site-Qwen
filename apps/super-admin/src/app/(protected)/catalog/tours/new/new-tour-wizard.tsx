@@ -1,13 +1,19 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState, useMemo, useState } from 'react';
+import { useActionState, useCallback, useMemo, useState } from 'react';
 
 import {
   createTourStudioAction,
   type StudioMutationState,
 } from '@/app/(protected)/catalog/actions';
 import { StudioSubmitButton } from '@/components/studio/studio-submit-button';
+import { GoogleMapsPicker } from '@/components/workspace/google-maps-picker';
+import {
+  MediaPickerField,
+  MediaPickerMultiField,
+  type MediaPickerAsset,
+} from '@/components/workspace/media-picker-field';
 import { type TourEditorReferenceData } from '@/lib/super-admin-studio-data';
 
 interface WizardState {
@@ -15,21 +21,20 @@ interface WizardState {
   subtitle: string;
   description: string;
   durationText: string;
-  tourType: string;
   categoryId: string;
   destinationId: string;
   locationId: string;
   mainImage: string;
-  galleryLines: string;
-  price: string;
-  adultPrice: string;
-  childPrice: string;
-  pricingType: 'PER_PERSON' | 'PER_GROUP' | 'PER_HOUR';
-  currency: string;
+  galleryUrls: string[];
   optionTitle: string;
   optionPrice: string;
   optionLanguage: string;
   optionTimeSlot: string;
+  pricingType: 'PER_PERSON' | 'PER_GROUP' | 'PER_HOUR';
+  adultPrice: string;
+  childPrice: string;
+  infantPrice: string;
+  currency: string;
   meetingAddress: string;
   meetingInstructions: string;
   meetingLat: string;
@@ -43,10 +48,9 @@ const WIZARD_STEPS = [
   { id: 1, label: 'Basic info' },
   { id: 2, label: 'Category / destination' },
   { id: 3, label: 'Images' },
-  { id: 4, label: 'Pricing setup' },
-  { id: 5, label: 'First option' },
-  { id: 6, label: 'Meeting point' },
-  { id: 7, label: 'Review and create' },
+  { id: 4, label: 'First option' },
+  { id: 5, label: 'Meeting point' },
+  { id: 6, label: 'Review and create' },
 ] as const;
 
 function buildInitialState(references: TourEditorReferenceData): WizardState {
@@ -55,21 +59,20 @@ function buildInitialState(references: TourEditorReferenceData): WizardState {
     subtitle: '',
     description: '',
     durationText: '',
-    tourType: '',
     categoryId: references.categories[0]?.id ?? '',
     destinationId: references.destinations[0]?.id ?? '',
     locationId: references.locations[0]?.id ?? '',
     mainImage: '',
-    galleryLines: '',
-    price: '',
-    adultPrice: '',
-    childPrice: '',
-    pricingType: 'PER_PERSON',
-    currency: 'TRY',
+    galleryUrls: [],
     optionTitle: '',
     optionPrice: '',
     optionLanguage: '',
     optionTimeSlot: '',
+    pricingType: 'PER_PERSON',
+    adultPrice: '',
+    childPrice: '',
+    infantPrice: '',
+    currency: 'TRY',
     meetingAddress: '',
     meetingInstructions: '',
     meetingLat: '',
@@ -92,15 +95,10 @@ function isStepValid(step: number, state: WizardState) {
   }
 
   if (step === 4) {
-    const basePrice = Number(state.price);
-    return Number.isFinite(basePrice) && basePrice >= 0 && state.currency.trim().length > 0;
-  }
-
-  if (step === 5) {
     return state.optionTitle.trim().length > 0;
   }
 
-  if (step === 6) {
+  if (step === 5) {
     return state.meetingAddress.trim().length > 0;
   }
 
@@ -131,8 +129,14 @@ function firstOptionSeedBullets(state: WizardState) {
   return bullets.join('\n');
 }
 
-export function NewTourWizard({ references }: { references: TourEditorReferenceData }) {
-  const [step, setStep] = useState<1 | 2 | 3 | 4 | 5 | 6 | 7>(1);
+export function NewTourWizard({
+  references,
+  mediaAssets,
+}: {
+  references: TourEditorReferenceData;
+  mediaAssets?: MediaPickerAsset[];
+}) {
+  const [step, setStep] = useState<1 | 2 | 3 | 4 | 5 | 6>(1);
   const [state, setState] = useState<WizardState>(() => buildInitialState(references));
   const [mutationState, formAction] = useActionState(createTourStudioAction, IDLE_STATE);
 
@@ -151,12 +155,38 @@ export function NewTourWizard({ references }: { references: TourEditorReferenceD
 
   function nextStep() {
     if (!isStepValid(step, state)) return;
-    setStep((prev) => (prev < 7 ? ((prev + 1) as typeof step) : prev));
+    setStep((prev) => (prev < 6 ? ((prev + 1) as typeof step) : prev));
   }
 
   function prevStep() {
     setStep((prev) => (prev > 1 ? ((prev - 1) as typeof step) : prev));
   }
+
+  function goToStep(target: number) {
+    if (target < 1 || target > 6 || target === step) return;
+    // Allow going back freely, or going forward only to completed steps + 1
+    if (target < step) {
+      setStep(target as typeof step);
+      return;
+    }
+    // Validate all intermediate steps before allowing forward jump
+    for (let i = step; i < target; i++) {
+      if (!isStepValid(i, state)) return;
+    }
+    setStep(target as typeof step);
+  }
+
+  const handleMapLocationChange = useCallback(
+    (location: { lat: string; lng: string; address: string }) => {
+      setState((prev) => ({
+        ...prev,
+        meetingLat: location.lat,
+        meetingLng: location.lng,
+        meetingAddress: location.address,
+      }));
+    },
+    []
+  );
 
   function update<K extends keyof WizardState>(key: K, value: WizardState[K]) {
     setState((prev) => ({ ...prev, [key]: value }));
@@ -186,6 +216,19 @@ export function NewTourWizard({ references }: { references: TourEditorReferenceD
               className="ts-wizard-step"
               data-active={wizardStep.id === step ? 'true' : undefined}
               data-done={wizardStep.id < step ? 'true' : undefined}
+              data-clickable={
+                wizardStep.id <= step || isStepValid(wizardStep.id - 1, state) ? 'true' : undefined
+              }
+              style={{ cursor: wizardStep.id <= step ? 'pointer' : undefined }}
+              onClick={() => goToStep(wizardStep.id)}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  goToStep(wizardStep.id);
+                }
+              }}
             >
               <span className="ts-wizard-num">{wizardStep.id < step ? 'Done' : wizardStep.id}</span>
               <span className="ts-wizard-label">{wizardStep.label}</span>
@@ -199,7 +242,7 @@ export function NewTourWizard({ references }: { references: TourEditorReferenceD
           <section className="workspace-panel ts-new-form-panel">
             <div className="panel-head">
               <div>
-                <span className="panel-kicker">Step {step} of 7</span>
+                <span className="panel-kicker">Step {step} of 6</span>
                 <h2>{WIZARD_STEPS.find((item) => item.id === step)?.label}</h2>
               </div>
             </div>
@@ -241,15 +284,6 @@ export function NewTourWizard({ references }: { references: TourEditorReferenceD
                     value={state.durationText}
                     onChange={(event) => update('durationText', event.target.value)}
                     placeholder="e.g. 2 hours"
-                  />
-                </label>
-                <label className="field">
-                  <span>Tour type</span>
-                  <input
-                    type="text"
-                    value={state.tourType}
-                    onChange={(event) => update('tourType', event.target.value)}
-                    placeholder="e.g. Boat and cruise"
                   />
                 </label>
               </div>
@@ -304,60 +338,38 @@ export function NewTourWizard({ references }: { references: TourEditorReferenceD
 
             {step === 3 && (
               <div className="studio-form-grid">
-                <label className="field field-span-full">
-                  <span>Hero image URL</span>
-                  <input
-                    type="url"
-                    value={state.mainImage}
-                    onChange={(event) => update('mainImage', event.target.value)}
-                    placeholder="https://..."
+                <div className="field field-span-full">
+                  <MediaPickerField
+                    name="mainImage"
+                    label="Hero image"
+                    defaultValue={state.mainImage}
+                    hint="Select the main hero image for this tour"
+                    assets={mediaAssets}
+                    onValueChange={(value) => update('mainImage', value)}
                   />
-                </label>
-                <label className="field field-span-full">
-                  <span>Gallery image URLs (one per line)</span>
-                  <textarea
-                    rows={6}
-                    value={state.galleryLines}
-                    onChange={(event) => update('galleryLines', event.target.value)}
-                    placeholder="https://...\nhttps://..."
+                </div>
+                <div className="field field-span-full">
+                  <MediaPickerMultiField
+                    name="gallery"
+                    label="Gallery images"
+                    defaultValue={state.galleryUrls.join('\n')}
+                    hint="Select images for the tour gallery"
+                    assets={mediaAssets}
+                    onValueChange={(urls) => update('galleryUrls', urls)}
                   />
-                </label>
+                </div>
               </div>
             )}
 
             {step === 4 && (
               <div className="studio-form-grid">
-                <label className="field">
-                  <span>Base price</span>
+                <label className="field field-span-full">
+                  <span>First option title (seed)</span>
                   <input
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={state.price}
-                    onChange={(event) => update('price', event.target.value)}
-                    placeholder="0"
-                  />
-                </label>
-                <label className="field">
-                  <span>Adult price</span>
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={state.adultPrice}
-                    onChange={(event) => update('adultPrice', event.target.value)}
-                    placeholder="Optional"
-                  />
-                </label>
-                <label className="field">
-                  <span>Child price</span>
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={state.childPrice}
-                    onChange={(event) => update('childPrice', event.target.value)}
-                    placeholder="Optional"
+                    type="text"
+                    value={state.optionTitle}
+                    onChange={(event) => update('optionTitle', event.target.value)}
+                    placeholder="e.g. Sunset deck seating"
                   />
                 </label>
                 <label className="field">
@@ -382,18 +394,37 @@ export function NewTourWizard({ references }: { references: TourEditorReferenceD
                     placeholder="TRY"
                   />
                 </label>
-              </div>
-            )}
-
-            {step === 5 && (
-              <div className="studio-form-grid">
-                <label className="field field-span-full">
-                  <span>First option title (seed)</span>
+                <label className="field">
+                  <span>Adult price</span>
                   <input
-                    type="text"
-                    value={state.optionTitle}
-                    onChange={(event) => update('optionTitle', event.target.value)}
-                    placeholder="e.g. Sunset deck seating"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={state.adultPrice}
+                    onChange={(event) => update('adultPrice', event.target.value)}
+                    placeholder="0"
+                  />
+                </label>
+                <label className="field">
+                  <span>Child price</span>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={state.childPrice}
+                    onChange={(event) => update('childPrice', event.target.value)}
+                    placeholder="0"
+                  />
+                </label>
+                <label className="field">
+                  <span>Infant price</span>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={state.infantPrice}
+                    onChange={(event) => update('infantPrice', event.target.value)}
+                    placeholder="0"
                   />
                 </label>
                 <label className="field">
@@ -404,7 +435,7 @@ export function NewTourWizard({ references }: { references: TourEditorReferenceD
                     step="0.01"
                     value={state.optionPrice}
                     onChange={(event) => update('optionPrice', event.target.value)}
-                    placeholder="Optional"
+                    placeholder="Optional override"
                   />
                 </label>
                 <label className="field">
@@ -428,8 +459,16 @@ export function NewTourWizard({ references }: { references: TourEditorReferenceD
               </div>
             )}
 
-            {step === 6 && (
+            {step === 5 && (
               <div className="studio-form-grid">
+                <div className="field field-span-full">
+                  <GoogleMapsPicker
+                    lat={state.meetingLat}
+                    lng={state.meetingLng}
+                    address={state.meetingAddress}
+                    onLocationChange={handleMapLocationChange}
+                  />
+                </div>
                 <label className="field field-span-full">
                   <span>Meeting point address</span>
                   <input
@@ -455,7 +494,7 @@ export function NewTourWizard({ references }: { references: TourEditorReferenceD
                     step="any"
                     value={state.meetingLat}
                     onChange={(event) => update('meetingLat', event.target.value)}
-                    placeholder="Optional"
+                    placeholder="Auto-filled from map"
                   />
                 </label>
                 <label className="field">
@@ -465,7 +504,7 @@ export function NewTourWizard({ references }: { references: TourEditorReferenceD
                     step="any"
                     value={state.meetingLng}
                     onChange={(event) => update('meetingLng', event.target.value)}
-                    placeholder="Optional"
+                    placeholder="Auto-filled from map"
                   />
                 </label>
                 <label className="field field-span-full">
@@ -480,7 +519,7 @@ export function NewTourWizard({ references }: { references: TourEditorReferenceD
               </div>
             )}
 
-            {step === 7 && (
+            {step === 6 && (
               <form action={formAction} className="studio-form-grid">
                 <input type="hidden" name="createRedirectIntent" value="wizard" />
 
@@ -488,7 +527,6 @@ export function NewTourWizard({ references }: { references: TourEditorReferenceD
                 <input type="hidden" name="subtitle" value={state.subtitle} />
                 <input type="hidden" name="description" value={state.description} />
                 <input type="hidden" name="durationText" value={state.durationText} />
-                <input type="hidden" name="tourType" value={state.tourType} />
                 <input type="hidden" name="status" value="draft" />
 
                 <input type="hidden" name="categoryId" value={state.categoryId} />
@@ -496,11 +534,12 @@ export function NewTourWizard({ references }: { references: TourEditorReferenceD
                 <input type="hidden" name="locationId" value={state.locationId} />
 
                 <input type="hidden" name="mainImage" value={state.mainImage} />
-                <input type="hidden" name="gallery" value={state.galleryLines} />
+                <input type="hidden" name="gallery" value={state.galleryUrls.join('\n')} />
 
-                <input type="hidden" name="price" value={state.price || '0'} />
+                <input type="hidden" name="price" value={state.adultPrice || '0'} />
                 <input type="hidden" name="adultPrice" value={state.adultPrice} />
                 <input type="hidden" name="childPrice" value={state.childPrice} />
+                <input type="hidden" name="infantPrice" value={state.infantPrice} />
                 <input type="hidden" name="pricingType" value={state.pricingType} />
                 <input type="hidden" name="currency" value={state.currency || 'TRY'} />
                 <input type="hidden" name="capacity" value="20" />
@@ -524,9 +563,11 @@ export function NewTourWizard({ references }: { references: TourEditorReferenceD
                   <strong>{destinationName}</strong>
                 </div>
                 <div className="field">
-                  <span>Base price</span>
+                  <span>Pricing</span>
                   <strong>
-                    {state.price || '0'} {state.currency || 'TRY'}
+                    Adult: {state.adultPrice || '0'}, Child: {state.childPrice || '0'}, Infant:{' '}
+                    {state.infantPrice || '0'} {state.currency || 'TRY'} (
+                    {state.pricingType.replace('_', ' ').toLowerCase()})
                   </strong>
                 </div>
                 <div className="field">
@@ -553,7 +594,7 @@ export function NewTourWizard({ references }: { references: TourEditorReferenceD
               </form>
             )}
 
-            {step < 7 && (
+            {step < 6 && (
               <div className="stack-row" style={{ marginTop: 16, gap: 12 }}>
                 {step > 1 && (
                   <button type="button" className="control-secondary-link" onClick={prevStep}>
