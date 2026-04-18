@@ -62,7 +62,10 @@ model TourCategory {
   name        String   @unique
   slug        String   @unique
   color       String?
+  image       String?
   description String?
+  isVisible   Boolean  @default(true)
+  orderIndex  Int      @default(0)
   tours       Tour[]
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt

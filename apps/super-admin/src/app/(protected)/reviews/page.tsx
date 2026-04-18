@@ -3,6 +3,7 @@ import {
   MetricBlock,
   ControlMetricStrip,
 } from '@/components/workspace/control-plane-primitives';
+import Link from 'next/link';
 import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
 import { getReviewsWorkspace } from '@/lib/super-admin-control-data';
 import { ReviewsQueue } from '@/components/workspace/reviews-queue';
@@ -13,6 +14,7 @@ export const metadata = {
 
 interface PageProps {
   searchParams: Promise<{
+    view?: string;
     status?: string;
     tourId?: string;
     page?: string;
@@ -21,15 +23,25 @@ interface PageProps {
   }>;
 }
 
+const REVIEW_SAVED_VIEWS = [
+  { id: 'pending', label: 'Pending', params: { status: 'pending' } },
+  { id: 'low-score', label: 'Low score', params: { status: 'all', lowScore: 'true' } },
+  { id: 'approved', label: 'Approved', params: { status: 'approved' } },
+  { id: 'hidden', label: 'Hidden', params: { status: 'hidden' } },
+] as const;
+
 export default async function ReviewsPage({ searchParams }: PageProps) {
   await requireSuperAdminSurfaceAccess('reviews');
 
   const params = await searchParams;
-  const status = params.status ?? 'all';
+  const activeView = params.view ?? 'pending';
+  const preset = REVIEW_SAVED_VIEWS.find((view) => view.id === activeView);
+  const presetLowScore = preset && 'lowScore' in preset.params ? preset.params.lowScore : undefined;
+  const status = params.status ?? preset?.params.status ?? 'all';
   const tourId = params.tourId ?? 'all';
   const page = Math.max(1, parseInt(params.page ?? '1', 10));
   const q = params.q ?? '';
-  const lowScore = params.lowScore === 'true';
+  const lowScore = (params.lowScore ?? presetLowScore) === 'true';
 
   const workspace = await getReviewsWorkspace({ status, tourId, page, q, lowScore });
 
@@ -43,6 +55,26 @@ export default async function ReviewsPage({ searchParams }: PageProps) {
           workspace.counts.pending > 0
             ? `${workspace.counts.pending} pending review${workspace.counts.pending !== 1 ? 's' : ''} awaiting moderation`
             : 'Queue is clear'
+        }
+        actions={
+          <div className="inspector-actions">
+            {REVIEW_SAVED_VIEWS.map((view) => {
+              const lowScoreParam = 'lowScore' in view.params ? view.params.lowScore : undefined;
+              return (
+                <Link
+                  key={view.id}
+                  href={`/reviews?${new URLSearchParams({
+                    view: view.id,
+                    status: view.params.status,
+                    ...(lowScoreParam ? { lowScore: lowScoreParam } : {}),
+                  }).toString()}`}
+                  className="control-secondary-link"
+                >
+                  {view.label}
+                </Link>
+              );
+            })}
+          </div>
         }
       />
 
@@ -63,7 +95,13 @@ export default async function ReviewsPage({ searchParams }: PageProps) {
         />
       </ControlMetricStrip>
 
-      <ReviewsQueue reviews={workspace.reviews} totalPending={workspace.counts.pending} />
+      <ReviewsQueue
+        reviews={workspace.reviews}
+        totalPending={workspace.counts.pending}
+        initialStatusFilter={status}
+        initialQuery={q}
+        activeViewLabel={preset?.label ?? 'Custom'}
+      />
     </div>
   );
 }

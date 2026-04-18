@@ -52,8 +52,6 @@ const nextConfig: NextConfig = {
         permanent: false,
       },
       { source: '/catalog/tours/:tourId', destination: '/tours/:tourId', permanent: false },
-      { source: '/catalog/options', destination: '/tours', permanent: false },
-      { source: '/catalog/options/:optionId', destination: '/tours', permanent: false },
       { source: '/catalog/categories', destination: '/taxonomy/categories', permanent: false },
       {
         source: '/catalog/destinations',

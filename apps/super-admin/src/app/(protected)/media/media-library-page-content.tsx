@@ -424,7 +424,7 @@ function DuplicatePairView({ images }: { images: MediaLibraryImage[] }) {
 
 // ── Page ──────────────────────────────────────────────────────────────────────
 
-export default async function MediaLibraryPage({
+export default async function MediaLibraryPageContent({
   searchParams,
 }: {
   searchParams: Promise<{

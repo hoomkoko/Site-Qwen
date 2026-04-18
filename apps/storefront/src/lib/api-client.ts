@@ -116,7 +116,10 @@ export interface ApiCategory {
   name: string;
   slug: string;
   color?: string | null;
+  image?: string | null;
   description?: string | null;
+  isVisible?: boolean;
+  orderIndex?: number;
   _count?: { tours: number };
 }
 

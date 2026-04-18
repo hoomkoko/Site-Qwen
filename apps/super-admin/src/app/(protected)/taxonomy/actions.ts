@@ -101,7 +101,10 @@ export async function createCategoryAction(formData: FormData) {
         name: parseOptionalText(formData.get('name')),
         slug: parseOptionalText(formData.get('slug')),
         color: parseOptionalText(formData.get('color')),
+        image: parseOptionalText(formData.get('image')),
         description: parseOptionalText(formData.get('description')),
+        isVisible: parseOptionalText(formData.get('visibility')) !== 'hidden',
+        orderIndex: parseOptionalNumber(formData.get('orderIndex')) ?? 0,
       }),
     });
     revalidateTaxonomySurfaces();
@@ -130,7 +133,10 @@ export async function updateCategoryAction(formData: FormData) {
         name: parseOptionalText(formData.get('name')),
         slug: parseOptionalText(formData.get('slug')),
         color: parseOptionalText(formData.get('color')),
+        image: parseOptionalText(formData.get('image')),
         description: parseOptionalText(formData.get('description')),
+        isVisible: parseOptionalText(formData.get('visibility')) !== 'hidden',
+        orderIndex: parseOptionalNumber(formData.get('orderIndex')) ?? 0,
       }),
     });
     revalidateTaxonomySurfaces();

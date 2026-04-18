@@ -18,7 +18,7 @@ export async function GET() {
   try {
     const categories = await prisma.tourCategory.findMany({
       include: { _count: { select: { tours: true } } },
-      orderBy: { name: 'asc' },
+      orderBy: [{ orderIndex: 'asc' }, { name: 'asc' }],
     });
     return successResponse(categories);
   } catch (err: unknown) {
@@ -36,7 +36,15 @@ export async function POST(req: NextRequest) {
 
     const validation = validateBody(createCategorySchema, body);
     if (!validation.success) return validation.response;
-    const { name, slug: bodySlug, color, description } = validation.data;
+    const {
+      name,
+      slug: bodySlug,
+      color,
+      image,
+      description,
+      isVisible,
+      orderIndex,
+    } = validation.data;
 
     const slug = bodySlug ? slugify(bodySlug) : slugify(name);
 
@@ -45,7 +53,10 @@ export async function POST(req: NextRequest) {
         name,
         slug,
         color: color ? color.toLowerCase() : null,
+        image: image || null,
         description: description || null,
+        isVisible,
+        orderIndex,
       },
     });
 

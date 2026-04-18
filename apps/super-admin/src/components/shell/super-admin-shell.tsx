@@ -44,6 +44,18 @@ const BREADCRUMB_LABELS: Readonly<Record<string, string>> = {
 
 const SIDEBAR_COLLAPSED_KEY = 'super-admin-sidebar-collapsed';
 
+function loadSidebarCollapsedState() {
+  if (typeof window === 'undefined') {
+    return false;
+  }
+
+  try {
+    return localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
 interface Notification {
   id: string;
   title: string;
@@ -317,20 +329,8 @@ export function SuperAdminShell({
 }) {
   const { language, setLanguage } = useSuperAdminUiLanguage();
   const pathname = usePathname();
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(loadSidebarCollapsedState);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
-
-  // Hydrate sidebar state from localStorage after mount to avoid React #418
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem(SIDEBAR_COLLAPSED_KEY);
-      if (saved === 'true') {
-        setSidebarCollapsed(true);
-      }
-    } catch {
-      // ignore storage errors
-    }
-  }, []);
   const [notifications, setNotifications] = useState<Notification[]>(INITIAL_NOTIFICATIONS);
 
   const gPressed = useRef(false);

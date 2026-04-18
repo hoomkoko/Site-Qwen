@@ -1,18 +1,17 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
-import type { FormEvent } from 'react';
-import { useActionState, useRef, useState, useTransition } from 'react';
+import { useActionState, useRef, useState } from 'react';
 
 import type { StaffUserRecord } from '@/lib/super-admin-control-data';
 import {
+  createStaffUserAction,
+  inviteStaffUserAction,
   updateUserRoleAction,
   suspendUserAction,
   reactivateUserAction,
   resendInviteAction,
   type StudioMutationState,
 } from '@/app/(protected)/users-access/actions';
-import { extractCreateStaffUserTempPassword } from '@/lib/super-admin-users-access-utils';
 import { FormSubmitButton } from './form-submit-button';
 
 type CreateUserState = StudioMutationState & { tempPassword?: string };
@@ -29,8 +28,6 @@ const ADMIN_ROLES = [
 
 const IDLE: StudioMutationState = { status: 'idle', message: '' };
 
-// ─── Role badge ───────────────────────────────────────────────────────────────
-
 function RoleBadge({ role, label }: { role: string; label: string }) {
   const tier =
     role === 'SUPER_ADMIN'
@@ -42,8 +39,6 @@ function RoleBadge({ role, label }: { role: string; label: string }) {
           : 'staff';
   return <span className={`ur-role-badge ur-role-badge--${tier}`}>{label}</span>;
 }
-
-// ─── Inline role editor ───────────────────────────────────────────────────────
 
 function InlineRoleEditor({ user, onDone }: { user: StaffUserRecord; onDone: () => void }) {
   const [state, dispatch] = useActionState(updateUserRoleAction, IDLE);
@@ -62,7 +57,7 @@ function InlineRoleEditor({ user, onDone }: { user: StaffUserRecord; onDone: () 
           </option>
         ))}
       </select>
-      <FormSubmitButton className="control-primary-link ur-action-btn" pendingLabel="Saving…">
+      <FormSubmitButton className="control-primary-link ur-action-btn" pendingLabel="Saving...">
         Save
       </FormSubmitButton>
       <button type="button" className="control-ghost-button ur-action-btn" onClick={onDone}>
@@ -72,8 +67,6 @@ function InlineRoleEditor({ user, onDone }: { user: StaffUserRecord; onDone: () 
     </form>
   );
 }
-
-// ─── Row actions ──────────────────────────────────────────────────────────────
 
 function UserRowActions({ user }: { user: StaffUserRecord }) {
   const [editing, setEditing] = useState(false);
@@ -89,7 +82,7 @@ function UserRowActions({ user }: { user: StaffUserRecord }) {
           <input type="hidden" name="previousRole" value={user.previousRole ?? 'EDITOR'} />
           <FormSubmitButton
             className="ur-action-btn ur-action-btn--reactivate"
-            pendingLabel="Restoring…"
+            pendingLabel="Restoring..."
           >
             Reactivate
           </FormSubmitButton>
@@ -120,7 +113,7 @@ function UserRowActions({ user }: { user: StaffUserRecord }) {
         <input type="hidden" name="userId" value={user.id} />
         <FormSubmitButton
           className="ur-action-btn ur-action-btn--danger"
-          pendingLabel="Suspending…"
+          pendingLabel="Suspending..."
         >
           Suspend
         </FormSubmitButton>
@@ -138,87 +131,16 @@ function UserRowActions({ user }: { user: StaffUserRecord }) {
   );
 }
 
-// ─── Create user form ─────────────────────────────────────────────────────────
-
 export function CreateUserForm({ onSuccess }: { onSuccess?: (tempPassword: string) => void }) {
-  const router = useRouter();
+  const [state, dispatch] = useActionState<CreateUserState, FormData>(createStaffUserAction, IDLE);
   const formRef = useRef<HTMLFormElement>(null);
-  const [state, setState] = useState<CreateUserState>(IDLE);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isRefreshing, startRefreshTransition] = useTransition();
 
   if (state.status === 'success' && state.tempPassword) {
     onSuccess?.(state.tempPassword);
   }
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    if (isSubmitting) {
-      return;
-    }
-
-    setIsSubmitting(true);
-    setState(IDLE);
-
-    const formData = new FormData(event.currentTarget);
-    const payload = {
-      name: (formData.get('name') as string | null)?.trim() || null,
-      email: (formData.get('email') as string | null)?.trim() || null,
-      role: (formData.get('role') as string | null)?.trim() || null,
-    };
-
-    try {
-      const response = await fetch('/api/users-access/staff-users', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          accept: 'application/json',
-        },
-        body: JSON.stringify(payload),
-      });
-
-      const result = (await response.json().catch(() => null)) as {
-        message?: unknown;
-        error?: unknown;
-        tempPassword?: unknown;
-      } | null;
-
-      if (!response.ok) {
-        const message =
-          result && typeof result.error === 'string' && result.error.trim().length > 0
-            ? result.error
-            : 'Failed to create user. Please try again.';
-        setState({ status: 'error', message });
-        return;
-      }
-
-      const tempPassword = extractCreateStaffUserTempPassword(result);
-      const message =
-        result && typeof result.message === 'string' && result.message.trim().length > 0
-          ? result.message
-          : tempPassword
-            ? `Staff user created. Temporary password: ${tempPassword}`
-            : 'Staff user created.';
-
-      formRef.current?.reset();
-      setState({
-        status: 'success',
-        message,
-        tempPassword: tempPassword ?? undefined,
-      });
-      startRefreshTransition(() => router.refresh());
-    } catch {
-      setState({ status: 'error', message: 'Failed to create user. Please try again.' });
-    } finally {
-      setIsSubmitting(false);
-    }
-  }
-
-  const isPending = isSubmitting || isRefreshing;
-
   return (
-    <form ref={formRef} onSubmit={handleSubmit} className="ur-create-form">
+    <form ref={formRef} action={dispatch} className="ur-create-form">
       <div className="ur-create-form-fields">
         <div className="ur-field">
           <label className="ur-label" htmlFor="ua-name">
@@ -252,7 +174,7 @@ export function CreateUserForm({ onSuccess }: { onSuccess?: (tempPassword: strin
             Role <span className="ur-required">*</span>
           </label>
           <select id="ua-role" name="role" className="ur-role-select" required>
-            <option value="">Select role…</option>
+            <option value="">Select role...</option>
             {ADMIN_ROLES.filter((r) => r.value !== 'SUPER_ADMIN').map((r) => (
               <option key={r.value} value={r.value}>
                 {r.label}
@@ -262,9 +184,9 @@ export function CreateUserForm({ onSuccess }: { onSuccess?: (tempPassword: strin
         </div>
       </div>
       <div className="ur-create-form-footer">
-        <button type="submit" className="control-primary-link" disabled={isPending}>
-          {isPending ? 'Creating…' : 'Create user'}
-        </button>
+        <FormSubmitButton className="control-primary-link" pendingLabel="Creating...">
+          Create user
+        </FormSubmitButton>
         {state.status === 'error' && <span className="ur-form-error">{state.message}</span>}
         {state.status === 'success' && <span className="ur-form-success">{state.message}</span>}
       </div>
@@ -272,7 +194,68 @@ export function CreateUserForm({ onSuccess }: { onSuccess?: (tempPassword: strin
   );
 }
 
-// ─── Users table ──────────────────────────────────────────────────────────────
+export function InviteUserForm({ onSuccess }: { onSuccess?: (tempPassword: string) => void }) {
+  const [state, dispatch] = useActionState<CreateUserState, FormData>(inviteStaffUserAction, IDLE);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  if (state.status === 'success' && state.tempPassword) {
+    onSuccess?.(state.tempPassword);
+  }
+
+  return (
+    <form ref={formRef} action={dispatch} className="ur-create-form">
+      <div className="ur-create-form-fields">
+        <div className="ur-field">
+          <label className="ur-label" htmlFor="ua-invite-name">
+            Name
+          </label>
+          <input
+            id="ua-invite-name"
+            name="name"
+            type="text"
+            className="ur-input"
+            placeholder="Full name"
+            autoComplete="off"
+          />
+        </div>
+        <div className="ur-field">
+          <label className="ur-label" htmlFor="ua-invite-email">
+            Email <span className="ur-required">*</span>
+          </label>
+          <input
+            id="ua-invite-email"
+            name="email"
+            type="email"
+            className="ur-input"
+            placeholder="staff@sealandtrip.com"
+            required
+            autoComplete="off"
+          />
+        </div>
+        <div className="ur-field">
+          <label className="ur-label" htmlFor="ua-invite-role">
+            Role <span className="ur-required">*</span>
+          </label>
+          <select id="ua-invite-role" name="role" className="ur-role-select" required>
+            <option value="">Select role...</option>
+            {ADMIN_ROLES.filter((r) => r.value !== 'SUPER_ADMIN').map((r) => (
+              <option key={r.value} value={r.value}>
+                {r.label}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+      <div className="ur-create-form-footer">
+        <FormSubmitButton className="control-primary-link" pendingLabel="Inviting...">
+          Send invite
+        </FormSubmitButton>
+        {state.status === 'error' && <span className="ur-form-error">{state.message}</span>}
+        {state.status === 'success' && <span className="ur-form-success">{state.message}</span>}
+      </div>
+    </form>
+  );
+}
 
 interface UsersAccessTableProps {
   users: StaffUserRecord[];
@@ -303,7 +286,7 @@ export function UsersAccessTable({ users, showSuspended = false }: UsersAccessTa
         <input
           type="search"
           className="ur-search"
-          placeholder="Search name or email…"
+          placeholder="Search name or email..."
           value={q}
           onChange={(e) => setQ(e.target.value)}
         />
@@ -358,10 +341,10 @@ export function UsersAccessTable({ users, showSuspended = false }: UsersAccessTa
                 className={`ur-row ${user.status === 'suspended' ? 'ur-row--suspended' : ''}`}
               >
                 <td className="ur-col-name">
-                  <span className="ur-user-name">{user.name ?? '—'}</span>
+                  <span className="ur-user-name">{user.name ?? '-'}</span>
                 </td>
                 <td className="ur-col-email">
-                  <span className="ur-user-email">{user.email ?? '—'}</span>
+                  <span className="ur-user-email">{user.email ?? '-'}</span>
                 </td>
                 <td className="ur-col-role">
                   <RoleBadge role={user.role} label={user.roleLabel} />

@@ -1,1 +1,1 @@
-export { default } from '../../../catalog/tours/[tourId]/preview/page';
+export { default } from '../tour-preview-page-content';

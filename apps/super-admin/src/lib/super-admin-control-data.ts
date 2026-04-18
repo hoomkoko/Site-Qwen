@@ -18,7 +18,10 @@ interface CategoryRecord {
   name: string;
   slug: string;
   color?: string | null;
+  image?: string | null;
   description?: string | null;
+  isVisible?: boolean;
+  orderIndex?: number | null;
   _count?: {
     tours?: number;
   };
@@ -752,6 +755,8 @@ export async function getCategoryGovernanceData() {
   );
   const categoriesWithUsage = categories.map((category) => ({
     ...category,
+    isVisible: category.isVisible ?? true,
+    orderIndex: category.orderIndex ?? 0,
     usageReferences: tours
       .filter((tour) => tour.category.trim().toLowerCase() === category.name.trim().toLowerCase())
       .slice(0, 6)
@@ -759,12 +764,19 @@ export async function getCategoryGovernanceData() {
   }));
 
   return {
-    categories: categoriesWithUsage,
+    categories: [...categoriesWithUsage].sort(
+      (left, right) => (left.orderIndex ?? 0) - (right.orderIndex ?? 0)
+    ),
     summary: {
       total: categories.length,
       empty: emptyCategories.length,
       uncategorizedTours: uncategorizedTours.length,
       totalAssignments,
+      visible: categoriesWithUsage.filter((category) => category.isVisible).length,
+      hidden: categoriesWithUsage.filter((category) => !category.isVisible).length,
+      missingImage: categoriesWithUsage.filter(
+        (category) => !category.image || category.image.trim().length === 0
+      ).length,
     },
   };
 }
