@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useActionState, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReviewRecord } from '@/lib/super-admin-control-data';
 import {
   approveReviewAction,
@@ -10,6 +10,7 @@ import {
   adminReplyAction,
   IDLE,
 } from '@/app/(protected)/reviews/actions';
+import { useToast } from '@/components/workspace/toast';
 import { FormSubmitButton } from './form-submit-button';
 
 // ─── Status badge ─────────────────────────────────────────────────────────────
@@ -84,10 +85,53 @@ function ReviewDetailDrawer({ review, onClose }: { review: ReviewRecord; onClose
   const [hideState, dispatchHide] = useActionState(hideReviewAction, IDLE);
   const [featureState, dispatchFeature] = useActionState(toggleFeatureReviewAction, IDLE);
   const [replyState, dispatchReply] = useActionState(adminReplyAction, IDLE);
+  const toast = useToast();
+  const approveFormRef = useRef<HTMLFormElement>(null);
+  const rejectFormRef = useRef<HTMLFormElement>(null);
+  const hideFormRef = useRef<HTMLFormElement>(null);
 
   const anyFeedback = [approveState, rejectState, hideState, featureState, replyState].find(
     (s) => s.status !== 'idle'
   );
+
+  useEffect(() => {
+    const feedbackStates = [approveState, rejectState, hideState, featureState, replyState];
+    for (const state of feedbackStates) {
+      if (state.status === 'success' && state.message) {
+        toast.success(state.message);
+      } else if (state.status === 'error' && state.message) {
+        toast.error(state.message);
+      }
+    }
+  }, [approveState, featureState, hideState, rejectState, replyState, toast]);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const typing =
+        target?.tagName === 'INPUT' || target?.tagName === 'TEXTAREA' || target?.isContentEditable;
+
+      if (typing || event.metaKey || event.ctrlKey || event.altKey) return;
+
+      if (event.key.toLowerCase() === 'a' && review.status !== 'approved') {
+        event.preventDefault();
+        approveFormRef.current?.requestSubmit();
+      }
+
+      if (event.key.toLowerCase() === 'r' && review.status !== 'rejected') {
+        event.preventDefault();
+        rejectFormRef.current?.requestSubmit();
+      }
+
+      if (event.key.toLowerCase() === 'h' && review.status !== 'hidden') {
+        event.preventDefault();
+        hideFormRef.current?.requestSubmit();
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [review.status]);
 
   const categoryLabels: Record<string, string> = {
     QUALITY: 'Quality',
@@ -211,7 +255,7 @@ function ReviewDetailDrawer({ review, onClose }: { review: ReviewRecord; onClose
         {/* Moderation actions */}
         <div className="rv-drawer-section rv-drawer-actions">
           {review.status !== 'approved' && (
-            <form action={dispatchApprove}>
+            <form ref={approveFormRef} action={dispatchApprove}>
               <input type="hidden" name="reviewId" value={review.id} />
               <FormSubmitButton
                 className="rv-action-btn rv-action-btn--approve"
@@ -222,7 +266,7 @@ function ReviewDetailDrawer({ review, onClose }: { review: ReviewRecord; onClose
             </form>
           )}
           {review.status !== 'rejected' && (
-            <form action={dispatchReject}>
+            <form ref={rejectFormRef} action={dispatchReject}>
               <input type="hidden" name="reviewId" value={review.id} />
               <FormSubmitButton
                 className="rv-action-btn rv-action-btn--reject"
@@ -233,7 +277,7 @@ function ReviewDetailDrawer({ review, onClose }: { review: ReviewRecord; onClose
             </form>
           )}
           {review.status !== 'hidden' && (
-            <form action={dispatchHide}>
+            <form ref={hideFormRef} action={dispatchHide}>
               <input type="hidden" name="reviewId" value={review.id} />
               <FormSubmitButton className="rv-action-btn" pendingLabel="Hiding…">
                 Hide
@@ -256,6 +300,32 @@ function ReviewDetailDrawer({ review, onClose }: { review: ReviewRecord; onClose
             {anyFeedback.message}
           </div>
         )}
+      </div>
+      <div className="rv-drawer-shortcuts" aria-label="Review shortcuts">
+        <button
+          type="button"
+          className="rv-shortcut-chip"
+          onClick={() => approveFormRef.current?.requestSubmit()}
+          disabled={review.status === 'approved'}
+        >
+          A Approve
+        </button>
+        <button
+          type="button"
+          className="rv-shortcut-chip"
+          onClick={() => rejectFormRef.current?.requestSubmit()}
+          disabled={review.status === 'rejected'}
+        >
+          R Reject
+        </button>
+        <button
+          type="button"
+          className="rv-shortcut-chip"
+          onClick={() => hideFormRef.current?.requestSubmit()}
+          disabled={review.status === 'hidden'}
+        >
+          H Hide
+        </button>
       </div>
     </aside>
   );
@@ -289,23 +359,74 @@ export function ReviewsQueue({
   const [activeReview, setActiveReview] = useState<ReviewRecord | null>(null);
   const [statusFilter, setStatusFilter] = useState(initialStatusFilter);
   const [q, setQ] = useState(initialQuery);
+  const [showShortcuts, setShowShortcuts] = useState(false);
 
-  const visible = reviews.filter((r) => {
-    if (statusFilter !== 'all' && r.status !== statusFilter) return false;
-    if (q) {
-      const lq = q.toLowerCase();
-      return (
-        r.title.toLowerCase().includes(lq) ||
-        r.content.toLowerCase().includes(lq) ||
-        r.user.name.toLowerCase().includes(lq) ||
-        r.tour.title.toLowerCase().includes(lq)
-      );
-    }
-    return true;
-  });
+  const visible = useMemo(
+    () =>
+      reviews.filter((r) => {
+        if (statusFilter !== 'all' && r.status !== statusFilter) return false;
+        if (q) {
+          const lq = q.toLowerCase();
+          return (
+            r.title.toLowerCase().includes(lq) ||
+            r.content.toLowerCase().includes(lq) ||
+            r.user.name.toLowerCase().includes(lq) ||
+            r.tour.title.toLowerCase().includes(lq)
+          );
+        }
+        return true;
+      }),
+    [q, reviews, statusFilter]
+  );
+
+  const resolvedActiveReview =
+    (activeReview ? visible.find((review) => review.id === activeReview.id) : null) ??
+    activeReview ??
+    null;
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const typing =
+        target?.tagName === 'INPUT' || target?.tagName === 'TEXTAREA' || target?.isContentEditable;
+
+      if (typing || event.metaKey || event.ctrlKey || event.altKey) return;
+
+      const currentIndex = resolvedActiveReview
+        ? visible.findIndex((review) => review.id === resolvedActiveReview.id)
+        : -1;
+
+      if (event.key === '?') {
+        event.preventDefault();
+        setShowShortcuts((value) => !value);
+        return;
+      }
+
+      if (event.key.toLowerCase() === 'j') {
+        event.preventDefault();
+        if (!visible.length) return;
+        const nextIndex = currentIndex < visible.length - 1 ? currentIndex + 1 : 0;
+        setActiveReview(visible[Math.max(0, nextIndex)]);
+        return;
+      }
+
+      if (event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        if (!visible.length) return;
+        const previousIndex = currentIndex <= 0 ? visible.length - 1 : currentIndex - 1;
+        setActiveReview(visible[Math.max(0, previousIndex)]);
+        return;
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [resolvedActiveReview, visible]);
 
   return (
-    <div className={`rv-workspace-inner ${activeReview ? 'rv-workspace-inner--split' : ''}`}>
+    <div
+      className={`rv-workspace-inner ${resolvedActiveReview ? 'rv-workspace-inner--split' : ''}`}
+    >
       <div className="rv-queue">
         {/* Toolbar */}
         <div className="rv-queue-toolbar">
@@ -325,6 +446,14 @@ export function ReviewsQueue({
             ))}
           </div>
           <span className="cp-governance-meta">Saved view: {activeViewLabel}</span>
+          <button
+            type="button"
+            className="rv-shortcuts-button"
+            onClick={() => setShowShortcuts((value) => !value)}
+            aria-expanded={showShortcuts}
+          >
+            ? Shortcuts
+          </button>
           <input
             type="search"
             className="rv-search"
@@ -361,7 +490,7 @@ export function ReviewsQueue({
               {visible.map((review) => (
                 <tr
                   key={review.id}
-                  className={`rv-row ${activeReview?.id === review.id ? 'rv-row--active' : ''} ${review.status === 'pending' ? 'rv-row--pending' : ''}`}
+                  className={`rv-row ${resolvedActiveReview?.id === review.id ? 'rv-row--active' : ''} ${review.status === 'pending' ? 'rv-row--pending' : ''}`}
                   onClick={() => setActiveReview(review)}
                 >
                   <td className="rv-col-tour">
@@ -400,8 +529,54 @@ export function ReviewsQueue({
         )}
       </div>
 
-      {activeReview && (
-        <ReviewDetailDrawer review={activeReview} onClose={() => setActiveReview(null)} />
+      {showShortcuts && (
+        <aside
+          className="rv-shortcuts-panel"
+          role="dialog"
+          aria-modal="false"
+          aria-label="Review moderation shortcuts"
+        >
+          <div className="rv-shortcuts-panel-header">
+            <h3>Review queue shortcuts</h3>
+            <button
+              type="button"
+              className="rv-drawer-close"
+              onClick={() => setShowShortcuts(false)}
+            >
+              ✕
+            </button>
+          </div>
+          <div className="rv-shortcuts-grid">
+            <div className="rv-shortcut-row">
+              <kbd>J</kbd>
+              <span>Next review</span>
+            </div>
+            <div className="rv-shortcut-row">
+              <kbd>K</kbd>
+              <span>Previous review</span>
+            </div>
+            <div className="rv-shortcut-row">
+              <kbd>A</kbd>
+              <span>Approve the open review</span>
+            </div>
+            <div className="rv-shortcut-row">
+              <kbd>R</kbd>
+              <span>Reject the open review</span>
+            </div>
+            <div className="rv-shortcut-row">
+              <kbd>H</kbd>
+              <span>Hide the open review</span>
+            </div>
+            <div className="rv-shortcut-row">
+              <kbd>?</kbd>
+              <span>Toggle this shortcut panel</span>
+            </div>
+          </div>
+        </aside>
+      )}
+
+      {resolvedActiveReview && (
+        <ReviewDetailDrawer review={resolvedActiveReview} onClose={() => setActiveReview(null)} />
       )}
     </div>
   );

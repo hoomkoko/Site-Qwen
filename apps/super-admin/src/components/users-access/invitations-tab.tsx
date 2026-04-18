@@ -15,6 +15,30 @@ const ADMIN_ROLES = [
   { value: 'CONTENT_MANAGER', label: 'Catalog Manager (content role)' },
 ];
 
+const ROLE_EXPLAINERS = [
+  {
+    role: 'Super Admin',
+    detail: 'Full workspace access, governance controls, and user administration.',
+  },
+  {
+    role: 'Catalog Manager',
+    detail: 'Owns tours, homepage merchandising, taxonomy, and storefront content quality.',
+  },
+  {
+    role: 'Booking Operations',
+    detail: 'Works the bookings queue, confirmations, cancellations, and fulfilment follow-up.',
+  },
+  {
+    role: 'Support / Content Assistant',
+    detail:
+      'Moderates reviews, handles support-oriented flags, and keeps content operations moving.',
+  },
+  {
+    role: 'Finance / Reporting',
+    detail: 'Views reporting, export flows, and finance-facing booking states.',
+  },
+] as const;
+
 type FormState = { status: 'idle' | 'success' | 'error'; message: string; tempPassword?: string };
 const IDLE: FormState = { status: 'idle', message: '' };
 
@@ -136,6 +160,10 @@ function ProvisionForm({
               </option>
             ))}
           </select>
+          <p className="ur-role-help">
+            Pick the narrowest role that matches the operator&apos;s day-to-day job. Super Admin is
+            reserved for workspace owners and governance leads.
+          </p>
         </div>
       </div>
       <div className="ur-create-form-footer">
@@ -162,7 +190,7 @@ export function InvitationsTab() {
   return (
     <div id="ua-panel-invitations" role="tabpanel" className="ua-tab-panel">
       <div className="workspace-grid">
-        <section className="ur-section workspace-panel">
+        <section id="invite-staff-user" className="ur-section workspace-panel">
           <div className="ur-section-header">
             <h2 className="ur-section-title">Invite staff user</h2>
             <p className="ur-section-desc">
@@ -176,6 +204,14 @@ export function InvitationsTab() {
             submitLabel="Send invite"
             pendingLabel="Inviting..."
           />
+          <div className="ur-role-explainer-list" aria-label="Role guide">
+            {ROLE_EXPLAINERS.map((item) => (
+              <article key={item.role} className="ur-role-explainer">
+                <strong>{item.role}</strong>
+                <p>{item.detail}</p>
+              </article>
+            ))}
+          </div>
         </section>
 
         <section className="ur-section workspace-panel">

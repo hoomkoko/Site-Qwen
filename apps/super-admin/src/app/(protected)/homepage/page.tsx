@@ -6,10 +6,15 @@ import { HomepageControlForm } from '@/components/studio/homepage-control-form';
 import { HomepageReleasePanel } from '@/components/studio/homepage-release-panel';
 import {
   ControlPageHeader,
+  ControlEditorHeader,
+  ControlEditorPageLayout,
   ControlSectionHeader,
+  ControlStaticPageTabs,
   ErrorState,
   MetricBlock,
+  UnsavedChangesBar,
 } from '@/components/workspace/control-plane-primitives';
+import { buildSuperAdminBreadcrumbs } from '@/components/shell/super-admin-route-inventory';
 import { AdminGatewayError } from '@/lib/admin-gateway';
 import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
 import {
@@ -82,19 +87,53 @@ export default async function HomepagePage() {
     referenceDataResult.status === 'fulfilled' ? referenceDataResult.value.categories : [];
 
   return (
-    <div className="workspace-page">
-      <ControlPageHeader
-        eyebrow="Homepage"
-        title="Homepage editor"
-        description="Edit blocks, featured tours, destination order, hero media, and publishing posture from one storefront-first workspace."
-        meta={`${workspace.pendingChanges.length} pending change(s)`}
-        actions={
-          <Link href="/users-access" className="control-secondary-link">
-            Audit history
-          </Link>
-        }
-      />
-
+    <ControlEditorPageLayout
+      header={
+        <ControlEditorHeader
+          breadcrumbs={buildSuperAdminBreadcrumbs('/homepage')}
+          eyebrow="Homepage"
+          title="Homepage editor"
+          description="Edit blocks, featured tours, destination order, hero media, and publishing posture from one storefront-first workspace."
+          status={
+            <StatusBadge tone={toneForReadiness(workspace.readiness.status)}>
+              {workspace.readiness.status}
+            </StatusBadge>
+          }
+          actions={
+            <Link href="/users-access" className="control-secondary-link">
+              Audit history
+            </Link>
+          }
+        />
+      }
+      tabs={
+        <ControlStaticPageTabs
+          activeId="content"
+          tabs={[
+            { id: 'content', label: 'Content' },
+            { id: 'preview', label: 'Preview' },
+            { id: 'release', label: 'Release' },
+          ]}
+        />
+      }
+      footer={
+        workspace.pendingChanges.length > 0 ? (
+          <UnsavedChangesBar
+            message={`${workspace.pendingChanges.length} pending homepage change(s) are still in draft.`}
+            actions={
+              <a
+                href={workspace.previewUrls.draft}
+                target="_blank"
+                rel="noreferrer"
+                className="control-secondary-link"
+              >
+                Open draft preview
+              </a>
+            }
+          />
+        ) : undefined
+      }
+    >
       <section className="metric-strip cp-metric-strip">
         <MetricBlock
           label="Readiness"
@@ -267,6 +306,6 @@ export default async function HomepagePage() {
           />
         </aside>
       </section>
-    </div>
+    </ControlEditorPageLayout>
   );
 }

@@ -7,7 +7,7 @@ import { logoutAction } from '@/app/login/actions';
 import type { SuperAdminSession } from '@/lib/super-admin-auth';
 
 import { useSuperAdminTelemetry } from '@/components/telemetry/super-admin-telemetry';
-import { BREADCRUMB_LABELS } from './super-admin-route-inventory';
+import { buildSuperAdminBreadcrumbs } from './super-admin-route-inventory';
 import { StatusBadge } from './status-badge';
 import { SuperAdminCommandMenu } from './super-admin-command-menu';
 import { translateShellLabel } from './super-admin-i18n';
@@ -50,17 +50,10 @@ const INITIAL_NOTIFICATIONS: Notification[] = [
 
 function Breadcrumb({ pathname, locale }: { pathname: string; locale: 'en' | 'tr' }) {
   const t = (label: string) => translateShellLabel(locale, label);
-
-  const crumbs = [
-    { label: 'SeaLand', href: '/dashboard' },
-    ...pathname
-      .split('/')
-      .filter(Boolean)
-      .map((segment, index, arr) => ({
-        label: t(BREADCRUMB_LABELS[segment] ?? segment),
-        href: '/' + arr.slice(0, index + 1).join('/'),
-      })),
-  ];
+  const crumbs = buildSuperAdminBreadcrumbs(pathname).map((crumb) => ({
+    ...crumb,
+    label: t(crumb.label),
+  }));
 
   return (
     <nav className="toolbar-breadcrumb" aria-label="Breadcrumb">

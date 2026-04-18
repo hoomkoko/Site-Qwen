@@ -5,10 +5,12 @@ import Link from 'next/link';
 import { SavedViewSelector } from '@/components/bookings';
 import { BookingsDataTable } from '@/components/bookings';
 import {
-  ControlPageHeader,
+  ControlListPageLayout,
+  ControlStandardPageHeader,
   MetricBlock,
   TableToolbar,
 } from '@/components/workspace/control-plane-primitives';
+import { buildSuperAdminBreadcrumbs } from '@/components/shell/super-admin-route-inventory';
 import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
 import {
   getBookingMetrics,
@@ -91,23 +93,86 @@ export default async function BookingsPage({ searchParams }: PageProps) {
   if (channel) tableQuery.set('channel', channel);
 
   return (
-    <div className="workspace-page cp-bookings-page">
-      <ControlPageHeader
-        eyebrow="Overview / Bookings"
-        title="Bookings workspace"
-        description="Run SeaLand booking operations with explicit issue triage, payment visibility, and customer follow-up from one queue."
-        meta={`${pagination.total.toLocaleString()} bookings${status ? ` | booking status: ${status}` : ''}${issueState ? ` | issue state: ${issueState}` : ''}`}
-        actions={
-          <Link href="/bookings?issueState=actionable" className="control-secondary-link">
-            Action queue
-          </Link>
-        }
-      />
+    <ControlListPageLayout
+      header={
+        <ControlStandardPageHeader
+          breadcrumbs={buildSuperAdminBreadcrumbs('/bookings')}
+          eyebrow="Overview / Bookings"
+          title="Bookings workspace"
+          description="Run SeaLand booking operations with explicit issue triage, payment visibility, and customer follow-up from one queue."
+          meta={`${pagination.total.toLocaleString()} bookings${status ? ` | booking status: ${status}` : ''}${issueState ? ` | issue state: ${issueState}` : ''}`}
+          actions={
+            <Link href="/bookings?issueState=actionable" className="control-secondary-link">
+              Action queue
+            </Link>
+          }
+        />
+      }
+      filters={
+        <>
+          <Suspense>
+            <SavedViewSelector />
+          </Suspense>
 
-      <Suspense>
-        <SavedViewSelector />
-      </Suspense>
-
+          <TableToolbar
+            sticky
+            leading={
+              <div className="bookings-filter-stack">
+                <div className="filter-row">
+                  {ISSUE_FILTERS.map((filter) => (
+                    <Link
+                      key={filter.value}
+                      href={buildUrl({ issueState: filter.value, page: 1 })}
+                      className="filter-chip"
+                      data-active={issueState === filter.value ? 'true' : 'false'}
+                      aria-current={issueState === filter.value ? 'page' : undefined}
+                    >
+                      {filter.label}
+                    </Link>
+                  ))}
+                </div>
+                <div className="filter-row">
+                  {STATUS_FILTERS.map((filter) => (
+                    <Link
+                      key={filter.value}
+                      href={buildUrl({ status: filter.value, page: 1 })}
+                      className="filter-chip"
+                      data-active={status === filter.value ? 'true' : 'false'}
+                      aria-current={status === filter.value ? 'page' : undefined}
+                    >
+                      {filter.label}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            }
+            trailing={
+              <form method="GET" action="/bookings" className="bookings-search-form">
+                {status && <input type="hidden" name="status" value={status} />}
+                {issueState && <input type="hidden" name="issueState" value={issueState} />}
+                {channel && <input type="hidden" name="channel" value={channel} />}
+                <input
+                  type="search"
+                  name="query"
+                  defaultValue={query}
+                  className="bookings-search-input"
+                  placeholder="Search tour, customer, reference"
+                  aria-label="Search bookings"
+                />
+                <button type="submit" className="control-secondary-link">
+                  Search
+                </button>
+                {(query || status || issueState || channel) && (
+                  <Link href="/bookings" className="control-ghost-button">
+                    Clear
+                  </Link>
+                )}
+              </form>
+            }
+          />
+        </>
+      }
+    >
       <section className="metric-strip cp-metric-strip cp-bookings-metric-strip">
         <MetricBlock
           label="Total bookings"
@@ -141,63 +206,6 @@ export default async function BookingsPage({ searchParams }: PageProps) {
         />
       </section>
 
-      <TableToolbar
-        sticky
-        leading={
-          <div className="bookings-filter-stack">
-            <div className="filter-row">
-              {ISSUE_FILTERS.map((filter) => (
-                <Link
-                  key={filter.value}
-                  href={buildUrl({ issueState: filter.value, page: 1 })}
-                  className="filter-chip"
-                  data-active={issueState === filter.value ? 'true' : 'false'}
-                  aria-current={issueState === filter.value ? 'page' : undefined}
-                >
-                  {filter.label}
-                </Link>
-              ))}
-            </div>
-            <div className="filter-row">
-              {STATUS_FILTERS.map((filter) => (
-                <Link
-                  key={filter.value}
-                  href={buildUrl({ status: filter.value, page: 1 })}
-                  className="filter-chip"
-                  data-active={status === filter.value ? 'true' : 'false'}
-                  aria-current={status === filter.value ? 'page' : undefined}
-                >
-                  {filter.label}
-                </Link>
-              ))}
-            </div>
-          </div>
-        }
-        trailing={
-          <form method="GET" action="/bookings" className="bookings-search-form">
-            {status && <input type="hidden" name="status" value={status} />}
-            {issueState && <input type="hidden" name="issueState" value={issueState} />}
-            {channel && <input type="hidden" name="channel" value={channel} />}
-            <input
-              type="search"
-              name="query"
-              defaultValue={query}
-              className="bookings-search-input"
-              placeholder="Search tour, customer, reference"
-              aria-label="Search bookings"
-            />
-            <button type="submit" className="control-secondary-link">
-              Search
-            </button>
-            {(query || status || issueState || channel) && (
-              <Link href="/bookings" className="control-ghost-button">
-                Clear
-              </Link>
-            )}
-          </form>
-        }
-      />
-
       <BookingsDataTable
         bookings={bookings}
         total={pagination.total}
@@ -205,6 +213,6 @@ export default async function BookingsPage({ searchParams }: PageProps) {
         totalPages={pagination.totalPages}
         baseQuery={tableQuery.toString()}
       />
-    </div>
+    </ControlListPageLayout>
   );
 }

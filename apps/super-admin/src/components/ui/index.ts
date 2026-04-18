@@ -1,8 +1,30 @@
 export { Button, IconButton } from './button';
 export type { ButtonProps, ButtonVariant, ButtonSize, IconButtonProps } from './button';
 
+export { Input, Textarea, Select, Checkbox, Radio, Switch } from './field';
+export type {
+  InputProps,
+  TextareaProps,
+  SelectProps,
+  CheckboxProps,
+  RadioProps,
+  SwitchProps,
+} from './field';
+
 export { Badge } from './badge';
 export type { BadgeProps, BadgeVariant } from './badge';
+
+export { Breadcrumbs } from './breadcrumbs';
+export type { BreadcrumbsProps, BreadcrumbItem } from './breadcrumbs';
+
+export { Pagination } from './pagination';
+export type { PaginationProps } from './pagination';
+
+export { SegmentedControl } from './segmented-control';
+export type { SegmentedControlProps, SegmentedControlOption } from './segmented-control';
+
+export { Card, Section, KPI } from './card';
+export type { CardProps, SectionProps, KPIProps } from './card';
 
 export { EmptyState } from './empty-state';
 export type { EmptyStateProps } from './empty-state';

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Breadcrumbs, type BreadcrumbItem, Tabs, Tab, TabList } from '@/components/ui';
 
 type Severity = 'blocker' | 'warning' | 'info';
 
@@ -25,6 +26,191 @@ export function ControlPageHeader({
       </div>
       {actions && <div className="cp-page-actions">{actions}</div>}
     </header>
+  );
+}
+
+export function ControlPageShell({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={['workspace-page cp-page-shell', className].filter(Boolean).join(' ')}>
+      {children}
+    </div>
+  );
+}
+
+export function ControlStandardPageHeader({
+  breadcrumbs,
+  eyebrow,
+  title,
+  description,
+  meta,
+  actions,
+}: {
+  breadcrumbs?: BreadcrumbItem[];
+  eyebrow?: string;
+  title: string;
+  description?: ReactNode;
+  meta?: ReactNode;
+  actions?: ReactNode;
+}) {
+  return (
+    <div className="cp-standard-header">
+      {breadcrumbs?.length ? (
+        <Breadcrumbs items={breadcrumbs} className="cp-standard-breadcrumbs" />
+      ) : null}
+      <ControlPageHeader
+        eyebrow={eyebrow}
+        title={title}
+        description={description}
+        meta={meta}
+        actions={actions}
+      />
+    </div>
+  );
+}
+
+export function ControlEditorHeader({
+  breadcrumbs,
+  eyebrow,
+  title,
+  description,
+  status,
+  actions,
+}: {
+  breadcrumbs?: BreadcrumbItem[];
+  eyebrow?: string;
+  title: string;
+  description?: ReactNode;
+  status?: ReactNode;
+  actions?: ReactNode;
+}) {
+  return (
+    <header className="cp-editor-header">
+      {breadcrumbs?.length ? (
+        <Breadcrumbs items={breadcrumbs} className="cp-standard-breadcrumbs" />
+      ) : null}
+      <div className="cp-editor-header-main">
+        <div className="cp-editor-header-copy">
+          {eyebrow ? <span className="cp-eyebrow">{eyebrow}</span> : null}
+          <div className="cp-editor-title-row">
+            <h1>{title}</h1>
+            {status ? <div className="cp-editor-status">{status}</div> : null}
+          </div>
+          {description ? <p className="cp-page-description">{description}</p> : null}
+        </div>
+        {actions ? <div className="cp-page-actions">{actions}</div> : null}
+      </div>
+    </header>
+  );
+}
+
+export function ControlPageTabs({
+  value,
+  onValueChange,
+  tabs,
+}: {
+  value: string;
+  onValueChange: (id: string) => void;
+  tabs: Array<{ id: string; label: string }>;
+}) {
+  return (
+    <Tabs activeTab={value} onTabChange={onValueChange} className="cp-page-tabs">
+      <TabList className="cp-page-tab-list">
+        {tabs.map((tab) => (
+          <Tab key={tab.id} id={tab.id}>
+            {tab.label}
+          </Tab>
+        ))}
+      </TabList>
+    </Tabs>
+  );
+}
+
+export function ControlStaticPageTabs({
+  activeId,
+  tabs,
+}: {
+  activeId: string;
+  tabs: Array<{ id: string; label: string }>;
+}) {
+  return (
+    <div className="cp-page-tabs">
+      <div className="ui-tab-list cp-page-tab-list" role="tablist" aria-label="Page sections">
+        {tabs.map((tab) => (
+          <span
+            key={tab.id}
+            role="tab"
+            aria-selected={activeId === tab.id}
+            className="ui-tab"
+            data-active={activeId === tab.id ? 'true' : undefined}
+          >
+            {tab.label}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function ControlListPageLayout({
+  header,
+  filters,
+  children,
+  pagination,
+}: {
+  header: ReactNode;
+  filters?: ReactNode;
+  children: ReactNode;
+  pagination?: ReactNode;
+}) {
+  return (
+    <ControlPageShell className="cp-list-page-layout">
+      {header}
+      {filters ? <div className="cp-list-page-filters">{filters}</div> : null}
+      <div className="cp-list-page-content">{children}</div>
+      {pagination ? <div className="cp-list-page-pagination">{pagination}</div> : null}
+    </ControlPageShell>
+  );
+}
+
+export function ControlEditorPageLayout({
+  header,
+  tabs,
+  children,
+  footer,
+}: {
+  header: ReactNode;
+  tabs?: ReactNode;
+  children: ReactNode;
+  footer?: ReactNode;
+}) {
+  return (
+    <ControlPageShell className="cp-editor-page-layout">
+      {header}
+      {tabs ? <div className="cp-editor-page-tabs">{tabs}</div> : null}
+      <div className="cp-editor-page-content">{children}</div>
+      {footer ? <div className="cp-editor-page-footer">{footer}</div> : null}
+    </ControlPageShell>
+  );
+}
+
+export function UnsavedChangesBar({
+  message,
+  actions,
+}: {
+  message: ReactNode;
+  actions?: ReactNode;
+}) {
+  return (
+    <div className="cp-unsaved-bar" role="status" aria-live="polite">
+      <div className="cp-unsaved-bar-copy">{message}</div>
+      {actions ? <div className="cp-unsaved-bar-actions">{actions}</div> : null}
+    </div>
   );
 }
 
