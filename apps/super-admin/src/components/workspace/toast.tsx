@@ -11,10 +11,10 @@ interface ToastItem {
 }
 
 interface ToastContextValue {
-  success: (message: string) => void;
-  error: (message: string) => void;
-  warning: (message: string) => void;
-  info: (message: string) => void;
+  success: (message?: string | null) => void;
+  error: (message?: string | null) => void;
+  warning: (message?: string | null) => void;
+  info: (message?: string | null) => void;
 }
 
 const ToastContext = createContext<ToastContextValue | null>(null);
@@ -31,8 +31,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const add = useCallback(
-    (message: string, severity: ToastSeverity) => {
-      const normalizedMessage = message.trim();
+    (message: string | null | undefined, severity: ToastSeverity) => {
+      const normalizedMessage = typeof message === 'string' ? message.trim() : '';
       if (normalizedMessage.length === 0) return;
 
       const id = `toast-${++counter.current}`;

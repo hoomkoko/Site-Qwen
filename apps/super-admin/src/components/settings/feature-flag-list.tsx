@@ -14,6 +14,10 @@ import {
   type FeatureFlagsData,
 } from './feature-flags-shared';
 
+function normalizeMessage(message: string | null | undefined) {
+  return typeof message === 'string' ? message.trim() : '';
+}
+
 function FeatureFlagToggle({ flag }: { flag: FeatureFlagRecord }) {
   const router = useRouter();
   const toast = useToast();
@@ -24,7 +28,7 @@ function FeatureFlagToggle({ flag }: { flag: FeatureFlagRecord }) {
   useEffect(() => {
     if (state.status === 'idle') return;
 
-    const message = state.message.trim();
+    const message = normalizeMessage(state.message);
     const signature = `${state.status}:${message}`;
     if (lastHandledState.current === signature) return;
     lastHandledState.current = signature;

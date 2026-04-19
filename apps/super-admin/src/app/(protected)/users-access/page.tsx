@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import Link from 'next/link';
 
 import { getFixedRoleLabel, normalizeRole } from '@/components/shell/super-admin-route-inventory';
 import {
@@ -79,9 +80,12 @@ async function loadUsersWorkspace(): Promise<UsersAccessWorkspace> {
 }
 
 const VALID_TABS = new Set<UsersTab>(['members', 'invitations', 'roles', 'audit']);
+const VALID_VIEWS = new Set<UsersAccessView>(['governance', 'invite-create']);
+
+type UsersAccessView = 'governance' | 'invite-create';
 
 interface UsersAccessPageProps {
-  searchParams: Promise<{ tab?: string }>;
+  searchParams: Promise<{ tab?: string; view?: string }>;
 }
 
 export default async function UsersAccessPage({ searchParams }: UsersAccessPageProps) {
@@ -91,6 +95,9 @@ export default async function UsersAccessPage({ searchParams }: UsersAccessPageP
   const tab: UsersTab = VALID_TABS.has(params.tab as UsersTab)
     ? (params.tab as UsersTab)
     : 'members';
+  const view: UsersAccessView = VALID_VIEWS.has(params.view as UsersAccessView)
+    ? (params.view as UsersAccessView)
+    : 'governance';
 
   const workspace = await loadUsersWorkspace();
 
@@ -102,28 +109,49 @@ export default async function UsersAccessPage({ searchParams }: UsersAccessPageP
         description="Manage staff accounts, roles, and access. Suspend or reactivate users. Review recent governance actions."
       />
 
-      <ControlMetricStrip>
-        <MetricBlock label="Active staff" value={workspace.totalActive} />
-        <MetricBlock
-          label="Suspended"
-          value={workspace.totalSuspended}
-          tone={workspace.totalSuspended > 0 ? 'warning' : 'default'}
-        />
-        <MetricBlock label="Super Admin seats" value={workspace.adminCount} />
-        {workspace.rolesBreakdown.map((rb) => (
-          <MetricBlock key={rb.role} label={rb.label} value={rb.count} />
-        ))}
-      </ControlMetricStrip>
+      <nav className="ua-view-tabs" aria-label="Users & Access views">
+        <Link
+          href={`/users-access${tab === 'members' ? '' : `?tab=${tab}`}`}
+          className="ua-view-tab"
+          data-active={view === 'governance' ? 'true' : 'false'}
+          aria-current={view === 'governance' ? 'page' : undefined}
+        >
+          Governance
+        </Link>
+        <Link
+          href="/users-access?view=invite-create#invite-staff-user"
+          className="ua-view-tab"
+          data-active={view === 'invite-create' ? 'true' : 'false'}
+          aria-current={view === 'invite-create' ? 'page' : undefined}
+        >
+          Invite & Create
+        </Link>
+      </nav>
 
-      {tab === 'members' ? (
-        <UsersAccessProvisioningPanel inviteSectionId="users-access-quick-add" />
-      ) : null}
+      {view === 'governance' ? (
+        <>
+          <ControlMetricStrip>
+            <MetricBlock label="Active staff" value={workspace.totalActive} />
+            <MetricBlock
+              label="Suspended"
+              value={workspace.totalSuspended}
+              tone={workspace.totalSuspended > 0 ? 'warning' : 'default'}
+            />
+            <MetricBlock label="Super Admin seats" value={workspace.adminCount} />
+            {workspace.rolesBreakdown.map((rb) => (
+              <MetricBlock key={rb.role} label={rb.label} value={rb.count} />
+            ))}
+          </ControlMetricStrip>
 
-      <Suspense fallback={null}>
-        <UsersTabNav />
-      </Suspense>
+          <Suspense fallback={null}>
+            <UsersTabNav />
+          </Suspense>
 
-      <UsersTabPanel tab={tab} workspace={workspace} />
+          <UsersTabPanel tab={tab} workspace={workspace} />
+        </>
+      ) : (
+        <UsersAccessProvisioningPanel />
+      )}
     </div>
   );
 }

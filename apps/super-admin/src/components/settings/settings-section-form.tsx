@@ -36,12 +36,17 @@ interface SettingsSectionFormProps {
   settingsByKey: Partial<Record<ManagedSettingKey, SettingRecord>>;
 }
 
+function normalizeMessage(message: string | null | undefined) {
+  return typeof message === 'string' ? message.trim() : '';
+}
+
 function FormMessage({ state }: { state: SettingsMutationState }) {
-  if (state.status === 'idle' || state.message.trim().length === 0) return null;
+  const message = normalizeMessage(state.message);
+  if (state.status === 'idle' || message.length === 0) return null;
 
   return (
     <p className="sa-settings-form-message" data-status={state.status}>
-      {state.message}
+      {message}
     </p>
   );
 }
@@ -57,7 +62,7 @@ export function SettingsSectionForm({ tab, settingsByKey }: SettingsSectionFormP
   useEffect(() => {
     if (state.status === 'idle') return;
 
-    const message = state.message.trim();
+    const message = normalizeMessage(state.message);
     const signature = `${state.status}:${message}`;
     if (lastHandledState.current === signature) return;
     lastHandledState.current = signature;

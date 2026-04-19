@@ -32,7 +32,7 @@ export function AuditTab({ entries }: AuditTabProps) {
             description="Governance events will appear here once role changes, invites, or suspensions happen."
             action={
               <Link
-                href="/users-access?tab=invitations#invite-staff-user"
+                href="/users-access?view=invite-create#invite-staff-user"
                 className="control-secondary-link"
               >
                 Invite first user

@@ -342,7 +342,7 @@ const SUPER_ADMIN_QUICK_ACTIONS = [
     icon: 'AC',
   },
   {
-    href: '/users-access?tab=invitations#invite-staff-user',
+    href: '/users-access?view=invite-create#invite-staff-user',
     label: 'Invite User',
     description: 'Open the invitation form for a new team member',
     shortcut: 'N U',

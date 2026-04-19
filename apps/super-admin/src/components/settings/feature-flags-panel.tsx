@@ -16,6 +16,10 @@ import { FeatureFlagEditor } from './feature-flag-editor';
 import { FeatureFlagList } from './feature-flag-list';
 import { NEW_FLAG_ID, type FeatureFlagsData } from './feature-flags-shared';
 
+function normalizeMessage(message: string | null | undefined) {
+  return typeof message === 'string' ? message.trim() : '';
+}
+
 interface FeatureFlagsPanelProps {
   featureFlags: FeatureFlagsData | null;
 }
@@ -49,7 +53,7 @@ export function FeatureFlagsPanel({ featureFlags }: FeatureFlagsPanelProps) {
   useEffect(() => {
     if (createState.status === 'idle') return;
 
-    const message = createState.message.trim();
+    const message = normalizeMessage(createState.message);
     const signature = `${createState.status}:${message}`;
     if (handledCreateState.current === signature) return;
     handledCreateState.current = signature;
@@ -74,7 +78,7 @@ export function FeatureFlagsPanel({ featureFlags }: FeatureFlagsPanelProps) {
   useEffect(() => {
     if (updateState.status === 'idle') return;
 
-    const message = updateState.message.trim();
+    const message = normalizeMessage(updateState.message);
     const signature = `${updateState.status}:${message}`;
     if (handledUpdateState.current === signature) return;
     handledUpdateState.current = signature;
@@ -108,7 +112,7 @@ export function FeatureFlagsPanel({ featureFlags }: FeatureFlagsPanelProps) {
   useEffect(() => {
     if (deleteState.status === 'idle') return;
 
-    const message = deleteState.message.trim();
+    const message = normalizeMessage(deleteState.message);
     const signature = `${deleteState.status}:${message}`;
     if (handledDeleteState.current === signature) return;
     handledDeleteState.current = signature;
