@@ -4,11 +4,12 @@ import { notFound } from 'next/navigation';
 import { StatusBadge } from '@/components/shell/status-badge';
 import { MediaImage } from '@/components/ui';
 import { ControlPageHeader, SeverityBadge } from '@/components/workspace/control-plane-primitives';
+import { analyzePreviewQa } from '@/components/studio/preview-qa-engine';
 import { AdminGatewayError } from '@/lib/admin-gateway';
 import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
 import { getSuperAdminTourStudio } from '@/lib/super-admin-studio-data';
 
-type PreviewTab = 'pdp' | 'cart' | 'checkout';
+type PreviewTab = 'listing' | 'pdp' | 'cart' | 'checkout';
 
 interface PageProps {
   params: Promise<{ tourId: string }>;
@@ -41,79 +42,32 @@ export default async function TourPreviewPageContent({ params, searchParams }: P
 
   if (!studio) notFound();
 
+  const qa = analyzePreviewQa(studio);
+
+  const sectionHref = (section: string) => `/tours/${tourId}?section=${section}`;
   const warningItems: {
     label: string;
     severity: 'blocker' | 'warning' | 'info';
     href: string;
     actionLabel: string;
   }[] = [
-    ...(!studio.heroImage
-      ? [
-          {
-            label: 'Missing hero image — storefront card will show placeholder',
-            severity: 'warning' as const,
-            href: `/tours/${tourId}?section=media`,
-            actionLabel: 'Fix media',
-          },
-        ]
-      : []),
-    ...(!studio.subtitle
-      ? [
-          {
-            label: 'Subtitle not set — homepage and card subtitle will be empty',
-            severity: 'warning' as const,
-            href: `/tours/${tourId}?section=basics`,
-            actionLabel: 'Fix basics',
-          },
-        ]
-      : []),
-    ...(studio.itineraryStops.length === 0
-      ? [
-          {
-            label: 'No itinerary stops — itinerary section will be empty on PDP',
-            severity: 'info' as const,
-            href: `/tours/${tourId}?section=itinerary`,
-            actionLabel: 'Fix itinerary',
-          },
-        ]
-      : []),
-    ...(studio.options.length === 0
-      ? [
-          {
-            label: 'No active options — tour cannot be booked',
-            severity: 'blocker' as const,
-            href: `/tours/${tourId}?section=options`,
-            actionLabel: 'Open options',
-          },
-        ]
-      : []),
-    ...(studio.meetingPointsCount === 0
-      ? [
-          {
-            label: 'Meeting point not configured — missing from checkout',
-            severity: 'warning' as const,
-            href: `/tours/${tourId}?section=meeting-point`,
-            actionLabel: 'Fix meeting point',
-          },
-        ]
-      : []),
-    ...studio.warnings.map((w) => ({
-      label: w,
-      severity: 'info' as const,
-      href: /option|price/i.test(w)
-        ? `/tours/${tourId}?section=options`
-        : /hero|media|image|gallery/i.test(w)
-          ? `/tours/${tourId}?section=media`
-          : /meeting|pickup|location/i.test(w)
-            ? `/tours/${tourId}?section=meeting-point`
-            : `/tours/${tourId}?section=itinerary`,
-      actionLabel: /option|price/i.test(w)
-        ? 'Review options'
-        : /hero|media|image|gallery/i.test(w)
-          ? 'Fix media'
-          : /meeting|pickup|location/i.test(w)
-            ? 'Fix meeting point'
-            : 'Fix itinerary',
+    ...qa.issues.map((issue) => ({
+      label: issue.text,
+      severity: issue.severity,
+      href:
+        issue.action.type === 'focus-section'
+          ? sectionHref(issue.action.section)
+          : sectionHref('options'),
+      actionLabel: issue.action.label,
+    })),
+    ...qa.contradictions.map((contradiction) => ({
+      label: contradiction.text,
+      severity: contradiction.severity,
+      href:
+        contradiction.action.type === 'focus-section'
+          ? sectionHref(contradiction.action.section)
+          : sectionHref('options'),
+      actionLabel: contradiction.action.label,
     })),
   ];
 
@@ -125,11 +79,11 @@ export default async function TourPreviewPageContent({ params, searchParams }: P
         eyebrow="Tours / Preview"
         title={`Preview: ${studio.tour.title}`}
         description="Check how this tour appears across storefront surfaces before publishing."
-        meta={`${studio.tour.readinessScore}% ready · ${warningItems.length} warning(s)`}
+        meta={`${studio.tour.readinessScore}% ready � content ${qa.contentScore.ratio}% � ${warningItems.length} QA item(s)`}
         actions={
           <>
             <Link href={`/tours/${tourId}`} className="control-secondary-link">
-              ← Back to studio
+              � Back to studio
             </Link>
             <Link href={`/tours/${tourId}?section=preview`} className="control-primary-link">
               Back to preview tab
@@ -139,11 +93,11 @@ export default async function TourPreviewPageContent({ params, searchParams }: P
       />
 
       <div className="preview-workspace">
-        {/* Tab bar + refresh */}
         <div className="preview-tab-bar">
           <div className="preview-tabs">
             {(
               [
+                { id: 'listing', label: 'Listing card' },
                 { id: 'pdp', label: 'PDP desktop' },
                 { id: 'cart', label: 'Cart summary' },
                 { id: 'checkout', label: 'Checkout summary' },
@@ -162,7 +116,7 @@ export default async function TourPreviewPageContent({ params, searchParams }: P
           </div>
           <div className="preview-tab-meta">
             <span className="preview-refresh-note">
-              Manual refresh — last loaded at page render
+              Manual refresh � last loaded at page render
             </span>
             <Link href={buildTabHref(activeTab)} className="control-secondary-link">
               Refresh preview
@@ -171,13 +125,41 @@ export default async function TourPreviewPageContent({ params, searchParams }: P
         </div>
 
         <div className="preview-layout">
-          {/* Preview canvas */}
           <div className="preview-canvas">
+            {activeTab === 'listing' && (
+              <div className="preview-surface preview-checkout">
+                <div className="preview-surface-label">Listing card</div>
+                <div className="preview-checkout-summary">
+                  <div className="preview-checkout-tour">
+                    <strong>{studio.tour.title}</strong>
+                    <span>{studio.subtitle || 'Subtitle not set'}</span>
+                  </div>
+                  <div className="preview-checkout-details">
+                    <div className="preview-cart-row">
+                      <span>From</span>
+                      <strong>{studio.tour.priceBand}</strong>
+                    </div>
+                    <div className="preview-cart-row">
+                      <span>Duration</span>
+                      <strong>{studio.durationText || 'Pending'}</strong>
+                    </div>
+                    <div className="preview-cart-row">
+                      <span>Default option</span>
+                      <strong>
+                        {studio.options.find((option) => option.isDefault)?.title ??
+                          studio.options[0]?.title ??
+                          'Missing'}
+                      </strong>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
             {activeTab === 'pdp' && (
               <div className="preview-surface preview-pdp">
-                <div className="preview-surface-label">PDP · Desktop</div>
+                <div className="preview-surface-label">PDP � Desktop</div>
 
-                {/* Hero */}
                 <div className="preview-pdp-hero">
                   {studio.heroImage ? (
                     <MediaImage
@@ -193,7 +175,6 @@ export default async function TourPreviewPageContent({ params, searchParams }: P
                   )}
                 </div>
 
-                {/* Tour header */}
                 <div className="preview-pdp-content">
                   <div className="preview-pdp-header">
                     <div>
@@ -245,7 +226,7 @@ export default async function TourPreviewPageContent({ params, searchParams }: P
 
                     {studio.includes.length > 0 && (
                       <div>
-                        <h3 className="preview-section-title">What&apos;s included</h3>
+                        <h3 className="preview-section-title">What's included</h3>
                         <ul className="preview-list">
                           {studio.includes.map((item) => (
                             <li key={item}>{item}</li>
@@ -268,7 +249,7 @@ export default async function TourPreviewPageContent({ params, searchParams }: P
                         ))}
                       </div>
                     ) : (
-                      <p className="preview-missing">No options — cannot be booked</p>
+                      <p className="preview-missing">No options � cannot be booked</p>
                     )}
                   </div>
                 </div>
@@ -302,7 +283,7 @@ export default async function TourPreviewPageContent({ params, searchParams }: P
                   </div>
                   <div className="preview-cart-row">
                     <span>Date</span>
-                    <strong>—</strong>
+                    <strong>�</strong>
                   </div>
                   <div className="preview-cart-row">
                     <span>Guests</span>
@@ -359,12 +340,15 @@ export default async function TourPreviewPageContent({ params, searchParams }: P
             )}
           </div>
 
-          {/* Warnings sidebar */}
           <aside className="preview-warnings-rail workspace-panel">
             <div className="panel-head">
               <div>
                 <span className="panel-kicker">QA</span>
                 <h2>{studio.tour.readinessScore}% ready</h2>
+                <p className="inspector-copy">
+                  Content score {qa.contentScore.ratio}% � {qa.blockers.length} blocker(s) �{' '}
+                  {qa.contradictions.length} contradiction(s)
+                </p>
               </div>
               <StatusBadge tone={studio.tour.lifecycle}>{studio.tour.lifecycle}</StatusBadge>
             </div>
@@ -372,7 +356,7 @@ export default async function TourPreviewPageContent({ params, searchParams }: P
             {warningItems.length > 0 ? (
               <ul className="preview-warnings-list">
                 {warningItems.map((item, i) => (
-                  <li key={i} className="preview-warning-row">
+                  <li key={`${item.label}-${i}`} className="preview-warning-row">
                     <div className="preview-warning-copy">
                       <SeverityBadge severity={item.severity}>
                         {item.severity === 'blocker'
@@ -390,7 +374,7 @@ export default async function TourPreviewPageContent({ params, searchParams }: P
                 ))}
               </ul>
             ) : (
-              <p className="inspector-copy">No content warnings — tour looks good.</p>
+              <p className="inspector-copy">No content warnings � tour looks good.</p>
             )}
 
             <div className="inspector-actions">

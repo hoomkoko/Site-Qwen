@@ -18,6 +18,30 @@ export interface PreviewQaIssue {
   surfaces: PreviewSurface[];
 }
 
+export interface PreviewQaContradiction {
+  id: string;
+  text: string;
+  severity: 'blocker' | 'warning';
+  action: QaIssueAction;
+}
+
+export interface PreviewContentScore {
+  score: number;
+  max: number;
+  ratio: number;
+  band: 'poor' | 'watch' | 'good' | 'excellent';
+  checks: Array<{ id: string; label: string; points: number; maxPoints: number }>;
+}
+
+export interface PreviewQaAnalysis {
+  issues: PreviewQaIssue[];
+  blockers: PreviewQaIssue[];
+  warnings: PreviewQaIssue[];
+  infos: PreviewQaIssue[];
+  contradictions: PreviewQaContradiction[];
+  contentScore: PreviewContentScore;
+}
+
 function hasSellableOption(studio: SuperAdminTourStudio) {
   return studio.options.some(
     (option) => option.status.toLowerCase() !== 'inactive' && option.price > 0
@@ -32,7 +56,187 @@ function hasDifferentiatedOptions(studio: SuperAdminTourStudio) {
   return new Set(normalized).size > 1;
 }
 
-export function derivePreviewQaIssues(studio: SuperAdminTourStudio): PreviewQaIssue[] {
+function deriveContentScore(studio: SuperAdminTourStudio): PreviewContentScore {
+  const checks: PreviewContentScore['checks'] = [
+    { id: 'hero', label: 'Hero media', points: studio.heroImage ? 10 : 0, maxPoints: 10 },
+    {
+      id: 'gallery',
+      label: 'Gallery depth',
+      points:
+        studio.gallery.length >= 5
+          ? 10
+          : studio.gallery.length >= 3
+            ? 6
+            : studio.gallery.length > 0
+              ? 2
+              : 0,
+      maxPoints: 10,
+    },
+    {
+      id: 'subtitle',
+      label: 'Subtitle',
+      points: studio.subtitle ? 5 : 0,
+      maxPoints: 5,
+    },
+    {
+      id: 'description',
+      label: 'Description quality',
+      points:
+        (studio.description?.trim().length ?? 0) >= 220
+          ? 15
+          : (studio.description?.trim().length ?? 0) >= 120
+            ? 8
+            : 0,
+      maxPoints: 15,
+    },
+    {
+      id: 'highlights',
+      label: 'Highlights',
+      points:
+        studio.highlights.length >= 5
+          ? 10
+          : studio.highlights.length >= 3
+            ? 6
+            : studio.highlights.length > 0
+              ? 2
+              : 0,
+      maxPoints: 10,
+    },
+    {
+      id: 'itinerary',
+      label: 'Itinerary coverage',
+      points: studio.itineraryStops.length >= 3 ? 10 : studio.itineraryStops.length > 0 ? 4 : 0,
+      maxPoints: 10,
+    },
+    {
+      id: 'sellable-options',
+      label: 'Sellable options',
+      points:
+        studio.options.filter(
+          (option) => option.status.toLowerCase() !== 'inactive' && option.price > 0
+        ).length >= 2
+          ? 15
+          : studio.options.some(
+                (option) => option.status.toLowerCase() !== 'inactive' && option.price > 0
+              )
+            ? 8
+            : 0,
+      maxPoints: 15,
+    },
+    {
+      id: 'option-bullets',
+      label: 'Option summaries',
+      points:
+        studio.options.length > 0 &&
+        studio.options.every((option) => option.summaryBullets.length >= 2)
+          ? 10
+          : studio.options.some((option) => option.summaryBullets.length > 0)
+            ? 4
+            : 0,
+      maxPoints: 10,
+    },
+    {
+      id: 'logistics',
+      label: 'Checkout logistics',
+      points: studio.meetingPointsCount > 0 || Boolean(studio.pickupSummary) ? 10 : 0,
+      maxPoints: 10,
+    },
+    {
+      id: 'language',
+      label: 'Language setup',
+      points:
+        studio.guideLanguages.length > 0 ||
+        studio.options.some((option) => option.languages.length > 0 || Boolean(option.greetingLang))
+          ? 5
+          : 0,
+      maxPoints: 5,
+    },
+  ];
+
+  const score = checks.reduce((sum, check) => sum + check.points, 0);
+  const max = checks.reduce((sum, check) => sum + check.maxPoints, 0);
+  const ratio = max > 0 ? Math.round((score / max) * 100) : 0;
+  const band: PreviewContentScore['band'] =
+    ratio >= 85 ? 'excellent' : ratio >= 70 ? 'good' : ratio >= 45 ? 'watch' : 'poor';
+
+  return { score, max, ratio, band, checks };
+}
+
+function deriveContradictions(studio: SuperAdminTourStudio): PreviewQaContradiction[] {
+  const contradictions: PreviewQaContradiction[] = [];
+  const activeOptions = studio.options.filter(
+    (option) => option.status.toLowerCase() !== 'inactive'
+  );
+  const defaultOptions = studio.options.filter((option) => option.isDefault);
+
+  if (defaultOptions.length > 1) {
+    contradictions.push({
+      id: 'multi-default-options',
+      text: 'Multiple options are marked as default. Exactly one default option is required.',
+      severity: 'blocker',
+      action: { type: 'open-options', label: 'Fix defaults' },
+    });
+  }
+
+  if (defaultOptions.length === 1 && defaultOptions[0].status.toLowerCase() === 'inactive') {
+    contradictions.push({
+      id: 'inactive-default-option',
+      text: 'The default option is inactive, so storefront selection becomes inconsistent.',
+      severity: 'blocker',
+      action: { type: 'open-options', label: 'Set active default' },
+    });
+  }
+
+  if (studio.options.length === 1 && !studio.options[0].isDefault) {
+    contradictions.push({
+      id: 'single-option-not-default',
+      text: 'Single-option tour has no default flag. The only option should be default.',
+      severity: 'warning',
+      action: { type: 'open-options', label: 'Set as default' },
+    });
+  }
+
+  if (studio.meetingPointsCount === 0 && /^meeting point$/i.test(studio.meetingMode.trim())) {
+    contradictions.push({
+      id: 'meeting-mode-without-points',
+      text: 'Meeting mode is set to meeting point, but no meeting point is configured.',
+      severity: 'blocker',
+      action: { type: 'focus-section', section: 'meeting-point', label: 'Fix logistics' },
+    });
+  }
+
+  const duplicateTitleGroups = new Map<string, number>();
+  for (const option of studio.options) {
+    const key = option.title.trim().toLowerCase();
+    if (!key) continue;
+    duplicateTitleGroups.set(key, (duplicateTitleGroups.get(key) ?? 0) + 1);
+  }
+  if ([...duplicateTitleGroups.values()].some((count) => count > 1)) {
+    contradictions.push({
+      id: 'duplicate-option-titles',
+      text: 'Two or more options share the same title, which can confuse listing and checkout.',
+      severity: 'warning',
+      action: { type: 'open-options', label: 'Differentiate options' },
+    });
+  }
+
+  const contradictoryPriceOption = activeOptions.find(
+    (option) =>
+      option.price <= 0 && ((option.originalPrice ?? 0) > 0 || (option.discountPct ?? 0) > 0)
+  );
+  if (contradictoryPriceOption) {
+    contradictions.push({
+      id: 'discount-without-base-price',
+      text: `Option "${contradictoryPriceOption.title}" has discount/list price signals but no sellable base price.`,
+      severity: 'blocker',
+      action: { type: 'open-options', label: 'Fix pricing' },
+    });
+  }
+
+  return contradictions;
+}
+
+export function analyzePreviewQa(studio: SuperAdminTourStudio): PreviewQaAnalysis {
   const issues: PreviewQaIssue[] = [];
 
   if (!studio.heroImage) {
@@ -135,5 +339,22 @@ export function derivePreviewQaIssues(studio: SuperAdminTourStudio): PreviewQaIs
     });
   }
 
-  return issues;
+  const blockers = issues.filter((issue) => issue.severity === 'blocker');
+  const warnings = issues.filter((issue) => issue.severity === 'warning');
+  const infos = issues.filter((issue) => issue.severity === 'info');
+  const contradictions = deriveContradictions(studio);
+  const contentScore = deriveContentScore(studio);
+
+  return {
+    issues,
+    blockers,
+    warnings,
+    infos,
+    contradictions,
+    contentScore,
+  };
+}
+
+export function derivePreviewQaIssues(studio: SuperAdminTourStudio): PreviewQaIssue[] {
+  return analyzePreviewQa(studio).issues;
 }

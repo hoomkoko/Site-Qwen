@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { StatusBadge } from '@/components/shell/status-badge';
 import type { SuperAdminTourStudio } from '@/lib/super-admin-studio-data';
 
-import { derivePreviewQaIssues } from './preview-qa-engine';
+import { analyzePreviewQa } from './preview-qa-engine';
 import type { FormSection } from './tour-studio-section-cards';
 
 export function RightRail({
@@ -19,7 +19,8 @@ export function RightRail({
   onOpenPreview: () => void;
   onOpenOptions: () => void;
 }) {
-  const qaIssues = derivePreviewQaIssues(studio);
+  const qa = analyzePreviewQa(studio);
+  const qaIssues = qa.issues;
   const annotated = qaIssues.map((issue) => ({
     text: issue.text,
     severity: issue.severity === 'blocker' ? 'blocked' : 'warning',
@@ -47,6 +48,17 @@ export function RightRail({
               </div>
             ))}
           </div>
+        </div>
+        <div className="ts-rail-content-score">
+          <span className="ts-rail-label">Content score</span>
+          <span className="ts-rail-value">
+            {qa.contentScore.ratio}% ({qa.contentScore.band})
+          </span>
+          {qa.contradictions.length > 0 && (
+            <span className="ts-rail-value">
+              {qa.contradictions.length} contradiction{qa.contradictions.length > 1 ? 's' : ''}
+            </span>
+          )}
         </div>
       </div>
 

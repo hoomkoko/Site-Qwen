@@ -7,7 +7,7 @@ import { SeverityBadge } from '@/components/workspace/control-plane-primitives';
 import type { MediaPickerAsset } from '@/components/workspace/media-picker-field';
 import type { SuperAdminTourStudio } from '@/lib/super-admin-studio-data';
 
-import { derivePreviewQaIssues, type PreviewSurface } from './preview-qa-engine';
+import { analyzePreviewQa, type PreviewSurface } from './preview-qa-engine';
 import { TourStudioEditorForm } from './tour-studio-editor-form';
 import { TOUR_STUDIO_SECTION_LABELS } from './tour-studio-sections';
 import type { FormSection } from './tour-studio-section-cards';
@@ -177,10 +177,10 @@ export function PreviewDialog({
   const [refreshing, setRefreshing] = useState(false);
   const autoLoadedRef = useRef(false);
 
-  const qaIssues = useMemo(() => derivePreviewQaIssues(studio), [studio]);
+  const qa = useMemo(() => analyzePreviewQa(studio), [studio]);
   const visibleIssues = useMemo(
-    () => qaIssues.filter((issue) => issue.surfaces.includes(surface)),
-    [qaIssues, surface]
+    () => qa.issues.filter((issue) => issue.surfaces.includes(surface)),
+    [qa.issues, surface]
   );
 
   const open = useCallback(
@@ -367,6 +367,67 @@ export function PreviewDialog({
                 <strong>
                   {visibleIssues.length ? `${visibleIssues.length} issue(s)` : 'All clear'}
                 </strong>
+              </div>
+
+              <div className="ts-preview-score-card">
+                <span className="ts-dialog-kicker">Content score</span>
+                <strong>{qa.contentScore.ratio}%</strong>
+                <span
+                  className={`ts-preview-score-band ts-preview-score-band-${qa.contentScore.band}`}
+                >
+                  {qa.contentScore.band}
+                </span>
+                <p>
+                  {qa.contentScore.score}/{qa.contentScore.max} points
+                </p>
+              </div>
+
+              <div className="ts-preview-engine-card">
+                <span className="ts-dialog-kicker">Blocker engine</span>
+                <strong>{qa.blockers.length} blocker(s)</strong>
+                {qa.blockers.length > 0 ? (
+                  <ul className="ts-preview-engine-list">
+                    {qa.blockers.slice(0, 4).map((item) => (
+                      <li key={item.id}>{item.text}</li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p>No blockers detected.</p>
+                )}
+              </div>
+
+              <div className="ts-preview-engine-card">
+                <span className="ts-dialog-kicker">Contradictions</span>
+                <strong>{qa.contradictions.length} detected</strong>
+                {qa.contradictions.length > 0 ? (
+                  <ul className="ts-preview-engine-list">
+                    {qa.contradictions.map((item) => (
+                      <li key={item.id}>
+                        <div className="ts-preview-warning-copy">
+                          <SeverityBadge
+                            severity={item.severity === 'blocker' ? 'blocker' : 'warning'}
+                          >
+                            {item.severity === 'blocker' ? 'Issue' : 'Warn'}
+                          </SeverityBadge>
+                          <span>{item.text}</span>
+                        </div>
+                        <button
+                          type="button"
+                          className="ts-section-action-link"
+                          onClick={() => {
+                            if (item.action.type === 'open-options') onOpenOptions();
+                            else onFocusSection(item.action.section);
+                            onClose();
+                          }}
+                        >
+                          {item.action.label}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p>No contradictions found.</p>
+                )}
               </div>
 
               {visibleIssues.length > 0 ? (
