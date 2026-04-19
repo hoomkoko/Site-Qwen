@@ -13783,12 +13783,18 @@ body {
   gap: 6px;
   padding: 12px 16px;
   font-size: var(--text-helper);
+  font-family: inherit;
   font-weight: 600;
   color: var(--text-muted);
   white-space: nowrap;
+  background: transparent;
+  border: none;
   border-bottom: 2px solid transparent;
   margin-bottom: -1px;
   text-decoration: none;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
   transition:
     color 150ms,
     border-color 150ms;
@@ -14143,8 +14149,11 @@ body {
   background: transparent;
   color: var(--text-secondary);
   font-size: var(--text-meta);
+  font-family: inherit;
   font-weight: 600;
   cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
   transition:
     border-color 140ms,
     background 140ms,

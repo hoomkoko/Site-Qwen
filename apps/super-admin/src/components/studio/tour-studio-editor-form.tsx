@@ -500,6 +500,50 @@ export function TourStudioEditorForm({
     [markDirty]
   );
 
+  const [focusedItineraryStopIndex, setFocusedItineraryStopIndex] = useState(0);
+
+  const focusedItineraryStop = useMemo(() => {
+    const row = itineraryRows[focusedItineraryStopIndex];
+    return {
+      lat: asString(row?.lat) ?? '',
+      lng: asString(row?.lng) ?? '',
+      address: asString(row?.title) ?? '',
+    };
+  }, [itineraryRows, focusedItineraryStopIndex]);
+
+  const handleItineraryStopLocationChange = useCallback(
+    (location: { lat: string; lng: string; address: string }) => {
+      setItineraryRows((rows) => {
+        const idx = focusedItineraryStopIndex;
+        if (rows.length === 0) {
+          return [
+            {
+              id: createRowId('itinerary', 0),
+              title: location.address,
+              description: '',
+              duration: '',
+              type: 'visit',
+              lat: location.lat,
+              lng: location.lng,
+            },
+          ];
+        }
+        return rows.map((row, i) =>
+          i === idx
+            ? {
+                ...row,
+                lat: location.lat,
+                lng: location.lng,
+                title: row.title || location.address,
+              }
+            : row
+        );
+      });
+      markDirty();
+    },
+    [focusedItineraryStopIndex, markDirty]
+  );
+
   // ── Controlled merchandising preset state ────────────────────────────────
   const [selectedMarketingBadges, setSelectedMarketingBadges] = useState<Set<string>>(() => {
     const existing = asStringList(summary?.marketingBadges);
@@ -1423,9 +1467,40 @@ export function TourStudioEditorForm({
           hint="Step-by-step route and activity breakdown."
           onChange={(rows) => {
             setItineraryRows(rows);
+            setFocusedItineraryStopIndex((i) => Math.min(i, Math.max(0, rows.length - 1)));
             markDirty();
           }}
         />
+
+        <div className="field-span-full">
+          <span className="studio-preset-label">Itinerary stop map</span>
+          {itineraryRows.length > 1 && (
+            <div className="ts-section-filter-list" style={{ marginBottom: '10px' }}>
+              {itineraryRows.map((row, i) => (
+                <button
+                  key={String(row.id)}
+                  type="button"
+                  className="ts-section-filter-chip"
+                  data-active={focusedItineraryStopIndex === i ? 'true' : undefined}
+                  onClick={() => setFocusedItineraryStopIndex(i)}
+                >
+                  {asString(row.title) || `Stop ${i + 1}`}
+                </button>
+              ))}
+            </div>
+          )}
+          <GoogleMapsPicker
+            lat={focusedItineraryStop.lat}
+            lng={focusedItineraryStop.lng}
+            address={focusedItineraryStop.address}
+            onLocationChange={handleItineraryStopLocationChange}
+          />
+          <span className="field-hint">
+            {itineraryRows.length > 1
+              ? 'Select a stop above then pin its location on the map. Lat/lng sync back to the table.'
+              : 'Pin a location to set the first stop. Lat/lng sync to the itinerary table above.'}
+          </span>
+        </div>
 
         <InlineRepeaterTable
           name="faqEntries"

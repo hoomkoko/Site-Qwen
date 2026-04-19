@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
+import { StatusBadge } from '@/components/shell/status-badge';
 import type { MediaPickerAsset } from '@/components/workspace/media-picker-field';
 import type { SuperAdminTourStudio } from '@/lib/super-admin-studio-data';
 
