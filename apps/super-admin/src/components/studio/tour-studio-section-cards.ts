@@ -1,5 +1,7 @@
 import type { SuperAdminTourStudio } from '@/lib/super-admin-studio-data';
 
+import { isKnownBadge, isKnownTag } from '@/lib/merchandising-taxonomy';
+
 import { getTourStudioSectionCompletion } from './tour-studio-completion';
 import type { TourStudioSection } from './tour-studio-sections';
 import { DEFAULT_TAB, TAB_OVERVIEW_IDS, type TourStudioTabId } from './tour-studio-tab-defs';
@@ -316,18 +318,52 @@ export const SECTION_CARDS: SectionCardDef[] = [
     id: 'homepage-merchandising',
     overviewId: 'merchandising',
     label: 'Homepage & Merchandising',
-    kicker: 'Feature eligibility',
+    kicker: 'Feature eligibility & badge taxonomy',
     getSummary: (s) => {
       const parts: string[] = [];
       parts.push(s.isFeatured ? 'Featured on homepage' : 'Not featured');
-      if (s.badge) parts.push(`Badge: ${s.badge}`);
-      if (s.customTag) parts.push(`Tag: ${s.customTag}`);
+      if (s.badge) {
+        const badgeKnown = isKnownBadge(s.badge);
+        parts.push(`Badge: ${s.badge}${badgeKnown ? '' : ' (custom)'}`);
+      }
+      if (s.customTag) {
+        const tagKnown = isKnownTag(s.customTag);
+        parts.push(`Tag: ${s.customTag}${tagKnown ? '' : ' (custom)'}`);
+      }
+      const tourContent =
+        s.tourContent && typeof s.tourContent === 'object' && !Array.isArray(s.tourContent)
+          ? (s.tourContent as Record<string, unknown>)
+          : null;
+      const summary =
+        tourContent?.summary &&
+        typeof tourContent.summary === 'object' &&
+        !Array.isArray(tourContent.summary)
+          ? (tourContent.summary as Record<string, unknown>)
+          : null;
+      const mbCount = Array.isArray(summary?.marketingBadges) ? summary.marketingBadges.length : 0;
+      const tlCount = Array.isArray(summary?.trustLabels) ? summary.trustLabels.length : 0;
+      if (mbCount > 0) parts.push(`${mbCount} marketing badge${mbCount !== 1 ? 's' : ''}`);
+      if (tlCount > 0) parts.push(`${tlCount} trust label${tlCount !== 1 ? 's' : ''}`);
       return parts.join(' · ');
     },
     getWarnings: (s) => {
       const w: string[] = [];
       if (!s.isFeatured) w.push('Homepage feature eligibility not enabled');
       if (!s.badge && !s.customTag) w.push('No merchandising badge/tag set');
+      const tourContent =
+        s.tourContent && typeof s.tourContent === 'object' && !Array.isArray(s.tourContent)
+          ? (s.tourContent as Record<string, unknown>)
+          : null;
+      const summary =
+        tourContent?.summary &&
+        typeof tourContent.summary === 'object' &&
+        !Array.isArray(tourContent.summary)
+          ? (tourContent.summary as Record<string, unknown>)
+          : null;
+      const mbCount = Array.isArray(summary?.marketingBadges) ? summary.marketingBadges.length : 0;
+      const tlCount = Array.isArray(summary?.trustLabels) ? summary.trustLabels.length : 0;
+      if (mbCount === 0) w.push('No marketing badges selected');
+      if (tlCount === 0) w.push('No trust labels selected');
       return w;
     },
     getCompletionState: (s) => getTourStudioSectionCompletion(s)['homepage-merchandising'],

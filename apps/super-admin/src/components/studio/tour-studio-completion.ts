@@ -30,6 +30,12 @@ export function getTourStudioSectionCompletion(
     !Array.isArray(tourContent.important)
       ? (tourContent.important as Record<string, unknown>)
       : null;
+  const summaryContent =
+    tourContent?.summary &&
+    typeof tourContent.summary === 'object' &&
+    !Array.isArray(tourContent.summary)
+      ? (tourContent.summary as Record<string, unknown>)
+      : null;
   const hasImportantInfo =
     (Array.isArray(importantDetails?.whatToBring) && importantDetails.whatToBring.length > 0) ||
     (Array.isArray(importantDetails?.notAllowed) && importantDetails.notAllowed.length > 0) ||
@@ -62,7 +68,16 @@ export function getTourStudioSectionCompletion(
     content: !studio.description ? 'blocked' : studio.highlights.length < 3 ? 'watch' : 'ready',
     'important-info': hasImportantInfo ? 'ready' : 'watch',
     preview: studio.blockers.length > 0 || studio.warnings.length > 0 ? 'watch' : 'ready',
-    'homepage-merchandising':
-      studio.isFeatured || studio.badge || studio.customTag ? 'ready' : 'watch',
+    'homepage-merchandising': (() => {
+      const hasBadgeOrTag = Boolean(studio.badge || studio.customTag);
+      const hasTrustSignals =
+        Array.isArray(summaryContent?.trustLabels) && summaryContent.trustLabels.length > 0;
+      const hasMarketingBadges =
+        Array.isArray(summaryContent?.marketingBadges) && summaryContent.marketingBadges.length > 0;
+      if (studio.isFeatured && hasBadgeOrTag && hasTrustSignals && hasMarketingBadges)
+        return 'ready' as const;
+      if (studio.isFeatured || hasBadgeOrTag) return 'watch' as const;
+      return 'watch' as const;
+    })(),
   };
 }

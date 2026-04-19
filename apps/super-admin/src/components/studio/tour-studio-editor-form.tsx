@@ -31,6 +31,22 @@ import { useToast } from '@/components/workspace/toast';
 import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import type { SuperAdminTourStudio, TourStudioOptionCard } from '@/lib/super-admin-studio-data';
 
+import {
+  BADGE_PRESETS,
+  TAG_PRESETS,
+  MARKETING_BADGE_PRESETS,
+  TRUST_LABEL_PRESETS,
+  CANCELLATION_LABEL_PRESETS,
+  TICKET_TYPE_PRESETS,
+  CONFIRMATION_LABEL_PRESETS,
+  PICKUP_LABEL_PRESETS,
+  ACCESSIBILITY_LABEL_PRESETS,
+  LISTING_POSTURE_PRESETS,
+  LISTING_POSTURE_LABELS,
+  isKnownMarketingBadge,
+  isKnownTrustLabel,
+} from '@/lib/merchandising-taxonomy';
+
 import { GuardedBackLink } from './guarded-back-link';
 import { AvailabilityOperationsPanel } from './availability-operations-panel';
 import { StudioSubmitButton } from './studio-submit-button';
@@ -336,6 +352,42 @@ export function TourStudioEditorForm({
     parseItineraryRows(studio.itineraryDraft)
   );
   const [faqRows, setFaqRows] = useState<RowData[]>(() => parseFaqRows(tourContent?.faqs));
+
+  // ── Controlled merchandising preset state ────────────────────────────────
+  const [selectedMarketingBadges, setSelectedMarketingBadges] = useState<Set<string>>(() => {
+    const existing = asStringList(summary?.marketingBadges);
+    return new Set(existing.filter((v) => isKnownMarketingBadge(v)));
+  });
+  const [customMarketingBadges, setCustomMarketingBadges] = useState(() => {
+    const existing = asStringList(summary?.marketingBadges);
+    return existing.filter((v) => !isKnownMarketingBadge(v)).join('\n');
+  });
+  const [selectedTrustLabels, setSelectedTrustLabels] = useState<Set<string>>(() => {
+    const existing = asStringList(summary?.trustLabels);
+    return new Set(existing.filter((v) => isKnownTrustLabel(v)));
+  });
+  const [customTrustLabels, setCustomTrustLabels] = useState(() => {
+    const existing = asStringList(summary?.trustLabels);
+    return existing.filter((v) => !isKnownTrustLabel(v)).join('\n');
+  });
+
+  const marketingBadgesValue = useMemo(() => {
+    const preset = [...selectedMarketingBadges];
+    const custom = customMarketingBadges
+      .split('\n')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    return [...preset, ...custom].join('\n');
+  }, [selectedMarketingBadges, customMarketingBadges]);
+
+  const trustLabelsValue = useMemo(() => {
+    const preset = [...selectedTrustLabels];
+    const custom = customTrustLabels
+      .split('\n')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    return [...preset, ...custom].join('\n');
+  }, [selectedTrustLabels, customTrustLabels]);
 
   const sectionStatus = useMemo(() => getTourStudioSectionCompletion(studio), [studio]);
   const ownership = useMemo(
@@ -954,8 +1006,14 @@ export function TourStudioEditorForm({
               type="text"
               name="cancellationLabel"
               defaultValue={asString(aboutActivity?.cancellation)}
-              placeholder="e.g. Free cancellation up to 24h before"
+              list="cancellation-presets"
+              placeholder="Select or type a cancellation label"
             />
+            <datalist id="cancellation-presets">
+              {CANCELLATION_LABEL_PRESETS.map((p) => (
+                <option key={p} value={p} />
+              ))}
+            </datalist>
           </label>
           <label className="field">
             <span>Ticket type label</span>
@@ -963,8 +1021,14 @@ export function TourStudioEditorForm({
               type="text"
               name="ticketTypeLabel"
               defaultValue={asString(aboutActivity?.ticketType)}
-              placeholder="e.g. Mobile ticket"
+              list="ticket-type-presets"
+              placeholder="Select or type a ticket type"
             />
+            <datalist id="ticket-type-presets">
+              {TICKET_TYPE_PRESETS.map((p) => (
+                <option key={p} value={p} />
+              ))}
+            </datalist>
           </label>
           <label className="field">
             <span>Confirmation label</span>
@@ -972,8 +1036,14 @@ export function TourStudioEditorForm({
               type="text"
               name="confirmationLabel"
               defaultValue={asString(aboutActivity?.confirmation)}
-              placeholder="e.g. Instant confirmation"
+              list="confirmation-presets"
+              placeholder="Select or type a confirmation label"
             />
+            <datalist id="confirmation-presets">
+              {CONFIRMATION_LABEL_PRESETS.map((p) => (
+                <option key={p} value={p} />
+              ))}
+            </datalist>
           </label>
           <label className="field">
             <span>Pickup label</span>
@@ -981,8 +1051,14 @@ export function TourStudioEditorForm({
               type="text"
               name="pickupLabel"
               defaultValue={asString(aboutActivity?.pickup)}
-              placeholder="e.g. Hotel pickup available"
+              list="pickup-presets"
+              placeholder="Select or type a pickup label"
             />
+            <datalist id="pickup-presets">
+              {PICKUP_LABEL_PRESETS.map((p) => (
+                <option key={p} value={p} />
+              ))}
+            </datalist>
           </label>
           <label className="field">
             <span>Accessibility label</span>
@@ -990,8 +1066,14 @@ export function TourStudioEditorForm({
               type="text"
               name="accessibilityLabel"
               defaultValue={asString(aboutActivity?.accessibility)}
-              placeholder="e.g. Wheelchair accessible"
+              list="accessibility-presets"
+              placeholder="Select or type an accessibility label"
             />
+            <datalist id="accessibility-presets">
+              {ACCESSIBILITY_LABEL_PRESETS.map((p) => (
+                <option key={p} value={p} />
+              ))}
+            </datalist>
           </label>
           <label className="field">
             <span>Duration label</span>
@@ -1356,7 +1438,7 @@ export function TourStudioEditorForm({
             {sectionStatus['homepage-merchandising']}
           </StatusBadge>
         </div>
-        <p>Control homepage eligibility, badges, and search-facing placement.</p>
+        <p>Control homepage eligibility, badges, listing posture, and search-facing placement.</p>
         <div className="studio-form-grid">
           <label className="field">
             <span>Homepage feature eligibility</span>
@@ -1376,12 +1458,50 @@ export function TourStudioEditorForm({
             />
           </label>
           <label className="field">
+            <span>Listing posture</span>
+            <select
+              name="listingPosture"
+              defaultValue={asString(admin?.listingPosture) ?? 'standard'}
+            >
+              {LISTING_POSTURE_PRESETS.map((posture) => (
+                <option key={posture} value={posture}>
+                  {LISTING_POSTURE_LABELS[posture]}
+                </option>
+              ))}
+            </select>
+            <span className="field-hint">
+              Controls where and how this tour appears on the storefront.
+            </span>
+          </label>
+          <label className="field">
             <span>Primary badge</span>
-            <input type="text" name="badge" defaultValue={studio.badge ?? ''} />
+            <input
+              type="text"
+              name="badge"
+              defaultValue={studio.badge ?? ''}
+              list="badge-presets"
+              placeholder="Select or type a badge"
+            />
+            <datalist id="badge-presets">
+              {BADGE_PRESETS.map((b) => (
+                <option key={b} value={b} />
+              ))}
+            </datalist>
           </label>
           <label className="field">
             <span>Secondary tag</span>
-            <input type="text" name="customTag" defaultValue={studio.customTag ?? ''} />
+            <input
+              type="text"
+              name="customTag"
+              defaultValue={studio.customTag ?? ''}
+              list="tag-presets"
+              placeholder="Select or type a tag"
+            />
+            <datalist id="tag-presets">
+              {TAG_PRESETS.map((t) => (
+                <option key={t} value={t} />
+              ))}
+            </datalist>
           </label>
           <label className="field field-span-full">
             <span>SEO search snippet</span>
@@ -1392,23 +1512,74 @@ export function TourStudioEditorForm({
               placeholder="Custom snippet shown in search engine results."
             />
           </label>
-          <label className="field">
-            <span>Marketing badges</span>
-            <textarea
-              name="marketingBadges"
-              rows={3}
-              defaultValue={joinLines(asStringList(summary?.marketingBadges))}
-            />
-          </label>
-          <label className="field">
-            <span>Trust labels</span>
-            <textarea
-              name="trustLabels"
-              rows={3}
-              defaultValue={joinLines(asStringList(summary?.trustLabels))}
-            />
-          </label>
         </div>
+
+        <div className="studio-preset-section">
+          <input type="hidden" name="marketingBadges" value={marketingBadgesValue} />
+          <span className="studio-preset-label">Marketing badges</span>
+          <span className="field-hint">Select from standard badges or add custom ones below.</span>
+          <div className="studio-preset-grid">
+            {MARKETING_BADGE_PRESETS.map((preset) => (
+              <label key={preset} className="studio-preset-chip">
+                <input
+                  type="checkbox"
+                  checked={selectedMarketingBadges.has(preset)}
+                  onChange={(e) => {
+                    const next = new Set(selectedMarketingBadges);
+                    if (e.target.checked) next.add(preset);
+                    else next.delete(preset);
+                    setSelectedMarketingBadges(next);
+                    markDirty();
+                  }}
+                />
+                <span>{preset}</span>
+              </label>
+            ))}
+          </div>
+          <textarea
+            rows={2}
+            placeholder="Additional custom badges (one per line)"
+            value={customMarketingBadges}
+            onChange={(e) => {
+              setCustomMarketingBadges(e.target.value);
+              markDirty();
+            }}
+          />
+        </div>
+
+        <div className="studio-preset-section">
+          <input type="hidden" name="trustLabels" value={trustLabelsValue} />
+          <span className="studio-preset-label">Trust labels</span>
+          <span className="field-hint">Select trust signals shown near the booking button.</span>
+          <div className="studio-preset-grid">
+            {TRUST_LABEL_PRESETS.map((preset) => (
+              <label key={preset} className="studio-preset-chip">
+                <input
+                  type="checkbox"
+                  checked={selectedTrustLabels.has(preset)}
+                  onChange={(e) => {
+                    const next = new Set(selectedTrustLabels);
+                    if (e.target.checked) next.add(preset);
+                    else next.delete(preset);
+                    setSelectedTrustLabels(next);
+                    markDirty();
+                  }}
+                />
+                <span>{preset}</span>
+              </label>
+            ))}
+          </div>
+          <textarea
+            rows={2}
+            placeholder="Additional custom trust labels (one per line)"
+            value={customTrustLabels}
+            onChange={(e) => {
+              setCustomTrustLabels(e.target.value);
+              markDirty();
+            }}
+          />
+        </div>
+
         <div className="studio-checkbox-grid">
           <label className="studio-checkbox">
             <input

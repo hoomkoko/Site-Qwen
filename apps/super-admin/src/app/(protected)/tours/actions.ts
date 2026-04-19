@@ -431,6 +431,8 @@ function buildTourPayload(formData: FormData) {
       admin: {
         internalTitle: parseOptionalText(formData.get('internalTitle')),
         referenceCode: parseOptionalText(formData.get('referenceCode')),
+        merchPriority: parseOptionalNumber(formData.get('merchPriority')),
+        listingPosture: parseOptionalText(formData.get('listingPosture')),
         flags: {
           private: parseCheckbox(formData.get('isPrivate')),
           combo: parseCheckbox(formData.get('isCombo')),
@@ -1890,6 +1892,90 @@ export async function cloneScheduleAction(
       success: false,
       message:
         error instanceof AdminGatewayError ? error.message : 'Could not clone schedule right now.',
+    };
+  }
+}
+
+// ─── OTA Export ─────────────────────────────────────────────────────────────
+
+export type OTAExportChannel = 'generic' | 'viator' | 'gyg' | 'klook';
+
+export interface OTAExportResult {
+  success: boolean;
+  channel: OTAExportChannel;
+  payload: unknown;
+  readiness: {
+    ready: boolean;
+    score: number;
+    blockers: string[];
+    warnings: string[];
+  };
+}
+
+export async function exportTourForOTAAction(
+  tourId: string,
+  channel: OTAExportChannel = 'generic'
+): Promise<OTAExportResult> {
+  const { exportTourForOTA, mapTourToViator, mapTourToGYG, mapTourToKlook, checkOTAReadiness } =
+    await import('@/lib/ota-export-mapping');
+  const { getSuperAdminTourStudio } = await import('@/lib/super-admin-studio-data');
+
+  try {
+    await requireToursSurfaceAccess();
+
+    const studio = await getSuperAdminTourStudio(tourId);
+    if (!studio) {
+      return {
+        success: false,
+        channel,
+        payload: null,
+        readiness: { ready: false, score: 0, blockers: ['Tour not found.'], warnings: [] },
+      };
+    }
+    const readiness = checkOTAReadiness(studio);
+
+    let payload: unknown;
+    switch (channel) {
+      case 'viator':
+        payload = mapTourToViator(studio);
+        break;
+      case 'gyg':
+        payload = mapTourToGYG(studio);
+        break;
+      case 'klook':
+        payload = mapTourToKlook(studio);
+        break;
+      default:
+        payload = exportTourForOTA(studio);
+        break;
+    }
+
+    return {
+      success: true,
+      channel,
+      payload,
+      readiness: {
+        ready: readiness.ready,
+        score: readiness.score,
+        blockers: readiness.blockers,
+        warnings: readiness.warnings,
+      },
+    };
+  } catch (error) {
+    return {
+      success: false,
+      channel,
+      payload: null,
+      readiness: {
+        ready: false,
+        score: 0,
+        blockers: [
+          error instanceof AdminGatewayError
+            ? error.message
+            : 'Could not generate OTA export right now.',
+        ],
+        warnings: [],
+      },
     };
   }
 }
