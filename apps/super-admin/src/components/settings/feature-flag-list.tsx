@@ -24,12 +24,15 @@ function FeatureFlagToggle({ flag }: { flag: FeatureFlagRecord }) {
   useEffect(() => {
     if (state.status === 'idle') return;
 
-    const signature = `${state.status}:${state.message}`;
+    const message = state.message.trim();
+    const signature = `${state.status}:${message}`;
     if (lastHandledState.current === signature) return;
     lastHandledState.current = signature;
 
     if (state.status === 'success') {
-      toast.success(state.message);
+      if (message) {
+        toast.success(message);
+      }
       trackAction('feature_flag_toggled', {
         flagKey: flag.key,
         nextState: flag.isActive ? 'inactive' : 'active',
@@ -38,7 +41,9 @@ function FeatureFlagToggle({ flag }: { flag: FeatureFlagRecord }) {
       return;
     }
 
-    toast.error(state.message);
+    if (message) {
+      toast.error(message);
+    }
   }, [flag.isActive, flag.key, router, state.message, state.status, toast, trackAction]);
 
   return (

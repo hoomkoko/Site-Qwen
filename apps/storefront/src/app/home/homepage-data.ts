@@ -1,5 +1,11 @@
+import type { AdminHomepageHeroConfig } from '@sealand/admin-sdk';
+
 import { prisma } from '@/lib/prisma';
 import type { Prisma } from '@/generated/prisma';
+import {
+  getHomepagePreviewState,
+  type HomepagePreviewState,
+} from '@/features/admin/homepage/lib/homepage-admin-store';
 import { estimateReadingTime, HOME_HERO_FALLBACK } from './homeUtils';
 import type {
   HomeCategory,
@@ -49,6 +55,171 @@ const EMPTY_HOMEPAGE_DATA: HomePageData = {
   totalTourCount: 0,
   posts: [],
 };
+
+type PreviewHomepageTour = {
+  id: string;
+  slug: string | null;
+  title: string;
+  mainImage: string | null;
+  price: number | null;
+  rating: number | null;
+  reviewCount: number | null;
+  status: string | null;
+  category: { id: string; name: string; slug?: string | null } | null;
+  location: { id: string; name: string; slug?: string | null; country?: string | null } | null;
+};
+
+type PreviewHomepageReview = {
+  id: string;
+  title?: string | null;
+  content?: string | null;
+  overallRating?: number | null;
+  verified?: boolean | null;
+  createdAt: Date | string;
+  user?: { id?: string; name?: string | null };
+  tour?: { id?: string; title?: string | null; slug?: string | null };
+};
+
+type PreviewHomepageDestination = {
+  id: string;
+  name: string;
+  slug?: string | null;
+  image?: string | null;
+  isVisible?: boolean;
+};
+
+function fallbackSlug(value: string) {
+  return value
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+function mapPreviewTourToHomeTour(tour: PreviewHomepageTour): HomeTour {
+  return {
+    id: tour.id,
+    slug: tour.slug ?? null,
+    title: tour.title,
+    price: Number(tour.price ?? 0),
+    rating: Number(tour.rating ?? 0),
+    reviewCount: Number(tour.reviewCount ?? 0),
+    status: tour.status ?? 'active',
+    mainImage: tour.mainImage ?? null,
+    durationText: null,
+    durationHours: null,
+    durationParams: null,
+    category: tour.category
+      ? {
+          id: tour.category.id,
+          name: tour.category.name,
+          slug: tour.category.slug?.trim() || fallbackSlug(tour.category.name),
+        }
+      : null,
+    location: tour.location
+      ? {
+          id: tour.location.id,
+          name: tour.location.name,
+          slug: tour.location.slug?.trim() || fallbackSlug(tour.location.name),
+          country: tour.location.country ?? null,
+        }
+      : null,
+  };
+}
+
+function mapPreviewReviewToHomeReview(review: PreviewHomepageReview): HomeReview {
+  return {
+    id: review.id,
+    userName: review.user?.name?.trim() || 'Verified Traveler',
+    rating: Number(review.overallRating ?? 0),
+    verified: Boolean(review.verified),
+    comment: review.content?.trim() || review.title?.trim() || null,
+    createdAt:
+      typeof review.createdAt === 'string' ? review.createdAt : review.createdAt.toISOString(),
+    language: null,
+    tourId: review.tour?.id ?? review.id,
+    tourTitle: review.tour?.title?.trim() || 'SeaLand homepage highlight',
+    tourSlug: review.tour?.slug ?? null,
+    image: null,
+  };
+}
+
+function mapPreviewDestinationToHomeDestination(
+  destination: PreviewHomepageDestination,
+  liveDestinationMap: Map<string, HomeDestination>
+): HomeDestination {
+  const liveDestination =
+    liveDestinationMap.get(destination.id) ??
+    [...liveDestinationMap.values()].find((entry) => entry.name === destination.name);
+
+  return {
+    id: destination.id,
+    name: destination.name,
+    image: destination.image ?? liveDestination?.image ?? null,
+    country: liveDestination?.country ?? null,
+    region: liveDestination?.region ?? null,
+    experienceCount: liveDestination?.experienceCount ?? 0,
+  };
+}
+
+function mergePreviewCategories(
+  baseCategories: HomeCategory[],
+  previewTours: HomeTour[]
+): HomeCategory[] {
+  const categories = new Map(baseCategories.map((category) => [category.id, category]));
+
+  for (const tour of previewTours) {
+    if (!tour.category) {
+      continue;
+    }
+
+    categories.set(tour.category.id, {
+      id: tour.category.id,
+      name: tour.category.name,
+      slug: tour.category.slug,
+      experienceCount: Math.max(categories.get(tour.category.id)?.experienceCount ?? 0, 1),
+    });
+  }
+
+  return [...categories.values()];
+}
+
+function dedupeTours(tours: HomeTour[]) {
+  const seen = new Set<string>();
+
+  return tours.filter((tour) => {
+    if (seen.has(tour.id)) {
+      return false;
+    }
+
+    seen.add(tour.id);
+    return true;
+  });
+}
+
+async function resolvePreviewHeroImages(hero: AdminHomepageHeroConfig) {
+  const customImages = hero.imageUrls.filter((value) => value.trim().length > 0);
+
+  if (hero.imageMode === 'custom' && customImages.length > 0) {
+    return customImages;
+  }
+
+  if (hero.imageMode === 'category' && hero.galleryCategory.trim().length > 0) {
+    const galleryImages = await prisma.galleryImage.findMany({
+      where: { category: hero.galleryCategory.trim() },
+      orderBy: [{ orderIndex: 'asc' }, { createdAt: 'desc' }],
+      take: 14,
+      select: { url: true },
+    });
+
+    const resolvedImages = galleryImages.map((image) => image.url).filter(Boolean);
+    if (resolvedImages.length > 0) {
+      return resolvedImages;
+    }
+  }
+
+  return customImages.length > 0 ? customImages : HOME_HERO_FALLBACK;
+}
 
 function buildCuratedCollections(tours: HomeTour[]): HomeCuratedCollection[] {
   const collections: Array<
@@ -108,16 +279,56 @@ function buildCuratedCollections(tours: HomeTour[]): HomeCuratedCollection[] {
     .filter((collection) => collection.tours.length > 0);
 }
 
-export async function getHomepageData(): Promise<HomePageData> {
+async function fetchHomepagePreviewData(previewState: HomepagePreviewState): Promise<HomePageData> {
+  const [baseData, previewHomepage] = await Promise.all([
+    fetchHomepageLiveData(),
+    getHomepagePreviewState(previewState),
+  ]);
+
+  const previewTours = previewHomepage.featuredTours.map(mapPreviewTourToHomeTour);
+  const liveDestinationMap = new Map(
+    baseData.destinations.map((destination) => [destination.id, destination])
+  );
+  const previewDestinations = previewHomepage.destinations
+    .filter((destination) => destination.isVisible !== false)
+    .map((destination) => mapPreviewDestinationToHomeDestination(destination, liveDestinationMap));
+  const previewReviews = previewHomepage.featuredReviews.map(mapPreviewReviewToHomeReview);
+  const heroImages = await resolvePreviewHeroImages(previewHomepage.hero);
+
+  return {
+    ...baseData,
+    heroImages,
+    heroMediaMode:
+      previewHomepage.hero.imageMode === 'custom' || previewHomepage.hero.imageMode === 'video'
+        ? previewHomepage.hero.imageMode
+        : 'category',
+    heroVideoUrl: previewHomepage.hero.videoUrl || undefined,
+    heroTitle: previewHomepage.hero.title || baseData.heroTitle,
+    heroSubtitle: previewHomepage.hero.subtitle || baseData.heroSubtitle,
+    destinations: previewDestinations,
+    categories: mergePreviewCategories(baseData.categories, previewTours),
+    tours: dedupeTours([...previewTours, ...baseData.tours]),
+    bestSellers: previewTours,
+    featuredReviews: previewReviews,
+  };
+}
+
+export async function getHomepageData(options?: {
+  previewState?: HomepagePreviewState;
+}): Promise<HomePageData> {
   try {
-    return await fetchHomepageData();
+    if (options?.previewState) {
+      return await fetchHomepagePreviewData(options.previewState);
+    }
+
+    return await fetchHomepageLiveData();
   } catch (err) {
     console.error('[homepage-data] Failed to load homepage data:', err);
     return EMPTY_HOMEPAGE_DATA;
   }
 }
 
-async function fetchHomepageData(): Promise<HomePageData> {
+async function fetchHomepageLiveData(): Promise<HomePageData> {
   function parseHeroImageUrls(raw: string | undefined): string[] {
     if (!raw) return [];
     try {

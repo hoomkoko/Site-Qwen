@@ -16,9 +16,14 @@ import { RevealWrapper } from './RevealWrapper';
 
 interface HomePageShellProps {
   data: HomePageData;
+  previewMeta?: {
+    state: 'draft' | 'live';
+    device?: 'desktop' | 'tablet' | 'mobile';
+    locale?: 'default' | 'en-GB' | 'tr-TR';
+  };
 }
 
-export function HomePageShell({ data }: HomePageShellProps) {
+export function HomePageShell({ data, previewMeta }: HomePageShellProps) {
   const tours = data.tours ?? [];
   const socialStats = {
     avgRating: averageRating(tours),
@@ -32,6 +37,30 @@ export function HomePageShell({ data }: HomePageShellProps) {
 
   return (
     <main className="home-page">
+      {previewMeta ? (
+        <section className="border-b border-[#d8dde2] bg-[#0d2a3d] text-white">
+          <div className="container flex flex-wrap items-center justify-between gap-3 px-8 py-3 max-[480px]:px-4 max-md:px-5">
+            <div className="min-w-0">
+              <p className="m-0 text-[0.68rem] font-bold tracking-[0.12em] text-white/70 uppercase">
+                SeaLand Staff Preview
+              </p>
+              <p className="mt-1 mb-0 text-sm font-semibold text-white">
+                {previewMeta.state === 'draft' ? 'Draft homepage preview' : 'Live homepage preview'}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 text-xs text-white/85">
+              <span className="rounded-full border border-white/15 bg-white/8 px-3 py-1.5">
+                {previewMeta.device ?? 'desktop'}
+              </span>
+              <span className="rounded-full border border-white/15 bg-white/8 px-3 py-1.5">
+                {previewMeta.locale ?? 'default'}
+              </span>
+            </div>
+          </div>
+        </section>
+      ) : null}
+
       <HeroClient
         images={data.heroImages}
         mediaMode={data.heroMediaMode}

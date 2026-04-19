@@ -6,7 +6,12 @@ import {
   ControlPageHeader,
   MetricBlock,
 } from '@/components/workspace/control-plane-primitives';
-import { UsersTabNav, UsersTabPanel, type UsersTab } from '@/components/users-access';
+import {
+  UsersAccessProvisioningPanel,
+  UsersTabNav,
+  UsersTabPanel,
+  type UsersTab,
+} from '@/components/users-access';
 import { fetchAdminGateway } from '@/lib/admin-gateway';
 import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
 import { getUsersAccessWorkspace, type UsersAccessWorkspace } from '@/lib/super-admin-control-data';
@@ -109,6 +114,10 @@ export default async function UsersAccessPage({ searchParams }: UsersAccessPageP
           <MetricBlock key={rb.role} label={rb.label} value={rb.count} />
         ))}
       </ControlMetricStrip>
+
+      {tab === 'members' ? (
+        <UsersAccessProvisioningPanel inviteSectionId="users-access-quick-add" />
+      ) : null}
 
       <Suspense fallback={null}>
         <UsersTabNav />

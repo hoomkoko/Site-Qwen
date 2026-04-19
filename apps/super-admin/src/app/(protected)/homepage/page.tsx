@@ -134,41 +134,41 @@ export default async function HomepagePage() {
         ) : undefined
       }
     >
-      <section className="metric-strip cp-metric-strip">
-        <MetricBlock
-          label="Readiness"
-          value={workspace.readiness.status}
-          support={`${workspace.readiness.blockers.length} issue-grade warning(s) in draft`}
-          tone={workspace.readiness.status === 'blocked' ? 'danger' : 'info'}
-        />
-        <MetricBlock
-          label="Homepage blocks"
-          value={workspace.homepage.draftSnapshot?.blocks?.length ?? 0}
-          support="Draft block layout"
-          tone="default"
-        />
-        <MetricBlock
-          label="Featured tours"
-          value={workspace.homepage.draftSnapshot?.featuredTourIds.length ?? 0}
-          support="Draft homepage discovery slots"
-          tone="default"
-        />
-        <MetricBlock
-          label="Versions"
-          value={versions.length}
-          support="Publish and rollback checkpoints"
-          tone="success"
-        />
-      </section>
+      <div className="homepage-editor-workspace">
+        <section className="metric-strip cp-metric-strip">
+          <MetricBlock
+            label="Readiness"
+            value={workspace.readiness.status}
+            support={`${workspace.readiness.blockers.length} issue-grade warning(s) in draft`}
+            tone={workspace.readiness.status === 'blocked' ? 'danger' : 'info'}
+          />
+          <MetricBlock
+            label="Homepage blocks"
+            value={workspace.homepage.draftSnapshot?.blocks?.length ?? 0}
+            support="Draft block layout"
+            tone="default"
+          />
+          <MetricBlock
+            label="Featured tours"
+            value={workspace.homepage.draftSnapshot?.featuredTourIds.length ?? 0}
+            support="Draft homepage discovery slots"
+            tone="default"
+          />
+          <MetricBlock
+            label="Versions"
+            value={versions.length}
+            support="Publish and rollback checkpoints"
+            tone="success"
+          />
+        </section>
 
-      <section className="merchandising-grid">
-        <div className="merchandising-main">
+        <section className="homepage-command-deck">
           <section className="workspace-panel studio-section merch-comparison-panel">
             <div className="merch-comparison-header">
               <div>
                 <ControlSectionHeader
                   title="Draft vs. live"
-                  description="Current homepage draft against the live storefront state."
+                  description="Compare the current homepage draft against the live storefront state before pushing changes."
                 />
               </div>
               <StatusBadge tone={toneForReadiness(workspace.readiness.status)}>
@@ -261,51 +261,55 @@ export default async function HomepagePage() {
               previewUrls={workspace.previewUrls}
             />
           ) : null}
+        </section>
 
-          <section className="workspace-panel studio-section">
-            <HomepageControlForm
+        <section className="merchandising-grid">
+          <div className="merchandising-main">
+            <section className="workspace-panel studio-section">
+              <HomepageControlForm
+                workspace={workspace}
+                mediaAssets={mediaAssets}
+                categories={categories}
+              />
+            </section>
+          </div>
+
+          <aside className="merchandising-rail">
+            <section className="workspace-panel studio-section">
+              <ControlSectionHeader
+                title="Publish checklist"
+                description="Soft warnings only. Publishing stays available, but the issues below still route to real fixes."
+                actions={
+                  <StatusBadge tone={toneForReadiness(workspace.readiness.status)}>
+                    {workspace.readiness.status}
+                  </StatusBadge>
+                }
+              />
+
+              <div className="stack-list">
+                {workspace.readiness.sections.map((section) => (
+                  <div key={section.key} className="stack-row">
+                    <div className="stack-row-copy">
+                      <strong>{section.label}</strong>
+                      <span>{section.summary}</span>
+                    </div>
+                    <div className="stack-row-meta">
+                      <StatusBadge tone={toneForReadiness(section.status)}>
+                        {section.status}
+                      </StatusBadge>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            <HomepageReleasePanel
               workspace={workspace}
-              mediaAssets={mediaAssets}
-              categories={categories}
+              showScheduler={migrationFlags.homepageSchedulerConsole}
             />
-          </section>
-        </div>
-
-        <aside className="merchandising-rail">
-          <section className="workspace-panel studio-section">
-            <ControlSectionHeader
-              title="Publish checklist"
-              description="Soft warnings only. Publishing stays available, but the issues below still route to real fixes."
-              actions={
-                <StatusBadge tone={toneForReadiness(workspace.readiness.status)}>
-                  {workspace.readiness.status}
-                </StatusBadge>
-              }
-            />
-
-            <div className="stack-list">
-              {workspace.readiness.sections.map((section) => (
-                <div key={section.key} className="stack-row">
-                  <div className="stack-row-copy">
-                    <strong>{section.label}</strong>
-                    <span>{section.summary}</span>
-                  </div>
-                  <div className="stack-row-meta">
-                    <StatusBadge tone={toneForReadiness(section.status)}>
-                      {section.status}
-                    </StatusBadge>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          <HomepageReleasePanel
-            workspace={workspace}
-            showScheduler={migrationFlags.homepageSchedulerConsole}
-          />
-        </aside>
-      </section>
+          </aside>
+        </section>
+      </div>
     </ControlEditorPageLayout>
   );
 }

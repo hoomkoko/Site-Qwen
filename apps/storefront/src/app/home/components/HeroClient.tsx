@@ -30,7 +30,7 @@ export function HeroClient({
   const search = useHomepageSearch({ tours, destinations, categories });
   const { t } = useI18n();
 
-  const translatedHeading = sanitizeHtml(t('hero_title')) || heading;
+  const translatedHeading = heading.trim().length > 0 ? heading : sanitizeHtml(t('hero_title'));
 
   return (
     <HeroDiscoverySection

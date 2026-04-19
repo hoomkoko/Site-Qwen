@@ -504,6 +504,14 @@ export function HomepageControlForm({
   }, [workspace.destinations]);
 
   const serializedBlocks = useMemo(() => JSON.stringify(normalizeBlockOrder(blocks)), [blocks]);
+  const heroImageCount = workspace.draftHero.imageUrls.filter(
+    (value) => value.trim().length > 0
+  ).length;
+  const metaFieldCount = [
+    workspace.draftHero.metaTitle,
+    workspace.draftHero.metaDescription,
+  ].filter((value) => (value ?? '').trim().length > 0).length;
+  const visibleBlockCount = blocks.filter((block) => block.isVisible).length;
 
   return (
     <form action={formAction} className="studio-form">
@@ -516,74 +524,144 @@ export function HomepageControlForm({
 
       <input type="hidden" name="homepageBlocks" value={serializedBlocks} />
 
-      <div className="studio-form-grid">
-        <label className="field">
-          <span>Hero title</span>
-          <input type="text" name="heroTitle" defaultValue={workspace.draftHero.title} required />
-        </label>
-
-        <label className="field">
-          <span>Hero subtitle</span>
-          <input type="text" name="heroSubtitle" defaultValue={workspace.draftHero.subtitle} />
-        </label>
-
-        <label className="field">
-          <span>Hero mode</span>
-          <select name="imageMode" defaultValue={workspace.draftHero.imageMode}>
-            <option value="category">Category rotation</option>
-            <option value="custom">Custom image set</option>
-            <option value="video">Video hero</option>
-          </select>
-        </label>
-
-        <label className="field">
-          <span>Gallery category</span>
-          <input
-            type="text"
-            name="galleryCategory"
-            defaultValue={workspace.draftHero.galleryCategory}
-          />
-        </label>
-
-        <label className="field">
-          <span>Preview state</span>
-          <select name="previewState" defaultValue={workspace.draftHero.previewState ?? 'live'}>
-            <option value="live">Live</option>
-            <option value="draft">Draft</option>
-          </select>
-        </label>
-
-        <label className="field field-span-full">
-          <span>Hero video URL</span>
-          <input type="text" name="videoUrl" defaultValue={workspace.draftHero.videoUrl ?? ''} />
-        </label>
-
-        <div className="field field-span-full">
-          <MediaPickerMultiField
-            name="imageUrls"
-            label="Custom hero images"
-            defaultValue={workspace.draftHero.imageUrls.join('\n')}
-            assets={mediaAssets}
-            hint="Use shared media for homepage hero rotations. These remain active even if hero mode changes later."
-          />
+      <section className="selection-section homepage-form-section">
+        <div className="selection-section-head">
+          <span className="inspector-label">Hero package</span>
+          <p className="field-hint">
+            Shape the first storefront impression with the lead title, media posture, and SEO copy
+            that customer-facing surfaces will inherit.
+          </p>
         </div>
 
-        <label className="field">
-          <span>Meta title</span>
-          <input type="text" name="metaTitle" defaultValue={workspace.draftHero.metaTitle ?? ''} />
-        </label>
+        <div className="homepage-form-hero-layout">
+          <div className="studio-form-grid homepage-form-hero-fields">
+            <label className="field">
+              <span>Hero title</span>
+              <input
+                type="text"
+                name="heroTitle"
+                defaultValue={workspace.draftHero.title}
+                required
+              />
+            </label>
 
-        <label className="field field-span-full">
-          <span>Meta description</span>
-          <textarea
-            name="metaDescription"
-            rows={3}
-            defaultValue={workspace.draftHero.metaDescription ?? ''}
-          />
-        </label>
-      </div>
+            <label className="field">
+              <span>Hero subtitle</span>
+              <input type="text" name="heroSubtitle" defaultValue={workspace.draftHero.subtitle} />
+            </label>
 
-      <section className="selection-section">
+            <label className="field">
+              <span>Hero mode</span>
+              <select name="imageMode" defaultValue={workspace.draftHero.imageMode}>
+                <option value="category">Category rotation</option>
+                <option value="custom">Custom image set</option>
+                <option value="video">Video hero</option>
+              </select>
+            </label>
+
+            <label className="field">
+              <span>Gallery category</span>
+              <input
+                type="text"
+                name="galleryCategory"
+                defaultValue={workspace.draftHero.galleryCategory}
+              />
+            </label>
+
+            <label className="field">
+              <span>Preview state</span>
+              <select name="previewState" defaultValue={workspace.draftHero.previewState ?? 'live'}>
+                <option value="live">Live</option>
+                <option value="draft">Draft</option>
+              </select>
+            </label>
+
+            <label className="field field-span-full">
+              <span>Hero video URL</span>
+              <input
+                type="text"
+                name="videoUrl"
+                defaultValue={workspace.draftHero.videoUrl ?? ''}
+              />
+            </label>
+
+            <div className="field field-span-full">
+              <MediaPickerMultiField
+                name="imageUrls"
+                label="Custom hero images"
+                defaultValue={workspace.draftHero.imageUrls.join('\n')}
+                assets={mediaAssets}
+                hint="Use shared media for homepage hero rotations. These remain active even if hero mode changes later."
+              />
+            </div>
+
+            <label className="field">
+              <span>Meta title</span>
+              <input
+                type="text"
+                name="metaTitle"
+                defaultValue={workspace.draftHero.metaTitle ?? ''}
+              />
+            </label>
+
+            <label className="field field-span-full">
+              <span>Meta description</span>
+              <textarea
+                name="metaDescription"
+                rows={3}
+                defaultValue={workspace.draftHero.metaDescription ?? ''}
+              />
+            </label>
+          </div>
+
+          <aside className="homepage-form-hero-summary">
+            <section className="homepage-form-summary-card">
+              <span className="panel-kicker">Current draft posture</span>
+              <h3>Storefront lead summary</h3>
+              <p className="field-hint">
+                Keep the hero package balanced before moving into block composition and release
+                review.
+              </p>
+              <div className="homepage-form-summary-grid">
+                <div>
+                  <span>Mode</span>
+                  <strong>{workspace.draftHero.imageMode}</strong>
+                </div>
+                <div>
+                  <span>Preview state</span>
+                  <strong>{workspace.draftHero.previewState ?? 'live'}</strong>
+                </div>
+                <div>
+                  <span>Media assets</span>
+                  <strong>{heroImageCount}</strong>
+                </div>
+                <div>
+                  <span>SEO fields</span>
+                  <strong>{metaFieldCount}/2</strong>
+                </div>
+              </div>
+            </section>
+
+            <section className="homepage-form-summary-card">
+              <span className="panel-kicker">Editing scope</span>
+              <h3>Draft coverage</h3>
+              <ul className="homepage-form-summary-list">
+                <li>{visibleBlockCount} visible homepage blocks in the current draft.</li>
+                <li>
+                  {workspace.pendingChanges.length} pending change items still differ from live.
+                </li>
+                <li>
+                  {workspace.homepage.draftSnapshot?.featuredTourIds.length ?? 0} tours and{' '}
+                  {workspace.homepage.draftSnapshot?.featuredReviewIds.length ?? 0} reviews are
+                  currently merchandised.
+                </li>
+              </ul>
+            </section>
+          </aside>
+        </div>
+      </section>
+
+      <section className="selection-section homepage-form-section">
         <div className="selection-section-head">
           <span className="inspector-label">Homepage blocks</span>
           <p className="field-hint">
@@ -591,36 +669,49 @@ export function HomepageControlForm({
           </p>
         </div>
 
-        <div className="inspector-actions">
-          <label className="field">
-            <span>Block template</span>
-            <select
-              value={newBlockType}
-              onChange={(event) => setNewBlockType(event.target.value as HomepageBlockTemplateType)}
+        <div className="homepage-block-toolbar">
+          <div>
+            <span className="panel-kicker">Block composer</span>
+            <h3>Build the homepage stack</h3>
+            <p className="field-hint">
+              Insert reusable blocks, then open each card to refine content, layout, and linked
+              storefront media.
+            </p>
+          </div>
+
+          <div className="inspector-actions">
+            <label className="field">
+              <span>Block template</span>
+              <select
+                value={newBlockType}
+                onChange={(event) =>
+                  setNewBlockType(event.target.value as HomepageBlockTemplateType)
+                }
+              >
+                {HOMEPAGE_BLOCK_TEMPLATES.map((template) => (
+                  <option key={template.type} value={template.type}>
+                    {template.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              type="button"
+              className="control-secondary-link"
+              onClick={() =>
+                setBlocks((prev) => {
+                  const nextBlock = createTemplateBlock(newBlockType, prev.length);
+                  setExpandedBlockId(nextBlock.id);
+                  return normalizeBlockOrder([...prev, nextBlock]);
+                })
+              }
             >
-              {HOMEPAGE_BLOCK_TEMPLATES.map((template) => (
-                <option key={template.type} value={template.type}>
-                  {template.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button
-            type="button"
-            className="control-secondary-link"
-            onClick={() =>
-              setBlocks((prev) => {
-                const nextBlock = createTemplateBlock(newBlockType, prev.length);
-                setExpandedBlockId(nextBlock.id);
-                return normalizeBlockOrder([...prev, nextBlock]);
-              })
-            }
-          >
-            Add block
-          </button>
+              Add block
+            </button>
+          </div>
         </div>
 
-        <div className="stack-list">
+        <div className="homepage-block-list">
           {blocks.map((block, index) => (
             <article
               key={block.id}
@@ -980,8 +1071,8 @@ export function HomepageControlForm({
         </div>
       </section>
 
-      <div className="studio-grid-two merchandising-selection-block">
-        <section className="selection-section">
+      <div className="studio-grid-two merchandising-selection-block homepage-selection-grid">
+        <section className="selection-section homepage-form-section">
           <div className="selection-section-head">
             <span className="inspector-label">Featured tours</span>
             <p className="field-hint">
@@ -1012,7 +1103,7 @@ export function HomepageControlForm({
           </div>
         </section>
 
-        <section className="selection-section">
+        <section className="selection-section homepage-form-section">
           <div className="selection-section-head">
             <span className="inspector-label">Featured reviews</span>
             <p className="field-hint">
@@ -1045,7 +1136,7 @@ export function HomepageControlForm({
         </section>
       </div>
 
-      <section className="selection-section">
+      <section className="selection-section homepage-form-section">
         <div className="selection-section-head">
           <span className="inspector-label">Destination order and visibility</span>
           <p className="field-hint">
@@ -1119,7 +1210,7 @@ export function HomepageControlForm({
         </div>
       </section>
 
-      <section className="selection-section">
+      <section className="selection-section homepage-form-section">
         <div className="selection-section-head">
           <span className="inspector-label">Similar experience rules</span>
           <p className="field-hint">

@@ -32,9 +32,12 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 
   const add = useCallback(
     (message: string, severity: ToastSeverity) => {
+      const normalizedMessage = message.trim();
+      if (normalizedMessage.length === 0) return;
+
       const id = `toast-${++counter.current}`;
       // Cap at 3 visible toasts — drop oldest
-      setToasts((prev) => [...prev.slice(-2), { id, message, severity }]);
+      setToasts((prev) => [...prev.slice(-2), { id, message: normalizedMessage, severity }]);
       if (severity !== 'error') {
         setTimeout(() => dismiss(id), AUTO_DISMISS_MS);
       }

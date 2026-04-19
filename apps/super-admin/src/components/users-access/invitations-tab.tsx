@@ -45,6 +45,10 @@ const IDLE: FormState = { status: 'idle', message: '' };
 
 type ProvisionMode = 'create' | 'invite';
 
+interface UsersAccessProvisioningPanelProps {
+  inviteSectionId?: string;
+}
+
 function ProvisionForm({
   idPrefix,
   mode,
@@ -212,50 +216,58 @@ function ProvisionForm({
   );
 }
 
+export function UsersAccessProvisioningPanel({
+  inviteSectionId = 'invite-staff-user',
+}: UsersAccessProvisioningPanelProps) {
+  return (
+    <div className="workspace-grid">
+      <section id={inviteSectionId} className="ur-section workspace-panel">
+        <div className="ur-section-header">
+          <h2 className="ur-section-title">Invite staff user</h2>
+          <p className="ur-section-desc">
+            Create the account and trigger invite delivery when the environment supports it. If
+            invite delivery is unavailable, the temporary password is returned as a fallback.
+          </p>
+        </div>
+        <ProvisionForm
+          idPrefix="ua-invite"
+          mode="invite"
+          submitLabel="Send invite"
+          pendingLabel="Inviting..."
+        />
+        <div className="ur-role-explainer-list" aria-label="Role guide">
+          {ROLE_EXPLAINERS.map((item) => (
+            <article key={item.role} className="ur-role-explainer">
+              <strong>{item.role}</strong>
+              <p>{item.detail}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="ur-section workspace-panel">
+        <div className="ur-section-header">
+          <h2 className="ur-section-title">Create staff user</h2>
+          <p className="ur-section-desc">
+            Provision an account directly and hand off the one-time temporary password for secure
+            first login.
+          </p>
+        </div>
+        <ProvisionForm
+          idPrefix="ua-create"
+          mode="create"
+          submitLabel="Create user"
+          pendingLabel="Creating..."
+        />
+      </section>
+    </div>
+  );
+}
+
 export function InvitationsTab() {
   return (
     <div id="ua-panel-invitations" role="tabpanel" className="ua-tab-panel">
-      <div className="workspace-grid">
-        <section id="invite-staff-user" className="ur-section workspace-panel">
-          <div className="ur-section-header">
-            <h2 className="ur-section-title">Invite staff user</h2>
-            <p className="ur-section-desc">
-              Create the account and trigger invite delivery when the environment supports it. If
-              invite delivery is unavailable, the temporary password is returned as a fallback.
-            </p>
-          </div>
-          <ProvisionForm
-            idPrefix="ua-invite"
-            mode="invite"
-            submitLabel="Send invite"
-            pendingLabel="Inviting..."
-          />
-          <div className="ur-role-explainer-list" aria-label="Role guide">
-            {ROLE_EXPLAINERS.map((item) => (
-              <article key={item.role} className="ur-role-explainer">
-                <strong>{item.role}</strong>
-                <p>{item.detail}</p>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        <section className="ur-section workspace-panel">
-          <div className="ur-section-header">
-            <h2 className="ur-section-title">Create staff user</h2>
-            <p className="ur-section-desc">
-              Provision an account directly and hand off the one-time temporary password for secure
-              first login.
-            </p>
-          </div>
-          <ProvisionForm
-            idPrefix="ua-create"
-            mode="create"
-            submitLabel="Create user"
-            pendingLabel="Creating..."
-          />
-        </section>
-      </div>
+      <UsersAccessProvisioningPanel />
     </div>
   );
 }

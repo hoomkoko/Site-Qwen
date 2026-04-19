@@ -7,7 +7,7 @@ import type {
 
 import {
   fetchAdminGateway,
-  getAdminGatewayBaseUrl,
+  getStorefrontPublicBaseUrl,
   resolveStorefrontAssetUrl,
 } from './admin-gateway';
 import { listSuperAdminTours, type SuperAdminTourRecord } from './super-admin-data';
@@ -352,6 +352,28 @@ function mapReviewCandidates(homepage: AdminHomepageResponse, reviews: AdminRevi
     .sort((left, right) => Number(right.isSelected) - Number(left.isSelected));
 }
 
+function resolvePreviewState(candidate: string | undefined, fallback: 'draft' | 'live') {
+  if (!candidate) {
+    return fallback;
+  }
+
+  try {
+    const parsed = new URL(candidate, 'https://preview.sealand.local');
+    return parsed.searchParams.get('state') === 'draft' ? 'draft' : 'live';
+  } catch {
+    return fallback;
+  }
+}
+
+function buildStorefrontHomepagePreviewUrl(
+  candidate: string | undefined,
+  fallback: 'draft' | 'live'
+) {
+  const url = new URL('/preview/homepage', `${getStorefrontPublicBaseUrl()}/`);
+  url.searchParams.set('state', resolvePreviewState(candidate, fallback));
+  return url.toString();
+}
+
 export async function getHomepageMerchandisingWorkspace(): Promise<HomepageMerchandisingWorkspace> {
   const [homepage, tours, reviewResponse] = await Promise.all([
     fetchAdminGateway<AdminHomepageResponse>('/api/admin/homepage'),
@@ -364,7 +386,6 @@ export async function getHomepageMerchandisingWorkspace(): Promise<HomepageMerch
   const selectedTourIds = new Set(homepage.draftSnapshot?.featuredTourIds ?? []);
   const destinations = mapDestinationRows((homepage.draft ?? homepage).destinations);
   const readiness = evaluateHomepageReadiness(homepage);
-  const baseUrl = getAdminGatewayBaseUrl();
 
   const rawDraftHero = homepage.draftSnapshot?.hero ?? homepage.hero;
   const rawLiveHero = homepage.liveSnapshot?.hero ?? homepage.hero;
@@ -390,8 +411,8 @@ export async function getHomepageMerchandisingWorkspace(): Promise<HomepageMerch
     readiness,
     pendingChanges: buildPendingChanges(homepage),
     previewUrls: {
-      draft: `${baseUrl}${homepage.previewUrls?.draft ?? '/api/admin/homepage/preview?state=draft'}`,
-      live: `${baseUrl}${homepage.previewUrls?.live ?? '/api/admin/homepage/preview?state=live'}`,
+      draft: buildStorefrontHomepagePreviewUrl(homepage.previewUrls?.draft, 'draft'),
+      live: buildStorefrontHomepagePreviewUrl(homepage.previewUrls?.live, 'live'),
     },
   };
 }

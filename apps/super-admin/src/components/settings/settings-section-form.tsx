@@ -37,7 +37,7 @@ interface SettingsSectionFormProps {
 }
 
 function FormMessage({ state }: { state: SettingsMutationState }) {
-  if (state.status === 'idle') return null;
+  if (state.status === 'idle' || state.message.trim().length === 0) return null;
 
   return (
     <p className="sa-settings-form-message" data-status={state.status}>
@@ -57,12 +57,15 @@ export function SettingsSectionForm({ tab, settingsByKey }: SettingsSectionFormP
   useEffect(() => {
     if (state.status === 'idle') return;
 
-    const signature = `${state.status}:${state.message}`;
+    const message = state.message.trim();
+    const signature = `${state.status}:${message}`;
     if (lastHandledState.current === signature) return;
     lastHandledState.current = signature;
 
     if (state.status === 'success') {
-      toast.success(state.message);
+      if (message) {
+        toast.success(message);
+      }
       trackAction('settings_group_saved', {
         group: tab,
         changedFields: fields.length,
@@ -71,7 +74,9 @@ export function SettingsSectionForm({ tab, settingsByKey }: SettingsSectionFormP
       return;
     }
 
-    toast.error(state.message);
+    if (message) {
+      toast.error(message);
+    }
   }, [fields.length, router, state.message, state.status, tab, toast, trackAction]);
 
   return (

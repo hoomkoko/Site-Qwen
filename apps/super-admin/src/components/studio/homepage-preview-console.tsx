@@ -23,6 +23,23 @@ function localeLabel(locale: PreviewLocale) {
   return 'English storefront preview';
 }
 
+function decoratePreviewUrl(href: string, device: PreviewDevice, locale: PreviewLocale) {
+  try {
+    const url = new URL(href);
+    url.searchParams.set('device', device);
+
+    if (locale === 'default') {
+      url.searchParams.delete('locale');
+    } else {
+      url.searchParams.set('locale', locale);
+    }
+
+    return url.toString();
+  } catch {
+    return href;
+  }
+}
+
 export function HomepagePreviewConsole({
   heroTitle,
   heroSubtitle,
@@ -55,24 +72,32 @@ export function HomepagePreviewConsole({
     ],
     [blockCount, destinationCount, featuredTourCount, pendingChangeCount]
   );
+  const draftPreviewHref = useMemo(
+    () => decoratePreviewUrl(previewUrls.draft, device, locale),
+    [device, locale, previewUrls.draft]
+  );
+  const livePreviewHref = useMemo(
+    () => decoratePreviewUrl(previewUrls.live, device, locale),
+    [device, locale, previewUrls.live]
+  );
 
   return (
     <section className="workspace-panel studio-section homepage-preview-console">
       <div className="homepage-preview-console-head">
         <div>
           <span className="panel-kicker">Preview console</span>
-          <h3>Device and locale preview</h3>
+          <h3>Storefront preview</h3>
           <p className="inspector-copy">
-            Review the draft frame before publishing and switch the preview posture to match the
-            storefront moment you are checking.
+            Open the real storefront homepage preview, keep the draft/live state visible, and carry
+            your current device and locale review posture into the next tab.
           </p>
         </div>
         <div className="homepage-preview-console-links">
-          <a href={previewUrls.draft} target="_blank" rel="noreferrer" className="panel-link">
-            Open draft
+          <a href={draftPreviewHref} target="_blank" rel="noreferrer" className="panel-link">
+            Open draft storefront
           </a>
-          <a href={previewUrls.live} target="_blank" rel="noreferrer" className="panel-link">
-            Open live
+          <a href={livePreviewHref} target="_blank" rel="noreferrer" className="panel-link">
+            Open live storefront
           </a>
         </div>
       </div>
@@ -113,7 +138,7 @@ export function HomepagePreviewConsole({
       <div className="homepage-preview-stage" data-device={device}>
         <div className="homepage-preview-shell">
           <div className="homepage-preview-toolbar">
-            <span>{DEVICE_OPTIONS.find((option) => option.id === device)?.label}</span>
+            <span>{DEVICE_OPTIONS.find((option) => option.id === device)?.label} review</span>
             <span>{localeLabel(locale)}</span>
           </div>
           <div className="homepage-preview-surface">
@@ -121,6 +146,11 @@ export function HomepagePreviewConsole({
               <span className="homepage-preview-chip">Homepage hero</span>
               <strong>{heroTitle}</strong>
               <p>{heroSubtitle?.trim() || 'Hero subtitle is still being edited in the draft.'}</p>
+            </div>
+            <div className="homepage-preview-link-meta">
+              <span>Preview route</span>
+              <strong>/preview/homepage</strong>
+              <small>Draft and live buttons now open the customer-facing storefront shell.</small>
             </div>
             <div className="homepage-preview-facts">
               {previewFacts.map((fact) => (

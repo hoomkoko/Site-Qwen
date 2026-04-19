@@ -49,12 +49,15 @@ export function FeatureFlagsPanel({ featureFlags }: FeatureFlagsPanelProps) {
   useEffect(() => {
     if (createState.status === 'idle') return;
 
-    const signature = `${createState.status}:${createState.message}`;
+    const message = createState.message.trim();
+    const signature = `${createState.status}:${message}`;
     if (handledCreateState.current === signature) return;
     handledCreateState.current = signature;
 
     if (createState.status === 'success') {
-      toast.success(createState.message);
+      if (message) {
+        toast.success(message);
+      }
       trackAction('feature_flag_created', {
         variants: form.variants.length,
       });
@@ -63,18 +66,23 @@ export function FeatureFlagsPanel({ featureFlags }: FeatureFlagsPanelProps) {
       return;
     }
 
-    toast.error(createState.message);
+    if (message) {
+      toast.error(message);
+    }
   }, [createState.message, createState.status, form.variants.length, router, toast, trackAction]);
 
   useEffect(() => {
     if (updateState.status === 'idle') return;
 
-    const signature = `${updateState.status}:${updateState.message}`;
+    const message = updateState.message.trim();
+    const signature = `${updateState.status}:${message}`;
     if (handledUpdateState.current === signature) return;
     handledUpdateState.current = signature;
 
     if (updateState.status === 'success') {
-      toast.success(updateState.message);
+      if (message) {
+        toast.success(message);
+      }
       trackAction('feature_flag_updated', {
         flagKey: selectedFlag?.key ?? form.key,
         variants: form.variants.length,
@@ -83,7 +91,9 @@ export function FeatureFlagsPanel({ featureFlags }: FeatureFlagsPanelProps) {
       return;
     }
 
-    toast.error(updateState.message);
+    if (message) {
+      toast.error(message);
+    }
   }, [
     form.key,
     form.variants.length,
@@ -98,12 +108,15 @@ export function FeatureFlagsPanel({ featureFlags }: FeatureFlagsPanelProps) {
   useEffect(() => {
     if (deleteState.status === 'idle') return;
 
-    const signature = `${deleteState.status}:${deleteState.message}`;
+    const message = deleteState.message.trim();
+    const signature = `${deleteState.status}:${message}`;
     if (handledDeleteState.current === signature) return;
     handledDeleteState.current = signature;
 
     if (deleteState.status === 'success') {
-      toast.success(deleteState.message);
+      if (message) {
+        toast.success(message);
+      }
       trackAction('feature_flag_deleted', {
         flagKey: selectedFlag?.key ?? null,
       });
@@ -113,7 +126,9 @@ export function FeatureFlagsPanel({ featureFlags }: FeatureFlagsPanelProps) {
       return;
     }
 
-    toast.error(deleteState.message);
+    if (message) {
+      toast.error(message);
+    }
   }, [deleteState.message, deleteState.status, flags, router, selectedFlag, toast, trackAction]);
 
   const totalAllocation = useMemo(
