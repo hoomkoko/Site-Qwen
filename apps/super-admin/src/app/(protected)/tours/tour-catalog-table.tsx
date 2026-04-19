@@ -541,6 +541,16 @@ function TourRowActions({
           className="row-action-trigger"
           onClick={(event) => {
             event.stopPropagation();
+            const rect = triggerRef.current?.getBoundingClientRect();
+            if (rect) {
+              const estimatedWidth = 192;
+              const viewportPadding = 12;
+              const nextLeft = Math.min(
+                Math.max(viewportPadding, rect.right - estimatedWidth),
+                window.innerWidth - estimatedWidth - viewportPadding
+              );
+              setPopoverPosition({ top: rect.bottom + 6, left: nextLeft });
+            }
             setOpen((prev) => !prev);
           }}
           aria-label="Tour actions"

@@ -118,10 +118,27 @@ export function PreviewDialog({
   const [loadedSurface, setLoadedSurface] = useState<PreviewSurface | null>(null);
   const [lastRefreshed, setLastRefreshed] = useState<Date | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const autoLoadedRef = useRef(false);
 
-  const open = useCallback((el: HTMLDialogElement | null) => {
-    if (el && !el.open) el.showModal();
-  }, []);
+  const open = useCallback(
+    (el: HTMLDialogElement | null) => {
+      if (el && !el.open) {
+        el.showModal();
+        if (!autoLoadedRef.current) {
+          autoLoadedRef.current = true;
+          requestAnimationFrame(() => {
+            const src = `/tours/${studio.tour.id}/preview?tab=pdp`;
+            if (iframeRef.current) {
+              iframeRef.current.src = src;
+            }
+            setLoadedSurface('pdp');
+            setLastRefreshed(new Date());
+          });
+        }
+      }
+    },
+    [studio.tour.id]
+  );
 
   function handleBackdropClick(e: React.MouseEvent<HTMLDialogElement>) {
     const rect = dialogRef.current?.getBoundingClientRect();

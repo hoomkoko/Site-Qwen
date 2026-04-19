@@ -426,7 +426,12 @@ export function TourStudioEditorForm({
               data-active={currentSection === id ? 'true' : 'false'}
               onClick={(event) => {
                 event.preventDefault();
-                handleToggleSection(id);
+                setActiveSection(id);
+                onSectionChange?.(id);
+                requestAnimationFrame(() => {
+                  const el = document.getElementById(`tour-${id}`);
+                  el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                });
               }}
             >
               <span>{label}</span>
@@ -441,23 +446,9 @@ export function TourStudioEditorForm({
         className="studio-guided-section"
         data-collapsed={currentSection !== 'basics' ? 'true' : 'false'}
       >
-        <div
-          className="studio-guided-section-head"
-          onClick={() => handleToggleSection('basics')}
-          role="button"
-          tabIndex={0}
-          style={{ cursor: 'pointer' }}
-        >
+        <div className="studio-guided-section-head">
           <h3>Basics</h3>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <StatusBadge tone={sectionStatus.basics}>{sectionStatus.basics}</StatusBadge>
-            <span
-              className="studio-section-chevron"
-              data-expanded={currentSection === 'basics' ? 'true' : 'false'}
-            >
-              ▸
-            </span>
-          </div>
+          <StatusBadge tone={sectionStatus.basics}>{sectionStatus.basics}</StatusBadge>
         </div>
         <p>Define identity and lifecycle metadata.</p>
         <div className="studio-form-grid">
@@ -526,23 +517,9 @@ export function TourStudioEditorForm({
         className="studio-guided-section"
         data-collapsed={currentSection !== 'basics' ? 'true' : 'false'}
       >
-        <div
-          className="studio-guided-section-head"
-          onClick={() => handleToggleSection('basics')}
-          role="button"
-          tabIndex={0}
-          style={{ cursor: 'pointer' }}
-        >
+        <div className="studio-guided-section-head">
           <h3>Taxonomy</h3>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <StatusBadge tone={sectionStatus.taxonomy}>{sectionStatus.taxonomy}</StatusBadge>
-            <span
-              className="studio-section-chevron"
-              data-expanded={currentSection === 'basics' ? 'true' : 'false'}
-            >
-              ▸
-            </span>
-          </div>
+          <StatusBadge tone={sectionStatus.taxonomy}>{sectionStatus.taxonomy}</StatusBadge>
         </div>
         <p>Set discovery and catalog classification posture.</p>
         <div className="studio-form-grid">
@@ -676,23 +653,9 @@ export function TourStudioEditorForm({
         className="studio-guided-section"
         data-collapsed={currentSection !== 'media' ? 'true' : 'false'}
       >
-        <div
-          className="studio-guided-section-head"
-          onClick={() => handleToggleSection('media')}
-          role="button"
-          tabIndex={0}
-          style={{ cursor: 'pointer' }}
-        >
+        <div className="studio-guided-section-head">
           <h3>Media</h3>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <StatusBadge tone={sectionStatus.media}>{sectionStatus.media}</StatusBadge>
-            <span
-              className="studio-section-chevron"
-              data-expanded={currentSection === 'media' ? 'true' : 'false'}
-            >
-              ▸
-            </span>
-          </div>
+          <StatusBadge tone={sectionStatus.media}>{sectionStatus.media}</StatusBadge>
         </div>
         <p>Control hero and gallery quality.</p>
         <div className="studio-form-grid">
@@ -761,23 +724,9 @@ export function TourStudioEditorForm({
         className="studio-guided-section"
         data-collapsed={currentSection !== 'pricing-availability' ? 'true' : 'false'}
       >
-        <div
-          className="studio-guided-section-head"
-          onClick={() => handleToggleSection('pricing-availability')}
-          role="button"
-          tabIndex={0}
-          style={{ cursor: 'pointer' }}
-        >
+        <div className="studio-guided-section-head">
           <h3>Commercials</h3>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <StatusBadge tone={sectionStatus.commercials}>{sectionStatus.commercials}</StatusBadge>
-            <span
-              className="studio-section-chevron"
-              data-expanded={currentSection === 'pricing-availability' ? 'true' : 'false'}
-            >
-              ▸
-            </span>
-          </div>
+          <StatusBadge tone={sectionStatus.commercials}>{sectionStatus.commercials}</StatusBadge>
         </div>
         <p>Set pricing posture and option linkage context.</p>
         <div className="studio-form-grid">
@@ -944,23 +893,9 @@ export function TourStudioEditorForm({
         className="studio-guided-section"
         data-collapsed={currentSection !== 'meeting-point' ? 'true' : 'false'}
       >
-        <div
-          className="studio-guided-section-head"
-          onClick={() => handleToggleSection('meeting-point')}
-          role="button"
-          tabIndex={0}
-          style={{ cursor: 'pointer' }}
-        >
+        <div className="studio-guided-section-head">
           <h3>Logistics</h3>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <StatusBadge tone={sectionStatus.logistics}>{sectionStatus.logistics}</StatusBadge>
-            <span
-              className="studio-section-chevron"
-              data-expanded={currentSection === 'meeting-point' ? 'true' : 'false'}
-            >
-              ▸
-            </span>
-          </div>
+          <StatusBadge tone={sectionStatus.logistics}>{sectionStatus.logistics}</StatusBadge>
         </div>
         <p>Control meeting, pickup, guide, and route posture.</p>
         <div className="studio-form-grid">
@@ -1115,23 +1050,9 @@ export function TourStudioEditorForm({
         className="studio-guided-section"
         data-collapsed={currentSection !== 'itinerary' ? 'true' : 'false'}
       >
-        <div
-          className="studio-guided-section-head"
-          onClick={() => handleToggleSection('itinerary')}
-          role="button"
-          tabIndex={0}
-          style={{ cursor: 'pointer' }}
-        >
+        <div className="studio-guided-section-head">
           <h3>Content</h3>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <StatusBadge tone={sectionStatus.content}>{sectionStatus.content}</StatusBadge>
-            <span
-              className="studio-section-chevron"
-              data-expanded={currentSection === 'itinerary' ? 'true' : 'false'}
-            >
-              ▸
-            </span>
-          </div>
+          <StatusBadge tone={sectionStatus.content}>{sectionStatus.content}</StatusBadge>
         </div>
         <p>Compose public narrative, trust cues, and policy-facing copy.</p>
         <div className="studio-form-grid">
@@ -1293,23 +1214,9 @@ export function TourStudioEditorForm({
         className="studio-guided-section"
         data-collapsed={currentSection !== 'options' ? 'true' : 'false'}
       >
-        <div
-          className="studio-guided-section-head"
-          onClick={() => handleToggleSection('options')}
-          role="button"
-          tabIndex={0}
-          style={{ cursor: 'pointer' }}
-        >
+        <div className="studio-guided-section-head">
           <h3>Options</h3>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <StatusBadge tone={sectionStatus.quality}>{sectionStatus.quality}</StatusBadge>
-            <span
-              className="studio-section-chevron"
-              data-expanded={currentSection === 'options' ? 'true' : 'false'}
-            >
-              ▸
-            </span>
-          </div>
+          <StatusBadge tone={sectionStatus.quality}>{sectionStatus.quality}</StatusBadge>
         </div>
         <p>Manage option records without leaving Tour Studio context.</p>
         <div className="studio-option-summary-list">
@@ -1373,23 +1280,9 @@ export function TourStudioEditorForm({
         className="studio-guided-section"
         data-collapsed={currentSection !== 'preview' ? 'true' : 'false'}
       >
-        <div
-          className="studio-guided-section-head"
-          onClick={() => handleToggleSection('preview')}
-          role="button"
-          tabIndex={0}
-          style={{ cursor: 'pointer' }}
-        >
+        <div className="studio-guided-section-head">
           <h3>Preview</h3>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <StatusBadge tone={sectionStatus.preview}>{sectionStatus.preview}</StatusBadge>
-            <span
-              className="studio-section-chevron"
-              data-expanded={currentSection === 'preview' ? 'true' : 'false'}
-            >
-              ▸
-            </span>
-          </div>
+          <StatusBadge tone={sectionStatus.preview}>{sectionStatus.preview}</StatusBadge>
         </div>
         <p>Operator and customer-facing summary snapshot.</p>
         <div className="studio-fact-grid">
@@ -1425,23 +1318,9 @@ export function TourStudioEditorForm({
         className="studio-guided-section"
         data-collapsed={currentSection !== 'homepage-merchandising' ? 'true' : 'false'}
       >
-        <div
-          className="studio-guided-section-head"
-          onClick={() => handleToggleSection('homepage-merchandising')}
-          role="button"
-          tabIndex={0}
-          style={{ cursor: 'pointer' }}
-        >
+        <div className="studio-guided-section-head">
           <h3>Homepage & Merchandising</h3>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <StatusBadge tone={sectionStatus.seo}>{sectionStatus.seo}</StatusBadge>
-            <span
-              className="studio-section-chevron"
-              data-expanded={currentSection === 'homepage-merchandising' ? 'true' : 'false'}
-            >
-              ▸
-            </span>
-          </div>
+          <StatusBadge tone={sectionStatus.seo}>{sectionStatus.seo}</StatusBadge>
         </div>
         <p>Control homepage eligibility, merchandising badges, and taxonomy placements.</p>
         <div className="studio-form-grid">

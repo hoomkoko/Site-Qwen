@@ -59,7 +59,7 @@ export function SectionCardBlock({
       >
         <div>
           <span className="ts-section-card-kicker">{card.kicker}</span>
-          <h3 className="ts-section-card-title">{card.label}</h3>
+          <h3 className="ts-section-card-label">{card.label}</h3>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <StatusBadge tone={state}>{state}</StatusBadge>
