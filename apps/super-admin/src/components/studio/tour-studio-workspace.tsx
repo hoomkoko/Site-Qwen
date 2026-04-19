@@ -66,7 +66,7 @@ export function TourStudioWorkspace({
 }) {
   const router = useRouter();
   const sectionByOnboardingStep: Record<OnboardingStep, FormSection> = {
-    option: 'options',
+    option: 'pricing-availability',
     media: 'media',
     pricing: 'pricing-availability',
     studio: 'basics',
@@ -114,7 +114,7 @@ export function TourStudioWorkspace({
   const handleOnboardingStep = useCallback(
     (step: OnboardingStep) => {
       if (step === 'option') {
-        handleFocusSection('options');
+        handleFocusSection('pricing-availability');
         setPreviewOpen(false);
         setDrawerState('list');
         return;

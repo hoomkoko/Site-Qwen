@@ -64,13 +64,6 @@ export function getTourStudioSectionCompletion(
       : studio.price === 0
         ? 'watch'
         : 'ready',
-    options: !optionSummary.hasOptions
-      ? 'blocked'
-      : blockedConsistencyCount > 0
-        ? 'blocked'
-        : optionSummary.hasDefaultOption
-          ? 'ready'
-          : 'watch',
     availability: (() => {
       if (optionSummary.activeOptions.length === 0) return 'watch' as const;
       if (optionSummary.allSellable) return 'ready' as const;

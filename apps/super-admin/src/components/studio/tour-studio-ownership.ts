@@ -37,11 +37,6 @@ const TOUR_STUDIO_OWNERSHIP: Record<TourStudioSection, SectionOwnership> = {
     tourOwned: ['Reference/base commercial posture'],
     optionOwned: ['Sellable prices, slots, capacity, availability details'],
   },
-  options: {
-    summary: 'Option-owned sellable variants.',
-    tourOwned: ['Default inheritance rules'],
-    optionOwned: ['Identity, pricing tiers, schedule, languages, questions, policy overrides'],
-  },
   availability: {
     summary: 'Cross-option schedule, capacity and sellability operations dashboard.',
     tourOwned: ['Schedule readiness overview, bulk operations, schedule cloning'],

@@ -19,7 +19,7 @@ export const DEFAULT_TAB: TourStudioTabId = 'basics';
 export const TAB_OVERVIEW_IDS: Record<TourStudioTabId, readonly string[]> = {
   basics: ['basics', 'taxonomy'],
   media: ['media'],
-  'variants-pricing': ['pricing', 'options'],
+  'variants-pricing': ['pricing'],
   availability: ['availability'],
   logistics: ['logistics'],
   'about-activity': ['about-activity'],

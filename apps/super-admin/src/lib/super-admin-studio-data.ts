@@ -1007,6 +1007,16 @@ function buildStudioSteps(input: {
   const gallery = asStringList(input.detail.gallery);
   const guideLanguages = extractGuideLanguages(input.detail.guideInfo);
   const importantInfo = asStringList(input.detail.importantInfo);
+  const hasTypedImportantInfo =
+    (Array.isArray(important?.whatToBring) && important.whatToBring.length > 0) ||
+    (Array.isArray(important?.notAllowed) && important.notAllowed.length > 0) ||
+    (Array.isArray(important?.notSuitableFor) && important.notSuitableFor.length > 0) ||
+    (Array.isArray(important?.knowBeforeYouGo) && important.knowBeforeYouGo.length > 0);
+  const typedImportantInfoCount =
+    (Array.isArray(important?.whatToBring) ? important.whatToBring.length : 0) +
+    (Array.isArray(important?.notAllowed) ? important.notAllowed.length : 0) +
+    (Array.isArray(important?.notSuitableFor) ? important.notSuitableFor.length : 0) +
+    (Array.isArray(important?.knowBeforeYouGo) ? important.knowBeforeYouGo.length : 0);
   const hasDefaultOption = input.options.some((option) => option.isDefault);
 
   return [
@@ -1100,19 +1110,19 @@ function buildStudioSteps(input: {
     {
       id: 'important',
       label: tourStudioStepDefinitions[9],
-      summary: importantInfo.length
-        ? `${importantInfo.length} important-info entries are captured.`
+      summary: hasTypedImportantInfo
+        ? `${typedImportantInfoCount} typed important-info entries are captured.`
         : 'Important information is still missing.',
-      state: importantInfo.length ? 'ready' : 'watch',
+      state: hasTypedImportantInfo ? 'ready' : 'watch',
     },
     {
       id: 'policies',
       label: tourStudioStepDefinitions[10],
       summary:
-        includes.length && importantInfo.length
+        includes.length && hasTypedImportantInfo
           ? 'Policy and FAQ foundations are partially covered.'
           : 'Policies and FAQs still need structured editorial review.',
-      state: includes.length && importantInfo.length ? 'watch' : 'blocked',
+      state: includes.length && hasTypedImportantInfo ? 'watch' : 'blocked',
     },
     {
       id: 'seo',

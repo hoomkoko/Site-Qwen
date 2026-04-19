@@ -5,7 +5,6 @@ export const TOUR_STUDIO_SECTIONS = [
   ['itinerary', 'Itinerary'],
   ['meeting-point', 'Meeting Point'],
   ['pricing-availability', 'Pricing & Availability'],
-  ['options', 'Options'],
   ['availability', 'Availability'],
   ['about-activity', 'About This Activity'],
   ['content', 'Content'],

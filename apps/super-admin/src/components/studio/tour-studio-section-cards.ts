@@ -96,27 +96,6 @@ export const SECTION_CARDS: SectionCardDef[] = [
     },
     getCompletionState: (s) => getTourStudioSectionCompletion(s)['pricing-availability'],
   },
-  {
-    id: 'options',
-    overviewId: 'options',
-    label: 'Options',
-    kicker: 'Sellable option architecture',
-    getSummary: (s) => {
-      if (!s.options.length) return 'No options configured';
-      const defaultOpt = s.options.find((o) => o.isDefault);
-      const parts = [`${s.options.length} option${s.options.length !== 1 ? 's' : ''}`];
-      if (defaultOpt) parts.push(`Default: ${defaultOpt.title}`);
-      return parts.join(' · ');
-    },
-    getWarnings: (s) => {
-      const w: string[] = [];
-      if (!s.options.length) w.push('No sellable options — tour cannot be booked');
-      else if (!s.options.some((o) => o.isDefault)) w.push('No default option assigned');
-      return w;
-    },
-    getCompletionState: (s) => getTourStudioSectionCompletion(s).options,
-  },
-
   // ── Availability tab ────────────────────────────────────────────────────
   {
     id: 'availability',
@@ -292,8 +271,20 @@ export const SECTION_CARDS: SectionCardDef[] = [
       return counts.length > 0 ? counts.join(' · ') : 'No important info configured';
     },
     getWarnings: (s) => {
-      if (s.importantInfo.length === 0) return ['Consider adding important info for guests'];
-      return [];
+      const importantDetails =
+        s.tourContent && typeof s.tourContent === 'object' && !Array.isArray(s.tourContent)
+          ? (s.tourContent as Record<string, unknown>).important
+          : null;
+      const imp =
+        importantDetails && typeof importantDetails === 'object' && !Array.isArray(importantDetails)
+          ? (importantDetails as Record<string, unknown>)
+          : null;
+      const hasAny =
+        (Array.isArray(imp?.whatToBring) && imp.whatToBring.length > 0) ||
+        (Array.isArray(imp?.notAllowed) && imp.notAllowed.length > 0) ||
+        (Array.isArray(imp?.notSuitableFor) && imp.notSuitableFor.length > 0) ||
+        (Array.isArray(imp?.knowBeforeYouGo) && imp.knowBeforeYouGo.length > 0);
+      return hasAny ? [] : ['Consider adding important info for guests'];
     },
     getCompletionState: (s) => {
       const importantDetails =
@@ -389,7 +380,6 @@ export const SECTION_TO_TAB: Record<FormSection, TourStudioTabId> = {
   taxonomy: 'basics',
   media: 'media',
   'pricing-availability': 'variants-pricing',
-  options: 'variants-pricing',
   availability: 'availability',
   'meeting-point': 'logistics',
   'about-activity': 'about-activity',

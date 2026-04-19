@@ -65,7 +65,7 @@ export default async function TourStudioPageContent({ params, searchParams }: To
     feedback.createOption === '1' ||
     feedback.createOption === 'true' ||
     feedback.createOption === 'yes';
-  const openOptionsDrawer = requestedSection === 'options' || initialOptionId !== null;
+  const openOptionsDrawer = initialOptionId !== null;
   const previewRequested =
     feedback.preview === '1' || feedback.preview === 'true' || feedback.preview === 'yes';
   const initialTab = resolveStudioTab(feedback.tab);
