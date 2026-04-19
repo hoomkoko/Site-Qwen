@@ -29,6 +29,7 @@ import type { SuperAdminTourStudio, TourStudioOptionCard } from '@/lib/super-adm
 
 import { GuardedBackLink } from './guarded-back-link';
 import { StudioSubmitButton } from './studio-submit-button';
+import { getTourStudioSectionCompletion } from './tour-studio-completion';
 import {
   asBoolean,
   asRecord,
@@ -39,6 +40,12 @@ import {
   issues,
   joinLines,
 } from './studio-data-helpers';
+import {
+  DEFAULT_TOUR_STUDIO_SECTION,
+  TOUR_STUDIO_SECTIONS,
+  type TourStudioSection,
+} from './tour-studio-sections';
+import { getTourStudioOwnership } from './tour-studio-ownership';
 
 const initialState: StudioMutationState = { status: 'idle', message: '' };
 
@@ -200,40 +207,8 @@ const faqColumns = [
 
 // ─── Section definitions ──────────────────────────────────────────────────────
 
-const sections = [
-  ['basics', 'Basics'],
-  ['media', 'Media'],
-  ['itinerary', 'Itinerary'],
-  ['meeting-point', 'Meeting Point'],
-  ['pricing-availability', 'Pricing & Availability'],
-  ['options', 'Options'],
-  ['preview', 'Preview'],
-  ['homepage-merchandising', 'Homepage & Merchandising'],
-] as const;
-
-type CanonicalTourStudioSection = (typeof sections)[number][0];
-type LegacyTourStudioSection =
-  | 'taxonomy'
-  | 'commercials'
-  | 'logistics'
-  | 'content'
-  | 'quality'
-  | 'seo'
-  | 'publish';
-
-export type TourStudioSection = CanonicalTourStudioSection | LegacyTourStudioSection;
-
-function toCanonicalTourStudioSection(
-  section: TourStudioSection | undefined
-): CanonicalTourStudioSection {
-  if (!section) return 'basics';
-  if (section === 'taxonomy') return 'basics';
-  if (section === 'commercials') return 'pricing-availability';
-  if (section === 'logistics') return 'meeting-point';
-  if (section === 'content') return 'itinerary';
-  if (section === 'quality') return 'options';
-  if (section === 'seo' || section === 'publish') return 'homepage-merchandising';
-  return section;
+function toCanonicalTourStudioSection(section: TourStudioSection | undefined): TourStudioSection {
+  return section ?? DEFAULT_TOUR_STUDIO_SECTION;
 }
 
 // ─── Tour Studio form ─────────────────────────────────────────────────────────
@@ -281,16 +256,16 @@ export function TourStudioEditorForm({
     initialState
   );
   const [activeSection, setActiveSection] = useState<TourStudioSection | null>(
-    initialSection ?? 'basics'
+    initialSection ?? DEFAULT_TOUR_STUDIO_SECTION
   );
-  const currentSection: CanonicalTourStudioSection | null = requestedSection
+  const currentSection: TourStudioSection | null = requestedSection
     ? toCanonicalTourStudioSection(requestedSection)
     : activeSection
       ? toCanonicalTourStudioSection(activeSection)
       : null;
 
   const handleToggleSection = useCallback(
-    (sectionId: CanonicalTourStudioSection) => {
+    (sectionId: TourStudioSection) => {
       const next = currentSection === sectionId ? null : sectionId;
       setActiveSection(next);
       if (next) {
@@ -357,35 +332,11 @@ export function TourStudioEditorForm({
   );
   const [faqRows, setFaqRows] = useState<RowData[]>(() => parseFaqRows(tourContent?.faqs));
 
-  const sectionStatus = useMemo(() => {
-    const canonical = {
-      basics: !studio.tour.title || !studio.status ? 'blocked' : 'ready',
-      media: studio.heroImage ? 'ready' : 'blocked',
-      itinerary: studio.itineraryStops.length > 0 ? 'ready' : 'watch',
-      'meeting-point': studio.meetingPointsCount > 0 ? 'ready' : 'watch',
-      'pricing-availability': studio.price > 0 && studio.options.length > 0 ? 'ready' : 'watch',
-      options:
-        studio.options.length === 0
-          ? 'blocked'
-          : studio.options.some((option) => option.isDefault)
-            ? 'ready'
-            : 'watch',
-      preview: studio.previewSurfaces.length ? 'ready' : 'watch',
-      'homepage-merchandising':
-        studio.isFeatured || studio.badge || studio.customTag ? 'ready' : 'watch',
-    } as const;
-
-    return {
-      ...canonical,
-      taxonomy: canonical.basics,
-      commercials: canonical['pricing-availability'],
-      logistics: canonical['meeting-point'],
-      content: canonical.itinerary,
-      quality: canonical.options,
-      seo: canonical['homepage-merchandising'],
-      publish: canonical['homepage-merchandising'],
-    };
-  }, [studio]);
+  const sectionStatus = useMemo(() => getTourStudioSectionCompletion(studio), [studio]);
+  const ownership = useMemo(
+    () => getTourStudioOwnership(currentSection ?? DEFAULT_TOUR_STUDIO_SECTION),
+    [currentSection]
+  );
 
   return (
     <form action={formAction} className="studio-form studio-guided-form" onChange={markDirty}>
@@ -418,7 +369,7 @@ export function TourStudioEditorForm({
 
       {showInternalSectionNav ? (
         <nav className="studio-section-nav-inline" aria-label="Tour sections">
-          {sections.map(([id, label]) => (
+          {TOUR_STUDIO_SECTIONS.map(([id, label]) => (
             <a
               key={id}
               href={`#tour-${id}`}
@@ -440,6 +391,9 @@ export function TourStudioEditorForm({
           ))}
         </nav>
       ) : null}
+      <p className="field-hint">
+        <strong>Ownership:</strong> {ownership.summary}
+      </p>
       {/* ── Basics ─────────────────────────────────────────────────────────── */}
       <section
         id="tour-basics"
@@ -519,7 +473,7 @@ export function TourStudioEditorForm({
       >
         <div className="studio-guided-section-head">
           <h3>Taxonomy</h3>
-          <StatusBadge tone={sectionStatus.taxonomy}>{sectionStatus.taxonomy}</StatusBadge>
+          <StatusBadge tone={sectionStatus.basics}>{sectionStatus.basics}</StatusBadge>
         </div>
         <p>Set discovery and catalog classification posture.</p>
         <div className="studio-form-grid">
@@ -726,7 +680,9 @@ export function TourStudioEditorForm({
       >
         <div className="studio-guided-section-head">
           <h3>Commercials</h3>
-          <StatusBadge tone={sectionStatus.commercials}>{sectionStatus.commercials}</StatusBadge>
+          <StatusBadge tone={sectionStatus['pricing-availability']}>
+            {sectionStatus['pricing-availability']}
+          </StatusBadge>
         </div>
         <p>Set pricing posture and option linkage context.</p>
         <div className="studio-form-grid">
@@ -895,7 +851,9 @@ export function TourStudioEditorForm({
       >
         <div className="studio-guided-section-head">
           <h3>Logistics</h3>
-          <StatusBadge tone={sectionStatus.logistics}>{sectionStatus.logistics}</StatusBadge>
+          <StatusBadge tone={sectionStatus['meeting-point']}>
+            {sectionStatus['meeting-point']}
+          </StatusBadge>
         </div>
         <p>Control meeting, pickup, guide, and route posture.</p>
         <div className="studio-form-grid">
@@ -1052,7 +1010,7 @@ export function TourStudioEditorForm({
       >
         <div className="studio-guided-section-head">
           <h3>Content</h3>
-          <StatusBadge tone={sectionStatus.content}>{sectionStatus.content}</StatusBadge>
+          <StatusBadge tone={sectionStatus.itinerary}>{sectionStatus.itinerary}</StatusBadge>
         </div>
         <p>Compose public narrative, trust cues, and policy-facing copy.</p>
         <div className="studio-form-grid">
@@ -1216,7 +1174,7 @@ export function TourStudioEditorForm({
       >
         <div className="studio-guided-section-head">
           <h3>Options</h3>
-          <StatusBadge tone={sectionStatus.quality}>{sectionStatus.quality}</StatusBadge>
+          <StatusBadge tone={sectionStatus.options}>{sectionStatus.options}</StatusBadge>
         </div>
         <p>Manage option records without leaving Tour Studio context.</p>
         <div className="studio-option-summary-list">
@@ -1320,7 +1278,9 @@ export function TourStudioEditorForm({
       >
         <div className="studio-guided-section-head">
           <h3>Homepage & Merchandising</h3>
-          <StatusBadge tone={sectionStatus.seo}>{sectionStatus.seo}</StatusBadge>
+          <StatusBadge tone={sectionStatus['homepage-merchandising']}>
+            {sectionStatus['homepage-merchandising']}
+          </StatusBadge>
         </div>
         <p>Control homepage eligibility, merchandising badges, and taxonomy placements.</p>
         <div className="studio-form-grid">
@@ -1396,7 +1356,7 @@ export function TourStudioEditorForm({
       <section id="tour-publish" className="studio-guided-section" data-collapsed="true">
         <div className="studio-guided-section-head">
           <h3>Publish</h3>
-          <StatusBadge tone={sectionStatus.publish}>{sectionStatus.publish}</StatusBadge>
+          <StatusBadge tone={sectionStatus.preview}>{sectionStatus.preview}</StatusBadge>
         </div>
         <p>
           Review blockers and storefront impact before publishing. All fields in this section are
@@ -1430,38 +1390,38 @@ export function TourStudioEditorForm({
                   studio.options.length > 0
                     ? `${studio.options.length} option(s) · From $${studio.price}`
                     : 'No options configured',
-                section: 'commercials' as const,
+                section: 'pricing-availability' as const,
               },
               {
                 id: 'logistics',
                 label: 'Meeting point',
-                done: sectionStatus.logistics === 'ready',
+                done: sectionStatus['meeting-point'] === 'ready',
                 detail:
                   studio.meetingPointsCount > 0
                     ? `${studio.meetingPointsCount} point(s)`
                     : 'Meeting point required',
-                section: 'logistics' as const,
+                section: 'meeting-point' as const,
               },
               {
                 id: 'content',
                 label: 'Highlights',
-                done: sectionStatus.content === 'ready',
+                done: sectionStatus.itinerary === 'ready',
                 detail:
                   studio.highlights.length >= 3
                     ? `${studio.highlights.length} highlights`
                     : `${studio.highlights.length}/3 required`,
-                section: 'content' as const,
+                section: 'itinerary' as const,
               },
               {
                 id: 'quality',
                 label: 'Quality',
-                done: sectionStatus.quality === 'ready',
+                done: sectionStatus.options === 'ready',
                 detail: studio.blockers.length
                   ? `${studio.blockers.length} blocker(s)`
                   : studio.warnings.length
                     ? `${studio.warnings.length} warning(s)`
                     : 'All clear',
-                section: 'quality' as const,
+                section: 'options' as const,
               },
             ].map((item) => (
               <li

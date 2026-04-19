@@ -7,7 +7,8 @@ import { SeverityBadge } from '@/components/workspace/control-plane-primitives';
 import type { MediaPickerAsset } from '@/components/workspace/media-picker-field';
 import type { SuperAdminTourStudio } from '@/lib/super-admin-studio-data';
 
-import { TourStudioEditorForm, type TourStudioSection } from './tour-studio-editor-form';
+import { TourStudioEditorForm } from './tour-studio-editor-form';
+import { TOUR_STUDIO_SECTION_LABELS } from './tour-studio-sections';
 import type { FormSection } from './tour-studio-section-cards';
 
 // ─── Section dialog ───────────────────────────────────────────────────────────
@@ -42,24 +43,6 @@ export function SectionDialog({
     }
   }
 
-  const sectionLabels: Record<FormSection, string> = {
-    basics: 'Basics',
-    'meeting-point': 'Meeting Point',
-    itinerary: 'Itinerary',
-    taxonomy: 'Taxonomy',
-    media: 'Media',
-    options: 'Options',
-    'pricing-availability': 'Pricing & Availability',
-    'homepage-merchandising': 'Homepage & Merchandising',
-    commercials: 'Pricing & Availability',
-    logistics: 'Meeting & Logistics',
-    content: 'Experience Content',
-    quality: 'Quality & Governance',
-    preview: 'Preview',
-    seo: 'SEO & Metadata',
-    publish: 'Publish',
-  };
-
   return (
     <dialog
       ref={(el) => {
@@ -69,13 +52,13 @@ export function SectionDialog({
       className="ts-section-dialog"
       onClick={handleBackdropClick}
       onKeyDown={(e) => e.key === 'Escape' && onClose()}
-      aria-label={`Edit ${sectionLabels[section]}`}
+      aria-label={`Edit ${TOUR_STUDIO_SECTION_LABELS[section]}`}
     >
       <div className="ts-dialog-inner" onClick={(e) => e.stopPropagation()}>
         <div className="ts-dialog-header">
           <div>
             <span className="ts-dialog-kicker">Tour Studio</span>
-            <h2 className="ts-dialog-title">{sectionLabels[section]}</h2>
+            <h2 className="ts-dialog-title">{TOUR_STUDIO_SECTION_LABELS[section]}</h2>
           </div>
           <button type="button" className="ts-dialog-close" onClick={onClose} aria-label="Close">
             ✕

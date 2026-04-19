@@ -1,6 +1,7 @@
 import type { SuperAdminTourStudio } from '@/lib/super-admin-studio-data';
 
-import type { TourStudioSection } from './tour-studio-editor-form';
+import { getTourStudioSectionCompletion } from './tour-studio-completion';
+import type { TourStudioSection } from './tour-studio-sections';
 import { DEFAULT_TAB, TAB_OVERVIEW_IDS, type TourStudioTabId } from './tour-studio-tab-defs';
 
 export type FormSection = TourStudioSection;
@@ -29,7 +30,7 @@ export const SECTION_CARDS: SectionCardDef[] = [
       if (!s.slug) w.push('Slug not set');
       return w;
     },
-    getCompletionState: (s) => (!s.tour.title || !s.status ? 'blocked' : 'ready'),
+    getCompletionState: (s) => getTourStudioSectionCompletion(s).basics,
   },
   {
     id: 'media',
@@ -50,8 +51,7 @@ export const SECTION_CARDS: SectionCardDef[] = [
       if (s.gallery.length < 3) w.push('Gallery needs at least 3 images');
       return w;
     },
-    getCompletionState: (s) =>
-      !s.heroImage ? 'blocked' : s.gallery.length < 3 ? 'watch' : 'ready',
+    getCompletionState: (s) => getTourStudioSectionCompletion(s).media,
   },
   {
     id: 'itinerary',
@@ -73,8 +73,7 @@ export const SECTION_CARDS: SectionCardDef[] = [
       if (s.includes.length < 2) w.push('Add at least 2 inclusions');
       return w;
     },
-    getCompletionState: (s) =>
-      !s.description ? 'blocked' : s.highlights.length < 3 ? 'watch' : 'ready',
+    getCompletionState: (s) => getTourStudioSectionCompletion(s).itinerary,
   },
   {
     id: 'itinerary',
@@ -86,7 +85,7 @@ export const SECTION_CARDS: SectionCardDef[] = [
       return `${s.itineraryStops.length} stop${s.itineraryStops.length !== 1 ? 's' : ''} defined`;
     },
     getWarnings: (s) => (!s.itineraryStops.length ? ['Itinerary not configured'] : []),
-    getCompletionState: (s) => (!s.itineraryStops.length ? 'watch' : 'ready'),
+    getCompletionState: (s) => getTourStudioSectionCompletion(s).itinerary,
   },
   {
     id: 'meeting-point',
@@ -105,7 +104,7 @@ export const SECTION_CARDS: SectionCardDef[] = [
       return parts.join(' · ');
     },
     getWarnings: (s) => (s.meetingPointsCount === 0 ? ['Meeting point not configured'] : []),
-    getCompletionState: (s) => (s.meetingPointsCount === 0 ? 'watch' : 'ready'),
+    getCompletionState: (s) => getTourStudioSectionCompletion(s)['meeting-point'],
   },
   {
     id: 'pricing-availability',
@@ -124,12 +123,7 @@ export const SECTION_CARDS: SectionCardDef[] = [
       if (s.price === 0) w.push('Base price is zero');
       return w;
     },
-    getCompletionState: (s) =>
-      s.price === 0 && s.options.length === 0
-        ? 'blocked'
-        : s.options.length === 0
-          ? 'watch'
-          : 'ready',
+    getCompletionState: (s) => getTourStudioSectionCompletion(s)['pricing-availability'],
   },
   {
     id: 'options',
@@ -149,7 +143,7 @@ export const SECTION_CARDS: SectionCardDef[] = [
       else if (!s.options.some((o) => o.isDefault)) w.push('No default option assigned');
       return w;
     },
-    getCompletionState: (s) => (!s.options.length ? 'blocked' : 'ready'),
+    getCompletionState: (s) => getTourStudioSectionCompletion(s).options,
   },
   {
     id: 'preview',
@@ -161,7 +155,7 @@ export const SECTION_CARDS: SectionCardDef[] = [
         ? `${s.warnings.length} content warning${s.warnings.length !== 1 ? 's' : ''}`
         : 'Ready to preview — manual refresh',
     getWarnings: (s) => s.warnings.slice(0, 3),
-    getCompletionState: (s) => (s.warnings.length > 0 ? 'watch' : 'ready'),
+    getCompletionState: (s) => getTourStudioSectionCompletion(s).preview,
   },
   {
     id: 'homepage-merchandising',
@@ -181,26 +175,19 @@ export const SECTION_CARDS: SectionCardDef[] = [
       if (!s.badge && !s.customTag) w.push('No merchandising badge/tag set');
       return w;
     },
-    getCompletionState: (s) => (s.isFeatured || s.badge || s.customTag ? 'ready' : 'watch'),
+    getCompletionState: (s) => getTourStudioSectionCompletion(s)['homepage-merchandising'],
   },
 ];
 
 export const SECTION_TO_TAB: Record<FormSection, TourStudioTabId> = {
-  basics: 'overview',
+  basics: 'basics',
   media: 'media',
-  itinerary: 'overview',
-  'meeting-point': 'schedule',
-  'pricing-availability': 'pricing',
-  options: 'options',
-  preview: 'publish',
-  'homepage-merchandising': 'seo',
-  taxonomy: 'overview',
-  commercials: 'pricing',
-  logistics: 'schedule',
-  content: 'overview',
-  quality: 'publish',
-  seo: 'seo',
-  publish: 'publish',
+  itinerary: 'content',
+  'meeting-point': 'logistics',
+  'pricing-availability': 'variants-pricing',
+  options: 'variants-pricing',
+  preview: 'preview-qa',
+  'homepage-merchandising': 'seo-merch',
 };
 
 export function resolveTabForSection(section: FormSection) {

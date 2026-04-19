@@ -2,30 +2,13 @@ import { notFound } from 'next/navigation';
 
 import { ControlPageHeader, ErrorState } from '@/components/workspace/control-plane-primitives';
 import { TourStudioWorkspace } from '@/components/studio/tour-studio-workspace';
-import type { TourStudioSection } from '@/components/studio/tour-studio-editor-form';
+import type { TourStudioSection } from '@/components/studio/tour-studio-sections';
+import { isTourStudioSection } from '@/components/studio/tour-studio-sections';
 import { resolveStudioTab } from '@/components/studio/tour-studio-tab-defs';
 import { AdminGatewayError } from '@/lib/admin-gateway';
 import { getSuperAdminTourStudio } from '@/lib/super-admin-studio-data';
 import { getMediaLibraryData, getSuperAdminMigrationFlags } from '@/lib/super-admin-control-data';
 import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
-
-const STUDIO_SECTIONS = new Set([
-  'basics',
-  'media',
-  'itinerary',
-  'meeting-point',
-  'pricing-availability',
-  'options',
-  'preview',
-  'homepage-merchandising',
-  'taxonomy',
-  'commercials',
-  'logistics',
-  'content',
-  'quality',
-  'seo',
-  'publish',
-]);
 
 interface TourStudioPageProps {
   params: Promise<{ tourId: string }>;
@@ -72,13 +55,9 @@ export default async function TourStudioPageContent({ params, searchParams }: To
       ? feedback.step
       : 'option';
   const requestedSection: TourStudioSection | undefined =
-    typeof feedback.section === 'string' && STUDIO_SECTIONS.has(feedback.section)
+    typeof feedback.section === 'string' && isTourStudioSection(feedback.section)
       ? (feedback.section as TourStudioSection)
-      : feedback.section === 'pricing'
-        ? 'pricing-availability'
-        : feedback.section === 'experience' || feedback.section === 'itinerary'
-          ? 'itinerary'
-          : undefined;
+      : undefined;
   const initialOptionId =
     typeof feedback.optionId === 'string' && feedback.optionId.trim().length > 0
       ? feedback.optionId.trim()
