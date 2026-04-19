@@ -87,7 +87,7 @@ export function OptionPreviewHint({ option }: { option: TourStudioOptionCard }) 
           </ul>
         ) : (
           <p className="ts-option-preview-empty-bullets">
-            No summary bullets — add them in Commercial section
+            No summary bullets — add them in Identity & Sellability
           </p>
         )}
         <div className="ts-option-preview-meta">
