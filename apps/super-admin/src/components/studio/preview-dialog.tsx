@@ -1,17 +1,16 @@
-'use client';
+﻿'use client';
 
 import Link from 'next/link';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 
 import { SeverityBadge } from '@/components/workspace/control-plane-primitives';
 import type { MediaPickerAsset } from '@/components/workspace/media-picker-field';
 import type { SuperAdminTourStudio } from '@/lib/super-admin-studio-data';
 
+import { derivePreviewQaIssues, type PreviewSurface } from './preview-qa-engine';
 import { TourStudioEditorForm } from './tour-studio-editor-form';
 import { TOUR_STUDIO_SECTION_LABELS } from './tour-studio-sections';
 import type { FormSection } from './tour-studio-section-cards';
-
-// ─── Section dialog ───────────────────────────────────────────────────────────
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 export function SectionDialog({
@@ -61,7 +60,7 @@ export function SectionDialog({
             <h2 className="ts-dialog-title">{TOUR_STUDIO_SECTION_LABELS[section]}</h2>
           </div>
           <button type="button" className="ts-dialog-close" onClick={onClose} aria-label="Close">
-            ✕
+            x
           </button>
         </div>
         <div className="ts-dialog-body">
@@ -78,9 +77,84 @@ export function SectionDialog({
   );
 }
 
-// ─── Preview dialog ───────────────────────────────────────────────────────────
+function getIframeTab(surface: PreviewSurface): 'pdp' | 'cart' | 'checkout' | null {
+  if (surface === 'pdp') return 'pdp';
+  if (surface === 'cart') return 'cart';
+  if (surface === 'checkout') return 'checkout';
+  return null;
+}
 
-export type PreviewSurface = 'pdp' | 'cart' | 'checkout';
+function ListingCardPreview({ studio }: { studio: SuperAdminTourStudio }) {
+  const defaultOption =
+    studio.options.find((option) => option.isDefault) ?? studio.options[0] ?? null;
+
+  return (
+    <div className="ts-preview-fallback ts-preview-listing">
+      <span className="ts-dialog-kicker">Listing card preview</span>
+      <article className="ts-preview-card">
+        <strong>{studio.tour.title || 'Untitled tour'}</strong>
+        <p>{studio.subtitle || 'Add a subtitle for stronger card conversion copy.'}</p>
+        <div className="ts-preview-card-meta">
+          <span>{studio.durationText || 'Duration pending'}</span>
+          <span>{defaultOption?.priceLabel || 'Price pending'}</span>
+          <span>{studio.meetingMode}</span>
+        </div>
+        {defaultOption?.summaryBullets?.length ? (
+          <ul className="ts-preview-bullets">
+            {defaultOption.summaryBullets.slice(0, 3).map((bullet) => (
+              <li key={bullet}>{bullet}</li>
+            ))}
+          </ul>
+        ) : (
+          <p className="ts-preview-muted">Add option summary bullets for stronger card snippets.</p>
+        )}
+      </article>
+    </div>
+  );
+}
+
+function OptionComparePreview({ studio }: { studio: SuperAdminTourStudio }) {
+  const options = studio.options.slice(0, 3);
+
+  if (!options.length) {
+    return (
+      <div className="ts-preview-fallback">
+        <strong>No options to compare</strong>
+        <p>Create at least two options to use compare preview.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="ts-preview-fallback ts-preview-compare">
+      <span className="ts-dialog-kicker">Option compare preview</span>
+      <div className="ts-preview-compare-grid">
+        {options.map((option) => (
+          <article key={option.id} className="ts-preview-compare-card">
+            <div className="ts-preview-compare-head">
+              <strong>{option.title}</strong>
+              <span>{option.priceLabel}</span>
+            </div>
+            <div className="ts-preview-compare-meta">
+              <span>{option.scheduleSummary}</span>
+              <span>{option.languageSummary}</span>
+              {option.isDefault ? <span>Default option</span> : null}
+            </div>
+            {option.summaryBullets.length ? (
+              <ul className="ts-preview-bullets">
+                {option.summaryBullets.slice(0, 3).map((bullet) => (
+                  <li key={bullet}>{bullet}</li>
+                ))}
+              </ul>
+            ) : (
+              <p className="ts-preview-muted">No summary bullets yet.</p>
+            )}
+          </article>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export function PreviewDialog({
   studio,
@@ -102,6 +176,12 @@ export function PreviewDialog({
   const [lastRefreshed, setLastRefreshed] = useState<Date | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const autoLoadedRef = useRef(false);
+
+  const qaIssues = useMemo(() => derivePreviewQaIssues(studio), [studio]);
+  const visibleIssues = useMemo(
+    () => qaIssues.filter((issue) => issue.surfaces.includes(surface)),
+    [qaIssues, surface]
+  );
 
   const open = useCallback(
     (el: HTMLDialogElement | null) => {
@@ -131,15 +211,18 @@ export function PreviewDialog({
       e.clientX > rect.right ||
       e.clientY < rect.top ||
       e.clientY > rect.bottom
-    )
+    ) {
       onClose();
+    }
   }
 
   function handleRefresh() {
     setRefreshing(true);
     const nextSurface = surface;
-    if (iframeRef.current) {
-      const src = `/tours/${studio.tour.id}/preview?tab=${nextSurface}`;
+    const iframeTab = getIframeTab(nextSurface);
+
+    if (iframeTab && iframeRef.current) {
+      const src = `/tours/${studio.tour.id}/preview?tab=${iframeTab}`;
       iframeRef.current.src = '';
       setTimeout(() => {
         if (iframeRef.current) iframeRef.current.src = src;
@@ -147,90 +230,64 @@ export function PreviewDialog({
         setLastRefreshed(new Date());
         setRefreshing(false);
       }, 80);
-    } else {
-      setLoadedSurface(nextSurface);
-      setLastRefreshed(new Date());
-      setRefreshing(false);
+      return;
     }
+
+    setLoadedSurface(nextSurface);
+    setLastRefreshed(new Date());
+    setRefreshing(false);
   }
 
-  const previewUrl = `/tours/${studio.tour.id}/preview?tab=${surface}`;
-  const loadedPreviewUrl = loadedSurface
-    ? `/tours/${studio.tour.id}/preview?tab=${loadedSurface}`
-    : null;
+  const previewUrl = `/tours/${studio.tour.id}/preview?tab=${getIframeTab(surface) ?? 'pdp'}`;
+  const loadedPreviewUrl =
+    loadedSurface && getIframeTab(loadedSurface)
+      ? `/tours/${studio.tour.id}/preview?tab=${getIframeTab(loadedSurface)}`
+      : null;
   const selectedSurfaceIsStale = loadedSurface !== null && loadedSurface !== surface;
   const previewIsStale = stale || selectedSurfaceIsStale;
   const refreshLabel = lastRefreshed
     ? `Refreshed ${lastRefreshed.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
-    : 'Not refreshed — manual only';
-  const previewWarnings = [
-    ...(!studio.heroImage
-      ? [
-          {
-            text: 'Add a hero image so the PDP and cart thumbnail do not fall back to a placeholder.',
-            severity: 'warning' as const,
-            actionLabel: 'Fix media',
-            action: () => onFocusSection('media'),
-          },
-        ]
-      : []),
-    ...(!studio.subtitle
-      ? [
-          {
-            text: 'Add a subtitle so homepage cards and the PDP header have supporting copy.',
-            severity: 'warning' as const,
-            actionLabel: 'Fix basics',
-            action: () => onFocusSection('basics'),
-          },
-        ]
-      : []),
-    ...(studio.options.length === 0
-      ? [
-          {
-            text: 'Create at least one sellable option before relying on cart or checkout previews.',
-            severity: 'blocked' as const,
-            actionLabel: 'Open options',
-            action: () => onOpenOptions(),
-          },
-        ]
-      : []),
-    ...(!studio.options.some((option) => option.isDefault)
-      ? [
-          {
-            text: 'Assign a default option so the selected booking posture is unambiguous in preview.',
-            severity: 'warning' as const,
-            actionLabel: 'Review options',
-            action: () => onOpenOptions(),
-          },
-        ]
-      : []),
-    ...(studio.meetingPointsCount === 0
-      ? [
-          {
-            text: 'Configure a meeting point so checkout summary does not show missing logistics.',
-            severity: 'warning' as const,
-            actionLabel: 'Fix logistics',
-            action: () => onFocusSection('meeting-point'),
-          },
-        ]
-      : []),
-    ...(studio.itineraryStops.length === 0
-      ? [
-          {
-            text: 'Add itinerary stops so the PDP experience section does not feel empty.',
-            severity: 'info' as const,
-            actionLabel: 'Fix content',
-            action: () => onFocusSection('itinerary'),
-          },
-        ]
-      : []),
-  ];
+    : 'Not refreshed - manual only';
 
-  const SURFACES: { id: PreviewSurface; label: string }[] = [
+  const surfaces: { id: PreviewSurface; label: string }[] = [
+    { id: 'listing', label: 'Listing card' },
     { id: 'pdp', label: 'PDP' },
     { id: 'cart', label: 'Cart summary' },
     { id: 'checkout', label: 'Checkout' },
+    { id: 'compare', label: 'Option compare' },
   ];
+
+  function renderCanvas() {
+    if (surface === 'listing') return <ListingCardPreview studio={studio} />;
+    if (surface === 'compare') return <OptionComparePreview studio={studio} />;
+
+    if (lastRefreshed && loadedPreviewUrl) {
+      return (
+        <iframe
+          ref={iframeRef}
+          src={loadedPreviewUrl}
+          className="ts-preview-iframe"
+          title={`Preview - ${studio.tour.title} - ${loadedSurface ?? surface}`}
+        />
+      );
+    }
+
+    return (
+      <div className="ts-preview-empty">
+        <span className="ts-preview-empty-icon" aria-hidden>
+          []
+        </span>
+        <strong>Preview not loaded</strong>
+        <p>
+          Click <strong>Refresh</strong> to load the current draft. Preview uses manual refresh
+          only.
+        </p>
+        <button type="button" className="control-primary-link" onClick={handleRefresh}>
+          Refresh and load
+        </button>
+      </div>
+    );
+  }
 
   return (
     <dialog
@@ -248,20 +305,20 @@ export function PreviewDialog({
           <div className="ts-preview-header-left">
             <div>
               <span className="ts-dialog-kicker">Tour Studio</span>
-              <h2 className="ts-dialog-title">Preview</h2>
+              <h2 className="ts-dialog-title">Preview & QA</h2>
             </div>
             <div className="ts-preview-tabs" role="tablist" aria-label="Preview surface">
-              {SURFACES.map((s) => (
+              {surfaces.map((item) => (
                 <button
-                  key={s.id}
+                  key={item.id}
                   type="button"
                   role="tab"
-                  aria-selected={surface === s.id}
+                  aria-selected={surface === item.id}
                   className="ts-preview-tab"
-                  data-active={surface === s.id ? 'true' : undefined}
-                  onClick={() => setSurface(s.id)}
+                  data-active={surface === item.id ? 'true' : undefined}
+                  onClick={() => setSurface(item.id)}
                 >
-                  {s.label}
+                  {item.label}
                 </button>
               ))}
             </div>
@@ -280,7 +337,7 @@ export function PreviewDialog({
               onClick={handleRefresh}
               disabled={refreshing}
             >
-              {refreshing ? 'Loading…' : '↻ Refresh'}
+              {refreshing ? 'Loading...' : 'Refresh'}
             </button>
             <Link
               href={previewUrl}
@@ -288,7 +345,7 @@ export function PreviewDialog({
               rel="noopener noreferrer"
               className="control-secondary-link ts-header-btn"
             >
-              Open ↗
+              Open in new tab
             </Link>
             <button
               type="button"
@@ -296,77 +353,58 @@ export function PreviewDialog({
               onClick={onClose}
               aria-label="Close preview"
             >
-              ✕
+              x
             </button>
           </div>
         </div>
         <div className="ts-preview-body">
           <div className="ts-preview-layout">
-            <div className="ts-preview-canvas-shell">
-              {lastRefreshed && loadedPreviewUrl ? (
-                <iframe
-                  ref={iframeRef}
-                  src={loadedPreviewUrl}
-                  className="ts-preview-iframe"
-                  title={`Preview — ${studio.tour.title} — ${loadedSurface ?? surface}`}
-                />
-              ) : (
-                <div className="ts-preview-empty">
-                  <span className="ts-preview-empty-icon" aria-hidden>
-                    □
-                  </span>
-                  <strong>Preview not loaded</strong>
-                  <p>
-                    Click <strong>↻ Refresh</strong> to load the current draft. Preview uses manual
-                    refresh only.
-                  </p>
-                  <button type="button" className="control-primary-link" onClick={handleRefresh}>
-                    ↻ Load preview
-                  </button>
-                </div>
-              )}
-            </div>
+            <div className="ts-preview-canvas-shell">{renderCanvas()}</div>
 
             <aside className="ts-preview-rail">
               <div className="ts-preview-rail-head">
-                <span className="ts-dialog-kicker">Preview checks</span>
+                <span className="ts-dialog-kicker">QA checks</span>
                 <strong>
-                  {previewWarnings.length ? `${previewWarnings.length} issue(s)` : 'All clear'}
+                  {visibleIssues.length ? `${visibleIssues.length} issue(s)` : 'All clear'}
                 </strong>
               </div>
 
-              {previewWarnings.length > 0 ? (
+              {visibleIssues.length > 0 ? (
                 <ul className="ts-preview-warning-list">
-                  {previewWarnings.map((warning) => (
-                    <li key={warning.text} className="ts-preview-warning-item">
+                  {visibleIssues.map((issue) => (
+                    <li key={issue.id} className="ts-preview-warning-item">
                       <div className="ts-preview-warning-copy">
                         <SeverityBadge
-                          severity={warning.severity === 'blocked' ? 'blocker' : warning.severity}
+                          severity={issue.severity === 'blocker' ? 'blocker' : issue.severity}
                         >
-                          {warning.severity === 'blocked'
+                          {issue.severity === 'blocker'
                             ? 'Issue'
-                            : warning.severity === 'warning'
+                            : issue.severity === 'warning'
                               ? 'Warn'
                               : 'Info'}
                         </SeverityBadge>
-                        <span>{warning.text}</span>
+                        <span>{issue.text}</span>
                       </div>
                       <button
                         type="button"
                         className="ts-section-action-link"
                         onClick={() => {
-                          warning.action();
+                          if (issue.action.type === 'open-options') {
+                            onOpenOptions();
+                          } else {
+                            onFocusSection(issue.action.section);
+                          }
                           onClose();
                         }}
                       >
-                        {warning.actionLabel}
+                        {issue.action.label}
                       </button>
                     </li>
                   ))}
                 </ul>
               ) : (
                 <p className="ts-preview-rail-empty">
-                  Preview checks are clear across PDP, cart, and checkout surfaces.
+                  No QA issues found for this preview surface.
                 </p>
               )}
             </aside>
