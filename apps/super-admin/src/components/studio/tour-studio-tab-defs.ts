@@ -4,10 +4,10 @@ export const TOUR_STUDIO_TABS = [
   { id: 'variants-pricing', label: 'Variants & Pricing', shortcut: '3' },
   { id: 'availability', label: 'Availability', shortcut: '4' },
   { id: 'logistics', label: 'Logistics', shortcut: '5' },
-  { id: 'about-activity', label: 'About this activity', shortcut: '6' },
+  { id: 'about-activity', label: 'About This Activity', shortcut: '6' },
   { id: 'content', label: 'Content', shortcut: '7' },
-  { id: 'important-info', label: 'Important info', shortcut: '8' },
-  { id: 'seo', label: 'SEO & Merch', shortcut: '9' },
+  { id: 'important-info', label: 'Important Info', shortcut: '8' },
+  { id: 'seo-merch', label: 'SEO & Merchandising', shortcut: '9' },
   { id: 'preview-qa', label: 'Preview & QA', shortcut: '0' },
 ] as const;
 
@@ -25,7 +25,7 @@ export const TAB_OVERVIEW_IDS: Record<TourStudioTabId, readonly string[]> = {
   'about-activity': ['about-activity'],
   content: ['content', 'itinerary'],
   'important-info': ['important-info'],
-  seo: ['merchandising'],
+  'seo-merch': ['merchandising'],
   'preview-qa': ['preview'],
 };
 
@@ -36,6 +36,7 @@ const LEGACY_TAB_MAP: Record<string, TourStudioTabId> = {
   schedule: 'logistics',
   options: 'variants-pricing',
   publish: 'preview-qa',
+  seo: 'seo-merch',
 };
 
 /** Derive the active tab from a URL search param string. Falls back to default. */

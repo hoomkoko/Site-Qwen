@@ -18,7 +18,12 @@ import {
   resolveTabForSection,
   getFirstSectionForTab,
 } from './tour-studio-section-cards';
-import { DEFAULT_TAB, TAB_OVERVIEW_IDS, type TourStudioTabId } from './tour-studio-tab-defs';
+import {
+  DEFAULT_TAB,
+  TAB_OVERVIEW_IDS,
+  TOUR_STUDIO_TABS,
+  type TourStudioTabId,
+} from './tour-studio-tab-defs';
 import { TourStudioTabNav } from './tour-studio-tab-nav';
 import { WorkspaceHeader } from './workspace-header';
 
@@ -202,6 +207,7 @@ export function TourStudioWorkspace({
 
     return alerts;
   }, [studio]);
+  const activeTabLabel = TOUR_STUDIO_TABS.find((tab) => tab.id === activeTab)?.label ?? activeTab;
 
   return (
     <div className="ts-workspace">
@@ -300,10 +306,7 @@ export function TourStudioWorkspace({
           >
             <div className="ts-workspace-filter-copy">
               <span className="panel-kicker">Active workspace</span>
-              <strong>
-                {activeTab.charAt(0).toUpperCase()}
-                {activeTab.slice(1)}
-              </strong>
+              <strong>{activeTabLabel}</strong>
             </div>
             <div className="ts-section-filter-list">
               {visibleCards.map((card) => (

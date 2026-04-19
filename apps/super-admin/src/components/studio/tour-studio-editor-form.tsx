@@ -29,6 +29,7 @@ import type { SuperAdminTourStudio, TourStudioOptionCard } from '@/lib/super-adm
 
 import { GuardedBackLink } from './guarded-back-link';
 import { StudioSubmitButton } from './studio-submit-button';
+import { getTourStudioSectionCompletion } from './tour-studio-completion';
 import {
   asBoolean,
   asRecord,
@@ -39,6 +40,12 @@ import {
   issues,
   joinLines,
 } from './studio-data-helpers';
+import {
+  DEFAULT_TOUR_STUDIO_SECTION,
+  TOUR_STUDIO_SECTIONS,
+  type TourStudioSection,
+} from './tour-studio-sections';
+import { getTourStudioOwnership } from './tour-studio-ownership';
 
 const initialState: StudioMutationState = { status: 'idle', message: '' };
 
@@ -200,36 +207,8 @@ const faqColumns = [
 
 // ─── Section definitions ──────────────────────────────────────────────────────
 
-const sections = [
-  ['basics', 'Basics'],
-  ['taxonomy', 'Taxonomy'],
-  ['media', 'Media'],
-  ['pricing-availability', 'Variants & Pricing'],
-  ['options', 'Options'],
-  ['availability', 'Availability'],
-  ['meeting-point', 'Logistics'],
-  ['about-activity', 'About this activity'],
-  ['content', 'Content'],
-  ['itinerary', 'Itinerary'],
-  ['important-info', 'Important info'],
-  ['homepage-merchandising', 'SEO & Merchandising'],
-  ['preview', 'Preview & QA'],
-] as const;
-
-type CanonicalTourStudioSection = (typeof sections)[number][0];
-type LegacyTourStudioSection = 'commercials' | 'logistics' | 'quality' | 'seo' | 'publish';
-
-export type TourStudioSection = CanonicalTourStudioSection | LegacyTourStudioSection;
-
-function toCanonicalTourStudioSection(
-  section: TourStudioSection | undefined
-): CanonicalTourStudioSection {
-  if (!section) return 'basics';
-  if (section === 'commercials') return 'pricing-availability';
-  if (section === 'logistics') return 'meeting-point';
-  if (section === 'quality') return 'preview';
-  if (section === 'seo' || section === 'publish') return 'homepage-merchandising';
-  return section;
+function toCanonicalTourStudioSection(section: TourStudioSection | undefined): TourStudioSection {
+  return section ?? DEFAULT_TOUR_STUDIO_SECTION;
 }
 
 // ─── Tour Studio form ─────────────────────────────────────────────────────────
@@ -277,16 +256,16 @@ export function TourStudioEditorForm({
     initialState
   );
   const [activeSection, setActiveSection] = useState<TourStudioSection | null>(
-    initialSection ?? 'basics'
+    initialSection ?? DEFAULT_TOUR_STUDIO_SECTION
   );
-  const currentSection: CanonicalTourStudioSection | null = requestedSection
+  const currentSection: TourStudioSection | null = requestedSection
     ? toCanonicalTourStudioSection(requestedSection)
     : activeSection
       ? toCanonicalTourStudioSection(activeSection)
       : null;
 
   const handleToggleSection = useCallback(
-    (sectionId: CanonicalTourStudioSection) => {
+    (sectionId: TourStudioSection) => {
       const next = currentSection === sectionId ? null : sectionId;
       setActiveSection(next);
       if (next) {
@@ -353,50 +332,11 @@ export function TourStudioEditorForm({
   );
   const [faqRows, setFaqRows] = useState<RowData[]>(() => parseFaqRows(tourContent?.faqs));
 
-  const sectionStatus = useMemo(() => {
-    const aboutActivity = asRecord(tourContent?.aboutActivity);
-    const importantDetailsObj = asRecord(tourContent?.important);
-    const activeOptions = studio.options.filter((o) => o.status.toLowerCase() !== 'inactive');
-    const allScheduled = activeOptions.every((o) => o.scheduleSummary !== 'Schedule needed');
-    const hasImportantInfo =
-      asStringList(importantDetailsObj?.whatToBring).length > 0 ||
-      asStringList(importantDetailsObj?.notAllowed).length > 0 ||
-      asStringList(importantDetailsObj?.notSuitableFor).length > 0 ||
-      asStringList(importantDetailsObj?.knowBeforeYouGo).length > 0;
-
-    const canonical = {
-      basics: !studio.tour.title || !studio.status ? 'blocked' : 'ready',
-      taxonomy: studio.categoryId ? 'ready' : 'watch',
-      media: studio.heroImage ? 'ready' : 'blocked',
-      'pricing-availability': studio.price > 0 && studio.options.length > 0 ? 'ready' : 'watch',
-      options:
-        studio.options.length === 0
-          ? 'blocked'
-          : studio.options.some((option) => option.isDefault)
-            ? 'ready'
-            : 'watch',
-      availability: activeOptions.length === 0 ? 'watch' : allScheduled ? 'ready' : 'watch',
-      'meeting-point': studio.meetingPointsCount > 0 ? 'ready' : 'watch',
-      'about-activity':
-        aboutActivity?.cancellation || aboutActivity?.ticketType ? 'ready' : 'watch',
-      content: !studio.description ? 'blocked' : studio.highlights.length < 3 ? 'watch' : 'ready',
-      itinerary: studio.itineraryStops.length > 0 ? 'ready' : 'watch',
-      'important-info': hasImportantInfo ? 'ready' : 'watch',
-      'homepage-merchandising':
-        studio.isFeatured || studio.badge || studio.customTag ? 'ready' : 'watch',
-      preview: studio.previewSurfaces.length ? 'ready' : 'watch',
-    } as const;
-
-    return {
-      ...canonical,
-      // Legacy aliases
-      commercials: canonical['pricing-availability'],
-      logistics: canonical['meeting-point'],
-      quality: canonical.preview,
-      seo: canonical['homepage-merchandising'],
-      publish: canonical['homepage-merchandising'],
-    };
-  }, [studio, tourContent]);
+  const sectionStatus = useMemo(() => getTourStudioSectionCompletion(studio), [studio]);
+  const ownership = useMemo(
+    () => getTourStudioOwnership(currentSection ?? DEFAULT_TOUR_STUDIO_SECTION),
+    [currentSection]
+  );
 
   return (
     <form action={formAction} className="studio-form studio-guided-form" onChange={markDirty}>
@@ -429,7 +369,7 @@ export function TourStudioEditorForm({
 
       {showInternalSectionNav ? (
         <nav className="studio-section-nav-inline" aria-label="Tour sections">
-          {sections.map(([id, label]) => (
+          {TOUR_STUDIO_SECTIONS.map(([id, label]) => (
             <a
               key={id}
               href={`#tour-${id}`}
@@ -451,6 +391,9 @@ export function TourStudioEditorForm({
           ))}
         </nav>
       ) : null}
+      <p className="field-hint">
+        <strong>Ownership:</strong> {ownership.summary}
+      </p>
       {/* ── Basics ─────────────────────────────────────────────────────────── */}
       <section
         id="tour-basics"
@@ -529,7 +472,7 @@ export function TourStudioEditorForm({
       >
         <div className="studio-guided-section-head">
           <h3>Taxonomy</h3>
-          <StatusBadge tone={sectionStatus.taxonomy}>{sectionStatus.taxonomy}</StatusBadge>
+          <StatusBadge tone={sectionStatus.basics}>{sectionStatus.basics}</StatusBadge>
         </div>
         <p>Set discovery and catalog classification posture.</p>
         <div className="studio-form-grid">
@@ -1098,7 +1041,7 @@ export function TourStudioEditorForm({
       >
         <div className="studio-guided-section-head">
           <h3>Content</h3>
-          <StatusBadge tone={sectionStatus.content}>{sectionStatus.content}</StatusBadge>
+          <StatusBadge tone={sectionStatus.itinerary}>{sectionStatus.itinerary}</StatusBadge>
         </div>
         <p>Compose descriptions, highlights, inclusions and FAQ entries.</p>
         <div className="studio-form-grid">
@@ -1567,7 +1510,7 @@ export function TourStudioEditorForm({
                   studio.highlights.length >= 3
                     ? `${studio.highlights.length} highlights`
                     : `${studio.highlights.length}/3 required`,
-                section: 'content' as const,
+                section: 'itinerary' as const,
               },
               {
                 id: 'important-info',
