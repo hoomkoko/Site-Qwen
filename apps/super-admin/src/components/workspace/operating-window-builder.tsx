@@ -2,8 +2,10 @@
 
 import { useCallback } from 'react';
 
-const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
-type Day = (typeof DAYS)[number];
+import { WEEKDAY_CODES, WEEKDAY_LABELS, type WeekdayCode } from '@/lib/availability-rule-engine';
+
+const DAYS = WEEKDAY_CODES;
+type Day = WeekdayCode;
 
 export interface OperatingWindow {
   label: string;
@@ -47,8 +49,8 @@ function WindowCard({
 
   const setQuick = (preset: 'weekdays' | 'weekends' | 'all') => {
     const map: Record<typeof preset, Day[]> = {
-      weekdays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
-      weekends: ['Sat', 'Sun'],
+      weekdays: ['MO', 'TU', 'WE', 'TH', 'FR'],
+      weekends: ['SA', 'SU'],
       all: [...DAYS],
     };
     onChange({ ...win, daysOfWeek: map[preset] });
@@ -143,7 +145,7 @@ function WindowCard({
                 onChange={() => toggleDay(day)}
                 className="owb-day-checkbox"
               />
-              {day}
+              {WEEKDAY_LABELS[day]}
             </label>
           ))}
         </div>

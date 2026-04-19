@@ -1,3 +1,4 @@
+import { summarizeAvailabilityRules } from './availability-rule-engine';
 import type { SuperAdminTourStudio } from './super-admin-studio-data';
 import {
   normalizeTourStudioPayloadForAuthoring,
@@ -23,10 +24,17 @@ function dedupe(values: string[]) {
 }
 
 function hasValidOptionSchedule(option: NormalizedTourAuthoringModel['options'][number]) {
-  const rules = option.operations.scheduleRules;
-  const hasWindows = Array.isArray(rules?.operatingWindows) && rules.operatingWindows.length > 0;
-  const hasRecurrence = Boolean(rules?.recurrence);
-  return hasWindows || hasRecurrence || option.operations.timeSlots.length > 0;
+  return summarizeAvailabilityRules(
+    {
+      status: option.status,
+      timeSlots: option.operations.timeSlots,
+      availabilityNote: option.operations.availabilityNote,
+      scheduleRules: option.operations.scheduleRules,
+      capacityRules: option.operations.capacityRules,
+      optionContent: option.content,
+    },
+    { days: 90 }
+  ).hasRuleCoverage;
 }
 
 export function evaluateTourPublishReadiness(

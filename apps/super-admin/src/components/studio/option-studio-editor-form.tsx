@@ -23,6 +23,7 @@ import { TimeSlotList } from '@/components/workspace/time-slot-list';
 import { TimezoneSelect } from '@/components/workspace/timezone-select';
 import { useToast } from '@/components/workspace/toast';
 import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
+import { normalizeWeekdayCode } from '@/lib/availability-rule-engine';
 import { useUnsavedChanges } from '@/lib/use-unsaved-changes';
 import { getOptionEditorSectionCompletion } from '@/lib/option-consistency-checks';
 
@@ -56,11 +57,8 @@ function parseOperatingWindows(value: unknown): OperatingWindow[] {
     endTime: asString(window.endTime),
     daysOfWeek: Array.isArray(window.daysOfWeek)
       ? window.daysOfWeek
-          .map((item) => asString(item))
-          .filter(Boolean)
-          .filter((item): item is OperatingWindow['daysOfWeek'][number] =>
-            ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].includes(item)
-          )
+          .map((item) => normalizeWeekdayCode(item))
+          .filter((item): item is OperatingWindow['daysOfWeek'][number] => item !== null)
       : [],
     note: asString(window.note),
   }));

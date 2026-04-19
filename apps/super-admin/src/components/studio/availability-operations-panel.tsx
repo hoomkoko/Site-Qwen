@@ -3,6 +3,11 @@
 import { useCallback, useMemo, useState } from 'react';
 
 import { StatusBadge } from '@/components/shell/status-badge';
+import { AvailabilityDerivedCalendar } from '@/components/studio/availability-derived-calendar';
+import {
+  deriveAvailabilityCalendar,
+  type DerivedAvailabilityCalendar,
+} from '@/lib/availability-rule-engine';
 import { ValidationSummaryPanel } from '@/components/workspace/control-plane-primitives';
 import type { TourStudioOptionCard } from '@/lib/super-admin-studio-data';
 
@@ -11,9 +16,11 @@ import { issues } from './studio-data-helpers';
 /* ─── Types ──────────────────────────────────────────────────────────────────── */
 
 type HealthTone = 'ready' | 'watch' | 'blocked';
+type HorizonDays = 14 | 28 | 42;
 
 interface OptionHealth {
   option: TourStudioOptionCard;
+  calendar: DerivedAvailabilityCalendar;
   scheduleTone: HealthTone;
   capacityTone: HealthTone;
   blackoutCount: number;
@@ -22,26 +29,34 @@ interface OptionHealth {
 
 /* ─── Helpers ────────────────────────────────────────────────────────────────── */
 
-function deriveOptionHealth(opt: TourStudioOptionCard): OptionHealth {
+const HORIZON_OPTIONS: { value: HorizonDays; label: string }[] = [
+  { value: 14, label: '14 days' },
+  { value: 28, label: '28 days' },
+  { value: 42, label: '42 days' },
+];
+
+function deriveOptionHealth(opt: TourStudioOptionCard, horizonDays: HorizonDays): OptionHealth {
+  const calendar = deriveAvailabilityCalendar(opt, { days: horizonDays });
   const isInactive = opt.status.toLowerCase() === 'inactive';
-  const needsSchedule = opt.scheduleSummary === 'Schedule needed';
+  const needsSchedule = !calendar.summary.hasRuleCoverage;
 
   const scheduleTone: HealthTone = isInactive ? 'watch' : needsSchedule ? 'blocked' : 'ready';
 
   const capacityTone: HealthTone = isInactive
     ? 'watch'
-    : (opt.capacitySummary ?? '').toLowerCase() === 'not set'
+    : (opt.capacitySummary ?? '').toLowerCase().includes('needed')
       ? 'watch'
       : 'ready';
 
-  const blackoutCount = (() => {
-    const match = opt.blackoutSummary?.match(/(\d+)/);
-    return match ? Number(match[1]) : 0;
-  })();
+  const blackoutCount = calendar.summary.blackoutCount;
 
-  const sellable = !isInactive && !needsSchedule && opt.readinessScore >= 60;
+  const sellable =
+    !isInactive &&
+    calendar.summary.hasAvailableDay &&
+    !calendar.summary.manualSoldOutOverride &&
+    opt.readinessScore >= 60;
 
-  return { option: opt, scheduleTone, capacityTone, blackoutCount, sellable };
+  return { option: opt, calendar, scheduleTone, capacityTone, blackoutCount, sellable };
 }
 
 /* ─── Filter definitions ─────────────────────────────────────────────────────── */
@@ -393,16 +408,18 @@ function ScheduleCloneDialog({
   onClose,
   onSubmit,
   options,
+  sourceOptionIds,
 }: {
   open: boolean;
   onClose: () => void;
   onSubmit: (sourceId: string, targetIds: string[]) => void;
   options: TourStudioOptionCard[];
+  sourceOptionIds?: string[];
 }) {
   const [sourceId, setSourceId] = useState('');
   const [targetIds, setTargetIds] = useState<string[]>([]);
 
-  const sourceOptions = options.filter((o) => o.scheduleSummary !== 'Schedule needed');
+  const sourceOptions = options.filter((o) => sourceOptionIds?.includes(o.id) ?? true);
 
   if (!open) return null;
 
@@ -499,14 +516,19 @@ export function AvailabilityOperationsPanel({
   onBulkAdjustCapacity,
   onCloneSchedule,
 }: AvailabilityOperationsPanelProps) {
+  void tourId;
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [horizonDays, setHorizonDays] = useState<HorizonDays>(28);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [showBlockDialog, setShowBlockDialog] = useState(false);
   const [showUnblockDialog, setShowUnblockDialog] = useState(false);
   const [showCapacityDialog, setShowCapacityDialog] = useState(false);
   const [showCloneDialog, setShowCloneDialog] = useState(false);
 
-  const healthMap = useMemo(() => options.map(deriveOptionHealth), [options]);
+  const healthMap = useMemo(
+    () => options.map((option) => deriveOptionHealth(option, horizonDays)),
+    [options, horizonDays]
+  );
 
   const filteredHealth = useMemo(() => {
     return healthMap.filter((h) => {
@@ -516,7 +538,7 @@ export function AvailabilityOperationsPanel({
         case 'inactive':
           return h.option.status.toLowerCase() === 'inactive';
         case 'needs-schedule':
-          return h.scheduleTone === 'blocked';
+          return !h.calendar.summary.hasRuleCoverage;
         case 'sellable':
           return h.sellable;
         default:
@@ -553,19 +575,24 @@ export function AvailabilityOperationsPanel({
 
   const stats = useMemo(() => {
     const active = healthMap.filter((h) => h.option.status.toLowerCase() !== 'inactive');
-    const scheduled = active.filter((h) => h.scheduleTone === 'ready');
-    const sellable = active.filter((h) => h.sellable);
-    const withBlackouts = active.filter((h) => h.blackoutCount > 0);
+    const ruleCovered = active.filter((h) => h.calendar.summary.hasRuleCoverage);
+    const bookableToday = active.filter((h) => h.calendar.summary.bookableToday);
+    const blockedDays = active.reduce((sum, h) => sum + h.calendar.summary.blockedDays, 0);
+    const needsRules = active.filter((h) => !h.calendar.summary.hasRuleCoverage);
     return {
       total: options.length,
       active: active.length,
-      scheduled: scheduled.length,
-      sellable: sellable.length,
-      withBlackouts: withBlackouts.length,
+      ruleCovered: ruleCovered.length,
+      bookableToday: bookableToday.length,
+      blockedDays,
+      needsRules: needsRules.length,
     };
   }, [healthMap, options.length]);
 
   const selectedArr = Array.from(selectedIds);
+  const allVisibleSelected =
+    filteredHealth.length > 0 &&
+    filteredHealth.every((health) => selectedIds.has(health.option.id));
 
   if (options.length === 0) {
     return (
@@ -581,23 +608,23 @@ export function AvailabilityOperationsPanel({
       <div className="avail-summary-row">
         <div className="avail-summary-stat">
           <span className="avail-summary-stat-value">
-            {stats.sellable}/{stats.active}
+            {stats.ruleCovered}/{stats.active}
           </span>
-          <span className="avail-summary-stat-label">Sellable</span>
+          <span className="avail-summary-stat-label">Rule-covered</span>
         </div>
         <div className="avail-summary-stat">
           <span className="avail-summary-stat-value">
-            {stats.scheduled}/{stats.active}
+            {stats.bookableToday}/{stats.active}
           </span>
-          <span className="avail-summary-stat-label">Scheduled</span>
+          <span className="avail-summary-stat-label">Bookable today</span>
         </div>
         <div className="avail-summary-stat">
-          <span className="avail-summary-stat-value">{stats.withBlackouts}</span>
-          <span className="avail-summary-stat-label">With blackouts</span>
+          <span className="avail-summary-stat-value">{stats.blockedDays}</span>
+          <span className="avail-summary-stat-label">Blocked days</span>
         </div>
         <div className="avail-summary-stat">
-          <span className="avail-summary-stat-value">{stats.total}</span>
-          <span className="avail-summary-stat-label">Total options</span>
+          <span className="avail-summary-stat-value">{stats.needsRules}</span>
+          <span className="avail-summary-stat-label">Needs rules</span>
         </div>
       </div>
 
@@ -615,6 +642,19 @@ export function AvailabilityOperationsPanel({
             {STATUS_FILTER_OPTIONS.map((f) => (
               <option key={f.value} value={f.value}>
                 {f.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="avail-filter">
+          <span>Window</span>
+          <select
+            value={horizonDays}
+            onChange={(e) => setHorizonDays(Number(e.target.value) as HorizonDays)}
+          >
+            {HORIZON_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
               </option>
             ))}
           </select>
@@ -639,20 +679,31 @@ export function AvailabilityOperationsPanel({
         onClearSelection={() => setSelectedIds(new Set())}
       />
 
+      <AvailabilityDerivedCalendar
+        rows={filteredHealth.map((health) => ({
+          option: health.option,
+          calendar: health.calendar,
+        }))}
+        selectedIds={selectedIds}
+        allSelected={allVisibleSelected}
+        onToggleAll={toggleAll}
+        onToggleOption={toggleSelection}
+        onEditOption={onEditOption}
+      />
+
       {/* ── Options table ──────────────────────────────────────────── */}
+      <div className="avail-section-heading">
+        <h4>Rule inventory</h4>
+        <p>
+          Use the table when you want to compare summaries across options before editing or cloning.
+        </p>
+      </div>
       <div className="avail-table-wrap">
         <table className="studio-availability-table">
           <thead>
             <tr>
               <th>
-                <input
-                  type="checkbox"
-                  checked={
-                    filteredHealth.length > 0 &&
-                    filteredHealth.every((h) => selectedIds.has(h.option.id))
-                  }
-                  onChange={toggleAll}
-                />
+                <input type="checkbox" checked={allVisibleSelected} onChange={toggleAll} />
               </th>
               <th>Option</th>
               <th>Status</th>
@@ -684,7 +735,7 @@ export function AvailabilityOperationsPanel({
         hideWhenClean
         issues={(() => {
           const active = healthMap.filter((h) => h.option.status.toLowerCase() !== 'inactive');
-          const needsSchedule = active.filter((h) => h.scheduleTone === 'blocked');
+          const needsSchedule = active.filter((h) => !h.calendar.summary.hasRuleCoverage);
           const notSellable = active.filter((h) => !h.sellable);
           const msgs: string[] = [];
           if (needsSchedule.length > 0) {
@@ -693,7 +744,7 @@ export function AvailabilityOperationsPanel({
             );
           }
           if (notSellable.length > 0 && needsSchedule.length === 0) {
-            msgs.push(`${notSellable.length} active option(s) are not yet sellable.`);
+            msgs.push(`${notSellable.length} active option(s) still need a bookable rule path.`);
           }
           return issues(msgs, 'warning');
         })()}
@@ -734,6 +785,9 @@ export function AvailabilityOperationsPanel({
         open={showCloneDialog}
         onClose={() => setShowCloneDialog(false)}
         options={options}
+        sourceOptionIds={healthMap
+          .filter((health) => health.calendar.summary.hasRuleCoverage)
+          .map((health) => health.option.id)}
         onSubmit={(sourceId, targetIds) => {
           onCloneSchedule?.(sourceId, targetIds);
           setShowCloneDialog(false);

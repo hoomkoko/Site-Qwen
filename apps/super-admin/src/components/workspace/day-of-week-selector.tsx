@@ -2,22 +2,29 @@
 
 import { useState } from 'react';
 
-const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
-type Day = (typeof DAYS)[number];
+import {
+  WEEKDAY_CODES,
+  WEEKDAY_LABELS,
+  normalizeWeekdayCode,
+  type WeekdayCode,
+} from '@/lib/availability-rule-engine';
 
-const WEEKDAYS: Day[] = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
-const WEEKENDS: Day[] = ['Sat', 'Sun'];
+const DAYS = WEEKDAY_CODES;
+type Day = WeekdayCode;
+
+const WEEKDAYS: Day[] = ['MO', 'TU', 'WE', 'TH', 'FR'];
+const WEEKENDS: Day[] = ['SA', 'SU'];
 
 function parseRaw(raw: string): Day[] {
   if (!raw.trim()) return [];
-  return raw
-    .split(/[,\n]/)
-    .map((s) => {
-      const trimmed = s.trim();
-      const prefix = trimmed.charAt(0).toUpperCase() + trimmed.slice(1, 3).toLowerCase();
-      return DAYS.includes(prefix as Day) ? (prefix as Day) : null;
-    })
-    .filter((d): d is Day => d !== null);
+  return [
+    ...new Set(
+      raw
+        .split(/[,\n]/)
+        .map((value) => normalizeWeekdayCode(value))
+        .filter((day): day is Day => day !== null)
+    ),
+  ];
 }
 
 function serializeDays(days: Day[]): string {
@@ -89,7 +96,7 @@ export function DayOfWeekSelector({
               className="day-selector-chip"
               data-selected={selected.has(day) ? 'true' : 'false'}
             >
-              {day}
+              {WEEKDAY_LABELS[day]}
             </span>
           </label>
         ))}

@@ -3,6 +3,10 @@ import type { AdminGatewayCatalogVersionRecord } from '@sealand/admin-sdk';
 
 import { fetchAdminGateway } from './admin-gateway';
 import {
+  summarizeAvailabilityRules,
+  type DerivedAvailabilitySummary,
+} from './availability-rule-engine';
+import {
   evaluateTourPublishReadiness,
   type TourPublishReadinessReport,
 } from './tour-publish-readiness';
@@ -571,19 +575,12 @@ function getPolicyOverrides(option: AdminGatewayTourOptionRecord | TourStudioOpt
   return asRecord(option.policyOverrides);
 }
 
-function hasStructuredSchedule(option: AdminGatewayTourOptionRecord) {
-  const rules = getScheduleRules(option);
-  const recurrence = asRecord(rules?.recurrence);
-  const operatingWindows = asRecordArray(rules?.operatingWindows);
-  const blackoutDates = asRecordArray(rules?.blackoutDates);
+function getAvailabilitySummary(option: AdminGatewayTourOptionRecord, days = 42) {
+  return summarizeAvailabilityRules(option, { days });
+}
 
-  return Boolean(
-    operatingWindows.length ||
-    blackoutDates.length ||
-    recurrence ||
-    asString(option.availabilityNote) ||
-    asStringList(option.timeSlots).length
-  );
+function hasStructuredSchedule(option: AdminGatewayTourOptionRecord) {
+  return getAvailabilitySummary(option).hasRuleCoverage;
 }
 
 function hasCapacityCoverage(option: AdminGatewayTourOptionRecord) {
@@ -596,52 +593,15 @@ function hasPolicyCoverage(option: AdminGatewayTourOptionRecord) {
 }
 
 function buildRecurrenceSummary(option: AdminGatewayTourOptionRecord) {
-  const recurrence = asRecord(getScheduleRules(option)?.recurrence);
-  if (!recurrence) {
-    return 'No recurrence model';
-  }
-
-  const frequency = humanizeLabel(asString(recurrence.frequency) ?? 'manual');
-  const days = asStringList(recurrence.daysOfWeek);
-  const window = [asString(recurrence.startDate), asString(recurrence.endDate)]
-    .filter((value): value is string => Boolean(value))
-    .join(' to ');
-
-  const parts = [frequency, days.length ? days.join(', ') : null, window || null].filter(
-    (value): value is string => Boolean(value)
-  );
-
-  return parts.length ? parts.join(' · ') : 'No recurrence model';
+  return getAvailabilitySummary(option).recurrenceSummary;
 }
 
 function buildBlackoutSummary(option: AdminGatewayTourOptionRecord) {
-  const blackouts = asRecordArray(getScheduleRules(option)?.blackoutDates);
-  if (!blackouts.length) {
-    return 'No blackout rules';
-  }
-
-  return `${blackouts.length} blackout date${blackouts.length === 1 ? '' : 's'} configured`;
+  return getAvailabilitySummary(option).blackoutSummary;
 }
 
 function buildCapacitySummary(option: AdminGatewayTourOptionRecord) {
-  const rules = getCapacityRules(option);
-  if (!rules) {
-    return 'Capacity model needed';
-  }
-
-  const mode = humanizeLabel(asString(rules.mode) ?? 'inherits_tour');
-  const maxGuests = asNumber(rules.maxGuests);
-  const slotOverrides = asRecordArray(rules.slotOverrides);
-
-  if (slotOverrides.length) {
-    return `${mode} · ${slotOverrides.length} slot override${slotOverrides.length === 1 ? '' : 's'}`;
-  }
-
-  if (maxGuests !== null) {
-    return `${mode} · max ${maxGuests} guests`;
-  }
-
-  return mode;
+  return getAvailabilitySummary(option).capacitySummary;
 }
 
 function buildPolicySummary(option: AdminGatewayTourOptionRecord) {
@@ -678,14 +638,17 @@ function hasMeetingCoverage(option: AdminGatewayTourOptionRecord) {
   );
 }
 
-function getOptionReadiness(option: AdminGatewayTourOptionRecord) {
+function getOptionReadiness(
+  option: AdminGatewayTourOptionRecord,
+  availabilitySummary: DerivedAvailabilitySummary = getAvailabilitySummary(option)
+) {
   const checks = [
     { label: 'Identity', pass: Boolean(asString(option.title)) },
     { label: 'Price', pass: typeof option.price === 'number' && option.price > 0 },
     { label: 'Summary', pass: asStringList(option.summaryBullets).length > 0 },
     {
       label: 'Schedule',
-      pass: hasStructuredSchedule(option),
+      pass: availabilitySummary.hasRuleCoverage,
     },
     {
       label: 'Language',
@@ -761,18 +724,18 @@ function mapOptionCard(
   option: AdminGatewayTourOptionRecord,
   currency: string | null | undefined
 ): TourStudioOptionCard {
-  const readiness = getOptionReadiness(option);
+  const availabilitySummary = getAvailabilitySummary(option);
+  const readiness = getOptionReadiness(option, availabilitySummary);
   const languages = asStringList(option.languages);
   const slots = asStringList(option.timeSlots);
   const bullets = asStringList(option.summaryBullets);
   const scheduleRules = getScheduleRules(option);
   const capacityRules = getCapacityRules(option);
   const policyOverrides = getPolicyOverrides(option);
-  const recurrenceSummary = buildRecurrenceSummary(option);
-  const blackoutSummary = buildBlackoutSummary(option);
-  const capacitySummary = buildCapacitySummary(option);
+  const recurrenceSummary = availabilitySummary.recurrenceSummary;
+  const blackoutSummary = availabilitySummary.blackoutSummary;
+  const capacitySummary = availabilitySummary.capacitySummary;
   const policySummary = buildPolicySummary(option);
-  const operatingWindows = asRecordArray(scheduleRules?.operatingWindows);
   const merchandisingBadges = [
     option.isDefault ? 'Default' : null,
     option.isPopular ? 'Popular' : null,
@@ -805,15 +768,7 @@ function mapOptionCard(
     sortOrder: option.sortOrder ?? null,
     greetingLang: asString(option.greetingLang),
     availabilityNote: asString(option.availabilityNote),
-    scheduleSummary: slots.length
-      ? `${slots.length} time slots configured`
-      : operatingWindows.length
-        ? `${operatingWindows.length} schedule windows configured`
-        : recurrenceSummary !== 'No recurrence model'
-          ? recurrenceSummary
-          : blackoutSummary !== 'No blackout rules'
-            ? blackoutSummary
-            : 'Schedule needed',
+    scheduleSummary: availabilitySummary.scheduleSummary,
     recurrenceSummary,
     blackoutSummary,
     capacitySummary,
@@ -889,9 +844,8 @@ function buildOptionAlerts(options: readonly TourStudioOptionCard[]) {
 
   const missingSchedule = activeOptions.filter(
     (option) =>
-      !option.timeSlots.length &&
-      option.scheduleSummary === 'Schedule needed' &&
-      !option.availabilityNote
+      option.scheduleSummary === 'Schedule needed' ||
+      option.scheduleSummary === 'Availability note only'
   );
   if (missingSchedule.length) {
     alerts.push({

@@ -14,6 +14,7 @@ import { isRedirectError } from 'next/dist/client/components/redirect-error';
 import { redirect } from 'next/navigation';
 
 import { AdminGatewayError, fetchAdminGateway } from '@/lib/admin-gateway';
+import { normalizeWeekdayCode, normalizeWeekdayCodes } from '@/lib/availability-rule-engine';
 import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
 
 export interface StudioMutationState {
@@ -257,10 +258,7 @@ function parseTokenList(value: FormDataEntryValue | null) {
     return [];
   }
 
-  return value
-    .split(/[\r\n,]+/)
-    .map((item) => item.trim().toUpperCase())
-    .filter(Boolean);
+  return normalizeWeekdayCodes(value);
 }
 
 function parseScheduleWindowRows(value: FormDataEntryValue | null) {
@@ -279,7 +277,7 @@ function parseScheduleWindowRows(value: FormDataEntryValue | null) {
         label: row.label,
         startTime: row.startTime || null,
         endTime: row.endTime || null,
-        daysOfWeek: Array.isArray(row.daysOfWeek) ? row.daysOfWeek : [],
+        daysOfWeek: Array.isArray(row.daysOfWeek) ? normalizeWeekdayCodes(row.daysOfWeek) : [],
         note: row.note || null,
       }));
   }
@@ -297,8 +295,8 @@ function parseScheduleWindowRows(value: FormDataEntryValue | null) {
       daysOfWeek: daysRaw
         ? daysRaw
             .split(',')
-            .map((item) => item.trim().toUpperCase())
-            .filter(Boolean)
+            .map((item) => normalizeWeekdayCode(item))
+            .filter((item): item is NonNullable<typeof item> => item !== null)
         : [],
       note: note || null,
     };
