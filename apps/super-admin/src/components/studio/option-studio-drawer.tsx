@@ -677,6 +677,7 @@ export function OptionStudioDrawer({
               <OptionStudioEditorForm
                 tourId={studio.tour.id}
                 option={selectedOption}
+                optionCount={studio.options.length}
                 drawerMode
                 onSaveSuccess={handleSaveSuccess}
                 onDirtyChange={setEditorDirty}

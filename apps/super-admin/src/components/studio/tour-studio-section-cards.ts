@@ -1,4 +1,5 @@
 import type { SuperAdminTourStudio } from '@/lib/super-admin-studio-data';
+import { summarizeOptionConsistency } from '@/lib/option-consistency-checks';
 
 import { isKnownBadge, isKnownTag } from '@/lib/merchandising-taxonomy';
 
@@ -103,7 +104,7 @@ export const SECTION_CARDS: SectionCardDef[] = [
     label: 'Availability',
     kicker: 'Schedule, capacity & sellability',
     getSummary: (s) => {
-      const activeOptions = s.options.filter((o) => o.status.toLowerCase() !== 'inactive');
+      const activeOptions = summarizeOptionConsistency(s.options).activeOptions;
       if (!activeOptions.length) return 'No active options to evaluate';
       const scheduled = activeOptions.filter((o) => o.scheduleSummary !== 'Schedule needed');
       const sellable = activeOptions.filter(
@@ -113,7 +114,7 @@ export const SECTION_CARDS: SectionCardDef[] = [
     },
     getWarnings: (s) => {
       const w: string[] = [];
-      const active = s.options.filter((o) => o.status.toLowerCase() !== 'inactive');
+      const active = summarizeOptionConsistency(s.options).activeOptions;
       const needsSchedule = active.filter((o) => o.scheduleSummary === 'Schedule needed');
       if (needsSchedule.length > 0) {
         w.push(`${needsSchedule.length} option(s) missing schedule`);
@@ -126,15 +127,7 @@ export const SECTION_CARDS: SectionCardDef[] = [
       }
       return w;
     },
-    getCompletionState: (s) => {
-      const active = s.options.filter((o) => o.status.toLowerCase() !== 'inactive');
-      if (!active.length) return 'watch';
-      const allScheduled = active.every((o) => o.scheduleSummary !== 'Schedule needed');
-      const allSellable = active.every(
-        (o) => o.scheduleSummary !== 'Schedule needed' && o.readinessScore >= 60
-      );
-      return allSellable ? 'ready' : allScheduled ? 'watch' : 'blocked';
-    },
+    getCompletionState: (s) => getTourStudioSectionCompletion(s).availability,
   },
 
   // ── Logistics tab ───────────────────────────────────────────────────────

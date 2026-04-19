@@ -1007,6 +1007,8 @@ function buildStudioSteps(input: {
   const gallery = asStringList(input.detail.gallery);
   const guideLanguages = extractGuideLanguages(input.detail.guideInfo);
   const importantInfo = asStringList(input.detail.importantInfo);
+  const tourContent = asRecord(input.detail.tourContent);
+  const important = asRecord(tourContent?.important);
   const hasTypedImportantInfo =
     (Array.isArray(important?.whatToBring) && important.whatToBring.length > 0) ||
     (Array.isArray(important?.notAllowed) && important.notAllowed.length > 0) ||

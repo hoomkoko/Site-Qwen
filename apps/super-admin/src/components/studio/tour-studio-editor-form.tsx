@@ -405,6 +405,8 @@ export function TourStudioEditorForm({
     () => asBoolean(meetingInfo?.customPickupToggle) ?? false
   );
   const [isFeaturedState, setIsFeaturedState] = useState<boolean>(() => studio.isFeatured);
+  const [videoUrlState, setVideoUrlState] = useState<string>(studio.videoUrl ?? '');
+  const [verticalVideoState, setVerticalVideoState] = useState<string>(studio.verticalVideo ?? '');
   const defaultOption = useMemo(() => getDefaultOption(studio), [studio]);
 
   const primaryMeetingPoint = useMemo(() => {
@@ -790,13 +792,47 @@ export function TourStudioEditorForm({
           </label>
           <label className="field">
             <span>Video URL</span>
-            <input type="url" name="videoUrl" defaultValue={studio.videoUrl ?? ''} />
+            <input
+              type="url"
+              name="videoUrl"
+              defaultValue={studio.videoUrl ?? ''}
+              onChange={(event) => {
+                setVideoUrlState(event.target.value);
+                markDirty();
+              }}
+            />
           </label>
           <label className="field">
             <span>Vertical video</span>
-            <input type="url" name="verticalVideo" defaultValue={studio.verticalVideo ?? ''} />
+            <input
+              type="url"
+              name="verticalVideo"
+              defaultValue={studio.verticalVideo ?? ''}
+              onChange={(event) => {
+                setVerticalVideoState(event.target.value);
+                markDirty();
+              }}
+            />
           </label>
         </div>
+        {videoUrlState.trim() || verticalVideoState.trim() ? (
+          <div className="field field-span-full">
+            <span className="studio-preset-label">Video preview</span>
+            <p className="field-hint">
+              {videoUrlState.trim()
+                ? `Primary: ${videoUrlState.trim()}`
+                : `Vertical: ${verticalVideoState.trim()}`}
+            </p>
+            <a
+              className="control-secondary-link"
+              href={(videoUrlState.trim() || verticalVideoState.trim()) as string}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Open video
+            </a>
+          </div>
+        ) : null}
       </section>
 
       {/* ── Variants & Pricing ──────────────────────────────────────────── */}
@@ -1047,7 +1083,7 @@ export function TourStudioEditorForm({
               <option value="CUSTOM">Custom logistics</option>
             </select>
           </label>
-          {meetingTypeState !== 'MEETING_POINT' && (
+          {meetingTypeState !== 'MEETING_POINT' && customPickupState && (
             <label className="field">
               <span>Pickup details</span>
               <input
@@ -1065,7 +1101,7 @@ export function TourStudioEditorForm({
               defaultValue={asString(meetingInfo?.arrivalGuidance)}
             />
           </label>
-          {meetingTypeState !== 'MEETING_POINT' && (
+          {meetingTypeState !== 'MEETING_POINT' && customPickupState && (
             <label className="field">
               <span>Pickup timing offset (minutes)</span>
               <input
@@ -1078,6 +1114,11 @@ export function TourStudioEditorForm({
               />
             </label>
           )}
+          {meetingTypeState !== 'MEETING_POINT' && !customPickupState ? (
+            <p className="field-hint field-span-full">
+              Custom pickup is disabled, so pickup-specific inputs are suppressed.
+            </p>
+          ) : null}
         </div>
 
         {meetingTypeState !== 'PICKUP_ONLY' && (

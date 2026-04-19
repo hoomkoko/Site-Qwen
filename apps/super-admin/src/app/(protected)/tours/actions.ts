@@ -1073,6 +1073,8 @@ export async function createOptionStudioAction(
   }
 
   try {
+    const existingOptions = await listTourOptionDefaults(parsed.data.tourId);
+    const effectiveIsDefault = parsed.data.isDefault || existingOptions.length === 0;
     const created = await fetchAdminGateway<{ id: string }>(
       `/api/admin/tours/${parsed.data.tourId}/options`,
       {
@@ -1087,7 +1089,7 @@ export async function createOptionStudioAction(
           originalPrice: parsed.data.originalPrice,
           discountPct: parsed.data.discountPct,
           pricingType: parsed.data.pricingType,
-          isDefault: parsed.data.isDefault,
+          isDefault: effectiveIsDefault,
           isPopular: parsed.data.isPopular,
           reserveNowPay: parsed.data.reserveNowPay,
           sortOrder: parsed.data.sortOrder,
@@ -1108,7 +1110,7 @@ export async function createOptionStudioAction(
       }
     );
 
-    if (parsed.data.isDefault) {
+    if (effectiveIsDefault) {
       await demoteOtherDefaultOptions(parsed.data.tourId, created.id);
     }
 
@@ -1151,7 +1153,10 @@ export async function updateOptionStudioAction(
   }
 
   try {
-    if (!parsed.data.isDefault) {
+    const existingOptions = await listTourOptionDefaults(parsed.data.tourId);
+    const effectiveIsDefault = parsed.data.isDefault || existingOptions.length === 1;
+
+    if (!effectiveIsDefault) {
       const canUnset = await canUnsetOptionDefault(parsed.data.tourId, parsed.data.optionId);
       if (!canUnset) {
         return {
@@ -1176,7 +1181,7 @@ export async function updateOptionStudioAction(
           originalPrice: parsed.data.originalPrice,
           discountPct: parsed.data.discountPct,
           pricingType: parsed.data.pricingType,
-          isDefault: parsed.data.isDefault,
+          isDefault: effectiveIsDefault,
           isPopular: parsed.data.isPopular,
           reserveNowPay: parsed.data.reserveNowPay,
           sortOrder: parsed.data.sortOrder,
@@ -1197,7 +1202,7 @@ export async function updateOptionStudioAction(
       }
     );
 
-    if (parsed.data.isDefault) {
+    if (effectiveIsDefault) {
       await demoteOtherDefaultOptions(parsed.data.tourId, parsed.data.optionId);
     }
 
