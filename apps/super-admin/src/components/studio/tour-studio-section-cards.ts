@@ -77,26 +77,6 @@ export const SECTION_CARDS: SectionCardDef[] = [
     getCompletionState: (s) => getTourStudioSectionCompletion(s).media,
   },
 
-  // ── Variants & Pricing tab ──────────────────────────────────────────────
-  {
-    id: 'pricing-availability',
-    overviewId: 'pricing',
-    label: 'Pricing & Posture',
-    kicker: 'Base price & commercial model',
-    getSummary: (s) => {
-      const parts: string[] = [s.tour.priceBand];
-      parts.push(`${s.options.length} option${s.options.length !== 1 ? 's' : ''}`);
-      if (s.bookingQuestionsCount > 0) parts.push(`${s.bookingQuestionsCount} booking Q`);
-      return parts.join(' · ');
-    },
-    getWarnings: (s) => {
-      const w: string[] = [];
-      if (s.options.length === 0) w.push('No sellable options');
-      if (s.price === 0) w.push('Base price is zero');
-      return w;
-    },
-    getCompletionState: (s) => getTourStudioSectionCompletion(s)['pricing-availability'],
-  },
   // ── Availability tab ────────────────────────────────────────────────────
   {
     id: 'availability',
@@ -372,7 +352,6 @@ export const SECTION_TO_TAB: Record<FormSection, TourStudioTabId> = {
   basics: 'basics',
   taxonomy: 'basics',
   media: 'media',
-  'pricing-availability': 'variants-pricing',
   availability: 'availability',
   'meeting-point': 'logistics',
   'about-activity': 'about-activity',

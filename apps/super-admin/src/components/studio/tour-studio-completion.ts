@@ -59,11 +59,6 @@ export function getTourStudioSectionCompletion(
         ? 'watch'
         : 'ready',
     'meeting-point': studio.meetingPointsCount === 0 ? 'watch' : 'ready',
-    'pricing-availability': !optionSummary.hasOptions
-      ? 'blocked'
-      : studio.price === 0
-        ? 'watch'
-        : 'ready',
     availability: (() => {
       if (optionSummary.activeOptions.length === 0) return 'watch' as const;
       if (optionSummary.allSellable) return 'ready' as const;

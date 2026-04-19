@@ -60,9 +60,9 @@ export function TourStudioWorkspace({
 }) {
   const router = useRouter();
   const sectionByOnboardingStep: Record<OnboardingStep, FormSection> = {
-    option: 'pricing-availability',
+    option: 'availability',
     media: 'media',
-    pricing: 'pricing-availability',
+    pricing: 'availability',
     studio: 'basics',
   };
   const initialFocusedSection = onboarding
@@ -108,7 +108,7 @@ export function TourStudioWorkspace({
   const handleOnboardingStep = useCallback(
     (step: OnboardingStep) => {
       if (step === 'option') {
-        handleFocusSection('pricing-availability');
+        handleFocusSection('availability');
         setPreviewOpen(false);
         setDrawerState('list');
         return;
@@ -119,7 +119,7 @@ export function TourStudioWorkspace({
         return;
       }
       if (step === 'pricing') {
-        handleFocusSection('pricing-availability');
+        handleFocusSection('availability');
         return;
       }
       handleFocusSection('basics');

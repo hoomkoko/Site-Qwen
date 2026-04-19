@@ -2614,6 +2614,8 @@ textarea {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
+  position: relative;
+  z-index: 1;
 }
 
 .studio-checkbox {
@@ -8424,6 +8426,9 @@ body {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  isolation: isolate;
+  position: relative;
+  z-index: 0;
 }
 
 .gmp-search-input {
@@ -21976,4 +21981,75 @@ dialog::backdrop {
   display: flex;
   gap: var(--space-2);
   justify-content: flex-end;
+}
+
+/* ── Meeting point cards ─────────────────────────────────────────────────────── */
+
+.meeting-points-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.meeting-points-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.meeting-point-cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.meeting-point-card {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface-content);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+}
+
+.meeting-point-card-num {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  margin-top: 4px;
+}
+
+.meeting-point-card-fields {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.meeting-point-card-delete {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  padding: 4px;
+  line-height: 1;
+  border-radius: var(--radius-sm);
+  flex-shrink: 0;
+  margin-top: 2px;
+  font-family: inherit;
+}
+
+.meeting-point-card-delete:hover {
+  background: var(--surface-raised);
+  color: var(--danger);
 }

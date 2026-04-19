@@ -1,14 +1,13 @@
 export const TOUR_STUDIO_TABS = [
   { id: 'basics', label: 'Basics', shortcut: '1' },
   { id: 'media', label: 'Media', shortcut: '2' },
-  { id: 'variants-pricing', label: 'Variants & Pricing', shortcut: '3' },
-  { id: 'availability', label: 'Availability', shortcut: '4' },
-  { id: 'logistics', label: 'Logistics', shortcut: '5' },
-  { id: 'about-activity', label: 'About This Activity', shortcut: '6' },
-  { id: 'content', label: 'Content', shortcut: '7' },
-  { id: 'important-info', label: 'Important Info', shortcut: '8' },
-  { id: 'seo-merch', label: 'SEO & Merchandising', shortcut: '9' },
-  { id: 'preview-qa', label: 'Preview & QA', shortcut: '0' },
+  { id: 'availability', label: 'Availability', shortcut: '3' },
+  { id: 'logistics', label: 'Logistics', shortcut: '4' },
+  { id: 'about-activity', label: 'About This Activity', shortcut: '5' },
+  { id: 'content', label: 'Content', shortcut: '6' },
+  { id: 'important-info', label: 'Important Info', shortcut: '7' },
+  { id: 'seo-merch', label: 'SEO & Merchandising', shortcut: '8' },
+  { id: 'preview-qa', label: 'Preview & QA', shortcut: '9' },
 ] as const;
 
 export type TourStudioTabId = (typeof TOUR_STUDIO_TABS)[number]['id'];
@@ -19,7 +18,6 @@ export const DEFAULT_TAB: TourStudioTabId = 'basics';
 export const TAB_OVERVIEW_IDS: Record<TourStudioTabId, readonly string[]> = {
   basics: ['basics', 'taxonomy'],
   media: ['media'],
-  'variants-pricing': ['pricing'],
   availability: ['availability'],
   logistics: ['logistics'],
   'about-activity': ['about-activity'],

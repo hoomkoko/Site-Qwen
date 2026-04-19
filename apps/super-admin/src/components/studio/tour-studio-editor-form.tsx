@@ -96,24 +96,15 @@ function toDateValue(value: string | null) {
 
 // ─── RowData parse helpers for InlineRepeaterTable ───────────────────────────
 
-function parseQuestionRows(questions: SuperAdminTourStudio['bookingQuestions']): RowData[] {
-  return questions.map((q, i) => ({
-    id: createRowId('question', i),
-    question: q.question,
-    required: q.required ? 'required' : 'optional',
-  }));
-}
+type MeetingPointEntry = {
+  id: string;
+  address: string;
+  instructions: string;
+  lat: string;
+  lng: string;
+};
 
-function parseAddonRows(addons: SuperAdminTourStudio['addons']): RowData[] {
-  return addons.map((addon, i) => ({
-    id: addon.id ?? createRowId('addon', i),
-    label: addon.label,
-    price: addon.price,
-    perPerson: addon.perPerson ? 'per-person' : 'one-time',
-  }));
-}
-
-function parseMeetingPointRows(value: unknown): RowData[] {
+function parseMeetingPoints(value: unknown): MeetingPointEntry[] {
   return asRecordArray(value).map((record, i) => ({
     id: createRowId('meeting', i),
     address: asString(record.address),
@@ -144,52 +135,6 @@ function parseFaqRows(value: unknown): RowData[] {
 }
 
 // ─── Column definitions for InlineRepeaterTable ──────────────────────────────
-
-const bookingQuestionColumns = [
-  {
-    key: 'question',
-    label: 'Question',
-    type: 'text' as const,
-    placeholder: 'e.g. Any dietary requirements?',
-  },
-  {
-    key: 'required',
-    label: 'Required?',
-    type: 'select' as const,
-    options: [
-      { value: 'required', label: 'Required' },
-      { value: 'optional', label: 'Optional' },
-    ],
-    width: '120px',
-  },
-];
-
-const addonColumns = [
-  { key: 'label', label: 'Label', type: 'text' as const, placeholder: 'e.g. Audio guide' },
-  { key: 'price', label: 'Price', type: 'number' as const, width: '100px' },
-  {
-    key: 'perPerson',
-    label: 'Mode',
-    type: 'select' as const,
-    options: [
-      { value: 'per-person', label: 'Per person' },
-      { value: 'one-time', label: 'One-time' },
-    ],
-    width: '120px',
-  },
-];
-
-const meetingPointColumns = [
-  { key: 'address', label: 'Address', type: 'text' as const, placeholder: 'e.g. 12 Rue de Rivoli' },
-  {
-    key: 'instructions',
-    label: 'Instructions',
-    type: 'text' as const,
-    placeholder: 'Look for the guide with a red flag',
-  },
-  { key: 'lat', label: 'Lat', type: 'number' as const, width: '100px' },
-  { key: 'lng', label: 'Lng', type: 'number' as const, width: '100px' },
-];
 
 const itineraryColumns = [
   { key: 'title', label: 'Stop title', type: 'text' as const, placeholder: 'e.g. Eiffel Tower' },
@@ -382,69 +327,55 @@ export function TourStudioEditorForm({
   const supportedLangs = Array.isArray(guideInfo?.supportedLangs) ? guideInfo.supportedLangs : [];
   const meetingInfo = asRecord(studio.meetingInfo);
 
+  // ── Meeting points state ──────────────────────────────────────────────────
+  const [meetingPoints, setMeetingPoints] = useState<MeetingPointEntry[]>(() =>
+    parseMeetingPoints(meetingInfo?.meetingPoints)
+  );
+  const [addMpOpen, setAddMpOpen] = useState(false);
+  const [pendingMpLocation, setPendingMpLocation] = useState<{
+    lat: string;
+    lng: string;
+    address: string;
+  } | null>(null);
+  const [pendingMpAddress, setPendingMpAddress] = useState('');
+
+  const handleMpLocationPicked = useCallback(
+    (location: { lat: string; lng: string; address: string }) => {
+      setPendingMpLocation(location);
+      setPendingMpAddress((a) => (a ? a : location.address));
+    },
+    []
+  );
+
+  const handleConfirmAddMp = useCallback(() => {
+    if (!pendingMpLocation) return;
+    setMeetingPoints((pts) => [
+      ...pts,
+      {
+        id: createRowId('meeting', pts.length),
+        address: pendingMpAddress.trim() || pendingMpLocation.address,
+        instructions: '',
+        lat: pendingMpLocation.lat,
+        lng: pendingMpLocation.lng,
+      },
+    ]);
+    setPendingMpLocation(null);
+    setPendingMpAddress('');
+    setAddMpOpen(false);
+    markDirty();
+  }, [pendingMpLocation, pendingMpAddress, markDirty]);
+
+  const handleCancelAddMp = useCallback(() => {
+    setAddMpOpen(false);
+    setPendingMpLocation(null);
+    setPendingMpAddress('');
+  }, []);
+
   // ── Controlled InlineRepeaterTable state ─────────────────────────────────
-  const [bookingQuestionRows, setBookingQuestionRows] = useState<RowData[]>(() =>
-    parseQuestionRows(studio.bookingQuestions)
-  );
-  const [addonRows, setAddonRows] = useState<RowData[]>(() => parseAddonRows(studio.addons));
-  const [meetingPointRows, setMeetingPointRows] = useState<RowData[]>(() =>
-    parseMeetingPointRows(meetingInfo?.meetingPoints)
-  );
   const [itineraryRows, setItineraryRows] = useState<RowData[]>(() =>
     parseItineraryRows(studio.itineraryDraft)
   );
   const [faqRows, setFaqRows] = useState<RowData[]>(() => parseFaqRows(tourContent?.faqs));
-
-  // ── Options drag and drop state ──────────────────────────────────────
-  const [optionsList, setOptionsList] = useState<TourStudioOptionCard[]>(() => studio.options);
-  // Use a ref so drop handler never reads stale closure state
-  const draggingOptionIdRef = useRef<string | null>(null);
-  const [draggingOptionId, setDraggingOptionId] = useState<string | null>(null);
-  const [dragOverOptionId, setDragOverOptionId] = useState<string | null>(null);
-
-  useEffect(() => {
-    setOptionsList(studio.options);
-  }, [studio.options]);
-
-  function handleOptionDragStart(event: React.DragEvent, id: string) {
-    draggingOptionIdRef.current = id;
-    setDraggingOptionId(id);
-    // Required for Firefox — DnD won't initiate without setData
-    event.dataTransfer.setData('text/plain', id);
-    event.dataTransfer.effectAllowed = 'move';
-  }
-
-  function handleOptionDragOver(event: React.DragEvent, id: string) {
-    event.preventDefault();
-    event.dataTransfer.dropEffect = 'move';
-    if (id !== dragOverOptionId) setDragOverOptionId(id);
-  }
-
-  function handleOptionDrop(event: React.DragEvent, targetId: string) {
-    event.preventDefault();
-    const sourceId = draggingOptionIdRef.current;
-    setDragOverOptionId(null);
-    draggingOptionIdRef.current = null;
-    setDraggingOptionId(null);
-    if (sourceId && sourceId !== targetId) {
-      setOptionsList((prev) => {
-        const fromIndex = prev.findIndex((o) => o.id === sourceId);
-        const toIndex = prev.findIndex((o) => o.id === targetId);
-        if (fromIndex === -1 || toIndex === -1) return prev;
-        const next = [...prev];
-        const [moved] = next.splice(fromIndex, 1);
-        next.splice(toIndex, 0, moved);
-        return next;
-      });
-      markDirty();
-    }
-  }
-
-  function handleOptionDragEnd() {
-    draggingOptionIdRef.current = null;
-    setDraggingOptionId(null);
-    setDragOverOptionId(null);
-  }
 
   // ── Conditional form behavior state ──────────────────────────────────────
   const [meetingTypeState, setMeetingTypeState] = useState<string>(
@@ -457,46 +388,6 @@ export function TourStudioEditorForm({
   const [videoUrlState, setVideoUrlState] = useState<string>(studio.videoUrl ?? '');
   const [verticalVideoState, setVerticalVideoState] = useState<string>(studio.verticalVideo ?? '');
   const defaultOption = useMemo(() => getDefaultOption(studio), [studio]);
-
-  const primaryMeetingPoint = useMemo(() => {
-    const firstRow = meetingPointRows[0];
-    return {
-      address: asString(firstRow?.address) ?? '',
-      lat: asString(firstRow?.lat) ?? '',
-      lng: asString(firstRow?.lng) ?? '',
-    };
-  }, [meetingPointRows]);
-
-  const handlePrimaryMeetingPointChange = useCallback(
-    (location: { lat: string; lng: string; address: string }) => {
-      setMeetingPointRows((rows) => {
-        if (rows.length === 0) {
-          return [
-            {
-              id: createRowId('meeting', 0),
-              address: location.address,
-              instructions: '',
-              lat: location.lat,
-              lng: location.lng,
-            },
-          ];
-        }
-
-        const [firstRow, ...restRows] = rows;
-        return [
-          {
-            ...firstRow,
-            address: location.address,
-            lat: location.lat,
-            lng: location.lng,
-          },
-          ...restRows,
-        ];
-      });
-      markDirty();
-    },
-    [markDirty]
-  );
 
   const [noEndDate, setNoEndDate] = useState(() => !studio.endDate);
 
@@ -943,179 +834,7 @@ export function TourStudioEditorForm({
         ) : null}
       </section>
 
-      {/* ── Variants & Pricing ──────────────────────────────────────────── */}
-      <section
-        id="tour-pricing-availability"
-        className="studio-guided-section"
-        data-collapsed={currentSection !== 'pricing-availability' ? 'true' : 'false'}
-      >
-        <div className="studio-guided-section-head">
-          <h3>Variants & Pricing</h3>
-          <StatusBadge tone={sectionStatus['pricing-availability']}>
-            {sectionStatus['pricing-availability']}
-          </StatusBadge>
-        </div>
-        <p>Set base pricing posture and manage option linkage.</p>
-        <div className="studio-form-grid">
-          <label className="field">
-            <span>Base price</span>
-            <input type="number" step="0.01" min="0" name="price" defaultValue={studio.price} />
-          </label>
-          <label className="field">
-            <span>Pricing type</span>
-            <select name="pricingType" defaultValue={studio.pricingType ?? 'PER_PERSON'}>
-              <option value="PER_PERSON">Per person</option>
-              <option value="PER_GROUP">Per group</option>
-              <option value="PER_HOUR">Per hour</option>
-            </select>
-          </label>
-          <label className="field">
-            <span>Adult price</span>
-            <input
-              type="number"
-              step="0.01"
-              min="0"
-              name="adultPrice"
-              defaultValue={studio.adultPrice ?? ''}
-            />
-          </label>
-          <label className="field">
-            <span>Child price</span>
-            <input
-              type="number"
-              step="0.01"
-              min="0"
-              name="childPrice"
-              defaultValue={studio.childPrice ?? ''}
-            />
-          </label>
-          <label className="field">
-            <span>Infant price</span>
-            <input
-              type="number"
-              step="0.01"
-              min="0"
-              name="infantPrice"
-              defaultValue={studio.infantPrice ?? ''}
-            />
-          </label>
-          <label className="field">
-            <span>Currency</span>
-            <input type="text" name="currency" defaultValue={studio.currency} />
-          </label>
-          <label className="field">
-            <span>Capacity</span>
-            <input
-              type="number"
-              min="1"
-              step="1"
-              name="capacity"
-              defaultValue={studio.capacity ?? 20}
-            />
-          </label>
-        </div>
-
-        {/* P1-06: Booking questions — replaced textarea with InlineRepeaterTable */}
-        <InlineRepeaterTable
-          name="bookingQuestions"
-          label="Booking questions"
-          columns={bookingQuestionColumns}
-          value={bookingQuestionRows}
-          addLabel="Add question"
-          emptyMessage="No booking questions configured."
-          hint="Questions shown to the customer during checkout."
-          onChange={(rows) => {
-            setBookingQuestionRows(rows);
-            markDirty();
-          }}
-        />
-
-        {/* P1-06: Add-ons — replaced textarea with InlineRepeaterTable */}
-        <InlineRepeaterTable
-          name="addons"
-          label="Add-ons"
-          columns={addonColumns}
-          value={addonRows}
-          addLabel="Add add-on"
-          emptyMessage="No add-ons configured."
-          hint="Optional extras customers can purchase at booking."
-          onChange={(rows) => {
-            setAddonRows(rows);
-            markDirty();
-          }}
-        />
-
-        <div className="studio-checkbox-grid">
-          <label className="studio-checkbox">
-            <input type="checkbox" name="isGroupPackage" defaultChecked={studio.isGroupPackage} />
-            <span>Group/package pricing</span>
-          </label>
-        </div>
-
-        {/* P2-10: OptionSummaryList — compact list of linked options */}
-        <div className="studio-option-summary-list">
-          <input type="hidden" name="optionsOrder" value={optionsList.map((o) => o.id).join(',')} />
-          <div className="studio-option-summary-list-header">
-            <span>Options ({optionsList.length})</span>
-            <button
-              type="button"
-              className="control-secondary-link"
-              onClick={() => onOpenOptions?.()}
-            >
-              Open options drawer
-            </button>
-          </div>
-          {optionsList.length === 0 ? (
-            <p className="studio-option-summary-empty">
-              No options yet. At least one active option with a price is required to publish.
-            </p>
-          ) : (
-            <ul className="studio-option-summary-items">
-              {optionsList.map((opt: TourStudioOptionCard) => (
-                <li
-                  key={opt.id}
-                  className="studio-option-summary-item"
-                  data-dragging={draggingOptionId === opt.id ? 'true' : undefined}
-                  data-drag-over={
-                    dragOverOptionId === opt.id && draggingOptionId !== opt.id ? 'true' : undefined
-                  }
-                  draggable
-                  onDragStart={(e) => handleOptionDragStart(e, opt.id)}
-                  onDragOver={(e) => handleOptionDragOver(e, opt.id)}
-                  onDragLeave={() => setDragOverOptionId(null)}
-                  onDrop={(e) => handleOptionDrop(e, opt.id)}
-                  onDragEnd={handleOptionDragEnd}
-                >
-                  <span
-                    className="studio-option-drag-handle"
-                    aria-hidden="true"
-                    title="Drag to reorder"
-                  >
-                    ⠿
-                  </span>
-                  <div className="studio-option-summary-item-main">
-                    <span className="studio-option-summary-item-title">{opt.title}</span>
-                    <span className="studio-option-summary-item-price">{opt.priceLabel}</span>
-                    <StatusBadge tone={opt.state}>{opt.state}</StatusBadge>
-                  </div>
-                  <div className="studio-option-summary-item-meta">
-                    <span>{opt.readinessScore}% ready</span>
-                    {opt.isDefault && <span className="studio-option-summary-badge">Default</span>}
-                    {opt.isPopular && <span className="studio-option-summary-badge">Popular</span>}
-                  </div>
-                  <button
-                    type="button"
-                    className="studio-option-summary-item-edit"
-                    onClick={() => onOpenOptions?.(opt.id)}
-                  >
-                    Edit
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </section>
+      <input type="hidden" name="optionsOrder" value={studio.options.map((o) => o.id).join(',')} />
 
       {/* ── Availability ───────────────────────────────────────────────────── */}
       <section
@@ -1241,34 +960,139 @@ export function TourStudioEditorForm({
         </div>
 
         {meetingTypeState !== 'PICKUP_ONLY' && (
-          <InlineRepeaterTable
-            name="meetingPoints"
-            label="Meeting points"
-            columns={meetingPointColumns}
-            value={meetingPointRows}
-            addLabel="Add meeting point"
-            emptyMessage="No meeting points configured."
-            hint="Where guests should gather. At least one meeting point is required."
-            onChange={(rows) => {
-              setMeetingPointRows(rows);
-              markDirty();
-            }}
-          />
-        )}
-
-        {meetingTypeState !== 'PICKUP_ONLY' && (
-          <div className="field-span-full">
-            <span className="studio-preset-label">Meeting point map</span>
-            <GoogleMapsPicker
-              lat={primaryMeetingPoint.lat}
-              lng={primaryMeetingPoint.lng}
-              address={primaryMeetingPoint.address}
-              onLocationChange={handlePrimaryMeetingPointChange}
+          <div className="meeting-points-section">
+            <input
+              type="hidden"
+              name="meetingPoints"
+              value={JSON.stringify(
+                meetingPoints.map(({ address, instructions, lat, lng }) => ({
+                  address,
+                  instructions,
+                  lat,
+                  lng,
+                }))
+              )}
             />
-            <span className="field-hint">
-              Map updates the first meeting point row. You can still add additional points in the
-              table above.
-            </span>
+            <div className="meeting-points-head">
+              <span className="studio-preset-label">Meeting points ({meetingPoints.length})</span>
+            </div>
+
+            {meetingPoints.length > 0 && (
+              <div className="meeting-point-cards">
+                {meetingPoints.map((mp, i) => (
+                  <div key={mp.id} className="meeting-point-card">
+                    <div className="meeting-point-card-num">{i + 1}</div>
+                    <div className="meeting-point-card-fields">
+                      <label className="field">
+                        <span>Address</span>
+                        <input
+                          type="text"
+                          value={mp.address}
+                          onChange={(e) => {
+                            setMeetingPoints((pts) =>
+                              pts.map((p) =>
+                                p.id === mp.id ? { ...p, address: e.target.value } : p
+                              )
+                            );
+                            markDirty();
+                          }}
+                          placeholder="e.g. 12 Rue de Rivoli, Paris"
+                        />
+                      </label>
+                      <label className="field">
+                        <span>Instructions (optional)</span>
+                        <input
+                          type="text"
+                          value={mp.instructions}
+                          onChange={(e) => {
+                            setMeetingPoints((pts) =>
+                              pts.map((p) =>
+                                p.id === mp.id ? { ...p, instructions: e.target.value } : p
+                              )
+                            );
+                            markDirty();
+                          }}
+                          placeholder="e.g. Look for guide with red flag"
+                        />
+                      </label>
+                    </div>
+                    <button
+                      type="button"
+                      className="meeting-point-card-delete"
+                      aria-label="Remove meeting point"
+                      onClick={() => {
+                        setMeetingPoints((pts) => pts.filter((p) => p.id !== mp.id));
+                        markDirty();
+                      }}
+                    >
+                      ✕
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div className="itinerary-stop-adder">
+              {!addMpOpen ? (
+                <button
+                  type="button"
+                  className="control-secondary-link"
+                  onClick={() => setAddMpOpen(true)}
+                >
+                  + Add meeting point
+                </button>
+              ) : (
+                <div className="itinerary-stop-adder-panel">
+                  <div className="itinerary-stop-adder-head">
+                    <strong>Find meeting location</strong>
+                    <button
+                      type="button"
+                      className="ts-dialog-close"
+                      aria-label="Cancel"
+                      onClick={handleCancelAddMp}
+                    >
+                      ✕
+                    </button>
+                  </div>
+                  <GoogleMapsPicker
+                    lat={pendingMpLocation?.lat ?? ''}
+                    lng={pendingMpLocation?.lng ?? ''}
+                    address={pendingMpLocation?.address ?? ''}
+                    onLocationChange={handleMpLocationPicked}
+                  />
+                  {pendingMpLocation && (
+                    <div className="itinerary-stop-adder-confirm">
+                      <label className="field">
+                        <span>Address</span>
+                        <input
+                          type="text"
+                          value={pendingMpAddress}
+                          onChange={(e) => setPendingMpAddress(e.target.value)}
+                          placeholder="Edit address..."
+                        />
+                      </label>
+                      <div className="itinerary-stop-adder-actions">
+                        <button
+                          type="button"
+                          className="control-secondary-link"
+                          onClick={handleCancelAddMp}
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="button"
+                          className="control-primary-link"
+                          onClick={handleConfirmAddMp}
+                          disabled={!pendingMpAddress.trim() && !pendingMpLocation.address}
+                        >
+                          Add meeting point
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
         )}
 
@@ -1985,7 +1809,7 @@ export function TourStudioEditorForm({
                   studio.options.length > 0
                     ? `${studio.options.length} option(s) · From $${studio.price}`
                     : 'No options configured',
-                section: 'pricing-availability' as const,
+                section: 'availability' as const,
               },
               {
                 id: 'logistics',

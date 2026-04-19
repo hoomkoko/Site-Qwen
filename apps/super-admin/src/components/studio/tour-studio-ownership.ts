@@ -32,11 +32,6 @@ const TOUR_STUDIO_OWNERSHIP: Record<TourStudioSection, SectionOwnership> = {
     tourOwned: ['Meeting type, pickup defaults, meeting points'],
     optionOwned: ['Only override logistics when the option truly differs'],
   },
-  'pricing-availability': {
-    summary: 'Tour baseline + option sellable pricing and schedule.',
-    tourOwned: ['Reference/base commercial posture'],
-    optionOwned: ['Sellable prices, slots, capacity, availability details'],
-  },
   availability: {
     summary: 'Cross-option schedule, capacity and sellability operations dashboard.',
     tourOwned: ['Schedule readiness overview, bulk operations, schedule cloning'],
