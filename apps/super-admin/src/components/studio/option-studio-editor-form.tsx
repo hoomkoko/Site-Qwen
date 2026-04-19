@@ -592,6 +592,9 @@ export function OptionStudioEditorForm({
             </select>
           </label>
           <div className="field field-span-full">
+            <span className="field-hint">Passenger restrictions</span>
+          </div>
+          <div className="field field-span-full">
             <span className="field-hint">
               Capacity inheritance: <InheritanceIndicator inherited={inheritsCapacity} />
             </span>
@@ -727,6 +730,16 @@ export function OptionStudioEditorForm({
               min="0"
               name="childPrice"
               defaultValue={option.childPrice ?? ''}
+            />
+          </label>
+          <label className="field">
+            <span>Infant price</span>
+            <input
+              type="number"
+              step="0.01"
+              min="0"
+              name="infantPrice"
+              defaultValue={option.infantPrice ?? ''}
             />
           </label>
           <label className="field">

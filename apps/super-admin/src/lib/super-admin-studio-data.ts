@@ -75,6 +75,7 @@ interface AdminGatewayTourOptionRecord {
   description?: string | null;
   price?: number | null;
   childPrice?: number | null;
+  infantPrice?: number | null;
   originalPrice?: number | null;
   discountPct?: number | null;
   pricingType?: string | null;
@@ -172,6 +173,7 @@ export interface TourStudioOptionCard {
   status: string;
   price: number;
   childPrice: number | null;
+  infantPrice: number | null;
   originalPrice: number | null;
   discountPct: number | null;
   pricingType: string;
@@ -330,6 +332,7 @@ export function createEmptyOptionCard(
     status: partial?.status ?? 'draft',
     price: partial?.price ?? 0,
     childPrice: partial?.childPrice ?? null,
+    infantPrice: partial?.infantPrice ?? null,
     originalPrice: partial?.originalPrice ?? null,
     discountPct: partial?.discountPct ?? null,
     pricingType: partial?.pricingType ?? 'PER_PERSON',
@@ -380,6 +383,7 @@ function formatCurrency(amount: number, currency = 'TRY') {
 function formatPriceLabel(
   amount?: number | null,
   childPrice?: number | null,
+  infantPrice?: number | null,
   originalPrice?: number | null,
   currency?: string | null
 ) {
@@ -390,6 +394,9 @@ function formatPriceLabel(
   const base = formatCurrency(amount, currency ?? 'TRY');
   const extras = [
     childPrice && childPrice > 0 ? `child ${formatCurrency(childPrice, currency ?? 'TRY')}` : null,
+    infantPrice && infantPrice > 0
+      ? `infant ${formatCurrency(infantPrice, currency ?? 'TRY')}`
+      : null,
     originalPrice && originalPrice > amount
       ? `was ${formatCurrency(originalPrice, currency ?? 'TRY')}`
       : null,
@@ -779,10 +786,17 @@ function mapOptionCard(
     status: option.status ?? 'active',
     price: option.price ?? 0,
     childPrice: option.childPrice ?? null,
+    infantPrice: option.infantPrice ?? null,
     originalPrice: option.originalPrice ?? null,
     discountPct: option.discountPct ?? null,
     pricingType: option.pricingType ?? 'PER_PERSON',
-    priceLabel: formatPriceLabel(option.price, option.childPrice, option.originalPrice, currency),
+    priceLabel: formatPriceLabel(
+      option.price,
+      option.childPrice,
+      option.infantPrice,
+      option.originalPrice,
+      currency
+    ),
     readinessScore: readiness.score,
     state: readiness.state,
     isDefault: Boolean(option.isDefault),

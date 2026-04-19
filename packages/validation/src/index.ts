@@ -248,6 +248,7 @@ export const superAdminOptionStudioUpdateSchema = z.object({
   status: z.string().trim().min(1).max(50),
   price: z.coerce.number().min(0),
   childPrice: z.coerce.number().min(0).optional().nullable(),
+  infantPrice: z.coerce.number().min(0).optional().nullable(),
   originalPrice: z.coerce.number().min(0).optional().nullable(),
   discountPct: z.coerce.number().int().min(0).max(100).optional().nullable(),
   pricingType: z.string().trim().min(1).max(100).default('PER_PERSON'),

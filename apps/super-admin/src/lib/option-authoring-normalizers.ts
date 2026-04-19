@@ -153,7 +153,7 @@ export function normalizeTourOptionForAuthoring(
       pricingType: option.pricingType,
       basePrice: option.price,
       childPrice: option.childPrice,
-      infantPrice: asNumber(pricing?.infantPrice),
+      infantPrice: option.infantPrice ?? asNumber(pricing?.infantPrice),
       originalPrice: option.originalPrice,
       discountPct: option.discountPct,
       pricingTiers: option.pricingTiers,
