@@ -185,8 +185,8 @@ const conditionalQuestionColumns: ColumnDef[] = [
 
 const sections = [
   ['identity-sellability', 'Identity & Sellability'],
-  ['pricing-guests', 'Pricing & Guests'],
   ['schedule-operations', 'Schedule & Operations'],
+  ['pricing-guests', 'Pricing & Guests'],
   ['languages-questions-policies', 'Languages, Questions & Policies'],
 ] as const;
 
@@ -373,7 +373,7 @@ export function OptionStudioEditorForm({
       <section
         id="option-identity"
         className="studio-guided-section"
-        hidden={currentSection !== 'identity-sellability'}
+        data-collapsed={currentSection !== 'identity-sellability' ? 'true' : undefined}
         aria-hidden={currentSection !== 'identity-sellability'}
       >
         <div className="studio-guided-section-head">
@@ -463,7 +463,7 @@ export function OptionStudioEditorForm({
       <section
         id="option-availability"
         className="studio-guided-section"
-        hidden={currentSection !== 'schedule-operations'}
+        data-collapsed={currentSection !== 'schedule-operations' ? 'true' : undefined}
         aria-hidden={currentSection !== 'schedule-operations'}
       >
         <div className="studio-guided-section-head">
@@ -723,7 +723,7 @@ export function OptionStudioEditorForm({
       <section
         id="option-pricing"
         className="studio-guided-section"
-        hidden={currentSection !== 'pricing-guests'}
+        data-collapsed={currentSection !== 'pricing-guests' ? 'true' : undefined}
         aria-hidden={currentSection !== 'pricing-guests'}
       >
         <div className="studio-guided-section-head">
@@ -850,7 +850,7 @@ export function OptionStudioEditorForm({
       <section
         id="option-policies"
         className="studio-guided-section"
-        hidden={currentSection !== 'languages-questions-policies'}
+        data-collapsed={currentSection !== 'languages-questions-policies' ? 'true' : undefined}
         aria-hidden={currentSection !== 'languages-questions-policies'}
       >
         <div className="studio-guided-section-head">
@@ -1141,7 +1141,7 @@ export function OptionStudioEditorForm({
       <section
         id="option-guest"
         className="studio-guided-section"
-        hidden={currentSection !== 'languages-questions-policies'}
+        data-collapsed={currentSection !== 'languages-questions-policies' ? 'true' : undefined}
         aria-hidden={currentSection !== 'languages-questions-policies'}
       >
         <div className="studio-guided-section-head">
@@ -1226,7 +1226,7 @@ export function OptionStudioEditorForm({
       <section
         id="option-commercial"
         className="studio-guided-section"
-        hidden={currentSection !== 'identity-sellability'}
+        data-collapsed={currentSection !== 'identity-sellability' ? 'true' : undefined}
         aria-hidden={currentSection !== 'identity-sellability'}
       >
         <div className="studio-guided-section-head">
