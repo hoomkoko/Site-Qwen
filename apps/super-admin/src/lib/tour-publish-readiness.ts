@@ -114,8 +114,8 @@ export function evaluateTourPublishReadiness(
   if (normalized.tour.content.highlights.length < 3) {
     warnings.push('Highlights should include at least 3 bullets.');
   }
-  if (!normalized.tour.aboutActivity.cancellationLabel) {
-    warnings.push('About activity cancellation label is not set.');
+  if (!normalized.tour.aboutActivity.freeCancellation) {
+    warnings.push('About activity free-cancellation signal is not enabled.');
   }
 
   const passed = checks.filter((check) => check.pass).length;
