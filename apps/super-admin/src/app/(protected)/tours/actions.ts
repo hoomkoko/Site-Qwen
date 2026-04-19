@@ -565,6 +565,8 @@ function buildOptionPayload(formData: FormData) {
   const channelVisibilityLanguages = normalizeMultilineInput(
     formData.get('channelVisibilityLanguages')
   );
+  const availabilityType = parseOptionalText(formData.get('availabilityType'));
+  const pricingPosture = parseOptionalText(formData.get('pricingPosture'));
   const optionAddonsRaw =
     typeof formData.get('optionAddons') === 'string'
       ? (formData.get('optionAddons') as string).trim()
@@ -798,6 +800,10 @@ function buildOptionPayload(formData: FormData) {
       languageGuide: {
         guideModeNotes,
         channelVisibilityLanguages,
+      },
+      operations: {
+        availabilityType,
+        pricingPosture,
       },
       addonsAndQuestions: {
         addons: addonRows,

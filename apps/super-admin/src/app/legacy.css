@@ -14590,6 +14590,86 @@ body {
   color: #d94040;
 }
 
+.ts-inherit-indicator {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.ts-inherit-indicator-inherited {
+  background: rgba(20, 184, 166, 0.12);
+  color: #0f766e;
+}
+
+.ts-inherit-indicator-custom {
+  background: rgba(245, 158, 11, 0.14);
+  color: #92400e;
+}
+
+.ts-option-compare-panel {
+  display: grid;
+  gap: 12px;
+}
+
+.ts-option-compare-controls {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.ts-option-compare-grid {
+  display: grid;
+  grid-template-columns: 180px 1fr 1fr;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.ts-option-compare-head {
+  background: rgba(255, 255, 255, 0.92);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.ts-option-compare-row {
+  display: contents;
+}
+
+.ts-option-compare-label,
+.ts-option-compare-value {
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.84rem;
+  color: var(--ink);
+}
+
+.ts-option-compare-label {
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.9);
+}
+
+.ts-option-compare-value {
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.ts-option-compare-row-same .ts-option-compare-value {
+  color: var(--muted);
+}
+
+.ts-option-compare-actions {
+  display: flex;
+  gap: 10px;
+}
+
 /* Option summary card actions (Tour Studio overview inline cards) */
 
 .option-summary-actions {

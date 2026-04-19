@@ -99,6 +99,131 @@ export function OptionPreviewHint({ option }: { option: TourStudioOptionCard }) 
   );
 }
 
+function OptionComparePanel({
+  options,
+  leftId,
+  rightId,
+  onChangeLeft,
+  onChangeRight,
+  onEdit,
+}: {
+  options: TourStudioOptionCard[];
+  leftId: string | null;
+  rightId: string | null;
+  onChangeLeft: (id: string) => void;
+  onChangeRight: (id: string) => void;
+  onEdit: (id: string) => void;
+}) {
+  const left = options.find((option) => option.id === leftId) ?? null;
+  const right = options.find((option) => option.id === rightId) ?? null;
+  const rows = [
+    {
+      label: 'Title',
+      left: left?.title ?? '—',
+      right: right?.title ?? '—',
+    },
+    {
+      label: 'Price',
+      left: left?.priceLabel ?? '—',
+      right: right?.priceLabel ?? '—',
+    },
+    {
+      label: 'Pricing type',
+      left: left?.pricingType ?? '—',
+      right: right?.pricingType ?? '—',
+    },
+    {
+      label: 'Schedule',
+      left: left?.scheduleSummary ?? '—',
+      right: right?.scheduleSummary ?? '—',
+    },
+    {
+      label: 'Capacity',
+      left: left?.capacitySummary ?? '—',
+      right: right?.capacitySummary ?? '—',
+    },
+    {
+      label: 'Languages',
+      left: left?.languageSummary ?? '—',
+      right: right?.languageSummary ?? '—',
+    },
+    {
+      label: 'Cancellation',
+      left: left?.cancellationSummary ?? '—',
+      right: right?.cancellationSummary ?? '—',
+    },
+    {
+      label: 'Meeting',
+      left: left?.meetingSummary ?? '—',
+      right: right?.meetingSummary ?? '—',
+    },
+    {
+      label: 'Summary bullets',
+      left: left?.summaryBullets.join(' • ') || '—',
+      right: right?.summaryBullets.join(' • ') || '—',
+    },
+  ];
+
+  return (
+    <section className="ts-option-compare-panel" aria-label="Compare options">
+      <div className="ts-option-compare-controls">
+        <label className="field">
+          <span>Option A</span>
+          <select value={leftId ?? ''} onChange={(event) => onChangeLeft(event.target.value)}>
+            {options.map((option) => (
+              <option key={option.id} value={option.id}>
+                {option.title}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="field">
+          <span>Option B</span>
+          <select value={rightId ?? ''} onChange={(event) => onChangeRight(event.target.value)}>
+            {options.map((option) => (
+              <option key={option.id} value={option.id}>
+                {option.title}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+
+      <div className="ts-option-compare-grid">
+        <div className="ts-option-compare-head">Metric</div>
+        <div className="ts-option-compare-head">{left?.title ?? 'Option A'}</div>
+        <div className="ts-option-compare-head">{right?.title ?? 'Option B'}</div>
+        {rows.map((row) => {
+          const same = row.left === row.right;
+          return (
+            <div
+              key={row.label}
+              className={`ts-option-compare-row ${same ? 'ts-option-compare-row-same' : ''}`}
+            >
+              <div className="ts-option-compare-label">{row.label}</div>
+              <div className="ts-option-compare-value">{row.left}</div>
+              <div className="ts-option-compare-value">{row.right}</div>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="ts-option-compare-actions">
+        {left ? (
+          <button type="button" className="control-secondary-link" onClick={() => onEdit(left.id)}>
+            Edit {left.title}
+          </button>
+        ) : null}
+        {right ? (
+          <button type="button" className="control-secondary-link" onClick={() => onEdit(right.id)}>
+            Edit {right.title}
+          </button>
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
 // ─── Option drawer row ────────────────────────────────────────────────────────
 
 export function OptionDrawerRow({
@@ -107,6 +232,7 @@ export function OptionDrawerRow({
   confirmArchiveId,
   actionPending,
   onEdit,
+  onCompare,
   onDuplicate,
   onSetDefault,
   onArchive,
@@ -118,6 +244,7 @@ export function OptionDrawerRow({
   confirmArchiveId: string | null;
   actionPending: boolean;
   onEdit: () => void;
+  onCompare: () => void;
   onDuplicate: () => void;
   onSetDefault: () => void;
   onArchive: () => void;
@@ -191,6 +318,15 @@ export function OptionDrawerRow({
           <button type="button" className="ts-section-edit-btn ts-option-edit-btn" onClick={onEdit}>
             Edit
           </button>
+          <button
+            type="button"
+            className="ts-option-row-action-btn"
+            onClick={onCompare}
+            disabled={actionPending || allOptions.length < 2}
+            title="Compare this option"
+          >
+            Compare
+          </button>
           {!option.isDefault && (
             <button
               type="button"
@@ -228,7 +364,7 @@ export function OptionDrawerRow({
 
 // ─── Option Studio drawer ─────────────────────────────────────────────────────
 
-type DrawerView = 'list' | 'edit' | 'create';
+type DrawerView = 'list' | 'edit' | 'create' | 'compare';
 const NEW_OPTION_DRAFT_ID = '__new_option__';
 
 export function OptionStudioDrawer({
@@ -244,6 +380,8 @@ export function OptionStudioDrawer({
 }) {
   const [view, setView] = useState<DrawerView>(initialOptionId ? 'edit' : 'list');
   const [selectedId, setSelectedId] = useState<string | null>(initialOptionId);
+  const [compareLeftId, setCompareLeftId] = useState<string | null>(null);
+  const [compareRightId, setCompareRightId] = useState<string | null>(null);
   const [editorDirty, setEditorDirty] = useState(false);
   const [confirmArchiveId, setConfirmArchiveId] = useState<string | null>(null);
   const [actionPending, startActionTransition] = useTransition();
@@ -259,7 +397,7 @@ export function OptionStudioDrawer({
         if ((view === 'edit' || view === 'create') && editorDirty) {
           if (!window.confirm('You have unsaved changes. Close without saving?')) return;
         }
-        if (view === 'edit' || view === 'create') {
+        if (view === 'edit' || view === 'create' || view === 'compare') {
           setView('list');
           setSelectedId(null);
         } else onClose();
@@ -322,6 +460,16 @@ export function OptionStudioDrawer({
     setSelectedId(NEW_OPTION_DRAFT_ID);
     setEditorDirty(false);
     setView('create');
+  }
+
+  function handleOpenCompare(optionId?: string) {
+    const [first, second] = studio.options;
+    const fallbackLeft = optionId ?? first?.id ?? null;
+    const fallbackRight =
+      studio.options.find((option) => option.id !== fallbackLeft)?.id ?? second?.id ?? null;
+    setCompareLeftId(fallbackLeft);
+    setCompareRightId(fallbackRight);
+    setView('compare');
   }
 
   function handleSaveSuccess(result?: { entityId?: string; message: string }) {
@@ -388,17 +536,19 @@ export function OptionStudioDrawer({
         aria-label={
           view === 'list'
             ? 'Options'
-            : view === 'create'
-              ? 'Create option'
-              : selectedOption
-                ? `Edit option: ${selectedOption.title}`
-                : 'Create option'
+            : view === 'compare'
+              ? 'Compare options'
+              : view === 'create'
+                ? 'Create option'
+                : selectedOption
+                  ? `Edit option: ${selectedOption.title}`
+                  : 'Create option'
         }
       >
         {/* ── Drawer header ── */}
         <div className="ts-drawer-header">
           <div className="ts-drawer-header-left">
-            {view !== 'list' && selectedOption ? (
+            {view !== 'list' && view !== 'compare' && selectedOption ? (
               <div className="ts-drawer-edit-header-content">
                 <button type="button" className="ts-drawer-back-btn" onClick={handleBackToList}>
                   ← Options
@@ -418,6 +568,17 @@ export function OptionStudioDrawer({
                   <span className="ts-drawer-option-price">{selectedOption.priceLabel}</span>
                 </div>
               </div>
+            ) : view === 'compare' ? (
+              <div className="ts-drawer-edit-header-content">
+                <button type="button" className="ts-drawer-back-btn" onClick={handleBackToList}>
+                  â† Options
+                </button>
+                <div className="ts-drawer-edit-identity">
+                  <div className="ts-drawer-edit-title-row">
+                    <h2 className="ts-dialog-title ts-drawer-option-title">Compare options</h2>
+                  </div>
+                </div>
+              </div>
             ) : (
               <div>
                 <span className="ts-dialog-kicker">Tour Studio</span>
@@ -431,6 +592,15 @@ export function OptionStudioDrawer({
           <div className="ts-drawer-header-right">
             {view === 'edit' && selectedOption && selectedOption.id && (
               <div className="ts-drawer-edit-actions">
+                <button
+                  type="button"
+                  className="control-secondary-link ts-header-btn"
+                  onClick={() => handleOpenCompare(selectedOption.id)}
+                  disabled={actionPending || studio.options.length < 2}
+                  title="Compare this option"
+                >
+                  Compare
+                </button>
                 <button
                   type="button"
                   className="control-secondary-link ts-header-btn"
@@ -503,7 +673,7 @@ export function OptionStudioDrawer({
           })()}
 
         {/* ── Warning compact panel (edit view) ── */}
-        {view !== 'list' && optionWarnings.length > 0 && (
+        {(view === 'edit' || view === 'create') && optionWarnings.length > 0 && (
           <div className="ts-drawer-warning-panel">
             {optionWarnings.map((w, i) => (
               <div key={i} className="ts-drawer-warning-row" data-severity={w.severity}>
@@ -516,7 +686,16 @@ export function OptionStudioDrawer({
 
         {/* ── Drawer body ── */}
         <div className="ts-drawer-body">
-          {view !== 'list' && selectedOption ? (
+          {view === 'compare' ? (
+            <OptionComparePanel
+              options={studio.options}
+              leftId={compareLeftId}
+              rightId={compareRightId}
+              onChangeLeft={setCompareLeftId}
+              onChangeRight={setCompareRightId}
+              onEdit={handleEditOption}
+            />
+          ) : view !== 'list' && selectedOption ? (
             <>
               {/* Option preview hint */}
               <OptionPreviewHint option={selectedOption} />
@@ -535,6 +714,15 @@ export function OptionStudioDrawer({
             <div className="ts-drawer-option-list">
               {/* List header actions */}
               <div className="ts-drawer-list-header">
+                {studio.options.length >= 2 && (
+                  <button
+                    type="button"
+                    className="control-secondary-link"
+                    onClick={() => handleOpenCompare()}
+                  >
+                    Compare options
+                  </button>
+                )}
                 <button
                   type="button"
                   className="control-secondary-link"
@@ -565,6 +753,7 @@ export function OptionStudioDrawer({
                     confirmArchiveId={confirmArchiveId}
                     actionPending={actionPending}
                     onEdit={() => handleEditOption(option.id)}
+                    onCompare={() => handleOpenCompare(option.id)}
                     onDuplicate={() => handleDuplicate(option.id)}
                     onSetDefault={() => handleSetDefault(option.id)}
                     onArchive={() => setConfirmArchiveId(option.id)}

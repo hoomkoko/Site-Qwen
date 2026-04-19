@@ -1,14 +1,5 @@
 'use client';
-
-import Link from 'next/link';
-import {
-  useActionState,
-  useEffect,
-  useMemo,
-  useState,
-  type MouseEvent,
-  type ReactNode,
-} from 'react';
+import { useActionState, useEffect, useMemo, useState } from 'react';
 
 import {
   createOptionStudioAction,
@@ -16,11 +7,7 @@ import {
   updateOptionStudioAction,
 } from '@/app/(protected)/tours/actions';
 import { StatusBadge } from '@/components/shell/status-badge';
-import {
-  PublishReadinessPanel,
-  UnsavedChangesBar,
-  ValidationSummaryPanel,
-} from '@/components/workspace/control-plane-primitives';
+import { UnsavedChangesBar } from '@/components/workspace/control-plane-primitives';
 import { DayOfWeekSelector } from '@/components/workspace/day-of-week-selector';
 import {
   InlineRepeaterTable,
@@ -48,7 +35,6 @@ import {
   asRecordArray,
   asString,
   createRowId,
-  issues,
   joinLines,
 } from './studio-data-helpers';
 
@@ -206,7 +192,7 @@ const conditionalQuestionColumns: ColumnDef[] = [
 // ─── Section definitions ─────────────────────────────────────────────────────
 
 const sections = [
-  ['identity-sellability', 'Identity & Offer'],
+  ['identity-sellability', 'Identity & Sellability'],
   ['pricing-guests', 'Pricing & Guests'],
   ['schedule-operations', 'Schedule & Operations'],
   ['languages-questions-policies', 'Languages, Questions & Policies'],
@@ -242,6 +228,24 @@ function toCanonicalOptionSection(section: OptionSection | undefined): Canonical
     return 'languages-questions-policies';
   }
   return section;
+}
+
+function InheritanceIndicator({
+  inherited,
+  inheritedLabel = 'Inherited from tour',
+  customLabel = 'Custom for this option',
+}: {
+  inherited: boolean;
+  inheritedLabel?: string;
+  customLabel?: string;
+}) {
+  return (
+    <span
+      className={`ts-inherit-indicator ${inherited ? 'ts-inherit-indicator-inherited' : 'ts-inherit-indicator-custom'}`}
+    >
+      {inherited ? inheritedLabel : customLabel}
+    </span>
+  );
 }
 
 // ─── Main component ──────────────────────────────────────────────────────────
@@ -284,10 +288,13 @@ export function OptionStudioEditorForm({
   const identityContent = asRecord(optionContent?.identity);
   const sellableSummary = asRecord(optionContent?.sellableSummary);
   const pricingContent = asRecord(optionContent?.pricing);
+  const operationsContent = asRecord(optionContent?.operations);
   const languageGuide = asRecord(optionContent?.languageGuide);
   const addonsAndQuestions = asRecord(optionContent?.addonsAndQuestions);
-  const releaseContent = asRecord(optionContent?.release);
-  const policyContent = asRecord(optionContent?.policy);
+  const inheritsCapacity = (asString(capacityRules?.mode) || 'inherits_tour') === 'inherits_tour';
+  const inheritsCancellation =
+    (asString(policyOverrides?.cancellationMode) || 'inherit') === 'inherit';
+  const inheritsMeeting = !option.meetingPoint && !meetingOverride?.address;
 
   const [pricingTierRows, setPricingTierRows] = useState<RowData[]>(() =>
     parsePricingTiersToRows(pricingContent?.pricingTiers)
@@ -364,56 +371,6 @@ export function OptionStudioEditorForm({
       publish: option.readinessScore >= 85 ? 'ready' : 'watch',
     };
   }, [option]);
-
-  const conflictMessages = [
-    ...(option.isDefault ? [] : ['No default option flag is set for this record.']),
-    ...(option.languages.length ? [] : ['Language coverage is empty.']),
-    ...(option.timeSlots.length ? [] : ['Time-slot posture is missing.']),
-    ...(option.price > 0 ? [] : ['Price must be greater than zero.']),
-  ];
-
-  const checklistItems = [
-    {
-      id: 'identity',
-      label: 'Identity',
-      done: sectionStatus['identity-sellability'] === 'ready',
-      detail: option.title || 'Title missing',
-      section: 'identity-sellability' as const,
-    },
-    {
-      id: 'availability',
-      label: 'Availability',
-      done: sectionStatus['schedule-operations'] === 'ready',
-      detail: option.scheduleSummary,
-      section: 'schedule-operations' as const,
-    },
-    {
-      id: 'pricing',
-      label: 'Pricing',
-      done: sectionStatus['pricing-guests'] === 'ready',
-      detail: option.price > 0 ? `From $${option.price}` : 'Price not set',
-      section: 'pricing-guests' as const,
-    },
-    {
-      id: 'guest',
-      label: 'Languages',
-      done: sectionStatus.guest === 'ready',
-      detail: option.languages.length
-        ? option.languages.slice(0, 3).join(', ')
-        : 'No languages set',
-      section: 'languages-questions-policies' as const,
-    },
-    {
-      id: 'commercial',
-      label: 'Summary bullets',
-      done: sectionStatus.commercial === 'ready',
-      detail:
-        option.summaryBullets.length >= 2
-          ? `${option.summaryBullets.length} bullets`
-          : `${option.summaryBullets.length}/2 required`,
-      section: 'identity-sellability' as const,
-    },
-  ];
 
   return (
     <form action={formAction} className="studio-form studio-guided-form" onChange={markDirty}>
@@ -512,14 +469,6 @@ export function OptionStudioEditorForm({
               defaultValue={option.sortOrder ?? ''}
             />
           </label>
-          <label className="field">
-            <span>Pricing type</span>
-            <select name="pricingType" defaultValue={option.pricingType}>
-              <option value="PER_PERSON">Per person</option>
-              <option value="PER_GROUP">Per group</option>
-              <option value="PER_HOUR">Per hour</option>
-            </select>
-          </label>
           <label className="field field-span-full">
             <span>Description</span>
             <textarea name="description" rows={4} defaultValue={option.description ?? ''} />
@@ -567,6 +516,16 @@ export function OptionStudioEditorForm({
         </div>
         <p>Define recurrence, operating windows, blackout dates, and capacity controls.</p>
         <div className="studio-form-grid">
+          <label className="field">
+            <span>Availability posture</span>
+            <select
+              name="availabilityType"
+              defaultValue={asString(operationsContent?.availabilityType) || 'START_TIME'}
+            >
+              <option value="START_TIME">Start time</option>
+              <option value="OPENING_HOURS">Opening hours</option>
+            </select>
+          </label>
           <TimezoneSelect
             name="scheduleTimezone"
             label="Schedule timezone"
@@ -690,13 +649,7 @@ export function OptionStudioEditorForm({
           </label>
           <div className="field field-span-full">
             <span className="field-hint">
-              Inheritance: capacity is{' '}
-              <strong>
-                {(asString(capacityRules?.mode) || 'inherits_tour') === 'inherits_tour'
-                  ? 'inherited from tour'
-                  : 'customized for this option'}
-              </strong>
-              .
+              Capacity inheritance: <InheritanceIndicator inherited={inheritsCapacity} />
             </span>
           </div>
           <label className="field">
@@ -811,6 +764,14 @@ export function OptionStudioEditorForm({
         <p>Set traveler pricing, tier rules, and channel-specific pricing notes.</p>
         <div className="studio-form-grid">
           <label className="field">
+            <span>Pricing type</span>
+            <select name="pricingType" defaultValue={option.pricingType}>
+              <option value="PER_PERSON">Per person</option>
+              <option value="PER_GROUP">Per group</option>
+              <option value="PER_HOUR">Per hour</option>
+            </select>
+          </label>
+          <label className="field">
             <span>Adult price</span>
             <input type="number" step="0.01" min="0" name="price" defaultValue={option.price} />
           </label>
@@ -843,6 +804,15 @@ export function OptionStudioEditorForm({
               max="100"
               name="discountPct"
               defaultValue={option.discountPct ?? ''}
+            />
+          </label>
+          <label className="field field-span-full">
+            <span>Pricing posture note</span>
+            <input
+              type="text"
+              name="pricingPosture"
+              defaultValue={asString(operationsContent?.pricingPosture)}
+              placeholder="e.g. Group package favored over per-person pricing"
             />
           </label>
           <label className="field field-span-full">
@@ -902,13 +872,7 @@ export function OptionStudioEditorForm({
         </div>
         <p>Use overrides only when this option differs from tour defaults.</p>
         <p className="field-hint">
-          Inheritance: cancellation is{' '}
-          <strong>
-            {(asString(policyOverrides?.cancellationMode) || 'inherit') === 'inherit'
-              ? 'inherited from tour'
-              : 'customized for this option'}
-          </strong>
-          .
+          Cancellation inheritance: <InheritanceIndicator inherited={inheritsCancellation} />
         </p>
         <div className="studio-form-grid">
           <label className="field">
@@ -937,11 +901,7 @@ export function OptionStudioEditorForm({
           </label>
           <div className="field field-span-full">
             <span className="field-hint">
-              Inheritance: meeting note is{' '}
-              <strong>
-                {option.meetingPoint ? 'customized for this option' : 'inherited from tour'}
-              </strong>
-              .
+              Meeting logistics inheritance: <InheritanceIndicator inherited={inheritsMeeting} />
             </span>
           </div>
           <label className="field">
@@ -1040,6 +1000,112 @@ export function OptionStudioEditorForm({
               rows={3}
               defaultValue={asString(policyOverrides?.privateBookingPolicy)}
             />
+          </label>
+          <label className="field">
+            <span>Override label</span>
+            <input
+              type="text"
+              name="meetingOverrideLabel"
+              defaultValue={asString(meetingOverride?.label)}
+            />
+          </label>
+          <label className="field">
+            <span>Override address</span>
+            <input
+              type="text"
+              name="meetingOverrideAddress"
+              defaultValue={asString(meetingOverride?.address)}
+            />
+          </label>
+          <label className="field field-span-full">
+            <span>Override instructions</span>
+            <textarea
+              name="meetingOverrideInstructions"
+              rows={3}
+              defaultValue={asString(meetingOverride?.instructions)}
+            />
+          </label>
+          <label className="field">
+            <span>Override latitude</span>
+            <input
+              type="number"
+              step="any"
+              name="meetingOverrideLat"
+              defaultValue={toInputValue(meetingOverride?.lat)}
+            />
+          </label>
+          <label className="field">
+            <span>Override longitude</span>
+            <input
+              type="number"
+              step="any"
+              name="meetingOverrideLng"
+              defaultValue={toInputValue(meetingOverride?.lng)}
+            />
+          </label>
+          <label className="field field-span-full">
+            <span>Override map URL</span>
+            <input
+              type="url"
+              name="meetingOverrideMapUrl"
+              defaultValue={asString(meetingOverride?.mapUrl)}
+            />
+          </label>
+          <label className="field">
+            <span>Stock warning threshold</span>
+            <input
+              type="number"
+              step="1"
+              min="0"
+              name="stockWarningThreshold"
+              defaultValue={toInputValue(asRecord(optionContent?.release)?.stockWarningThreshold)}
+            />
+          </label>
+          <label className="field field-span-full">
+            <span>Release notes</span>
+            <textarea
+              name="releaseNotes"
+              rows={3}
+              defaultValue={asString(asRecord(optionContent?.release)?.releaseNotes)}
+            />
+          </label>
+          <label className="field field-span-full">
+            <span>Age restriction override</span>
+            <textarea
+              name="ageRestrictionOverride"
+              rows={3}
+              defaultValue={asString(asRecord(optionContent?.policy)?.ageRestrictionOverride)}
+            />
+          </label>
+          <label className="field field-span-full">
+            <span>Important note override</span>
+            <textarea
+              name="importantNoteOverride"
+              rows={3}
+              defaultValue={asString(asRecord(optionContent?.policy)?.importantNoteOverride)}
+            />
+          </label>
+        </div>
+        <div className="studio-checkbox-grid">
+          <label className="studio-checkbox">
+            <input type="checkbox" name="reserveNowPay" defaultChecked={option.reserveNowPay} />
+            <span>Reserve now pay later</span>
+          </label>
+          <label className="studio-checkbox">
+            <input
+              type="checkbox"
+              name="manualSoldOutOverride"
+              defaultChecked={asBoolean(asRecord(optionContent?.release)?.manualSoldOutOverride)}
+            />
+            <span>Manual sold-out override</span>
+          </label>
+          <label className="studio-checkbox">
+            <input
+              type="checkbox"
+              name="pickupOverrideEnabled"
+              defaultChecked={asBoolean(meetingOverride?.pickupOverrideEnabled)}
+            />
+            <span>Pickup override enabled</span>
           </label>
         </div>
       </section>
@@ -1195,206 +1261,6 @@ export function OptionStudioEditorForm({
           </label>
         </div>
       </section>
-
-      <section
-        id="option-publish"
-        className="studio-guided-section"
-        hidden={activeSection !== 'publish'}
-        aria-hidden={activeSection !== 'publish'}
-      >
-        <div className="studio-guided-section-head">
-          <h3>Publish</h3>
-          <StatusBadge tone={sectionStatus.publish}>{sectionStatus.publish}</StatusBadge>
-        </div>
-        <p>Finalize release notes, manual overrides, and meeting/policy context.</p>
-
-        <div className="studio-whats-left">
-          <span className="studio-whats-left-title">Readiness checklist</span>
-          <ul className="studio-whats-left-list">
-            {checklistItems.map((item) => (
-              <li
-                key={item.id}
-                className="studio-whats-left-item"
-                data-done={item.done ? 'true' : 'false'}
-              >
-                <span className="studio-whats-left-icon" aria-hidden="true">
-                  {item.done ? '✓' : '✗'}
-                </span>
-                <span className="studio-whats-left-label">{item.label}</span>
-                <span className="studio-whats-left-detail">{item.detail}</span>
-                {!item.done && (
-                  <button
-                    type="button"
-                    className="studio-whats-left-fix"
-                    onClick={() => setActiveSection(item.section)}
-                  >
-                    Fix ↗
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <div className="studio-fact-grid">
-          <div>
-            <span>Readiness</span>
-            <strong>{option.readinessScore}%</strong>
-          </div>
-          <div>
-            <span>Schedule</span>
-            <strong>{option.scheduleSummary}</strong>
-          </div>
-          <div>
-            <span>Capacity</span>
-            <strong>{option.capacitySummary}</strong>
-          </div>
-          <div>
-            <span>Languages</span>
-            <strong>{option.languageSummary}</strong>
-          </div>
-          <div>
-            <span>Meeting</span>
-            <strong>{option.meetingSummary}</strong>
-          </div>
-          <div>
-            <span>Cancellation</span>
-            <strong>{option.cancellationSummary}</strong>
-          </div>
-        </div>
-
-        {conflictMessages.length > 0 && (
-          <ValidationSummaryPanel
-            title="Conflict detection"
-            issues={issues(conflictMessages, 'warning')}
-          />
-        )}
-
-        <div className="studio-form-grid">
-          <label className="studio-checkbox">
-            <input
-              type="checkbox"
-              name="manualSoldOutOverride"
-              defaultChecked={asBoolean(releaseContent?.manualSoldOutOverride)}
-            />
-            <span>Manual sold-out override</span>
-          </label>
-          <label className="field">
-            <span>Stock warning threshold</span>
-            <input
-              type="number"
-              step="1"
-              min="0"
-              name="stockWarningThreshold"
-              defaultValue={toInputValue(releaseContent?.stockWarningThreshold)}
-            />
-          </label>
-          <label className="field field-span-full">
-            <span>Release notes</span>
-            <textarea
-              name="releaseNotes"
-              rows={3}
-              defaultValue={asString(releaseContent?.releaseNotes)}
-            />
-          </label>
-          <label className="field">
-            <span>Age restriction override</span>
-            <textarea
-              name="ageRestrictionOverride"
-              rows={3}
-              defaultValue={asString(policyContent?.ageRestrictionOverride)}
-            />
-          </label>
-          <label className="field">
-            <span>Important note override</span>
-            <textarea
-              name="importantNoteOverride"
-              rows={3}
-              defaultValue={asString(policyContent?.importantNoteOverride)}
-            />
-          </label>
-          <label className="field">
-            <span>Override label</span>
-            <input
-              type="text"
-              name="meetingOverrideLabel"
-              defaultValue={asString(meetingOverride?.label)}
-            />
-          </label>
-          <label className="field">
-            <span>Override address</span>
-            <input
-              type="text"
-              name="meetingOverrideAddress"
-              defaultValue={asString(meetingOverride?.address)}
-            />
-          </label>
-          <label className="field field-span-full">
-            <span>Override instructions</span>
-            <textarea
-              name="meetingOverrideInstructions"
-              rows={4}
-              defaultValue={asString(meetingOverride?.instructions)}
-            />
-          </label>
-          <label className="field">
-            <span>Override latitude</span>
-            <input
-              type="number"
-              step="any"
-              name="meetingOverrideLat"
-              defaultValue={toInputValue(meetingOverride?.lat)}
-            />
-          </label>
-          <label className="field">
-            <span>Override longitude</span>
-            <input
-              type="number"
-              step="any"
-              name="meetingOverrideLng"
-              defaultValue={toInputValue(meetingOverride?.lng)}
-            />
-          </label>
-          <label className="field field-span-full">
-            <span>Override map URL</span>
-            <input
-              type="url"
-              name="meetingOverrideMapUrl"
-              defaultValue={asString(meetingOverride?.mapUrl)}
-            />
-          </label>
-        </div>
-        <div className="studio-checkbox-grid">
-          <label className="studio-checkbox">
-            <input type="checkbox" name="reserveNowPay" defaultChecked={option.reserveNowPay} />
-            <span>Reserve now pay later</span>
-          </label>
-          <label className="studio-checkbox">
-            <input
-              type="checkbox"
-              name="pickupOverrideEnabled"
-              defaultChecked={asBoolean(meetingOverride?.pickupOverrideEnabled)}
-            />
-            <span>Pickup override enabled</span>
-          </label>
-        </div>
-        <PublishReadinessPanel
-          score={option.readinessScore}
-          blockers={conflictMessages.length}
-          warnings={Math.max(0, 3 - Math.min(3, conflictMessages.length))}
-          draftState={option.state}
-          lastUpdated={option.updatedLabel}
-          hint={option.nextAction}
-          actions={
-            drawerMode ? null : (
-              <Link href={`/tours/${tourId}`} className="control-secondary-link">
-                Back to Tour Studio
-              </Link>
-            )
-          }
-        />
-      </section>
-
       {isDirty ? (
         <UnsavedChangesBar message="You have unsaved option changes. Save before leaving this editor." />
       ) : null}
