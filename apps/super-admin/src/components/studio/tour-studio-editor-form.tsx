@@ -7,6 +7,10 @@ import {
   createTourStudioAction,
   type StudioMutationState,
   updateTourStudioAction,
+  bulkBlockDatesAction,
+  bulkUnblockDatesAction,
+  bulkAdjustCapacityAction,
+  cloneScheduleAction,
 } from '@/app/(protected)/tours/actions';
 import { useUnsavedChanges } from '@/lib/use-unsaved-changes';
 import { StatusBadge } from '@/components/shell/status-badge';
@@ -28,6 +32,7 @@ import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import type { SuperAdminTourStudio, TourStudioOptionCard } from '@/lib/super-admin-studio-data';
 
 import { GuardedBackLink } from './guarded-back-link';
+import { AvailabilityOperationsPanel } from './availability-operations-panel';
 import { StudioSubmitButton } from './studio-submit-button';
 import { getTourStudioSectionCompletion } from './tour-studio-completion';
 import {
@@ -1069,22 +1074,6 @@ export function TourStudioEditorForm({
             <span>Exclusions</span>
             <textarea name="excludes" rows={4} defaultValue={joinLines(studio.excludes)} />
           </label>
-          <label className="field">
-            <span>Marketing badges</span>
-            <textarea
-              name="marketingBadges"
-              rows={3}
-              defaultValue={joinLines(asStringList(summary?.marketingBadges))}
-            />
-          </label>
-          <label className="field">
-            <span>Trust labels</span>
-            <textarea
-              name="trustLabels"
-              rows={3}
-              defaultValue={joinLines(asStringList(summary?.trustLabels))}
-            />
-          </label>
         </div>
 
         <InlineRepeaterTable
@@ -1114,36 +1103,6 @@ export function TourStudioEditorForm({
             markDirty();
           }}
         />
-        <div className="studio-checkbox-grid">
-          <label className="studio-checkbox">
-            <input
-              type="checkbox"
-              name="likelyToSellOut"
-              defaultChecked={asBoolean(summary?.likelyToSellOut)}
-            />
-            <span>Likely to sell out</span>
-          </label>
-          <label className="studio-checkbox">
-            <input
-              type="checkbox"
-              name="bestSeller"
-              defaultChecked={asBoolean(summary?.bestSeller)}
-            />
-            <span>Best seller</span>
-          </label>
-          <label className="studio-checkbox">
-            <input type="checkbox" name="topRated" defaultChecked={asBoolean(summary?.topRated)} />
-            <span>Top rated</span>
-          </label>
-          <label className="studio-checkbox">
-            <input
-              type="checkbox"
-              name="officialGuide"
-              defaultChecked={asBoolean(summary?.officialGuide)}
-            />
-            <span>Official guide</span>
-          </label>
-        </div>
       </section>
 
       {/* ── Important info ─────────────────────────────────────────────────── */}
@@ -1304,54 +1263,47 @@ export function TourStudioEditorForm({
           <StatusBadge tone={sectionStatus.availability}>{sectionStatus.availability}</StatusBadge>
         </div>
         <p>Schedule and capacity health across all active options.</p>
-        {studio.options.length === 0 ? (
-          <p className="studio-option-summary-empty">
-            No options configured. Create options first to manage availability.
-          </p>
-        ) : (
-          <div className="studio-availability-dashboard">
-            <table className="studio-availability-table">
-              <thead>
-                <tr>
-                  <th>Option</th>
-                  <th>Status</th>
-                  <th>Schedule</th>
-                  <th>Capacity</th>
-                </tr>
-              </thead>
-              <tbody>
-                {studio.options.map((opt: TourStudioOptionCard) => (
-                  <tr
-                    key={opt.id}
-                    data-inactive={opt.status.toLowerCase() === 'inactive' ? 'true' : undefined}
-                  >
-                    <td>{opt.title}</td>
-                    <td>
-                      <StatusBadge tone={opt.state}>{opt.status}</StatusBadge>
-                    </td>
-                    <td>{opt.scheduleSummary}</td>
-                    <td>{opt.capacitySummary ?? '—'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <ValidationSummaryPanel
-              title="Schedule health"
-              hideWhenClean
-              issues={(() => {
-                const active = studio.options.filter((o) => o.status.toLowerCase() !== 'inactive');
-                const needsSchedule = active.filter((o) => o.scheduleSummary === 'Schedule needed');
-                if (needsSchedule.length > 0) {
-                  return issues(
-                    needsSchedule.map((o) => `"${o.title}" needs a schedule configured.`),
-                    'warning'
-                  );
-                }
-                return [];
-              })()}
-            />
-          </div>
-        )}
+        <AvailabilityOperationsPanel
+          options={studio.options}
+          tourId={studio.tour.id ?? ''}
+          onEditOption={(optionId) => onOpenOptions?.(optionId)}
+          onBulkBlockDates={async (optionIds, startDate, endDate, reason) => {
+            const result = await bulkBlockDatesAction(
+              studio.tour.id ?? '',
+              optionIds,
+              startDate,
+              endDate,
+              reason
+            );
+            if (result.success) toast.success(result.message);
+            else toast.error(result.message);
+          }}
+          onBulkUnblockDates={async (optionIds, startDate, endDate) => {
+            const result = await bulkUnblockDatesAction(
+              studio.tour.id ?? '',
+              optionIds,
+              startDate,
+              endDate
+            );
+            if (result.success) toast.success(result.message);
+            else toast.error(result.message);
+          }}
+          onBulkAdjustCapacity={async (optionIds, mode, maxGuests) => {
+            const result = await bulkAdjustCapacityAction(
+              studio.tour.id ?? '',
+              optionIds,
+              mode,
+              maxGuests
+            );
+            if (result.success) toast.success(result.message);
+            else toast.error(result.message);
+          }}
+          onCloneSchedule={async (sourceId, targetIds) => {
+            const result = await cloneScheduleAction(studio.tour.id ?? '', sourceId, targetIds);
+            if (result.success) toast.success(result.message);
+            else toast.error(result.message);
+          }}
+        />
       </section>
 
       {/* ── Preview & QA ───────────────────────────────────────────────────── */}
@@ -1439,6 +1391,52 @@ export function TourStudioEditorForm({
               defaultValue={asString(seo?.searchSnippet)}
               placeholder="Custom snippet shown in search engine results."
             />
+          </label>
+          <label className="field">
+            <span>Marketing badges</span>
+            <textarea
+              name="marketingBadges"
+              rows={3}
+              defaultValue={joinLines(asStringList(summary?.marketingBadges))}
+            />
+          </label>
+          <label className="field">
+            <span>Trust labels</span>
+            <textarea
+              name="trustLabels"
+              rows={3}
+              defaultValue={joinLines(asStringList(summary?.trustLabels))}
+            />
+          </label>
+        </div>
+        <div className="studio-checkbox-grid">
+          <label className="studio-checkbox">
+            <input
+              type="checkbox"
+              name="likelyToSellOut"
+              defaultChecked={asBoolean(summary?.likelyToSellOut)}
+            />
+            <span>Likely to sell out</span>
+          </label>
+          <label className="studio-checkbox">
+            <input
+              type="checkbox"
+              name="bestSeller"
+              defaultChecked={asBoolean(summary?.bestSeller)}
+            />
+            <span>Best seller</span>
+          </label>
+          <label className="studio-checkbox">
+            <input type="checkbox" name="topRated" defaultChecked={asBoolean(summary?.topRated)} />
+            <span>Top rated</span>
+          </label>
+          <label className="studio-checkbox">
+            <input
+              type="checkbox"
+              name="officialGuide"
+              defaultChecked={asBoolean(summary?.officialGuide)}
+            />
+            <span>Official guide</span>
           </label>
         </div>
       </section>

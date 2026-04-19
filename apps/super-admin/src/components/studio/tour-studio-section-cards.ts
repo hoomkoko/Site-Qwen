@@ -120,12 +120,15 @@ export const SECTION_CARDS: SectionCardDef[] = [
     id: 'availability',
     overviewId: 'availability',
     label: 'Availability',
-    kicker: 'Schedule & capacity health',
+    kicker: 'Schedule, capacity & sellability',
     getSummary: (s) => {
       const activeOptions = s.options.filter((o) => o.status.toLowerCase() !== 'inactive');
       if (!activeOptions.length) return 'No active options to evaluate';
       const scheduled = activeOptions.filter((o) => o.scheduleSummary !== 'Schedule needed');
-      return `${scheduled.length}/${activeOptions.length} option${activeOptions.length !== 1 ? 's' : ''} with schedule`;
+      const sellable = activeOptions.filter(
+        (o) => o.scheduleSummary !== 'Schedule needed' && o.readinessScore >= 60
+      );
+      return `${sellable.length}/${activeOptions.length} sellable · ${scheduled.length}/${activeOptions.length} scheduled`;
     },
     getWarnings: (s) => {
       const w: string[] = [];
@@ -134,13 +137,22 @@ export const SECTION_CARDS: SectionCardDef[] = [
       if (needsSchedule.length > 0) {
         w.push(`${needsSchedule.length} option(s) missing schedule`);
       }
+      const notSellable = active.filter(
+        (o) => o.scheduleSummary !== 'Schedule needed' && o.readinessScore < 60
+      );
+      if (notSellable.length > 0) {
+        w.push(`${notSellable.length} scheduled option(s) not yet sellable`);
+      }
       return w;
     },
     getCompletionState: (s) => {
       const active = s.options.filter((o) => o.status.toLowerCase() !== 'inactive');
       if (!active.length) return 'watch';
       const allScheduled = active.every((o) => o.scheduleSummary !== 'Schedule needed');
-      return allScheduled ? 'ready' : 'watch';
+      const allSellable = active.every(
+        (o) => o.scheduleSummary !== 'Schedule needed' && o.readinessScore >= 60
+      );
+      return allSellable ? 'ready' : allScheduled ? 'watch' : 'blocked';
     },
   },
 

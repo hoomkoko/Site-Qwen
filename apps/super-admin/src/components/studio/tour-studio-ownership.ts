@@ -43,9 +43,9 @@ const TOUR_STUDIO_OWNERSHIP: Record<TourStudioSection, SectionOwnership> = {
     optionOwned: ['Identity, pricing tiers, schedule, languages, questions, policy overrides'],
   },
   availability: {
-    summary: 'Cross-option schedule health dashboard.',
-    tourOwned: ['Schedule readiness overview'],
-    optionOwned: ['Option-level schedule and capacity'],
+    summary: 'Cross-option schedule, capacity and sellability operations dashboard.',
+    tourOwned: ['Schedule readiness overview, bulk operations, schedule cloning'],
+    optionOwned: ['Option-level schedule, capacity and blackout configuration'],
   },
   'about-activity': {
     summary: 'Tour-owned storefront trust signals.',
@@ -56,7 +56,7 @@ const TOUR_STUDIO_OWNERSHIP: Record<TourStudioSection, SectionOwnership> = {
   },
   content: {
     summary: 'Tour-owned storefront content and marketing copy.',
-    tourOwned: ['Short/long description, highlights, inclusions, exclusions, badges, FAQ'],
+    tourOwned: ['Short/long description, highlights, inclusions, exclusions, FAQ'],
     optionOwned: ['Variant-specific summary only'],
   },
   'important-info': {
@@ -72,8 +72,10 @@ const TOUR_STUDIO_OWNERSHIP: Record<TourStudioSection, SectionOwnership> = {
     optionOwned: ['Variant consistency impact on QA'],
   },
   'homepage-merchandising': {
-    summary: 'Tour-owned SEO and merchandising posture.',
-    tourOwned: ['Featured status, badges/tags, metadata'],
+    summary: 'Tour-owned SEO, merchandising posture and commercial flags.',
+    tourOwned: [
+      'Featured status, badges/tags, metadata, marketing badges, trust labels, sell-out/bestseller/top-rated flags',
+    ],
     optionOwned: [],
   },
 };

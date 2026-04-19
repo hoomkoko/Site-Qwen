@@ -50,7 +50,14 @@ export function getTourStudioSectionCompletion(
     'meeting-point': studio.meetingPointsCount === 0 ? 'watch' : 'ready',
     'pricing-availability': !hasOptions ? 'blocked' : studio.price === 0 ? 'watch' : 'ready',
     options: !hasOptions ? 'blocked' : hasDefaultOption ? 'ready' : 'watch',
-    availability: activeOptions.length === 0 ? 'watch' : allScheduled ? 'ready' : 'watch',
+    availability: (() => {
+      if (activeOptions.length === 0) return 'watch' as const;
+      const allSellable = activeOptions.every(
+        (o) => o.scheduleSummary !== 'Schedule needed' && o.readinessScore >= 60
+      );
+      if (allSellable) return 'ready' as const;
+      return allScheduled ? ('watch' as const) : ('blocked' as const);
+    })(),
     'about-activity': aboutActivity?.cancellation || aboutActivity?.ticketType ? 'ready' : 'watch',
     content: !studio.description ? 'blocked' : studio.highlights.length < 3 ? 'watch' : 'ready',
     'important-info': hasImportantInfo ? 'ready' : 'watch',

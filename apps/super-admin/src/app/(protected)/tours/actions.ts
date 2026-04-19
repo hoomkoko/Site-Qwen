@@ -1685,3 +1685,211 @@ export async function updateCatalogQaIssueAction(formData: FormData) {
 
   revalidateCatalogPaths();
 }
+
+// ─── Availability bulk operations ────────────────────────────────────────────
+
+interface AvailabilityActionResult {
+  success: boolean;
+  message: string;
+}
+
+export async function bulkBlockDatesAction(
+  tourId: string,
+  optionIds: string[],
+  startDate: string,
+  endDate: string,
+  reason: string
+): Promise<AvailabilityActionResult> {
+  await requireToursSurfaceAccess();
+
+  if (!tourId || optionIds.length === 0 || !startDate || !endDate) {
+    return { success: false, message: 'Missing required fields.' };
+  }
+
+  try {
+    await Promise.all(
+      optionIds.map(async (optionId) => {
+        const option = await fetchAdminGateway<Record<string, unknown>>(
+          `/api/admin/tours/${tourId}/options/${optionId}`
+        );
+
+        const existingRules =
+          option.scheduleRules && typeof option.scheduleRules === 'object'
+            ? (option.scheduleRules as Record<string, unknown>)
+            : {};
+        const existingBlackouts = Array.isArray(existingRules.blackoutDates)
+          ? (existingRules.blackoutDates as Array<Record<string, unknown>>)
+          : [];
+
+        const updatedBlackouts = [
+          ...existingBlackouts,
+          { startDate, endDate: endDate || null, reason: reason || null, scope: 'this-option' },
+        ];
+
+        await fetchAdminGateway(`/api/admin/tours/${tourId}/options/${optionId}`, {
+          method: 'PUT',
+          body: JSON.stringify({
+            scheduleRules: { ...existingRules, blackoutDates: updatedBlackouts },
+          }),
+        });
+      })
+    );
+
+    revalidateCatalogPaths(tourId);
+    return {
+      success: true,
+      message: `Blocked ${startDate} – ${endDate} for ${optionIds.length} option(s).`,
+    };
+  } catch (error) {
+    return {
+      success: false,
+      message:
+        error instanceof AdminGatewayError ? error.message : 'Could not block dates right now.',
+    };
+  }
+}
+
+export async function bulkUnblockDatesAction(
+  tourId: string,
+  optionIds: string[],
+  startDate: string,
+  endDate: string
+): Promise<AvailabilityActionResult> {
+  await requireToursSurfaceAccess();
+
+  if (!tourId || optionIds.length === 0 || !startDate || !endDate) {
+    return { success: false, message: 'Missing required fields.' };
+  }
+
+  try {
+    await Promise.all(
+      optionIds.map(async (optionId) => {
+        const option = await fetchAdminGateway<Record<string, unknown>>(
+          `/api/admin/tours/${tourId}/options/${optionId}`
+        );
+
+        const existingRules =
+          option.scheduleRules && typeof option.scheduleRules === 'object'
+            ? (option.scheduleRules as Record<string, unknown>)
+            : {};
+        const existingBlackouts = Array.isArray(existingRules.blackoutDates)
+          ? (existingRules.blackoutDates as Array<Record<string, unknown>>)
+          : [];
+
+        const updatedBlackouts = existingBlackouts.filter((b) => {
+          const bStart = typeof b.startDate === 'string' ? b.startDate : '';
+          const bEnd = typeof b.endDate === 'string' ? b.endDate : '';
+          return !(bStart >= startDate && (bEnd <= endDate || !bEnd));
+        });
+
+        await fetchAdminGateway(`/api/admin/tours/${tourId}/options/${optionId}`, {
+          method: 'PUT',
+          body: JSON.stringify({
+            scheduleRules: { ...existingRules, blackoutDates: updatedBlackouts },
+          }),
+        });
+      })
+    );
+
+    revalidateCatalogPaths(tourId);
+    return {
+      success: true,
+      message: `Unblocked ${startDate} – ${endDate} for ${optionIds.length} option(s).`,
+    };
+  } catch (error) {
+    return {
+      success: false,
+      message:
+        error instanceof AdminGatewayError ? error.message : 'Could not unblock dates right now.',
+    };
+  }
+}
+
+export async function bulkAdjustCapacityAction(
+  tourId: string,
+  optionIds: string[],
+  mode: string,
+  maxGuests: number
+): Promise<AvailabilityActionResult> {
+  await requireToursSurfaceAccess();
+
+  if (!tourId || optionIds.length === 0 || maxGuests < 1) {
+    return { success: false, message: 'Missing required fields.' };
+  }
+
+  try {
+    await Promise.all(
+      optionIds.map(async (optionId) => {
+        const option = await fetchAdminGateway<Record<string, unknown>>(
+          `/api/admin/tours/${tourId}/options/${optionId}`
+        );
+
+        const existingCapacity =
+          option.capacityRules && typeof option.capacityRules === 'object'
+            ? (option.capacityRules as Record<string, unknown>)
+            : {};
+
+        await fetchAdminGateway(`/api/admin/tours/${tourId}/options/${optionId}`, {
+          method: 'PUT',
+          body: JSON.stringify({
+            capacityRules: { ...existingCapacity, mode, maxGuests },
+          }),
+        });
+      })
+    );
+
+    revalidateCatalogPaths(tourId);
+    return {
+      success: true,
+      message: `Capacity updated to ${mode} / max ${maxGuests} for ${optionIds.length} option(s).`,
+    };
+  } catch (error) {
+    return {
+      success: false,
+      message:
+        error instanceof AdminGatewayError ? error.message : 'Could not adjust capacity right now.',
+    };
+  }
+}
+
+export async function cloneScheduleAction(
+  tourId: string,
+  sourceOptionId: string,
+  targetOptionIds: string[]
+): Promise<AvailabilityActionResult> {
+  await requireToursSurfaceAccess();
+
+  if (!tourId || !sourceOptionId || targetOptionIds.length === 0) {
+    return { success: false, message: 'Missing required fields.' };
+  }
+
+  try {
+    const source = await fetchAdminGateway<Record<string, unknown>>(
+      `/api/admin/tours/${tourId}/options/${sourceOptionId}`
+    );
+
+    const scheduleRules = source.scheduleRules ?? null;
+    const capacityRules = source.capacityRules ?? null;
+
+    await Promise.all(
+      targetOptionIds.map((targetId) =>
+        fetchAdminGateway(`/api/admin/tours/${tourId}/options/${targetId}`, {
+          method: 'PUT',
+          body: JSON.stringify({ scheduleRules, capacityRules }),
+        })
+      )
+    );
+
+    revalidateCatalogPaths(tourId);
+    return {
+      success: true,
+      message: `Schedule cloned to ${targetOptionIds.length} option(s).`,
+    };
+  } catch (error) {
+    return {
+      success: false,
+      message:
+        error instanceof AdminGatewayError ? error.message : 'Could not clone schedule right now.',
+    };
+  }
+}
