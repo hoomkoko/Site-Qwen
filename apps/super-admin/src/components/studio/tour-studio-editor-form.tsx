@@ -214,8 +214,6 @@ const itineraryColumns = [
     ],
     width: '110px',
   },
-  { key: 'lat', label: 'Lat', type: 'number' as const, width: '90px' },
-  { key: 'lng', label: 'Lng', type: 'number' as const, width: '90px' },
 ];
 
 const faqColumns = [
@@ -500,49 +498,47 @@ export function TourStudioEditorForm({
     [markDirty]
   );
 
-  const [focusedItineraryStopIndex, setFocusedItineraryStopIndex] = useState(0);
+  const [addStopOpen, setAddStopOpen] = useState(false);
+  const [pendingStopLocation, setPendingStopLocation] = useState<{
+    lat: string;
+    lng: string;
+    address: string;
+  } | null>(null);
+  const [pendingStopTitle, setPendingStopTitle] = useState('');
 
-  const focusedItineraryStop = useMemo(() => {
-    const row = itineraryRows[focusedItineraryStopIndex];
-    return {
-      lat: asString(row?.lat) ?? '',
-      lng: asString(row?.lng) ?? '',
-      address: asString(row?.title) ?? '',
-    };
-  }, [itineraryRows, focusedItineraryStopIndex]);
-
-  const handleItineraryStopLocationChange = useCallback(
+  const handleItineraryLocationPicked = useCallback(
     (location: { lat: string; lng: string; address: string }) => {
-      setItineraryRows((rows) => {
-        const idx = focusedItineraryStopIndex;
-        if (rows.length === 0) {
-          return [
-            {
-              id: createRowId('itinerary', 0),
-              title: location.address,
-              description: '',
-              duration: '',
-              type: 'visit',
-              lat: location.lat,
-              lng: location.lng,
-            },
-          ];
-        }
-        return rows.map((row, i) =>
-          i === idx
-            ? {
-                ...row,
-                lat: location.lat,
-                lng: location.lng,
-                title: row.title || location.address,
-              }
-            : row
-        );
-      });
-      markDirty();
+      setPendingStopLocation(location);
+      setPendingStopTitle((t) => (t ? t : location.address));
     },
-    [focusedItineraryStopIndex, markDirty]
+    []
   );
+
+  const handleConfirmAddStop = useCallback(() => {
+    if (!pendingStopLocation) return;
+    setItineraryRows((rows) => [
+      ...rows,
+      {
+        id: createRowId('itinerary', rows.length),
+        title: pendingStopTitle.trim() || pendingStopLocation.address,
+        description: '',
+        duration: '',
+        type: 'visit',
+        lat: pendingStopLocation.lat,
+        lng: pendingStopLocation.lng,
+      },
+    ]);
+    setPendingStopLocation(null);
+    setPendingStopTitle('');
+    setAddStopOpen(false);
+    markDirty();
+  }, [pendingStopLocation, pendingStopTitle, markDirty]);
+
+  const handleCancelAddStop = useCallback(() => {
+    setAddStopOpen(false);
+    setPendingStopLocation(null);
+    setPendingStopTitle('');
+  }, []);
 
   // ── Controlled merchandising preset state ────────────────────────────────
   const [selectedMarketingBadges, setSelectedMarketingBadges] = useState<Set<string>>(() => {
@@ -1462,44 +1458,74 @@ export function TourStudioEditorForm({
           label="Itinerary"
           columns={itineraryColumns}
           value={itineraryRows}
-          addLabel="Add stop"
           emptyMessage="No itinerary stops configured."
           hint="Step-by-step route and activity breakdown."
           onChange={(rows) => {
             setItineraryRows(rows);
-            setFocusedItineraryStopIndex((i) => Math.min(i, Math.max(0, rows.length - 1)));
             markDirty();
           }}
         />
 
-        <div className="field-span-full">
-          <span className="studio-preset-label">Itinerary stop map</span>
-          {itineraryRows.length > 1 && (
-            <div className="ts-section-filter-list" style={{ marginBottom: '10px' }}>
-              {itineraryRows.map((row, i) => (
+        <div className="itinerary-stop-adder">
+          {!addStopOpen ? (
+            <button
+              type="button"
+              className="control-secondary-link"
+              onClick={() => setAddStopOpen(true)}
+            >
+              + Add stop
+            </button>
+          ) : (
+            <div className="itinerary-stop-adder-panel">
+              <div className="itinerary-stop-adder-head">
+                <strong>Find a location</strong>
                 <button
-                  key={String(row.id)}
                   type="button"
-                  className="ts-section-filter-chip"
-                  data-active={focusedItineraryStopIndex === i ? 'true' : undefined}
-                  onClick={() => setFocusedItineraryStopIndex(i)}
+                  className="ts-dialog-close"
+                  aria-label="Cancel adding stop"
+                  onClick={handleCancelAddStop}
                 >
-                  {asString(row.title) || `Stop ${i + 1}`}
+                  ✕
                 </button>
-              ))}
+              </div>
+              <GoogleMapsPicker
+                lat={pendingStopLocation?.lat ?? ''}
+                lng={pendingStopLocation?.lng ?? ''}
+                address={pendingStopLocation?.address ?? ''}
+                onLocationChange={handleItineraryLocationPicked}
+              />
+              {pendingStopLocation && (
+                <div className="itinerary-stop-adder-confirm">
+                  <label className="field">
+                    <span>Stop title</span>
+                    <input
+                      type="text"
+                      value={pendingStopTitle}
+                      onChange={(e) => setPendingStopTitle(e.target.value)}
+                      placeholder="Edit stop title..."
+                    />
+                  </label>
+                  <div className="itinerary-stop-adder-actions">
+                    <button
+                      type="button"
+                      className="control-secondary-link"
+                      onClick={handleCancelAddStop}
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      className="control-primary-link"
+                      onClick={handleConfirmAddStop}
+                      disabled={!pendingStopTitle.trim() && !pendingStopLocation.address}
+                    >
+                      Add to itinerary
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           )}
-          <GoogleMapsPicker
-            lat={focusedItineraryStop.lat}
-            lng={focusedItineraryStop.lng}
-            address={focusedItineraryStop.address}
-            onLocationChange={handleItineraryStopLocationChange}
-          />
-          <span className="field-hint">
-            {itineraryRows.length > 1
-              ? 'Select a stop above then pin its location on the map. Lat/lng sync back to the table.'
-              : 'Pin a location to set the first stop. Lat/lng sync to the itinerary table above.'}
-          </span>
         </div>
 
         <InlineRepeaterTable
