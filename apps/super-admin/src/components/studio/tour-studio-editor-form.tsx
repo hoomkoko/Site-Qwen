@@ -1478,7 +1478,7 @@ export function TourStudioEditorForm({
             <div className="ts-section-filter-list" style={{ marginBottom: '10px' }}>
               {itineraryRows.map((row, i) => (
                 <button
-                  key={row.id}
+                  key={String(row.id)}
                   type="button"
                   className="ts-section-filter-chip"
                   data-active={focusedItineraryStopIndex === i ? 'true' : undefined}
