@@ -49,25 +49,6 @@ export function OptionPreviewHint({ option }: { option: TourStudioOptionCard }) 
           )}
         </div>
       </div>
-      <div className="ts-option-preview-card">
-        <div className="ts-option-preview-title">{option.title || <em>No title yet</em>}</div>
-        <div className="ts-option-preview-price">{option.priceLabel}</div>
-        {option.summaryBullets.length > 0 ? (
-          <ul className="ts-option-preview-bullets">
-            {option.summaryBullets.slice(0, 3).map((b, i) => (
-              <li key={i}>{b}</li>
-            ))}
-          </ul>
-        ) : (
-          <p className="ts-option-preview-empty-bullets">
-            No summary bullets — add them in Identity & Sellability
-          </p>
-        )}
-        <div className="ts-option-preview-meta">
-          <span>{option.scheduleSummary}</span>
-          <span>{option.languageSummary}</span>
-        </div>
-      </div>
     </div>
   );
 }

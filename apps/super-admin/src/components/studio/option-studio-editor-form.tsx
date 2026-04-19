@@ -351,22 +351,23 @@ export function OptionStudioEditorForm({
         </p>
       ) : null}
 
-      <nav className="studio-section-nav-inline" aria-label="Option sections">
-        {sections.map(([id, label]) => (
-          <a
-            key={id}
-            href={`#option-${id}`}
-            className="studio-section-nav-link"
-            data-active={currentSection === id ? 'true' : 'false'}
-            onClick={(event) => {
-              event.preventDefault();
-              setCurrentSection(id);
-            }}
-          >
-            <span>{label}</span>
-            <StatusBadge tone={sectionStatus[id]}>{sectionStatus[id]}</StatusBadge>
-          </a>
-        ))}
+      <nav className="ts-tab-nav ts-option-section-nav" aria-label="Option sections">
+        <div className="ts-tab-nav-list" role="tablist">
+          {sections.map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={currentSection === id}
+              className="ts-tab-nav-item"
+              data-active={currentSection === id ? 'true' : undefined}
+              onClick={() => setCurrentSection(id)}
+            >
+              {label}
+              <StatusBadge tone={sectionStatus[id]}>{sectionStatus[id]}</StatusBadge>
+            </button>
+          ))}
+        </div>
       </nav>
 
       <section

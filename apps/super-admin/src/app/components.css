@@ -8665,24 +8665,47 @@ body {
   justify-content: space-between;
   gap: var(--space-3);
   flex-wrap: wrap;
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface-raised);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
 }
 
 .avail-filter {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 0.82rem;
+  gap: var(--space-2);
+  font-size: var(--text-helper);
   font-weight: 600;
   color: var(--text-secondary);
 }
 
+.avail-filter span {
+  white-space: nowrap;
+}
+
 .avail-filter select {
   min-width: 160px;
+  height: 32px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-sm);
+  background: var(--surface-content);
+  color: var(--text-primary);
+  font-size: var(--text-helper);
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.avail-filter select:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 
 .avail-filter-actions {
   display: flex;
-  gap: 8px;
+  gap: var(--space-2);
+  align-items: center;
 }
 
 /* ── Bulk actions bar ────────────────────────────────────────────────────────── */
@@ -19837,8 +19860,8 @@ body {
   bottom: unset !important;
   left: 50% !important;
   transform: translate(-50%, -50%) !important;
-  width: min(700px, 96vw) !important;
-  max-height: 90vh !important;
+  width: min(960px, 96vw) !important;
+  max-height: 92vh !important;
   border-left: none !important;
   border: 1px solid var(--color-border-default) !important;
   border-radius: var(--radius-xl) !important;
@@ -19860,49 +19883,34 @@ body {
   }
 }
 
-/* ── Studio section nav improvement ─────────────────────────────────────────── */
+/* ── Option section nav (inside drawer) ─────────────────────────────────────── */
 
-.studio-section-nav-inline {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-  padding: var(--space-3) var(--space-4);
-  background: var(--surface-content);
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-md);
+/* ts-option-section-nav: ts-tab-nav inside the drawer — no sticky, flush layout */
+.ts-option-section-nav {
   position: sticky;
-  top: calc(var(--toolbar-height) + 8px);
+  top: 0;
   z-index: 8;
+  border-bottom: 1px solid var(--color-border-default);
+  background: var(--surface-raised);
   backdrop-filter: blur(8px);
+  border-radius: 0;
+  flex-shrink: 0;
 }
 
-.studio-section-nav-link {
+.ts-option-section-nav .ts-tab-nav-list {
+  padding: 0 var(--space-4);
+  gap: 0;
+  border-bottom: none;
+  overflow-x: auto;
+}
+
+.ts-option-section-nav .ts-tab-nav-item {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 12px;
-  border-radius: var(--radius-sm);
+  padding: 10px 14px;
   font-size: var(--text-helper);
-  font-weight: 500;
-  color: var(--text-secondary);
-  text-decoration: none;
-  transition:
-    background 120ms ease,
-    color 120ms ease;
-  border: 1px solid transparent;
-  cursor: pointer;
-}
-
-.studio-section-nav-link:hover {
-  background: var(--surface-raised);
-  color: var(--text-primary);
-}
-
-.studio-section-nav-link[data-active='true'] {
-  background: var(--accent-soft);
-  color: var(--accent);
-  border-color: rgba(164, 93, 56, 0.2);
-  font-weight: 600;
+  white-space: nowrap;
 }
 
 /* Non-collapsible guided sections — header is not clickable */
@@ -19917,7 +19925,7 @@ body {
   color: var(--text-primary);
 }
 
-/* Hide chevron from section heads (navigation controlled by nav-inline) */
+/* Hide chevron from section heads (navigation controlled by tab nav) */
 .studio-section-chevron {
   display: none !important;
 }
