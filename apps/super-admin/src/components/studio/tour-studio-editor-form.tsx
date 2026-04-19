@@ -202,24 +202,22 @@ const faqColumns = [
 
 const sections = [
   ['basics', 'Basics'],
+  ['taxonomy', 'Taxonomy'],
   ['media', 'Media'],
-  ['itinerary', 'Itinerary'],
-  ['meeting-point', 'Meeting Point'],
-  ['pricing-availability', 'Pricing & Availability'],
+  ['pricing-availability', 'Variants & Pricing'],
   ['options', 'Options'],
-  ['preview', 'Preview'],
-  ['homepage-merchandising', 'Homepage & Merchandising'],
+  ['availability', 'Availability'],
+  ['meeting-point', 'Logistics'],
+  ['about-activity', 'About this activity'],
+  ['content', 'Content'],
+  ['itinerary', 'Itinerary'],
+  ['important-info', 'Important info'],
+  ['homepage-merchandising', 'SEO & Merchandising'],
+  ['preview', 'Preview & QA'],
 ] as const;
 
 type CanonicalTourStudioSection = (typeof sections)[number][0];
-type LegacyTourStudioSection =
-  | 'taxonomy'
-  | 'commercials'
-  | 'logistics'
-  | 'content'
-  | 'quality'
-  | 'seo'
-  | 'publish';
+type LegacyTourStudioSection = 'commercials' | 'logistics' | 'quality' | 'seo' | 'publish';
 
 export type TourStudioSection = CanonicalTourStudioSection | LegacyTourStudioSection;
 
@@ -227,11 +225,9 @@ function toCanonicalTourStudioSection(
   section: TourStudioSection | undefined
 ): CanonicalTourStudioSection {
   if (!section) return 'basics';
-  if (section === 'taxonomy') return 'basics';
   if (section === 'commercials') return 'pricing-availability';
   if (section === 'logistics') return 'meeting-point';
-  if (section === 'content') return 'itinerary';
-  if (section === 'quality') return 'options';
+  if (section === 'quality') return 'preview';
   if (section === 'seo' || section === 'publish') return 'homepage-merchandising';
   return section;
 }
@@ -358,11 +354,20 @@ export function TourStudioEditorForm({
   const [faqRows, setFaqRows] = useState<RowData[]>(() => parseFaqRows(tourContent?.faqs));
 
   const sectionStatus = useMemo(() => {
+    const aboutActivity = asRecord(tourContent?.aboutActivity);
+    const importantDetailsObj = asRecord(tourContent?.important);
+    const activeOptions = studio.options.filter((o) => o.status.toLowerCase() !== 'inactive');
+    const allScheduled = activeOptions.every((o) => o.scheduleSummary !== 'Schedule needed');
+    const hasImportantInfo =
+      asStringList(importantDetailsObj?.whatToBring).length > 0 ||
+      asStringList(importantDetailsObj?.notAllowed).length > 0 ||
+      asStringList(importantDetailsObj?.notSuitableFor).length > 0 ||
+      asStringList(importantDetailsObj?.knowBeforeYouGo).length > 0;
+
     const canonical = {
       basics: !studio.tour.title || !studio.status ? 'blocked' : 'ready',
+      taxonomy: studio.categoryId ? 'ready' : 'watch',
       media: studio.heroImage ? 'ready' : 'blocked',
-      itinerary: studio.itineraryStops.length > 0 ? 'ready' : 'watch',
-      'meeting-point': studio.meetingPointsCount > 0 ? 'ready' : 'watch',
       'pricing-availability': studio.price > 0 && studio.options.length > 0 ? 'ready' : 'watch',
       options:
         studio.options.length === 0
@@ -370,22 +375,28 @@ export function TourStudioEditorForm({
           : studio.options.some((option) => option.isDefault)
             ? 'ready'
             : 'watch',
-      preview: studio.previewSurfaces.length ? 'ready' : 'watch',
+      availability: activeOptions.length === 0 ? 'watch' : allScheduled ? 'ready' : 'watch',
+      'meeting-point': studio.meetingPointsCount > 0 ? 'ready' : 'watch',
+      'about-activity':
+        aboutActivity?.cancellation || aboutActivity?.ticketType ? 'ready' : 'watch',
+      content: !studio.description ? 'blocked' : studio.highlights.length < 3 ? 'watch' : 'ready',
+      itinerary: studio.itineraryStops.length > 0 ? 'ready' : 'watch',
+      'important-info': hasImportantInfo ? 'ready' : 'watch',
       'homepage-merchandising':
         studio.isFeatured || studio.badge || studio.customTag ? 'ready' : 'watch',
+      preview: studio.previewSurfaces.length ? 'ready' : 'watch',
     } as const;
 
     return {
       ...canonical,
-      taxonomy: canonical.basics,
+      // Legacy aliases
       commercials: canonical['pricing-availability'],
       logistics: canonical['meeting-point'],
-      content: canonical.itinerary,
-      quality: canonical.options,
+      quality: canonical.preview,
       seo: canonical['homepage-merchandising'],
       publish: canonical['homepage-merchandising'],
     };
-  }, [studio]);
+  }, [studio, tourContent]);
 
   return (
     <form action={formAction} className="studio-form studio-guided-form" onChange={markDirty}>
@@ -450,7 +461,7 @@ export function TourStudioEditorForm({
           <h3>Basics</h3>
           <StatusBadge tone={sectionStatus.basics}>{sectionStatus.basics}</StatusBadge>
         </div>
-        <p>Define identity and lifecycle metadata.</p>
+        <p>Define identity, lifecycle, and core metadata.</p>
         <div className="studio-form-grid">
           <label className="field">
             <span>Public title</span>
@@ -503,7 +514,6 @@ export function TourStudioEditorForm({
             <input type="date" name="endDate" defaultValue={toDateValue(studio.endDate)} />
           </label>
         </div>
-        {/* P1-TOUR-09: only render when there are issues */}
         <ValidationSummaryPanel
           title="Basics validation"
           hideWhenClean
@@ -515,7 +525,7 @@ export function TourStudioEditorForm({
       <section
         id="tour-taxonomy"
         className="studio-guided-section"
-        data-collapsed={currentSection !== 'basics' ? 'true' : 'false'}
+        data-collapsed={currentSection !== 'taxonomy' ? 'true' : 'false'}
       >
         <div className="studio-guided-section-head">
           <h3>Taxonomy</h3>
@@ -718,17 +728,19 @@ export function TourStudioEditorForm({
         </div>
       </section>
 
-      {/* ── Commercials ────────────────────────────────────────────────────── */}
+      {/* ── Variants & Pricing ──────────────────────────────────────────── */}
       <section
-        id="tour-commercials"
+        id="tour-pricing-availability"
         className="studio-guided-section"
         data-collapsed={currentSection !== 'pricing-availability' ? 'true' : 'false'}
       >
         <div className="studio-guided-section-head">
-          <h3>Commercials</h3>
-          <StatusBadge tone={sectionStatus.commercials}>{sectionStatus.commercials}</StatusBadge>
+          <h3>Variants & Pricing</h3>
+          <StatusBadge tone={sectionStatus['pricing-availability']}>
+            {sectionStatus['pricing-availability']}
+          </StatusBadge>
         </div>
-        <p>Set pricing posture and option linkage context.</p>
+        <p>Set base pricing posture and manage option linkage.</p>
         <div className="studio-form-grid">
           <label className="field">
             <span>Base price</span>
@@ -889,73 +901,18 @@ export function TourStudioEditorForm({
 
       {/* ── Logistics ──────────────────────────────────────────────────────── */}
       <section
-        id="tour-logistics"
+        id="tour-meeting-point"
         className="studio-guided-section"
         data-collapsed={currentSection !== 'meeting-point' ? 'true' : 'false'}
       >
         <div className="studio-guided-section-head">
           <h3>Logistics</h3>
-          <StatusBadge tone={sectionStatus.logistics}>{sectionStatus.logistics}</StatusBadge>
+          <StatusBadge tone={sectionStatus['meeting-point']}>
+            {sectionStatus['meeting-point']}
+          </StatusBadge>
         </div>
-        <p>Control meeting, pickup, guide, and route posture.</p>
+        <p>Configure meeting, pickup, and route logistics.</p>
         <div className="studio-form-grid">
-          <label className="field">
-            <span>Cancellation label</span>
-            <input
-              type="text"
-              name="cancellationLabel"
-              defaultValue={asString(aboutActivity?.cancellation)}
-            />
-          </label>
-          <label className="field">
-            <span>Pickup label</span>
-            <input type="text" name="pickupLabel" defaultValue={asString(aboutActivity?.pickup)} />
-          </label>
-          <label className="field">
-            <span>Ticket type label</span>
-            <input
-              type="text"
-              name="ticketTypeLabel"
-              defaultValue={asString(aboutActivity?.ticketType)}
-            />
-          </label>
-          <label className="field">
-            <span>Confirmation label</span>
-            <input
-              type="text"
-              name="confirmationLabel"
-              defaultValue={asString(aboutActivity?.confirmation)}
-            />
-          </label>
-          <label className="field">
-            <span>Accessibility label</span>
-            <input
-              type="text"
-              name="accessibilityLabel"
-              defaultValue={asString(aboutActivity?.accessibility)}
-            />
-          </label>
-          <label className="field">
-            <span>Guide mode</span>
-            <input type="text" name="guideMode" defaultValue={asString(guideInfo?.inPersonType)} />
-          </label>
-          <label className="field">
-            <span>Guide notes</span>
-            <textarea name="guideNotes" rows={3} defaultValue={asString(guideInfo?.notes)} />
-          </label>
-          <div className="field-span-full">
-            <LanguageCoverageMatrix
-              guideName="guideLanguages"
-              audioName="audioGuideLanguages"
-              writtenName="writtenGuideLanguages"
-              label="Language coverage"
-              hint="Select which delivery modes are available for each language."
-              defaultGuide={joinSupportedLangs(supportedLangs, 'inPerson')}
-              defaultAudio={joinSupportedLangs(supportedLangs, 'audio')}
-              defaultWritten={joinSupportedLangs(supportedLangs, 'written')}
-              onChange={markDirty}
-            />
-          </div>
           <label className="field">
             <span>Meeting type</span>
             <select name="meetingType" defaultValue={asString(meetingInfo?.meetingType)}>
@@ -983,7 +940,7 @@ export function TourStudioEditorForm({
             />
           </label>
           <label className="field">
-            <span>Pickup timing offset</span>
+            <span>Pickup timing offset (minutes)</span>
             <input
               type="number"
               step="1"
@@ -995,7 +952,6 @@ export function TourStudioEditorForm({
           </label>
         </div>
 
-        {/* Replace pipe-delimited meeting points textarea with structured table */}
         <InlineRepeaterTable
           name="meetingPoints"
           label="Meeting points"
@@ -1010,20 +966,6 @@ export function TourStudioEditorForm({
           }}
         />
 
-        {/* Replace pipe-delimited itinerary textarea with structured table */}
-        <InlineRepeaterTable
-          name="itineraryEntries"
-          label="Itinerary"
-          columns={itineraryColumns}
-          value={itineraryRows}
-          addLabel="Add stop"
-          emptyMessage="No itinerary stops configured."
-          hint="Step-by-step route and activity breakdown."
-          onChange={(rows) => {
-            setItineraryRows(rows);
-            markDirty();
-          }}
-        />
         <div className="studio-checkbox-grid">
           <label className="studio-checkbox">
             <input
@@ -1044,17 +986,121 @@ export function TourStudioEditorForm({
         </div>
       </section>
 
+      {/* ── About this activity ────────────────────────────────────────────── */}
+      <section
+        id="tour-about-activity"
+        className="studio-guided-section"
+        data-collapsed={currentSection !== 'about-activity' ? 'true' : 'false'}
+      >
+        <div className="studio-guided-section-head">
+          <h3>About this activity</h3>
+          <StatusBadge tone={sectionStatus['about-activity']}>
+            {sectionStatus['about-activity']}
+          </StatusBadge>
+        </div>
+        <p>Controlled storefront trust facts shown on the product detail page.</p>
+        <div className="studio-form-grid">
+          <label className="field">
+            <span>Cancellation label</span>
+            <input
+              type="text"
+              name="cancellationLabel"
+              defaultValue={asString(aboutActivity?.cancellation)}
+              placeholder="e.g. Free cancellation up to 24h before"
+            />
+          </label>
+          <label className="field">
+            <span>Ticket type label</span>
+            <input
+              type="text"
+              name="ticketTypeLabel"
+              defaultValue={asString(aboutActivity?.ticketType)}
+              placeholder="e.g. Mobile ticket"
+            />
+          </label>
+          <label className="field">
+            <span>Confirmation label</span>
+            <input
+              type="text"
+              name="confirmationLabel"
+              defaultValue={asString(aboutActivity?.confirmation)}
+              placeholder="e.g. Instant confirmation"
+            />
+          </label>
+          <label className="field">
+            <span>Pickup label</span>
+            <input
+              type="text"
+              name="pickupLabel"
+              defaultValue={asString(aboutActivity?.pickup)}
+              placeholder="e.g. Hotel pickup available"
+            />
+          </label>
+          <label className="field">
+            <span>Accessibility label</span>
+            <input
+              type="text"
+              name="accessibilityLabel"
+              defaultValue={asString(aboutActivity?.accessibility)}
+              placeholder="e.g. Wheelchair accessible"
+            />
+          </label>
+          <label className="field">
+            <span>Duration label</span>
+            <input
+              type="text"
+              name="aboutDurationLabel"
+              defaultValue={studio.durationText ?? ''}
+              placeholder="e.g. 3 hours"
+              disabled
+            />
+            <span className="field-hint">Inherited from Basics → Duration label</span>
+          </label>
+          <label className="field">
+            <span>Guide mode</span>
+            <input type="text" name="guideMode" defaultValue={asString(guideInfo?.inPersonType)} />
+          </label>
+          <label className="field">
+            <span>Guide notes</span>
+            <textarea name="guideNotes" rows={3} defaultValue={asString(guideInfo?.notes)} />
+          </label>
+        </div>
+        <div className="field-span-full">
+          <LanguageCoverageMatrix
+            guideName="guideLanguages"
+            audioName="audioGuideLanguages"
+            writtenName="writtenGuideLanguages"
+            label="Language coverage"
+            hint="Select which delivery modes are available for each language."
+            defaultGuide={joinSupportedLangs(supportedLangs, 'inPerson')}
+            defaultAudio={joinSupportedLangs(supportedLangs, 'audio')}
+            defaultWritten={joinSupportedLangs(supportedLangs, 'written')}
+            onChange={markDirty}
+          />
+        </div>
+        <div className="studio-checkbox-grid">
+          <label className="studio-checkbox">
+            <input
+              type="checkbox"
+              name="reserveNowPayLater"
+              defaultChecked={asBoolean(aboutActivity?.reserveNowPayLater)}
+            />
+            <span>Reserve now pay later</span>
+          </label>
+        </div>
+      </section>
+
       {/* ── Content ────────────────────────────────────────────────────────── */}
       <section
         id="tour-content"
         className="studio-guided-section"
-        data-collapsed={currentSection !== 'itinerary' ? 'true' : 'false'}
+        data-collapsed={currentSection !== 'content' ? 'true' : 'false'}
       >
         <div className="studio-guided-section-head">
           <h3>Content</h3>
           <StatusBadge tone={sectionStatus.content}>{sectionStatus.content}</StatusBadge>
         </div>
-        <p>Compose public narrative, trust cues, and policy-facing copy.</p>
+        <p>Compose descriptions, highlights, inclusions and FAQ entries.</p>
         <div className="studio-form-grid">
           <label className="field field-span-full">
             <span>Short description</span>
@@ -1081,14 +1127,6 @@ export function TourStudioEditorForm({
             <textarea name="excludes" rows={4} defaultValue={joinLines(studio.excludes)} />
           </label>
           <label className="field">
-            <span>Important info</span>
-            <textarea
-              name="importantInfo"
-              rows={4}
-              defaultValue={joinLines(studio.importantInfo)}
-            />
-          </label>
-          <label className="field">
             <span>Marketing badges</span>
             <textarea
               name="marketingBadges"
@@ -1102,6 +1140,89 @@ export function TourStudioEditorForm({
               name="trustLabels"
               rows={3}
               defaultValue={joinLines(asStringList(summary?.trustLabels))}
+            />
+          </label>
+        </div>
+
+        <InlineRepeaterTable
+          name="itineraryEntries"
+          label="Itinerary"
+          columns={itineraryColumns}
+          value={itineraryRows}
+          addLabel="Add stop"
+          emptyMessage="No itinerary stops configured."
+          hint="Step-by-step route and activity breakdown."
+          onChange={(rows) => {
+            setItineraryRows(rows);
+            markDirty();
+          }}
+        />
+
+        <InlineRepeaterTable
+          name="faqEntries"
+          label="FAQ entries"
+          columns={faqColumns}
+          value={faqRows}
+          addLabel="Add FAQ"
+          emptyMessage="No FAQ entries configured."
+          hint="Frequently asked questions shown on the tour detail page."
+          onChange={(rows) => {
+            setFaqRows(rows);
+            markDirty();
+          }}
+        />
+        <div className="studio-checkbox-grid">
+          <label className="studio-checkbox">
+            <input
+              type="checkbox"
+              name="likelyToSellOut"
+              defaultChecked={asBoolean(summary?.likelyToSellOut)}
+            />
+            <span>Likely to sell out</span>
+          </label>
+          <label className="studio-checkbox">
+            <input
+              type="checkbox"
+              name="bestSeller"
+              defaultChecked={asBoolean(summary?.bestSeller)}
+            />
+            <span>Best seller</span>
+          </label>
+          <label className="studio-checkbox">
+            <input type="checkbox" name="topRated" defaultChecked={asBoolean(summary?.topRated)} />
+            <span>Top rated</span>
+          </label>
+          <label className="studio-checkbox">
+            <input
+              type="checkbox"
+              name="officialGuide"
+              defaultChecked={asBoolean(summary?.officialGuide)}
+            />
+            <span>Official guide</span>
+          </label>
+        </div>
+      </section>
+
+      {/* ── Important info ─────────────────────────────────────────────────── */}
+      <section
+        id="tour-important-info"
+        className="studio-guided-section"
+        data-collapsed={currentSection !== 'important-info' ? 'true' : 'false'}
+      >
+        <div className="studio-guided-section-head">
+          <h3>Important info</h3>
+          <StatusBadge tone={sectionStatus['important-info']}>
+            {sectionStatus['important-info']}
+          </StatusBadge>
+        </div>
+        <p>Rules, restrictions, and safety information shown to guests before booking.</p>
+        <div className="studio-form-grid">
+          <label className="field">
+            <span>Important info</span>
+            <textarea
+              name="importantInfo"
+              rows={4}
+              defaultValue={joinLines(studio.importantInfo)}
             />
           </label>
           <label className="field">
@@ -1161,62 +1282,17 @@ export function TourStudioEditorForm({
             />
           </label>
         </div>
-
-        {/* Replace pipe-delimited FAQ textarea with structured table */}
-        <InlineRepeaterTable
-          name="faqEntries"
-          label="FAQ entries"
-          columns={faqColumns}
-          value={faqRows}
-          addLabel="Add FAQ"
-          emptyMessage="No FAQ entries configured."
-          hint="Frequently asked questions shown on the tour detail page."
-          onChange={(rows) => {
-            setFaqRows(rows);
-            markDirty();
-          }}
-        />
-        <div className="studio-checkbox-grid">
-          <label className="studio-checkbox">
-            <input
-              type="checkbox"
-              name="likelyToSellOut"
-              defaultChecked={asBoolean(summary?.likelyToSellOut)}
-            />
-            <span>Likely to sell out</span>
-          </label>
-          <label className="studio-checkbox">
-            <input
-              type="checkbox"
-              name="bestSeller"
-              defaultChecked={asBoolean(summary?.bestSeller)}
-            />
-            <span>Best seller</span>
-          </label>
-          <label className="studio-checkbox">
-            <input type="checkbox" name="topRated" defaultChecked={asBoolean(summary?.topRated)} />
-            <span>Top rated</span>
-          </label>
-          <label className="studio-checkbox">
-            <input
-              type="checkbox"
-              name="officialGuide"
-              defaultChecked={asBoolean(summary?.officialGuide)}
-            />
-            <span>Official guide</span>
-          </label>
-        </div>
       </section>
 
-      {/* ── Quality ────────────────────────────────────────────────────────── */}
+      {/* ── Options ──────────────────────────────────────────────────────── */}
       <section
-        id="tour-quality"
+        id="tour-options"
         className="studio-guided-section"
         data-collapsed={currentSection !== 'options' ? 'true' : 'false'}
       >
         <div className="studio-guided-section-head">
           <h3>Options</h3>
-          <StatusBadge tone={sectionStatus.quality}>{sectionStatus.quality}</StatusBadge>
+          <StatusBadge tone={sectionStatus.options}>{sectionStatus.options}</StatusBadge>
         </div>
         <p>Manage option records without leaving Tour Studio context.</p>
         <div className="studio-option-summary-list">
@@ -1274,17 +1350,78 @@ export function TourStudioEditorForm({
         />
       </section>
 
-      {/* ── Preview ────────────────────────────────────────────────────────── */}
+      {/* ── Availability ───────────────────────────────────────────────────── */}
+      <section
+        id="tour-availability"
+        className="studio-guided-section"
+        data-collapsed={currentSection !== 'availability' ? 'true' : 'false'}
+      >
+        <div className="studio-guided-section-head">
+          <h3>Availability</h3>
+          <StatusBadge tone={sectionStatus.availability}>{sectionStatus.availability}</StatusBadge>
+        </div>
+        <p>Schedule and capacity health across all active options.</p>
+        {studio.options.length === 0 ? (
+          <p className="studio-option-summary-empty">
+            No options configured. Create options first to manage availability.
+          </p>
+        ) : (
+          <div className="studio-availability-dashboard">
+            <table className="studio-availability-table">
+              <thead>
+                <tr>
+                  <th>Option</th>
+                  <th>Status</th>
+                  <th>Schedule</th>
+                  <th>Capacity</th>
+                </tr>
+              </thead>
+              <tbody>
+                {studio.options.map((opt: TourStudioOptionCard) => (
+                  <tr
+                    key={opt.id}
+                    data-inactive={opt.status.toLowerCase() === 'inactive' ? 'true' : undefined}
+                  >
+                    <td>{opt.title}</td>
+                    <td>
+                      <StatusBadge tone={opt.state}>{opt.status}</StatusBadge>
+                    </td>
+                    <td>{opt.scheduleSummary}</td>
+                    <td>{opt.capacitySummary ?? '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <ValidationSummaryPanel
+              title="Schedule health"
+              hideWhenClean
+              issues={(() => {
+                const active = studio.options.filter((o) => o.status.toLowerCase() !== 'inactive');
+                const needsSchedule = active.filter((o) => o.scheduleSummary === 'Schedule needed');
+                if (needsSchedule.length > 0) {
+                  return issues(
+                    needsSchedule.map((o) => `"${o.title}" needs a schedule configured.`),
+                    'warning'
+                  );
+                }
+                return [];
+              })()}
+            />
+          </div>
+        )}
+      </section>
+
+      {/* ── Preview & QA ───────────────────────────────────────────────────── */}
       <section
         id="tour-preview"
         className="studio-guided-section"
         data-collapsed={currentSection !== 'preview' ? 'true' : 'false'}
       >
         <div className="studio-guided-section-head">
-          <h3>Preview</h3>
+          <h3>Preview & QA</h3>
           <StatusBadge tone={sectionStatus.preview}>{sectionStatus.preview}</StatusBadge>
         </div>
-        <p>Operator and customer-facing summary snapshot.</p>
+        <p>Review blockers, readiness, and storefront preview before publishing.</p>
         <div className="studio-fact-grid">
           <div>
             <span>Tour</span>
@@ -1312,17 +1449,19 @@ export function TourStudioEditorForm({
         ) : null}
       </section>
 
-      {/* ── SEO (P2-12: split from Publish) ────────────────────────────────── */}
+      {/* ── SEO & Merchandising ────────────────────────────────────────────── */}
       <section
         id="tour-seo"
         className="studio-guided-section"
         data-collapsed={currentSection !== 'homepage-merchandising' ? 'true' : 'false'}
       >
         <div className="studio-guided-section-head">
-          <h3>Homepage & Merchandising</h3>
-          <StatusBadge tone={sectionStatus.seo}>{sectionStatus.seo}</StatusBadge>
+          <h3>SEO & Merchandising</h3>
+          <StatusBadge tone={sectionStatus['homepage-merchandising']}>
+            {sectionStatus['homepage-merchandising']}
+          </StatusBadge>
         </div>
-        <p>Control homepage eligibility, merchandising badges, and taxonomy placements.</p>
+        <p>Control homepage eligibility, badges, and search-facing placement.</p>
         <div className="studio-form-grid">
           <label className="field">
             <span>Homepage feature eligibility</span>
@@ -1342,28 +1481,6 @@ export function TourStudioEditorForm({
             />
           </label>
           <label className="field">
-            <span>Category placement</span>
-            <select name="categoryId" defaultValue={studio.categoryId ?? ''}>
-              <option value="">Select category</option>
-              {studio.categories.map((category) => (
-                <option key={category.id} value={category.id}>
-                  {category.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="field">
-            <span>Destination placement</span>
-            <select name="destinationId" defaultValue={asString(taxonomy?.destinationId)}>
-              <option value="">Select destination</option>
-              {studio.destinations.map((destination) => (
-                <option key={destination.id} value={destination.id}>
-                  {destination.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="field">
             <span>Primary badge</span>
             <input type="text" name="badge" defaultValue={studio.badge ?? ''} />
           </label>
@@ -1372,38 +1489,28 @@ export function TourStudioEditorForm({
             <input type="text" name="customTag" defaultValue={studio.customTag ?? ''} />
           </label>
           <label className="field field-span-full">
-            <span>Merchandising badges</span>
-            <textarea
-              name="marketingBadges"
-              rows={3}
-              defaultValue={joinLines(asStringList(summary?.marketingBadges))}
-              placeholder="One badge per line"
-            />
-          </label>
-          <label className="field field-span-full">
-            <span>Placement notes</span>
+            <span>SEO search snippet</span>
             <textarea
               name="searchSnippet"
               rows={3}
               defaultValue={asString(seo?.searchSnippet)}
-              placeholder="Internal notes for homepage/category placement."
+              placeholder="Custom snippet shown in search engine results."
             />
           </label>
         </div>
       </section>
 
-      {/* ── Publish ────────────────────────────────────────────────────────── */}
+      {/* ── Publish readiness (collapsed, read-only) ─────────────────────── */}
       <section id="tour-publish" className="studio-guided-section" data-collapsed="true">
         <div className="studio-guided-section-head">
           <h3>Publish</h3>
-          <StatusBadge tone={sectionStatus.publish}>{sectionStatus.publish}</StatusBadge>
+          <StatusBadge tone={sectionStatus.preview}>{sectionStatus.preview}</StatusBadge>
         </div>
         <p>
           Review blockers and storefront impact before publishing. All fields in this section are
           read-only.
         </p>
 
-        {/* P2-09: "What's left" checklist */}
         <div className="studio-whats-left">
           <span className="studio-whats-left-title">Readiness checklist</span>
           <ul className="studio-whats-left-list">
@@ -1423,28 +1530,38 @@ export function TourStudioEditorForm({
                 section: 'media' as const,
               },
               {
-                id: 'commercials',
-                label: 'Options',
+                id: 'pricing',
+                label: 'Pricing & options',
                 done: studio.options.length > 0 && studio.price > 0,
                 detail:
                   studio.options.length > 0
                     ? `${studio.options.length} option(s) · From $${studio.price}`
                     : 'No options configured',
-                section: 'commercials' as const,
+                section: 'pricing-availability' as const,
               },
               {
                 id: 'logistics',
                 label: 'Meeting point',
-                done: sectionStatus.logistics === 'ready',
+                done: sectionStatus['meeting-point'] === 'ready',
                 detail:
                   studio.meetingPointsCount > 0
                     ? `${studio.meetingPointsCount} point(s)`
                     : 'Meeting point required',
-                section: 'logistics' as const,
+                section: 'meeting-point' as const,
+              },
+              {
+                id: 'about-activity',
+                label: 'Trust signals',
+                done: sectionStatus['about-activity'] === 'ready',
+                detail:
+                  sectionStatus['about-activity'] === 'ready'
+                    ? 'Trust signals configured'
+                    : 'Missing cancellation/ticket type labels',
+                section: 'about-activity' as const,
               },
               {
                 id: 'content',
-                label: 'Highlights',
+                label: 'Content',
                 done: sectionStatus.content === 'ready',
                 detail:
                   studio.highlights.length >= 3
@@ -1453,15 +1570,14 @@ export function TourStudioEditorForm({
                 section: 'content' as const,
               },
               {
-                id: 'quality',
-                label: 'Quality',
-                done: sectionStatus.quality === 'ready',
-                detail: studio.blockers.length
-                  ? `${studio.blockers.length} blocker(s)`
-                  : studio.warnings.length
-                    ? `${studio.warnings.length} warning(s)`
-                    : 'All clear',
-                section: 'quality' as const,
+                id: 'important-info',
+                label: 'Important info',
+                done: sectionStatus['important-info'] === 'ready',
+                detail:
+                  sectionStatus['important-info'] === 'ready'
+                    ? 'Guest info configured'
+                    : 'Consider adding safety/restriction info',
+                section: 'important-info' as const,
               },
             ].map((item) => (
               <li
