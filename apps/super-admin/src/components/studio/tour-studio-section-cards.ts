@@ -118,16 +118,16 @@ export const SECTION_CARDS: SectionCardDef[] = [
     kicker: 'Location & pickup',
     getSummary: (s) => {
       const parts: string[] = [];
-      parts.push(
-        s.meetingPointsCount > 0
-          ? `${s.meetingPointsCount} meeting point${s.meetingPointsCount !== 1 ? 's' : ''}`
-          : 'No meeting points'
-      );
+      parts.push(s.meetingMode);
+      if (s.meetingPointsCount > 0) {
+        parts.push(`${s.meetingPointsCount} meeting setup${s.meetingPointsCount !== 1 ? 's' : ''}`);
+      }
       if (s.pickupSummary) parts.push(s.pickupSummary);
       return parts.join(' · ');
     },
-    getWarnings: (s) => (s.meetingPointsCount === 0 ? ['Meeting point not configured'] : []),
-    getCompletionState: (s) => (s.meetingPointsCount === 0 ? 'watch' : 'ready'),
+    getWarnings: (s) =>
+      s.meetingPointsCount === 0 && !s.pickupSummary ? ['Option logistics are not configured'] : [],
+    getCompletionState: (s) => (s.meetingPointsCount === 0 && !s.pickupSummary ? 'watch' : 'ready'),
   },
 
   // ── About this activity tab ─────────────────────────────────────────────

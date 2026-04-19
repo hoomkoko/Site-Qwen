@@ -1,4 +1,5 @@
 import type { TourStudioOptionCard } from './super-admin-studio-data';
+import { resolveOptionContent } from './option-content';
 
 export interface NormalizedTourOptionModel {
   id: string;
@@ -109,14 +110,13 @@ export function normalizeTourOptionForAuthoring(
   option: TourStudioOptionCard,
   tourId: string
 ): NormalizedTourOptionModel {
-  const hasMeetingOverride = Boolean(option.meetingPoint || option.meetingOverride);
-  const optionContent = asRecord(option.optionContent);
-  const merchandising = asRecord(optionContent?.merchandising);
-  const pricing = asRecord(optionContent?.pricing);
-  const operations = asRecord(optionContent?.operations);
-  const guestExperience = asRecord(optionContent?.guestExperience);
-  const policy = asRecord(optionContent?.policy);
-  const logisticsOverride = asRecord(optionContent?.logisticsOverride);
+  const optionContent = resolveOptionContent(option.optionContent);
+  const identity = optionContent.identity;
+  const merchandising = optionContent.merchandising;
+  const pricing = optionContent.pricing;
+  const operations = optionContent.operations;
+  const guestExperience = optionContent.guestExperience;
+  const policyMeta = optionContent.policyMeta;
 
   const scheduleRules = option.scheduleRules;
   const recurrence = asRecord(scheduleRules?.recurrence);
@@ -133,19 +133,21 @@ export function normalizeTourOptionForAuthoring(
     tourId,
     status: option.status,
     title: option.title,
-    internalLabel: asString(optionContent?.internalLabel),
+    internalLabel: asString(identity?.internalLabel),
     shortDescription: option.description,
     flags: {
       isDefault: option.isDefault,
       isPopular: option.isPopular,
-      isPrivate: optionContent?.isPrivate === true,
-      isPremium: optionContent?.isPremium === true,
+      isPrivate: identity?.isPrivate === true || identity?.privateFlag === true,
+      isPremium: identity?.isPremium === true || identity?.premiumFlag === true,
     },
     merchandising: {
       summaryBullets: option.summaryBullets,
       whoItIsFor: asString(merchandising?.whoItIsFor),
       variantLabel: asString(merchandising?.variantLabel),
-      badgeOverride: asString(merchandising?.badgeOverride),
+      badgeOverride: asString(
+        merchandising?.badgeOverride ?? merchandising?.merchandisingBadgeOverride
+      ),
       differenceFromBase: asString(merchandising?.differenceFromBase),
       ctaCopy: asString(merchandising?.ctaCopy),
     },
@@ -178,34 +180,38 @@ export function normalizeTourOptionForAuthoring(
     },
     guestExperience: {
       languages: option.languages,
-      guideModeNotes: option.greetingLang,
+      guideModeNotes: asString(guestExperience?.guideModeNotes) ?? option.greetingLang,
       requiredQuestions: asRecordArray(guestExperience?.requiredQuestions),
       conditionalQuestions: asRecordArray(guestExperience?.conditionalQuestions),
       addons: asRecordArray(guestExperience?.addons),
     },
     policy: {
-      cancellationMode: option.policyOverrides ? 'CUSTOM' : 'INHERIT_TOUR',
+      cancellationMode: 'CUSTOM',
       cancellationHours: option.cancellationHrs,
       overrides: option.policyOverrides,
-      freeCancelHours: asNumber(policy?.freeCancelHours),
-      partialRefundHours: asNumber(policy?.partialRefundHours),
-      partialRefundPct: asNumber(policy?.partialRefundPct),
-      noRefundHours: asNumber(policy?.noRefundHours),
-      weatherPolicy: asString(policy?.weatherPolicy),
-      childPolicy: asString(policy?.childPolicy),
-      accessibilityPolicy: asString(policy?.accessibilityPolicy),
-      lateArrivalPolicy: asString(policy?.lateArrivalPolicy),
-      idRequirements: asString(policy?.idRequirements),
-      reschedulePolicy: asString(policy?.reschedulePolicy),
+      freeCancelHours: asNumber(option.policyOverrides?.freeCancelHours),
+      partialRefundHours: asNumber(option.policyOverrides?.partialRefundHours),
+      partialRefundPct: asNumber(option.policyOverrides?.partialRefundPct),
+      noRefundHours: asNumber(option.policyOverrides?.noRefundHours),
+      weatherPolicy: asString(option.policyOverrides?.weatherPolicy),
+      childPolicy: asString(option.policyOverrides?.childPolicy),
+      accessibilityPolicy: asString(option.policyOverrides?.accessibilityPolicy),
+      lateArrivalPolicy: asString(option.policyOverrides?.lateArrivalPolicy),
+      idRequirements: asString(option.policyOverrides?.idRequirements),
+      reschedulePolicy: asString(option.policyOverrides?.reschedulePolicy),
       cancellationSummary: option.cancellationSummary,
     },
     logisticsOverride: {
-      meetingSummary: option.meetingPoint,
-      meetingPointNote: asString(logisticsOverride?.meetingPointNote),
-      pickupOverride: asString(logisticsOverride?.pickupOverride),
+      meetingSummary: option.meetingPoint ?? asString(option.meetingOverride?.address),
+      meetingPointNote: asString(option.meetingOverride?.instructions),
+      pickupOverride:
+        option.meetingOverride?.pickupOverrideEnabled === true ? 'Pickup enabled' : null,
       override: option.meetingOverride,
-      inheritedFromTour: !hasMeetingOverride,
+      inheritedFromTour: false,
     },
-    content: optionContent,
+    content: {
+      ...(optionContent.raw ?? {}),
+      ...(policyMeta ? { policy: policyMeta } : {}),
+    },
   };
 }

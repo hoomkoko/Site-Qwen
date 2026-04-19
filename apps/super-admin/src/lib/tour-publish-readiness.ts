@@ -114,10 +114,13 @@ export function evaluateTourPublishReadiness(
   }
   if (
     activeOptions.some(
-      (option) => !option.logisticsOverride.inheritedFromTour && !option.logisticsOverride.override
+      (option) =>
+        !option.logisticsOverride.override &&
+        !option.logisticsOverride.meetingSummary &&
+        !option.logisticsOverride.pickupOverride
     )
   ) {
-    warnings.push('An option has logistics override mode without explicit override content.');
+    warnings.push('One or more active options are missing option-level logistics details.');
   }
   if (normalized.tour.content.highlights.length < 3) {
     warnings.push('Highlights should include at least 3 bullets.');

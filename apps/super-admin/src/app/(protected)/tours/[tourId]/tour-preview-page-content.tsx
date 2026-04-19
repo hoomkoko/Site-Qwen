@@ -309,7 +309,7 @@ export default async function TourPreviewPageContent({ params, searchParams }: P
                     <div className="preview-cart-row">
                       <span>Meeting point</span>
                       <strong>
-                        {studio.meetingPointsCount > 0 ? (
+                        {studio.meetingPointsCount > 0 || studio.pickupSummary ? (
                           (studio.pickupSummary ?? 'Configured')
                         ) : (
                           <span className="preview-missing">Not configured</span>

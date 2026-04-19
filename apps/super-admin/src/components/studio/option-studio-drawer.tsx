@@ -232,9 +232,7 @@ export function OptionDrawerRow({
       <div className="ts-option-row-facts">
         <span>{option.scheduleSummary}</span>
         <span>{option.languageSummary}</span>
-        {option.meetingSummary !== 'Meeting override needed' && (
-          <span>{option.meetingSummary}</span>
-        )}
+        {option.meetingSummary !== 'Meeting setup needed' && <span>{option.meetingSummary}</span>}
       </div>
 
       {/* Critical warnings inline */}

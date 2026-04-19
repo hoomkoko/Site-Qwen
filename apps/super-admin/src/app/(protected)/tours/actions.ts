@@ -373,7 +373,7 @@ function buildTourPayload(formData: FormData) {
     slug: parseOptionalText(formData.get('slug')),
     subtitle: formData.get('subtitle'),
     status: formData.get('status'),
-    price: formData.get('price'),
+    price: parseOptionalNumber(formData.get('price')),
     adultPrice: parseOptionalNumber(formData.get('adultPrice')),
     childPrice: parseOptionalNumber(formData.get('childPrice')),
     infantPrice: parseOptionalNumber(formData.get('infantPrice')),
@@ -383,9 +383,9 @@ function buildTourPayload(formData: FormData) {
     basePriceDiscount: parseOptionalNumber(formData.get('basePriceDiscount')),
     durationText: formData.get('durationText'),
     durationHours: parseOptionalNumber(formData.get('durationHours')),
-    pricingType: formData.get('pricingType'),
-    currency: formData.get('currency'),
-    capacity: formData.get('capacity'),
+    pricingType: parseOptionalText(formData.get('pricingType')),
+    currency: parseOptionalText(formData.get('currency')) ?? 'TRY',
+    capacity: parseOptionalInteger(formData.get('capacity')),
     mainImage: formData.get('mainImage'),
     gallery: normalizeMultilineInput(formData.get('gallery')),
     badge: parseOptionalText(formData.get('badge')),
@@ -526,7 +526,7 @@ function buildOptionPayload(formData: FormData) {
   const bookingCutoffHours = parseOptionalInteger(formData.get('bookingCutoffHours'));
   const operatingWindows = parseScheduleWindowRows(formData.get('operatingWindows'));
   const blackoutDates = parseBlackoutDateRows(formData.get('blackoutDates'));
-  const capacityMode = parseOptionalText(formData.get('capacityMode')) ?? 'inherits_tour';
+  const capacityMode = parseOptionalText(formData.get('capacityMode')) ?? 'fixed_total';
   const minGuests = parseOptionalInteger(formData.get('minGuests'));
   const maxGuests = parseOptionalInteger(formData.get('maxGuests'));
   const perBookingMax = parseOptionalInteger(formData.get('perBookingMax'));
@@ -536,7 +536,7 @@ function buildOptionPayload(formData: FormData) {
   const waitlistEnabled = parseCheckbox(formData.get('waitlistEnabled'));
   const slotOverrides = parseCapacitySlotOverrides(formData.get('slotOverrides'));
   const policyCancellationMode =
-    parseOptionalText(formData.get('policyCancellationMode')) ?? 'inherit';
+    parseOptionalText(formData.get('policyCancellationMode')) ?? 'custom';
   const freeCancelHours = parseOptionalInteger(formData.get('policyFreeCancelHours'));
   const partialRefundHours = parseOptionalInteger(formData.get('policyPartialRefundHours'));
   const partialRefundPct = parseOptionalInteger(formData.get('policyPartialRefundPct'));
@@ -563,6 +563,7 @@ function buildOptionPayload(formData: FormData) {
     formData.get('channelVisibilityLanguages')
   );
   const availabilityType = parseOptionalText(formData.get('availabilityType'));
+  const scheduleTimezone = parseOptionalText(formData.get('scheduleTimezone'));
   const pricingPosture = parseOptionalText(formData.get('pricingPosture'));
   const optionAddonsRaw =
     typeof formData.get('optionAddons') === 'string'
@@ -670,7 +671,7 @@ function buildOptionPayload(formData: FormData) {
     operatingWindows.length > 0 ||
     blackoutDates.length > 0;
   const hasCapacityRules =
-    capacityMode !== 'inherits_tour' ||
+    capacityMode !== null ||
     minGuests !== null ||
     maxGuests !== null ||
     perBookingMax !== null ||
@@ -680,7 +681,7 @@ function buildOptionPayload(formData: FormData) {
     waitlistEnabled ||
     slotOverrides.length > 0;
   const hasPolicyOverrides =
-    policyCancellationMode !== 'inherit' ||
+    policyCancellationMode !== 'custom' ||
     freeCancelHours !== null ||
     partialRefundHours !== null ||
     partialRefundPct !== null ||
@@ -734,7 +735,7 @@ function buildOptionPayload(formData: FormData) {
     pricingTiers: parsePricingTierRows(formData.get('pricingTiers')),
     scheduleRules: hasScheduleRules
       ? {
-          timezone: parseOptionalText(formData.get('scheduleTimezone')),
+          timezone: scheduleTimezone,
           recurrence: hasRecurrenceDetails
             ? {
                 frequency: recurrenceFrequency,
@@ -782,32 +783,31 @@ function buildOptionPayload(formData: FormData) {
       identity: {
         internalLabel,
         optionType,
-        privateFlag,
-        premiumFlag,
+        isPrivate: privateFlag,
+        isPremium: premiumFlag,
       },
-      sellableSummary: {
+      merchandising: {
         whoItIsFor,
         durationOverride,
         variantLabel,
         differenceFromBase,
-        merchandisingBadgeOverride,
+        badgeOverride: merchandisingBadgeOverride,
+        ctaCopy,
       },
       pricing: {
         channelPricingOverride,
       },
-      languageGuide: {
-        guideModeNotes,
-        channelVisibilityLanguages,
-      },
       operations: {
         availabilityType,
         pricingPosture,
+        timezone: scheduleTimezone,
       },
-      addonsAndQuestions: {
+      guestExperience: {
+        guideModeNotes,
+        channelVisibilityLanguages,
         addons: addonRows,
         requiredQuestions: requiredQuestionRows,
         conditionalQuestions: conditionalQuestionRows,
-        ctaCopy,
       },
       release: {
         manualSoldOutOverride,
@@ -923,8 +923,6 @@ export async function createTourStudioAction(
         slug: parsed.data.slug || undefined,
         durationText: parsed.data.durationText || null,
         durationHours: parsed.data.durationHours,
-        currency: parsed.data.currency,
-        capacity: parsed.data.capacity,
         mainImage: parsed.data.mainImage || null,
         gallery: parsed.data.gallery,
         badge: parsed.data.badge || null,
@@ -932,20 +930,11 @@ export async function createTourStudioAction(
         videoUrl: parsed.data.videoUrl || null,
         verticalVideo: parsed.data.verticalVideo || null,
         description: parsed.data.description || null,
-        infantPrice: parsed.data.infantPrice,
-        adultDiscount: parsed.data.adultDiscount,
-        childDiscount: parsed.data.childDiscount,
-        infantDiscount: parsed.data.infantDiscount,
-        basePriceDiscount: parsed.data.basePriceDiscount,
         isGroupPackage: parsed.data.isGroupPackage,
         comboDiscount: parsed.data.comboDiscount,
         categoryId: parsed.data.categoryId || null,
         locationId: parsed.data.locationId || null,
         itinerary: parsed.data.itinerary,
-        bookingQuestions: parsed.data.bookingQuestions,
-        addons: parsed.data.addons,
-        guideInfo: parsed.data.guideInfo,
-        meetingInfo: parsed.data.meetingInfo,
         tourContent: parsed.data.tourContent,
         startDate: parsed.data.startDate || null,
         endDate: parsed.data.endDate || null,
@@ -994,19 +983,8 @@ export async function updateTourStudioAction(
         slug: parsed.data.slug || null,
         subtitle: parsed.data.subtitle || null,
         status: parsed.data.status,
-        price: parsed.data.price,
-        adultPrice: parsed.data.adultPrice,
-        childPrice: parsed.data.childPrice,
-        infantPrice: parsed.data.infantPrice,
-        adultDiscount: parsed.data.adultDiscount,
-        childDiscount: parsed.data.childDiscount,
-        infantDiscount: parsed.data.infantDiscount,
-        basePriceDiscount: parsed.data.basePriceDiscount,
         durationText: parsed.data.durationText || null,
         durationHours: parsed.data.durationHours,
-        pricingType: parsed.data.pricingType,
-        currency: parsed.data.currency,
-        capacity: parsed.data.capacity,
         mainImage: parsed.data.mainImage || null,
         gallery: parsed.data.gallery,
         badge: parsed.data.badge || null,
@@ -1024,10 +1002,6 @@ export async function updateTourStudioAction(
         excludes: parsed.data.excludes,
         importantInfo: parsed.data.importantInfo,
         itinerary: parsed.data.itinerary,
-        bookingQuestions: parsed.data.bookingQuestions,
-        addons: parsed.data.addons,
-        guideInfo: parsed.data.guideInfo,
-        meetingInfo: parsed.data.meetingInfo,
         tourContent: parsed.data.tourContent,
         startDate: parsed.data.startDate || null,
         endDate: parsed.data.endDate || null,

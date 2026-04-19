@@ -24,6 +24,7 @@ import { TimezoneSelect } from '@/components/workspace/timezone-select';
 import { useToast } from '@/components/workspace/toast';
 import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { normalizeWeekdayCode } from '@/lib/availability-rule-engine';
+import { resolveOptionContent } from '@/lib/option-content';
 import { useUnsavedChanges } from '@/lib/use-unsaved-changes';
 import { getOptionEditorSectionCompletion } from '@/lib/option-consistency-checks';
 
@@ -190,24 +191,6 @@ const sections = [
 
 type CanonicalOptionSection = (typeof sections)[number][0];
 
-function InheritanceIndicator({
-  inherited,
-  inheritedLabel = 'Inherited from tour',
-  customLabel = 'Custom for this option',
-}: {
-  inherited: boolean;
-  inheritedLabel?: string;
-  customLabel?: string;
-}) {
-  return (
-    <span
-      className={`ts-inherit-indicator ${inherited ? 'ts-inherit-indicator-inherited' : 'ts-inherit-indicator-custom'}`}
-    >
-      {inherited ? inheritedLabel : customLabel}
-    </span>
-  );
-}
-
 // ─── Main component ──────────────────────────────────────────────────────────
 
 export function OptionStudioEditorForm({
@@ -245,34 +228,30 @@ export function OptionStudioEditorForm({
   const recurrence = asRecord(scheduleRules?.recurrence);
   const capacityRules = asRecord(option.capacityRules);
   const policyOverrides = asRecord(option.policyOverrides);
-  const optionContent = asRecord(option.optionContent);
-  const identityContent = asRecord(optionContent?.identity);
-  const sellableSummary = asRecord(optionContent?.sellableSummary);
-  const pricingContent = asRecord(optionContent?.pricing);
-  const operationsContent = asRecord(optionContent?.operations);
-  const languageGuide = asRecord(optionContent?.languageGuide);
-  const addonsAndQuestions = asRecord(optionContent?.addonsAndQuestions);
-  const inheritsCapacity = (asString(capacityRules?.mode) || 'inherits_tour') === 'inherits_tour';
-  const inheritsCancellation =
-    (asString(policyOverrides?.cancellationMode) || 'inherit') === 'inherit';
-  const inheritsMeeting = !option.meetingPoint && !meetingOverride?.address;
+  const optionContent = resolveOptionContent(option.optionContent);
+  const identityContent = optionContent.identity;
+  const merchandisingContent = optionContent.merchandising;
+  const operationsContent = optionContent.operations;
+  const guestExperienceContent = optionContent.guestExperience;
+  const releaseContent = optionContent.release;
+  const policyMeta = optionContent.policyMeta;
+  const normalizedCapacityMode =
+    (asString(capacityRules?.mode) || 'fixed_total') === 'inherits_tour'
+      ? 'fixed_total'
+      : (asString(capacityRules?.mode) ?? 'fixed_total');
   const derivedAvailabilityType =
     asString(operationsContent?.availabilityType) ??
     (option.timeSlots.length > 0 ? 'START_TIME' : 'OPENING_HOURS');
   const [availabilityTypeState, setAvailabilityTypeState] = useState(derivedAvailabilityType);
-  const [cancellationModeState, setCancellationModeState] = useState(
-    inheritsCancellation ? 'inherit' : 'custom'
-  );
-  const [showLogisticsOverrideFields, setShowLogisticsOverrideFields] = useState(!inheritsMeeting);
   const [conditionalQuestionsEnabled, setConditionalQuestionsEnabled] = useState(
-    asRecordArray(addonsAndQuestions?.conditionalQuestions).length > 0
+    asRecordArray(guestExperienceContent?.conditionalQuestions).length > 0
   );
   const [pricingTypeState, setPricingTypeState] = useState(option.pricingType);
   const shouldAutoDefault = (isCreate && (optionCount ?? 0) === 0) || (optionCount ?? 0) === 1;
   const isPerGroupPricing = pricingTypeState === 'PER_GROUP';
 
   const [pricingTierRows, setPricingTierRows] = useState<RowData[]>(() =>
-    parsePricingTiersToRows(pricingContent?.pricingTiers)
+    parsePricingTiersToRows(option.pricingTiers)
   );
   const [operatingWindows, setOperatingWindows] = useState<OperatingWindow[]>(() =>
     parseOperatingWindows(scheduleRules?.operatingWindows)
@@ -285,17 +264,17 @@ export function OptionStudioEditorForm({
   );
   const [addonRows, setAddonRows] = useState<RowData[]>(() =>
     parseRows(
-      addonsAndQuestions?.addons,
+      guestExperienceContent?.addons,
       ['label', 'amount', 'pricingMode', 'description'],
       'addon'
     )
   );
   const [requiredQuestionRows, setRequiredQuestionRows] = useState<RowData[]>(() =>
-    parseRows(addonsAndQuestions?.requiredQuestions, ['question', 'hint'], 'required-question')
+    parseRows(guestExperienceContent?.requiredQuestions, ['question', 'hint'], 'required-question')
   );
   const [conditionalQuestionRows, setConditionalQuestionRows] = useState<RowData[]>(() =>
     parseRows(
-      addonsAndQuestions?.conditionalQuestions,
+      guestExperienceContent?.conditionalQuestions,
       ['question', 'condition'],
       'conditional-question'
     )
@@ -470,7 +449,7 @@ export function OptionStudioEditorForm({
             {sectionStatus['schedule-operations']}
           </StatusBadge>
         </div>
-        <p>Define recurrence, operating windows, blackout dates, and capacity controls.</p>
+        <p>Define option-owned schedules, blackout dates, slot templates, and capacity posture.</p>
         <div className="studio-form-grid">
           <label className="field">
             <span>Availability posture</span>
@@ -601,11 +580,7 @@ export function OptionStudioEditorForm({
         <div className="studio-form-grid">
           <label className="field">
             <span>Capacity mode</span>
-            <select
-              name="capacityMode"
-              defaultValue={asString(capacityRules?.mode) || 'inherits_tour'}
-            >
-              <option value="inherits_tour">Inherit tour</option>
+            <select name="capacityMode" defaultValue={normalizedCapacityMode}>
               <option value="fixed_total">Fixed total</option>
               <option value="per_time_slot">Per time slot</option>
               <option value="shared_pool">Shared pool</option>
@@ -613,11 +588,6 @@ export function OptionStudioEditorForm({
           </label>
           <div className="field field-span-full">
             <span className="field-hint">Passenger restrictions</span>
-          </div>
-          <div className="field field-span-full">
-            <span className="field-hint">
-              Capacity inheritance: <InheritanceIndicator inherited={inheritsCapacity} />
-            </span>
           </div>
           <label className="field">
             <span>Min guests</span>
@@ -852,15 +822,12 @@ export function OptionStudioEditorForm({
         aria-hidden={currentSection !== 'languages-questions-policies'}
       >
         <div className="studio-guided-section-head">
-          <h3>Policies & Logistics Override</h3>
+          <h3>Policies & Logistics</h3>
           <StatusBadge tone={sectionStatus['languages-questions-policies']}>
             {sectionStatus['languages-questions-policies']}
           </StatusBadge>
         </div>
-        <p>Use overrides only when this option differs from tour defaults.</p>
-        <p className="field-hint">
-          Cancellation inheritance: <InheritanceIndicator inherited={inheritsCancellation} />
-        </p>
+        <p>Cancellation, meeting, and pickup behavior are owned directly by this option.</p>
         <div className="studio-form-grid">
           <label className="field">
             <span>Cancellation hours</span>
@@ -872,209 +839,158 @@ export function OptionStudioEditorForm({
               defaultValue={option.cancellationHrs ?? ''}
             />
           </label>
-          <label className="field">
-            <span>Cancellation mode</span>
-            <select
-              name="policyCancellationMode"
-              defaultValue={asString(policyOverrides?.cancellationMode) || 'inherit'}
-              onChange={(event) => {
-                setCancellationModeState(event.target.value);
-                markDirty();
-              }}
-            >
-              <option value="inherit">Inherit</option>
-              <option value="custom">Custom</option>
-            </select>
+          <input type="hidden" name="policyCancellationMode" value="custom" />
+          <label className="field field-span-full">
+            <span>Meeting summary</span>
+            <input type="text" name="meetingPoint" defaultValue={option.meetingPoint ?? ''} />
           </label>
-          <div className="field field-span-full">
-            <span className="field-hint">
-              Meeting logistics inheritance: <InheritanceIndicator inherited={inheritsMeeting} />
-            </span>
-          </div>
-          {!showLogisticsOverrideFields ? (
-            <div className="field field-span-full">
-              <span className="field-hint">
-                This option is using tour-level logistics. Preview/edit in tour logistics.
-              </span>
-              <a className="control-secondary-link" href={`/tours/${tourId}?section=meeting-point`}>
-                Open tour logistics
-              </a>
-              <button
-                type="button"
-                className="control-secondary-link"
-                onClick={() => {
-                  setShowLogisticsOverrideFields(true);
-                  markDirty();
-                }}
-              >
-                Add option-specific logistics override
-              </button>
-            </div>
-          ) : (
-            <label className="field field-span-full">
-              <span>Meeting point note override</span>
-              <input type="text" name="meetingPoint" defaultValue={option.meetingPoint ?? ''} />
-            </label>
-          )}
-          {cancellationModeState === 'inherit' ? (
-            <p className="field-hint field-span-full">
-              Custom cancellation fields are collapsed while inheriting from the tour.
-            </p>
-          ) : (
-            <>
-              <label className="field">
-                <span>Free cancel hours</span>
-                <input
-                  type="number"
-                  min="0"
-                  step="1"
-                  name="policyFreeCancelHours"
-                  defaultValue={toInputValue(policyOverrides?.freeCancelHours)}
-                />
-              </label>
-              <label className="field">
-                <span>Partial refund hours</span>
-                <input
-                  type="number"
-                  min="0"
-                  step="1"
-                  name="policyPartialRefundHours"
-                  defaultValue={toInputValue(policyOverrides?.partialRefundHours)}
-                />
-              </label>
-              <label className="field">
-                <span>Partial refund %</span>
-                <input
-                  type="number"
-                  min="0"
-                  max="100"
-                  step="1"
-                  name="policyPartialRefundPct"
-                  defaultValue={toInputValue(policyOverrides?.partialRefundPct)}
-                />
-              </label>
-              <label className="field">
-                <span>No refund hours</span>
-                <input
-                  type="number"
-                  min="0"
-                  step="1"
-                  name="policyNoRefundHours"
-                  defaultValue={toInputValue(policyOverrides?.noRefundHours)}
-                />
-              </label>
-              <label className="field field-span-full">
-                <span>Weather policy</span>
-                <textarea
-                  name="policyWeatherPolicy"
-                  rows={3}
-                  defaultValue={asString(policyOverrides?.weatherPolicy)}
-                />
-              </label>
-              <label className="field field-span-full">
-                <span>Child policy</span>
-                <textarea
-                  name="policyChildPolicy"
-                  rows={3}
-                  defaultValue={asString(policyOverrides?.childPolicy)}
-                />
-              </label>
-              <label className="field field-span-full">
-                <span>Accessibility policy</span>
-                <textarea
-                  name="policyAccessibilityPolicy"
-                  rows={3}
-                  defaultValue={asString(policyOverrides?.accessibilityPolicy)}
-                />
-              </label>
-              <label className="field field-span-full">
-                <span>Late arrival policy</span>
-                <textarea
-                  name="policyLateArrivalPolicy"
-                  rows={3}
-                  defaultValue={asString(policyOverrides?.lateArrivalPolicy)}
-                />
-              </label>
-              <label className="field field-span-full">
-                <span>ID requirements</span>
-                <textarea
-                  name="policyIdRequirements"
-                  rows={3}
-                  defaultValue={asString(policyOverrides?.idRequirements)}
-                />
-              </label>
-              <label className="field field-span-full">
-                <span>Reschedule policy</span>
-                <textarea
-                  name="policyReschedulePolicy"
-                  rows={3}
-                  defaultValue={asString(policyOverrides?.reschedulePolicy)}
-                />
-              </label>
-              <label className="field field-span-full">
-                <span>Private booking policy</span>
-                <textarea
-                  name="policyPrivateBookingPolicy"
-                  rows={3}
-                  defaultValue={asString(policyOverrides?.privateBookingPolicy)}
-                />
-              </label>
-            </>
-          )}
-          {showLogisticsOverrideFields ? (
-            <>
-              <label className="field">
-                <span>Override label</span>
-                <input
-                  type="text"
-                  name="meetingOverrideLabel"
-                  defaultValue={asString(meetingOverride?.label)}
-                />
-              </label>
-              <label className="field">
-                <span>Override address</span>
-                <input
-                  type="text"
-                  name="meetingOverrideAddress"
-                  defaultValue={asString(meetingOverride?.address)}
-                />
-              </label>
-              <label className="field field-span-full">
-                <span>Override instructions</span>
-                <textarea
-                  name="meetingOverrideInstructions"
-                  rows={3}
-                  defaultValue={asString(meetingOverride?.instructions)}
-                />
-              </label>
-              <label className="field">
-                <span>Override latitude</span>
-                <input
-                  type="number"
-                  step="any"
-                  name="meetingOverrideLat"
-                  defaultValue={toInputValue(meetingOverride?.lat)}
-                />
-              </label>
-              <label className="field">
-                <span>Override longitude</span>
-                <input
-                  type="number"
-                  step="any"
-                  name="meetingOverrideLng"
-                  defaultValue={toInputValue(meetingOverride?.lng)}
-                />
-              </label>
-              <label className="field field-span-full">
-                <span>Override map URL</span>
-                <input
-                  type="url"
-                  name="meetingOverrideMapUrl"
-                  defaultValue={asString(meetingOverride?.mapUrl)}
-                />
-              </label>
-            </>
-          ) : null}
+          <label className="field">
+            <span>Meeting label</span>
+            <input
+              type="text"
+              name="meetingOverrideLabel"
+              defaultValue={asString(meetingOverride?.label)}
+            />
+          </label>
+          <label className="field">
+            <span>Meeting address</span>
+            <input
+              type="text"
+              name="meetingOverrideAddress"
+              defaultValue={asString(meetingOverride?.address)}
+            />
+          </label>
+          <label className="field field-span-full">
+            <span>Meeting instructions</span>
+            <textarea
+              name="meetingOverrideInstructions"
+              rows={3}
+              defaultValue={asString(meetingOverride?.instructions)}
+            />
+          </label>
+          <label className="field">
+            <span>Meeting latitude</span>
+            <input
+              type="number"
+              step="any"
+              name="meetingOverrideLat"
+              defaultValue={toInputValue(meetingOverride?.lat)}
+            />
+          </label>
+          <label className="field">
+            <span>Meeting longitude</span>
+            <input
+              type="number"
+              step="any"
+              name="meetingOverrideLng"
+              defaultValue={toInputValue(meetingOverride?.lng)}
+            />
+          </label>
+          <label className="field field-span-full">
+            <span>Meeting map URL</span>
+            <input
+              type="url"
+              name="meetingOverrideMapUrl"
+              defaultValue={asString(meetingOverride?.mapUrl)}
+            />
+          </label>
+          <label className="field">
+            <span>Free cancel hours</span>
+            <input
+              type="number"
+              min="0"
+              step="1"
+              name="policyFreeCancelHours"
+              defaultValue={toInputValue(policyOverrides?.freeCancelHours)}
+            />
+          </label>
+          <label className="field">
+            <span>Partial refund hours</span>
+            <input
+              type="number"
+              min="0"
+              step="1"
+              name="policyPartialRefundHours"
+              defaultValue={toInputValue(policyOverrides?.partialRefundHours)}
+            />
+          </label>
+          <label className="field">
+            <span>Partial refund %</span>
+            <input
+              type="number"
+              min="0"
+              max="100"
+              step="1"
+              name="policyPartialRefundPct"
+              defaultValue={toInputValue(policyOverrides?.partialRefundPct)}
+            />
+          </label>
+          <label className="field">
+            <span>No refund hours</span>
+            <input
+              type="number"
+              min="0"
+              step="1"
+              name="policyNoRefundHours"
+              defaultValue={toInputValue(policyOverrides?.noRefundHours)}
+            />
+          </label>
+          <label className="field field-span-full">
+            <span>Weather policy</span>
+            <textarea
+              name="policyWeatherPolicy"
+              rows={3}
+              defaultValue={asString(policyOverrides?.weatherPolicy)}
+            />
+          </label>
+          <label className="field field-span-full">
+            <span>Child policy</span>
+            <textarea
+              name="policyChildPolicy"
+              rows={3}
+              defaultValue={asString(policyOverrides?.childPolicy)}
+            />
+          </label>
+          <label className="field field-span-full">
+            <span>Accessibility policy</span>
+            <textarea
+              name="policyAccessibilityPolicy"
+              rows={3}
+              defaultValue={asString(policyOverrides?.accessibilityPolicy)}
+            />
+          </label>
+          <label className="field field-span-full">
+            <span>Late arrival policy</span>
+            <textarea
+              name="policyLateArrivalPolicy"
+              rows={3}
+              defaultValue={asString(policyOverrides?.lateArrivalPolicy)}
+            />
+          </label>
+          <label className="field field-span-full">
+            <span>ID requirements</span>
+            <textarea
+              name="policyIdRequirements"
+              rows={3}
+              defaultValue={asString(policyOverrides?.idRequirements)}
+            />
+          </label>
+          <label className="field field-span-full">
+            <span>Reschedule policy</span>
+            <textarea
+              name="policyReschedulePolicy"
+              rows={3}
+              defaultValue={asString(policyOverrides?.reschedulePolicy)}
+            />
+          </label>
+          <label className="field field-span-full">
+            <span>Private booking policy</span>
+            <textarea
+              name="policyPrivateBookingPolicy"
+              rows={3}
+              defaultValue={asString(policyOverrides?.privateBookingPolicy)}
+            />
+          </label>
           <label className="field">
             <span>Stock warning threshold</span>
             <input
@@ -1082,7 +998,7 @@ export function OptionStudioEditorForm({
               step="1"
               min="0"
               name="stockWarningThreshold"
-              defaultValue={toInputValue(asRecord(optionContent?.release)?.stockWarningThreshold)}
+              defaultValue={toInputValue(releaseContent?.stockWarningThreshold)}
             />
           </label>
           <label className="field field-span-full">
@@ -1090,7 +1006,7 @@ export function OptionStudioEditorForm({
             <textarea
               name="releaseNotes"
               rows={3}
-              defaultValue={asString(asRecord(optionContent?.release)?.releaseNotes)}
+              defaultValue={asString(releaseContent?.releaseNotes)}
             />
           </label>
           <label className="field field-span-full">
@@ -1098,7 +1014,7 @@ export function OptionStudioEditorForm({
             <textarea
               name="ageRestrictionOverride"
               rows={3}
-              defaultValue={asString(asRecord(optionContent?.policy)?.ageRestrictionOverride)}
+              defaultValue={asString(policyMeta?.ageRestrictionOverride)}
             />
           </label>
           <label className="field field-span-full">
@@ -1106,7 +1022,7 @@ export function OptionStudioEditorForm({
             <textarea
               name="importantNoteOverride"
               rows={3}
-              defaultValue={asString(asRecord(optionContent?.policy)?.importantNoteOverride)}
+              defaultValue={asString(policyMeta?.importantNoteOverride)}
             />
           </label>
         </div>
@@ -1119,20 +1035,18 @@ export function OptionStudioEditorForm({
             <input
               type="checkbox"
               name="manualSoldOutOverride"
-              defaultChecked={asBoolean(asRecord(optionContent?.release)?.manualSoldOutOverride)}
+              defaultChecked={asBoolean(releaseContent?.manualSoldOutOverride)}
             />
             <span>Manual sold-out override</span>
           </label>
-          {showLogisticsOverrideFields ? (
-            <label className="studio-checkbox">
-              <input
-                type="checkbox"
-                name="pickupOverrideEnabled"
-                defaultChecked={asBoolean(meetingOverride?.pickupOverrideEnabled)}
-              />
-              <span>Pickup override enabled</span>
-            </label>
-          ) : null}
+          <label className="studio-checkbox">
+            <input
+              type="checkbox"
+              name="pickupOverrideEnabled"
+              defaultChecked={asBoolean(meetingOverride?.pickupOverrideEnabled)}
+            />
+            <span>Pickup available</span>
+          </label>
         </div>
       </section>
 
@@ -1168,7 +1082,7 @@ export function OptionStudioEditorForm({
             <textarea
               name="guideModeNotes"
               rows={3}
-              defaultValue={asString(languageGuide?.guideModeNotes)}
+              defaultValue={asString(guestExperienceContent?.guideModeNotes)}
             />
           </label>
         </div>
@@ -1249,7 +1163,7 @@ export function OptionStudioEditorForm({
             <input
               type="text"
               name="whoItIsFor"
-              defaultValue={asString(sellableSummary?.whoItIsFor)}
+              defaultValue={asString(merchandisingContent?.whoItIsFor)}
             />
           </label>
           <label className="field">
@@ -1257,7 +1171,7 @@ export function OptionStudioEditorForm({
             <input
               type="text"
               name="durationOverride"
-              defaultValue={asString(sellableSummary?.durationOverride)}
+              defaultValue={asString(merchandisingContent?.durationOverride)}
             />
           </label>
           <label className="field">
@@ -1265,7 +1179,7 @@ export function OptionStudioEditorForm({
             <input
               type="text"
               name="variantLabel"
-              defaultValue={asString(sellableSummary?.variantLabel)}
+              defaultValue={asString(merchandisingContent?.variantLabel)}
             />
           </label>
           <label className="field">
@@ -1273,7 +1187,10 @@ export function OptionStudioEditorForm({
             <input
               type="text"
               name="merchandisingBadgeOverride"
-              defaultValue={asString(sellableSummary?.merchandisingBadgeOverride)}
+              defaultValue={asString(
+                merchandisingContent?.badgeOverride ??
+                  merchandisingContent?.merchandisingBadgeOverride
+              )}
             />
           </label>
           <label className="field field-span-full">
@@ -1281,7 +1198,7 @@ export function OptionStudioEditorForm({
             <textarea
               name="differenceFromBase"
               rows={3}
-              defaultValue={asString(sellableSummary?.differenceFromBase)}
+              defaultValue={asString(merchandisingContent?.differenceFromBase)}
             />
           </label>
           <label className="field">
@@ -1289,7 +1206,7 @@ export function OptionStudioEditorForm({
             <input
               type="text"
               name="ctaCopy"
-              defaultValue={asString(addonsAndQuestions?.ctaCopy)}
+              defaultValue={asString(merchandisingContent?.ctaCopy)}
             />
           </label>
         </div>

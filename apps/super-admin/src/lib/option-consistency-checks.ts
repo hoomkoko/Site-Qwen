@@ -167,10 +167,10 @@ export function deriveOptionDrawerWarnings(
       severity: 'warning',
     });
   }
-  if (option.meetingSummary === 'Meeting override needed') {
+  if (option.meetingSummary === 'Meeting setup needed') {
     warnings.push({
-      id: 'meeting-override-needed',
-      text: 'Meeting point not configured for this option',
+      id: 'meeting-setup-needed',
+      text: 'Meeting or pickup setup is not configured for this option',
       severity: 'warning',
     });
   }

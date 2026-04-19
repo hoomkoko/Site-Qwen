@@ -16,6 +16,7 @@ import {
   type FieldMappingReport,
   type NormalizedTourAuthoringModel,
 } from './tour-authoring-normalizers';
+import { resolveOptionContent } from './option-content';
 import {
   type ReadinessState,
   type SuperAdminTourRecord,
@@ -353,9 +354,9 @@ export function createEmptyOptionCard(
     recurrenceSummary: partial?.recurrenceSummary ?? 'No recurrence model',
     blackoutSummary: partial?.blackoutSummary ?? 'No blackout rules',
     capacitySummary: partial?.capacitySummary ?? 'Capacity model needed',
-    policySummary: partial?.policySummary ?? 'Using default tour policies',
+    policySummary: partial?.policySummary ?? 'Policy setup needed',
     languageSummary: partial?.languageSummary ?? 'Language setup needed',
-    meetingSummary: partial?.meetingSummary ?? 'Meeting override needed',
+    meetingSummary: partial?.meetingSummary ?? 'Meeting setup needed',
     cancellationSummary: partial?.cancellationSummary ?? 'Cancellation summary needed',
     merchandisingBadges: partial?.merchandisingBadges ?? [],
     languages: partial?.languages ?? [],
@@ -445,34 +446,6 @@ function humanizeLabel(value: string) {
   return value.replaceAll('_', ' ').replace(/\b\w/g, (char) => char.toUpperCase());
 }
 
-function extractMeetingMode(meetingInfo: unknown) {
-  const record = asRecord(meetingInfo);
-  return humanizeLabel(asString(record?.meetingType) ?? 'Not configured');
-}
-
-function extractMeetingPoints(meetingInfo: unknown) {
-  const record = asRecord(meetingInfo);
-  return asRecordArray(record?.meetingPoints);
-}
-
-function extractMeetingPointsCount(meetingInfo: unknown) {
-  return extractMeetingPoints(meetingInfo).length;
-}
-
-function extractPickupSummary(meetingInfo: unknown) {
-  const record = asRecord(meetingInfo);
-  return asString(record?.pickupDetails);
-}
-
-function extractGuideLanguages(guideInfo: unknown) {
-  const record = asRecord(guideInfo);
-  const supported = Array.isArray(record?.supportedLangs) ? record?.supportedLangs : [];
-
-  return supported
-    .map((item) => asString(asRecord(item)?.language))
-    .filter((item): item is string => Boolean(item));
-}
-
 function extractItineraryRows(itinerary: unknown) {
   return asRecordArray(itinerary);
 }
@@ -502,65 +475,205 @@ function extractDestinationId(detail: PublicTourDetailRecord) {
   return asString(extractTaxonomyContent(detail)?.destinationId);
 }
 
-function normalizeQuestionRows(value: unknown): TourEditorQuestion[] {
-  if (!Array.isArray(value)) {
-    return [];
+export interface DerivedTourOperationalSummary {
+  lowestActivePrice: number;
+  lowestActiveAdultPrice: number | null;
+  lowestActiveChildPrice: number | null;
+  lowestActiveInfantPrice: number | null;
+  lowestActivePricingType: string | null;
+  defaultCapacity: number | null;
+  guideLanguages: string[];
+  meetingMode: string;
+  meetingPointsCount: number;
+  pickupSummary: string | null;
+  bookingQuestionsCount: number;
+  bookingQuestions: TourEditorQuestion[];
+  addonsCount: number;
+  addons: TourEditorAddon[];
+  guideInfo: Record<string, unknown> | null;
+  meetingInfo: Record<string, unknown> | null;
+}
+
+function dedupeByKey<T>(values: T[], getKey: (value: T) => string | null) {
+  const seen = new Set<string>();
+  const deduped: T[] = [];
+
+  for (const value of values) {
+    const key = getKey(value);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    deduped.push(value);
   }
 
-  return value
-    .map((item) => {
-      if (typeof item === 'string') {
-        const normalized = item.trim();
-        return normalized ? { question: normalized, required: true } : null;
-      }
+  return deduped;
+}
 
-      const record = asRecord(item);
-      const question = asString(record?.question);
-      if (!question) {
-        return null;
-      }
+function getOptionQuestionRows(
+  option: Pick<TourStudioOptionCard, 'optionContent'>
+): TourEditorQuestion[] {
+  const guestExperience = resolveOptionContent(option.optionContent).guestExperience;
+  const requiredQuestions = asRecordArray(guestExperience?.requiredQuestions).map((row) => ({
+    question: asString(row.question) ?? '',
+    required: true,
+  }));
+  const conditionalQuestions = asRecordArray(guestExperience?.conditionalQuestions).map((row) => ({
+    question: asString(row.question) ?? '',
+    required: false,
+  }));
 
-      return {
-        question,
-        required: asBoolean(record?.required) ?? true,
+  return dedupeByKey(
+    [...requiredQuestions, ...conditionalQuestions].filter((row) => row.question.length > 0),
+    (row) => row.question.trim().toLowerCase()
+  );
+}
+
+function getOptionAddonRows(
+  option: Pick<TourStudioOptionCard, 'optionContent'>
+): TourEditorAddon[] {
+  const guestExperience = resolveOptionContent(option.optionContent).guestExperience;
+  const addonRows = asRecordArray(guestExperience?.addons)
+    .map((row): TourEditorAddon | null => {
+      const label = asString(row.label);
+      if (!label) return null;
+
+      const addon: TourEditorAddon = {
+        label,
+        price: asNumber(row.amount ?? row.price) ?? 0,
+        perPerson: (asString(row.pricingMode) ?? 'per_person') !== 'one_time',
       };
+      const id = asString(row.id);
+
+      if (id) {
+        addon.id = id;
+      }
+
+      return addon;
     })
-    .filter((item): item is TourEditorQuestion => Boolean(item));
+    .filter((row): row is TourEditorAddon => Boolean(row));
+
+  return dedupeByKey(
+    addonRows,
+    (row) => `${row.label.trim().toLowerCase()}::${row.price}::${row.perPerson ? 'pp' : 'ot'}`
+  );
 }
 
-function normalizeAddonRows(value: unknown): TourEditorAddon[] {
-  if (!Array.isArray(value)) {
-    return [];
-  }
-
-  const addons: TourEditorAddon[] = [];
-
-  for (const item of value) {
-    const record = asRecord(item);
-    const label = asString(record?.label);
-    if (!label) {
-      continue;
-    }
-
-    const addon: TourEditorAddon = {
-      label,
-      price: asNumber(record?.price) ?? 0,
-      perPerson: asBoolean(record?.perPerson) ?? false,
-    };
-    const id = asString(record?.id);
-
-    if (id) {
-      addon.id = id;
-    }
-
-    addons.push(addon);
-  }
-
-  return addons;
+function getOptionMeetingAddress(
+  option: Pick<TourStudioOptionCard, 'meetingPoint' | 'meetingOverride'>
+) {
+  return asString(option.meetingPoint) ?? asString(asRecord(option.meetingOverride)?.address);
 }
 
-function countJsonItems(value: unknown) {
-  return Array.isArray(value) ? value.length : 0;
+function isPickupEnabled(option: Pick<TourStudioOptionCard, 'meetingOverride' | 'meetingPoint'>) {
+  const meetingOverride = asRecord(option.meetingOverride);
+  if (asBoolean(meetingOverride?.pickupOverrideEnabled)) {
+    return true;
+  }
+
+  const meetingSummary = asString(option.meetingPoint) ?? asString(meetingOverride?.label);
+  return Boolean(meetingSummary && /pickup/i.test(meetingSummary));
+}
+
+function getOptionCapacityMax(option: Pick<TourStudioOptionCard, 'capacityRules'>) {
+  return asNumber(asRecord(option.capacityRules)?.maxGuests);
+}
+
+export function deriveTourOperationalSummary(
+  options: TourStudioOptionCard[]
+): DerivedTourOperationalSummary {
+  const activeOptions = options.filter((option) => option.status.toLowerCase() !== 'inactive');
+  const pricedActiveOptions = activeOptions
+    .filter((option) => option.price > 0)
+    .sort((left, right) => left.price - right.price);
+  const sourceOption =
+    pricedActiveOptions[0] ??
+    activeOptions.find((option) => option.isDefault) ??
+    activeOptions[0] ??
+    options.find((option) => option.isDefault) ??
+    options[0] ??
+    null;
+
+  const meetingAddresses = dedupeByKey(
+    activeOptions
+      .map((option) => getOptionMeetingAddress(option))
+      .filter((value): value is string => Boolean(value)),
+    (value) => value.trim().toLowerCase()
+  );
+  const pickupEnabledCount = activeOptions.filter((option) => isPickupEnabled(option)).length;
+  const guideLanguages = dedupeByKey(
+    activeOptions.flatMap((option) => option.languages).filter((value) => value.trim().length > 0),
+    (value) => value.trim().toLowerCase()
+  );
+  const bookingQuestions = dedupeByKey(
+    activeOptions.flatMap((option) => getOptionQuestionRows(option)),
+    (question) => question.question.trim().toLowerCase()
+  );
+  const addons = dedupeByKey(
+    activeOptions.flatMap((option) => getOptionAddonRows(option)),
+    (addon) =>
+      `${addon.label.trim().toLowerCase()}::${addon.price}::${addon.perPerson ? 'pp' : 'ot'}`
+  );
+  const meetingMode =
+    pickupEnabledCount > 0 && meetingAddresses.length > 0
+      ? 'Meeting and pickup vary by option'
+      : pickupEnabledCount > 0
+        ? 'Pickup managed per option'
+        : meetingAddresses.length > 1
+          ? 'Meeting points vary by option'
+          : meetingAddresses.length === 1
+            ? 'Meeting point'
+            : 'Option logistics pending';
+  const pickupSummary =
+    pickupEnabledCount === 0
+      ? null
+      : pickupEnabledCount === activeOptions.length && activeOptions.length > 0
+        ? 'Pickup available on every active option'
+        : `Pickup available on ${pickupEnabledCount} active option(s)`;
+  const meetingInfo =
+    meetingAddresses.length > 0 || pickupSummary
+      ? {
+          meetingType:
+            pickupEnabledCount > 0 && meetingAddresses.length === 0
+              ? 'PICKUP_ONLY'
+              : pickupEnabledCount > 0
+                ? 'MEET_OR_PICKUP'
+                : 'MEETING_POINT',
+          pickupDetails: pickupSummary,
+          meetingPoints: meetingAddresses.map((address) => ({ address })),
+        }
+      : null;
+  const guideInfo =
+    guideLanguages.length > 0
+      ? {
+          supportedLangs: guideLanguages.map((language) => ({
+            language,
+            inPerson: true,
+            audio: false,
+            written: false,
+          })),
+        }
+      : null;
+
+  return {
+    lowestActivePrice: sourceOption?.price ?? 0,
+    lowestActiveAdultPrice: sourceOption?.price ?? null,
+    lowestActiveChildPrice: sourceOption?.childPrice ?? null,
+    lowestActiveInfantPrice: sourceOption?.infantPrice ?? null,
+    lowestActivePricingType: asString(sourceOption?.pricingType),
+    defaultCapacity:
+      getOptionCapacityMax(sourceOption ?? { capacityRules: null }) ??
+      activeOptions.map((option) => getOptionCapacityMax(option)).find((value) => value !== null) ??
+      null,
+    guideLanguages,
+    meetingMode,
+    meetingPointsCount: meetingAddresses.length,
+    pickupSummary,
+    bookingQuestionsCount: bookingQuestions.length,
+    bookingQuestions,
+    addonsCount: addons.length,
+    addons,
+    guideInfo,
+    meetingInfo,
+  };
 }
 
 function getScheduleRules(option: AdminGatewayTourOptionRecord | TourStudioOptionCard) {
@@ -585,7 +698,16 @@ function hasStructuredSchedule(option: AdminGatewayTourOptionRecord) {
 
 function hasCapacityCoverage(option: AdminGatewayTourOptionRecord) {
   const rules = getCapacityRules(option);
-  return Boolean(rules);
+  if (!rules) return false;
+
+  return Boolean(
+    asNumber(rules.maxGuests) !== null ||
+    asNumber(rules.minGuests) !== null ||
+    asNumber(rules.perBookingMax) !== null ||
+    asNumber(rules.releaseWindowHours) !== null ||
+    asString(rules.sharedPoolKey) ||
+    asRecordArray(rules.slotOverrides).length > 0
+  );
 }
 
 function hasPolicyCoverage(option: AdminGatewayTourOptionRecord) {
@@ -606,35 +728,40 @@ function buildCapacitySummary(option: AdminGatewayTourOptionRecord) {
 
 function buildPolicySummary(option: AdminGatewayTourOptionRecord) {
   const rules = getPolicyOverrides(option);
-  if (!rules) {
-    return 'Using default tour policies';
-  }
+  if (!rules && option.cancellationHrs === null) return 'Policy setup needed';
 
-  const freeCancelHours = asNumber(rules.freeCancelHours);
+  const freeCancelHours = asNumber(rules?.freeCancelHours);
   const noteCount = [
-    rules.weatherPolicy,
-    rules.childPolicy,
-    rules.accessibilityPolicy,
-    rules.lateArrivalPolicy,
-    rules.idRequirements,
-    rules.reschedulePolicy,
-    rules.privateBookingPolicy,
+    rules?.weatherPolicy,
+    rules?.childPolicy,
+    rules?.accessibilityPolicy,
+    rules?.lateArrivalPolicy,
+    rules?.idRequirements,
+    rules?.reschedulePolicy,
+    rules?.privateBookingPolicy,
   ].filter((value) => asString(value)).length;
 
   if (freeCancelHours !== null) {
     return `Custom cancellation until ${freeCancelHours}h before start`;
   }
 
+  if (option.cancellationHrs !== null) {
+    return `Cancellation until ${option.cancellationHrs}h before start`;
+  }
+
   if (noteCount > 0) {
     return `${noteCount} override note${noteCount === 1 ? '' : 's'} drafted`;
   }
 
-  return 'Policy override drafted';
+  return 'Policy details drafted';
 }
 
 function hasMeetingCoverage(option: AdminGatewayTourOptionRecord) {
+  const meetingOverride = asRecord(option.meetingOverride);
   return Boolean(
-    asString(option.meetingPoint) || asString(asRecord(option.meetingOverride)?.address)
+    asString(option.meetingPoint) ||
+    asString(meetingOverride?.address) ||
+    meetingOverride?.pickupOverrideEnabled === true
   );
 }
 
@@ -779,7 +906,7 @@ function mapOptionCard(
     meetingSummary:
       asString(option.meetingPoint) ??
       asString(asRecord(option.meetingOverride)?.address) ??
-      'Meeting override needed',
+      'Meeting setup needed',
     cancellationSummary:
       asNumber(policyOverrides?.freeCancelHours) !== null
         ? `Free cancellation until ${asNumber(policyOverrides?.freeCancelHours)}h before start`
@@ -860,7 +987,7 @@ function buildOptionAlerts(options: readonly TourStudioOptionCard[]) {
   if (missingMeeting.length) {
     alerts.push({
       tone: 'watch',
-      message: `${missingMeeting.length} active option(s) still need meeting copy or an override.`,
+      message: `${missingMeeting.length} active option(s) still need option-level meeting or pickup setup.`,
     });
   }
 
@@ -878,7 +1005,7 @@ function buildOptionAlerts(options: readonly TourStudioOptionCard[]) {
   if (missingPolicyOverrides.length) {
     alerts.push({
       tone: 'watch',
-      message: `${missingPolicyOverrides.length} active option(s) still rely on implicit policy defaults.`,
+      message: `${missingPolicyOverrides.length} active option(s) still need explicit policy setup.`,
     });
   }
 
@@ -910,7 +1037,8 @@ function buildOptionAlerts(options: readonly TourStudioOptionCard[]) {
 function getTourBlockers(
   tour: SuperAdminTourRecord,
   detail: PublicTourDetailRecord,
-  options: readonly TourStudioOptionCard[]
+  options: readonly TourStudioOptionCard[],
+  operationalSummary: DerivedTourOperationalSummary
 ) {
   const blockers = new Set<string>();
 
@@ -918,7 +1046,9 @@ function getTourBlockers(
   if (!asString(detail.mainImage)) blockers.add('Hero media is missing.');
   if (asStringList(detail.highlights).length < 3) blockers.add('Highlights need to be completed.');
   if (!extractItineraryStops(detail.itinerary).length) blockers.add('Itinerary is not configured.');
-  if (!extractMeetingPointsCount(detail.meetingInfo)) blockers.add('Meeting points are missing.');
+  if (operationalSummary.meetingPointsCount === 0 && !operationalSummary.pickupSummary) {
+    blockers.add('Option-level meeting or pickup logistics are missing.');
+  }
   if (!options.length) blockers.add('At least one sellable option is required.');
   if (!options.some((option) => option.isDefault)) {
     blockers.add('A default option must be assigned.');
@@ -931,15 +1061,21 @@ function getTourBlockers(
   return [...blockers];
 }
 
-function getTourWarnings(detail: PublicTourDetailRecord, options: readonly TourStudioOptionCard[]) {
+function getTourWarnings(
+  detail: PublicTourDetailRecord,
+  options: readonly TourStudioOptionCard[],
+  operationalSummary: DerivedTourOperationalSummary
+) {
   const warnings = new Set<string>();
 
   if (!asString(detail.subtitle)) warnings.add('Subtitle is still empty.');
   if ((detail.description?.trim().length ?? 0) < 180) warnings.add('Description needs more depth.');
   if (asStringList(detail.includes).length < 2) warnings.add('Inclusions should be tightened.');
-  if (!countJsonItems(detail.bookingQuestions))
-    warnings.add('Booking questions are not configured.');
-  if (!countJsonItems(detail.addons)) warnings.add('Add-ons are not mapped yet.');
+  if (operationalSummary.bookingQuestionsCount === 0) {
+    warnings.add('Option-level booking questions are not configured.');
+  }
+  if (operationalSummary.addonsCount === 0)
+    warnings.add('Option-level add-ons are not mapped yet.');
   if (options.some((option) => option.state !== 'ready')) {
     warnings.add('One or more options still need validation before publish.');
   }
@@ -950,6 +1086,7 @@ function getTourWarnings(detail: PublicTourDetailRecord, options: readonly TourS
 function buildStudioSteps(input: {
   detail: PublicTourDetailRecord;
   options: readonly TourStudioOptionCard[];
+  operationalSummary: DerivedTourOperationalSummary;
   blockers: readonly string[];
   warnings: readonly string[];
 }) {
@@ -957,9 +1094,9 @@ function buildStudioSteps(input: {
   const includes = asStringList(input.detail.includes);
   const excludes = asStringList(input.detail.excludes);
   const itinerary = extractItineraryStops(input.detail.itinerary);
-  const meetingPoints = extractMeetingPointsCount(input.detail.meetingInfo);
+  const meetingPoints = input.operationalSummary.meetingPointsCount;
   const gallery = asStringList(input.detail.gallery);
-  const guideLanguages = extractGuideLanguages(input.detail.guideInfo);
+  const guideLanguages = input.operationalSummary.guideLanguages;
   const importantInfo = asStringList(input.detail.importantInfo);
   const tourContent = asRecord(input.detail.tourContent);
   const important = asRecord(tourContent?.important);
@@ -1019,10 +1156,10 @@ function buildStudioSteps(input: {
     {
       id: 'booking',
       label: tourStudioStepDefinitions[4],
-      summary: asString(input.detail.pricingType)
-        ? `${humanizeLabel(input.detail.pricingType ?? 'Unknown')} pricing is configured.`
+      summary: input.operationalSummary.lowestActivePricingType
+        ? `${humanizeLabel(input.operationalSummary.lowestActivePricingType)} pricing is configured from options.`
         : 'Pricing mode needs review.',
-      state: asString(input.detail.pricingType) ? 'ready' : 'blocked',
+      state: input.operationalSummary.lowestActivePricingType ? 'ready' : 'blocked',
     },
     {
       id: 'options',
@@ -1048,10 +1185,12 @@ function buildStudioSteps(input: {
     {
       id: 'meeting',
       label: tourStudioStepDefinitions[7],
-      summary: meetingPoints
-        ? `${meetingPoints} meeting points configured.`
-        : 'Meeting logistics still need a publish-safe setup.',
-      state: meetingPoints ? 'ready' : 'blocked',
+      summary:
+        meetingPoints || input.operationalSummary.pickupSummary
+          ? (input.operationalSummary.pickupSummary ??
+            `${meetingPoints} meeting setup${meetingPoints === 1 ? '' : 's'} configured.`)
+          : 'Meeting logistics still need a publish-safe setup.',
+      state: meetingPoints || input.operationalSummary.pickupSummary ? 'ready' : 'blocked',
     },
     {
       id: 'inclusions',
@@ -1288,8 +1427,9 @@ export async function getSuperAdminTourStudio(
   const options = applyOptionComparisons(
     rawOptions.map((option) => mapOptionCard(option, detail.currency))
   );
-  const legacyBlockers = getTourBlockers(selectedTour, detail, options);
-  const legacyWarnings = getTourWarnings(detail, options);
+  const operationalSummary = deriveTourOperationalSummary(options);
+  const legacyBlockers = getTourBlockers(selectedTour, detail, options, operationalSummary);
+  const legacyWarnings = getTourWarnings(detail, options, operationalSummary);
   const badges = [detail.badge, detail.customTag]
     .map((item) => asString(item))
     .filter((item): item is string => Boolean(item));
@@ -1301,20 +1441,23 @@ export async function getSuperAdminTourStudio(
     slug: asString(detail.slug),
     subtitle: asString(detail.subtitle),
     status: detail.status ?? 'draft',
-    price: detail.price ?? 0,
-    adultPrice: detail.adultPrice ?? null,
-    childPrice: detail.childPrice ?? null,
-    infantPrice: detail.infantPrice ?? null,
+    price:
+      operationalSummary.lowestActivePrice > 0
+        ? operationalSummary.lowestActivePrice
+        : (detail.price ?? 0),
+    adultPrice: operationalSummary.lowestActiveAdultPrice ?? detail.adultPrice ?? null,
+    childPrice: operationalSummary.lowestActiveChildPrice ?? detail.childPrice ?? null,
+    infantPrice: operationalSummary.lowestActiveInfantPrice ?? detail.infantPrice ?? null,
     adultDiscount: detail.adultDiscount ?? null,
     childDiscount: detail.childDiscount ?? null,
     infantDiscount: detail.infantDiscount ?? null,
     basePriceDiscount: detail.basePriceDiscount ?? null,
     otaPrice: detail.otaPrice ?? null,
     currency: detail.currency ?? 'TRY',
-    capacity: detail.capacity ?? null,
+    capacity: operationalSummary.defaultCapacity ?? detail.capacity ?? null,
     durationText: asString(detail.durationText),
     durationHours: detail.durationHours ?? null,
-    pricingType: asString(detail.pricingType),
+    pricingType: operationalSummary.lowestActivePricingType ?? asString(detail.pricingType),
     isFeatured: Boolean(detail.isFeatured),
     isGroupPackage: Boolean(detail.isGroupPackage),
     comboDiscount: detail.comboDiscount ?? null,
@@ -1334,16 +1477,16 @@ export async function getSuperAdminTourStudio(
     includes: asStringList(detail.includes),
     excludes: asStringList(detail.excludes),
     importantInfo: asStringList(detail.importantInfo),
-    guideLanguages: extractGuideLanguages(detail.guideInfo),
+    guideLanguages: operationalSummary.guideLanguages,
     itineraryStops: extractItineraryStops(detail.itinerary),
     itineraryDraft: extractItineraryRows(detail.itinerary),
-    meetingMode: extractMeetingMode(detail.meetingInfo),
-    meetingPointsCount: extractMeetingPointsCount(detail.meetingInfo),
-    pickupSummary: extractPickupSummary(detail.meetingInfo),
-    bookingQuestionsCount: countJsonItems(detail.bookingQuestions),
-    bookingQuestions: normalizeQuestionRows(detail.bookingQuestions),
-    addonsCount: countJsonItems(detail.addons),
-    addons: normalizeAddonRows(detail.addons),
+    meetingMode: operationalSummary.meetingMode,
+    meetingPointsCount: operationalSummary.meetingPointsCount,
+    pickupSummary: operationalSummary.pickupSummary,
+    bookingQuestionsCount: operationalSummary.bookingQuestionsCount,
+    bookingQuestions: operationalSummary.bookingQuestions,
+    addonsCount: operationalSummary.addonsCount,
+    addons: operationalSummary.addons,
     badges,
     blockers: legacyBlockers,
     warnings: legacyWarnings,
@@ -1377,8 +1520,8 @@ export async function getSuperAdminTourStudio(
     ],
     versions,
     tourContent: extractTourContent(detail),
-    guideInfo: asRecord(detail.guideInfo),
-    meetingInfo: asRecord(detail.meetingInfo),
+    guideInfo: operationalSummary.guideInfo,
+    meetingInfo: operationalSummary.meetingInfo,
     normalizedAuthoring: {} as NormalizedTourAuthoringModel,
     publishReadiness: {
       ready: false,
@@ -1400,6 +1543,7 @@ export async function getSuperAdminTourStudio(
   studio.steps = buildStudioSteps({
     detail,
     options,
+    operationalSummary,
     blockers: studio.blockers,
     warnings: studio.warnings,
   });

@@ -196,10 +196,10 @@ function deriveContradictions(studio: SuperAdminTourStudio): PreviewQaContradict
     });
   }
 
-  if (studio.meetingPointsCount === 0 && /^meeting point$/i.test(studio.meetingMode.trim())) {
+  if (studio.meetingPointsCount === 0 && !studio.pickupSummary) {
     contradictions.push({
-      id: 'meeting-mode-without-points',
-      text: 'Meeting mode is set to meeting point, but no meeting point is configured.',
+      id: 'missing-option-logistics',
+      text: 'No option-level meeting or pickup logistics are configured.',
       severity: 'blocker',
       action: { type: 'focus-section', section: 'meeting-point', label: 'Fix logistics' },
     });
@@ -309,10 +309,10 @@ export function analyzePreviewQa(studio: SuperAdminTourStudio): PreviewQaAnalysi
     }
   }
 
-  if (studio.meetingPointsCount === 0) {
+  if (studio.meetingPointsCount === 0 && !studio.pickupSummary) {
     issues.push({
       id: 'meeting-missing',
-      text: 'No meeting point configured; checkout logistics summary will be incomplete.',
+      text: 'No option-level meeting or pickup logistics are configured; checkout summary will be incomplete.',
       severity: 'warning',
       action: { type: 'focus-section', section: 'meeting-point', label: 'Fix logistics' },
       surfaces: ['checkout'],

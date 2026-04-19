@@ -28,9 +28,10 @@ const TOUR_STUDIO_OWNERSHIP: Record<TourStudioSection, SectionOwnership> = {
     optionOwned: ['Variant-specific summary only'],
   },
   'meeting-point': {
-    summary: 'Tour-owned logistics defaults with optional option overrides.',
-    tourOwned: ['Meeting type, pickup defaults, meeting points'],
-    optionOwned: ['Only override logistics when the option truly differs'],
+    summary:
+      'Display-only logistics summary aggregated from option-owned meeting and pickup setup.',
+    tourOwned: ['Read-only logistics summary'],
+    optionOwned: ['Pickup posture, meeting setup, and operational logistics for each option'],
   },
   availability: {
     summary: 'Cross-option schedule, capacity and sellability operations dashboard.',
@@ -40,9 +41,9 @@ const TOUR_STUDIO_OWNERSHIP: Record<TourStudioSection, SectionOwnership> = {
   'about-activity': {
     summary: 'Tour-owned storefront trust signals.',
     tourOwned: [
-      'Cancellation, ticket type, confirmation, pickup, accessibility, duration, guide info, languages',
+      'Cancellation label, ticket type, confirmation, pickup label, accessibility label, duration',
     ],
-    optionOwned: [],
+    optionOwned: ['Languages, booking questions, add-ons, and operational policy coverage'],
   },
   content: {
     summary: 'Tour-owned storefront content and marketing copy.',
