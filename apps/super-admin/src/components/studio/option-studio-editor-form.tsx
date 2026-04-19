@@ -24,6 +24,7 @@ import { TimezoneSelect } from '@/components/workspace/timezone-select';
 import { useToast } from '@/components/workspace/toast';
 import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { useUnsavedChanges } from '@/lib/use-unsaved-changes';
+import { getOptionEditorSectionCompletion } from '@/lib/option-consistency-checks';
 
 import type { TourStudioOptionCard } from '@/lib/super-admin-studio-data';
 
@@ -312,21 +313,7 @@ export function OptionStudioEditorForm({
   }, [isDirty, onDirtyChange]);
 
   const sectionStatus = useMemo(() => {
-    const canonical = {
-      'identity-sellability':
-        option.title.trim().length === 0
-          ? 'blocked'
-          : option.summaryBullets.length >= 2
-            ? 'ready'
-            : 'watch',
-      'pricing-guests': option.price > 0 ? 'ready' : 'blocked',
-      'schedule-operations': option.scheduleSummary.toLowerCase().includes('missing')
-        ? 'watch'
-        : 'ready',
-      'languages-questions-policies': option.languages.length ? 'ready' : 'watch',
-    };
-
-    return canonical;
+    return getOptionEditorSectionCompletion(option);
   }, [option]);
 
   return (

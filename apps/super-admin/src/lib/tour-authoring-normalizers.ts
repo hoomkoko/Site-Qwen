@@ -1,4 +1,6 @@
-import type { SuperAdminTourStudio, TourStudioOptionCard } from './super-admin-studio-data';
+import type { NormalizedTourOptionModel } from './option-authoring-normalizers';
+import { normalizeTourOptionForAuthoring } from './option-authoring-normalizers';
+import type { SuperAdminTourStudio } from './super-admin-studio-data';
 import {
   TOUR_AUTHORING_FIELD_INVENTORY,
   type AuthoringFieldInventoryEntry,
@@ -85,85 +87,6 @@ export interface NormalizedTourAuthoringModel {
   options: NormalizedTourOptionModel[];
 }
 
-export interface NormalizedTourOptionModel {
-  id: string;
-  tourId: string;
-  status: string;
-  title: string;
-  internalLabel: string | null;
-  shortDescription: string | null;
-  flags: {
-    isDefault: boolean;
-    isPopular: boolean;
-    isPrivate: boolean;
-    isPremium: boolean;
-  };
-  merchandising: {
-    summaryBullets: string[];
-    whoItIsFor: string | null;
-    variantLabel: string | null;
-    badgeOverride: string | null;
-    differenceFromBase: string | null;
-    ctaCopy: string | null;
-  };
-  pricing: {
-    pricingType: string;
-    basePrice: number;
-    childPrice: number | null;
-    infantPrice: number | null;
-    originalPrice: number | null;
-    discountPct: number | null;
-    pricingTiers: Array<Record<string, unknown>>;
-    channelOverrides: Array<Record<string, unknown>>;
-  };
-  operations: {
-    timezone: string;
-    availabilityType: string;
-    recurrence: Record<string, unknown> | null;
-    operatingWindows: Array<Record<string, unknown>>;
-    blackoutDates: Array<Record<string, unknown>>;
-    timeSlots: string[];
-    scheduleRules: Record<string, unknown> | null;
-    capacityRules: Record<string, unknown> | null;
-    capacity: Record<string, unknown> | null;
-    slotOverrides: Array<Record<string, unknown>>;
-    bookingCutoffHours: number | null;
-    releaseWindowHours: number | null;
-    availabilityNote: string | null;
-  };
-  guestExperience: {
-    languages: string[];
-    guideModeNotes: string | null;
-    requiredQuestions: Array<Record<string, unknown>>;
-    conditionalQuestions: Array<Record<string, unknown>>;
-    addons: Array<Record<string, unknown>>;
-  };
-  policy: {
-    cancellationMode: 'INHERIT_TOUR' | 'CUSTOM';
-    cancellationHours: number | null;
-    overrides: Record<string, unknown> | null;
-    freeCancelHours: number | null;
-    partialRefundHours: number | null;
-    partialRefundPct: number | null;
-    noRefundHours: number | null;
-    weatherPolicy: string | null;
-    childPolicy: string | null;
-    accessibilityPolicy: string | null;
-    lateArrivalPolicy: string | null;
-    idRequirements: string | null;
-    reschedulePolicy: string | null;
-    cancellationSummary: string;
-  };
-  logisticsOverride: {
-    meetingSummary: string | null;
-    meetingPointNote: string | null;
-    pickupOverride: string | null;
-    override: Record<string, unknown> | null;
-    inheritedFromTour: boolean;
-  };
-  content: Record<string, unknown> | null;
-}
-
 export interface FieldMappingReport {
   total: number;
   mapped: number;
@@ -189,15 +112,6 @@ function asBoolean(value: unknown): boolean {
   return false;
 }
 
-function asNumber(value: unknown): number | null {
-  if (typeof value === 'number' && Number.isFinite(value)) return value;
-  if (typeof value === 'string') {
-    const parsed = Number(value);
-    return Number.isFinite(parsed) ? parsed : null;
-  }
-  return null;
-}
-
 function asStringArray(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   return value.map((item) => asString(item)).filter((item): item is string => Boolean(item));
@@ -208,108 +122,6 @@ function asRecordArray(value: unknown): Array<Record<string, unknown>> {
   return value
     .map((item) => asRecord(item))
     .filter((item): item is Record<string, unknown> => Boolean(item));
-}
-
-function normalizeOption(option: TourStudioOptionCard, tourId: string): NormalizedTourOptionModel {
-  const hasMeetingOverride = Boolean(option.meetingPoint || option.meetingOverride);
-  const optionContent = asRecord(option.optionContent);
-  const merchandising = asRecord(optionContent?.merchandising);
-  const pricing = asRecord(optionContent?.pricing);
-  const operations = asRecord(optionContent?.operations);
-  const guestExperience = asRecord(optionContent?.guestExperience);
-  const policy = asRecord(optionContent?.policy);
-  const logisticsOverride = asRecord(optionContent?.logisticsOverride);
-
-  const scheduleRules = option.scheduleRules;
-  const recurrence = asRecord(scheduleRules?.recurrence);
-  const operatingWindows = asRecordArray(scheduleRules?.operatingWindows);
-  const blackoutDates = asRecordArray(scheduleRules?.blackoutDates);
-
-  const capacityRules = option.capacityRules;
-  const slotOverrides = asRecordArray(capacityRules?.slotOverrides);
-
-  const channelOverrides = asRecordArray(pricing?.channelOverrides);
-
-  return {
-    id: option.id,
-    tourId,
-    status: option.status,
-    title: option.title,
-    internalLabel: asString(optionContent?.internalLabel),
-    shortDescription: option.description,
-    flags: {
-      isDefault: option.isDefault,
-      isPopular: option.isPopular,
-      isPrivate: optionContent?.isPrivate === true,
-      isPremium: optionContent?.isPremium === true,
-    },
-    merchandising: {
-      summaryBullets: option.summaryBullets,
-      whoItIsFor: asString(merchandising?.whoItIsFor),
-      variantLabel: asString(merchandising?.variantLabel),
-      badgeOverride: asString(merchandising?.badgeOverride),
-      differenceFromBase: asString(merchandising?.differenceFromBase),
-      ctaCopy: asString(merchandising?.ctaCopy),
-    },
-    pricing: {
-      pricingType: option.pricingType,
-      basePrice: option.price,
-      childPrice: option.childPrice,
-      infantPrice: asNumber(pricing?.infantPrice),
-      originalPrice: option.originalPrice,
-      discountPct: option.discountPct,
-      pricingTiers: option.pricingTiers,
-      channelOverrides,
-    },
-    operations: {
-      timezone: asString(operations?.timezone) ?? 'UTC',
-      availabilityType:
-        asString(operations?.availabilityType) ??
-        (option.timeSlots.length > 0 ? 'START_TIME' : 'OPENING_HOURS'),
-      recurrence,
-      operatingWindows,
-      blackoutDates,
-      timeSlots: option.timeSlots,
-      scheduleRules: option.scheduleRules,
-      capacityRules: option.capacityRules,
-      capacity: option.capacityRules,
-      slotOverrides,
-      bookingCutoffHours: asNumber(operations?.bookingCutoffHours),
-      releaseWindowHours: asNumber(operations?.releaseWindowHours),
-      availabilityNote: option.availabilityNote,
-    },
-    guestExperience: {
-      languages: option.languages,
-      guideModeNotes: option.greetingLang,
-      requiredQuestions: asRecordArray(guestExperience?.requiredQuestions),
-      conditionalQuestions: asRecordArray(guestExperience?.conditionalQuestions),
-      addons: asRecordArray(guestExperience?.addons),
-    },
-    policy: {
-      cancellationMode: option.policyOverrides ? 'CUSTOM' : 'INHERIT_TOUR',
-      cancellationHours: option.cancellationHrs,
-      overrides: option.policyOverrides,
-      freeCancelHours: asNumber(policy?.freeCancelHours),
-      partialRefundHours: asNumber(policy?.partialRefundHours),
-      partialRefundPct: asNumber(policy?.partialRefundPct),
-      noRefundHours: asNumber(policy?.noRefundHours),
-      weatherPolicy: asString(policy?.weatherPolicy),
-      childPolicy: asString(policy?.childPolicy),
-      accessibilityPolicy: asString(policy?.accessibilityPolicy),
-      lateArrivalPolicy: asString(policy?.lateArrivalPolicy),
-      idRequirements: asString(policy?.idRequirements),
-      reschedulePolicy: asString(policy?.reschedulePolicy),
-      cancellationSummary: option.cancellationSummary,
-    },
-    logisticsOverride: {
-      meetingSummary: option.meetingPoint,
-      meetingPointNote: asString(logisticsOverride?.meetingPointNote),
-      pickupOverride: asString(logisticsOverride?.pickupOverride),
-      override: option.meetingOverride,
-      inheritedFromTour: !hasMeetingOverride,
-    },
-    content: optionContent,
-  };
 }
 
 export function normalizeTourStudioPayloadForAuthoring(
@@ -409,7 +221,9 @@ export function normalizeTourStudioPayloadForAuthoring(
         addons: studio.addons,
       },
     },
-    options: studio.options.map((option) => normalizeOption(option, studio.tour.id)),
+    options: studio.options.map((option) =>
+      normalizeTourOptionForAuthoring(option, studio.tour.id)
+    ),
   };
 }
 

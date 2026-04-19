@@ -1,4 +1,5 @@
 import type { SuperAdminTourStudio } from '@/lib/super-admin-studio-data';
+import { summarizeOptionConsistency } from '@/lib/option-consistency-checks';
 
 import type { TourStudioSection } from './tour-studio-sections';
 
@@ -8,10 +9,10 @@ export function getTourStudioSectionCompletion(
   studio: SuperAdminTourStudio
 ): Record<TourStudioSection, StudioCompletionState> {
   const readiness = studio.publishReadiness;
-  const hasOptions = studio.options.length > 0;
-  const hasDefaultOption = studio.options.some((option) => option.isDefault);
-  const activeOptions = studio.options.filter((o) => o.status.toLowerCase() !== 'inactive');
-  const allScheduled = activeOptions.every((o) => o.scheduleSummary !== 'Schedule needed');
+  const optionSummary = summarizeOptionConsistency(studio.options);
+  const blockedConsistencyCount = optionSummary.issues.filter(
+    (issue) => issue.severity === 'blocked'
+  ).length;
 
   const tourContent =
     studio.tourContent &&
@@ -58,15 +59,22 @@ export function getTourStudioSectionCompletion(
         ? 'watch'
         : 'ready',
     'meeting-point': studio.meetingPointsCount === 0 ? 'watch' : 'ready',
-    'pricing-availability': !hasOptions ? 'blocked' : studio.price === 0 ? 'watch' : 'ready',
-    options: !hasOptions ? 'blocked' : hasDefaultOption ? 'ready' : 'watch',
+    'pricing-availability': !optionSummary.hasOptions
+      ? 'blocked'
+      : studio.price === 0
+        ? 'watch'
+        : 'ready',
+    options: !optionSummary.hasOptions
+      ? 'blocked'
+      : blockedConsistencyCount > 0
+        ? 'blocked'
+        : optionSummary.hasDefaultOption
+          ? 'ready'
+          : 'watch',
     availability: (() => {
-      if (activeOptions.length === 0) return 'watch' as const;
-      const allSellable = activeOptions.every(
-        (o) => o.scheduleSummary !== 'Schedule needed' && o.readinessScore >= 60
-      );
-      if (allSellable) return 'ready' as const;
-      return allScheduled ? ('watch' as const) : ('blocked' as const);
+      if (optionSummary.activeOptions.length === 0) return 'watch' as const;
+      if (optionSummary.allSellable) return 'ready' as const;
+      return optionSummary.allScheduled ? ('watch' as const) : ('blocked' as const);
     })(),
     'about-activity': aboutActivity?.cancellation || aboutActivity?.ticketType ? 'ready' : 'watch',
     content: !hasDescription ? 'blocked' : !hasEnoughHighlights ? 'watch' : 'ready',

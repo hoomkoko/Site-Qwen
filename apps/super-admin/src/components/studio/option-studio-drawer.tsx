@@ -14,6 +14,7 @@ import {
   type SuperAdminTourStudio,
   type TourStudioOptionCard,
 } from '@/lib/super-admin-studio-data';
+import { deriveOptionDrawerWarnings } from '@/lib/option-consistency-checks';
 
 import { OptionStudioEditorForm } from './option-studio-editor-form';
 
@@ -23,38 +24,10 @@ export function deriveOptionWarnings(
   option: TourStudioOptionCard,
   allOptions: TourStudioOptionCard[]
 ): { text: string; severity: 'blocked' | 'warning' }[] {
-  const warnings: { text: string; severity: 'blocked' | 'warning' }[] = [];
-
-  if (!option.title.trim()) warnings.push({ text: 'Option title is missing', severity: 'blocked' });
-  if (option.price <= 0) warnings.push({ text: 'Base price is not set', severity: 'blocked' });
-  if (option.scheduleSummary === 'Schedule needed')
-    warnings.push({ text: 'No schedule or availability set', severity: 'blocked' });
-  if (!option.languages.length && !option.greetingLang)
-    warnings.push({ text: 'No guide language configured', severity: 'warning' });
-  if (!option.summaryBullets.length)
-    warnings.push({
-      text: 'No summary bullets — storefront option will look empty',
-      severity: 'warning',
-    });
-  if (option.meetingSummary === 'Meeting override needed')
-    warnings.push({ text: 'Meeting point not configured for this option', severity: 'warning' });
-
-  // Duplicate title check
-  const titleLower = option.title.trim().toLowerCase();
-  if (titleLower) {
-    const duplicates = allOptions.filter(
-      (o) => o.id !== option.id && o.title.trim().toLowerCase() === titleLower
-    );
-    if (duplicates.length)
-      warnings.push({ text: 'Title duplicates another option', severity: 'warning' });
-  }
-
-  // Differentiation check (non-default options)
-  if (!option.isDefault && !option.summaryBullets.length && !option.differenceSummary.length) {
-    warnings.push({ text: 'No differentiation from default option', severity: 'warning' });
-  }
-
-  return warnings;
+  return deriveOptionDrawerWarnings(option, allOptions).map((warning) => ({
+    text: warning.text,
+    severity: warning.severity,
+  }));
 }
 
 // ─── Option preview hint ──────────────────────────────────────────────────────

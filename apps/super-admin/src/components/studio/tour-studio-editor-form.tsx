@@ -29,6 +29,7 @@ import {
 import { TagChipInput } from '@/components/workspace/tag-chip-input';
 import { useToast } from '@/components/workspace/toast';
 import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
+import { deriveOptionConsistencyIssues } from '@/lib/option-consistency-checks';
 import type { SuperAdminTourStudio, TourStudioOptionCard } from '@/lib/super-admin-studio-data';
 
 import {
@@ -337,6 +338,10 @@ export function TourStudioEditorForm({
   const { isDirty, markDirty, markClean } = useUnsavedChanges();
   const { confirmDiscard } = useUnsavedChangesGuard(isDirty);
   const toast = useToast();
+  const optionConsistencyIssues = useMemo(
+    () => deriveOptionConsistencyIssues(studio.options),
+    [studio.options]
+  );
   const prevStatus = useRef<string>('idle');
 
   // Fire toast on save result and mark form clean on success
@@ -1648,44 +1653,20 @@ export function TourStudioEditorForm({
         {studio.options.length > 1 && (
           <div className="studio-option-consistency">
             <span className="studio-preset-label">Option consistency</span>
-            {(() => {
-              const consistencyIssues: string[] = [];
-              const defaults = studio.options.filter((o) => o.isDefault);
-              if (defaults.length > 1)
-                consistencyIssues.push(
-                  `${defaults.length} options marked as default — only one should be default.`
-                );
-              if (defaults.length === 0) consistencyIssues.push('No default option assigned.');
-              const withoutSchedule = studio.options.filter(
-                (o) =>
-                  o.status.toLowerCase() !== 'inactive' && o.scheduleSummary === 'Schedule needed'
-              );
-              if (withoutSchedule.length > 0)
-                consistencyIssues.push(
-                  `${withoutSchedule.length} active option(s) missing schedule: ${withoutSchedule.map((o) => o.title).join(', ')}`
-                );
-              const zeroPriced = studio.options.filter(
-                (o) => o.status.toLowerCase() !== 'inactive' && o.price === 0
-              );
-              if (zeroPriced.length > 0)
-                consistencyIssues.push(
-                  `${zeroPriced.length} active option(s) with zero price: ${zeroPriced.map((o) => o.title).join(', ')}`
-                );
-              if (consistencyIssues.length === 0)
-                return <p className="field-hint">All options are consistent.</p>;
-              return (
-                <ul className="studio-whats-left-list">
-                  {consistencyIssues.map((issue, i) => (
-                    <li key={i} className="studio-whats-left-item" data-done="false">
-                      <span className="studio-whats-left-icon" aria-hidden="true">
-                        ✗
-                      </span>
-                      <span className="studio-whats-left-detail">{issue}</span>
-                    </li>
-                  ))}
-                </ul>
-              );
-            })()}
+            {optionConsistencyIssues.length === 0 ? (
+              <p className="field-hint">All options are consistent.</p>
+            ) : (
+              <ul className="studio-whats-left-list">
+                {optionConsistencyIssues.map((issue) => (
+                  <li key={issue.id} className="studio-whats-left-item" data-done="false">
+                    <span className="studio-whats-left-icon" aria-hidden="true">
+                      ✗
+                    </span>
+                    <span className="studio-whats-left-detail">{issue.text}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         )}
 
