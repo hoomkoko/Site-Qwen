@@ -1453,19 +1453,6 @@ export function TourStudioEditorForm({
           </label>
         </div>
 
-        <InlineRepeaterTable
-          name="itineraryEntries"
-          label="Itinerary"
-          columns={itineraryColumns}
-          value={itineraryRows}
-          emptyMessage="No itinerary stops configured."
-          hint="Step-by-step route and activity breakdown."
-          onChange={(rows) => {
-            setItineraryRows(rows);
-            markDirty();
-          }}
-        />
-
         <div className="itinerary-stop-adder">
           {!addStopOpen ? (
             <button
@@ -1527,6 +1514,19 @@ export function TourStudioEditorForm({
             </div>
           )}
         </div>
+
+        <InlineRepeaterTable
+          name="itineraryEntries"
+          label="Itinerary"
+          columns={itineraryColumns}
+          value={itineraryRows}
+          emptyMessage="No itinerary stops configured."
+          hint="Step-by-step route and activity breakdown."
+          onChange={(rows) => {
+            setItineraryRows(rows);
+            markDirty();
+          }}
+        />
 
         <InlineRepeaterTable
           name="faqEntries"
