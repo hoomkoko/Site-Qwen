@@ -2145,6 +2145,75 @@ textarea {
   margin-top: 4px;
 }
 
+/* ── Preset picker (marketing badges, trust labels) ────────────────────────── */
+.studio-preset-section {
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.5);
+}
+
+.studio-preset-label {
+  display: block;
+  font-weight: 600;
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+
+.studio-preset-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 12px;
+}
+
+.studio-preset-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+  font-size: 13px;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+  user-select: none;
+}
+
+.studio-preset-chip:hover {
+  border-color: var(--primary);
+}
+
+.studio-preset-chip:has(input:checked) {
+  border-color: var(--primary);
+  background: var(--primary-soft, rgba(60, 120, 216, 0.08));
+}
+
+.studio-preset-chip input {
+  width: 14px;
+  height: 14px;
+  accent-color: var(--primary);
+}
+
+.studio-preset-section textarea {
+  width: 100%;
+  margin-top: 8px;
+  font-size: 13px;
+}
+
+/* ── Option consistency ────────────────────────────────────────────────────── */
+.studio-option-consistency {
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.5);
+}
+
 .form-alert-success {
   color: var(--positive);
   background: var(--positive-soft);
@@ -18919,6 +18988,21 @@ th,
 [data-theme='dark'] .studio-checkbox {
   background: rgba(22, 27, 34, 0.6);
   border-color: var(--color-border-subtle);
+}
+
+[data-theme='dark'] .studio-preset-section,
+[data-theme='dark'] .studio-option-consistency {
+  background: rgba(22, 27, 34, 0.6);
+  border-color: var(--color-border-subtle);
+}
+
+[data-theme='dark'] .studio-preset-chip {
+  background: rgba(22, 27, 34, 0.8);
+  border-color: var(--color-border-subtle);
+}
+
+[data-theme='dark'] .studio-preset-chip:has(input:checked) {
+  background: rgba(60, 120, 216, 0.15);
 }
 
 [data-theme='dark'] .ts-section-dialog,
