@@ -5,7 +5,7 @@
 @source '../**/*.{ts,tsx,md}';
 
 @import './tokens.css';
-@import './legacy.css' layer(components);
+@import './components.css' layer(components);
 
 @theme inline {
   /* Typography */

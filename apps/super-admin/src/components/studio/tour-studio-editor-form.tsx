@@ -399,26 +399,53 @@ export function TourStudioEditorForm({
 
   // ── Options drag and drop state ──────────────────────────────────────
   const [optionsList, setOptionsList] = useState<TourStudioOptionCard[]>(() => studio.options);
+  // Use a ref so drop handler never reads stale closure state
+  const draggingOptionIdRef = useRef<string | null>(null);
   const [draggingOptionId, setDraggingOptionId] = useState<string | null>(null);
+  const [dragOverOptionId, setDragOverOptionId] = useState<string | null>(null);
 
   useEffect(() => {
     setOptionsList(studio.options);
   }, [studio.options]);
 
+  function handleOptionDragStart(event: React.DragEvent, id: string) {
+    draggingOptionIdRef.current = id;
+    setDraggingOptionId(id);
+    // Required for Firefox — DnD won't initiate without setData
+    event.dataTransfer.setData('text/plain', id);
+    event.dataTransfer.effectAllowed = 'move';
+  }
+
+  function handleOptionDragOver(event: React.DragEvent, id: string) {
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'move';
+    if (id !== dragOverOptionId) setDragOverOptionId(id);
+  }
+
   function handleOptionDrop(event: React.DragEvent, targetId: string) {
     event.preventDefault();
-    if (draggingOptionId && draggingOptionId !== targetId) {
-      const fromIndex = optionsList.findIndex((o) => o.id === draggingOptionId);
-      const toIndex = optionsList.findIndex((o) => o.id === targetId);
-      if (fromIndex !== -1 && toIndex !== -1) {
-        const nextList = [...optionsList];
-        const [moved] = nextList.splice(fromIndex, 1);
-        nextList.splice(toIndex, 0, moved);
-        setOptionsList(nextList);
-        markDirty();
-      }
-    }
+    const sourceId = draggingOptionIdRef.current;
+    setDragOverOptionId(null);
+    draggingOptionIdRef.current = null;
     setDraggingOptionId(null);
+    if (sourceId && sourceId !== targetId) {
+      setOptionsList((prev) => {
+        const fromIndex = prev.findIndex((o) => o.id === sourceId);
+        const toIndex = prev.findIndex((o) => o.id === targetId);
+        if (fromIndex === -1 || toIndex === -1) return prev;
+        const next = [...prev];
+        const [moved] = next.splice(fromIndex, 1);
+        next.splice(toIndex, 0, moved);
+        return next;
+      });
+      markDirty();
+    }
+  }
+
+  function handleOptionDragEnd() {
+    draggingOptionIdRef.current = null;
+    setDraggingOptionId(null);
+    setDragOverOptionId(null);
   }
 
   // ── Conditional form behavior state ──────────────────────────────────────
@@ -929,16 +956,6 @@ export function TourStudioEditorForm({
               defaultValue={studio.capacity ?? 20}
             />
           </label>
-          <label className="field">
-            <span>OTA price</span>
-            <input
-              type="number"
-              step="0.01"
-              min="0"
-              name="otaPrice"
-              defaultValue={studio.otaPrice ?? ''}
-            />
-          </label>
         </div>
 
         {/* P1-06: Booking questions — replaced textarea with InlineRepeaterTable */}
@@ -1000,13 +1017,25 @@ export function TourStudioEditorForm({
               {optionsList.map((opt: TourStudioOptionCard) => (
                 <li
                   key={opt.id}
-                  className={`studio-option-summary-item ${draggingOptionId === opt.id ? 'studio-option-dragging' : ''}`}
+                  className="studio-option-summary-item"
+                  data-dragging={draggingOptionId === opt.id ? 'true' : undefined}
+                  data-drag-over={
+                    dragOverOptionId === opt.id && draggingOptionId !== opt.id ? 'true' : undefined
+                  }
                   draggable
-                  onDragStart={(e) => setDraggingOptionId(opt.id)}
-                  onDragOver={(e) => e.preventDefault()}
+                  onDragStart={(e) => handleOptionDragStart(e, opt.id)}
+                  onDragOver={(e) => handleOptionDragOver(e, opt.id)}
+                  onDragLeave={() => setDragOverOptionId(null)}
                   onDrop={(e) => handleOptionDrop(e, opt.id)}
-                  onDragEnd={() => setDraggingOptionId(null)}
+                  onDragEnd={handleOptionDragEnd}
                 >
+                  <span
+                    className="studio-option-drag-handle"
+                    aria-hidden="true"
+                    title="Drag to reorder"
+                  >
+                    ⠿
+                  </span>
                   <div className="studio-option-summary-item-main">
                     <span className="studio-option-summary-item-title">{opt.title}</span>
                     <span className="studio-option-summary-item-price">{opt.priceLabel}</span>
@@ -1022,7 +1051,7 @@ export function TourStudioEditorForm({
                     className="studio-option-summary-item-edit"
                     onClick={() => onOpenOptions?.(opt.id)}
                   >
-                    Edit in drawer
+                    Edit
                   </button>
                 </li>
               ))}

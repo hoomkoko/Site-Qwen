@@ -101,12 +101,6 @@ export const SETTINGS_FIELDS_BY_TAB: Readonly<
       placeholder: 'https://www.tripadvisor.com/...',
       input: 'url',
     },
-    {
-      key: 'getyourguide_id',
-      label: 'GetYourGuide partner ID',
-      description: 'Partner identifier used when channel and growth teams sync campaigns.',
-      placeholder: 's259500',
-    },
   ],
   notifications: [
     {

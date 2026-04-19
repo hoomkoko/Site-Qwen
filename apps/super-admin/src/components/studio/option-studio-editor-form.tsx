@@ -47,15 +47,6 @@ function toInputValue(value: unknown) {
   return value === null || value === undefined ? '' : String(value);
 }
 
-function joinTokenLines(value: unknown) {
-  return Array.isArray(value)
-    ? value
-        .map((item) => (typeof item === 'string' ? item.trim() : ''))
-        .filter(Boolean)
-        .join('\n')
-    : '';
-}
-
 // ─── Serializers for structured table state ───────────────────────────────────
 
 function parseOperatingWindows(value: unknown): OperatingWindow[] {
@@ -813,14 +804,6 @@ export function OptionStudioEditorForm({
               placeholder="e.g. Group package favored over per-person pricing"
             />
           </label>
-          <label className="field field-span-full">
-            <span>Channel pricing notes</span>
-            <textarea
-              name="channelPricingOverride"
-              rows={3}
-              defaultValue={asString(pricingContent?.channelPricingOverride)}
-            />
-          </label>
           {isPerGroupPricing ? (
             <p className="field-hint field-span-full">
               Age-band prices are de-emphasized for group pricing posture.
@@ -1187,14 +1170,6 @@ export function OptionStudioEditorForm({
               name="guideModeNotes"
               rows={3}
               defaultValue={asString(languageGuide?.guideModeNotes)}
-            />
-          </label>
-          <label className="field field-span-full">
-            <span>Channel-visible languages</span>
-            <textarea
-              name="channelVisibilityLanguages"
-              rows={3}
-              defaultValue={joinTokenLines(languageGuide?.channelVisibilityLanguages)}
             />
           </label>
         </div>
