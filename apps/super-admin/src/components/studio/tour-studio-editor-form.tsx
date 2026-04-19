@@ -7,7 +7,7 @@ import {
   createTourStudioAction,
   type StudioMutationState,
   updateTourStudioAction,
-} from '@/app/(protected)/catalog/actions';
+} from '@/app/(protected)/tours/actions';
 import { useUnsavedChanges } from '@/lib/use-unsaved-changes';
 import { StatusBadge } from '@/components/shell/status-badge';
 import {
@@ -27,35 +27,22 @@ import { useToast } from '@/components/workspace/toast';
 import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import type { SuperAdminTourStudio, TourStudioOptionCard } from '@/lib/super-admin-studio-data';
 
+import { GuardedBackLink } from './guarded-back-link';
 import { StudioSubmitButton } from './studio-submit-button';
+import {
+  asBoolean,
+  asRecord,
+  asRecordArray,
+  asString,
+  asStringList,
+  createRowId,
+  issues,
+  joinLines,
+} from './studio-data-helpers';
 
 const initialState: StudioMutationState = { status: 'idle', message: '' };
 
 // ─── Data helpers (unchanged from original) ───────────────────────────────────
-
-function asRecord(value: unknown) {
-  return value && typeof value === 'object' && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : null;
-}
-
-function asString(value: unknown) {
-  return typeof value === 'string' ? value : '';
-}
-
-function asBoolean(value: unknown) {
-  return value === true;
-}
-
-function asStringList(value: unknown) {
-  return Array.isArray(value)
-    ? value.map((item) => (typeof item === 'string' ? item.trim() : '')).filter(Boolean)
-    : [];
-}
-
-function joinLines(values: string[]) {
-  return values.join('\n');
-}
 
 function joinSupportedLangs(value: unknown, key: 'inPerson' | 'audio' | 'written') {
   return Array.isArray(value)
@@ -75,28 +62,9 @@ function toDateValue(value: string | null) {
   return Number.isNaN(date.getTime()) ? value : date.toISOString().slice(0, 10);
 }
 
-function issues(messages: string[], severity: 'blocker' | 'warning') {
-  return messages.map((message, index) => ({ id: `${severity}-${index}`, message, severity }));
-}
-
 // ─── Serialisers for InlineRepeaterTable initial values ──────────────────────
 
 // ─── RowData parse helpers for InlineRepeaterTable ───────────────────────────
-
-function asRecordArray(value: unknown) {
-  return Array.isArray(value)
-    ? value
-        .map((item) => asRecord(item))
-        .filter((item): item is Record<string, unknown> => Boolean(item))
-    : [];
-}
-
-function createRowId(prefix: string, index: number) {
-  if (typeof globalThis !== 'undefined' && typeof globalThis.crypto?.randomUUID === 'function') {
-    return globalThis.crypto.randomUUID();
-  }
-  return `${prefix}-${index}`;
-}
 
 function parseQuestionRows(questions: SuperAdminTourStudio['bookingQuestions']): RowData[] {
   return questions.map((q, i) => ({
@@ -268,28 +236,7 @@ function toCanonicalTourStudioSection(
   return section;
 }
 
-// ─── Guarded back link ────────────────────────────────────────────────────────
-
-function GuardedBackLink({
-  href,
-  confirmDiscard,
-  children,
-}: {
-  href: string;
-  confirmDiscard: () => boolean;
-  children: React.ReactNode;
-}) {
-  const handleClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    if (!confirmDiscard()) {
-      e.preventDefault();
-    }
-  };
-  return (
-    <Link href={href} className="studio-back-link" onClick={handleClick}>
-      {children}
-    </Link>
-  );
-}
+// ─── Tour Studio form ─────────────────────────────────────────────────────────
 
 // ─── Main component ───────────────────────────────────────────────────────────
 

@@ -6,7 +6,7 @@ import {
   reorderMediaAssetsAction,
   restoreMediaAssetAction,
   updateMediaReviewAction,
-} from '@/app/(protected)/content-media/library/actions';
+} from '@/app/(protected)/media/actions';
 import { StatusBadge } from '@/components/shell/status-badge';
 import { ConfirmSubmitButton, MediaImage } from '@/components/ui';
 import {

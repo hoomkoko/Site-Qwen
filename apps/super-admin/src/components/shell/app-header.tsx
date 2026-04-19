@@ -9,20 +9,13 @@ import type { SuperAdminSession } from '@/lib/super-admin-auth';
 import { useSuperAdminTelemetry } from '@/components/telemetry/super-admin-telemetry';
 import { Tooltip } from '@/components/ui';
 import { buildSuperAdminBreadcrumbs } from './super-admin-route-inventory';
+import { NotificationCenter, type NotificationItem } from './notification-center';
 import { StatusBadge } from './status-badge';
 import { SuperAdminCommandMenu } from './super-admin-command-menu';
+import { ThemeToggle } from './theme-toggle';
 import { translateShellLabel } from './super-admin-i18n';
 
-interface Notification {
-  id: string;
-  title: string;
-  time: string;
-  href: string;
-  unread: boolean;
-  severity: 'blocker' | 'warning' | 'info';
-}
-
-const INITIAL_NOTIFICATIONS: Notification[] = [
+const INITIAL_NOTIFICATIONS: NotificationItem[] = [
   {
     id: 'bk-1',
     title: '2 bookings require attention — incomplete state',
@@ -78,88 +71,6 @@ function Breadcrumb({ pathname, locale }: { pathname: string; locale: 'en' | 'tr
         })}
       </ol>
     </nav>
-  );
-}
-
-function NotificationBell({
-  notifications,
-  onMarkAllRead,
-  onItemRead,
-}: {
-  notifications: Notification[];
-  onMarkAllRead: () => void;
-  onItemRead: (id: string) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const unreadCount = notifications.filter((n) => n.unread).length;
-
-  useEffect(() => {
-    const handle = (e: MouseEvent) => {
-      if (!containerRef.current?.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener('mousedown', handle);
-    return () => document.removeEventListener('mousedown', handle);
-  }, []);
-
-  return (
-    <div ref={containerRef} className="notification-shell">
-      <button
-        type="button"
-        className="notification-bell"
-        aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ''}`}
-        aria-expanded={open}
-        onClick={() => setOpen((p) => !p)}
-      >
-        <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-          <path
-            d="M10 2a6 6 0 0 0-6 6v2.5L2.5 12v1h15v-1L16 10.5V8a6 6 0 0 0-6-6zm0 16a2 2 0 0 0 2-2H8a2 2 0 0 0 2 2z"
-            fill="currentColor"
-          />
-        </svg>
-        {unreadCount > 0 && <span className="notification-count">{unreadCount}</span>}
-      </button>
-
-      {open && (
-        <div className="notification-dropdown" role="dialog" aria-label="Notifications">
-          <div className="notification-dropdown-header">
-            <strong>Activity</strong>
-            <button type="button" className="notification-action-link" onClick={onMarkAllRead}>
-              Mark all read
-            </button>
-          </div>
-
-          {notifications.map((item) => (
-            <Link
-              key={item.id}
-              href={item.href}
-              className="notification-item"
-              data-unread={item.unread ? 'true' : 'false'}
-              onClick={() => {
-                onItemRead(item.id);
-                setOpen(false);
-              }}
-            >
-              <span className="notification-dot" data-severity={item.severity} aria-hidden="true" />
-              <span className="notification-item-body">
-                <span className="notification-item-title">{item.title}</span>
-                <span className="notification-item-time">{item.time}</span>
-              </span>
-            </Link>
-          ))}
-
-          <div className="notification-footer-link-row">
-            <Link
-              href="/bookings"
-              className="notification-footer-link"
-              onClick={() => setOpen(false)}
-            >
-              Open bookings
-            </Link>
-          </div>
-        </div>
-      )}
-    </div>
   );
 }
 
@@ -257,7 +168,7 @@ export function AppHeader({
   tLabel,
 }: AppHeaderProps) {
   const { trackAction } = useSuperAdminTelemetry();
-  const [notifications, setNotifications] = useState<Notification[]>(INITIAL_NOTIFICATIONS);
+  const [notifications, setNotifications] = useState<NotificationItem[]>(INITIAL_NOTIFICATIONS);
   const environmentLabel = process.env.NEXT_PUBLIC_SUPER_ADMIN_ENV || 'Production';
 
   return (
@@ -281,6 +192,7 @@ export function AppHeader({
 
       <div className="toolbar-right">
         <StatusBadge tone="environment">{environmentLabel}</StatusBadge>
+        <ThemeToggle />
         <Tooltip content="Keyboard shortcuts (?)">
           <button
             type="button"
@@ -316,7 +228,7 @@ export function AppHeader({
           </button>
         </div>
 
-        <NotificationBell
+        <NotificationCenter
           notifications={notifications}
           onMarkAllRead={() => {
             trackAction('notifications_mark_all_read');

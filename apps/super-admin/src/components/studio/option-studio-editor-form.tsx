@@ -14,7 +14,7 @@ import {
   createOptionStudioAction,
   type StudioMutationState,
   updateOptionStudioAction,
-} from '@/app/(protected)/catalog/actions';
+} from '@/app/(protected)/tours/actions';
 import { StatusBadge } from '@/components/shell/status-badge';
 import {
   PublishReadinessPanel,
@@ -40,40 +40,24 @@ import { useUnsavedChanges } from '@/lib/use-unsaved-changes';
 
 import type { TourStudioOptionCard } from '@/lib/super-admin-studio-data';
 
+import { GuardedBackLink } from './guarded-back-link';
 import { StudioSubmitButton } from './studio-submit-button';
+import {
+  asBoolean,
+  asRecord,
+  asRecordArray,
+  asString,
+  createRowId,
+  issues,
+  joinLines,
+} from './studio-data-helpers';
 
 const initialState: StudioMutationState = { status: 'idle', message: '' };
 
 // ─── Data helpers ─────────────────────────────────────────────────────────────
 
-function asRecord(value: unknown) {
-  return value && typeof value === 'object' && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : null;
-}
-
-function asString(value: unknown) {
-  return typeof value === 'string' ? value : '';
-}
-
-function asRecordArray(value: unknown) {
-  return Array.isArray(value)
-    ? value
-        .map((item) => asRecord(item))
-        .filter((item): item is Record<string, unknown> => Boolean(item))
-    : [];
-}
-
-function asBoolean(value: unknown) {
-  return value === true;
-}
-
 function toInputValue(value: unknown) {
   return value === null || value === undefined ? '' : String(value);
-}
-
-function joinLines(values: string[] = []) {
-  return values.join('\n');
 }
 
 function joinTokenLines(value: unknown) {
@@ -110,20 +94,6 @@ function parseRows(value: unknown, fields: string[], prefix: string): RowData[] 
     ...Object.fromEntries(fields.map((field) => [field, toInputValue(record[field])])),
   }));
 }
-
-function issues(messages: string[], severity: 'blocker' | 'warning') {
-  return messages.map((message, index) => ({ id: `${severity}-${index}`, message, severity }));
-}
-
-function createRowId(prefix: string, index: number) {
-  if (typeof globalThis !== 'undefined' && typeof globalThis.crypto?.randomUUID === 'function') {
-    return globalThis.crypto.randomUUID();
-  }
-
-  return `${prefix}-${index}`;
-}
-
-// ─── Convert pricing tiers to RowData for controlled table ───────────────────
 
 function parsePricingTiersToRows(tiers: unknown): RowData[] {
   const records = asRecordArray(tiers);
@@ -254,30 +224,6 @@ function toCanonicalOptionSection(section: OptionSection | undefined): Canonical
   if (section === 'guest') return 'languages';
   if (section === 'commercial' || section === 'publish') return 'commercial-notes';
   return section;
-}
-
-// ─── Guarded back link ───────────────────────────────────────────────────────
-
-function GuardedBackLink({
-  href,
-  confirmDiscard,
-  children,
-}: {
-  href: string;
-  confirmDiscard: () => boolean;
-  children: ReactNode;
-}) {
-  const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
-    if (!confirmDiscard()) {
-      event.preventDefault();
-    }
-  };
-
-  return (
-    <Link href={href} className="studio-back-link" onClick={handleClick}>
-      {children}
-    </Link>
-  );
 }
 
 // ─── Main component ──────────────────────────────────────────────────────────

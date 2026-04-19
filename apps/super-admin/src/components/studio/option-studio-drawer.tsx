@@ -1,0 +1,582 @@
+'use client';
+
+import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
+
+import {
+  archiveOptionAction,
+  duplicateOptionAction,
+  setOptionDefaultAction,
+} from '@/app/(protected)/tours/actions';
+import { StatusBadge } from '@/components/shell/status-badge';
+import { SeverityBadge } from '@/components/workspace/control-plane-primitives';
+import {
+  createEmptyOptionCard,
+  type SuperAdminTourStudio,
+  type TourStudioOptionCard,
+} from '@/lib/super-admin-studio-data';
+
+import { OptionStudioEditorForm } from './option-studio-editor-form';
+
+// ─── Option warnings helper ───────────────────────────────────────────────────
+
+export function deriveOptionWarnings(
+  option: TourStudioOptionCard,
+  allOptions: TourStudioOptionCard[]
+): { text: string; severity: 'blocked' | 'warning' }[] {
+  const warnings: { text: string; severity: 'blocked' | 'warning' }[] = [];
+
+  if (!option.title.trim()) warnings.push({ text: 'Option title is missing', severity: 'blocked' });
+  if (option.price <= 0) warnings.push({ text: 'Base price is not set', severity: 'blocked' });
+  if (option.scheduleSummary === 'Schedule needed')
+    warnings.push({ text: 'No schedule or availability set', severity: 'blocked' });
+  if (!option.languages.length && !option.greetingLang)
+    warnings.push({ text: 'No guide language configured', severity: 'warning' });
+  if (!option.summaryBullets.length)
+    warnings.push({
+      text: 'No summary bullets — storefront option will look empty',
+      severity: 'warning',
+    });
+  if (option.meetingSummary === 'Meeting override needed')
+    warnings.push({ text: 'Meeting point not configured for this option', severity: 'warning' });
+
+  // Duplicate title check
+  const titleLower = option.title.trim().toLowerCase();
+  if (titleLower) {
+    const duplicates = allOptions.filter(
+      (o) => o.id !== option.id && o.title.trim().toLowerCase() === titleLower
+    );
+    if (duplicates.length)
+      warnings.push({ text: 'Title duplicates another option', severity: 'warning' });
+  }
+
+  // Differentiation check (non-default options)
+  if (!option.isDefault && !option.summaryBullets.length && !option.differenceSummary.length) {
+    warnings.push({ text: 'No differentiation from default option', severity: 'warning' });
+  }
+
+  return warnings;
+}
+
+// ─── Option preview hint ──────────────────────────────────────────────────────
+
+export function OptionPreviewHint({ option }: { option: TourStudioOptionCard }) {
+  return (
+    <div className="ts-option-preview-hint">
+      <div className="ts-option-preview-hint-head">
+        <span className="ts-rail-label">Storefront appearance</span>
+        <div className="ts-option-preview-hint-badges">
+          {option.isDefault && (
+            <span className="ts-option-badge ts-option-badge-default">Default</span>
+          )}
+          {option.isPopular && (
+            <span className="ts-option-badge ts-option-badge-popular">Popular</span>
+          )}
+          {option.reserveNowPay && (
+            <span className="ts-option-badge ts-option-badge-rnpl">Reserve now</span>
+          )}
+        </div>
+      </div>
+      <div className="ts-option-preview-card">
+        <div className="ts-option-preview-title">{option.title || <em>No title yet</em>}</div>
+        <div className="ts-option-preview-price">{option.priceLabel}</div>
+        {option.summaryBullets.length > 0 ? (
+          <ul className="ts-option-preview-bullets">
+            {option.summaryBullets.slice(0, 3).map((b, i) => (
+              <li key={i}>{b}</li>
+            ))}
+          </ul>
+        ) : (
+          <p className="ts-option-preview-empty-bullets">
+            No summary bullets — add them in Commercial section
+          </p>
+        )}
+        <div className="ts-option-preview-meta">
+          <span>{option.scheduleSummary}</span>
+          <span>{option.languageSummary}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Option drawer row ────────────────────────────────────────────────────────
+
+export function OptionDrawerRow({
+  option,
+  allOptions,
+  confirmArchiveId,
+  actionPending,
+  onEdit,
+  onDuplicate,
+  onSetDefault,
+  onArchive,
+  onCancelArchive,
+  onArchiveConfirm,
+}: {
+  option: TourStudioOptionCard;
+  allOptions: TourStudioOptionCard[];
+  confirmArchiveId: string | null;
+  actionPending: boolean;
+  onEdit: () => void;
+  onDuplicate: () => void;
+  onSetDefault: () => void;
+  onArchive: () => void;
+  onCancelArchive: () => void;
+  onArchiveConfirm: () => void;
+}) {
+  const isConfirming = confirmArchiveId === option.id;
+  const rowWarnings = deriveOptionWarnings(option, allOptions);
+  const criticalWarnings = rowWarnings.filter((w) => w.severity === 'blocked');
+
+  return (
+    <article className="ts-option-row" data-state={option.state}>
+      {/* Title row */}
+      <div className="ts-option-row-head">
+        <div className="ts-option-row-identity">
+          <strong className="ts-option-row-title">{option.title}</strong>
+          <span className="ts-option-row-price">{option.priceLabel}</span>
+        </div>
+        <div className="ts-option-row-badges">
+          {option.isDefault && (
+            <span className="ts-option-badge ts-option-badge-default">Default</span>
+          )}
+          {option.isPopular && (
+            <span className="ts-option-badge ts-option-badge-popular">Popular</span>
+          )}
+          <StatusBadge tone={option.state}>{option.readinessScore}%</StatusBadge>
+        </div>
+      </div>
+
+      {/* Summary facts */}
+      <div className="ts-option-row-facts">
+        <span>{option.scheduleSummary}</span>
+        <span>{option.languageSummary}</span>
+        {option.meetingSummary !== 'Meeting override needed' && (
+          <span>{option.meetingSummary}</span>
+        )}
+      </div>
+
+      {/* Critical warnings inline */}
+      {criticalWarnings.length > 0 && (
+        <ul className="ts-option-row-warnings">
+          {criticalWarnings.slice(0, 2).map((w, i) => (
+            <li key={i}>
+              <SeverityBadge severity="warning">!</SeverityBadge>
+              {w.text}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {/* Row actions */}
+      {isConfirming ? (
+        <div className="ts-option-row-confirm">
+          <span>
+            Archive <strong>{option.title}</strong>?
+          </span>
+          <button type="button" className="control-secondary-link" onClick={onCancelArchive}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="ts-drawer-confirm-danger-btn"
+            onClick={onArchiveConfirm}
+            disabled={actionPending}
+          >
+            Confirm archive
+          </button>
+        </div>
+      ) : (
+        <div className="ts-option-row-actions">
+          <button type="button" className="ts-section-edit-btn ts-option-edit-btn" onClick={onEdit}>
+            Edit
+          </button>
+          {!option.isDefault && (
+            <button
+              type="button"
+              className="ts-option-row-action-btn"
+              onClick={onSetDefault}
+              disabled={actionPending}
+              title="Make this the default option"
+            >
+              Set default
+            </button>
+          )}
+          <button
+            type="button"
+            className="ts-option-row-action-btn"
+            onClick={onDuplicate}
+            disabled={actionPending}
+            title="Duplicate this option"
+          >
+            Duplicate
+          </button>
+          <button
+            type="button"
+            className="ts-option-row-action-btn ts-option-row-action-danger"
+            onClick={onArchive}
+            disabled={actionPending}
+            title="Archive this option"
+          >
+            Archive
+          </button>
+        </div>
+      )}
+    </article>
+  );
+}
+
+// ─── Option Studio drawer ─────────────────────────────────────────────────────
+
+type DrawerView = 'list' | 'edit' | 'create';
+const NEW_OPTION_DRAFT_ID = '__new_option__';
+
+export function OptionStudioDrawer({
+  studio,
+  initialOptionId,
+  onClose,
+  onAfterSave,
+}: {
+  studio: SuperAdminTourStudio;
+  initialOptionId: string | null;
+  onClose: () => void;
+  onAfterSave: () => void;
+}) {
+  const [view, setView] = useState<DrawerView>(initialOptionId ? 'edit' : 'list');
+  const [selectedId, setSelectedId] = useState<string | null>(initialOptionId);
+  const [editorDirty, setEditorDirty] = useState(false);
+  const [confirmArchiveId, setConfirmArchiveId] = useState<string | null>(null);
+  const [actionPending, startActionTransition] = useTransition();
+  const [actionFeedback, setActionFeedback] = useState<{ message: string; ok: boolean } | null>(
+    null
+  );
+  const drawerRef = useRef<HTMLDivElement>(null);
+
+  // Keyboard close
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        if ((view === 'edit' || view === 'create') && editorDirty) {
+          if (!window.confirm('You have unsaved changes. Close without saving?')) return;
+        }
+        if (view === 'edit' || view === 'create') {
+          setView('list');
+          setSelectedId(null);
+        } else onClose();
+      }
+    }
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onClose, view, editorDirty]);
+
+  // Focus first element when view changes
+  useEffect(() => {
+    const first = drawerRef.current?.querySelector<HTMLElement>(
+      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+    );
+    first?.focus();
+  }, [view, selectedId]);
+
+  // Clear feedback after 4s
+  useEffect(() => {
+    if (!actionFeedback) return;
+    const t = setTimeout(() => setActionFeedback(null), 4000);
+    return () => clearTimeout(t);
+  }, [actionFeedback]);
+
+  const selectedOption = useMemo(() => {
+    if (view === 'create') {
+      return createEmptyOptionCard({
+        isDefault: studio.options.length === 0,
+        price: studio.price > 0 ? studio.price : 0,
+      });
+    }
+
+    return studio.options.find((o) => o.id === selectedId) ?? null;
+  }, [selectedId, studio.options, studio.price, view]);
+
+  function handleCloseDrawer() {
+    if ((view === 'edit' || view === 'create') && editorDirty) {
+      if (!window.confirm('You have unsaved changes. Close without saving?')) return;
+    }
+    onClose();
+  }
+
+  function handleBackToList() {
+    if (editorDirty) {
+      if (!window.confirm('You have unsaved changes. Go back without saving?')) return;
+    }
+    setEditorDirty(false);
+    setView('list');
+    setSelectedId(null);
+  }
+
+  function handleEditOption(optionId: string) {
+    setSelectedId(optionId);
+    setEditorDirty(false);
+    setView('edit');
+  }
+
+  function handleCreateOption() {
+    setConfirmArchiveId(null);
+    setSelectedId(NEW_OPTION_DRAFT_ID);
+    setEditorDirty(false);
+    setView('create');
+  }
+
+  function handleSaveSuccess(result?: { entityId?: string; message: string }) {
+    setEditorDirty(false);
+    onAfterSave();
+    if (result?.entityId) {
+      setSelectedId(result.entityId);
+      setView('edit');
+    }
+    setActionFeedback({ message: result?.message ?? 'Option saved.', ok: true });
+  }
+
+  function handleDuplicate(optionId: string) {
+    startActionTransition(async () => {
+      const result = await duplicateOptionAction(studio.tour.id, optionId);
+      if (result.success && result.newOptionId) {
+        onAfterSave();
+        setSelectedId(result.newOptionId);
+        setView('edit');
+        setEditorDirty(false);
+        setActionFeedback({ message: result.message, ok: true });
+      } else {
+        setActionFeedback({ message: result.message, ok: false });
+      }
+    });
+  }
+
+  function handleSetDefault(optionId: string) {
+    startActionTransition(async () => {
+      const result = await setOptionDefaultAction(studio.tour.id, optionId);
+      setActionFeedback({ message: result.message, ok: result.success });
+      if (result.success) onAfterSave();
+    });
+  }
+
+  function handleArchiveConfirm(optionId: string) {
+    startActionTransition(async () => {
+      const result = await archiveOptionAction(studio.tour.id, optionId);
+      setConfirmArchiveId(null);
+      setActionFeedback({ message: result.message, ok: result.success });
+      if (result.success) {
+        onAfterSave();
+        if (view === 'edit' && selectedId === optionId) {
+          setView('list');
+          setSelectedId(null);
+        }
+      }
+    });
+  }
+
+  const optionWarnings = selectedOption ? deriveOptionWarnings(selectedOption, studio.options) : [];
+
+  return (
+    <>
+      {/* Backdrop */}
+      <div className="ts-drawer-backdrop" aria-hidden onClick={handleCloseDrawer} />
+
+      {/* Drawer panel */}
+      <aside
+        ref={drawerRef}
+        className="ts-option-drawer"
+        role="dialog"
+        aria-modal="true"
+        aria-label={
+          view === 'list'
+            ? 'Options'
+            : view === 'create'
+              ? 'Create option'
+              : selectedOption
+                ? `Edit option: ${selectedOption.title}`
+                : 'Create option'
+        }
+      >
+        {/* ── Drawer header ── */}
+        <div className="ts-drawer-header">
+          <div className="ts-drawer-header-left">
+            {view !== 'list' && selectedOption ? (
+              <div className="ts-drawer-edit-header-content">
+                <button type="button" className="ts-drawer-back-btn" onClick={handleBackToList}>
+                  ← Options
+                </button>
+                <div className="ts-drawer-edit-identity">
+                  <div className="ts-drawer-edit-title-row">
+                    <h2 className="ts-dialog-title ts-drawer-option-title">
+                      {view === 'create' ? 'New option' : selectedOption.title || 'Untitled option'}
+                    </h2>
+                    <StatusBadge tone={selectedOption.state}>
+                      {selectedOption.readinessScore}%
+                    </StatusBadge>
+                    {view === 'edit' && selectedOption.isDefault && (
+                      <span className="ts-option-badge ts-option-badge-default">Default</span>
+                    )}
+                  </div>
+                  <span className="ts-drawer-option-price">{selectedOption.priceLabel}</span>
+                </div>
+              </div>
+            ) : (
+              <div>
+                <span className="ts-dialog-kicker">Tour Studio</span>
+                <h2 className="ts-dialog-title">
+                  Options <span className="ts-drawer-count">({studio.options.length})</span>
+                </h2>
+              </div>
+            )}
+          </div>
+
+          <div className="ts-drawer-header-right">
+            {view === 'edit' && selectedOption && selectedOption.id && (
+              <div className="ts-drawer-edit-actions">
+                <button
+                  type="button"
+                  className="control-secondary-link ts-header-btn"
+                  onClick={() => handleDuplicate(selectedOption.id)}
+                  disabled={actionPending}
+                  title="Duplicate this option"
+                >
+                  Duplicate
+                </button>
+                <button
+                  type="button"
+                  className="ts-drawer-archive-btn"
+                  onClick={() => setConfirmArchiveId(selectedOption.id)}
+                  disabled={actionPending}
+                  title="Archive this option"
+                >
+                  Archive
+                </button>
+              </div>
+            )}
+            <button
+              type="button"
+              className="ts-dialog-close"
+              onClick={handleCloseDrawer}
+              aria-label="Close options"
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+
+        {/* ── Action feedback banner ── */}
+        {actionFeedback && (
+          <div
+            className={`ts-drawer-feedback ${actionFeedback.ok ? 'ts-drawer-feedback-ok' : 'ts-drawer-feedback-err'}`}
+          >
+            {actionFeedback.message}
+          </div>
+        )}
+
+        {/* ── Archive confirmation inline ── */}
+        {confirmArchiveId &&
+          (() => {
+            const opt = studio.options.find((o) => o.id === confirmArchiveId);
+            return (
+              <div className="ts-drawer-confirm-bar">
+                <p>
+                  Archive <strong>{opt?.title ?? 'this option'}</strong>? It will be hidden from
+                  storefront.
+                </p>
+                <div className="ts-drawer-confirm-actions">
+                  <button
+                    type="button"
+                    className="control-secondary-link"
+                    onClick={() => setConfirmArchiveId(null)}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    className="ts-drawer-confirm-danger-btn"
+                    onClick={() => handleArchiveConfirm(confirmArchiveId)}
+                    disabled={actionPending}
+                  >
+                    Archive
+                  </button>
+                </div>
+              </div>
+            );
+          })()}
+
+        {/* ── Warning compact panel (edit view) ── */}
+        {view !== 'list' && optionWarnings.length > 0 && (
+          <div className="ts-drawer-warning-panel">
+            {optionWarnings.map((w, i) => (
+              <div key={i} className="ts-drawer-warning-row" data-severity={w.severity}>
+                <span className="ts-drawer-warning-dot" aria-hidden />
+                {w.text}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* ── Drawer body ── */}
+        <div className="ts-drawer-body">
+          {view !== 'list' && selectedOption ? (
+            <>
+              {/* Option preview hint */}
+              <OptionPreviewHint option={selectedOption} />
+
+              {/* Editor form */}
+              <OptionStudioEditorForm
+                tourId={studio.tour.id}
+                option={selectedOption}
+                drawerMode
+                onSaveSuccess={handleSaveSuccess}
+                onDirtyChange={setEditorDirty}
+              />
+            </>
+          ) : (
+            /* Option list view */
+            <div className="ts-drawer-option-list">
+              {/* List header actions */}
+              <div className="ts-drawer-list-header">
+                <button
+                  type="button"
+                  className="control-secondary-link"
+                  onClick={handleCreateOption}
+                >
+                  + New option
+                </button>
+              </div>
+
+              {studio.options.length === 0 ? (
+                <div className="ts-drawer-empty">
+                  <strong>No options yet</strong>
+                  <p>Create the first sellable option so this tour can be booked.</p>
+                  <button
+                    type="button"
+                    className="control-primary-link"
+                    onClick={handleCreateOption}
+                  >
+                    Create first option
+                  </button>
+                </div>
+              ) : (
+                studio.options.map((option) => (
+                  <OptionDrawerRow
+                    key={option.id}
+                    option={option}
+                    allOptions={studio.options}
+                    confirmArchiveId={confirmArchiveId}
+                    actionPending={actionPending}
+                    onEdit={() => handleEditOption(option.id)}
+                    onDuplicate={() => handleDuplicate(option.id)}
+                    onSetDefault={() => handleSetDefault(option.id)}
+                    onArchive={() => setConfirmArchiveId(option.id)}
+                    onCancelArchive={() => setConfirmArchiveId(null)}
+                    onArchiveConfirm={() => handleArchiveConfirm(option.id)}
+                  />
+                ))
+              )}
+            </div>
+          )}
+        </div>
+      </aside>
+    </>
+  );
+}

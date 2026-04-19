@@ -2,7 +2,7 @@ import { getTourEditorReferenceData } from '@/lib/super-admin-studio-data';
 import { getMediaLibraryData } from '@/lib/super-admin-control-data';
 import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
 
-import { NewTourWizard } from '../../catalog/tours/new/new-tour-wizard';
+import { NewTourWizard } from './new-tour-wizard';
 
 export const metadata = {
   title: 'New Tour - SeaLand',

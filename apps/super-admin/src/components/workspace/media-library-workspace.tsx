@@ -7,7 +7,7 @@ import {
   reorderMediaAssetsAction,
   restoreMediaAssetAction,
   updateMediaReviewAction,
-} from '@/app/(protected)/content-media/library/actions';
+} from '@/app/(protected)/media/actions';
 import { formatFileSize } from '@/lib/format-helpers';
 import { MediaImage } from '@/components/ui';
 

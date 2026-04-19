@@ -36,12 +36,12 @@ function MiniLineChart({
   const step = pw / (data.length - 1);
   const stroke =
     tone === 'success'
-      ? '#1e7a57'
+      ? 'var(--success)'
       : tone === 'danger'
-        ? '#a13f33'
+        ? 'var(--danger)'
         : tone === 'warning'
-          ? '#926712'
-          : '#2e5b8a';
+          ? 'var(--warning)'
+          : 'var(--info)';
   const toPoints = (arr: number[]) =>
     arr.map((v, i) => `${p.l + i * step},${p.t + ph - ((v - min) / span) * ph}`).join(' ');
 

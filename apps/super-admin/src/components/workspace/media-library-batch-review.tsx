@@ -10,7 +10,7 @@ import {
   quickApproveMediaAction,
   quickFlagMediaAction,
   updateMediaReviewAction,
-} from '@/app/(protected)/content-media/library/actions';
+} from '@/app/(protected)/media/actions';
 import { MediaImage } from '@/components/ui';
 
 interface ReviewAsset {
@@ -41,10 +41,10 @@ interface MediaLibraryBatchReviewProps {
 }
 
 function statusColor(tone: string) {
-  if (tone === 'ready') return '#16a34a';
-  if (tone === 'watch') return '#d97706';
-  if (tone === 'blocked') return '#dc2626';
-  return '#6b7280';
+  if (tone === 'ready') return 'var(--success)';
+  if (tone === 'watch') return 'var(--warning)';
+  if (tone === 'blocked') return 'var(--danger)';
+  return 'var(--text-muted)';
 }
 
 export function MediaLibraryBatchReview({ assets }: MediaLibraryBatchReviewProps) {

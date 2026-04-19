@@ -11,6 +11,7 @@ import {
 import { MediaPickerField, MediaPickerMultiField } from '@/components/workspace/media-picker-field';
 
 import { StudioSubmitButton } from './studio-submit-button';
+import { asBoolean, asRecord, asString, asStringList } from './studio-data-helpers';
 
 const initialState: HomepageMutationState = {
   status: 'idle',
@@ -56,28 +57,6 @@ interface HomepageDestinationDraft {
 interface HomepageCategoryOption {
   id: string;
   name: string;
-}
-
-function asRecord(value: unknown) {
-  return value && typeof value === 'object' && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : null;
-}
-
-function asString(value: unknown, fallback = '') {
-  return typeof value === 'string' ? value : fallback;
-}
-
-function asStringList(value: unknown) {
-  return Array.isArray(value)
-    ? value
-        .map((item) => (typeof item === 'string' ? item.trim() : ''))
-        .filter((item) => item.length > 0)
-    : [];
-}
-
-function asBoolean(value: unknown, fallback: boolean) {
-  return typeof value === 'boolean' ? value : fallback;
 }
 
 function asNumber(value: unknown, fallback: number) {
@@ -230,7 +209,7 @@ function updateBlockContent(
   );
 }
 
-function joinLines(value: unknown) {
+function joinUnknownLines(value: unknown) {
   return asStringList(value).join('\n');
 }
 
@@ -390,7 +369,7 @@ function StructuredBlockEditor({
         <span>FAQ entries</span>
         <textarea
           rows={5}
-          value={joinLines(block.content.faqItems)}
+          value={joinUnknownLines(block.content.faqItems)}
           onChange={(event) => onUpdate({ faqItems: parseLines(event.target.value) })}
           placeholder="One FAQ item per line"
         />
@@ -405,7 +384,7 @@ function StructuredBlockEditor({
           <span>Stat lines</span>
           <textarea
             rows={4}
-            value={joinLines(block.content.statItems)}
+            value={joinUnknownLines(block.content.statItems)}
             onChange={(event) => onUpdate({ statItems: parseLines(event.target.value) })}
             placeholder="One stat per line, e.g. 4.8/5 guest rating"
           />
@@ -414,7 +393,7 @@ function StructuredBlockEditor({
           <span>Trust lines</span>
           <textarea
             rows={4}
-            value={joinLines(block.content.trustItems)}
+            value={joinUnknownLines(block.content.trustItems)}
             onChange={(event) => onUpdate({ trustItems: parseLines(event.target.value) })}
             placeholder="One trust proof per line"
           />
@@ -430,7 +409,7 @@ function StructuredBlockEditor({
           <MediaPickerMultiField
             name={`homepage-block-collage-${block.id}`}
             label="Collage media"
-            defaultValue={joinLines(block.content.mediaUrls)}
+            defaultValue={joinUnknownLines(block.content.mediaUrls)}
             assets={mediaAssets}
             hint="Select multiple shared assets for the collage rail."
             onValueChange={(value) => onUpdate({ mediaUrls: value })}

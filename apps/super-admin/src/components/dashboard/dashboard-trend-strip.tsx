@@ -25,12 +25,12 @@ function MiniSparkline({ data, tone = 'default' }: { data: number[]; tone?: Tone
   const step = w / (data.length - 1);
   const stroke =
     tone === 'success'
-      ? '#1e7a57'
+      ? 'var(--success)'
       : tone === 'danger'
-        ? '#a13f33'
+        ? 'var(--danger)'
         : tone === 'warning'
-          ? '#926712'
-          : '#2e5b8a';
+          ? 'var(--warning)'
+          : 'var(--info)';
 
   const points = data.map((v, i) => `${i * step},${h - ((v - min) / span) * h}`).join(' ');
 

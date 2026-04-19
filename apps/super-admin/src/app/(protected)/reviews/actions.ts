@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { fetchAdminGateway } from '@/lib/admin-gateway';
 import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
-import type { StudioMutationState } from '@/app/(protected)/catalog/actions';
+import type { StudioMutationState } from '@/app/(protected)/tours/actions';
 
 export type { StudioMutationState };
 

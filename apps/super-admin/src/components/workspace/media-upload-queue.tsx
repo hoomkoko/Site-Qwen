@@ -5,7 +5,7 @@ import { useActionState, useEffect, useMemo, useRef, useState } from 'react';
 import {
   uploadMediaQueueAction,
   type MediaUploadQueueState,
-} from '@/app/(protected)/content-media/library/actions';
+} from '@/app/(protected)/media/actions';
 import { formatFileSize } from '@/lib/format-helpers';
 
 const initialState: MediaUploadQueueState = {

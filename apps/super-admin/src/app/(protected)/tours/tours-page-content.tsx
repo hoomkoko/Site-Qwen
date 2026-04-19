@@ -1,7 +1,7 @@
 import { defaultTourCatalogSavedViews } from '@sealand/catalog-types';
 import Link from 'next/link';
 
-import { updateToursBatchAction } from '@/app/(protected)/catalog/actions';
+import { updateToursBatchAction } from '@/app/(protected)/tours/actions';
 import {
   ControlPageHeader,
   ErrorState,
@@ -12,7 +12,7 @@ import { AdminGatewayError } from '@/lib/admin-gateway';
 import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
 import { type SuperAdminTourRecord, listSuperAdminTours } from '@/lib/super-admin-data';
 
-import { TourCatalogTable } from '../catalog/tours/tour-catalog-table';
+import { TourCatalogTable } from './tour-catalog-table';
 
 export const metadata = {
   title: 'Tours - SeaLand',
