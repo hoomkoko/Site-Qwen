@@ -403,6 +403,8 @@ export function MediaPickerMultiField({
     return () => dialog.removeEventListener('close', handleClose);
   }, []);
 
+  const [draggingUrl, setDraggingUrl] = useState<string | null>(null);
+
   function updateUrls(nextUrls: string[]) {
     setUrls(nextUrls);
     onChange?.();
@@ -422,6 +424,29 @@ export function MediaPickerMultiField({
     updateUrls(urls.filter((value) => value !== targetUrl));
   }
 
+  function handleDragStart(url: string) {
+    setDraggingUrl(url);
+  }
+
+  function handleDrop(event: React.DragEvent, targetUrl: string) {
+    event.preventDefault();
+    if (draggingUrl && draggingUrl !== targetUrl) {
+      const fromIndex = urls.indexOf(draggingUrl);
+      const toIndex = urls.indexOf(targetUrl);
+      if (fromIndex !== -1 && toIndex !== -1) {
+        const nextUrls = [...urls];
+        const [moved] = nextUrls.splice(fromIndex, 1);
+        nextUrls.splice(toIndex, 0, moved);
+        updateUrls(nextUrls);
+      }
+    }
+    setDraggingUrl(null);
+  }
+
+  function handleDragOver(event: React.DragEvent) {
+    event.preventDefault();
+  }
+
   return (
     <div className="mpf-field mpf-field-multi">
       <div className="mpf-label">
@@ -436,7 +461,15 @@ export function MediaPickerMultiField({
           {urls.map((url) => {
             const asset = libraryAssets.find((entry) => entry.url === url) ?? null;
             return (
-              <div key={url} className="mpf-multi-chip">
+              <div
+                key={url}
+                className={`mpf-multi-chip ${draggingUrl === url ? 'mpf-chip-dragging' : ''}`}
+                draggable
+                onDragStart={() => handleDragStart(url)}
+                onDrop={(event) => handleDrop(event, url)}
+                onDragOver={handleDragOver}
+                onDragEnd={() => setDraggingUrl(null)}
+              >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={url}

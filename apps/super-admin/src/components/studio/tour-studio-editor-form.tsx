@@ -397,6 +397,30 @@ export function TourStudioEditorForm({
   );
   const [faqRows, setFaqRows] = useState<RowData[]>(() => parseFaqRows(tourContent?.faqs));
 
+  // ── Options drag and drop state ──────────────────────────────────────
+  const [optionsList, setOptionsList] = useState<TourStudioOptionCard[]>(() => studio.options);
+  const [draggingOptionId, setDraggingOptionId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setOptionsList(studio.options);
+  }, [studio.options]);
+
+  function handleOptionDrop(event: React.DragEvent, targetId: string) {
+    event.preventDefault();
+    if (draggingOptionId && draggingOptionId !== targetId) {
+      const fromIndex = optionsList.findIndex((o) => o.id === draggingOptionId);
+      const toIndex = optionsList.findIndex((o) => o.id === targetId);
+      if (fromIndex !== -1 && toIndex !== -1) {
+        const nextList = [...optionsList];
+        const [moved] = nextList.splice(fromIndex, 1);
+        nextList.splice(toIndex, 0, moved);
+        setOptionsList(nextList);
+        markDirty();
+      }
+    }
+    setDraggingOptionId(null);
+  }
+
   // ── Conditional form behavior state ──────────────────────────────────────
   const [meetingTypeState, setMeetingTypeState] = useState<string>(
     () => asString(meetingInfo?.meetingType) ?? ''
@@ -956,8 +980,9 @@ export function TourStudioEditorForm({
 
         {/* P2-10: OptionSummaryList — compact list of linked options */}
         <div className="studio-option-summary-list">
+          <input type="hidden" name="optionsOrder" value={optionsList.map((o) => o.id).join(',')} />
           <div className="studio-option-summary-list-header">
-            <span>Options ({studio.options.length})</span>
+            <span>Options ({optionsList.length})</span>
             <button
               type="button"
               className="control-secondary-link"
@@ -966,14 +991,22 @@ export function TourStudioEditorForm({
               Open options drawer
             </button>
           </div>
-          {studio.options.length === 0 ? (
+          {optionsList.length === 0 ? (
             <p className="studio-option-summary-empty">
               No options yet. At least one active option with a price is required to publish.
             </p>
           ) : (
             <ul className="studio-option-summary-items">
-              {studio.options.map((opt: TourStudioOptionCard) => (
-                <li key={opt.id} className="studio-option-summary-item">
+              {optionsList.map((opt: TourStudioOptionCard) => (
+                <li
+                  key={opt.id}
+                  className={`studio-option-summary-item ${draggingOptionId === opt.id ? 'studio-option-dragging' : ''}`}
+                  draggable
+                  onDragStart={(e) => setDraggingOptionId(opt.id)}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => handleOptionDrop(e, opt.id)}
+                  onDragEnd={() => setDraggingOptionId(null)}
+                >
                   <div className="studio-option-summary-item-main">
                     <span className="studio-option-summary-item-title">{opt.title}</span>
                     <span className="studio-option-summary-item-price">{opt.priceLabel}</span>

@@ -20010,3 +20010,11 @@ dialog::backdrop {
 [data-theme='dark'] textarea::placeholder {
   color: var(--text-subtle);
 }
+
+/* Required field markers */
+.field:has(input[required], select[required], textarea[required]) > span::after,
+.studio-checkbox:has(input[required]) > span::after {
+  content: ' *';
+  color: var(--danger);
+  font-weight: bold;
+}
