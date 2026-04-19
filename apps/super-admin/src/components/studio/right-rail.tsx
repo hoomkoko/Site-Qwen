@@ -1,11 +1,11 @@
-'use client';
+﻿'use client';
 
 import Link from 'next/link';
 
 import { StatusBadge } from '@/components/shell/status-badge';
-import { SeverityBadge } from '@/components/workspace/control-plane-primitives';
 import type { SuperAdminTourStudio } from '@/lib/super-admin-studio-data';
 
+import { derivePreviewQaIssues } from './preview-qa-engine';
 import type { FormSection } from './tour-studio-section-cards';
 
 export function RightRail({
@@ -19,29 +19,16 @@ export function RightRail({
   onOpenPreview: () => void;
   onOpenOptions: () => void;
 }) {
-  const allWarnings = [
-    ...studio.blockers.map((b) => ({
-      text: b,
-      severity: 'blocked' as const,
-      section: 'options' as FormSection,
-    })),
-    ...studio.warnings.map((w) => ({
-      text: w,
-      severity: 'warning' as const,
-      section: 'preview' as FormSection,
-    })),
-  ];
+  const qaIssues = derivePreviewQaIssues(studio);
+  const annotated = qaIssues.map((issue) => ({
+    text: issue.text,
+    severity: issue.severity === 'blocker' ? 'blocked' : 'warning',
+    section:
+      issue.action.type === 'focus-section' ? issue.action.section : ('options' as FormSection),
+  }));
 
-  const annotated = allWarnings.map((w) => {
-    let section: FormSection = 'preview';
-    if (/hero|media|image|gallery|photo/i.test(w.text)) section = 'media';
-    else if (/subtitle|description|highlight|content/i.test(w.text)) section = 'itinerary';
-    else if (/option/i.test(w.text)) section = 'options';
-    else if (/pricing|price/i.test(w.text)) section = 'pricing-availability';
-    else if (/meeting|pickup|location/i.test(w.text)) section = 'meeting-point';
-    else if (/itinerary|stop/i.test(w.text)) section = 'itinerary';
-    return { ...w, section };
-  });
+  const blockerCount = annotated.filter((item) => item.severity === 'blocked').length;
+  const warningCount = annotated.length - blockerCount;
 
   return (
     <aside className="ts-right-rail">
@@ -66,23 +53,25 @@ export function RightRail({
       {annotated.length > 0 && (
         <div className="ts-rail-block">
           <span className="ts-rail-label">
-            {studio.blockers.length > 0 &&
-              `${studio.blockers.length} blocker${studio.blockers.length > 1 ? 's' : ''}`}
-            {studio.blockers.length > 0 && studio.warnings.length > 0 && ' · '}
-            {studio.warnings.length > 0 &&
-              `${studio.warnings.length} warning${studio.warnings.length > 1 ? 's' : ''}`}
+            {blockerCount > 0 ? `${blockerCount} blocker${blockerCount > 1 ? 's' : ''}` : null}
+            {blockerCount > 0 && warningCount > 0 ? ' | ' : null}
+            {warningCount > 0 ? `${warningCount} warning${warningCount > 1 ? 's' : ''}` : null}
           </span>
           <ul className="ts-warnings-list">
-            {annotated.map((w, i) => (
-              <li key={i} className="ts-warning-item" data-severity={w.severity}>
+            {annotated.map((item, index) => (
+              <li
+                key={`${item.text}-${index}`}
+                className="ts-warning-item"
+                data-severity={item.severity}
+              >
                 <button
                   type="button"
                   className="ts-warning-btn"
-                  onClick={() => onFocusSection(w.section)}
-                  title={`Open ${w.section} editor`}
+                  onClick={() => onFocusSection(item.section)}
+                  title={`Open ${item.section} editor`}
                 >
-                  {w.text}
-                  <span className="ts-warning-arrow">→</span>
+                  {item.text}
+                  <span className="ts-warning-arrow">-&gt;</span>
                 </button>
               </li>
             ))}
