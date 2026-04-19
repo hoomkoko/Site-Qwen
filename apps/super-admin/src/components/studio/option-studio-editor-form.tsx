@@ -206,23 +206,41 @@ const conditionalQuestionColumns: ColumnDef[] = [
 // ─── Section definitions ─────────────────────────────────────────────────────
 
 const sections = [
-  ['identity', 'Identity'],
-  ['pricing', 'Pricing'],
-  ['availability', 'Availability'],
-  ['languages', 'Languages'],
-  ['commercial-notes', 'Commercial notes'],
-  ['policy-overrides', 'Policy overrides'],
+  ['identity-sellability', 'Identity & Offer'],
+  ['pricing-guests', 'Pricing & Guests'],
+  ['schedule-operations', 'Schedule & Operations'],
+  ['languages-questions-policies', 'Languages, Questions & Policies'],
 ] as const;
 
 type CanonicalOptionSection = (typeof sections)[number][0];
-type LegacyOptionSection = 'policies' | 'guest' | 'commercial' | 'publish';
+type LegacyOptionSection =
+  | 'identity'
+  | 'pricing'
+  | 'availability'
+  | 'languages'
+  | 'commercial-notes'
+  | 'policy-overrides'
+  | 'policies'
+  | 'guest'
+  | 'commercial'
+  | 'publish';
 type OptionSection = CanonicalOptionSection | LegacyOptionSection;
 
 function toCanonicalOptionSection(section: OptionSection | undefined): CanonicalOptionSection {
-  if (!section) return 'identity';
-  if (section === 'policies') return 'policy-overrides';
-  if (section === 'guest') return 'languages';
-  if (section === 'commercial' || section === 'publish') return 'commercial-notes';
+  if (!section) return 'identity-sellability';
+  if (section === 'identity' || section === 'commercial-notes' || section === 'commercial')
+    return 'identity-sellability';
+  if (section === 'pricing') return 'pricing-guests';
+  if (section === 'availability') return 'schedule-operations';
+  if (
+    section === 'languages' ||
+    section === 'policy-overrides' ||
+    section === 'policies' ||
+    section === 'guest' ||
+    section === 'publish'
+  ) {
+    return 'languages-questions-policies';
+  }
   return section;
 }
 
@@ -248,7 +266,9 @@ export function OptionStudioEditorForm({
     isCreate ? createOptionStudioAction : updateOptionStudioAction,
     initialState
   );
-  const [activeSection, setActiveSection] = useState<OptionSection>(initialSection ?? 'identity');
+  const [activeSection, setActiveSection] = useState<OptionSection>(
+    initialSection ?? 'identity-sellability'
+  );
   const currentSection = toCanonicalOptionSection(activeSection);
 
   const { isDirty, markDirty, markClean } = useUnsavedChanges();
@@ -317,19 +337,30 @@ export function OptionStudioEditorForm({
 
   const sectionStatus = useMemo(() => {
     const canonical = {
-      identity: option.title.trim().length ? 'ready' : 'blocked',
-      availability: option.scheduleSummary.toLowerCase().includes('missing') ? 'watch' : 'ready',
-      pricing: option.price > 0 ? 'ready' : 'blocked',
-      'policy-overrides': 'ready' as const,
-      languages: option.languages.length ? 'ready' : 'watch',
-      'commercial-notes': option.summaryBullets.length >= 2 ? 'ready' : 'watch',
+      'identity-sellability':
+        option.title.trim().length === 0
+          ? 'blocked'
+          : option.summaryBullets.length >= 2
+            ? 'ready'
+            : 'watch',
+      'pricing-guests': option.price > 0 ? 'ready' : 'blocked',
+      'schedule-operations': option.scheduleSummary.toLowerCase().includes('missing')
+        ? 'watch'
+        : 'ready',
+      'languages-questions-policies': option.languages.length ? 'ready' : 'watch',
     };
 
     return {
       ...canonical,
-      policies: canonical['policy-overrides'],
-      guest: canonical.languages,
-      commercial: canonical['commercial-notes'],
+      identity: canonical['identity-sellability'],
+      pricing: canonical['pricing-guests'],
+      availability: canonical['schedule-operations'],
+      languages: canonical['languages-questions-policies'],
+      'commercial-notes': canonical['identity-sellability'],
+      'policy-overrides': canonical['languages-questions-policies'],
+      policies: canonical['languages-questions-policies'],
+      guest: canonical['languages-questions-policies'],
+      commercial: canonical['identity-sellability'],
       publish: option.readinessScore >= 85 ? 'ready' : 'watch',
     };
   }, [option]);
@@ -345,23 +376,23 @@ export function OptionStudioEditorForm({
     {
       id: 'identity',
       label: 'Identity',
-      done: sectionStatus.identity === 'ready',
+      done: sectionStatus['identity-sellability'] === 'ready',
       detail: option.title || 'Title missing',
-      section: 'identity' as const,
+      section: 'identity-sellability' as const,
     },
     {
       id: 'availability',
       label: 'Availability',
-      done: sectionStatus.availability === 'ready',
+      done: sectionStatus['schedule-operations'] === 'ready',
       detail: option.scheduleSummary,
-      section: 'availability' as const,
+      section: 'schedule-operations' as const,
     },
     {
       id: 'pricing',
       label: 'Pricing',
-      done: sectionStatus.pricing === 'ready',
+      done: sectionStatus['pricing-guests'] === 'ready',
       detail: option.price > 0 ? `From $${option.price}` : 'Price not set',
-      section: 'pricing' as const,
+      section: 'pricing-guests' as const,
     },
     {
       id: 'guest',
@@ -370,7 +401,7 @@ export function OptionStudioEditorForm({
       detail: option.languages.length
         ? option.languages.slice(0, 3).join(', ')
         : 'No languages set',
-      section: 'guest' as const,
+      section: 'languages-questions-policies' as const,
     },
     {
       id: 'commercial',
@@ -380,7 +411,7 @@ export function OptionStudioEditorForm({
         option.summaryBullets.length >= 2
           ? `${option.summaryBullets.length} bullets`
           : `${option.summaryBullets.length}/2 required`,
-      section: 'commercial' as const,
+      section: 'identity-sellability' as const,
     },
   ];
 
@@ -395,7 +426,7 @@ export function OptionStudioEditorForm({
           <span className="panel-kicker">Option Studio</span>
           <h2>{isCreate ? 'Create sellable option' : 'Structured option authoring'}</h2>
           <p className="field-hint">
-            Drive sellability with strict availability, pricing, and policy posture.
+            Build a clear, sellable variant with pricing, schedule, and policy confidence.
           </p>
           {!drawerMode && (
             <GuardedBackLink href={`/tours/${tourId}`} confirmDiscard={confirmDiscard}>
@@ -432,14 +463,16 @@ export function OptionStudioEditorForm({
       <section
         id="option-identity"
         className="studio-guided-section"
-        hidden={currentSection !== 'identity'}
-        aria-hidden={currentSection !== 'identity'}
+        hidden={currentSection !== 'identity-sellability'}
+        aria-hidden={currentSection !== 'identity-sellability'}
       >
         <div className="studio-guided-section-head">
-          <h3>Identity</h3>
-          <StatusBadge tone={sectionStatus.identity}>{sectionStatus.identity}</StatusBadge>
+          <h3>Identity & Offer</h3>
+          <StatusBadge tone={sectionStatus['identity-sellability']}>
+            {sectionStatus['identity-sellability']}
+          </StatusBadge>
         </div>
-        <p>Control option naming, hierarchy, and default/popular posture.</p>
+        <p>Define the option identity and the key storefront value proposition.</p>
         <div className="studio-form-grid">
           <label className="field">
             <span>Internal label</span>
@@ -450,11 +483,11 @@ export function OptionStudioEditorForm({
             />
           </label>
           <label className="field field-span-full">
-            <span>Public title</span>
+            <span>Option title (public)</span>
             <input type="text" name="title" defaultValue={option.title} required />
           </label>
           <label className="field">
-            <span>Option type</span>
+            <span>Internal option type</span>
             <input
               type="text"
               name="optionType"
@@ -462,7 +495,7 @@ export function OptionStudioEditorForm({
             />
           </label>
           <label className="field">
-            <span>Status</span>
+            <span>Option status</span>
             <select name="status" defaultValue={option.status}>
               <option value="active">Active</option>
               <option value="draft">Draft</option>
@@ -523,12 +556,14 @@ export function OptionStudioEditorForm({
       <section
         id="option-availability"
         className="studio-guided-section"
-        hidden={currentSection !== 'availability'}
-        aria-hidden={currentSection !== 'availability'}
+        hidden={currentSection !== 'schedule-operations'}
+        aria-hidden={currentSection !== 'schedule-operations'}
       >
         <div className="studio-guided-section-head">
-          <h3>Availability</h3>
-          <StatusBadge tone={sectionStatus.availability}>{sectionStatus.availability}</StatusBadge>
+          <h3>Schedule & Operations</h3>
+          <StatusBadge tone={sectionStatus['schedule-operations']}>
+            {sectionStatus['schedule-operations']}
+          </StatusBadge>
         </div>
         <p>Define recurrence, operating windows, blackout dates, and capacity controls.</p>
         <div className="studio-form-grid">
@@ -539,7 +574,7 @@ export function OptionStudioEditorForm({
             onChange={markDirty}
           />
           <label className="field">
-            <span>Recurrence frequency</span>
+            <span>Schedule pattern</span>
             <select
               name="recurrenceFrequency"
               defaultValue={asString(recurrence?.frequency) || 'manual'}
@@ -552,7 +587,7 @@ export function OptionStudioEditorForm({
             </select>
           </label>
           <label className="field">
-            <span>Recurrence interval</span>
+            <span>Repeat every</span>
             <input
               type="number"
               min="1"
@@ -572,7 +607,7 @@ export function OptionStudioEditorForm({
             />
           </label>
           <label className="field">
-            <span>Recurrence start</span>
+            <span>Start date</span>
             <input
               type="date"
               name="recurrenceStartDate"
@@ -580,7 +615,7 @@ export function OptionStudioEditorForm({
             />
           </label>
           <label className="field">
-            <span>Recurrence end</span>
+            <span>End date</span>
             <input
               type="date"
               name="recurrenceEndDate"
@@ -616,6 +651,14 @@ export function OptionStudioEditorForm({
           />
         </div>
 
+        <TimeSlotList
+          name="timeSlots"
+          label="Time slots"
+          defaultValue={joinLines(option.timeSlots)}
+          hint="Add departure times and keep them aligned with operating windows."
+          onChange={markDirty}
+        />
+
         <div className="field field-span-full">
           <span>Blackout dates</span>
           <p className="field-hint">Block dates when this option is unavailable.</p>
@@ -645,6 +688,17 @@ export function OptionStudioEditorForm({
               <option value="shared_pool">Shared pool</option>
             </select>
           </label>
+          <div className="field field-span-full">
+            <span className="field-hint">
+              Inheritance: capacity is{' '}
+              <strong>
+                {(asString(capacityRules?.mode) || 'inherits_tour') === 'inherits_tour'
+                  ? 'inherited from tour'
+                  : 'customized for this option'}
+              </strong>
+              .
+            </span>
+          </div>
           <label className="field">
             <span>Min guests</span>
             <input
@@ -730,19 +784,31 @@ export function OptionStudioEditorForm({
             emptyMessage="No slot overrides configured."
           />
         </div>
+
+        <label className="field field-span-full">
+          <span>Availability note</span>
+          <textarea
+            name="availabilityNote"
+            rows={3}
+            defaultValue={option.availabilityNote ?? ''}
+            placeholder="Shown when this option has special date/slot posture."
+          />
+        </label>
       </section>
 
       <section
         id="option-pricing"
         className="studio-guided-section"
-        hidden={currentSection !== 'pricing'}
-        aria-hidden={currentSection !== 'pricing'}
+        hidden={currentSection !== 'pricing-guests'}
+        aria-hidden={currentSection !== 'pricing-guests'}
       >
         <div className="studio-guided-section-head">
-          <h3>Pricing</h3>
-          <StatusBadge tone={sectionStatus.pricing}>{sectionStatus.pricing}</StatusBadge>
+          <h3>Pricing & Guests</h3>
+          <StatusBadge tone={sectionStatus['pricing-guests']}>
+            {sectionStatus['pricing-guests']}
+          </StatusBadge>
         </div>
-        <p>Set base prices, pricing tiers, and channel overrides.</p>
+        <p>Set traveler pricing, tier rules, and channel-specific pricing notes.</p>
         <div className="studio-form-grid">
           <label className="field">
             <span>Adult price</span>
@@ -779,12 +845,8 @@ export function OptionStudioEditorForm({
               defaultValue={option.discountPct ?? ''}
             />
           </label>
-          <label className="field">
-            <span>Meeting point note</span>
-            <input type="text" name="meetingPoint" defaultValue={option.meetingPoint ?? ''} />
-          </label>
           <label className="field field-span-full">
-            <span>Channel pricing override</span>
+            <span>Channel pricing notes</span>
             <textarea
               name="channelPricingOverride"
               rows={3}
@@ -810,21 +872,43 @@ export function OptionStudioEditorForm({
             emptyMessage="No pricing tiers configured."
           />
         </div>
+
+        <div className="field field-span-full">
+          <span>Add-ons</span>
+          <p className="field-hint">Optional extras customers can purchase at booking.</p>
+          <InlineRepeaterTable
+            name="optionAddons"
+            value={addonRows}
+            onChange={(next) => {
+              setAddonRows(next);
+              markDirty();
+            }}
+            columns={optionAddonColumns}
+            addLabel="Add add-on"
+            emptyMessage="No add-ons configured."
+          />
+        </div>
       </section>
 
       <section
         id="option-policies"
         className="studio-guided-section"
-        hidden={currentSection !== 'policy-overrides'}
-        aria-hidden={currentSection !== 'policy-overrides'}
+        hidden={currentSection !== 'languages-questions-policies'}
+        aria-hidden={currentSection !== 'languages-questions-policies'}
       >
         <div className="studio-guided-section-head">
-          <h3>Policy overrides</h3>
+          <h3>Policies & Logistics Override</h3>
           <StatusBadge tone={sectionStatus.policies}>{sectionStatus.policies}</StatusBadge>
         </div>
-        <p>
-          Override cancellation, refund, and guest policies for this option. Leave fields empty to
-          inherit tour-level defaults.
+        <p>Use overrides only when this option differs from tour defaults.</p>
+        <p className="field-hint">
+          Inheritance: cancellation is{' '}
+          <strong>
+            {(asString(policyOverrides?.cancellationMode) || 'inherit') === 'inherit'
+              ? 'inherited from tour'
+              : 'customized for this option'}
+          </strong>
+          .
         </p>
         <div className="studio-form-grid">
           <label className="field">
@@ -847,6 +931,19 @@ export function OptionStudioEditorForm({
               <option value="custom">Custom</option>
             </select>
           </label>
+          <label className="field field-span-full">
+            <span>Meeting point note override</span>
+            <input type="text" name="meetingPoint" defaultValue={option.meetingPoint ?? ''} />
+          </label>
+          <div className="field field-span-full">
+            <span className="field-hint">
+              Inheritance: meeting note is{' '}
+              <strong>
+                {option.meetingPoint ? 'customized for this option' : 'inherited from tour'}
+              </strong>
+              .
+            </span>
+          </div>
           <label className="field">
             <span>Free cancel hours</span>
             <input
@@ -950,21 +1047,23 @@ export function OptionStudioEditorForm({
       <section
         id="option-guest"
         className="studio-guided-section"
-        hidden={currentSection !== 'languages'}
-        aria-hidden={currentSection !== 'languages'}
+        hidden={currentSection !== 'languages-questions-policies'}
+        aria-hidden={currentSection !== 'languages-questions-policies'}
       >
         <div className="studio-guided-section-head">
-          <h3>Languages</h3>
-          <StatusBadge tone={sectionStatus.guest}>{sectionStatus.guest}</StatusBadge>
+          <h3>Languages, Questions & Policies</h3>
+          <StatusBadge tone={sectionStatus['languages-questions-policies']}>
+            {sectionStatus['languages-questions-policies']}
+          </StatusBadge>
         </div>
-        <p>Define language coverage, time slots, and booking questions.</p>
+        <p>Set language coverage and booking questions used at checkout.</p>
         <div className="studio-form-grid">
           <div className="field-span-full">
             <LanguageMultiSelect
               name="languages"
               label="Languages"
               defaultValue={joinLines(option.languages)}
-              hint="Languages in which this option is offered."
+              hint="Languages supported for this option."
               onChange={markDirty}
             />
           </div>
@@ -981,7 +1080,7 @@ export function OptionStudioEditorForm({
             />
           </label>
           <label className="field field-span-full">
-            <span>Channel visibility languages</span>
+            <span>Channel-visible languages</span>
             <textarea
               name="channelVisibilityLanguages"
               rows={3}
@@ -989,14 +1088,6 @@ export function OptionStudioEditorForm({
             />
           </label>
         </div>
-
-        <TimeSlotList
-          name="timeSlots"
-          label="Time slots"
-          defaultValue={joinLines(option.timeSlots)}
-          hint="Add departure times. Cross-check against operating windows."
-          onChange={markDirty}
-        />
 
         <div className="field field-span-full">
           <span>Required questions</span>
@@ -1034,14 +1125,16 @@ export function OptionStudioEditorForm({
       <section
         id="option-commercial"
         className="studio-guided-section"
-        hidden={currentSection !== 'commercial-notes'}
-        aria-hidden={currentSection !== 'commercial-notes'}
+        hidden={currentSection !== 'identity-sellability'}
+        aria-hidden={currentSection !== 'identity-sellability'}
       >
         <div className="studio-guided-section-head">
-          <h3>Commercial notes</h3>
-          <StatusBadge tone={sectionStatus.commercial}>{sectionStatus.commercial}</StatusBadge>
+          <h3>Sellability Details</h3>
+          <StatusBadge tone={sectionStatus['identity-sellability']}>
+            {sectionStatus['identity-sellability']}
+          </StatusBadge>
         </div>
-        <p>Keep customer-facing summary, add-on posture, and differentiation clear.</p>
+        <p>Write concise value points that differentiate this option from the base tour.</p>
         <div className="studio-form-grid">
           <label className="field field-span-full">
             <span>Summary bullets</span>
@@ -1085,45 +1178,21 @@ export function OptionStudioEditorForm({
             />
           </label>
           <label className="field field-span-full">
-            <span>Differences from base tour</span>
+            <span>How this differs from base tour</span>
             <textarea
               name="differenceFromBase"
               rows={3}
               defaultValue={asString(sellableSummary?.differenceFromBase)}
             />
           </label>
-          <label className="field field-span-full">
-            <span>Availability note</span>
-            <textarea
-              name="availabilityNote"
-              rows={3}
-              defaultValue={option.availabilityNote ?? ''}
-            />
-          </label>
           <label className="field">
-            <span>CTA copy</span>
+            <span>CTA label override</span>
             <input
               type="text"
               name="ctaCopy"
               defaultValue={asString(addonsAndQuestions?.ctaCopy)}
             />
           </label>
-        </div>
-
-        <div className="field field-span-full">
-          <span>Add-ons</span>
-          <p className="field-hint">Optional extras customers can purchase at booking.</p>
-          <InlineRepeaterTable
-            name="optionAddons"
-            value={addonRows}
-            onChange={(next) => {
-              setAddonRows(next);
-              markDirty();
-            }}
-            columns={optionAddonColumns}
-            addLabel="Add add-on"
-            emptyMessage="No add-ons configured."
-          />
         </div>
       </section>
 
