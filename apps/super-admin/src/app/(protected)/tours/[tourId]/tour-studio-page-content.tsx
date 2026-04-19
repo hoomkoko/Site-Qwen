@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { ControlPageHeader, ErrorState } from '@/components/workspace/control-plane-primitives';
 import { TourStudioWorkspace } from '@/components/studio/tour-studio-workspace';
 import type { TourStudioSection } from '@/components/studio/tour-studio-sections';
-import { isTourStudioSection } from '@/components/studio/tour-studio-sections';
+import { resolveTourStudioSection } from '@/components/studio/tour-studio-sections';
 import { resolveStudioTab } from '@/components/studio/tour-studio-tab-defs';
 import { AdminGatewayError } from '@/lib/admin-gateway';
 import { getSuperAdminTourStudio } from '@/lib/super-admin-studio-data';
@@ -54,10 +54,9 @@ export default async function TourStudioPageContent({ params, searchParams }: To
     feedback.step === 'studio'
       ? feedback.step
       : 'option';
-  const requestedSection: TourStudioSection | undefined =
-    typeof feedback.section === 'string' && isTourStudioSection(feedback.section)
-      ? (feedback.section as TourStudioSection)
-      : undefined;
+  const requestedSection: TourStudioSection | undefined = resolveTourStudioSection(
+    feedback.section
+  );
   const initialOptionId =
     typeof feedback.optionId === 'string' && feedback.optionId.trim().length > 0
       ? feedback.optionId.trim()
@@ -66,7 +65,7 @@ export default async function TourStudioPageContent({ params, searchParams }: To
     feedback.createOption === '1' ||
     feedback.createOption === 'true' ||
     feedback.createOption === 'yes';
-  const openOptionsDrawer = feedback.section === 'options' || initialOptionId !== null;
+  const openOptionsDrawer = requestedSection === 'options' || initialOptionId !== null;
   const previewRequested =
     feedback.preview === '1' || feedback.preview === 'true' || feedback.preview === 'yes';
   const initialTab = resolveStudioTab(feedback.tab);

@@ -7,6 +7,7 @@ export type StudioCompletionState = 'ready' | 'watch' | 'blocked';
 export function getTourStudioSectionCompletion(
   studio: SuperAdminTourStudio
 ): Record<TourStudioSection, StudioCompletionState> {
+  const readiness = studio.publishReadiness;
   const hasOptions = studio.options.length > 0;
   const hasDefaultOption = studio.options.some((option) => option.isDefault);
   const activeOptions = studio.options.filter((o) => o.status.toLowerCase() !== 'inactive');
@@ -67,7 +68,8 @@ export function getTourStudioSectionCompletion(
     'about-activity': aboutActivity?.cancellation || aboutActivity?.ticketType ? 'ready' : 'watch',
     content: !studio.description ? 'blocked' : studio.highlights.length < 3 ? 'watch' : 'ready',
     'important-info': hasImportantInfo ? 'ready' : 'watch',
-    preview: studio.blockers.length > 0 || studio.warnings.length > 0 ? 'watch' : 'ready',
+    preview:
+      readiness.blockers.length > 0 ? 'blocked' : readiness.warnings.length > 0 ? 'watch' : 'ready',
     'homepage-merchandising': (() => {
       const hasBadgeOrTag = Boolean(studio.badge || studio.customTag);
       const hasTrustSignals =

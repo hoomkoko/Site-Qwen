@@ -3,6 +3,16 @@ import type { AdminGatewayCatalogVersionRecord } from '@sealand/admin-sdk';
 
 import { fetchAdminGateway } from './admin-gateway';
 import {
+  evaluateTourPublishReadiness,
+  type TourPublishReadinessReport,
+} from './tour-publish-readiness';
+import {
+  buildAuthoringFieldMappingReport,
+  normalizeTourStudioPayloadForAuthoring,
+  type FieldMappingReport,
+  type NormalizedTourAuthoringModel,
+} from './tour-authoring-normalizers';
+import {
   type ReadinessState,
   type SuperAdminTourRecord,
   listSuperAdminTours,
@@ -258,6 +268,9 @@ export interface SuperAdminTourStudio {
   tourContent: Record<string, unknown> | null;
   guideInfo: Record<string, unknown> | null;
   meetingInfo: Record<string, unknown> | null;
+  normalizedAuthoring: NormalizedTourAuthoringModel;
+  publishReadiness: TourPublishReadinessReport;
+  fieldMappingReport: FieldMappingReport;
   categories: TourEditorCategoryOption[];
   locations: TourEditorLocationOption[];
   destinations: TourEditorDestinationOption[];
@@ -1127,7 +1140,7 @@ function buildStudioSteps(input: {
 export function createEmptyTourStudio(
   references?: Partial<TourEditorReferenceData>
 ): SuperAdminTourStudio {
-  return {
+  const studio: SuperAdminTourStudio = {
     tour: {
       id: '',
       title: 'New draft tour',
@@ -1254,10 +1267,26 @@ export function createEmptyTourStudio(
     tourContent: null,
     guideInfo: null,
     meetingInfo: null,
+    normalizedAuthoring: {} as NormalizedTourAuthoringModel,
+    publishReadiness: {
+      ready: false,
+      score: 0,
+      blockers: [],
+      warnings: [],
+      checks: [],
+    },
+    fieldMappingReport: buildAuthoringFieldMappingReport(),
     categories: references?.categories ?? [],
     locations: references?.locations ?? [],
     destinations: references?.destinations ?? [],
   };
+
+  studio.normalizedAuthoring = normalizeTourStudioPayloadForAuthoring(studio);
+  studio.publishReadiness = evaluateTourPublishReadiness(studio, studio.normalizedAuthoring);
+  studio.blockers = [...new Set([...studio.blockers, ...studio.publishReadiness.blockers])];
+  studio.warnings = [...new Set([...studio.warnings, ...studio.publishReadiness.warnings])];
+
+  return studio;
 }
 
 export async function getSuperAdminTourStudio(
@@ -1279,16 +1308,15 @@ export async function getSuperAdminTourStudio(
   const options = applyOptionComparisons(
     rawOptions.map((option) => mapOptionCard(option, detail.currency))
   );
-  const blockers = getTourBlockers(selectedTour, detail, options);
-  const warnings = getTourWarnings(detail, options);
-  const steps = buildStudioSteps({ detail, options, blockers, warnings });
+  const legacyBlockers = getTourBlockers(selectedTour, detail, options);
+  const legacyWarnings = getTourWarnings(detail, options);
   const badges = [detail.badge, detail.customTag]
     .map((item) => asString(item))
     .filter((item): item is string => Boolean(item));
   const versions = detail.versions ?? [];
   const latestVersion = versions[0] ?? null;
 
-  return {
+  const studio: SuperAdminTourStudio = {
     tour: selectedTour,
     slug: asString(detail.slug),
     subtitle: asString(detail.subtitle),
@@ -1337,9 +1365,9 @@ export async function getSuperAdminTourStudio(
     addonsCount: countJsonItems(detail.addons),
     addons: normalizeAddonRows(detail.addons),
     badges,
-    blockers,
-    warnings,
-    steps,
+    blockers: legacyBlockers,
+    warnings: legacyWarnings,
+    steps: [],
     options,
     previewSurfaces: [
       'Discovery card',
@@ -1371,10 +1399,32 @@ export async function getSuperAdminTourStudio(
     tourContent: extractTourContent(detail),
     guideInfo: asRecord(detail.guideInfo),
     meetingInfo: asRecord(detail.meetingInfo),
+    normalizedAuthoring: {} as NormalizedTourAuthoringModel,
+    publishReadiness: {
+      ready: false,
+      score: 0,
+      blockers: [],
+      warnings: [],
+      checks: [],
+    },
+    fieldMappingReport: buildAuthoringFieldMappingReport(),
     categories: references.categories,
     locations: references.locations,
     destinations: references.destinations,
   };
+
+  studio.normalizedAuthoring = normalizeTourStudioPayloadForAuthoring(studio);
+  studio.publishReadiness = evaluateTourPublishReadiness(studio, studio.normalizedAuthoring);
+  studio.blockers = [...new Set([...legacyBlockers, ...studio.publishReadiness.blockers])];
+  studio.warnings = [...new Set([...legacyWarnings, ...studio.publishReadiness.warnings])];
+  studio.steps = buildStudioSteps({
+    detail,
+    options,
+    blockers: studio.blockers,
+    warnings: studio.warnings,
+  });
+
+  return studio;
 }
 
 export async function getOptionsStudioWorkspace(params?: {
