@@ -199,36 +199,6 @@ const sections = [
 ] as const;
 
 type CanonicalOptionSection = (typeof sections)[number][0];
-type LegacyOptionSection =
-  | 'identity'
-  | 'pricing'
-  | 'availability'
-  | 'languages'
-  | 'commercial-notes'
-  | 'policy-overrides'
-  | 'policies'
-  | 'guest'
-  | 'commercial'
-  | 'publish';
-type OptionSection = CanonicalOptionSection | LegacyOptionSection;
-
-function toCanonicalOptionSection(section: OptionSection | undefined): CanonicalOptionSection {
-  if (!section) return 'identity-sellability';
-  if (section === 'identity' || section === 'commercial-notes' || section === 'commercial')
-    return 'identity-sellability';
-  if (section === 'pricing') return 'pricing-guests';
-  if (section === 'availability') return 'schedule-operations';
-  if (
-    section === 'languages' ||
-    section === 'policy-overrides' ||
-    section === 'policies' ||
-    section === 'guest' ||
-    section === 'publish'
-  ) {
-    return 'languages-questions-policies';
-  }
-  return section;
-}
 
 function InheritanceIndicator({
   inherited,
@@ -260,7 +230,7 @@ export function OptionStudioEditorForm({
 }: {
   tourId: string;
   option: TourStudioOptionCard;
-  initialSection?: OptionSection;
+  initialSection?: CanonicalOptionSection;
   drawerMode?: boolean;
   onSaveSuccess?: (result: StudioMutationState) => void;
   onDirtyChange?: (dirty: boolean) => void;
@@ -270,10 +240,9 @@ export function OptionStudioEditorForm({
     isCreate ? createOptionStudioAction : updateOptionStudioAction,
     initialState
   );
-  const [activeSection, setActiveSection] = useState<OptionSection>(
+  const [currentSection, setCurrentSection] = useState<CanonicalOptionSection>(
     initialSection ?? 'identity-sellability'
   );
-  const currentSection = toCanonicalOptionSection(activeSection);
 
   const { isDirty, markDirty, markClean } = useUnsavedChanges();
   const { confirmDiscard } = useUnsavedChangesGuard(isDirty);
@@ -357,19 +326,7 @@ export function OptionStudioEditorForm({
       'languages-questions-policies': option.languages.length ? 'ready' : 'watch',
     };
 
-    return {
-      ...canonical,
-      identity: canonical['identity-sellability'],
-      pricing: canonical['pricing-guests'],
-      availability: canonical['schedule-operations'],
-      languages: canonical['languages-questions-policies'],
-      'commercial-notes': canonical['identity-sellability'],
-      'policy-overrides': canonical['languages-questions-policies'],
-      policies: canonical['languages-questions-policies'],
-      guest: canonical['languages-questions-policies'],
-      commercial: canonical['identity-sellability'],
-      publish: option.readinessScore >= 85 ? 'ready' : 'watch',
-    };
+    return canonical;
   }, [option]);
 
   return (
@@ -408,7 +365,7 @@ export function OptionStudioEditorForm({
             data-active={currentSection === id ? 'true' : 'false'}
             onClick={(event) => {
               event.preventDefault();
-              setActiveSection(id);
+              setCurrentSection(id);
             }}
           >
             <span>{label}</span>
@@ -868,7 +825,9 @@ export function OptionStudioEditorForm({
       >
         <div className="studio-guided-section-head">
           <h3>Policies & Logistics Override</h3>
-          <StatusBadge tone={sectionStatus.policies}>{sectionStatus.policies}</StatusBadge>
+          <StatusBadge tone={sectionStatus['languages-questions-policies']}>
+            {sectionStatus['languages-questions-policies']}
+          </StatusBadge>
         </div>
         <p>Use overrides only when this option differs from tour defaults.</p>
         <p className="field-hint">

@@ -401,36 +401,20 @@ export function TourStudioEditorForm({
     const existing = asStringList(summary?.marketingBadges);
     return new Set(existing.filter((v) => isKnownMarketingBadge(v)));
   });
-  const [customMarketingBadges, setCustomMarketingBadges] = useState(() => {
-    const existing = asStringList(summary?.marketingBadges);
-    return existing.filter((v) => !isKnownMarketingBadge(v)).join('\n');
-  });
   const [selectedTrustLabels, setSelectedTrustLabels] = useState<Set<string>>(() => {
     const existing = asStringList(summary?.trustLabels);
     return new Set(existing.filter((v) => isKnownTrustLabel(v)));
   });
-  const [customTrustLabels, setCustomTrustLabels] = useState(() => {
-    const existing = asStringList(summary?.trustLabels);
-    return existing.filter((v) => !isKnownTrustLabel(v)).join('\n');
-  });
 
-  const marketingBadgesValue = useMemo(() => {
-    const preset = [...selectedMarketingBadges];
-    const custom = customMarketingBadges
-      .split('\n')
-      .map((s) => s.trim())
-      .filter(Boolean);
-    return [...preset, ...custom].join('\n');
-  }, [selectedMarketingBadges, customMarketingBadges]);
+  const marketingBadgesValue = useMemo(
+    () => [...selectedMarketingBadges].join('\n'),
+    [selectedMarketingBadges]
+  );
 
-  const trustLabelsValue = useMemo(() => {
-    const preset = [...selectedTrustLabels];
-    const custom = customTrustLabels
-      .split('\n')
-      .map((s) => s.trim())
-      .filter(Boolean);
-    return [...preset, ...custom].join('\n');
-  }, [selectedTrustLabels, customTrustLabels]);
+  const trustLabelsValue = useMemo(
+    () => [...selectedTrustLabels].join('\n'),
+    [selectedTrustLabels]
+  );
 
   const sectionStatus = useMemo(() => getTourStudioSectionCompletion(studio), [studio]);
   const ownership = useMemo(
@@ -1538,9 +1522,7 @@ export function TourStudioEditorForm({
             <div className="studio-preset-section">
               <input type="hidden" name="marketingBadges" value={marketingBadgesValue} />
               <span className="studio-preset-label">Marketing badges</span>
-              <span className="field-hint">
-                Select from standard badges or add custom ones below.
-              </span>
+              <span className="field-hint">Select from standard badges.</span>
               <div className="studio-preset-grid">
                 {MARKETING_BADGE_PRESETS.map((preset) => (
                   <label key={preset} className="studio-preset-chip">
@@ -1559,15 +1541,6 @@ export function TourStudioEditorForm({
                   </label>
                 ))}
               </div>
-              <textarea
-                rows={2}
-                placeholder="Additional custom badges (one per line)"
-                value={customMarketingBadges}
-                onChange={(e) => {
-                  setCustomMarketingBadges(e.target.value);
-                  markDirty();
-                }}
-              />
             </div>
 
             <div className="studio-preset-section">
@@ -1594,15 +1567,6 @@ export function TourStudioEditorForm({
                   </label>
                 ))}
               </div>
-              <textarea
-                rows={2}
-                placeholder="Additional custom trust labels (one per line)"
-                value={customTrustLabels}
-                onChange={(e) => {
-                  setCustomTrustLabels(e.target.value);
-                  markDirty();
-                }}
-              />
             </div>
 
             <div className="studio-checkbox-grid">

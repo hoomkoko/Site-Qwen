@@ -11,8 +11,7 @@ export interface AuthoringFieldInventoryEntry {
 }
 
 /**
- * Phase 0 artifact:
- * Canonical inventory of current fields and how they map into the normalized
+ * Canonical inventory of fields and how they map into the normalized
  * Tour -> Option authoring model.
  */
 export const TOUR_AUTHORING_FIELD_INVENTORY: AuthoringFieldInventoryEntry[] = [
@@ -211,10 +210,11 @@ export const TOUR_AUTHORING_FIELD_INVENTORY: AuthoringFieldInventoryEntry[] = [
 
   {
     legacyPath: 'importantInfo[]',
-    normalizedPath: 'tour.content.important.legacy[]',
+    normalizedPath: '(removed)',
     owner: 'tour',
-    disposition: 'merge',
-    notes: 'Legacy freeform list retained alongside typed buckets.',
+    disposition: 'deprecate',
+    notes:
+      'Legacy freeform list removed. Typed buckets (whatToBring, notAllowed, etc.) are the canonical source.',
   },
   {
     legacyPath: 'tourContent.important.whatToBring[]',

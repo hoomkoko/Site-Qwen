@@ -27,19 +27,8 @@ export function isTourStudioSection(value: string | undefined): value is TourStu
   return TOUR_STUDIO_SECTIONS.some(([sectionId]) => sectionId === value);
 }
 
-const LEGACY_SECTION_MAP: Record<string, TourStudioSection> = {
-  overview: 'basics',
-  logistics: 'meeting-point',
-  schedule: 'availability',
-  pricing: 'pricing-availability',
-  commercials: 'pricing-availability',
-  quality: 'preview',
-  seo: 'homepage-merchandising',
-  publish: 'preview',
-};
-
 export function resolveTourStudioSection(value: string | undefined): TourStudioSection | undefined {
   if (!value) return undefined;
   if (isTourStudioSection(value)) return value;
-  return LEGACY_SECTION_MAP[value];
+  return undefined;
 }

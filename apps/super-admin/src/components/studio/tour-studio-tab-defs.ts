@@ -29,20 +29,10 @@ export const TAB_OVERVIEW_IDS: Record<TourStudioTabId, readonly string[]> = {
   'preview-qa': ['preview'],
 };
 
-// ─── Legacy tab aliases for backward-compatible URL resolution ────────────────
-const LEGACY_TAB_MAP: Record<string, TourStudioTabId> = {
-  overview: 'basics',
-  pricing: 'variants-pricing',
-  schedule: 'logistics',
-  options: 'variants-pricing',
-  publish: 'preview-qa',
-  seo: 'seo-merch',
-};
-
 /** Derive the active tab from a URL search param string. Falls back to default. */
 export function resolveStudioTab(param: string | undefined): TourStudioTabId {
   if (!param) return DEFAULT_TAB;
   const valid = TOUR_STUDIO_TABS.map((t) => t.id as string);
   if (valid.includes(param)) return param as TourStudioTabId;
-  return LEGACY_TAB_MAP[param] ?? DEFAULT_TAB;
+  return DEFAULT_TAB;
 }

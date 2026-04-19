@@ -64,7 +64,6 @@ export interface NormalizedTourAuthoringModel {
         notAllowed: string[];
         notSuitableFor: string[];
         knowBeforeYouGo: string[];
-        legacy: string[];
       };
       faqs: Array<Record<string, unknown>>;
     };
@@ -274,7 +273,6 @@ export function normalizeTourStudioPayloadForAuthoring(
           notAllowed: asStringArray(important?.notAllowed),
           notSuitableFor: asStringArray(important?.notSuitableFor),
           knowBeforeYouGo: asStringArray(important?.knowBeforeYouGo),
-          legacy: studio.importantInfo,
         },
         faqs,
       },

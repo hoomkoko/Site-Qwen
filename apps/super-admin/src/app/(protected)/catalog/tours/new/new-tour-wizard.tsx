@@ -3,10 +3,7 @@
 import Link from 'next/link';
 import { useActionState, useCallback, useMemo, useState } from 'react';
 
-import {
-  createTourStudioAction,
-  type StudioMutationState,
-} from '@/app/(protected)/catalog/actions';
+import { createTourStudioAction, type StudioMutationState } from '@/app/(protected)/tours/actions';
 import { StudioSubmitButton } from '@/components/studio/studio-submit-button';
 import { GoogleMapsPicker } from '@/components/workspace/google-maps-picker';
 import {

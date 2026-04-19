@@ -45,13 +45,16 @@ export function getTourStudioSectionCompletion(
     (Array.isArray(importantDetails?.knowBeforeYouGo) &&
       importantDetails.knowBeforeYouGo.length > 0);
 
+  const hasDescription = Boolean(studio.description);
+  const hasEnoughHighlights = studio.highlights.length >= 3;
+
   return {
     basics: !studio.tour.title || !studio.status ? 'blocked' : 'ready',
     taxonomy: studio.categoryId ? 'ready' : 'watch',
     media: !studio.heroImage ? 'blocked' : studio.gallery.length < 3 ? 'watch' : 'ready',
-    itinerary: !studio.description
+    itinerary: !hasDescription
       ? 'blocked'
-      : studio.highlights.length < 3 || studio.itineraryStops.length === 0
+      : !hasEnoughHighlights || studio.itineraryStops.length === 0
         ? 'watch'
         : 'ready',
     'meeting-point': studio.meetingPointsCount === 0 ? 'watch' : 'ready',
@@ -66,7 +69,7 @@ export function getTourStudioSectionCompletion(
       return allScheduled ? ('watch' as const) : ('blocked' as const);
     })(),
     'about-activity': aboutActivity?.cancellation || aboutActivity?.ticketType ? 'ready' : 'watch',
-    content: !studio.description ? 'blocked' : studio.highlights.length < 3 ? 'watch' : 'ready',
+    content: !hasDescription ? 'blocked' : !hasEnoughHighlights ? 'watch' : 'ready',
     'important-info': hasImportantInfo ? 'ready' : 'watch',
     preview:
       readiness.blockers.length > 0 ? 'blocked' : readiness.warnings.length > 0 ? 'watch' : 'ready',
@@ -78,7 +81,6 @@ export function getTourStudioSectionCompletion(
         Array.isArray(summaryContent?.marketingBadges) && summaryContent.marketingBadges.length > 0;
       if (studio.isFeatured && hasBadgeOrTag && hasTrustSignals && hasMarketingBadges)
         return 'ready' as const;
-      if (studio.isFeatured || hasBadgeOrTag) return 'watch' as const;
       return 'watch' as const;
     })(),
   };

@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import {
   updateTourInlineFieldAction,
   updateTourQuickAction,
-} from '@/app/(protected)/catalog/actions';
+} from '@/app/(protected)/tours/actions';
 import { AlertDialog, EmptyState, Tooltip } from '@/components/ui';
 import { useToast } from '@/components/workspace/toast';
 import { Drawer, DrawerFact, DrawerFactGrid, DrawerSection } from '@/components/workspace/drawer';
