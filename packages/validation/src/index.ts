@@ -204,7 +204,6 @@ export const superAdminTourStudioUpdateSchema = z.object({
   childDiscount: z.coerce.number().min(0).optional().nullable(),
   infantDiscount: z.coerce.number().min(0).optional().nullable(),
   basePriceDiscount: z.coerce.number().min(0).optional().nullable(),
-  otaPrice: z.coerce.number().min(0).optional().nullable(),
   durationText: optionalTextSchema(200),
   durationHours: z.coerce.number().min(0).optional().nullable(),
   pricingType: z.string().trim().min(1).max(100),
@@ -331,7 +330,6 @@ export const superAdminSettingsUpdateSchema = z.object({
   tursab_license: optionalSettingsText(60),
   company_address: optionalSettingsText(300),
   tripadvisor_url: optionalSettingsUrl,
-  getyourguide_id: optionalSettingsText(80),
 });
 
 export const superAdminFeatureFlagMutationSchema = z

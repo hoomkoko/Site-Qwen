@@ -1,28 +1,25 @@
 'use client';
 
-import Link from 'next/link';
-import { usePathname, useSearchParams } from 'next/navigation';
-
+import type { SectionCardDef, FormSection } from './tour-studio-section-cards';
 import { TOUR_STUDIO_TABS, type TourStudioTabId } from './tour-studio-tab-defs';
 
 interface TourStudioTabNavProps {
   activeTab: TourStudioTabId;
-  /** Per-tab blocker/warning counts to show a dot indicator */
+  focusedSection: FormSection;
+  visibleCards: SectionCardDef[];
   tabAlerts?: Partial<Record<TourStudioTabId, { blockers: number; warnings: number }>>;
+  onTabChange: (tab: TourStudioTabId) => void;
+  onSectionChange: (section: FormSection) => void;
 }
 
-export function TourStudioTabNav({ activeTab, tabAlerts = {} }: TourStudioTabNavProps) {
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-
-  function hrefForTab(tabId: TourStudioTabId) {
-    const params = new URLSearchParams(searchParams.toString());
-    params.set('tab', tabId);
-    // Clear section when switching tabs so we don't jump to a stale section
-    params.delete('section');
-    return `${pathname}?${params.toString()}`;
-  }
-
+export function TourStudioTabNav({
+  activeTab,
+  focusedSection,
+  visibleCards,
+  tabAlerts = {},
+  onTabChange,
+  onSectionChange,
+}: TourStudioTabNavProps) {
   return (
     <nav className="ts-tab-nav" aria-label="Tour studio sections">
       <div className="ts-tab-nav-list" role="tablist">
@@ -33,9 +30,9 @@ export function TourStudioTabNav({ activeTab, tabAlerts = {} }: TourStudioTabNav
           const isActive = activeTab === tab.id;
 
           return (
-            <Link
+            <button
               key={tab.id}
-              href={hrefForTab(tab.id)}
+              type="button"
               role="tab"
               aria-selected={isActive}
               aria-label={
@@ -48,15 +45,34 @@ export function TourStudioTabNav({ activeTab, tabAlerts = {} }: TourStudioTabNav
               className="ts-tab-nav-item"
               data-active={isActive ? 'true' : undefined}
               data-alert={hasBlocker ? 'blocker' : hasWarning ? 'warning' : undefined}
+              onClick={() => onTabChange(tab.id)}
             >
               {tab.label}
               {(hasBlocker || hasWarning) && (
                 <span className="ts-tab-alert-dot" aria-hidden="true" />
               )}
-            </Link>
+            </button>
           );
         })}
       </div>
+
+      {visibleCards.length > 1 && (
+        <div className="ts-tab-nav-sections" role="tablist" aria-label="Section within tab">
+          {visibleCards.map((card) => (
+            <button
+              key={card.overviewId}
+              type="button"
+              role="tab"
+              aria-selected={focusedSection === card.id}
+              className="ts-section-filter-chip"
+              data-active={focusedSection === card.id ? 'true' : undefined}
+              onClick={() => onSectionChange(card.id)}
+            >
+              {card.label}
+            </button>
+          ))}
+        </div>
+      )}
     </nav>
   );
 }

@@ -7147,7 +7147,7 @@ body {
   background: rgba(255, 255, 255, 0.78);
 }
 
-.studio-guided-section[data-collapsed='true'] > *:not(.studio-guided-section-head) {
+.studio-guided-section[data-collapsed='true'] {
   display: none;
 }
 
@@ -13385,6 +13385,19 @@ body {
   position: sticky;
   top: var(--toolbar-height);
   z-index: 20;
+}
+
+.ts-tab-nav-sections {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 24px 8px;
+  border-top: 1px solid var(--color-border-subtle);
+  flex-wrap: wrap;
+}
+
+.ts-tab-nav-sections .ts-section-filter-chip {
+  font-size: 0.75rem;
 }
 
 .ts-tab-nav-list {

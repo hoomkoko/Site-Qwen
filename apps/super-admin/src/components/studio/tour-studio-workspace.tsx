@@ -3,14 +3,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-import { StatusBadge } from '@/components/shell/status-badge';
 import type { MediaPickerAsset } from '@/components/workspace/media-picker-field';
 import type { SuperAdminTourStudio } from '@/lib/super-admin-studio-data';
 
 import { OptionStudioDrawer } from './option-studio-drawer';
 import { PreviewDialog } from './preview-dialog';
 import { RightRail } from './right-rail';
-import { SectionCardBlock } from './section-card-block';
 import { TourStudioEditorForm } from './tour-studio-editor-form';
 import {
   type FormSection,
@@ -18,12 +16,7 @@ import {
   resolveTabForSection,
   getFirstSectionForTab,
 } from './tour-studio-section-cards';
-import {
-  DEFAULT_TAB,
-  TAB_OVERVIEW_IDS,
-  TOUR_STUDIO_TABS,
-  type TourStudioTabId,
-} from './tour-studio-tab-defs';
+import { DEFAULT_TAB, TAB_OVERVIEW_IDS, type TourStudioTabId } from './tour-studio-tab-defs';
 import { TourStudioTabNav } from './tour-studio-tab-nav';
 import { WorkspaceHeader } from './workspace-header';
 
@@ -91,15 +84,15 @@ export function TourStudioWorkspace({
           ? 'list'
           : 'closed'
   );
-  const [expandedCardId, setExpandedCardId] = useState<string | null>(null);
-
-  const toggleCard = useCallback((overviewId: string) => {
-    setExpandedCardId((prev) => (prev === overviewId ? null : overviewId));
-  }, []);
 
   const handleFocusSection = useCallback((section: FormSection) => {
     setFocusedSection(section);
     setActiveTab(resolveTabForSection(section));
+  }, []);
+
+  const handleTabChange = useCallback((tab: TourStudioTabId) => {
+    setActiveTab(tab);
+    setFocusedSection(getFirstSectionForTab(tab));
   }, []);
   const handleOpenPreview = useCallback(() => setPreviewOpen(true), []);
   const handleClosePreview = useCallback(() => setPreviewOpen(false), []);
@@ -207,7 +200,6 @@ export function TourStudioWorkspace({
 
     return alerts;
   }, [studio]);
-  const activeTabLabel = TOUR_STUDIO_TABS.find((tab) => tab.id === activeTab)?.label ?? activeTab;
 
   return (
     <div className="ts-workspace">
@@ -297,57 +289,24 @@ export function TourStudioWorkspace({
       )}
 
       {showPhase3Nav ? (
-        <>
-          <TourStudioTabNav activeTab={activeTab} tabAlerts={tabAlerts} />
-
-          <section
-            className="workspace-panel ts-workspace-filterbar"
-            aria-label="Active studio tab"
-          >
-            <div className="ts-workspace-filter-copy">
-              <span className="panel-kicker">Active workspace</span>
-              <strong>{activeTabLabel}</strong>
-            </div>
-            <div className="ts-section-filter-list">
-              {visibleCards.map((card) => (
-                <button
-                  key={card.overviewId}
-                  type="button"
-                  className="ts-section-filter-chip"
-                  data-active={focusedSection === card.id ? 'true' : undefined}
-                  onClick={() => handleFocusSection(card.id)}
-                >
-                  {card.label}
-                </button>
-              ))}
-            </div>
-          </section>
-        </>
+        <TourStudioTabNav
+          activeTab={activeTab}
+          focusedSection={focusedSection}
+          visibleCards={visibleCards}
+          tabAlerts={tabAlerts}
+          onTabChange={handleTabChange}
+          onSectionChange={handleFocusSection}
+        />
       ) : null}
 
       <div className="ts-body">
         <main className="ts-overview">
-          <section className="ts-overview-grid" aria-label="Tour Studio overview">
-            {visibleCards.map((card) => (
-              <SectionCardBlock
-                key={card.overviewId}
-                card={card}
-                studio={studio}
-                onEdit={() => handleFocusSection(card.id)}
-                onOpenPreview={handleOpenPreview}
-                onOpenOptions={handleOpenOptions}
-                isExpanded={expandedCardId === card.overviewId}
-                onToggle={() => toggleCard(card.overviewId)}
-              />
-            ))}
-          </section>
-
           <TourStudioEditorForm
             studio={studio}
             mediaAssets={mediaAssets}
             requestedSection={focusedSection}
             showInternalHeader={false}
-            showInternalSectionNav
+            showInternalSectionNav={false}
             onSectionChange={setFocusedSection}
             onDirtyChange={setEditorDirty}
             onOpenPreview={handleOpenPreview}

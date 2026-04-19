@@ -17,7 +17,7 @@ export const SETTINGS_TABS = [
   {
     id: 'integrations',
     label: 'Integrations',
-    description: 'Analytics, partner, and channel identifiers used across the storefront.',
+    description: 'Analytics identifiers and tracking links used across the storefront.',
   },
   {
     id: 'feature-flags',
