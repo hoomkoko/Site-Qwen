@@ -330,7 +330,10 @@ export function OptionStudioDrawer({
   onClose: () => void;
   onAfterSave: () => void;
 }) {
-  const [view, setView] = useState<DrawerView>(initialOptionId ? 'edit' : 'list');
+  const requiresFirstOption = studio.options.length === 0;
+  const [view, setView] = useState<DrawerView>(
+    initialOptionId ? 'edit' : requiresFirstOption ? 'create' : 'list'
+  );
   const [selectedId, setSelectedId] = useState<string | null>(initialOptionId);
   const [compareLeftId, setCompareLeftId] = useState<string | null>(null);
   const [compareRightId, setCompareRightId] = useState<string | null>(null);
@@ -349,6 +352,15 @@ export function OptionStudioDrawer({
         if ((view === 'edit' || view === 'create') && editorDirty) {
           if (!window.confirm('You have unsaved changes. Close without saving?')) return;
         }
+        if (requiresFirstOption) {
+          setActionFeedback({
+            message: 'Create the first option before leaving the drawer.',
+            ok: false,
+          });
+          setView('create');
+          setSelectedId(NEW_OPTION_DRAFT_ID);
+          return;
+        }
         if (view === 'edit' || view === 'create' || view === 'compare') {
           setView('list');
           setSelectedId(null);
@@ -357,7 +369,7 @@ export function OptionStudioDrawer({
     }
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [onClose, view, editorDirty]);
+  }, [editorDirty, onClose, requiresFirstOption, view]);
 
   // Focus first element when view changes
   useEffect(() => {
@@ -389,12 +401,25 @@ export function OptionStudioDrawer({
     if ((view === 'edit' || view === 'create') && editorDirty) {
       if (!window.confirm('You have unsaved changes. Close without saving?')) return;
     }
+    if (requiresFirstOption) {
+      setActionFeedback({ message: 'Create the first option before closing.', ok: false });
+      setView('create');
+      setSelectedId(NEW_OPTION_DRAFT_ID);
+      return;
+    }
     onClose();
   }
 
   function handleBackToList() {
     if (editorDirty) {
       if (!window.confirm('You have unsaved changes. Go back without saving?')) return;
+    }
+    if (requiresFirstOption) {
+      setActionFeedback({
+        message: 'The first option is required for this product shell.',
+        ok: false,
+      });
+      return;
     }
     setEditorDirty(false);
     setView('list');
@@ -657,6 +682,8 @@ export function OptionStudioDrawer({
                 tourId={studio.tour.id}
                 option={selectedOption}
                 optionCount={studio.options.length}
+                pickupZones={studio.pickupZones}
+                datePlans={studio.datePlans}
                 drawerMode
                 onSaveSuccess={handleSaveSuccess}
                 onDirtyChange={setEditorDirty}

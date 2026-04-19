@@ -76,13 +76,16 @@ export function TourStudioWorkspace({
   );
   const [previewOpen, setPreviewOpen] = useState(initialPreviewOpen);
   const [editorDirty, setEditorDirty] = useState(false);
+  const requiresFirstOption = studio.options.length === 0;
   const [drawerState, setDrawerState] = useState<DrawerState>(
     initialOptionId
       ? initialOptionId
       : createOptionInDrawer
         ? 'create'
         : openOptionsDrawer || (onboarding && onboardingStep === 'option')
-          ? 'list'
+          ? requiresFirstOption
+            ? 'create'
+            : 'list'
           : 'closed'
   );
 
@@ -97,9 +100,19 @@ export function TourStudioWorkspace({
   }, []);
   const handleOpenPreview = useCallback(() => setPreviewOpen(true), []);
   const handleClosePreview = useCallback(() => setPreviewOpen(false), []);
-  const handleOpenOptions = useCallback(() => setDrawerState('list'), []);
+  const handleOpenOptions = useCallback(
+    () => setDrawerState(requiresFirstOption ? 'create' : 'list'),
+    [requiresFirstOption]
+  );
   const handleOpenOption = useCallback((optionId: string) => setDrawerState(optionId), []);
-  const handleCloseDrawer = useCallback(() => setDrawerState('closed'), []);
+  const handleCloseDrawer = useCallback(() => {
+    if (requiresFirstOption) {
+      setDrawerState('create');
+      return;
+    }
+
+    setDrawerState('closed');
+  }, [requiresFirstOption]);
   const handleAfterOptionSave = useCallback(() => router.refresh(), [router]);
   const handleDismissOnboarding = useCallback(() => {
     setOnboardingActive(false);
@@ -228,8 +241,9 @@ export function TourStudioWorkspace({
               type="button"
               className="control-secondary-link"
               onClick={handleDismissOnboarding}
+              disabled={!onboardingProgress.hasFirstOption}
             >
-              Exit onboarding
+              {onboardingProgress.hasFirstOption ? 'Exit onboarding' : 'Create first option first'}
             </button>
           </div>
           <ol className="ts-onboarding-steps">

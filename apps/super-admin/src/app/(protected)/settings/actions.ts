@@ -1,6 +1,8 @@
 'use server';
 
 import {
+  superAdminPickupZonesSchema,
+  superAdminReusableDatePlansSchema,
   superAdminFeatureFlagMutationSchema,
   superAdminSettingsUpdateSchema,
   type SuperAdminFeatureFlagMutationInput,
@@ -9,7 +11,14 @@ import {
 import { revalidatePath } from 'next/cache';
 
 import { fetchAdminGateway, AdminGatewayError } from '@/lib/admin-gateway';
+import {
+  PICKUP_ZONES_SETTING_KEY,
+  REUSABLE_DATE_PLANS_SETTING_KEY,
+  serializePickupZonesSetting,
+  serializeReusableDatePlansSetting,
+} from '@/lib/operational-master-data';
 import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
+import { normalizeWeekdayCodes } from '@/lib/availability-rule-engine';
 import { SETTINGS_FIELDS_BY_TAB, type SettingsTabId } from '@/components/settings/settings-config';
 
 export interface SettingsMutationState {
@@ -21,7 +30,10 @@ const IDLE_STATE: SettingsMutationState = { status: 'idle', message: '' };
 
 function revalidateSettingsSurface() {
   revalidatePath('/settings');
+  revalidatePath('/settings/pickup-zones');
+  revalidatePath('/settings/date-plans');
   revalidatePath('/dashboard');
+  revalidatePath('/tours');
 }
 
 function asString(value: FormDataEntryValue | null) {
@@ -38,6 +50,48 @@ function parseJsonField<T>(value: FormDataEntryValue | null, fallback: T) {
   } catch {
     return fallback;
   }
+}
+
+function normalizePickupZoneRows(rows: unknown) {
+  return parseJsonField<
+    Array<{
+      key?: string;
+      label?: string;
+      coverageNote?: string;
+      isActive?: boolean;
+      sortOrder?: number | string;
+    }>
+  >(typeof rows === 'string' ? rows : null, []).map((row) => ({
+    id: row.key ?? '',
+    label: row.label ?? '',
+    coverageNote: row.coverageNote ?? null,
+    isActive: row.isActive ?? true,
+    sortOrder: row.sortOrder ?? 0,
+  }));
+}
+
+function normalizeReusableDatePlanRows(rows: unknown) {
+  return parseJsonField<
+    Array<{
+      key?: string;
+      label?: string;
+      description?: string;
+      startDate?: string;
+      endDate?: string;
+      daysOfWeek?: string;
+      isActive?: boolean;
+      sortOrder?: number | string;
+    }>
+  >(typeof rows === 'string' ? rows : null, []).map((row) => ({
+    id: row.key ?? '',
+    label: row.label ?? '',
+    description: row.description ?? null,
+    startDate: row.startDate ?? '',
+    endDate: row.endDate ?? null,
+    daysOfWeek: normalizeWeekdayCodes(row.daysOfWeek ?? ''),
+    isActive: row.isActive ?? true,
+    sortOrder: row.sortOrder ?? 0,
+  }));
 }
 
 function toIsoDateTime(value: string) {
@@ -106,6 +160,80 @@ export async function saveSettingsGroupAction(
         error instanceof AdminGatewayError
           ? error.message
           : 'Failed to save settings. Please try again.',
+    };
+  }
+}
+
+export async function savePickupZonesAction(
+  _prev: SettingsMutationState,
+  formData: FormData
+): Promise<SettingsMutationState> {
+  await requireSuperAdminSurfaceAccess('settings');
+
+  const parsed = superAdminPickupZonesSchema.safeParse(
+    normalizePickupZoneRows(formData.get('pickupZones'))
+  );
+
+  if (!parsed.success) {
+    return {
+      status: 'error',
+      message: parsed.error.issues[0]?.message ?? 'Pickup zone values are invalid.',
+    };
+  }
+
+  try {
+    await fetchAdminGateway('/api/admin/settings', {
+      method: 'PATCH',
+      body: JSON.stringify({
+        [PICKUP_ZONES_SETTING_KEY]: serializePickupZonesSetting(parsed.data),
+      }),
+    });
+    revalidateSettingsSurface();
+    return { status: 'success', message: `${parsed.data.length} pickup zone(s) saved.` };
+  } catch (error) {
+    return {
+      status: 'error',
+      message:
+        error instanceof AdminGatewayError
+          ? error.message
+          : 'Failed to save pickup zones. Please try again.',
+    };
+  }
+}
+
+export async function saveReusableDatePlansAction(
+  _prev: SettingsMutationState,
+  formData: FormData
+): Promise<SettingsMutationState> {
+  await requireSuperAdminSurfaceAccess('settings');
+
+  const parsed = superAdminReusableDatePlansSchema.safeParse(
+    normalizeReusableDatePlanRows(formData.get('datePlans'))
+  );
+
+  if (!parsed.success) {
+    return {
+      status: 'error',
+      message: parsed.error.issues[0]?.message ?? 'Reusable date plan values are invalid.',
+    };
+  }
+
+  try {
+    await fetchAdminGateway('/api/admin/settings', {
+      method: 'PATCH',
+      body: JSON.stringify({
+        [REUSABLE_DATE_PLANS_SETTING_KEY]: serializeReusableDatePlansSetting(parsed.data),
+      }),
+    });
+    revalidateSettingsSurface();
+    return { status: 'success', message: `${parsed.data.length} reusable date plan(s) saved.` };
+  } catch (error) {
+    return {
+      status: 'error',
+      message:
+        error instanceof AdminGatewayError
+          ? error.message
+          : 'Failed to save reusable date plans. Please try again.',
     };
   }
 }

@@ -1,0 +1,132 @@
+import {
+  superAdminPickupZonesSchema,
+  superAdminReusableDatePlansSchema,
+  type SuperAdminPickupZone,
+  type SuperAdminReusableDatePlan,
+} from '@sealand/validation';
+
+export const PICKUP_ZONES_SETTING_KEY = 'pickup_zones_json';
+export const REUSABLE_DATE_PLANS_SETTING_KEY = 'reusable_date_plans_json';
+export const SYSTEM_PICKUP_ZONE_QUESTION = 'Pickup zone';
+export const SYSTEM_HOTEL_NAME_QUESTION = 'Hotel name';
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+function asString(value: unknown): string | null {
+  return typeof value === 'string' && value.trim().length > 0 ? value.trim() : null;
+}
+
+function asStringList(value: unknown) {
+  return Array.isArray(value)
+    ? value.map((item) => asString(item)).filter((item): item is string => Boolean(item))
+    : [];
+}
+
+function parseJsonValue(value: unknown) {
+  if (typeof value !== 'string' || value.trim().length === 0) {
+    return [];
+  }
+
+  try {
+    return JSON.parse(value);
+  } catch {
+    return [];
+  }
+}
+
+function sortByOrder<T extends { sortOrder: number; label: string }>(values: T[]) {
+  return [...values].sort((left, right) => {
+    if (left.sortOrder !== right.sortOrder) {
+      return left.sortOrder - right.sortOrder;
+    }
+
+    return left.label.localeCompare(right.label);
+  });
+}
+
+function getOperationsContent(optionContent: unknown) {
+  return asRecord(asRecord(optionContent)?.operations);
+}
+
+export function parsePickupZonesSetting(value: unknown): SuperAdminPickupZone[] {
+  const parsed = superAdminPickupZonesSchema.safeParse(
+    typeof value === 'string' ? parseJsonValue(value) : value
+  );
+
+  return parsed.success ? sortByOrder(parsed.data) : [];
+}
+
+export function parseReusableDatePlansSetting(value: unknown): SuperAdminReusableDatePlan[] {
+  const parsed = superAdminReusableDatePlansSchema.safeParse(
+    typeof value === 'string' ? parseJsonValue(value) : value
+  );
+
+  return parsed.success ? sortByOrder(parsed.data) : [];
+}
+
+export function serializePickupZonesSetting(value: unknown) {
+  return JSON.stringify(sortByOrder(superAdminPickupZonesSchema.parse(value)));
+}
+
+export function serializeReusableDatePlansSetting(value: unknown) {
+  return JSON.stringify(sortByOrder(superAdminReusableDatePlansSchema.parse(value)));
+}
+
+export function getOptionPickupZoneIds(optionContent: unknown) {
+  return [...new Set(asStringList(getOperationsContent(optionContent)?.pickupZoneIds))];
+}
+
+export function getOptionReusableDatePlanIds(optionContent: unknown) {
+  return [...new Set(asStringList(getOperationsContent(optionContent)?.datePlanIds))];
+}
+
+export function getResolvedOptionPickupZones(optionContent: unknown) {
+  return parsePickupZonesSetting(getOperationsContent(optionContent)?.pickupZones);
+}
+
+export function getResolvedOptionReusableDatePlans(optionContent: unknown) {
+  return parseReusableDatePlansSetting(getOperationsContent(optionContent)?.datePlans);
+}
+
+export function isPickupEnabledFromMeetingOverride(
+  meetingOverride: unknown,
+  meetingPoint?: unknown
+) {
+  const override = asRecord(meetingOverride);
+  if (override?.pickupOverrideEnabled === true) {
+    return true;
+  }
+
+  const summary = asString(meetingPoint) ?? asString(override?.label);
+  return Boolean(summary && /pickup/i.test(summary));
+}
+
+export function buildOptionSystemQuestions(optionContent: unknown, pickupEnabled: boolean) {
+  if (!pickupEnabled) {
+    return [];
+  }
+
+  const pickupZoneIds = getOptionPickupZoneIds(optionContent);
+
+  return [
+    {
+      question: SYSTEM_PICKUP_ZONE_QUESTION,
+      required: true,
+      system: true,
+      detail:
+        pickupZoneIds.length > 0
+          ? `${pickupZoneIds.length} pickup zone option(s) available`
+          : 'Pickup zone options still need assignment',
+    },
+    {
+      question: SYSTEM_HOTEL_NAME_QUESTION,
+      required: true,
+      system: true,
+      detail: 'Collected automatically whenever pickup is enabled',
+    },
+  ];
+}

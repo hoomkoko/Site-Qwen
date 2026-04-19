@@ -15,6 +15,7 @@ import { redirect } from 'next/navigation';
 
 import { AdminGatewayError, fetchAdminGateway } from '@/lib/admin-gateway';
 import { normalizeWeekdayCode, normalizeWeekdayCodes } from '@/lib/availability-rule-engine';
+import { getOperationalMasterData } from '@/lib/super-admin-control-data';
 import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
 
 export interface StudioMutationState {
@@ -261,6 +262,16 @@ function parseTokenList(value: FormDataEntryValue | null) {
   return normalizeWeekdayCodes(value);
 }
 
+function parseTextListValues(values: FormDataEntryValue[]) {
+  return [
+    ...new Set(
+      values
+        .map((value) => parseOptionalText(value))
+        .filter((value): value is string => Boolean(value))
+    ),
+  ];
+}
+
 function parseScheduleWindowRows(value: FormDataEntryValue | null) {
   const raw = typeof value === 'string' ? value.trim() : '';
   // New JSON format from OperatingWindowBuilder
@@ -338,6 +349,21 @@ function parseBlackoutDateRows(value: FormDataEntryValue | null) {
 }
 
 function parseCapacitySlotOverrides(value: FormDataEntryValue | null) {
+  const raw = typeof value === 'string' ? value.trim() : '';
+  if (raw.startsWith('[')) {
+    return parseJsonRows<{ slot: string; capacity: unknown; note: string }>(value)
+      .filter((row) => row.slot)
+      .map((row) => {
+        const capacity = row.capacity !== '' ? Number(row.capacity) : 0;
+
+        return {
+          slot: row.slot,
+          capacity: Number.isFinite(capacity) ? Math.round(capacity) : 0,
+          note: row.note || null,
+        };
+      });
+  }
+
   return parseDelimitedRows(value, (parts) => {
     const [slot, capacityRaw, note] = parts;
     if (!slot) {
@@ -397,6 +423,7 @@ function buildTourPayload(formData: FormData) {
     comboDiscount: parseOptionalNumber(formData.get('comboDiscount')),
     categoryId: parseOptionalText(formData.get('categoryId')),
     locationId: parseOptionalText(formData.get('locationId')),
+    destinationId: parseOptionalText(formData.get('destinationId')),
     description: formData.get('description'),
     highlights: normalizeMultilineInput(formData.get('highlights')),
     includes: normalizeMultilineInput(formData.get('includes')),
@@ -510,7 +537,11 @@ function buildTourPayload(formData: FormData) {
   };
 }
 
-function buildOptionPayload(formData: FormData) {
+async function buildOptionPayload(formData: FormData) {
+  const masterData = await getOperationalMasterData().catch(() => ({
+    pickupZones: [],
+    datePlans: [],
+  }));
   const meetingOverrideAddress = parseOptionalText(formData.get('meetingOverrideAddress'));
   const meetingOverrideLabel = parseOptionalText(formData.get('meetingOverrideLabel'));
   const meetingOverrideInstructions = parseOptionalText(
@@ -530,11 +561,15 @@ function buildOptionPayload(formData: FormData) {
   const minGuests = parseOptionalInteger(formData.get('minGuests'));
   const maxGuests = parseOptionalInteger(formData.get('maxGuests'));
   const perBookingMax = parseOptionalInteger(formData.get('perBookingMax'));
-  const oversellBuffer = parseOptionalInteger(formData.get('oversellBuffer'));
   const releaseWindowHours = parseOptionalInteger(formData.get('releaseWindowHours'));
-  const sharedPoolKey = parseOptionalText(formData.get('sharedPoolKey'));
-  const waitlistEnabled = parseCheckbox(formData.get('waitlistEnabled'));
   const slotOverrides = parseCapacitySlotOverrides(formData.get('slotOverrides'));
+  const pickupEnabled = parseCheckbox(formData.get('pickupOverrideEnabled'));
+  const pickupZoneIds = parseTextListValues(formData.getAll('pickupZoneIds'));
+  const datePlanIds = parseTextListValues(formData.getAll('datePlanIds'));
+  const selectedPickupZones = masterData.pickupZones.filter((zone) =>
+    pickupZoneIds.includes(zone.id)
+  );
+  const selectedDatePlans = masterData.datePlans.filter((plan) => datePlanIds.includes(plan.id));
   const policyCancellationMode =
     parseOptionalText(formData.get('policyCancellationMode')) ?? 'custom';
   const freeCancelHours = parseOptionalInteger(formData.get('policyFreeCancelHours'));
@@ -675,10 +710,7 @@ function buildOptionPayload(formData: FormData) {
     minGuests !== null ||
     maxGuests !== null ||
     perBookingMax !== null ||
-    oversellBuffer !== null ||
     releaseWindowHours !== null ||
-    sharedPoolKey !== null ||
-    waitlistEnabled ||
     slotOverrides.length > 0;
   const hasPolicyOverrides =
     policyCancellationMode !== 'custom' ||
@@ -721,7 +753,9 @@ function buildOptionPayload(formData: FormData) {
       meetingOverrideLabel ||
       meetingOverrideInstructions ||
       meetingOverrideLat !== null ||
-      meetingOverrideLng !== null
+      meetingOverrideLng !== null ||
+      pickupEnabled ||
+      pickupZoneIds.length > 0
         ? {
             label: meetingOverrideLabel,
             address: meetingOverrideAddress,
@@ -729,7 +763,7 @@ function buildOptionPayload(formData: FormData) {
             lat: meetingOverrideLat,
             lng: meetingOverrideLng,
             mapUrl: parseOptionalText(formData.get('meetingOverrideMapUrl')),
-            pickupOverrideEnabled: parseCheckbox(formData.get('pickupOverrideEnabled')),
+            pickupOverrideEnabled: pickupEnabled,
           }
         : null,
     pricingTiers: parsePricingTierRows(formData.get('pricingTiers')),
@@ -756,10 +790,7 @@ function buildOptionPayload(formData: FormData) {
           minGuests,
           maxGuests,
           perBookingMax,
-          oversellBuffer,
           releaseWindowHours,
-          sharedPoolKey,
-          waitlistEnabled,
           slotOverrides,
         }
       : null,
@@ -801,6 +832,10 @@ function buildOptionPayload(formData: FormData) {
         availabilityType,
         pricingPosture,
         timezone: scheduleTimezone,
+        pickupZoneIds,
+        pickupZones: selectedPickupZones,
+        datePlanIds,
+        datePlans: selectedDatePlans,
       },
       guestExperience: {
         guideModeNotes,
@@ -943,7 +978,7 @@ export async function createTourStudioAction(
 
     revalidateCatalogPaths(created.id);
     if (createRedirectIntent === 'wizard') {
-      redirect(`/tours/${created.id}?onboarding=1&step=option`);
+      redirect(`/tours/${created.id}?onboarding=1&step=option&createOption=1`);
     }
     redirect(`/tours/${created.id}`);
   } catch (error) {
@@ -1032,7 +1067,8 @@ export async function createOptionStudioAction(
   await requireToursSurfaceAccess();
   const createMode =
     typeof formData.get('createMode') === 'string' ? String(formData.get('createMode')) : null;
-  const parsed = superAdminOptionStudioCreateSchema.safeParse(buildOptionPayload(formData));
+  const payload = await buildOptionPayload(formData);
+  const parsed = superAdminOptionStudioCreateSchema.safeParse(payload);
 
   if (!parsed.success) {
     return {
@@ -1109,9 +1145,10 @@ export async function updateOptionStudioAction(
   formData: FormData
 ): Promise<StudioMutationState> {
   await requireToursSurfaceAccess();
+  const optionPayload = await buildOptionPayload(formData);
   const parsed = superAdminOptionStudioUpdateSchema.safeParse({
     optionId: formData.get('optionId'),
-    ...buildOptionPayload(formData),
+    ...optionPayload,
   });
 
   if (!parsed.success) {

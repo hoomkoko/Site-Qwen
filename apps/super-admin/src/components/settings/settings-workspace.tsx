@@ -141,6 +141,23 @@ export function SettingsWorkspace({
       <section className="workspace-panel sa-settings-tab-shell">
         <div className="cp-section-header">
           <div>
+            <h2>Shared operational masters</h2>
+            <p>Manage the global pickup zones and reusable date plans referenced by options.</p>
+          </div>
+          <div className="stack-row">
+            <Link href="/settings/pickup-zones" className="control-secondary-link">
+              Pickup zones
+            </Link>
+            <Link href="/settings/date-plans" className="control-secondary-link">
+              Date plans
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      <section className="workspace-panel sa-settings-tab-shell">
+        <div className="cp-section-header">
+          <div>
             <h2>{activeTabMeta.label}</h2>
             <p>{activeTabMeta.description}</p>
           </div>

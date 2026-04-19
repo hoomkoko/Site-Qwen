@@ -1,5 +1,6 @@
 'use client';
 import { useActionState, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 
 import {
   createOptionStudioAction,
@@ -25,10 +26,16 @@ import { useToast } from '@/components/workspace/toast';
 import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { normalizeWeekdayCode } from '@/lib/availability-rule-engine';
 import { resolveOptionContent } from '@/lib/option-content';
+import {
+  getOptionPickupZoneIds,
+  getOptionReusableDatePlanIds,
+  isPickupEnabledFromMeetingOverride,
+} from '@/lib/operational-master-data';
 import { useUnsavedChanges } from '@/lib/use-unsaved-changes';
 import { getOptionEditorSectionCompletion } from '@/lib/option-consistency-checks';
 
 import type { TourStudioOptionCard } from '@/lib/super-admin-studio-data';
+import type { SuperAdminPickupZone, SuperAdminReusableDatePlan } from '@sealand/validation';
 
 import { GuardedBackLink } from './guarded-back-link';
 import { StudioSubmitButton } from './studio-submit-button';
@@ -197,6 +204,8 @@ export function OptionStudioEditorForm({
   tourId,
   option,
   optionCount,
+  pickupZones,
+  datePlans,
   initialSection,
   drawerMode,
   onSaveSuccess,
@@ -205,6 +214,8 @@ export function OptionStudioEditorForm({
   tourId: string;
   option: TourStudioOptionCard;
   optionCount?: number;
+  pickupZones?: SuperAdminPickupZone[];
+  datePlans?: SuperAdminReusableDatePlan[];
   initialSection?: CanonicalOptionSection;
   drawerMode?: boolean;
   onSaveSuccess?: (result: StudioMutationState) => void;
@@ -239,10 +250,19 @@ export function OptionStudioEditorForm({
     (asString(capacityRules?.mode) || 'fixed_total') === 'inherits_tour'
       ? 'fixed_total'
       : (asString(capacityRules?.mode) ?? 'fixed_total');
+  const pickupEnabledDefault = isPickupEnabledFromMeetingOverride(
+    option.meetingOverride,
+    option.meetingPoint
+  );
+  const pickupZoneIds = getOptionPickupZoneIds(option.optionContent);
+  const datePlanIds = getOptionReusableDatePlanIds(option.optionContent);
+  const activePickupZones = (pickupZones ?? []).filter((zone) => zone.isActive);
+  const activeDatePlans = (datePlans ?? []).filter((plan) => plan.isActive);
   const derivedAvailabilityType =
     asString(operationsContent?.availabilityType) ??
     (option.timeSlots.length > 0 ? 'START_TIME' : 'OPENING_HOURS');
   const [availabilityTypeState, setAvailabilityTypeState] = useState(derivedAvailabilityType);
+  const [pickupEnabledState, setPickupEnabledState] = useState(pickupEnabledDefault);
   const [conditionalQuestionsEnabled, setConditionalQuestionsEnabled] = useState(
     asRecordArray(guestExperienceContent?.conditionalQuestions).length > 0
   );
@@ -362,7 +382,7 @@ export function OptionStudioEditorForm({
         <p>Define the option identity and the key storefront value proposition.</p>
         <div className="studio-form-grid">
           <label className="field">
-            <span>Internal label</span>
+            <span>Internal reference</span>
             <input
               type="text"
               name="internalLabel"
@@ -370,7 +390,7 @@ export function OptionStudioEditorForm({
             />
           </label>
           <label className="field field-span-full">
-            <span>Option title (public)</span>
+            <span>Option title</span>
             <input type="text" name="title" defaultValue={option.title} required />
           </label>
           <label className="field">
@@ -481,7 +501,6 @@ export function OptionStudioEditorForm({
               <option value="daily">Daily</option>
               <option value="weekly">Weekly</option>
               <option value="selected_days">Selected days</option>
-              <option value="seasonal">Seasonal</option>
             </select>
           </label>
           <label className="field">
@@ -535,6 +554,42 @@ export function OptionStudioEditorForm({
         />
 
         <div className="field field-span-full">
+          <span>Reusable date plans</span>
+          <p className="field-hint">
+            Reuse shared date coverage across options. Selected plans control which dates are
+            bookable, while time slots and capacity stay consistent across those dates.
+          </p>
+          {activeDatePlans.length > 0 ? (
+            <div className="studio-checkbox-grid">
+              {activeDatePlans.map((plan) => (
+                <label key={plan.id} className="studio-checkbox">
+                  <input
+                    type="checkbox"
+                    name="datePlanIds"
+                    value={plan.id}
+                    defaultChecked={datePlanIds.includes(plan.id)}
+                  />
+                  <span>
+                    {plan.label}
+                    <small className="field-hint">
+                      {plan.startDate}
+                      {plan.endDate ? ` → ${plan.endDate}` : ''}
+                    </small>
+                  </span>
+                </label>
+              ))}
+            </div>
+          ) : (
+            <p className="field-hint">
+              No reusable date plans are configured yet.{' '}
+              <Link href="/settings/date-plans" className="control-secondary-link">
+                Manage date plans
+              </Link>
+            </p>
+          )}
+        </div>
+
+        <div className="field field-span-full">
           <span>Operating windows</span>
           <p className="field-hint">
             Define when this option can operate within the selected schedule.
@@ -583,7 +638,6 @@ export function OptionStudioEditorForm({
             <select name="capacityMode" defaultValue={normalizedCapacityMode}>
               <option value="fixed_total">Fixed total</option>
               <option value="per_time_slot">Per time slot</option>
-              <option value="shared_pool">Shared pool</option>
             </select>
           </label>
           <div className="field field-span-full">
@@ -620,16 +674,6 @@ export function OptionStudioEditorForm({
             />
           </label>
           <label className="field">
-            <span>Oversell buffer</span>
-            <input
-              type="number"
-              min="0"
-              step="1"
-              name="oversellBuffer"
-              defaultValue={toInputValue(capacityRules?.oversellBuffer)}
-            />
-          </label>
-          <label className="field">
             <span>Release window hours</span>
             <input
               type="number"
@@ -639,25 +683,11 @@ export function OptionStudioEditorForm({
               defaultValue={toInputValue(capacityRules?.releaseWindowHours)}
             />
           </label>
-          <label className="field field-span-full">
-            <span>Shared pool key</span>
-            <input
-              type="text"
-              name="sharedPoolKey"
-              defaultValue={asString(capacityRules?.sharedPoolKey)}
-            />
-          </label>
         </div>
-        <div className="studio-checkbox-grid">
-          <label className="studio-checkbox">
-            <input
-              type="checkbox"
-              name="waitlistEnabled"
-              defaultChecked={asBoolean(capacityRules?.waitlistEnabled)}
-            />
-            <span>Waitlist enabled</span>
-          </label>
-        </div>
+        <p className="field-hint">
+          V1 keeps capacity passenger-count based per option. Waitlists, oversell buffers, and
+          shared pools are intentionally out of scope.
+        </p>
 
         {availabilityTypeState !== 'OPENING_HOURS' ? (
           <div className="field field-span-full">
@@ -894,6 +924,46 @@ export function OptionStudioEditorForm({
               defaultValue={asString(meetingOverride?.mapUrl)}
             />
           </label>
+          <div className="field field-span-full">
+            <span>Pickup zones</span>
+            <p className="field-hint">
+              Pickup zones are shared globally. When pickup is enabled, checkout will automatically
+              require pickup zone and hotel name.
+            </p>
+            {pickupEnabledState ? (
+              activePickupZones.length > 0 ? (
+                <div className="studio-checkbox-grid">
+                  {activePickupZones.map((zone) => (
+                    <label key={zone.id} className="studio-checkbox">
+                      <input
+                        type="checkbox"
+                        name="pickupZoneIds"
+                        value={zone.id}
+                        defaultChecked={pickupZoneIds.includes(zone.id)}
+                      />
+                      <span>
+                        {zone.label}
+                        {zone.coverageNote ? (
+                          <small className="field-hint">{zone.coverageNote}</small>
+                        ) : null}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              ) : (
+                <p className="field-hint">
+                  No global pickup zones are configured yet.{' '}
+                  <Link href="/settings/pickup-zones" className="control-secondary-link">
+                    Manage pickup zones
+                  </Link>
+                </p>
+              )
+            ) : (
+              <p className="field-hint">
+                Enable pickup to assign the shared zones for this option.
+              </p>
+            )}
+          </div>
           <label className="field">
             <span>Free cancel hours</span>
             <input
@@ -1043,7 +1113,11 @@ export function OptionStudioEditorForm({
             <input
               type="checkbox"
               name="pickupOverrideEnabled"
-              defaultChecked={asBoolean(meetingOverride?.pickupOverrideEnabled)}
+              checked={pickupEnabledState}
+              onChange={(event) => {
+                setPickupEnabledState(event.target.checked);
+                markDirty();
+              }}
             />
             <span>Pickup available</span>
           </label>
@@ -1089,7 +1163,10 @@ export function OptionStudioEditorForm({
 
         <div className="field field-span-full">
           <span>Required questions</span>
-          <p className="field-hint">Questions every guest must answer at checkout.</p>
+          <p className="field-hint">
+            Questions every guest must answer at checkout. Pickup zone and hotel name are added
+            automatically when pickup is enabled, so they should not be duplicated here.
+          </p>
           <InlineRepeaterTable
             name="requiredQuestions"
             value={requiredQuestionRows}

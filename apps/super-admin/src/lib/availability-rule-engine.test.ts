@@ -121,4 +121,46 @@ describe('availability-rule-engine', () => {
     expect(calendar.summary.manualSoldOutOverride).toBe(true);
     expect(calendar.days.every((day) => day.state === 'blocked')).toBe(true);
   });
+
+  it('uses reusable date plans as the date coverage source of truth when they are linked', () => {
+    const calendar = deriveAvailabilityCalendar(
+      {
+        id: 'option-4',
+        title: 'Evening cruise',
+        status: 'active',
+        timeSlots: ['18:30'],
+        optionContent: {
+          operations: {
+            datePlans: [
+              {
+                id: 'summer-2026',
+                label: 'Summer 2026',
+                startDate: '2026-06-01',
+                endDate: '2026-06-07',
+                daysOfWeek: ['MO', 'WE', 'FR'],
+                sortOrder: 10,
+                isActive: true,
+              },
+            ],
+          },
+        },
+      },
+      {
+        startDate: '2026-06-01',
+        days: 7,
+      }
+    );
+
+    expect(calendar.summary.recurrenceSummary).toBe('Date plan · Summer 2026');
+    expect(calendar.summary.hasRuleCoverage).toBe(true);
+    expect(calendar.days.map((day) => [day.date, day.state])).toEqual([
+      ['2026-06-01', 'available'],
+      ['2026-06-02', 'unscheduled'],
+      ['2026-06-03', 'available'],
+      ['2026-06-04', 'unscheduled'],
+      ['2026-06-05', 'available'],
+      ['2026-06-06', 'unscheduled'],
+      ['2026-06-07', 'unscheduled'],
+    ]);
+  });
 });

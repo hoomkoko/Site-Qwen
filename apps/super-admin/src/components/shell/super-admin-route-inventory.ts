@@ -278,6 +278,28 @@ export const SUPER_ADMIN_ROUTE_INVENTORY: readonly SuperAdminRouteDescriptor[] =
     shortcut: 'G S',
     primary: true,
   },
+  {
+    id: 'settings-pickup-zones',
+    surface: 'settings',
+    groupId: 'settings',
+    groupLabel: 'Settings',
+    icon: 'SE',
+    href: '/settings/pickup-zones',
+    pathname: '/settings/pickup-zones',
+    label: 'Pickup Zones',
+    description: 'Shared pickup master data reused by option logistics and checkout',
+  },
+  {
+    id: 'settings-date-plans',
+    surface: 'settings',
+    groupId: 'settings',
+    groupLabel: 'Settings',
+    icon: 'SE',
+    href: '/settings/date-plans',
+    pathname: '/settings/date-plans',
+    label: 'Date Plans',
+    description: 'Reusable date coverage plans shared across option-owned schedules',
+  },
 ] as const;
 
 export const SUPER_ADMIN_NAV_GROUPS: readonly SuperAdminNavGroup[] = Array.from(

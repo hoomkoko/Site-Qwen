@@ -71,10 +71,11 @@ describe('super-admin-studio-data', () => {
     expect(summary.meetingMode).toBe('Meeting and pickup vary by option');
     expect(summary.meetingPointsCount).toBe(2);
     expect(summary.pickupSummary).toBe('Pickup available on 1 active option(s)');
-    expect(summary.bookingQuestionsCount).toBe(3);
+    expect(summary.bookingQuestionsCount).toBe(4);
     expect(summary.bookingQuestions.map((item) => item.question)).toEqual([
       'Hotel name',
       'Child age',
+      'Pickup zone',
       'Lead guest phone',
     ]);
     expect(summary.addonsCount).toBe(2);

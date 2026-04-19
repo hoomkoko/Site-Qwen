@@ -1,4 +1,10 @@
 import { fetchAdminGateway, resolveStorefrontAssetUrl } from './admin-gateway';
+import {
+  PICKUP_ZONES_SETTING_KEY,
+  REUSABLE_DATE_PLANS_SETTING_KEY,
+  parsePickupZonesSetting,
+  parseReusableDatePlansSetting,
+} from './operational-master-data';
 import { getHomepageMerchandisingWorkspace } from './super-admin-merchandising-data';
 import { listSuperAdminTours, type SuperAdminTourRecord } from './super-admin-data';
 import {
@@ -12,6 +18,8 @@ import {
   getFixedRoleLabel,
   normalizeRole,
 } from '@/components/shell/super-admin-route-inventory';
+
+import type { SuperAdminPickupZone, SuperAdminReusableDatePlan } from '@sealand/validation';
 
 interface CategoryRecord {
   id: string;
@@ -338,6 +346,11 @@ interface AdminSettingsResponse {
     } | null;
     createdAt: string;
   }>;
+}
+
+export interface OperationalMasterData {
+  pickupZones: SuperAdminPickupZone[];
+  datePlans: SuperAdminReusableDatePlan[];
 }
 
 interface PricingRuleRecord {
@@ -1193,6 +1206,15 @@ export async function getSettingsWorkspaceData() {
       envBacked: rows.filter((row) => row.source === 'environment').length,
       public: rows.filter((row) => row.isPublic).length,
     },
+  };
+}
+
+export async function getOperationalMasterData(): Promise<OperationalMasterData> {
+  const response = await fetchAdminGateway<AdminSettingsResponse>('/api/admin/settings');
+
+  return {
+    pickupZones: parsePickupZonesSetting(response.settings[PICKUP_ZONES_SETTING_KEY]),
+    datePlans: parseReusableDatePlansSetting(response.settings[REUSABLE_DATE_PLANS_SETTING_KEY]),
   };
 }
 

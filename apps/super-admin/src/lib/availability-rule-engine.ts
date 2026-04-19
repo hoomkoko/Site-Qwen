@@ -1,3 +1,5 @@
+import { parseReusableDatePlansSetting } from './operational-master-data';
+
 export const WEEKDAY_CODES = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'] as const;
 
 export type WeekdayCode = (typeof WEEKDAY_CODES)[number];
@@ -115,10 +117,17 @@ interface NormalizedBlackout {
   reason: string | null;
 }
 
+interface NormalizedReusableDatePlan {
+  id: string;
+  label: string;
+  startDate: string;
+  endDate: string;
+  daysOfWeek: WeekdayCode[];
+}
+
 interface NormalizedCapacityRules {
   mode: string | null;
   maxGuests: number | null;
-  waitlistEnabled: boolean;
   releaseWindowHours: number | null;
   slotOverrides: Array<{ slot: string; capacity: number | null; note: string | null }>;
 }
@@ -345,6 +354,25 @@ function normalizeBlackouts(value: unknown) {
     .filter((blackout): blackout is NormalizedBlackout => Boolean(blackout));
 }
 
+function normalizeReusableDatePlans(value: unknown) {
+  return parseReusableDatePlansSetting(value)
+    .map((plan) => {
+      const startDate = normalizeScheduleDate(plan.startDate);
+      if (!startDate) {
+        return null;
+      }
+
+      return {
+        id: plan.id,
+        label: plan.label,
+        startDate,
+        endDate: normalizeScheduleDate(plan.endDate) ?? startDate,
+        daysOfWeek: normalizeWeekdayCodes(plan.daysOfWeek),
+      } satisfies NormalizedReusableDatePlan;
+    })
+    .filter((plan): plan is NormalizedReusableDatePlan => Boolean(plan));
+}
+
 function normalizeCapacityRules(value: unknown): NormalizedCapacityRules | null {
   const record = asRecord(value);
   if (!record) {
@@ -352,9 +380,8 @@ function normalizeCapacityRules(value: unknown): NormalizedCapacityRules | null 
   }
 
   return {
-    mode: asString(record.mode) ?? 'inherits_tour',
+    mode: asString(record.mode) ?? 'fixed_total',
     maxGuests: asNumber(record.maxGuests),
-    waitlistEnabled: asBoolean(record.waitlistEnabled),
     releaseWindowHours: asNumber(record.releaseWindowHours),
     slotOverrides: asRecordArray(record.slotOverrides)
       .map((override) => {
@@ -408,6 +435,23 @@ function describeRecurrenceSummary(recurrence: NormalizedRecurrence | null) {
     .join(' · ');
 }
 
+function describeDatePlanSummary(datePlans: NormalizedReusableDatePlan[]) {
+  if (!datePlans.length) {
+    return null;
+  }
+
+  if (datePlans.length === 1) {
+    const [plan] = datePlans;
+    if (!plan) {
+      return null;
+    }
+
+    return `Date plan · ${plan.label}`;
+  }
+
+  return `${pluralize('date plan', datePlans.length)} linked`;
+}
+
 function describeCapacitySummary(
   capacityRules: NormalizedCapacityRules | null,
   manualSoldOutOverride: boolean
@@ -429,10 +473,6 @@ function describeCapacitySummary(
 
   if (capacityRules.releaseWindowHours !== null) {
     parts.push(`release ${capacityRules.releaseWindowHours}h`);
-  }
-
-  if (capacityRules.waitlistEnabled) {
-    parts.push('waitlist on');
   }
 
   return parts.join(' · ');
@@ -679,6 +719,7 @@ export function deriveAvailabilityCalendar(
   const optionContent = asRecord(source.optionContent);
   const optionRelease = asRecord(optionContent?.release);
   const optionOperations = asRecord(optionContent?.operations);
+  const reusableDatePlans = normalizeReusableDatePlans(optionOperations?.datePlans);
   const timeSlots = asStringList(source.timeSlots);
   const availabilityNote = asString(source.availabilityNote);
   const recurrence = normalizeRecurrence(scheduleRules?.recurrence);
@@ -694,7 +735,10 @@ export function deriveAvailabilityCalendar(
     asString(optionOperations?.availabilityType) ??
     (timeSlots.length > 0 ? 'START_TIME' : 'OPENING_HOURS');
   const hasStructuredRules =
-    Boolean(recurrence) || operatingWindows.length > 0 || timeSlots.length > 0;
+    reusableDatePlans.length > 0 ||
+    Boolean(recurrence) ||
+    operatingWindows.length > 0 ||
+    timeSlots.length > 0;
   const slotDetails = buildSlotDetails(timeSlots, capacityRules);
   const capacityPosture = resolveCapacityPosture({
     capacityRules,
@@ -707,7 +751,14 @@ export function deriveAvailabilityCalendar(
     const matchingWindows = operatingWindows
       .filter((window) => windowMatchesDate(window, date))
       .map((window) => window.label);
-    const recurrenceMatch = matchesRecurrence(date, recurrence, windowStart);
+    const matchingDatePlans = reusableDatePlans.filter(
+      (plan) =>
+        isDateWithinRange(date, plan.startDate, plan.endDate) &&
+        (!plan.daysOfWeek.length || plan.daysOfWeek.includes(weekdayCodeForDate(date)))
+    );
+    const recurrenceMatch = reusableDatePlans.length
+      ? matchingDatePlans.length > 0
+      : matchesRecurrence(date, recurrence, windowStart);
     const windowMatch = operatingWindows.length ? matchingWindows.length > 0 : null;
     const isScheduled =
       recurrenceMatch !== null && windowMatch !== null
@@ -720,7 +771,9 @@ export function deriveAvailabilityCalendar(
     const blackout = findBlackoutForDate(date, blackouts);
     const reasons: string[] = [];
 
-    if (recurrence && recurrenceMatch) {
+    if (matchingDatePlans.length) {
+      reasons.push(`Date plans: ${matchingDatePlans.map((plan) => plan.label).join(', ')}.`);
+    } else if (recurrence && recurrenceMatch) {
       reasons.push(`Recurrence covers ${WEEKDAY_LABELS[weekdayCodeForDate(date)]}.`);
     }
 
@@ -789,7 +842,9 @@ export function deriveAvailabilityCalendar(
         reasons: [
           availabilityNote
             ? 'No machine-readable rule covers this date yet.'
-            : 'No recurrence, window, or slot rule covers this date.',
+            : reusableDatePlans.length > 0
+              ? 'No linked date plan covers this date.'
+              : 'No recurrence, window, or slot rule covers this date.',
         ],
         matchingWindows,
         timeSlots,
@@ -844,7 +899,8 @@ export function deriveAvailabilityCalendar(
     } satisfies DerivedAvailabilityDay;
   });
 
-  const recurrenceSummary = describeRecurrenceSummary(recurrence);
+  const recurrenceSummary =
+    describeDatePlanSummary(reusableDatePlans) ?? describeRecurrenceSummary(recurrence);
   const blackoutSummary = describeBlackoutSummary(blackouts);
   const capacitySummary = describeCapacitySummary(capacityRules, manualSoldOutOverride);
   const scheduleSummary = describeScheduleSummary({

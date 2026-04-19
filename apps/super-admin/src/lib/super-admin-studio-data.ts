@@ -1,5 +1,6 @@
 import { tourStudioStepDefinitions } from '@sealand/catalog-types';
 import type { AdminGatewayCatalogVersionRecord } from '@sealand/admin-sdk';
+import type { SuperAdminPickupZone, SuperAdminReusableDatePlan } from '@sealand/validation';
 
 import { fetchAdminGateway } from './admin-gateway';
 import {
@@ -11,12 +12,19 @@ import {
   type TourPublishReadinessReport,
 } from './tour-publish-readiness';
 import {
+  buildOptionSystemQuestions,
+  getOptionPickupZoneIds,
+  getOptionReusableDatePlanIds,
+  isPickupEnabledFromMeetingOverride,
+} from './operational-master-data';
+import {
   buildAuthoringFieldMappingReport,
   normalizeTourStudioPayloadForAuthoring,
   type FieldMappingReport,
   type NormalizedTourAuthoringModel,
 } from './tour-authoring-normalizers';
 import { resolveOptionContent } from './option-content';
+import { getOperationalMasterData } from './super-admin-control-data';
 import {
   type ReadinessState,
   type SuperAdminTourRecord,
@@ -281,6 +289,8 @@ export interface SuperAdminTourStudio {
   categories: TourEditorCategoryOption[];
   locations: TourEditorLocationOption[];
   destinations: TourEditorDestinationOption[];
+  pickupZones: SuperAdminPickupZone[];
+  datePlans: SuperAdminReusableDatePlan[];
 }
 
 export interface OptionsStudioWorkspace {
@@ -509,7 +519,7 @@ function dedupeByKey<T>(values: T[], getKey: (value: T) => string | null) {
 }
 
 function getOptionQuestionRows(
-  option: Pick<TourStudioOptionCard, 'optionContent'>
+  option: Pick<TourStudioOptionCard, 'meetingOverride' | 'meetingPoint' | 'optionContent'>
 ): TourEditorQuestion[] {
   const guestExperience = resolveOptionContent(option.optionContent).guestExperience;
   const requiredQuestions = asRecordArray(guestExperience?.requiredQuestions).map((row) => ({
@@ -520,9 +530,18 @@ function getOptionQuestionRows(
     question: asString(row.question) ?? '',
     required: false,
   }));
+  const systemQuestions = buildOptionSystemQuestions(
+    option.optionContent,
+    isPickupEnabledFromMeetingOverride(option.meetingOverride, option.meetingPoint)
+  ).map((row) => ({
+    question: row.question,
+    required: row.required,
+  }));
 
   return dedupeByKey(
-    [...requiredQuestions, ...conditionalQuestions].filter((row) => row.question.length > 0),
+    [...requiredQuestions, ...conditionalQuestions, ...systemQuestions].filter(
+      (row) => row.question.length > 0
+    ),
     (row) => row.question.trim().toLowerCase()
   );
 }
@@ -564,13 +583,11 @@ function getOptionMeetingAddress(
 }
 
 function isPickupEnabled(option: Pick<TourStudioOptionCard, 'meetingOverride' | 'meetingPoint'>) {
-  const meetingOverride = asRecord(option.meetingOverride);
-  if (asBoolean(meetingOverride?.pickupOverrideEnabled)) {
-    return true;
-  }
+  return isPickupEnabledFromMeetingOverride(option.meetingOverride, option.meetingPoint);
+}
 
-  const meetingSummary = asString(option.meetingPoint) ?? asString(meetingOverride?.label);
-  return Boolean(meetingSummary && /pickup/i.test(meetingSummary));
+function getOptionPickupZoneCount(option: Pick<TourStudioOptionCard, 'optionContent'>) {
+  return getOptionPickupZoneIds(option.optionContent).length;
 }
 
 function getOptionCapacityMax(option: Pick<TourStudioOptionCard, 'capacityRules'>) {
@@ -599,6 +616,10 @@ export function deriveTourOperationalSummary(
     (value) => value.trim().toLowerCase()
   );
   const pickupEnabledCount = activeOptions.filter((option) => isPickupEnabled(option)).length;
+  const pickupZoneCount = activeOptions.reduce(
+    (sum, option) => sum + getOptionPickupZoneCount(option),
+    0
+  );
   const guideLanguages = dedupeByKey(
     activeOptions.flatMap((option) => option.languages).filter((value) => value.trim().length > 0),
     (value) => value.trim().toLowerCase()
@@ -626,8 +647,12 @@ export function deriveTourOperationalSummary(
     pickupEnabledCount === 0
       ? null
       : pickupEnabledCount === activeOptions.length && activeOptions.length > 0
-        ? 'Pickup available on every active option'
-        : `Pickup available on ${pickupEnabledCount} active option(s)`;
+        ? pickupZoneCount > 0
+          ? `Pickup available on every active option · ${pickupZoneCount} shared zone assignment(s)`
+          : 'Pickup available on every active option'
+        : pickupZoneCount > 0
+          ? `Pickup available on ${pickupEnabledCount} active option(s) · ${pickupZoneCount} shared zone assignment(s)`
+          : `Pickup available on ${pickupEnabledCount} active option(s)`;
   const meetingInfo =
     meetingAddresses.length > 0 || pickupSummary
       ? {
@@ -705,7 +730,6 @@ function hasCapacityCoverage(option: AdminGatewayTourOptionRecord) {
     asNumber(rules.minGuests) !== null ||
     asNumber(rules.perBookingMax) !== null ||
     asNumber(rules.releaseWindowHours) !== null ||
-    asString(rules.sharedPoolKey) ||
     asRecordArray(rules.slotOverrides).length > 0
   );
 }
@@ -756,13 +780,43 @@ function buildPolicySummary(option: AdminGatewayTourOptionRecord) {
   return 'Policy details drafted';
 }
 
+function enrichOptionContentWithOperationalMasterData(
+  optionContent: unknown,
+  masterData: {
+    pickupZones: SuperAdminPickupZone[];
+    datePlans: SuperAdminReusableDatePlan[];
+  }
+) {
+  const raw = asRecord(optionContent);
+  const operations = asRecord(raw?.operations);
+  const pickupZoneIds = getOptionPickupZoneIds(optionContent);
+  const datePlanIds = getOptionReusableDatePlanIds(optionContent);
+
+  return {
+    ...(raw ?? {}),
+    operations: {
+      ...(operations ?? {}),
+      pickupZoneIds,
+      datePlanIds,
+      pickupZones: masterData.pickupZones.filter((zone) => pickupZoneIds.includes(zone.id)),
+      datePlans: masterData.datePlans.filter((plan) => datePlanIds.includes(plan.id)),
+    },
+  };
+}
+
 function hasMeetingCoverage(option: AdminGatewayTourOptionRecord) {
   const meetingOverride = asRecord(option.meetingOverride);
-  return Boolean(
-    asString(option.meetingPoint) ||
-    asString(meetingOverride?.address) ||
-    meetingOverride?.pickupOverrideEnabled === true
+  const pickupEnabled = isPickupEnabledFromMeetingOverride(
+    option.meetingOverride,
+    option.meetingPoint
   );
+  const pickupZoneIds = getOptionPickupZoneIds(option.optionContent);
+
+  if (pickupEnabled) {
+    return pickupZoneIds.length > 0;
+  }
+
+  return Boolean(asString(option.meetingPoint) || asString(meetingOverride?.address));
 }
 
 function getOptionReadiness(
@@ -849,9 +903,20 @@ function buildOptionDifferenceSummary(
 
 function mapOptionCard(
   option: AdminGatewayTourOptionRecord,
-  currency: string | null | undefined
+  currency: string | null | undefined,
+  masterData: {
+    pickupZones: SuperAdminPickupZone[];
+    datePlans: SuperAdminReusableDatePlan[];
+  }
 ): TourStudioOptionCard {
-  const availabilitySummary = getAvailabilitySummary(option);
+  const enrichedOptionContent = enrichOptionContentWithOperationalMasterData(
+    option.optionContent,
+    masterData
+  );
+  const availabilitySummary = summarizeAvailabilityRules(
+    { ...option, optionContent: enrichedOptionContent },
+    { days: 42 }
+  );
   const readiness = getOptionReadiness(option, availabilitySummary);
   const languages = asStringList(option.languages);
   const slots = asStringList(option.timeSlots);
@@ -859,6 +924,11 @@ function mapOptionCard(
   const scheduleRules = getScheduleRules(option);
   const capacityRules = getCapacityRules(option);
   const policyOverrides = getPolicyOverrides(option);
+  const pickupEnabled = isPickupEnabledFromMeetingOverride(
+    option.meetingOverride,
+    option.meetingPoint
+  );
+  const pickupZoneCount = getOptionPickupZoneIds(enrichedOptionContent).length;
   const recurrenceSummary = availabilitySummary.recurrenceSummary;
   const blackoutSummary = availabilitySummary.blackoutSummary;
   const capacitySummary = availabilitySummary.capacitySummary;
@@ -904,9 +974,13 @@ function mapOptionCard(
       ? languages.join(', ')
       : (asString(option.greetingLang) ?? 'Language setup needed'),
     meetingSummary:
-      asString(option.meetingPoint) ??
-      asString(asRecord(option.meetingOverride)?.address) ??
-      'Meeting setup needed',
+      pickupEnabled && pickupZoneCount > 0
+        ? `Pickup across ${pickupZoneCount} shared zone(s)`
+        : pickupEnabled
+          ? 'Pickup enabled · zones missing'
+          : (asString(option.meetingPoint) ??
+            asString(asRecord(option.meetingOverride)?.address) ??
+            'Meeting setup needed'),
     cancellationSummary:
       asNumber(policyOverrides?.freeCancelHours) !== null
         ? `Free cancellation until ${asNumber(policyOverrides?.freeCancelHours)}h before start`
@@ -923,7 +997,7 @@ function mapOptionCard(
     scheduleRules,
     capacityRules,
     policyOverrides,
-    optionContent: asRecord(option.optionContent),
+    optionContent: asRecord(enrichedOptionContent),
     cancellationHrs: option.cancellationHrs ?? null,
     differenceSummary: [],
     updatedLabel: option.updatedAt
@@ -1398,6 +1472,8 @@ export function createEmptyTourStudio(
     categories: references?.categories ?? [],
     locations: references?.locations ?? [],
     destinations: references?.destinations ?? [],
+    pickupZones: [],
+    datePlans: [],
   };
 
   studio.normalizedAuthoring = normalizeTourStudioPayloadForAuthoring(studio);
@@ -1418,14 +1494,15 @@ export async function getSuperAdminTourStudio(
     return null;
   }
 
-  const [detail, rawOptions, references] = await Promise.all([
+  const [detail, rawOptions, references, masterData] = await Promise.all([
     fetchAdminGateway<PublicTourDetailRecord>(`/api/admin/tours/${tourId}`),
     fetchAdminGateway<AdminGatewayTourOptionRecord[]>(`/api/admin/tours/${tourId}/options`),
     getTourEditorReferenceData(),
+    getOperationalMasterData().catch(() => ({ pickupZones: [], datePlans: [] })),
   ]);
 
   const options = applyOptionComparisons(
-    rawOptions.map((option) => mapOptionCard(option, detail.currency))
+    rawOptions.map((option) => mapOptionCard(option, detail.currency, masterData))
   );
   const operationalSummary = deriveTourOperationalSummary(options);
   const legacyBlockers = getTourBlockers(selectedTour, detail, options, operationalSummary);
@@ -1534,6 +1611,8 @@ export async function getSuperAdminTourStudio(
     categories: references.categories,
     locations: references.locations,
     destinations: references.destinations,
+    pickupZones: masterData.pickupZones,
+    datePlans: masterData.datePlans,
   };
 
   studio.normalizedAuthoring = normalizeTourStudioPayloadForAuthoring(studio);
@@ -1576,11 +1655,15 @@ export async function getOptionsStudioWorkspace(params?: {
   const detail = await fetchAdminGateway<PublicTourDetailRecord>(
     `/api/admin/tours/${selectedTour.id}`
   );
+  const masterData = await getOperationalMasterData().catch(() => ({
+    pickupZones: [],
+    datePlans: [],
+  }));
   const rawOptions = await fetchAdminGateway<AdminGatewayTourOptionRecord[]>(
     `/api/admin/tours/${selectedTour.id}/options`
   );
   const options = applyOptionComparisons(
-    rawOptions.map((option) => mapOptionCard(option, detail.currency))
+    rawOptions.map((option) => mapOptionCard(option, detail.currency, masterData))
   );
   const selectedOption = options.find((option) => option.id === params?.optionId) ?? options[0];
 
@@ -1613,6 +1696,10 @@ export async function getOptionsStudioWorkspace(params?: {
 
 export async function getOptionStudioDetail(optionId: string) {
   const tours = await listSuperAdminTours();
+  const masterData = await getOperationalMasterData().catch(() => ({
+    pickupZones: [],
+    datePlans: [],
+  }));
 
   for (const tour of tours) {
     const detail = await fetchAdminGateway<PublicTourDetailRecord>(`/api/admin/tours/${tour.id}`);
@@ -1620,7 +1707,7 @@ export async function getOptionStudioDetail(optionId: string) {
       `/api/admin/tours/${tour.id}/options`
     );
     const options = applyOptionComparisons(
-      rawOptions.map((option) => mapOptionCard(option, detail.currency))
+      rawOptions.map((option) => mapOptionCard(option, detail.currency, masterData))
     );
     const selectedOption = options.find((option) => option.id === optionId);
 

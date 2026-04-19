@@ -416,7 +416,9 @@ export function PreviewDialog({
                           className="ts-section-action-link"
                           onClick={() => {
                             if (item.action.type === 'open-options') onOpenOptions();
-                            else onFocusSection(item.action.section);
+                            else if (item.action.type === 'open-route') {
+                              window.location.assign(item.action.href);
+                            } else onFocusSection(item.action.section);
                             onClose();
                           }}
                         >
@@ -452,6 +454,8 @@ export function PreviewDialog({
                         onClick={() => {
                           if (issue.action.type === 'open-options') {
                             onOpenOptions();
+                          } else if (issue.action.type === 'open-route') {
+                            window.location.assign(issue.action.href);
                           } else {
                             onFocusSection(issue.action.section);
                           }

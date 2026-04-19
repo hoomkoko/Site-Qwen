@@ -6,6 +6,10 @@ import { MediaImage } from '@/components/ui';
 import { ControlPageHeader, SeverityBadge } from '@/components/workspace/control-plane-primitives';
 import { analyzePreviewQa } from '@/components/studio/preview-qa-engine';
 import { AdminGatewayError } from '@/lib/admin-gateway';
+import {
+  getResolvedOptionPickupZones,
+  isPickupEnabledFromMeetingOverride,
+} from '@/lib/operational-master-data';
 import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
 import { getSuperAdminTourStudio } from '@/lib/super-admin-studio-data';
 
@@ -43,6 +47,14 @@ export default async function TourPreviewPageContent({ params, searchParams }: P
   if (!studio) notFound();
 
   const qa = analyzePreviewQa(studio);
+  const defaultOption =
+    studio.options.find((option) => option.isDefault) ?? studio.options[0] ?? null;
+  const defaultPickupEnabled = defaultOption
+    ? isPickupEnabledFromMeetingOverride(defaultOption.meetingOverride, defaultOption.meetingPoint)
+    : false;
+  const defaultPickupZones = defaultOption
+    ? getResolvedOptionPickupZones(defaultOption.optionContent)
+    : [];
 
   const sectionHref = (section: string) => `/tours/${tourId}?section=${section}`;
   const warningItems: {
@@ -55,18 +67,22 @@ export default async function TourPreviewPageContent({ params, searchParams }: P
       label: issue.text,
       severity: issue.severity,
       href:
-        issue.action.type === 'focus-section'
-          ? sectionHref(issue.action.section)
-          : sectionHref('options'),
+        issue.action.type === 'open-route'
+          ? issue.action.href
+          : issue.action.type === 'focus-section'
+            ? sectionHref(issue.action.section)
+            : sectionHref('options'),
       actionLabel: issue.action.label,
     })),
     ...qa.contradictions.map((contradiction) => ({
       label: contradiction.text,
       severity: contradiction.severity,
       href:
-        contradiction.action.type === 'focus-section'
-          ? sectionHref(contradiction.action.section)
-          : sectionHref('options'),
+        contradiction.action.type === 'open-route'
+          ? contradiction.action.href
+          : contradiction.action.type === 'focus-section'
+            ? sectionHref(contradiction.action.section)
+            : sectionHref('options'),
       actionLabel: contradiction.action.label,
     })),
   ];
@@ -279,7 +295,7 @@ export default async function TourPreviewPageContent({ params, searchParams }: P
                   </div>
                   <div className="preview-cart-row">
                     <span>Option</span>
-                    <strong>{studio.options[0]?.title ?? 'No option'}</strong>
+                    <strong>{defaultOption?.title ?? 'No option'}</strong>
                   </div>
                   <div className="preview-cart-row">
                     <span>Date</span>
@@ -303,7 +319,7 @@ export default async function TourPreviewPageContent({ params, searchParams }: P
                 <div className="preview-checkout-summary">
                   <div className="preview-checkout-tour">
                     <strong>{studio.tour.title}</strong>
-                    <span>{studio.options[0]?.title ?? 'No option selected'}</span>
+                    <span>{defaultOption?.title ?? 'No option selected'}</span>
                   </div>
                   <div className="preview-checkout-details">
                     <div className="preview-cart-row">
@@ -330,6 +346,24 @@ export default async function TourPreviewPageContent({ params, searchParams }: P
                       <span>Includes</span>
                       <strong>{studio.includes.length} items</strong>
                     </div>
+                    {defaultPickupEnabled ? (
+                      <>
+                        <div className="preview-cart-row">
+                          <span>Pickup zone</span>
+                          <strong>
+                            {defaultPickupZones.length > 0 ? (
+                              defaultPickupZones.map((zone) => zone.label).join(', ')
+                            ) : (
+                              <span className="preview-missing">Shared zone required</span>
+                            )}
+                          </strong>
+                        </div>
+                        <div className="preview-cart-row">
+                          <span>Hotel name</span>
+                          <strong>Required from checkout form</strong>
+                        </div>
+                      </>
+                    ) : null}
                   </div>
                   <div className="preview-cart-row preview-cart-total">
                     <span>Total</span>

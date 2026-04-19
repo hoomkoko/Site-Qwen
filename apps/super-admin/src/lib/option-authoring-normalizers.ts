@@ -42,6 +42,7 @@ export interface NormalizedTourOptionModel {
     scheduleRules: Record<string, unknown> | null;
     capacityRules: Record<string, unknown> | null;
     capacity: Record<string, unknown> | null;
+    datePlanIds: string[];
     slotOverrides: Array<Record<string, unknown>>;
     bookingCutoffHours: number | null;
     releaseWindowHours: number | null;
@@ -127,6 +128,9 @@ export function normalizeTourOptionForAuthoring(
   const slotOverrides = asRecordArray(capacityRules?.slotOverrides);
 
   const channelOverrides = asRecordArray(pricing?.channelOverrides);
+  const datePlanIds = asRecordArray(operations?.datePlans)
+    .map((plan) => asString(plan.id))
+    .filter((value): value is string => Boolean(value));
 
   return {
     id: option.id,
@@ -173,6 +177,7 @@ export function normalizeTourOptionForAuthoring(
       scheduleRules: option.scheduleRules,
       capacityRules: option.capacityRules,
       capacity: option.capacityRules,
+      datePlanIds,
       slotOverrides,
       bookingCutoffHours: asNumber(operations?.bookingCutoffHours),
       releaseWindowHours: asNumber(operations?.releaseWindowHours),
@@ -205,7 +210,9 @@ export function normalizeTourOptionForAuthoring(
       meetingSummary: option.meetingPoint ?? asString(option.meetingOverride?.address),
       meetingPointNote: asString(option.meetingOverride?.instructions),
       pickupOverride:
-        option.meetingOverride?.pickupOverrideEnabled === true ? 'Pickup enabled' : null,
+        option.meetingOverride?.pickupOverrideEnabled === true
+          ? `Pickup enabled${asRecordArray(operations?.pickupZones).length ? ` · ${asRecordArray(operations?.pickupZones).length} zone(s)` : ''}`
+          : null,
       override: option.meetingOverride,
       inheritedFromTour: false,
     },

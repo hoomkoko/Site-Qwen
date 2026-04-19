@@ -286,7 +286,8 @@ export const TOUR_AUTHORING_FIELD_INVENTORY: AuthoringFieldInventoryEntry[] = [
     normalizedPath: 'option.logistics.pickupEnabled',
     owner: 'option',
     disposition: 'move',
-    notes: 'Pickup enablement belongs to the sellable option.',
+    notes:
+      'Pickup enablement belongs to the sellable option and now drives system checkout questions.',
   },
   {
     legacyPath: 'meetingInfo.pickupTimingOffset',
@@ -574,10 +575,24 @@ export const TOUR_AUTHORING_FIELD_INVENTORY: AuthoringFieldInventoryEntry[] = [
   },
   {
     legacyPath: '(new)',
+    normalizedPath: 'option.operations.datePlanIds[]',
+    owner: 'option',
+    disposition: 'keep',
+    notes: 'Reusable date-plan references define option date coverage.',
+  },
+  {
+    legacyPath: '(new)',
+    normalizedPath: 'option.operations.pickupZoneIds[]',
+    owner: 'option',
+    disposition: 'keep',
+    notes: 'Fixed global pickup zones selected for this option.',
+  },
+  {
+    legacyPath: '(new)',
     normalizedPath: 'option.operations.slotOverrides[]',
     owner: 'option',
     disposition: 'keep',
-    notes: 'Per-slot capacity/price overrides.',
+    notes: 'Per-slot capacity overrides only; pricing stays at option level.',
   },
   {
     legacyPath: '(new)',

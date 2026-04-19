@@ -1,4 +1,8 @@
 import type { SuperAdminTourStudio } from '@/lib/super-admin-studio-data';
+import {
+  getOptionPickupZoneIds,
+  isPickupEnabledFromMeetingOverride,
+} from '@/lib/operational-master-data';
 
 import type { FormSection } from './tour-studio-section-cards';
 
@@ -8,7 +12,8 @@ export type QaIssueSeverity = 'blocker' | 'warning' | 'info';
 
 type QaIssueAction =
   | { type: 'focus-section'; section: FormSection; label: string }
-  | { type: 'open-options'; label: string };
+  | { type: 'open-options'; label: string }
+  | { type: 'open-route'; href: string; label: string };
 
 export interface PreviewQaIssue {
   id: string;
@@ -54,6 +59,22 @@ function hasDifferentiatedOptions(studio: SuperAdminTourStudio) {
     .map((option) => option.summaryBullets.join(' ').trim().toLowerCase())
     .filter(Boolean);
   return new Set(normalized).size > 1;
+}
+
+function hasPickupEnabledOption(studio: SuperAdminTourStudio) {
+  return studio.options.some((option) =>
+    isPickupEnabledFromMeetingOverride(option.meetingOverride, option.meetingPoint)
+  );
+}
+
+function hasPickupZoneGap(studio: SuperAdminTourStudio) {
+  return studio.options.some((option) => {
+    const pickupEnabled = isPickupEnabledFromMeetingOverride(
+      option.meetingOverride,
+      option.meetingPoint
+    );
+    return pickupEnabled && getOptionPickupZoneIds(option.optionContent).length === 0;
+  });
 }
 
 function deriveContentScore(studio: SuperAdminTourStudio): PreviewContentScore {
@@ -336,6 +357,30 @@ export function analyzePreviewQa(studio: SuperAdminTourStudio): PreviewQaAnalysi
       severity: 'warning',
       action: { type: 'open-options', label: 'Improve option copy' },
       surfaces: ['listing', 'compare'],
+    });
+  }
+
+  if (hasPickupEnabledOption(studio) && studio.pickupZones.length === 0) {
+    issues.push({
+      id: 'pickup-zones-master-missing',
+      text: 'Pickup is enabled on at least one option, but no shared pickup zones exist yet.',
+      severity: 'blocker',
+      action: {
+        type: 'open-route',
+        href: '/settings/pickup-zones',
+        label: 'Create pickup zones',
+      },
+      surfaces: ['checkout'],
+    });
+  }
+
+  if (hasPickupZoneGap(studio)) {
+    issues.push({
+      id: 'pickup-zones-unassigned',
+      text: 'A pickup-enabled option is missing shared pickup-zone assignments, so checkout cannot ask the right zone.',
+      severity: 'blocker',
+      action: { type: 'open-options', label: 'Assign pickup zones' },
+      surfaces: ['checkout'],
     });
   }
 

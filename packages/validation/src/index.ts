@@ -112,16 +112,11 @@ const optionCapacitySlotOverrideSchema = z.object({
 });
 const optionCapacityRulesSchema = z
   .object({
-    mode: z
-      .enum(['inherits_tour', 'fixed_total', 'per_time_slot', 'shared_pool'])
-      .default('inherits_tour'),
+    mode: z.enum(['fixed_total', 'per_time_slot']).default('fixed_total'),
     minGuests: z.coerce.number().int().min(0).max(5000).optional().nullable(),
     maxGuests: z.coerce.number().int().min(0).max(5000).optional().nullable(),
     perBookingMax: z.coerce.number().int().min(0).max(5000).optional().nullable(),
-    oversellBuffer: z.coerce.number().int().min(0).max(500).optional().nullable(),
     releaseWindowHours: z.coerce.number().int().min(0).max(720).optional().nullable(),
-    sharedPoolKey: z.string().trim().max(120).optional().nullable(),
-    waitlistEnabled: z.boolean().default(false),
     slotOverrides: z.array(optionCapacitySlotOverrideSchema).max(24).default([]),
   })
   .optional()
@@ -220,6 +215,7 @@ export const superAdminTourStudioUpdateSchema = z.object({
   comboDiscount: z.coerce.number().min(0).optional().nullable(),
   categoryId: z.string().trim().max(120).optional().nullable(),
   locationId: z.string().trim().max(120).optional().nullable(),
+  destinationId: z.string().trim().max(120).optional().nullable(),
   description: z.string().trim().max(10000).optional().nullable(),
   highlights: multilineItemsSchema,
   includes: multilineItemsSchema,
@@ -235,9 +231,35 @@ export const superAdminTourStudioUpdateSchema = z.object({
   endDate: z.string().trim().optional().nullable(),
 });
 
-export const superAdminTourStudioCreateSchema = superAdminTourStudioUpdateSchema.omit({
-  tourId: true,
-});
+export const superAdminTourStudioCreateSchema = superAdminTourStudioUpdateSchema
+  .omit({
+    tourId: true,
+  })
+  .superRefine((value, ctx) => {
+    if (!value.categoryId) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['categoryId'],
+        message: 'Category is required to create the product shell.',
+      });
+    }
+
+    if (!value.destinationId) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['destinationId'],
+        message: 'Destination is required to create the product shell.',
+      });
+    }
+
+    if (!value.locationId) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['locationId'],
+        message: 'Location is required to create the product shell.',
+      });
+    }
+  });
 
 export const superAdminOptionStudioUpdateSchema = z.object({
   tourId: z.string().min(1),
@@ -317,6 +339,48 @@ const optionalSettingsEmail = z.union([
   z.string().trim().email('Enter a valid email address.'),
 ]);
 const optionalSettingsUrl = z.union([z.literal(''), z.string().trim().url('Enter a valid URL.')]);
+
+export const superAdminPickupZoneSchema = z.object({
+  id: z
+    .string()
+    .trim()
+    .min(1, 'Pickup zone key is required.')
+    .max(80, 'Pickup zone key cannot exceed 80 characters.')
+    .regex(/^[a-z0-9-]+$/, 'Pickup zone key must use lowercase letters, numbers, and dashes only.'),
+  label: z.string().trim().min(1, 'Pickup zone label is required.').max(120),
+  coverageNote: optionalTextSchema(240),
+  isActive: z.boolean().default(true),
+  sortOrder: z.coerce.number().int().min(0).max(500).default(0),
+});
+
+export const superAdminPickupZonesSchema = z
+  .array(superAdminPickupZoneSchema)
+  .max(80, 'Use up to 80 pickup zones.')
+  .default([]);
+
+export const superAdminReusableDatePlanSchema = z.object({
+  id: z
+    .string()
+    .trim()
+    .min(1, 'Date plan key is required.')
+    .max(80, 'Date plan key cannot exceed 80 characters.')
+    .regex(/^[a-z0-9-]+$/, 'Date plan key must use lowercase letters, numbers, and dashes only.'),
+  label: z.string().trim().min(1, 'Date plan label is required.').max(120),
+  description: optionalTextSchema(300),
+  startDate: z
+    .string()
+    .trim()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD'),
+  endDate: optionalDateSchema,
+  daysOfWeek: z.array(weekdayCodeSchema).max(7).default([]),
+  isActive: z.boolean().default(true),
+  sortOrder: z.coerce.number().int().min(0).max(500).default(0),
+});
+
+export const superAdminReusableDatePlansSchema = z
+  .array(superAdminReusableDatePlanSchema)
+  .max(80, 'Use up to 80 reusable date plans.')
+  .default([]);
 
 export const superAdminSettingsUpdateSchema = z.object({
   site_name: optionalSettingsText(120),
@@ -445,6 +509,8 @@ export type SuperAdminHomepageDraftUpdateInput = z.infer<
 >;
 export type SuperAdminHomepageRollbackInput = z.infer<typeof superAdminHomepageRollbackSchema>;
 export type SuperAdminSettingsUpdateInput = z.infer<typeof superAdminSettingsUpdateSchema>;
+export type SuperAdminPickupZone = z.infer<typeof superAdminPickupZoneSchema>;
+export type SuperAdminReusableDatePlan = z.infer<typeof superAdminReusableDatePlanSchema>;
 export type SuperAdminFeatureFlagMutationInput = z.infer<
   typeof superAdminFeatureFlagMutationSchema
 >;

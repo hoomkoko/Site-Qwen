@@ -361,7 +361,6 @@ function AdjustCapacityDialog({
             <select value={mode} onChange={(e) => setMode(e.target.value)}>
               <option value="fixed_total">Fixed total</option>
               <option value="per_time_slot">Per time slot</option>
-              <option value="shared_pool">Shared pool</option>
             </select>
           </label>
           <label className="field">
