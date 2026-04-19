@@ -498,6 +498,8 @@ export function TourStudioEditorForm({
     [markDirty]
   );
 
+  const [noEndDate, setNoEndDate] = useState(() => !studio.endDate);
+
   const [addStopOpen, setAddStopOpen] = useState(false);
   const [pendingStopLocation, setPendingStopLocation] = useState<{
     lat: string;
@@ -680,10 +682,25 @@ export function TourStudioEditorForm({
             <span>Start date</span>
             <input type="date" name="startDate" defaultValue={toDateValue(studio.startDate)} />
           </label>
-          <label className="field">
-            <span>End date</span>
-            <input type="date" name="endDate" defaultValue={toDateValue(studio.endDate)} />
-          </label>
+          <div className="field">
+            <div className="field-label-row">
+              <span>End date</span>
+              <label className="field-checkbox-inline">
+                <input
+                  type="checkbox"
+                  checked={noEndDate}
+                  onChange={(e) => setNoEndDate(e.target.checked)}
+                />
+                No end date
+              </label>
+            </div>
+            <input
+              type="date"
+              name="endDate"
+              defaultValue={toDateValue(studio.endDate)}
+              disabled={noEndDate}
+            />
+          </div>
         </div>
         <ValidationSummaryPanel
           title="Basics validation"
