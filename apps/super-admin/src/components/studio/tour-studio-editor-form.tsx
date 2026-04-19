@@ -26,6 +26,7 @@ import {
   MediaPickerMultiField,
   type MediaPickerAsset,
 } from '@/components/workspace/media-picker-field';
+import { GoogleMapsPicker } from '@/components/workspace/google-maps-picker';
 import { TagChipInput } from '@/components/workspace/tag-chip-input';
 import { useToast } from '@/components/workspace/toast';
 import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
@@ -267,6 +268,10 @@ function computeContentScore(studio: SuperAdminTourStudio): number {
   return Math.min(score, 100);
 }
 
+function getDefaultOption(studio: SuperAdminTourStudio): TourStudioOptionCard | null {
+  return studio.options.find((option) => option.isDefault) ?? studio.options[0] ?? null;
+}
+
 // ─── Tour Studio form ─────────────────────────────────────────────────────────
 
 // ─── Main component ───────────────────────────────────────────────────────────
@@ -400,6 +405,47 @@ export function TourStudioEditorForm({
     () => asBoolean(meetingInfo?.customPickupToggle) ?? false
   );
   const [isFeaturedState, setIsFeaturedState] = useState<boolean>(() => studio.isFeatured);
+  const defaultOption = useMemo(() => getDefaultOption(studio), [studio]);
+
+  const primaryMeetingPoint = useMemo(() => {
+    const firstRow = meetingPointRows[0];
+    return {
+      address: asString(firstRow?.address) ?? '',
+      lat: asString(firstRow?.lat) ?? '',
+      lng: asString(firstRow?.lng) ?? '',
+    };
+  }, [meetingPointRows]);
+
+  const handlePrimaryMeetingPointChange = useCallback(
+    (location: { lat: string; lng: string; address: string }) => {
+      setMeetingPointRows((rows) => {
+        if (rows.length === 0) {
+          return [
+            {
+              id: createRowId('meeting', 0),
+              address: location.address,
+              instructions: '',
+              lat: location.lat,
+              lng: location.lng,
+            },
+          ];
+        }
+
+        const [firstRow, ...restRows] = rows;
+        return [
+          {
+            ...firstRow,
+            address: location.address,
+            lat: location.lat,
+            lng: location.lng,
+          },
+          ...restRows,
+        ];
+      });
+      markDirty();
+    },
+    [markDirty]
+  );
 
   // ── Controlled merchandising preset state ────────────────────────────────
   const [selectedMarketingBadges, setSelectedMarketingBadges] = useState<Set<string>>(() => {
@@ -632,9 +678,10 @@ export function TourStudioEditorForm({
         <div className="studio-form-grid">
           <TagChipInput
             name="audienceTags"
-            label="Audience tags"
+            label="Traveler segment tags"
             defaultValue={joinLines(asStringList(taxonomy?.audienceTags))}
             placeholder="e.g. families, couples…"
+            hint="Storefront traveler segments used for filtering and merchandising."
             onChange={markDirty}
           />
           <TagChipInput
@@ -1115,6 +1162,22 @@ export function TourStudioEditorForm({
           />
         )}
 
+        {meetingTypeState !== 'PICKUP_ONLY' && (
+          <div className="field-span-full">
+            <span className="studio-preset-label">Meeting point map</span>
+            <GoogleMapsPicker
+              lat={primaryMeetingPoint.lat}
+              lng={primaryMeetingPoint.lng}
+              address={primaryMeetingPoint.address}
+              onLocationChange={handlePrimaryMeetingPointChange}
+            />
+            <span className="field-hint">
+              Map updates the first meeting point row. You can still add additional points in the
+              table above.
+            </span>
+          </div>
+        )}
+
         <div className="studio-checkbox-grid">
           {meetingTypeState !== 'MEETING_POINT' && (
             <label className="studio-checkbox">
@@ -1512,6 +1575,24 @@ export function TourStudioEditorForm({
             </datalist>
           </label>
           <label className="field field-span-full">
+            <span>Meta title</span>
+            <input
+              type="text"
+              name="metaTitle"
+              defaultValue={asString(seo?.metaTitle)}
+              placeholder="Title used by search engines"
+            />
+          </label>
+          <label className="field field-span-full">
+            <span>Meta description</span>
+            <textarea
+              name="metaDescription"
+              rows={3}
+              defaultValue={asString(seo?.metaDescription)}
+              placeholder="Description used by search engines"
+            />
+          </label>
+          <label className="field field-span-full">
             <span>SEO search snippet</span>
             <textarea
               name="searchSnippet"
@@ -1640,6 +1721,58 @@ export function TourStudioEditorForm({
             <span>Content score</span>
             <strong>{computeContentScore(studio)}/100</strong>
           </div>
+        </div>
+        <div className="studio-inline-preview-grid">
+          <article className="ts-preview-card studio-inline-preview-card">
+            <span className="panel-kicker">Desktop PDP preview</span>
+            <strong>{studio.tour.title || 'Untitled tour'}</strong>
+            <p>{studio.description || 'Add a long description for PDP detail.'}</p>
+            <div className="ts-preview-card-meta">
+              <span>{studio.durationText || 'Duration pending'}</span>
+              <span>{defaultOption?.priceLabel || 'Price pending'}</span>
+              <span>{studio.meetingMode}</span>
+            </div>
+          </article>
+
+          <article className="ts-preview-card studio-inline-preview-card" data-mobile="true">
+            <span className="panel-kicker">Mobile PDP preview</span>
+            <strong>{studio.tour.title || 'Untitled tour'}</strong>
+            <p>{studio.subtitle || 'Add a subtitle for mobile listing context.'}</p>
+            <div className="ts-preview-card-meta">
+              <span>{defaultOption?.priceLabel || 'Price pending'}</span>
+              <span>{studio.highlights.length} highlight(s)</span>
+            </div>
+          </article>
+
+          <article className="ts-preview-card studio-inline-preview-card">
+            <span className="panel-kicker">Listing card preview</span>
+            <strong>{studio.tour.title || 'Untitled tour'}</strong>
+            <p>{studio.subtitle || 'Add a subtitle for listing snippets.'}</p>
+            <div className="ts-preview-card-meta">
+              <span>{studio.durationText || 'Duration pending'}</span>
+              <span>{defaultOption?.priceLabel || 'Price pending'}</span>
+            </div>
+            {defaultOption?.summaryBullets?.length ? (
+              <ul className="ts-preview-bullets">
+                {defaultOption.summaryBullets.slice(0, 3).map((bullet) => (
+                  <li key={bullet}>{bullet}</li>
+                ))}
+              </ul>
+            ) : (
+              <p className="ts-preview-muted">Add option summary bullets for stronger cards.</p>
+            )}
+          </article>
+
+          <article className="ts-preview-card studio-inline-preview-card">
+            <span className="panel-kicker">Checkout summary preview</span>
+            <strong>{defaultOption?.title || 'Default option missing'}</strong>
+            <p>{defaultOption?.cancellationSummary || 'Cancellation summary pending.'}</p>
+            <div className="ts-preview-card-meta">
+              <span>{defaultOption?.priceLabel || 'Price pending'}</span>
+              <span>{studio.meetingMode}</span>
+              <span>{studio.bookingQuestionsCount} booking question(s)</span>
+            </div>
+          </article>
         </div>
         {onOpenPreview ? (
           <div className="stack-row" style={{ marginTop: 12 }}>

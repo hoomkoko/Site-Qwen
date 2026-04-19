@@ -1597,6 +1597,24 @@ textarea {
   font-size: 0.9rem;
 }
 
+.studio-inline-preview-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.studio-inline-preview-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 170px;
+}
+
+.studio-inline-preview-card[data-mobile='true'] {
+  max-width: 360px;
+}
+
 .studio-media-hero {
   overflow: hidden;
   border-radius: 16px;
