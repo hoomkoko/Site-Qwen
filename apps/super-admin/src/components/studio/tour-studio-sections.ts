@@ -1,15 +1,15 @@
 export const TOUR_STUDIO_SECTIONS = [
   ['basics', 'Basics'],
   ['taxonomy', 'Taxonomy'],
+  ['about-activity', 'Summary & trust'],
   ['media', 'Media'],
-  ['itinerary', 'Itinerary'],
-  ['meeting-point', 'Meeting Point'],
-  ['availability', 'Availability'],
-  ['about-activity', 'About This Activity'],
   ['content', 'Content'],
-  ['important-info', 'Important Info'],
-  ['preview', 'Preview & QA'],
+  ['itinerary', 'Itinerary'],
+  ['important-info', 'Important info'],
   ['homepage-merchandising', 'SEO & Merchandising'],
+  ['availability', 'Options overview'],
+  ['meeting-point', 'Options logistics'],
+  ['preview', 'Preview & QA'],
 ] as const;
 
 export type TourStudioSection = (typeof TOUR_STUDIO_SECTIONS)[number][0];

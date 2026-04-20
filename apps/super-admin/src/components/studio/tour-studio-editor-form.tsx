@@ -768,10 +768,10 @@ export function TourStudioEditorForm({
         data-collapsed={currentSection !== 'availability' ? 'true' : 'false'}
       >
         <div className="studio-guided-section-head">
-          <h3>Availability</h3>
+          <h3>Options overview</h3>
           <StatusBadge tone={sectionStatus.availability}>{sectionStatus.availability}</StatusBadge>
         </div>
-        <p>Schedule and capacity health across all active options.</p>
+        <p>Schedule, capacity, and logistics health across all active options.</p>
         <AvailabilityOperationsPanel
           options={studio.options}
           tourId={studio.tour.id ?? ''}
@@ -822,13 +822,14 @@ export function TourStudioEditorForm({
         data-collapsed={currentSection !== 'meeting-point' ? 'true' : 'false'}
       >
         <div className="studio-guided-section-head">
-          <h3>Logistics</h3>
+          <h3>Options logistics</h3>
           <StatusBadge tone={sectionStatus['meeting-point']}>
             {sectionStatus['meeting-point']}
           </StatusBadge>
         </div>
         <p>
-          Product-level logistics are now display-only. Manage meeting and pickup inside options.
+          Option logistics are display-only at the product level. Manage meeting and pickup inside
+          each option.
         </p>
         <div className="studio-fact-grid">
           <div>
@@ -890,12 +891,14 @@ export function TourStudioEditorForm({
         data-collapsed={currentSection !== 'about-activity' ? 'true' : 'false'}
       >
         <div className="studio-guided-section-head">
-          <h3>About this activity</h3>
+          <h3>Summary & trust</h3>
           <StatusBadge tone={sectionStatus['about-activity']}>
             {sectionStatus['about-activity']}
           </StatusBadge>
         </div>
-        <p>Controlled storefront trust facts shown on the product detail page.</p>
+        <p>
+          Product-level trust signals and shared marketing posture shown on the product detail page.
+        </p>
         <div className="studio-form-grid">
           <label className="field">
             <span>Cancellation label</span>
@@ -1569,12 +1572,12 @@ export function TourStudioEditorForm({
               },
               {
                 id: 'pricing',
-                label: 'Pricing & options',
-                done: studio.options.length > 0 && studio.price > 0,
+                label: 'Options',
+                done: studio.options.length > 0,
                 detail:
                   studio.options.length > 0
-                    ? `${studio.options.length} option(s) · ${defaultOption?.priceLabel ?? `From ${studio.price}`}`
-                    : 'No options configured',
+                    ? `${studio.options.length} option(s) · ${defaultOption?.priceLabel ?? 'Price from option'}`
+                    : 'No options configured — create the first option to make this product sellable',
                 section: 'availability' as const,
               },
               {

@@ -10,8 +10,6 @@ import { StudioSubmitButton } from './studio-submit-button';
 
 interface WizardState {
   title: string;
-  subtitle: string;
-  durationText: string;
   categoryId: string;
   destinationId: string;
   locationId: string;
@@ -21,15 +19,12 @@ const IDLE_STATE: StudioMutationState = { status: 'idle', message: '' };
 
 const WIZARD_STEPS = [
   { id: 1, label: 'Product shell' },
-  { id: 2, label: 'Taxonomy' },
-  { id: 3, label: 'Review' },
+  { id: 2, label: 'Review' },
 ] as const;
 
 function buildInitialState(references: TourEditorReferenceData): WizardState {
   return {
     title: '',
-    subtitle: '',
-    durationText: '',
     categoryId: references.categories[0]?.id ?? '',
     destinationId: references.destinations[0]?.id ?? '',
     locationId: references.locations[0]?.id ?? '',
@@ -38,11 +33,8 @@ function buildInitialState(references: TourEditorReferenceData): WizardState {
 
 function isStepValid(step: number, state: WizardState) {
   if (step === 1) {
-    return state.title.trim().length >= 3;
-  }
-
-  if (step === 2) {
     return (
+      state.title.trim().length >= 3 &&
       state.categoryId.trim().length > 0 &&
       state.destinationId.trim().length > 0 &&
       state.locationId.trim().length > 0
@@ -53,7 +45,7 @@ function isStepValid(step: number, state: WizardState) {
 }
 
 export function NewTourShellWizard({ references }: { references: TourEditorReferenceData }) {
-  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [step, setStep] = useState<1 | 2>(1);
   const [state, setState] = useState<WizardState>(() => buildInitialState(references));
   const [mutationState, formAction] = useActionState(createTourStudioAction, IDLE_STATE);
 
@@ -79,7 +71,7 @@ export function NewTourShellWizard({ references }: { references: TourEditorRefer
 
   function nextStep() {
     if (!isStepValid(step, state)) return;
-    setStep((prev) => (prev < 3 ? ((prev + 1) as typeof step) : prev));
+    setStep((prev) => (prev < 2 ? ((prev + 1) as typeof step) : prev));
   }
 
   function prevStep() {
@@ -87,7 +79,7 @@ export function NewTourShellWizard({ references }: { references: TourEditorRefer
   }
 
   function goToStep(target: number) {
-    if (target < 1 || target > 3 || target === step) return;
+    if (target < 1 || target > 2 || target === step) return;
 
     if (target < step) {
       setStep(target as typeof step);
@@ -150,7 +142,7 @@ export function NewTourShellWizard({ references }: { references: TourEditorRefer
           <section className="workspace-panel ts-new-form-panel">
             <div className="panel-head">
               <div>
-                <span className="panel-kicker">Step {step} of 3</span>
+                <span className="panel-kicker">Step {step} of 2</span>
                 <h2>{WIZARD_STEPS.find((item) => item.id === step)?.label}</h2>
               </div>
             </div>
@@ -167,33 +159,6 @@ export function NewTourShellWizard({ references }: { references: TourEditorRefer
                     required
                   />
                 </label>
-                <label className="field field-span-full">
-                  <span>Subtitle</span>
-                  <input
-                    type="text"
-                    value={state.subtitle}
-                    onChange={(event) => update('subtitle', event.target.value)}
-                    placeholder="Optional one-line marketing hook"
-                  />
-                </label>
-                <label className="field">
-                  <span>Marketing duration</span>
-                  <input
-                    type="text"
-                    value={state.durationText}
-                    onChange={(event) => update('durationText', event.target.value)}
-                    placeholder="e.g. 2 hours"
-                  />
-                </label>
-                <p className="field-hint field-span-full">
-                  Pricing, schedule, pickup, questions, add-ons, and policies will be owned by the
-                  first option you create next.
-                </p>
-              </div>
-            )}
-
-            {step === 2 && (
-              <div className="studio-form-grid">
                 <label className="field">
                   <span>Category</span>
                   <select
@@ -236,16 +201,19 @@ export function NewTourShellWizard({ references }: { references: TourEditorRefer
                     ))}
                   </select>
                 </label>
+                <p className="field-hint field-span-full">
+                  Pricing, schedule, pickup, questions, add-ons, and policies will be owned by the
+                  first option you create next. Subtitle, duration, media, and itinerary can be
+                  added in the product editor after the first option is created.
+                </p>
               </div>
             )}
 
-            {step === 3 && (
+            {step === 2 && (
               <form action={formAction} className="studio-form-grid">
                 <input type="hidden" name="createRedirectIntent" value="wizard" />
                 <input type="hidden" name="status" value="draft" />
                 <input type="hidden" name="title" value={state.title} />
-                <input type="hidden" name="subtitle" value={state.subtitle} />
-                <input type="hidden" name="durationText" value={state.durationText} />
                 <input type="hidden" name="categoryId" value={state.categoryId} />
                 <input type="hidden" name="destinationId" value={state.destinationId} />
                 <input type="hidden" name="locationId" value={state.locationId} />
@@ -265,10 +233,6 @@ export function NewTourShellWizard({ references }: { references: TourEditorRefer
                 <div className="field">
                   <span>Location</span>
                   <strong>{locationName}</strong>
-                </div>
-                <div className="field">
-                  <span>Marketing duration</span>
-                  <strong>{state.durationText || 'Will be added later'}</strong>
                 </div>
                 <div className="field field-span-full">
                   <span>Next step</span>
@@ -302,7 +266,7 @@ export function NewTourShellWizard({ references }: { references: TourEditorRefer
             </div>
             <ul className="ts-new-checklist">
               <li>Collect title, category, destination, and location first.</li>
-              <li>Keep media and itinerary for later Tour Studio work.</li>
+              <li>Keep subtitle, media, and itinerary for later product editor work.</li>
               <li>Force first-option creation before normal catalog authoring continues.</li>
               <li>Use the option as the source of truth for pricing, schedule, and pickup.</li>
             </ul>
@@ -319,7 +283,7 @@ export function NewTourShellWizard({ references }: { references: TourEditorRefer
         >
           Back
         </button>
-        {step < 3 ? (
+        {step < 2 ? (
           <button
             type="button"
             className="control-primary-link"
