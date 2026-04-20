@@ -1096,18 +1096,26 @@ function applyOptionComparisons(options: TourStudioOptionCard[]) {
   }));
 }
 
-function buildOptionAlerts(options: readonly TourStudioOptionCard[]) {
+function buildOptionAlerts(
+  options: readonly TourStudioOptionCard[],
+  config?: { requireDefaultOption?: boolean }
+) {
   const alerts: TourStudioAlert[] = [];
   const activeOptions = options.filter((option) => option.status !== 'inactive');
   const defaultCount = options.filter((option) => option.isDefault).length;
+  const requireDefaultOption = config?.requireDefaultOption ?? true;
 
-  if (defaultCount !== 1) {
+  if (defaultCount === 0) {
+    alerts.push({
+      tone: requireDefaultOption ? 'blocked' : 'watch',
+      message: requireDefaultOption
+        ? 'No default option is assigned. Every sellable tour needs exactly one default option.'
+        : 'No default option is assigned yet. Set one before publish.',
+    });
+  } else if (defaultCount > 1) {
     alerts.push({
       tone: 'blocked',
-      message:
-        defaultCount === 0
-          ? 'No default option is assigned. Every sellable tour needs exactly one default option.'
-          : 'Multiple default options detected. Reduce this to one before publish.',
+      message: 'Multiple default options detected. Reduce this to one before publish.',
     });
   }
 
@@ -1757,7 +1765,9 @@ export async function getOptionsStudioWorkspace(params?: {
     selectedTour,
     options,
     selectedOption,
-    alerts: buildOptionAlerts(options),
+    alerts: buildOptionAlerts(options, {
+      requireDefaultOption: selectedTour.lifecycle !== 'draft',
+    }),
     summary: {
       total: options.length,
       defaultCount,

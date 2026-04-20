@@ -9,7 +9,9 @@ export function getTourStudioSectionCompletion(
   studio: SuperAdminTourStudio
 ): Record<TourStudioSection, StudioCompletionState> {
   const readiness = studio.publishReadiness;
-  const optionSummary = summarizeOptionConsistency(studio.options);
+  const optionSummary = summarizeOptionConsistency(studio.options, {
+    requireDefaultOption: studio.status.toLowerCase() !== 'draft',
+  });
   const blockedConsistencyCount = optionSummary.issues.filter(
     (issue) => issue.severity === 'blocked'
   ).length;

@@ -19,6 +19,10 @@ export interface OptionConsistencySummary {
   issues: OptionConsistencyIssue[];
 }
 
+export interface OptionConsistencyConfig {
+  requireDefaultOption?: boolean;
+}
+
 const SCHEDULE_NEEDED = 'Schedule needed';
 
 function isActive(option: TourStudioOptionCard) {
@@ -26,9 +30,11 @@ function isActive(option: TourStudioOptionCard) {
 }
 
 export function deriveOptionConsistencyIssues(
-  options: TourStudioOptionCard[]
+  options: TourStudioOptionCard[],
+  config?: OptionConsistencyConfig
 ): OptionConsistencyIssue[] {
   const issues: OptionConsistencyIssue[] = [];
+  const requireDefaultOption = config?.requireDefaultOption ?? true;
 
   if (options.length === 0) {
     issues.push({
@@ -45,7 +51,7 @@ export function deriveOptionConsistencyIssues(
     issues.push({
       id: 'no-default-option',
       text: 'No default option assigned.',
-      severity: 'blocked',
+      severity: requireDefaultOption ? 'blocked' : 'warning',
     });
   }
   if (defaultOptions.length > 1) {
@@ -113,11 +119,12 @@ export function deriveOptionConsistencyIssues(
 }
 
 export function summarizeOptionConsistency(
-  options: TourStudioOptionCard[]
+  options: TourStudioOptionCard[],
+  config?: OptionConsistencyConfig
 ): OptionConsistencySummary {
   const activeOptions = options.filter(isActive);
   const defaultOptionCount = options.filter((option) => option.isDefault).length;
-  const issues = deriveOptionConsistencyIssues(options);
+  const issues = deriveOptionConsistencyIssues(options, config);
 
   return {
     hasOptions: options.length > 0,

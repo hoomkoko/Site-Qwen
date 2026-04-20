@@ -259,6 +259,7 @@ function deriveContradictions(studio: SuperAdminTourStudio): PreviewQaContradict
 
 export function analyzePreviewQa(studio: SuperAdminTourStudio): PreviewQaAnalysis {
   const issues: PreviewQaIssue[] = [];
+  const requiresStrictDefaultOption = studio.status.toLowerCase() !== 'draft';
 
   if (!studio.heroImage) {
     issues.push({
@@ -302,8 +303,10 @@ export function analyzePreviewQa(studio: SuperAdminTourStudio): PreviewQaAnalysi
     if (!studio.options.some((option) => option.isDefault)) {
       issues.push({
         id: 'default-option-missing',
-        text: 'No default option is assigned, creating ambiguous preview selection.',
-        severity: 'blocker',
+        text: requiresStrictDefaultOption
+          ? 'No default option is assigned, creating ambiguous preview selection.'
+          : 'No default option is assigned yet; set one before publish.',
+        severity: requiresStrictDefaultOption ? 'blocker' : 'warning',
         action: { type: 'open-options', label: 'Set default option' },
         surfaces: ['listing', 'pdp', 'cart', 'checkout'],
       });

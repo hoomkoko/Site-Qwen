@@ -84,7 +84,9 @@ export const SECTION_CARDS: SectionCardDef[] = [
     label: 'Options overview',
     kicker: 'Schedule, capacity & sellability',
     getSummary: (s) => {
-      const activeOptions = summarizeOptionConsistency(s.options).activeOptions;
+      const activeOptions = summarizeOptionConsistency(s.options, {
+        requireDefaultOption: s.status.toLowerCase() !== 'draft',
+      }).activeOptions;
       if (!activeOptions.length) return 'No active options to evaluate';
       const scheduled = activeOptions.filter((o) => o.scheduleSummary !== 'Schedule needed');
       const sellable = activeOptions.filter(
@@ -94,7 +96,9 @@ export const SECTION_CARDS: SectionCardDef[] = [
     },
     getWarnings: (s) => {
       const w: string[] = [];
-      const active = summarizeOptionConsistency(s.options).activeOptions;
+      const active = summarizeOptionConsistency(s.options, {
+        requireDefaultOption: s.status.toLowerCase() !== 'draft',
+      }).activeOptions;
       const needsSchedule = active.filter((o) => o.scheduleSummary === 'Schedule needed');
       if (needsSchedule.length > 0) {
         w.push(`${needsSchedule.length} option(s) missing schedule`);

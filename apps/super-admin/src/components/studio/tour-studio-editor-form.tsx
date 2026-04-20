@@ -242,8 +242,11 @@ export function TourStudioEditorForm({
   const { confirmDiscard } = useUnsavedChangesGuard(isDirty);
   const toast = useToast();
   const optionConsistencyIssues = useMemo(
-    () => deriveOptionConsistencyIssues(studio.options),
-    [studio.options]
+    () =>
+      deriveOptionConsistencyIssues(studio.options, {
+        requireDefaultOption: studio.status.toLowerCase() !== 'draft',
+      }),
+    [studio.options, studio.status]
   );
   const prevStatus = useRef<string>('idle');
 

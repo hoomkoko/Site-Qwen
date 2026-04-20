@@ -17,6 +17,7 @@ import { AdminGatewayError, fetchAdminGateway } from '@/lib/admin-gateway';
 import { normalizeWeekdayCode, normalizeWeekdayCodes } from '@/lib/availability-rule-engine';
 import { getOperationalMasterData } from '@/lib/super-admin-control-data';
 import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
+import { getSuperAdminTourStudio } from '@/lib/super-admin-studio-data';
 
 export interface StudioMutationState {
   status: 'idle' | 'success' | 'error';
@@ -987,6 +988,48 @@ async function demoteOtherDefaultOptions(tourId: string, keepOptionId: string) {
   );
 }
 
+async function ensureTourHasInitialOption(tourId: string, tourTitle: string) {
+  const existingOptions = await listTourOptionDefaults(tourId);
+  if (existingOptions.length > 0) {
+    return existingOptions[0].id;
+  }
+
+  const firstOptionTitle =
+    tourTitle.trim().length > 0 ? `${tourTitle.trim()} - Standard` : 'Standard option';
+  const created = await fetchAdminGateway<{ id: string }>(`/api/admin/tours/${tourId}/options`, {
+    method: 'POST',
+    body: JSON.stringify({
+      title: firstOptionTitle,
+      description: null,
+      status: 'draft',
+      price: 0,
+      childPrice: null,
+      originalPrice: null,
+      discountPct: null,
+      pricingType: 'PER_PERSON',
+      isDefault: false,
+      isPopular: false,
+      reserveNowPay: true,
+      sortOrder: 0,
+      greetingLang: null,
+      meetingPoint: null,
+      cancellationHrs: null,
+      languages: [],
+      timeSlots: [],
+      summaryBullets: [],
+      availabilityNote: null,
+      meetingOverride: null,
+      pricingTiers: [],
+      scheduleRules: null,
+      capacityRules: null,
+      policyOverrides: null,
+      optionContent: null,
+    }),
+  });
+
+  return created.id;
+}
+
 export async function createTourStudioAction(
   _previousState: StudioMutationState,
   formData: FormData
@@ -1000,6 +1043,8 @@ export async function createTourStudioAction(
       message: parsed.error.issues[0]?.message ?? 'Tour form validation failed.',
     };
   }
+
+  let createdTourId: string | null = null;
 
   try {
     const createRedirectIntent =
@@ -1039,14 +1084,22 @@ export async function createTourStudioAction(
         endDate: parsed.data.endDate || null,
       }),
     });
+    createdTourId = created.id;
+    const initialOptionId = await ensureTourHasInitialOption(created.id, parsed.data.title);
 
-    revalidateCatalogPaths(created.id);
+    revalidateCatalogPaths(created.id, initialOptionId);
     if (createRedirectIntent === 'wizard') {
-      redirect(`/tours/${created.id}?onboarding=1&step=option&createOption=1`);
+      redirect(`/tours/${created.id}?onboarding=1&step=option&optionId=${initialOptionId}`);
     }
     redirect(`/tours/${created.id}`);
   } catch (error) {
     if (isRedirectError(error)) throw error;
+    if (createdTourId) {
+      await fetchAdminGateway(`/api/admin/tours/${createdTourId}`, {
+        method: 'DELETE',
+      }).catch(() => undefined);
+      revalidateCatalogPaths(createdTourId);
+    }
     return {
       status: 'error',
       message:
@@ -1446,6 +1499,36 @@ export async function updateTourReleaseAction(formData: FormData) {
     return;
   }
 
+  if (parsed.data.action === 'publish') {
+    const studio = await getSuperAdminTourStudio(parsed.data.tourId);
+    if (!studio) {
+      redirect(
+        `/tours/${parsed.data.tourId}?actionStatus=error&actionMessage=${encodeURIComponent(
+          'Publish validation failed because this tour could not be loaded.'
+        )}`
+      );
+    }
+
+    if (studio.publishReadiness.blockers.length > 0) {
+      const summarizedBlockers = studio.publishReadiness.blockers
+        .slice(0, 2)
+        .map((item) => item.trim())
+        .filter((item) => item.length > 0)
+        .join(' ');
+      const remaining =
+        studio.publishReadiness.blockers.length > 2
+          ? ` (+${studio.publishReadiness.blockers.length - 2} more)`
+          : '';
+      const message = summarizedBlockers
+        ? `Publish blocked. Resolve readiness blockers first: ${summarizedBlockers}${remaining}`
+        : 'Publish blocked. Resolve readiness blockers first.';
+
+      redirect(
+        `/tours/${parsed.data.tourId}?actionStatus=error&actionMessage=${encodeURIComponent(message)}`
+      );
+    }
+  }
+
   try {
     const response = await fetchAdminGateway<{ message?: string }>(
       `/api/admin/tours/${parsed.data.tourId}/release`,
@@ -1466,6 +1549,7 @@ export async function updateTourReleaseAction(formData: FormData) {
       )}`
     );
   } catch (error) {
+    if (isRedirectError(error)) throw error;
     const message =
       error instanceof AdminGatewayError
         ? error.message
