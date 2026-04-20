@@ -15,7 +15,7 @@ import {
   type ColumnDef,
   type RowData,
 } from '@/components/workspace/inline-repeater-table';
-import { LanguageMultiSelect } from '@/components/workspace/language-selector';
+import { LANGUAGES } from '@/components/workspace/language-selector';
 import {
   OperatingWindowBuilder,
   type OperatingWindow,
@@ -1402,30 +1402,29 @@ export function OptionStudioEditorForm({
               <p className="field-hint">No languages configured.</p>
             )}
             <div className="studio-language-add-row">
-              <LanguageMultiSelect
-                name="_addLanguageSelect"
-                label=""
+              <select
                 defaultValue=""
-                hint=""
-                onChange={(value) => {
-                  if (!value) return;
-                  const langs = value.split('\n').filter(Boolean);
-                  const existing = new Set(languageModes.map((m) => m.language));
-                  const toAdd = langs.filter((l) => !existing.has(l));
-                  if (toAdd.length > 0) {
-                    setLanguageModes([
-                      ...languageModes,
-                      ...toAdd.map((l) => ({
-                        language: l,
-                        inPerson: true,
-                        audio: false,
-                        written: false,
-                      })),
-                    ]);
-                    markDirty();
-                  }
+                onChange={(e) => {
+                  const code = e.target.value;
+                  if (!code) return;
+                  if (languageModes.some((m) => m.language === code)) return;
+                  setLanguageModes([
+                    ...languageModes,
+                    { language: code, inPerson: true, audio: false, written: false },
+                  ]);
+                  e.target.value = '';
+                  markDirty();
                 }}
-              />
+              >
+                <option value="">Add language…</option>
+                {LANGUAGES.filter((l) => !languageModes.some((m) => m.language === l.code)).map(
+                  (l) => (
+                    <option key={l.code} value={l.code}>
+                      {l.name}
+                    </option>
+                  )
+                )}
+              </select>
             </div>
           </div>
           <label className="field">
