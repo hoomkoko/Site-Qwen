@@ -1,8 +1,8 @@
-export { FormSubmitButton } from '../workspace/form-submit-button';
-export { DayOfWeekSelector } from '../workspace/day-of-week-selector';
-export { BlackoutDateRangeList } from '../workspace/blackout-date-range-list';
-export { OperatingWindowBuilder } from '../workspace/operating-window-builder';
-export { TimeSlotList } from '../workspace/time-slot-list';
-export { TimezoneSelect } from '../workspace/timezone-select';
-export { TagChipInput } from '../workspace/tag-chip-input';
-export { GoogleMapsPicker } from '../workspace/google-maps-picker';
+export { FormSubmitButton } from './form-submit-button';
+export { DayOfWeekSelector } from './day-of-week-selector';
+export { BlackoutDateRangeList } from './blackout-date-range-list';
+export { OperatingWindowBuilder } from './operating-window-builder';
+export { TimeSlotList } from './time-slot-list';
+export { TimezoneSelect } from './timezone-select';
+export { TagChipInput } from './tag-chip-input';
+export { GoogleMapsPicker } from './google-maps-picker';

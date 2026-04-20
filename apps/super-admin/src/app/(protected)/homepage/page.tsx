@@ -13,7 +13,7 @@ import {
   ErrorState,
   MetricBlock,
   UnsavedChangesBar,
-} from '@/components/workspace/control-plane-primitives';
+} from '@/components/ui/control-plane-primitives';
 import { buildSuperAdminBreadcrumbs } from '@/components/shell/super-admin-route-inventory';
 import { AdminGatewayError } from '@/lib/admin-gateway';
 import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
@@ -53,7 +53,7 @@ export default async function HomepagePage() {
 
   if (workspace instanceof AdminGatewayError) {
     return (
-      <div className="workspace-page">
+      <div className="cp-page">
         <ControlPageHeader
           eyebrow="Homepage"
           title="Homepage editor"
@@ -163,7 +163,7 @@ export default async function HomepagePage() {
         </section>
 
         <section className="homepage-command-deck">
-          <section className="workspace-panel studio-section merch-comparison-panel">
+          <section className="cp-panel studio-section merch-comparison-panel">
             <div className="merch-comparison-header">
               <div>
                 <ControlSectionHeader
@@ -265,7 +265,7 @@ export default async function HomepagePage() {
 
         <section className="merchandising-grid">
           <div className="merchandising-main">
-            <section className="workspace-panel studio-section">
+            <section className="cp-panel studio-section">
               <HomepageControlForm
                 workspace={workspace}
                 mediaAssets={mediaAssets}
@@ -275,7 +275,7 @@ export default async function HomepagePage() {
           </div>
 
           <aside className="merchandising-rail">
-            <section className="workspace-panel studio-section">
+            <section className="cp-panel studio-section">
               <ControlSectionHeader
                 title="Publish checklist"
                 description="Soft warnings only. Publishing stays available, but the issues below still route to real fixes."

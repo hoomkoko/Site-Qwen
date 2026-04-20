@@ -22,7 +22,7 @@ export function ModulePlaceholderPage({
   secondaryLabel?: string;
 }) {
   return (
-    <div className="workspace-page">
+    <div className="cp-page">
       <section className="workspace-header">
         <div>
           <span className="eyebrow">{eyebrow}</span>
@@ -54,7 +54,7 @@ export function ModulePlaceholderPage({
         </article>
       </section>
 
-      <section className="workspace-panel studio-section">
+      <section className="cp-panel studio-section">
         <div className="panel-head">
           <div>
             <span className="panel-kicker">What exists now</span>

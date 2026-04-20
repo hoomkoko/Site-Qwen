@@ -4,7 +4,7 @@ import {
   ControlPageHeader,
   ErrorState,
   MetricBlock,
-} from '@/components/workspace/control-plane-primitives';
+} from '@/components/ui/control-plane-primitives';
 import { SeasonPlansEditor } from '@/components/settings/operational-masters-editor';
 import { AdminGatewayError } from '@/lib/admin-gateway';
 import { getOperationalMasterData } from '@/lib/super-admin-control-data';
@@ -23,7 +23,7 @@ export default async function SeasonPlansPage() {
 
   if (masterData instanceof AdminGatewayError) {
     return (
-      <div className="workspace-page">
+      <div className="cp-page">
         <ControlPageHeader
           eyebrow="Settings / Season Plans"
           title="Season plans unavailable"
@@ -35,7 +35,7 @@ export default async function SeasonPlansPage() {
   }
 
   return (
-    <div className="workspace-page cp-settings-page sa-settings-page">
+    <div className="cp-page cp-settings-page sa-settings-page">
       <ControlPageHeader
         eyebrow="Settings / Season Plans"
         title="Shared season plans"

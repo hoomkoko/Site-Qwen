@@ -3,12 +3,15 @@
 import { useActionState, useEffect, useMemo, useState } from 'react';
 
 import type { HomepageMerchandisingWorkspace } from '@/lib/super-admin-merchandising-data';
-import type { MediaPickerAsset } from '@/components/workspace/media-picker-field';
+import type { MediaPickerAsset } from '@/components/feature/media/media-picker-field';
 import {
   type HomepageMutationState,
   saveHomepageDraftAction,
 } from '@/app/(protected)/homepage/actions';
-import { MediaPickerField, MediaPickerMultiField } from '@/components/workspace/media-picker-field';
+import {
+  MediaPickerField,
+  MediaPickerMultiField,
+} from '@/components/feature/media/media-picker-field';
 
 import { StudioSubmitButton } from './studio-submit-button';
 import { asBoolean, asRecord, asString, asStringList } from './studio-data-helpers';
@@ -715,7 +718,7 @@ export function HomepageControlForm({
           {blocks.map((block, index) => (
             <article
               key={block.id}
-              className="workspace-panel studio-section homepage-block-panel"
+              className="cp-panel studio-section homepage-block-panel"
               data-expanded={expandedBlockId === block.id ? 'true' : 'false'}
             >
               <div className="panel-head">
@@ -1030,7 +1033,7 @@ export function HomepageControlForm({
                     />
                   </div>
 
-                  <div className="workspace-panel studio-section homepage-block-preview">
+                  <div className="cp-panel studio-section homepage-block-preview">
                     <div className="panel-head">
                       <div>
                         <span className="panel-kicker">Preview</span>

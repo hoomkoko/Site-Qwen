@@ -1,4 +1,4 @@
-import { SeverityBadge } from '@/components/workspace/control-plane-primitives';
+import { SeverityBadge } from '@/components/ui/control-plane-primitives';
 
 export interface KpiCardData {
   key: string;

@@ -1,1 +1,1 @@
-export { ReviewsQueue } from '../../workspace/reviews-queue';
+export { ReviewsQueue } from './reviews-queue';

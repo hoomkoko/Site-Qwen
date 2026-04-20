@@ -2,7 +2,7 @@
 
 import type { Dispatch, SetStateAction } from 'react';
 
-import { FormSubmitButton } from '@/components/workspace/form-submit-button';
+import { FormSubmitButton } from '@/components/forms/form-submit-button';
 import { AlertDialog } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { buildFeatureFlagFormState, toDatetimeLocalValue } from './settings-config';
@@ -72,7 +72,7 @@ export function FeatureFlagEditor({
 }: FeatureFlagEditorProps) {
   return (
     <>
-      <section className="workspace-panel sa-settings-flag-editor">
+      <section className="cp-panel sa-settings-flag-editor">
         <div className="cp-section-header">
           <div>
             <h2>{selectedFlag ? selectedFlag.name : 'Create feature flag'}</h2>

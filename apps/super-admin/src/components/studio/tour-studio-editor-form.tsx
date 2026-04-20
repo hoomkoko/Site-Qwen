@@ -14,16 +14,16 @@ import {
   PublishReadinessPanel,
   UnsavedChangesBar,
   ValidationSummaryPanel,
-} from '@/components/workspace/control-plane-primitives';
-import { InlineRepeaterTable, type RowData } from '@/components/workspace/inline-repeater-table';
+} from '@/components/ui/control-plane-primitives';
+import { InlineRepeaterTable, type RowData } from '@/components/data/inline-repeater-table';
 import {
   MediaPickerField,
   MediaPickerMultiField,
   type MediaPickerAsset,
-} from '@/components/workspace/media-picker-field';
-import { GoogleMapsPicker } from '@/components/workspace/google-maps-picker';
-import { TagChipInput } from '@/components/workspace/tag-chip-input';
-import { useToast } from '@/components/workspace/toast';
+} from '@/components/feature/media/media-picker-field';
+import { GoogleMapsPicker } from '@/components/forms/google-maps-picker';
+import { TagChipInput } from '@/components/forms/tag-chip-input';
+import { useToast } from '@/components/ui/toast';
 import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { deriveOptionConsistencyIssues } from '@/lib/option-consistency-checks';
 import type { SuperAdminTourStudio, TourStudioOptionCard } from '@/lib/super-admin-studio-data';

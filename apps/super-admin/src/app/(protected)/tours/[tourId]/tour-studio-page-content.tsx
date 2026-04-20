@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 
-import { ControlPageHeader, ErrorState } from '@/components/workspace/control-plane-primitives';
+import { ControlPageHeader, ErrorState } from '@/components/ui/control-plane-primitives';
 import { TourStudioWorkspace } from '@/components/studio/tour-studio-workspace';
 import type { TourStudioSection } from '@/components/studio/tour-studio-sections';
 import { resolveTourStudioSection } from '@/components/studio/tour-studio-sections';
@@ -77,7 +77,7 @@ export default async function TourStudioPageContent({ params, searchParams }: To
 
   if (studio instanceof AdminGatewayError) {
     return (
-      <div className="workspace-page">
+      <div className="cp-page">
         <ControlPageHeader
           eyebrow="Tours / Studio"
           title="Tour editor"

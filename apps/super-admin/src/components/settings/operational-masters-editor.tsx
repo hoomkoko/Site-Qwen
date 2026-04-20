@@ -15,9 +15,9 @@ import {
   InlineRepeaterTable,
   type ColumnDef,
   type RowData,
-} from '@/components/workspace/inline-repeater-table';
-import { FormSubmitButton } from '@/components/workspace/form-submit-button';
-import { useToast } from '@/components/workspace/toast';
+} from '@/components/data/inline-repeater-table';
+import { FormSubmitButton } from '@/components/forms/form-submit-button';
+import { useToast } from '@/components/ui/toast';
 
 import type {
   SuperAdminAgeRange,
@@ -266,7 +266,7 @@ export function PickupZonesEditor({ zones }: { zones: SuperAdminPickupZone[] }) 
   useActionFeedback(state);
 
   return (
-    <section className="workspace-panel sa-settings-editor-panel">
+    <section className="cp-panel sa-settings-editor-panel">
       <header className="cp-section-header">
         <div>
           <h2>{zones.length} shared pickup zone(s)</h2>
@@ -306,7 +306,7 @@ export function SeasonPlansEditor({ plans }: { plans: SuperAdminReusableDatePlan
   useActionFeedback(state);
 
   return (
-    <section className="workspace-panel sa-settings-editor-panel">
+    <section className="cp-panel sa-settings-editor-panel">
       <header className="cp-section-header">
         <div>
           <h2>{plans.length} season plan(s)</h2>
@@ -351,7 +351,7 @@ export function AgeRangesEditor({ ageRanges }: { ageRanges: SuperAdminAgeRange[]
   useActionFeedback(state);
 
   return (
-    <section className="workspace-panel sa-settings-editor-panel">
+    <section className="cp-panel sa-settings-editor-panel">
       <header className="cp-section-header">
         <div>
           <h2>{ageRanges.length} age range(s)</h2>
@@ -389,7 +389,7 @@ export function SeasonPresetsEditor({ presets }: { presets: SuperAdminSeasonPres
   useActionFeedback(state);
 
   return (
-    <section className="workspace-panel sa-settings-editor-panel">
+    <section className="cp-panel sa-settings-editor-panel">
       <header className="cp-section-header">
         <div>
           <h2>{presets.length} season preset(s)</h2>

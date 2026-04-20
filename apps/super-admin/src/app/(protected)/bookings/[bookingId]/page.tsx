@@ -5,7 +5,7 @@ import {
   ControlEditorHeader,
   ControlEditorPageLayout,
   SeverityBadge,
-} from '@/components/workspace/control-plane-primitives';
+} from '@/components/ui/control-plane-primitives';
 import { buildSuperAdminBreadcrumbs } from '@/components/shell/super-admin-route-inventory';
 import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
 import {
@@ -190,7 +190,7 @@ export default async function BookingDetailPage({ params, searchParams }: PagePr
         <div className="booking-detail-main">
           {activeTab === 'summary' && (
             <>
-              <section className="workspace-panel booking-card">
+              <section className="cp-panel booking-card">
                 <h2 className="booking-card-title">Booking summary</h2>
                 <div className="booking-summary-grid">
                   <article className="booking-summary-item">
@@ -228,7 +228,7 @@ export default async function BookingDetailPage({ params, searchParams }: PagePr
                 </div>
               </section>
 
-              <section className="workspace-panel booking-card">
+              <section className="cp-panel booking-card">
                 <h2 className="booking-card-title booking-card-title-small">Issue triage</h2>
                 {booking.issues.length > 0 ? (
                   <div className="booking-detail-issue-list">
@@ -253,7 +253,7 @@ export default async function BookingDetailPage({ params, searchParams }: PagePr
           )}
 
           {activeTab === 'customer' && (
-            <section className="workspace-panel booking-card">
+            <section className="cp-panel booking-card">
               <h2 className="booking-card-title">Customer</h2>
               <div className="booking-customer-block">
                 <div>
@@ -287,7 +287,7 @@ export default async function BookingDetailPage({ params, searchParams }: PagePr
           )}
 
           {activeTab === 'payments' && (
-            <section className="workspace-panel booking-card">
+            <section className="cp-panel booking-card">
               <h2 className="booking-card-title">Payments</h2>
               {booking.participants.length > 0 && (
                 <div className="booking-breakdown">
@@ -339,7 +339,7 @@ export default async function BookingDetailPage({ params, searchParams }: PagePr
 
           {activeTab === 'communications' && (
             <>
-              <section className="workspace-panel booking-card">
+              <section className="cp-panel booking-card">
                 <h2 className="booking-card-title">Communications</h2>
                 <div className="booking-rail-actions booking-communications-actions">
                   <form action={resendConfirmationFormAction}>
@@ -368,7 +368,7 @@ export default async function BookingDetailPage({ params, searchParams }: PagePr
                 </div>
               </section>
               {booking.timeline.length > 0 && (
-                <section className="workspace-panel booking-card">
+                <section className="cp-panel booking-card">
                   <h2 className="booking-card-title booking-card-title-small">
                     Communication timeline
                   </h2>
@@ -391,7 +391,7 @@ export default async function BookingDetailPage({ params, searchParams }: PagePr
           {activeTab === 'audit' && (
             <>
               {booking.timeline.length > 0 && (
-                <section className="workspace-panel booking-card">
+                <section className="cp-panel booking-card">
                   <h2 className="booking-card-title booking-card-title-small">Activity timeline</h2>
                   <div className="version-timeline">
                     {booking.timeline.map((event) => (
@@ -406,7 +406,7 @@ export default async function BookingDetailPage({ params, searchParams }: PagePr
                   </div>
                 </section>
               )}
-              <section className="workspace-panel booking-card">
+              <section className="cp-panel booking-card">
                 <h2 className="booking-card-title booking-card-title-small">Metadata</h2>
                 <div className="booking-metadata-list">
                   <div className="booking-metadata-row">
@@ -432,7 +432,7 @@ export default async function BookingDetailPage({ params, searchParams }: PagePr
         </div>
 
         <div className="booking-detail-rail">
-          <section className="workspace-panel booking-rail-card">
+          <section className="cp-panel booking-rail-card">
             <h3 className="booking-rail-heading">Actions</h3>
             <div className="booking-rail-actions">
               {booking.status !== 'cancelled' && booking.status !== 'refunded' && (

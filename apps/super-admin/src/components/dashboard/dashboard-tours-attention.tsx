@@ -1,6 +1,6 @@
 import Link from 'next/link';
 
-import { EmptyState, ErrorState } from '@/components/workspace/control-plane-primitives';
+import { EmptyState, ErrorState } from '@/components/ui/control-plane-primitives';
 import type { SuperAdminTourRecord } from '@/lib/super-admin-data';
 
 export function DashboardToursAttention({

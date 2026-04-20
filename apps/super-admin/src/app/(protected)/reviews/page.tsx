@@ -2,11 +2,11 @@ import {
   ControlPageHeader,
   MetricBlock,
   ControlMetricStrip,
-} from '@/components/workspace/control-plane-primitives';
+} from '@/components/ui/control-plane-primitives';
 import Link from 'next/link';
 import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
 import { getReviewsWorkspace } from '@/lib/super-admin-control-data';
-import { ReviewsQueue } from '@/components/workspace/reviews-queue';
+import { ReviewsQueue } from '@/components/feature/reviews/reviews-queue';
 
 export const metadata = {
   title: 'Reviews — SeaLand OS',

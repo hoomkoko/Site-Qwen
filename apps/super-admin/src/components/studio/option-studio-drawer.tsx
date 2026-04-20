@@ -8,7 +8,7 @@ import {
   setOptionDefaultAction,
 } from '@/app/(protected)/tours/actions';
 import { StatusBadge } from '@/components/shell/status-badge';
-import { SeverityBadge } from '@/components/workspace/control-plane-primitives';
+import { SeverityBadge } from '@/components/ui/control-plane-primitives';
 import {
   createEmptyOptionCard,
   type SuperAdminTourStudio,

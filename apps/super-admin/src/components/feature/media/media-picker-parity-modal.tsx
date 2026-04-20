@@ -131,7 +131,7 @@ export function MediaPickerParityModal({ assets }: { assets: MediaPickerParityAs
   }
 
   return (
-    <section className="workspace-panel studio-section">
+    <section className="cp-panel studio-section">
       <div className="panel-head">
         <div>
           <span className="panel-kicker">Picker parity</span>
@@ -163,7 +163,7 @@ export function MediaPickerParityModal({ assets }: { assets: MediaPickerParityAs
             role="dialog"
             aria-modal="true"
             aria-labelledby="media-picker-title"
-            className="workspace-panel media-picker-dialog"
+            className="cp-panel media-picker-dialog"
           >
             <div className="panel-head media-picker-header">
               <div>

@@ -1,4 +1,4 @@
-import { SeverityBadge } from '@/components/workspace/control-plane-primitives';
+import { SeverityBadge } from '@/components/ui/control-plane-primitives';
 import type {
   BookingIssue,
   BookingIssueSeverity,

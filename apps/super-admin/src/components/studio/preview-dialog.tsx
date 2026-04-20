@@ -1,10 +1,10 @@
-﻿'use client';
+'use client';
 
 import Link from 'next/link';
 import { useCallback, useMemo, useRef, useState } from 'react';
 
-import { SeverityBadge } from '@/components/workspace/control-plane-primitives';
-import type { MediaPickerAsset } from '@/components/workspace/media-picker-field';
+import { SeverityBadge } from '@/components/ui/control-plane-primitives';
+import type { MediaPickerAsset } from '@/components/feature/media/media-picker-field';
 import type { SuperAdminTourStudio } from '@/lib/super-admin-studio-data';
 
 import { analyzePreviewQa, type PreviewSurface } from './preview-qa-engine';

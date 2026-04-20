@@ -10,8 +10,8 @@ import {
   adminReplyAction,
   IDLE,
 } from '@/app/(protected)/reviews/actions';
-import { useToast } from '@/components/workspace/toast';
-import { FormSubmitButton } from './form-submit-button';
+import { useToast } from '@/components/ui/toast';
+import { FormSubmitButton } from '@/components/forms/form-submit-button';
 
 // ─── Status badge ─────────────────────────────────────────────────────────────
 

@@ -19,8 +19,8 @@ import {
   type PendingReviewRow,
   type KpiCardData,
 } from '@/components/dashboard';
-import { ControlPageHeader, ErrorState } from '@/components/workspace/control-plane-primitives';
-import { DashboardDateRange } from '@/components/workspace/dashboard-date-range';
+import { ControlPageHeader, ErrorState } from '@/components/ui/control-plane-primitives';
+import { DashboardDateRange } from '@/components/data/dashboard-date-range';
 import { AdminGatewayError, fetchAdminGateway } from '@/lib/admin-gateway';
 import {
   bookingNetAmount,
@@ -102,7 +102,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
   if (bookingsRes.status === 'rejected') {
     if (bookingsRes.reason instanceof AdminGatewayError) {
       return (
-        <div className="workspace-page">
+        <div className="cp-page">
           <ControlPageHeader
             eyebrow="Dashboard"
             title="Dashboard"
@@ -474,7 +474,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
     .slice(0, 12);
 
   return (
-    <div className="workspace-page ds-page">
+    <div className="cp-page ds-page">
       {/* ── Header ── */}
       <div className="ds-page-header-block">
         <ControlPageHeader

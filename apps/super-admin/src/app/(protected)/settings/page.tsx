@@ -1,4 +1,4 @@
-import { ControlPageHeader, ErrorState } from '@/components/workspace/control-plane-primitives';
+import { ControlPageHeader, ErrorState } from '@/components/ui/control-plane-primitives';
 import { AdminGatewayError, getAdminGatewayBaseUrl } from '@/lib/admin-gateway';
 import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
 import {
@@ -32,7 +32,7 @@ export default async function SettingsPage({
 
   if (workspace instanceof AdminGatewayError) {
     return (
-      <div className="workspace-page">
+      <div className="cp-page">
         <ControlPageHeader
           eyebrow="Settings"
           title="Workspace settings"

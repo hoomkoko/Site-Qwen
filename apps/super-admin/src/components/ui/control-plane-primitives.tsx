@@ -37,9 +37,7 @@ export function ControlPageShell({
   className?: string;
 }) {
   return (
-    <div className={['workspace-page cp-page-shell', className].filter(Boolean).join(' ')}>
-      {children}
-    </div>
+    <div className={['cp-page cp-page-shell', className].filter(Boolean).join(' ')}>{children}</div>
   );
 }
 
@@ -266,7 +264,7 @@ export function ControlPanel({
   raised?: boolean;
 }) {
   return (
-    <section className="workspace-panel" data-surface={raised ? 'raised' : 'default'}>
+    <section className="cp-panel" data-surface={raised ? 'raised' : 'default'}>
       {children}
     </section>
   );

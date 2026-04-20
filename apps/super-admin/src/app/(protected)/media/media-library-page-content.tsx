@@ -15,16 +15,16 @@ import {
   EmptyState,
   MetricBlock,
   TableToolbar,
-} from '@/components/workspace/control-plane-primitives';
-import { FormSubmitButton } from '@/components/workspace/form-submit-button';
-import { MediaLibraryBatchReview } from '@/components/workspace/media-library-batch-review';
-import { MediaLibraryReorderBoard } from '@/components/workspace/media-library-reorder-board';
+} from '@/components/ui/control-plane-primitives';
+import { FormSubmitButton } from '@/components/forms/form-submit-button';
+import { MediaLibraryBatchReview } from '@/components/feature/media/media-library-batch-review';
+import { MediaLibraryReorderBoard } from '@/components/feature/media/media-library-reorder-board';
 import {
   MediaLibraryTabBar,
   type MediaLibraryTab,
-} from '@/components/workspace/media-library-tab-bar';
-import { MediaPickerParityModal } from '@/components/workspace/media-picker-parity-modal';
-import { MediaUploadQueue } from '@/components/workspace/media-upload-queue';
+} from '@/components/feature/media/media-library-tab-bar';
+import { MediaPickerParityModal } from '@/components/feature/media/media-picker-parity-modal';
+import { MediaUploadQueue } from '@/components/feature/media/media-upload-queue';
 import { AdminGatewayError } from '@/lib/admin-gateway';
 import { formatFileSize } from '@/lib/format-helpers';
 import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
@@ -522,7 +522,7 @@ export default async function MediaLibraryPageContent({
 
   if (workspace instanceof AdminGatewayError) {
     return (
-      <div className="workspace-page">
+      <div className="cp-page">
         <ControlPageHeader
           eyebrow="Content & Media / Library"
           title="Media library workspace"
@@ -554,7 +554,7 @@ export default async function MediaLibraryPageContent({
     .slice(0, DUPLICATE_WATCH_LIMIT);
 
   return (
-    <div className="workspace-page cp-media-page">
+    <div className="cp-page cp-media-page">
       <ControlPageHeader
         eyebrow="Content & Media / Library"
         title="Media library workspace"
@@ -694,7 +694,7 @@ export default async function MediaLibraryPageContent({
 
           <section className="workspace-grid cp-media-browser-layout">
             {/* Asset browser */}
-            <article className="workspace-panel">
+            <article className="cp-panel">
               <ControlSectionHeader
                 title={`Asset browser (${filteredAssets.length})`}
                 description="Filter and scan assets, then select one to inspect and review in the right panel."
@@ -749,7 +749,7 @@ export default async function MediaLibraryPageContent({
             </article>
 
             {/* Inspector + embedded review form (P3-02, P3-04) */}
-            <aside className="workspace-panel cp-media-inspector-panel">
+            <aside className="cp-panel cp-media-inspector-panel">
               <ControlSectionHeader
                 title="Asset inspector"
                 description="Quality posture, crop previews, and review form for the selected asset."
@@ -770,10 +770,10 @@ export default async function MediaLibraryPageContent({
       {/* ── Tab: Upload ────────────────────────────────────────── */}
       {activeTab === 'upload' && (
         <section className="workspace-grid">
-          <article className="workspace-panel ml-upload-panel">
+          <article className="cp-panel ml-upload-panel">
             <MediaUploadQueue />
           </article>
-          <article className="workspace-panel">
+          <article className="cp-panel">
             <ControlSectionHeader
               title="Usage references"
               description="Top placement surfaces by active asset count."
@@ -797,7 +797,7 @@ export default async function MediaLibraryPageContent({
 
       {/* ── Tab: Review Queue ──────────────────────────────────── */}
       {activeTab === 'review' && (
-        <section className="workspace-panel ml-review-panel">
+        <section className="cp-panel ml-review-panel">
           <ControlSectionHeader
             title={`Review queue (${reviewQueue.length})`}
             description="Triage assets needing content, quality, or policy decisions. Select multiple for batch actions."
@@ -835,7 +835,7 @@ export default async function MediaLibraryPageContent({
 
       {/* ── Tab: Duplicates ────────────────────────────────────── */}
       {activeTab === 'duplicates' && (
-        <section className="workspace-panel ml-dup-panel">
+        <section className="cp-panel ml-dup-panel">
           <ControlSectionHeader
             title={`Duplicate watch (${duplicateWatch.length})`}
             description="Side-by-side comparison of duplicate pairs. Archive one to resolve each conflict."

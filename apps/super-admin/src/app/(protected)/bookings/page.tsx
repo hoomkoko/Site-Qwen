@@ -9,7 +9,7 @@ import {
   ControlStandardPageHeader,
   MetricBlock,
   TableToolbar,
-} from '@/components/workspace/control-plane-primitives';
+} from '@/components/ui/control-plane-primitives';
 import { buildSuperAdminBreadcrumbs } from '@/components/shell/super-admin-route-inventory';
 import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
 import {

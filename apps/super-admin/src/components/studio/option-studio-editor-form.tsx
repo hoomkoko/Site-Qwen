@@ -8,20 +8,20 @@ import {
   updateOptionStudioAction,
 } from '@/app/(protected)/tours/actions';
 import { StatusBadge } from '@/components/shell/status-badge';
-import { UnsavedChangesBar } from '@/components/workspace/control-plane-primitives';
-import { DayOfWeekSelector } from '@/components/workspace/day-of-week-selector';
+import { UnsavedChangesBar } from '@/components/ui/control-plane-primitives';
+import { DayOfWeekSelector } from '@/components/forms/day-of-week-selector';
 import {
   InlineRepeaterTable,
   type ColumnDef,
   type RowData,
-} from '@/components/workspace/inline-repeater-table';
-import { LANGUAGES } from '@/components/workspace/language-selector';
+} from '@/components/data/inline-repeater-table';
+import { LANGUAGES } from '@/components/data/language-selector';
 import {
   OperatingWindowBuilder,
   type OperatingWindow,
-} from '@/components/workspace/operating-window-builder';
-import { TimezoneSelect } from '@/components/workspace/timezone-select';
-import { useToast } from '@/components/workspace/toast';
+} from '@/components/forms/operating-window-builder';
+import { TimezoneSelect } from '@/components/forms/timezone-select';
+import { useToast } from '@/components/ui/toast';
 import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { normalizeWeekdayCode } from '@/lib/availability-rule-engine';
 import { resolveOptionContent } from '@/lib/option-content';

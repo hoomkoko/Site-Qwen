@@ -159,7 +159,7 @@ export function PricingRuleSimulationPanel({
   }, [basePrice, costBasis, daysBefore, groupSize, includeInactive, occupancyPct, rules, tourId]);
 
   return (
-    <section className="workspace-panel pricing-sim-panel">
+    <section className="cp-panel pricing-sim-panel">
       <div className="panel-head">
         <div>
           <span className="panel-kicker">Simulation</span>

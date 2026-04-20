@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import { StatusBadge } from '@/components/shell/status-badge';
 import {
@@ -22,13 +22,6 @@ interface AvailabilityDerivedCalendarProps {
   onToggleAll: () => void;
   onToggleOption: (optionId: string) => void;
   onEditOption?: (optionId: string) => void;
-}
-
-interface SelectedCellDescriptor {
-  key: string;
-  option: TourStudioOptionCard;
-  calendar: DerivedAvailabilityCalendar;
-  day: DerivedAvailabilityDay;
 }
 
 const STATE_LABELS: Record<DerivedAvailabilityDay['state'], string> = {
@@ -110,20 +103,15 @@ export function AvailabilityDerivedCalendar({
     [rows]
   );
 
-  useEffect(() => {
-    if (!cells.length) {
-      setSelectedCellKey(null);
-      return;
-    }
-
+  const effectiveSelectedCellKey = useMemo(() => {
+    if (!cells.length) return null;
     if (selectedCellKey && cells.some((cell) => cell.key === selectedCellKey)) {
-      return;
+      return selectedCellKey;
     }
-
-    setSelectedCellKey(getFallbackSelection(rows));
+    return getFallbackSelection(rows);
   }, [cells, rows, selectedCellKey]);
 
-  const selectedCell = cells.find((cell) => cell.key === selectedCellKey) ?? null;
+  const selectedCell = cells.find((cell) => cell.key === effectiveSelectedCellKey) ?? null;
 
   if (!rows.length) {
     return null;
@@ -215,7 +203,9 @@ export function AvailabilityDerivedCalendar({
                         className="avail-calendar-day-btn"
                         data-state={day.state}
                         data-selected={
-                          selectedCellKey === buildCellKey(option.id, day.date) ? 'true' : undefined
+                          effectiveSelectedCellKey === buildCellKey(option.id, day.date)
+                            ? 'true'
+                            : undefined
                         }
                         onClick={() => setSelectedCellKey(buildCellKey(option.id, day.date))}
                         title={`${formatFullDate(day.date)} — ${STATE_LABELS[day.state]}`}

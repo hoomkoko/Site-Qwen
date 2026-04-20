@@ -85,7 +85,7 @@ export function MediaLibraryReorderBoard({ assets, action }: MediaLibraryReorder
   }
 
   return (
-    <section className="workspace-panel studio-section">
+    <section className="cp-panel studio-section">
       <div className="panel-head">
         <div>
           <span className="panel-kicker">Reorder queue</span>

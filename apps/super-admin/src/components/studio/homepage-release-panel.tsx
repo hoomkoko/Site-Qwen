@@ -62,7 +62,7 @@ export function HomepageReleasePanel({
   return (
     <>
       {showScheduler ? (
-        <section className="workspace-panel studio-section">
+        <section className="cp-panel studio-section">
           <div className="panel-head">
             <div>
               <span className="panel-kicker">Scheduled release</span>
@@ -130,7 +130,7 @@ export function HomepageReleasePanel({
         </section>
       ) : null}
 
-      <section className="workspace-panel studio-section">
+      <section className="cp-panel studio-section">
         <div className="panel-head">
           <div>
             <span className="panel-kicker">Publish control</span>
@@ -171,7 +171,7 @@ export function HomepageReleasePanel({
         </form>
       </section>
 
-      <section className="workspace-panel studio-section">
+      <section className="cp-panel studio-section">
         <div className="panel-head">
           <div>
             <span className="panel-kicker">Versions</span>

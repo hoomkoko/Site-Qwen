@@ -7,7 +7,7 @@
     "dev": "npm run prepare:assets && next dev --port 3002",
     "build": "npm run prepare:assets && next build",
     "start": "node ./scripts/start-standalone.mjs",
-    "lint": "eslint .",
+    "lint": "eslint . && npm run check:style-governance",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -15,7 +15,8 @@
     "check:client-boundaries": "node ./scripts/check-client-boundaries.mjs",
     "check:file-limits": "node ./scripts/check-file-limits.mjs",
     "check:optimistic-usage": "node ./scripts/check-optimistic-usage.mjs",
-    "check:performance-bars": "node ./scripts/check-performance-bars.mjs"
+    "check:performance-bars": "node ./scripts/check-performance-bars.mjs",
+    "check:style-governance": "node ./scripts/check-style-governance.mjs"
   },
   "dependencies": {
     "@sealand/admin-sdk": "*",

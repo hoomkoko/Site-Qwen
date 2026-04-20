@@ -1,1 +1,1 @@
-export { UsersAccessTable } from '../../workspace/users-access-table';
+export { UsersAccessTable } from './users-access-table';

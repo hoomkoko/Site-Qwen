@@ -9,9 +9,9 @@ import {
   type SettingsMutationState,
 } from '@/app/(protected)/settings/actions';
 import { Badge } from '@/components/ui/badge';
-import { FormSubmitButton } from '@/components/workspace/form-submit-button';
+import { FormSubmitButton } from '@/components/forms/form-submit-button';
 import { useSuperAdminTelemetry } from '@/components/telemetry/super-admin-telemetry';
-import { useToast } from '@/components/workspace/toast';
+import { useToast } from '@/components/ui/toast';
 import {
   SETTINGS_FIELDS_BY_TAB,
   type ManagedSettingKey,
@@ -85,7 +85,7 @@ export function SettingsSectionForm({ tab, settingsByKey }: SettingsSectionFormP
   }, [fields.length, router, state.message, state.status, tab, toast, trackAction]);
 
   return (
-    <section className="workspace-panel sa-settings-editor-panel">
+    <section className="cp-panel sa-settings-editor-panel">
       <header className="cp-section-header">
         <div>
           <h2>{fields.length} managed values</h2>

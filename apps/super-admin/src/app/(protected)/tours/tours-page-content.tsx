@@ -7,7 +7,7 @@ import {
   ErrorState,
   MetricBlock,
   TableToolbar,
-} from '@/components/workspace/control-plane-primitives';
+} from '@/components/ui/control-plane-primitives';
 import { AdminGatewayError } from '@/lib/admin-gateway';
 import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
 import { type SuperAdminTourRecord, listSuperAdminTours } from '@/lib/super-admin-data';
@@ -129,7 +129,7 @@ export default async function ToursCatalogPageContent({ searchParams }: PageProp
   } catch (error) {
     if (error instanceof AdminGatewayError) {
       return (
-        <div className="workspace-page">
+        <div className="cp-page">
           <ControlPageHeader
             eyebrow="Tours"
             title="Tours"
@@ -169,7 +169,7 @@ export default async function ToursCatalogPageContent({ searchParams }: PageProp
     activeView !== 'all';
 
   return (
-    <div className="workspace-page cp-tours-page">
+    <div className="cp-page cp-tours-page">
       <form id={BATCH_FORM_ID} action={updateToursBatchAction} className="cp-hidden-form" />
 
       <ControlPageHeader

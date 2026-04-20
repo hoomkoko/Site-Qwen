@@ -6,8 +6,8 @@ import { useRouter } from 'next/navigation';
 import { SETTINGS_IDLE_STATE, toggleFeatureFlagAction } from '@/app/(protected)/settings/actions';
 import { useSuperAdminTelemetry } from '@/components/telemetry/super-admin-telemetry';
 import { Badge } from '@/components/ui/badge';
-import { FormSubmitButton } from '@/components/workspace/form-submit-button';
-import { useToast } from '@/components/workspace/toast';
+import { FormSubmitButton } from '@/components/forms/form-submit-button';
+import { useToast } from '@/components/ui/toast';
 import {
   deriveLifecycle,
   type FeatureFlagRecord,
@@ -77,7 +77,7 @@ export function FeatureFlagList({
   const flags = featureFlags?.flags ?? [];
 
   return (
-    <aside className="workspace-panel sa-settings-flag-list">
+    <aside className="cp-panel sa-settings-flag-list">
       <div className="cp-section-header">
         <div>
           <h2>Flag registry</h2>

@@ -1,14 +1,12 @@
-# Workspace Legacy Layer
+# Workspace Retired
 
-`components/workspace/` is now a compatibility layer.
+`components/workspace/` is retired.
 
-ADR-07 adopts this ownership model:
+ADR-07 migration completed the move to:
+- `components/ui/`
+- `components/forms/`
+- `components/data/`
+- `components/feature/<surface>/`
+- `components/shell/`
 
-- `components/ui/`: reusable primitives
-- `components/forms/`: reusable form controls
-- `components/data/`: reusable data/filter/query widgets
-- `components/feature/<surface>/`: surface-owned feature components
-- `components/shell/`: app chrome and route infrastructure
-
-Existing workspace files remain here until their owning surface or primitive migration is complete.
-New imports should prefer the categorized entry points when an equivalent exists.
+Do not add new files or imports under this folder.

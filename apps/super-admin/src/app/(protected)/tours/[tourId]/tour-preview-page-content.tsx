@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 
 import { StatusBadge } from '@/components/shell/status-badge';
 import { MediaImage } from '@/components/ui';
-import { ControlPageHeader, SeverityBadge } from '@/components/workspace/control-plane-primitives';
+import { ControlPageHeader, SeverityBadge } from '@/components/ui/control-plane-primitives';
 import { analyzePreviewQa } from '@/components/studio/preview-qa-engine';
 import { AdminGatewayError } from '@/lib/admin-gateway';
 import {
@@ -34,7 +34,7 @@ export default async function TourPreviewPageContent({ params, searchParams }: P
 
   if (studio instanceof AdminGatewayError) {
     return (
-      <div className="workspace-page">
+      <div className="cp-page">
         <ControlPageHeader
           eyebrow="Tours / Preview"
           title="Preview unavailable"
@@ -90,7 +90,7 @@ export default async function TourPreviewPageContent({ params, searchParams }: P
   const buildTabHref = (tab: PreviewTab) => `/tours/${tourId}/preview?tab=${tab}`;
 
   return (
-    <div className="workspace-page">
+    <div className="cp-page">
       <ControlPageHeader
         eyebrow="Tours / Preview"
         title={`Preview: ${studio.tour.title}`}
@@ -242,7 +242,7 @@ export default async function TourPreviewPageContent({ params, searchParams }: P
 
                     {studio.includes.length > 0 && (
                       <div>
-                        <h3 className="preview-section-title">What's included</h3>
+                        <h3 className="preview-section-title">What&apos;s included</h3>
                         <ul className="preview-list">
                           {studio.includes.map((item) => (
                             <li key={item}>{item}</li>
@@ -374,7 +374,7 @@ export default async function TourPreviewPageContent({ params, searchParams }: P
             )}
           </div>
 
-          <aside className="preview-warnings-rail workspace-panel">
+          <aside className="preview-warnings-rail cp-panel">
             <div className="panel-head">
               <div>
                 <span className="panel-kicker">QA</span>

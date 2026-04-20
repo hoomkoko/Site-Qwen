@@ -9,7 +9,7 @@ import {
   updateTourQuickAction,
 } from '@/app/(protected)/tours/actions';
 import { AlertDialog, EmptyState, Tooltip } from '@/components/ui';
-import { useToast } from '@/components/workspace/toast';
+import { useToast } from '@/components/ui/toast';
 import { Drawer, DrawerFact, DrawerFactGrid, DrawerSection } from '@/components/ui';
 import type {
   MediaHealthState,

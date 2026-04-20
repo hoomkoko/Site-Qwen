@@ -135,7 +135,7 @@ export function EditorSessionPresence({
   const tone = error !== null ? 'watch' : summary?.lockState === 'conflict' ? 'blocked' : 'ready';
 
   return (
-    <section className="workspace-panel studio-section">
+    <section className="cp-panel studio-section">
       <div className="panel-head">
         <div>
           <span className="panel-kicker">Editor presence</span>

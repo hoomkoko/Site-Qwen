@@ -185,7 +185,7 @@ export function DashboardChartGrid({ data }: { data: ChartPanelData }) {
   return (
     <section className="s2d-chart-grid" aria-label="Trend charts">
       <article
-        className="workspace-panel s2d-panel"
+        className="cp-panel s2d-panel"
         data-emphasis={data.emphasis.has('revenue') ? 'high' : 'normal'}
       >
         <div className="s2d-panel-head">
@@ -219,7 +219,7 @@ export function DashboardChartGrid({ data }: { data: ChartPanelData }) {
         />
       </article>
       <article
-        className="workspace-panel s2d-panel"
+        className="cp-panel s2d-panel"
         data-emphasis={data.emphasis.has('bookings') ? 'high' : 'normal'}
       >
         <div className="s2d-panel-head">
@@ -257,7 +257,7 @@ export function DashboardChartGrid({ data }: { data: ChartPanelData }) {
         />
       </article>
       <article
-        className="workspace-panel s2d-panel"
+        className="cp-panel s2d-panel"
         data-emphasis={data.emphasis.has('cancellation') ? 'high' : 'normal'}
       >
         <div className="s2d-panel-head">
@@ -292,7 +292,7 @@ export function DashboardChartGrid({ data }: { data: ChartPanelData }) {
         />
       </article>
       <article
-        className="workspace-panel s2d-panel"
+        className="cp-panel s2d-panel"
         data-emphasis={data.emphasis.has('funnel') ? 'high' : 'normal'}
       >
         <div className="s2d-panel-head">

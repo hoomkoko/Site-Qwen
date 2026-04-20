@@ -25,7 +25,7 @@ export function SettingsHistoryRail({
   gatewayOrigin,
 }: SettingsHistoryRailProps) {
   return (
-    <aside className="workspace-panel sa-settings-rail">
+    <aside className="cp-panel sa-settings-rail">
       <div className="cp-section-header">
         <div>
           <h2>Operational notes</h2>

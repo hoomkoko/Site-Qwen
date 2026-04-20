@@ -1,2 +1,2 @@
-export { DashboardDateRange } from '../workspace/dashboard-date-range';
-export { GovernanceFilterPresets } from '../workspace/governance-filter-presets';
+export { DashboardDateRange } from './dashboard-date-range';
+export { GovernanceFilterPresets } from './governance-filter-presets';

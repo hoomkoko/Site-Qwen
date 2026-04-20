@@ -94,7 +94,7 @@ export function NewTourShellWizard({ references }: { references: TourEditorRefer
   }
 
   return (
-    <div className="workspace-page ts-new-page">
+    <div className="cp-page ts-new-page">
       <header className="ts-new-header">
         <div className="ts-new-header-left">
           <Link href="/tours" className="ts-back-link">
@@ -139,7 +139,7 @@ export function NewTourShellWizard({ references }: { references: TourEditorRefer
 
       <div className="ts-new-body">
         <main className="ts-new-canvas">
-          <section className="workspace-panel ts-new-form-panel">
+          <section className="cp-panel ts-new-form-panel">
             <div className="panel-head">
               <div>
                 <span className="panel-kicker">Step {step} of 2</span>
@@ -257,7 +257,7 @@ export function NewTourShellWizard({ references }: { references: TourEditorRefer
         </main>
 
         <aside className="ts-new-sidebar">
-          <section className="workspace-panel ts-new-summary">
+          <section className="cp-panel ts-new-summary">
             <div className="panel-head">
               <div>
                 <span className="panel-kicker">Creation policy</span>

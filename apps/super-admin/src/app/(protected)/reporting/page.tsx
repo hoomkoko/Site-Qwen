@@ -7,8 +7,8 @@ import {
   EmptyState,
   ErrorState,
   MetricBlock,
-} from '@/components/workspace/control-plane-primitives';
-import { DashboardDateRange } from '@/components/workspace/dashboard-date-range';
+} from '@/components/ui/control-plane-primitives';
+import { DashboardDateRange } from '@/components/data/dashboard-date-range';
 import { normalizeRole } from '@/components/shell/super-admin-route-inventory';
 import { AdminGatewayError } from '@/lib/admin-gateway';
 import {
@@ -228,7 +228,7 @@ export default async function ReportingPage({
   } catch (error) {
     if (error instanceof AdminGatewayError) {
       return (
-        <div className="workspace-page">
+        <div className="cp-page">
           <ControlPageHeader
             eyebrow="Reporting"
             title="Operating review"
@@ -375,7 +375,7 @@ export default async function ReportingPage({
   }
 
   return (
-    <div className="workspace-page rp-page">
+    <div className="cp-page rp-page">
       <ControlPageHeader
         eyebrow="Reporting"
         title="Operating review"
@@ -393,7 +393,7 @@ export default async function ReportingPage({
         }
       />
 
-      <section className="rp-toolbar workspace-panel">
+      <section className="rp-toolbar cp-panel">
         <DashboardDateRange
           current={window.key}
           compareEnabled={window.compareEnabled}
@@ -472,7 +472,7 @@ export default async function ReportingPage({
           </a>
         </div>
         <div className="rp-chart-grid">
-          <article className="workspace-panel rp-chart-panel">
+          <article className="cp-panel rp-chart-panel">
             <ControlSectionHeader
               title="Revenue trend"
               description="Primary financial metric using net revenue after cancellation."
@@ -485,7 +485,7 @@ export default async function ReportingPage({
               formatValue={formatTRY}
             />
           </article>
-          <article className="workspace-panel">
+          <article className="cp-panel">
             <ControlSectionHeader
               title="Channel contribution"
               description="Channel-level share of booking volume and net revenue."
@@ -555,7 +555,7 @@ export default async function ReportingPage({
           </a>
         </div>
         <div className="rp-chart-grid">
-          <article className="workspace-panel rp-chart-panel">
+          <article className="cp-panel rp-chart-panel">
             <ControlSectionHeader
               title="Bookings trend"
               description="Booking volume over the selected window."
@@ -566,7 +566,7 @@ export default async function ReportingPage({
               compareData={previousBookingsSeries}
             />
           </article>
-          <article className="workspace-panel">
+          <article className="cp-panel">
             <ControlSectionHeader
               title="Tour performance"
               description="Top tours ranked by net revenue, with booking volume and cancellation posture."
@@ -641,7 +641,7 @@ export default async function ReportingPage({
           </a>
         </div>
         <div className="rp-chart-grid">
-          <article className="workspace-panel rp-chart-panel">
+          <article className="cp-panel rp-chart-panel">
             <ControlSectionHeader
               title="Storefront conversion funnel"
               description={`Homepage visit to paid booking. Overall conversion ${overallConversion}%`}
@@ -663,7 +663,7 @@ export default async function ReportingPage({
           </a>
         </div>
         <div className="rp-chart-grid">
-          <article className="workspace-panel rp-chart-panel">
+          <article className="cp-panel rp-chart-panel">
             <ControlSectionHeader
               title="Cancellation trend"
               description="Daily cancellation and refund rate as a percentage of bookings."
@@ -676,7 +676,7 @@ export default async function ReportingPage({
               formatValue={(value) => `${value.toFixed(1)}%`}
             />
           </article>
-          <article className="workspace-panel rp-chart-panel">
+          <article className="cp-panel rp-chart-panel">
             <ControlSectionHeader
               title="Refund watchlist"
               description="Counts of bookings pushing finance or support follow-up."
@@ -711,7 +711,7 @@ export default async function ReportingPage({
           </a>
         </div>
         <div className="rp-chart-grid">
-          <article className="workspace-panel rp-chart-panel">
+          <article className="cp-panel rp-chart-panel">
             <ControlSectionHeader
               title="Support load"
               description="Cases that still need operator attention before the review closes."
@@ -726,7 +726,7 @@ export default async function ReportingPage({
               ))}
             </div>
           </article>
-          <article className="workspace-panel">
+          <article className="cp-panel">
             <ControlSectionHeader
               title="Issue breakdown"
               description="Operator-facing issue buckets from the booking stream."
@@ -768,7 +768,7 @@ export default async function ReportingPage({
       </section>
 
       <section className="rp-lower-grid">
-        <article className="workspace-panel">
+        <article className="cp-panel">
           <ControlSectionHeader
             title="Operating review notes"
             description="Suggested operator readout for the current date window."

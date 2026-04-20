@@ -12,7 +12,7 @@ import {
   undoConfirmationActionResult,
 } from '@/app/(protected)/bookings/actions';
 import { AlertDialog, Tooltip } from '@/components/ui';
-import { useToast } from '@/components/workspace/toast';
+import { useToast } from '@/components/ui/toast';
 
 export function BookingRowActions({
   booking,

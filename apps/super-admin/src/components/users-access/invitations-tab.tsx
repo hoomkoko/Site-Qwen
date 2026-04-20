@@ -5,7 +5,7 @@ import { useId, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { extractCreateStaffUserTempPassword } from '@/lib/super-admin-users-access-utils';
-import { useToast } from '@/components/workspace/toast';
+import { useToast } from '@/components/ui/toast';
 
 const ADMIN_ROLES = [
   { value: 'ADMIN', label: 'Super Admin (admin role)' },
@@ -221,7 +221,7 @@ export function UsersAccessProvisioningPanel({
 }: UsersAccessProvisioningPanelProps) {
   return (
     <div className="workspace-grid">
-      <section id={inviteSectionId} className="ur-section workspace-panel">
+      <section id={inviteSectionId} className="ur-section cp-panel">
         <div className="ur-section-header">
           <h2 className="ur-section-title">Invite staff user</h2>
           <p className="ur-section-desc">
@@ -245,7 +245,7 @@ export function UsersAccessProvisioningPanel({
         </div>
       </section>
 
-      <section className="ur-section workspace-panel">
+      <section className="ur-section cp-panel">
         <div className="ur-section-header">
           <h2 className="ur-section-title">Create staff user</h2>
           <p className="ur-section-desc">

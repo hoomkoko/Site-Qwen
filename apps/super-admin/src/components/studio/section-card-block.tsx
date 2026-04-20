@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useRef } from 'react';
 
 import { StatusBadge } from '@/components/shell/status-badge';
-import { SeverityBadge } from '@/components/workspace/control-plane-primitives';
+import { SeverityBadge } from '@/components/ui/control-plane-primitives';
 import type { SuperAdminTourStudio } from '@/lib/super-admin-studio-data';
 
 import type { SectionCardDef } from './tour-studio-section-cards';

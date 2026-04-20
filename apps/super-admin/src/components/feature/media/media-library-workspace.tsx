@@ -11,9 +11,9 @@ import {
 import { formatFileSize } from '@/lib/format-helpers';
 import { MediaImage } from '@/components/ui';
 
-import { FormSubmitButton } from './form-submit-button';
-import { MediaLibraryReorderBoard } from './media-library-reorder-board';
-import { MediaUploadQueue } from './media-upload-queue';
+import { FormSubmitButton } from '@/components/forms/form-submit-button';
+import { MediaLibraryReorderBoard } from '@/components/feature/media/media-library-reorder-board';
+import { MediaUploadQueue } from '@/components/feature/media/media-upload-queue';
 import { StatusBadge } from '@/components/shell/status-badge';
 
 // ─── Types ────────────────────────────────────────────────────────────────────

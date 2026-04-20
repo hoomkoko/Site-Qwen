@@ -12,8 +12,8 @@ import {
   type StudioMutationState,
 } from '@/app/(protected)/users-access/actions';
 import { ConfirmSubmitButton, EmptyState } from '@/components/ui';
-import { FormSubmitButton } from '@/components/workspace/form-submit-button';
-import { useToast } from '@/components/workspace/toast';
+import { FormSubmitButton } from '@/components/forms/form-submit-button';
+import { useToast } from '@/components/ui/toast';
 
 const ADMIN_ROLES = [
   { value: 'SUPER_ADMIN', label: 'Super Admin' },

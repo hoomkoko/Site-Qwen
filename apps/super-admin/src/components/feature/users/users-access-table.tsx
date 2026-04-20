@@ -13,7 +13,7 @@ import {
   type StudioMutationState,
 } from '@/app/(protected)/users-access/actions';
 import { extractCreateStaffUserTempPassword } from '@/lib/super-admin-users-access-utils';
-import { FormSubmitButton } from './form-submit-button';
+import { FormSubmitButton } from '@/components/forms/form-submit-button';
 
 type CreateUserState = StudioMutationState & { tempPassword?: string };
 type StaffUserProvisionMode = 'create' | 'invite';

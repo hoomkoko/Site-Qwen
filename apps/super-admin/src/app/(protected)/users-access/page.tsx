@@ -6,7 +6,7 @@ import {
   ControlMetricStrip,
   ControlPageHeader,
   MetricBlock,
-} from '@/components/workspace/control-plane-primitives';
+} from '@/components/ui/control-plane-primitives';
 import {
   UsersAccessProvisioningPanel,
   UsersTabNav,

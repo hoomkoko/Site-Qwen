@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
-import { ControlPageHeader, MetricBlock } from '@/components/workspace/control-plane-primitives';
+import { ControlPageHeader, MetricBlock } from '@/components/ui/control-plane-primitives';
 import { useSuperAdminTelemetry } from '@/components/telemetry/super-admin-telemetry';
 import { FeatureFlagsPanel } from './feature-flags-panel';
 import { SettingsHistoryRail } from './settings-history-rail';
@@ -93,7 +93,7 @@ export function SettingsWorkspace({
   }
 
   return (
-    <div className="workspace-page cp-settings-page sa-settings-page">
+    <div className="cp-page cp-settings-page sa-settings-page">
       <ControlPageHeader
         eyebrow="Settings"
         title="Workspace settings"
@@ -138,7 +138,7 @@ export function SettingsWorkspace({
         />
       </section>
 
-      <section className="workspace-panel sa-settings-tab-shell">
+      <section className="cp-panel sa-settings-tab-shell">
         <div className="cp-section-header">
           <div>
             <h2>Shared operational masters</h2>
@@ -164,7 +164,7 @@ export function SettingsWorkspace({
         </div>
       </section>
 
-      <section className="workspace-panel sa-settings-tab-shell">
+      <section className="cp-panel sa-settings-tab-shell">
         <div className="cp-section-header">
           <div>
             <h2>{activeTabMeta.label}</h2>

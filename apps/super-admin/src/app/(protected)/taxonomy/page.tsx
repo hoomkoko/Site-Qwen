@@ -9,8 +9,8 @@ import {
   ErrorState,
   MetricBlock,
   SeverityBadge,
-} from '@/components/workspace/control-plane-primitives';
-import { MediaPickerField } from '@/components/workspace/media-picker-field';
+} from '@/components/ui/control-plane-primitives';
+import { MediaPickerField } from '@/components/feature/media/media-picker-field';
 import { AdminGatewayError } from '@/lib/admin-gateway';
 import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
 import {
@@ -70,7 +70,7 @@ export default async function TaxonomyPage({
 
   if (categoriesWorkspace instanceof AdminGatewayError) {
     return (
-      <div className="workspace-page">
+      <div className="cp-page">
         <ControlPageHeader
           eyebrow="Taxonomy"
           title="Categories and destinations"
@@ -83,7 +83,7 @@ export default async function TaxonomyPage({
 
   if (destinationsWorkspace instanceof AdminGatewayError) {
     return (
-      <div className="workspace-page">
+      <div className="cp-page">
         <ControlPageHeader
           eyebrow="Taxonomy"
           title="Categories and destinations"
@@ -131,7 +131,7 @@ export default async function TaxonomyPage({
   const activePane = params.pane === 'destinations' ? 'destinations' : 'categories';
 
   return (
-    <div className="workspace-page taxonomy-page">
+    <div className="cp-page taxonomy-page">
       <ControlPageHeader
         eyebrow="Taxonomy"
         title="Categories and destinations"
@@ -153,7 +153,7 @@ export default async function TaxonomyPage({
         <p className={`form-alert form-alert-${feedbackStatus}`}>{params.taxonomyMessage}</p>
       ) : null}
 
-      <section className="workspace-panel taxonomy-pane-switcher" aria-label="Taxonomy panes">
+      <section className="cp-panel taxonomy-pane-switcher" aria-label="Taxonomy panes">
         <div className="taxonomy-pane-switcher-copy">
           <span className="panel-kicker">Split workspace</span>
           <strong>{activePane === 'categories' ? 'Categories first' : 'Destinations first'}</strong>
@@ -223,7 +223,7 @@ export default async function TaxonomyPage({
       </section>
 
       <section className="taxonomy-split-layout" data-priority={activePane}>
-        <article className="workspace-panel taxonomy-pane">
+        <article className="cp-panel taxonomy-pane">
           <ControlSectionHeader
             title="Categories"
             description="Storefront categories for authoring, search, and homepage block composition."
@@ -408,7 +408,7 @@ export default async function TaxonomyPage({
           </ControlDataTable>
         </article>
 
-        <article className="workspace-panel taxonomy-pane">
+        <article className="cp-panel taxonomy-pane">
           <ControlSectionHeader
             title="Destinations"
             description="Homepage discovery destinations and ordering controls, managed beside category governance."
@@ -595,7 +595,7 @@ export default async function TaxonomyPage({
       </section>
 
       {categoriesWorkspace.summary.uncategorizedTours > 0 ? (
-        <section className="workspace-panel taxonomy-followup-panel">
+        <section className="cp-panel taxonomy-followup-panel">
           <ControlSectionHeader
             title="Action required"
             description="Tours without categories undermine storefront discovery and reporting consistency."

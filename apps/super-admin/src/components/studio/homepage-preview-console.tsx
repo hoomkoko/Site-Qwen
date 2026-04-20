@@ -82,7 +82,7 @@ export function HomepagePreviewConsole({
   );
 
   return (
-    <section className="workspace-panel studio-section homepage-preview-console">
+    <section className="cp-panel studio-section homepage-preview-console">
       <div className="homepage-preview-console-head">
         <div>
           <span className="panel-kicker">Preview console</span>

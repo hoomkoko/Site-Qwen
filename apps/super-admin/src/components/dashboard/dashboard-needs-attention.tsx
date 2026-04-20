@@ -1,6 +1,6 @@
 import Link from 'next/link';
 
-import { SeverityBadge } from '@/components/workspace/control-plane-primitives';
+import { SeverityBadge } from '@/components/ui/control-plane-primitives';
 
 export interface NeedsAttentionItem {
   id: string;

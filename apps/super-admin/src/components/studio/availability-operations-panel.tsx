@@ -8,7 +8,7 @@ import {
   deriveAvailabilityCalendar,
   type DerivedAvailabilityCalendar,
 } from '@/lib/availability-rule-engine';
-import { ValidationSummaryPanel } from '@/components/workspace/control-plane-primitives';
+import { ValidationSummaryPanel } from '@/components/ui/control-plane-primitives';
 import type { TourStudioOptionCard } from '@/lib/super-admin-studio-data';
 
 import { issues } from './studio-data-helpers';

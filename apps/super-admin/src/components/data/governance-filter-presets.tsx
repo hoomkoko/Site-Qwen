@@ -224,7 +224,7 @@ export function GovernanceFilterPresets({ scope }: GovernanceFilterPresetsProps)
   }
 
   return (
-    <section className="workspace-panel governance-preset-bar">
+    <section className="cp-panel governance-preset-bar">
       <div className="panel-head">
         <div>
           <span className="panel-kicker">Saved presets</span>

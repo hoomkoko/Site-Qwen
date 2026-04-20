@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { StatusBadge } from '@/components/shell/status-badge';
-import type { MediaPickerAsset } from '@/components/workspace/media-picker-field';
+import type { MediaPickerAsset } from '@/components/feature/media/media-picker-field';
 import type { SuperAdminTourStudio } from '@/lib/super-admin-studio-data';
 
 import { OptionStudioDrawer } from './option-studio-drawer';
@@ -139,7 +139,7 @@ export function TourStudioWorkspace({
       }
       handleFocusSection('basics');
     },
-    [handleFocusSection]
+    [handleFocusSection, requiresFirstOption]
   );
 
   const onboardingProgress = useMemo(() => {
@@ -233,7 +233,7 @@ export function TourStudioWorkspace({
       )}
 
       {onboardingActive && (
-        <section className="workspace-panel ts-onboarding-strip" aria-label="New tour onboarding">
+        <section className="cp-panel ts-onboarding-strip" aria-label="New tour onboarding">
           <div className="ts-onboarding-head">
             <div>
               <span className="panel-kicker">Guided handoff</span>
