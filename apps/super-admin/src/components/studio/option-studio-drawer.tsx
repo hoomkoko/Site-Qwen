@@ -528,7 +528,7 @@ export function OptionStudioDrawer({
             {view !== 'list' && view !== 'compare' && selectedOption ? (
               <div className="ts-drawer-edit-header-content">
                 <button type="button" className="ts-drawer-back-btn" onClick={handleBackToList}>
-                  ← Options
+                  {'\u2190 Options'}
                 </button>
                 <div className="ts-drawer-edit-identity">
                   <div className="ts-drawer-edit-title-row">
@@ -548,7 +548,7 @@ export function OptionStudioDrawer({
             ) : view === 'compare' ? (
               <div className="ts-drawer-edit-header-content">
                 <button type="button" className="ts-drawer-back-btn" onClick={handleBackToList}>
-                  â† Options
+                  {'\u2190 Options'}
                 </button>
                 <div className="ts-drawer-edit-identity">
                   <div className="ts-drawer-edit-title-row">

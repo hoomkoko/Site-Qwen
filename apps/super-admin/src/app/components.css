@@ -272,7 +272,7 @@ textarea {
 }
 
 .nav-section-chevron::after {
-  content: 'Ã¢â‚¬Âº';
+  content: '\203A';
   font-size: 0.9rem;
   line-height: 1;
 }
@@ -7416,7 +7416,7 @@ body {
 }
 
 .tour-badge-option[data-selected='true']::before {
-  content: 'Ã¢Å“â€œ ';
+  content: '\2713 ';
 }
 
 /* Stat values */
@@ -15314,7 +15314,7 @@ body {
 }
 
 .ts-type-hints li::before {
-  content: 'Ã‚Â·';
+  content: '\00B7';
   position: absolute;
   left: 0;
   color: var(--text-muted);
@@ -16110,7 +16110,7 @@ body {
 }
 
 .ts-option-preview-bullets li::before {
-  content: 'Ã‚Â·';
+  content: '\00B7';
   position: absolute;
   left: 4px;
   color: var(--text-muted);
@@ -19008,7 +19008,7 @@ body {
 }
 
 .ui-select-shell::after {
-  content: 'Ã¢Å’â€ž';
+  content: '\25BE';
   position: absolute;
   right: 12px;
   top: 50%;
