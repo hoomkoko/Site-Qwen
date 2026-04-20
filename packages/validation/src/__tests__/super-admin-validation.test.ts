@@ -15,6 +15,9 @@ test('super-admin tour create schema accepts a valid minimal draft', async () =>
     pricingType: 'PER_PERSON',
     mainImage: 'https://example.com/hero.jpg',
     isFeatured: true,
+    categoryId: 'cat_1',
+    destinationId: 'dest_1',
+    locationId: 'loc_1',
     description: 'A calm premium cruise with skyline views.',
     highlights: ['Sunset timing', 'Premium deck', 'Welcome drink'],
     includes: ['Cruise', 'Welcome drink'],
@@ -208,4 +211,45 @@ test('normalizeMultilineInput trims blank rows', async () => {
   const result = normalizeMultilineInput(' First line \n\nSecond line\r\n  Third line  ');
 
   assert.deepEqual(result, ['First line', 'Second line', 'Third line']);
+});
+
+test('global module schemas accept age ranges and season presets', async () => {
+  const {
+    superAdminReusableDatePlansSchema,
+    superAdminAgeRangesSchema,
+    superAdminSeasonPresetsSchema,
+  } = require('../index.ts');
+
+  const seasonPlans = superAdminReusableDatePlansSchema.safeParse([
+    {
+      id: 'summer-2026',
+      label: 'Summer 2026',
+      applicability: 'yearly',
+      startDate: '2026-06-01',
+      endDate: '2026-09-30',
+      monthStart: 6,
+      monthEnd: 9,
+      daysOfWeek: ['MO', 'WE', 'FR'],
+      isActive: true,
+      sortOrder: 10,
+    },
+  ]);
+  const ageRanges = superAdminAgeRangesSchema.safeParse([
+    { id: 'adult', label: 'Adult', minAge: 12, maxAge: 64, isActive: true, sortOrder: 10 },
+    { id: 'child', label: 'Child', minAge: 3, maxAge: 11, isActive: true, sortOrder: 20 },
+  ]);
+  const seasonPresets = superAdminSeasonPresetsSchema.safeParse([
+    {
+      id: 'summer',
+      label: 'Summer',
+      monthStart: 6,
+      monthEnd: 8,
+      isActive: true,
+      sortOrder: 10,
+    },
+  ]);
+
+  assert.equal(seasonPlans.success, true);
+  assert.equal(ageRanges.success, true);
+  assert.equal(seasonPresets.success, true);
 });

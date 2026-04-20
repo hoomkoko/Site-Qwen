@@ -27,15 +27,22 @@ import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { normalizeWeekdayCode } from '@/lib/availability-rule-engine';
 import { resolveOptionContent } from '@/lib/option-content';
 import {
+  getOptionAgeRangeIds,
   getOptionPickupZoneIds,
   getOptionReusableDatePlanIds,
+  getOptionSeasonPresetIds,
   isPickupEnabledFromMeetingOverride,
 } from '@/lib/operational-master-data';
 import { useUnsavedChanges } from '@/lib/use-unsaved-changes';
 import { getOptionEditorSectionCompletion } from '@/lib/option-consistency-checks';
 
 import type { TourStudioOptionCard } from '@/lib/super-admin-studio-data';
-import type { SuperAdminPickupZone, SuperAdminReusableDatePlan } from '@sealand/validation';
+import type {
+  SuperAdminAgeRange,
+  SuperAdminPickupZone,
+  SuperAdminReusableDatePlan,
+  SuperAdminSeasonPreset,
+} from '@sealand/validation';
 
 import { GuardedBackLink } from './guarded-back-link';
 import { StudioSubmitButton } from './studio-submit-button';
@@ -206,6 +213,8 @@ export function OptionStudioEditorForm({
   optionCount,
   pickupZones,
   datePlans,
+  ageRanges,
+  seasonPresets,
   initialSection,
   drawerMode,
   onSaveSuccess,
@@ -216,6 +225,8 @@ export function OptionStudioEditorForm({
   optionCount?: number;
   pickupZones?: SuperAdminPickupZone[];
   datePlans?: SuperAdminReusableDatePlan[];
+  ageRanges?: SuperAdminAgeRange[];
+  seasonPresets?: SuperAdminSeasonPreset[];
   initialSection?: CanonicalOptionSection;
   drawerMode?: boolean;
   onSaveSuccess?: (result: StudioMutationState) => void;
@@ -256,8 +267,12 @@ export function OptionStudioEditorForm({
   );
   const pickupZoneIds = getOptionPickupZoneIds(option.optionContent);
   const datePlanIds = getOptionReusableDatePlanIds(option.optionContent);
+  const ageRangeIds = getOptionAgeRangeIds(option.optionContent);
+  const seasonPresetIds = getOptionSeasonPresetIds(option.optionContent);
   const activePickupZones = (pickupZones ?? []).filter((zone) => zone.isActive);
   const activeDatePlans = (datePlans ?? []).filter((plan) => plan.isActive);
+  const activeAgeRanges = (ageRanges ?? []).filter((ageRange) => ageRange.isActive);
+  const activeSeasonPresets = (seasonPresets ?? []).filter((preset) => preset.isActive);
   const derivedAvailabilityType =
     asString(operationsContent?.availabilityType) ??
     (option.timeSlots.length > 0 ? 'START_TIME' : 'OPENING_HOURS');
@@ -554,7 +569,7 @@ export function OptionStudioEditorForm({
         />
 
         <div className="field field-span-full">
-          <span>Reusable date plans</span>
+          <span>Season plans</span>
           <p className="field-hint">
             Reuse shared date coverage across options. Selected plans control which dates are
             bookable, while time slots and capacity stay consistent across those dates.
@@ -581,9 +596,44 @@ export function OptionStudioEditorForm({
             </div>
           ) : (
             <p className="field-hint">
-              No reusable date plans are configured yet.{' '}
-              <Link href="/settings/date-plans" className="control-secondary-link">
-                Manage date plans
+              No season plans are configured yet.{' '}
+              <Link href="/settings/season-plans" className="control-secondary-link">
+                Manage season plans
+              </Link>
+            </p>
+          )}
+        </div>
+
+        <div className="field field-span-full">
+          <span>Season presets</span>
+          <p className="field-hint">
+            Optionally tag this option with global seasonal presets for quick filtering and planning
+            context.
+          </p>
+          {activeSeasonPresets.length > 0 ? (
+            <div className="studio-checkbox-grid">
+              {activeSeasonPresets.map((preset) => (
+                <label key={preset.id} className="studio-checkbox">
+                  <input
+                    type="checkbox"
+                    name="seasonPresetIds"
+                    value={preset.id}
+                    defaultChecked={seasonPresetIds.includes(preset.id)}
+                  />
+                  <span>
+                    {preset.label}
+                    <small className="field-hint">
+                      Month {preset.monthStart} to {preset.monthEnd}
+                    </small>
+                  </span>
+                </label>
+              ))}
+            </div>
+          ) : (
+            <p className="field-hint">
+              No season presets are configured yet.{' '}
+              <Link href="/settings/season-presets" className="control-secondary-link">
+                Manage season presets
               </Link>
             </p>
           )}
@@ -808,6 +858,44 @@ export function OptionStudioEditorForm({
               Age-band prices are de-emphasized for group pricing posture.
             </p>
           ) : null}
+        </div>
+
+        <div className="field field-span-full">
+          <span>Global age ranges</span>
+          <p className="field-hint">
+            Select which shared age bands apply to this option. This keeps traveler pricing aligned
+            with global catalog policy.
+          </p>
+          {activeAgeRanges.length > 0 ? (
+            <div className="studio-checkbox-grid">
+              {activeAgeRanges.map((ageRange) => (
+                <label key={ageRange.id} className="studio-checkbox">
+                  <input
+                    type="checkbox"
+                    name="ageRangeIds"
+                    value={ageRange.id}
+                    defaultChecked={ageRangeIds.includes(ageRange.id)}
+                  />
+                  <span>
+                    {ageRange.label}
+                    {ageRange.minAge !== null || ageRange.maxAge !== null ? (
+                      <small className="field-hint">
+                        {ageRange.minAge ?? 0}
+                        {ageRange.maxAge !== null ? ` to ${ageRange.maxAge}` : '+'}
+                      </small>
+                    ) : null}
+                  </span>
+                </label>
+              ))}
+            </div>
+          ) : (
+            <p className="field-hint">
+              No global age ranges are configured yet.{' '}
+              <Link href="/settings/age-ranges" className="control-secondary-link">
+                Manage age ranges
+              </Link>
+            </p>
+          )}
         </div>
 
         <div className="field field-span-full">

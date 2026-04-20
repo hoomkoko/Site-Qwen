@@ -137,47 +137,31 @@ export const SECTION_CARDS: SectionCardDef[] = [
     label: 'About this activity',
     kicker: 'Storefront trust signals',
     getSummary: (s) => {
-      const aboutActivity =
-        s.tourContent && typeof s.tourContent === 'object' && !Array.isArray(s.tourContent)
-          ? (s.tourContent as Record<string, unknown>).aboutActivity
-          : null;
-      const aa =
-        aboutActivity && typeof aboutActivity === 'object' && !Array.isArray(aboutActivity)
-          ? (aboutActivity as Record<string, unknown>)
-          : null;
-      const parts: string[] = [];
-      if (aa?.cancellation) parts.push('Cancellation set');
-      if (aa?.ticketType) parts.push('Ticket type set');
-      if (aa?.confirmation) parts.push('Confirmation set');
-      if (aa?.reserveNowPayLater) parts.push('RNPL enabled');
-      return parts.length > 0 ? parts.join(' · ') : 'No trust signals configured';
+      const defaultOption = s.options.find((option) => option.isDefault) ?? s.options[0] ?? null;
+      if (!defaultOption) return 'No default option configured';
+      const parts = [
+        defaultOption.cancellationSummary,
+        defaultOption.languageSummary,
+        defaultOption.meetingSummary,
+      ].filter(Boolean);
+      return parts.length > 0 ? parts.join(' · ') : 'Trust summary pending from options';
     },
     getWarnings: (s) => {
-      const aboutActivity =
-        s.tourContent && typeof s.tourContent === 'object' && !Array.isArray(s.tourContent)
-          ? (s.tourContent as Record<string, unknown>).aboutActivity
-          : null;
-      const aa =
-        aboutActivity && typeof aboutActivity === 'object' && !Array.isArray(aboutActivity)
-          ? (aboutActivity as Record<string, unknown>)
-          : null;
       const w: string[] = [];
-      if (!aa?.cancellation) w.push('Cancellation label missing');
-      if (!aa?.ticketType) w.push('Ticket type label missing');
+      const defaultOption = s.options.find((option) => option.isDefault) ?? s.options[0] ?? null;
+      if (!defaultOption) {
+        w.push('Default option missing');
+        return w;
+      }
+      if (defaultOption.cancellationSummary.toLowerCase().includes('needed')) {
+        w.push('Default option cancellation summary is incomplete');
+      }
+      if (defaultOption.meetingSummary.toLowerCase().includes('needed')) {
+        w.push('Default option logistics summary is incomplete');
+      }
       return w;
     },
-    getCompletionState: (s) => {
-      const aboutActivity =
-        s.tourContent && typeof s.tourContent === 'object' && !Array.isArray(s.tourContent)
-          ? (s.tourContent as Record<string, unknown>).aboutActivity
-          : null;
-      const aa =
-        aboutActivity && typeof aboutActivity === 'object' && !Array.isArray(aboutActivity)
-          ? (aboutActivity as Record<string, unknown>)
-          : null;
-      if (!aa?.cancellation && !aa?.ticketType) return 'watch';
-      return 'ready';
-    },
+    getCompletionState: (s) => getTourStudioSectionCompletion(s)['about-activity'],
   },
 
   // ── Content tab ─────────────────────────────────────────────────────────

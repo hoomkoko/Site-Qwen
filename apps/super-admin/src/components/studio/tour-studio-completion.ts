@@ -20,12 +20,6 @@ export function getTourStudioSectionCompletion(
     !Array.isArray(studio.tourContent)
       ? (studio.tourContent as Record<string, unknown>)
       : null;
-  const aboutActivity =
-    tourContent?.aboutActivity &&
-    typeof tourContent.aboutActivity === 'object' &&
-    !Array.isArray(tourContent.aboutActivity)
-      ? (tourContent.aboutActivity as Record<string, unknown>)
-      : null;
   const importantDetails =
     tourContent?.important &&
     typeof tourContent.important === 'object' &&
@@ -48,6 +42,15 @@ export function getTourStudioSectionCompletion(
 
   const hasDescription = Boolean(studio.description);
   const hasEnoughHighlights = studio.highlights.length >= 3;
+  const defaultOption =
+    studio.options.find((option) => option.isDefault) ?? studio.options[0] ?? null;
+  const cancellationSummary = defaultOption?.cancellationSummary?.toLowerCase() ?? '';
+  const languageSummary = defaultOption?.languageSummary?.toLowerCase() ?? '';
+  const meetingSummary = defaultOption?.meetingSummary?.toLowerCase() ?? '';
+  const hasOptionTrustSignals =
+    Boolean(defaultOption) &&
+    !cancellationSummary.includes('needed') &&
+    (!languageSummary.includes('needed') || !meetingSummary.includes('needed'));
 
   return {
     basics: !studio.tour.title || !studio.status ? 'blocked' : 'ready',
@@ -64,7 +67,7 @@ export function getTourStudioSectionCompletion(
       if (optionSummary.allSellable) return 'ready' as const;
       return optionSummary.allScheduled ? ('watch' as const) : ('blocked' as const);
     })(),
-    'about-activity': aboutActivity?.cancellation || aboutActivity?.ticketType ? 'ready' : 'watch',
+    'about-activity': hasOptionTrustSignals ? 'ready' : 'watch',
     content: !hasDescription ? 'blocked' : !hasEnoughHighlights ? 'watch' : 'ready',
     'important-info': hasImportantInfo ? 'ready' : 'watch',
     preview:

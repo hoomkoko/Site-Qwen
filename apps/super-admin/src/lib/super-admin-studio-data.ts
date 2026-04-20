@@ -1,6 +1,11 @@
 import { tourStudioStepDefinitions } from '@sealand/catalog-types';
 import type { AdminGatewayCatalogVersionRecord } from '@sealand/admin-sdk';
-import type { SuperAdminPickupZone, SuperAdminReusableDatePlan } from '@sealand/validation';
+import type {
+  SuperAdminAgeRange,
+  SuperAdminPickupZone,
+  SuperAdminReusableDatePlan,
+  SuperAdminSeasonPreset,
+} from '@sealand/validation';
 
 import { fetchAdminGateway } from './admin-gateway';
 import {
@@ -13,8 +18,10 @@ import {
 } from './tour-publish-readiness';
 import {
   buildOptionSystemQuestions,
+  getOptionAgeRangeIds,
   getOptionPickupZoneIds,
   getOptionReusableDatePlanIds,
+  getOptionSeasonPresetIds,
   isPickupEnabledFromMeetingOverride,
 } from './operational-master-data';
 import {
@@ -291,6 +298,8 @@ export interface SuperAdminTourStudio {
   destinations: TourEditorDestinationOption[];
   pickupZones: SuperAdminPickupZone[];
   datePlans: SuperAdminReusableDatePlan[];
+  ageRanges: SuperAdminAgeRange[];
+  seasonPresets: SuperAdminSeasonPreset[];
 }
 
 export interface OptionsStudioWorkspace {
@@ -785,12 +794,16 @@ function enrichOptionContentWithOperationalMasterData(
   masterData: {
     pickupZones: SuperAdminPickupZone[];
     datePlans: SuperAdminReusableDatePlan[];
+    ageRanges: SuperAdminAgeRange[];
+    seasonPresets: SuperAdminSeasonPreset[];
   }
 ) {
   const raw = asRecord(optionContent);
   const operations = asRecord(raw?.operations);
   const pickupZoneIds = getOptionPickupZoneIds(optionContent);
   const datePlanIds = getOptionReusableDatePlanIds(optionContent);
+  const ageRangeIds = getOptionAgeRangeIds(optionContent);
+  const seasonPresetIds = getOptionSeasonPresetIds(optionContent);
 
   return {
     ...(raw ?? {}),
@@ -798,8 +811,14 @@ function enrichOptionContentWithOperationalMasterData(
       ...(operations ?? {}),
       pickupZoneIds,
       datePlanIds,
+      ageRangeIds,
+      seasonPresetIds,
       pickupZones: masterData.pickupZones.filter((zone) => pickupZoneIds.includes(zone.id)),
       datePlans: masterData.datePlans.filter((plan) => datePlanIds.includes(plan.id)),
+      ageRanges: masterData.ageRanges.filter((ageRange) => ageRangeIds.includes(ageRange.id)),
+      seasonPresets: masterData.seasonPresets.filter((preset) =>
+        seasonPresetIds.includes(preset.id)
+      ),
     },
   };
 }
@@ -907,6 +926,8 @@ function mapOptionCard(
   masterData: {
     pickupZones: SuperAdminPickupZone[];
     datePlans: SuperAdminReusableDatePlan[];
+    ageRanges: SuperAdminAgeRange[];
+    seasonPresets: SuperAdminSeasonPreset[];
   }
 ): TourStudioOptionCard {
   const enrichedOptionContent = enrichOptionContentWithOperationalMasterData(
@@ -1474,6 +1495,8 @@ export function createEmptyTourStudio(
     destinations: references?.destinations ?? [],
     pickupZones: [],
     datePlans: [],
+    ageRanges: [],
+    seasonPresets: [],
   };
 
   studio.normalizedAuthoring = normalizeTourStudioPayloadForAuthoring(studio);
@@ -1498,7 +1521,12 @@ export async function getSuperAdminTourStudio(
     fetchAdminGateway<PublicTourDetailRecord>(`/api/admin/tours/${tourId}`),
     fetchAdminGateway<AdminGatewayTourOptionRecord[]>(`/api/admin/tours/${tourId}/options`),
     getTourEditorReferenceData(),
-    getOperationalMasterData().catch(() => ({ pickupZones: [], datePlans: [] })),
+    getOperationalMasterData().catch(() => ({
+      pickupZones: [],
+      datePlans: [],
+      ageRanges: [],
+      seasonPresets: [],
+    })),
   ]);
 
   const options = applyOptionComparisons(
@@ -1613,6 +1641,8 @@ export async function getSuperAdminTourStudio(
     destinations: references.destinations,
     pickupZones: masterData.pickupZones,
     datePlans: masterData.datePlans,
+    ageRanges: masterData.ageRanges,
+    seasonPresets: masterData.seasonPresets,
   };
 
   studio.normalizedAuthoring = normalizeTourStudioPayloadForAuthoring(studio);
@@ -1658,6 +1688,8 @@ export async function getOptionsStudioWorkspace(params?: {
   const masterData = await getOperationalMasterData().catch(() => ({
     pickupZones: [],
     datePlans: [],
+    ageRanges: [],
+    seasonPresets: [],
   }));
   const rawOptions = await fetchAdminGateway<AdminGatewayTourOptionRecord[]>(
     `/api/admin/tours/${selectedTour.id}/options`
@@ -1699,6 +1731,8 @@ export async function getOptionStudioDetail(optionId: string) {
   const masterData = await getOperationalMasterData().catch(() => ({
     pickupZones: [],
     datePlans: [],
+    ageRanges: [],
+    seasonPresets: [],
   }));
 
   for (const tour of tours) {

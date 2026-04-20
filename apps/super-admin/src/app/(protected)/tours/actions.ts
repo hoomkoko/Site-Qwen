@@ -489,11 +489,6 @@ function buildTourPayload(formData: FormData) {
         officialGuide: parseCheckbox(formData.get('officialGuide')),
       },
       aboutActivity: {
-        cancellation: parseOptionalText(formData.get('cancellationLabel')),
-        ticketType: parseOptionalText(formData.get('ticketTypeLabel')),
-        confirmation: parseOptionalText(formData.get('confirmationLabel')),
-        pickup: parseOptionalText(formData.get('pickupLabel')),
-        accessibility: parseOptionalText(formData.get('accessibilityLabel')),
         reserveNowPayLater: parseCheckbox(formData.get('reserveNowPayLater')),
       },
       guide: {
@@ -541,6 +536,8 @@ async function buildOptionPayload(formData: FormData) {
   const masterData = await getOperationalMasterData().catch(() => ({
     pickupZones: [],
     datePlans: [],
+    ageRanges: [],
+    seasonPresets: [],
   }));
   const meetingOverrideAddress = parseOptionalText(formData.get('meetingOverrideAddress'));
   const meetingOverrideLabel = parseOptionalText(formData.get('meetingOverrideLabel'));
@@ -566,10 +563,18 @@ async function buildOptionPayload(formData: FormData) {
   const pickupEnabled = parseCheckbox(formData.get('pickupOverrideEnabled'));
   const pickupZoneIds = parseTextListValues(formData.getAll('pickupZoneIds'));
   const datePlanIds = parseTextListValues(formData.getAll('datePlanIds'));
+  const ageRangeIds = parseTextListValues(formData.getAll('ageRangeIds'));
+  const seasonPresetIds = parseTextListValues(formData.getAll('seasonPresetIds'));
   const selectedPickupZones = masterData.pickupZones.filter((zone) =>
     pickupZoneIds.includes(zone.id)
   );
   const selectedDatePlans = masterData.datePlans.filter((plan) => datePlanIds.includes(plan.id));
+  const selectedAgeRanges = masterData.ageRanges.filter((ageRange) =>
+    ageRangeIds.includes(ageRange.id)
+  );
+  const selectedSeasonPresets = masterData.seasonPresets.filter((preset) =>
+    seasonPresetIds.includes(preset.id)
+  );
   const policyCancellationMode =
     parseOptionalText(formData.get('policyCancellationMode')) ?? 'custom';
   const freeCancelHours = parseOptionalInteger(formData.get('policyFreeCancelHours'));
@@ -836,6 +841,10 @@ async function buildOptionPayload(formData: FormData) {
         pickupZones: selectedPickupZones,
         datePlanIds,
         datePlans: selectedDatePlans,
+        ageRangeIds,
+        ageRanges: selectedAgeRanges,
+        seasonPresetIds,
+        seasonPresets: selectedSeasonPresets,
       },
       guestExperience: {
         guideModeNotes,
@@ -953,7 +962,8 @@ export async function createTourStudioAction(
     const created = await fetchAdminGateway<{ id: string }>('/api/admin/tours', {
       method: 'POST',
       body: JSON.stringify({
-        ...parsed.data,
+        title: parsed.data.title,
+        status: parsed.data.status,
         subtitle: parsed.data.subtitle || null,
         slug: parsed.data.slug || undefined,
         durationText: parsed.data.durationText || null,
@@ -965,9 +975,15 @@ export async function createTourStudioAction(
         videoUrl: parsed.data.videoUrl || null,
         verticalVideo: parsed.data.verticalVideo || null,
         description: parsed.data.description || null,
+        highlights: parsed.data.highlights,
+        includes: parsed.data.includes,
+        excludes: parsed.data.excludes,
+        importantInfo: parsed.data.importantInfo,
+        isFeatured: parsed.data.isFeatured,
         isGroupPackage: parsed.data.isGroupPackage,
         comboDiscount: parsed.data.comboDiscount,
         categoryId: parsed.data.categoryId || null,
+        destinationId: parsed.data.destinationId || null,
         locationId: parsed.data.locationId || null,
         itinerary: parsed.data.itinerary,
         tourContent: parsed.data.tourContent,
@@ -1030,6 +1046,7 @@ export async function updateTourStudioAction(
         isGroupPackage: parsed.data.isGroupPackage,
         comboDiscount: parsed.data.comboDiscount,
         categoryId: parsed.data.categoryId || null,
+        destinationId: parsed.data.destinationId || null,
         locationId: parsed.data.locationId || null,
         description: parsed.data.description || null,
         highlights: parsed.data.highlights,

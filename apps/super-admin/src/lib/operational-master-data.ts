@@ -1,12 +1,18 @@
 import {
+  superAdminAgeRangesSchema,
   superAdminPickupZonesSchema,
   superAdminReusableDatePlansSchema,
+  superAdminSeasonPresetsSchema,
+  type SuperAdminAgeRange,
   type SuperAdminPickupZone,
   type SuperAdminReusableDatePlan,
+  type SuperAdminSeasonPreset,
 } from '@sealand/validation';
 
 export const PICKUP_ZONES_SETTING_KEY = 'pickup_zones_json';
 export const REUSABLE_DATE_PLANS_SETTING_KEY = 'reusable_date_plans_json';
+export const AGE_RANGES_SETTING_KEY = 'age_ranges_json';
+export const SEASON_PRESETS_SETTING_KEY = 'season_presets_json';
 export const SYSTEM_PICKUP_ZONE_QUESTION = 'Pickup zone';
 export const SYSTEM_HOTEL_NAME_QUESTION = 'Hotel name';
 
@@ -68,12 +74,36 @@ export function parseReusableDatePlansSetting(value: unknown): SuperAdminReusabl
   return parsed.success ? sortByOrder(parsed.data) : [];
 }
 
+export function parseAgeRangesSetting(value: unknown): SuperAdminAgeRange[] {
+  const parsed = superAdminAgeRangesSchema.safeParse(
+    typeof value === 'string' ? parseJsonValue(value) : value
+  );
+
+  return parsed.success ? sortByOrder(parsed.data) : [];
+}
+
+export function parseSeasonPresetsSetting(value: unknown): SuperAdminSeasonPreset[] {
+  const parsed = superAdminSeasonPresetsSchema.safeParse(
+    typeof value === 'string' ? parseJsonValue(value) : value
+  );
+
+  return parsed.success ? sortByOrder(parsed.data) : [];
+}
+
 export function serializePickupZonesSetting(value: unknown) {
   return JSON.stringify(sortByOrder(superAdminPickupZonesSchema.parse(value)));
 }
 
 export function serializeReusableDatePlansSetting(value: unknown) {
   return JSON.stringify(sortByOrder(superAdminReusableDatePlansSchema.parse(value)));
+}
+
+export function serializeAgeRangesSetting(value: unknown) {
+  return JSON.stringify(sortByOrder(superAdminAgeRangesSchema.parse(value)));
+}
+
+export function serializeSeasonPresetsSetting(value: unknown) {
+  return JSON.stringify(sortByOrder(superAdminSeasonPresetsSchema.parse(value)));
 }
 
 export function getOptionPickupZoneIds(optionContent: unknown) {
@@ -84,12 +114,28 @@ export function getOptionReusableDatePlanIds(optionContent: unknown) {
   return [...new Set(asStringList(getOperationsContent(optionContent)?.datePlanIds))];
 }
 
+export function getOptionAgeRangeIds(optionContent: unknown) {
+  return [...new Set(asStringList(getOperationsContent(optionContent)?.ageRangeIds))];
+}
+
+export function getOptionSeasonPresetIds(optionContent: unknown) {
+  return [...new Set(asStringList(getOperationsContent(optionContent)?.seasonPresetIds))];
+}
+
 export function getResolvedOptionPickupZones(optionContent: unknown) {
   return parsePickupZonesSetting(getOperationsContent(optionContent)?.pickupZones);
 }
 
 export function getResolvedOptionReusableDatePlans(optionContent: unknown) {
   return parseReusableDatePlansSetting(getOperationsContent(optionContent)?.datePlans);
+}
+
+export function getResolvedOptionAgeRanges(optionContent: unknown) {
+  return parseAgeRangesSetting(getOperationsContent(optionContent)?.ageRanges);
+}
+
+export function getResolvedOptionSeasonPresets(optionContent: unknown) {
+  return parseSeasonPresetsSetting(getOperationsContent(optionContent)?.seasonPresets);
 }
 
 export function isPickupEnabledFromMeetingOverride(

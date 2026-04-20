@@ -684,6 +684,8 @@ export function OptionStudioDrawer({
                 optionCount={studio.options.length}
                 pickupZones={studio.pickupZones}
                 datePlans={studio.datePlans}
+                ageRanges={studio.ageRanges}
+                seasonPresets={studio.seasonPresets}
                 drawerMode
                 onSaveSuccess={handleSaveSuccess}
                 onDirtyChange={setEditorDirty}

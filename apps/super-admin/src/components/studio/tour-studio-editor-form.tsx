@@ -7,10 +7,6 @@ import {
   createTourStudioAction,
   type StudioMutationState,
   updateTourStudioAction,
-  bulkBlockDatesAction,
-  bulkUnblockDatesAction,
-  bulkAdjustCapacityAction,
-  cloneScheduleAction,
 } from '@/app/(protected)/tours/actions';
 import { useUnsavedChanges } from '@/lib/use-unsaved-changes';
 import { StatusBadge } from '@/components/shell/status-badge';
@@ -37,11 +33,6 @@ import {
   TAG_PRESETS,
   MARKETING_BADGE_PRESETS,
   TRUST_LABEL_PRESETS,
-  CANCELLATION_LABEL_PRESETS,
-  TICKET_TYPE_PRESETS,
-  CONFIRMATION_LABEL_PRESETS,
-  PICKUP_LABEL_PRESETS,
-  ACCESSIBILITY_LABEL_PRESETS,
   LISTING_POSTURE_PRESETS,
   LISTING_POSTURE_LABELS,
   isKnownMarketingBadge,
@@ -49,7 +40,6 @@ import {
 } from '@/lib/merchandising-taxonomy';
 
 import { GuardedBackLink } from './guarded-back-link';
-import { AvailabilityOperationsPanel } from './availability-operations-panel';
 import { StudioSubmitButton } from './studio-submit-button';
 import { getTourStudioSectionCompletion } from './tour-studio-completion';
 import {
@@ -771,48 +761,50 @@ export function TourStudioEditorForm({
           <h3>Options overview</h3>
           <StatusBadge tone={sectionStatus.availability}>{sectionStatus.availability}</StatusBadge>
         </div>
-        <p>Schedule, capacity, and logistics health across all active options.</p>
-        <AvailabilityOperationsPanel
-          options={studio.options}
-          tourId={studio.tour.id ?? ''}
-          onEditOption={(optionId) => onOpenOptions?.(optionId)}
-          onBulkBlockDates={async (optionIds, startDate, endDate, reason) => {
-            const result = await bulkBlockDatesAction(
-              studio.tour.id ?? '',
-              optionIds,
-              startDate,
-              endDate,
-              reason
-            );
-            if (result.success) toast.success(result.message);
-            else toast.error(result.message);
-          }}
-          onBulkUnblockDates={async (optionIds, startDate, endDate) => {
-            const result = await bulkUnblockDatesAction(
-              studio.tour.id ?? '',
-              optionIds,
-              startDate,
-              endDate
-            );
-            if (result.success) toast.success(result.message);
-            else toast.error(result.message);
-          }}
-          onBulkAdjustCapacity={async (optionIds, mode, maxGuests) => {
-            const result = await bulkAdjustCapacityAction(
-              studio.tour.id ?? '',
-              optionIds,
-              mode,
-              maxGuests
-            );
-            if (result.success) toast.success(result.message);
-            else toast.error(result.message);
-          }}
-          onCloneSchedule={async (sourceId, targetIds) => {
-            const result = await cloneScheduleAction(studio.tour.id ?? '', sourceId, targetIds);
-            if (result.success) toast.success(result.message);
-            else toast.error(result.message);
-          }}
-        />
+        <p>
+          Option-level schedule, capacity, and pricing posture are managed in Option Studio. Review
+          readiness here, then open the option drawer for edits.
+        </p>
+        {studio.options.length > 0 ? (
+          <div className="studio-whats-left">
+            <ul className="studio-whats-left-list">
+              {studio.options.map((option) => (
+                <li
+                  key={option.id}
+                  className="studio-whats-left-item"
+                  data-done={option.state === 'ready' ? 'true' : 'false'}
+                >
+                  <span className="studio-whats-left-label">{option.title}</span>
+                  <span className="studio-whats-left-detail">
+                    {[option.priceLabel, option.scheduleSummary, option.capacitySummary]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </span>
+                  <button
+                    type="button"
+                    className="studio-whats-left-fix"
+                    onClick={() => onOpenOptions?.(option.id)}
+                  >
+                    Edit option →
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : (
+          <p className="field-hint">
+            No options configured yet. Create the first option before continuing.
+          </p>
+        )}
+        <div className="stack-row" style={{ marginTop: 12 }}>
+          <button
+            type="button"
+            className="control-secondary-link"
+            onClick={() => onOpenOptions?.()}
+          >
+            Open Option Studio
+          </button>
+        </div>
       </section>
 
       {/* ── Logistics ──────────────────────────────────────────────────────── */}
@@ -899,93 +891,23 @@ export function TourStudioEditorForm({
         <p>
           Product-level trust signals and shared marketing posture shown on the product detail page.
         </p>
-        <div className="studio-form-grid">
-          <label className="field">
-            <span>Cancellation label</span>
-            <input
-              type="text"
-              name="cancellationLabel"
-              defaultValue={asString(aboutActivity?.cancellation)}
-              list="cancellation-presets"
-              placeholder="Select or type a cancellation label"
-            />
-            <datalist id="cancellation-presets">
-              {CANCELLATION_LABEL_PRESETS.map((p) => (
-                <option key={p} value={p} />
-              ))}
-            </datalist>
-          </label>
-          <label className="field">
-            <span>Ticket type label</span>
-            <input
-              type="text"
-              name="ticketTypeLabel"
-              defaultValue={asString(aboutActivity?.ticketType)}
-              list="ticket-type-presets"
-              placeholder="Select or type a ticket type"
-            />
-            <datalist id="ticket-type-presets">
-              {TICKET_TYPE_PRESETS.map((p) => (
-                <option key={p} value={p} />
-              ))}
-            </datalist>
-          </label>
-          <label className="field">
-            <span>Confirmation label</span>
-            <input
-              type="text"
-              name="confirmationLabel"
-              defaultValue={asString(aboutActivity?.confirmation)}
-              list="confirmation-presets"
-              placeholder="Select or type a confirmation label"
-            />
-            <datalist id="confirmation-presets">
-              {CONFIRMATION_LABEL_PRESETS.map((p) => (
-                <option key={p} value={p} />
-              ))}
-            </datalist>
-          </label>
-          <label className="field">
-            <span>Pickup label</span>
-            <input
-              type="text"
-              name="pickupLabel"
-              defaultValue={asString(aboutActivity?.pickup)}
-              list="pickup-presets"
-              placeholder="Select or type a pickup label"
-            />
-            <datalist id="pickup-presets">
-              {PICKUP_LABEL_PRESETS.map((p) => (
-                <option key={p} value={p} />
-              ))}
-            </datalist>
-          </label>
-          <label className="field">
-            <span>Accessibility label</span>
-            <input
-              type="text"
-              name="accessibilityLabel"
-              defaultValue={asString(aboutActivity?.accessibility)}
-              list="accessibility-presets"
-              placeholder="Select or type an accessibility label"
-            />
-            <datalist id="accessibility-presets">
-              {ACCESSIBILITY_LABEL_PRESETS.map((p) => (
-                <option key={p} value={p} />
-              ))}
-            </datalist>
-          </label>
-          <label className="field">
+        <div className="studio-fact-grid">
+          <div>
+            <span>Cancellation summary</span>
+            <strong>{defaultOption?.cancellationSummary ?? 'Managed in options'}</strong>
+          </div>
+          <div>
+            <span>Ticket type / pricing posture</span>
+            <strong>{defaultOption?.pricingType ?? 'Managed in options'}</strong>
+          </div>
+          <div>
+            <span>Logistics</span>
+            <strong>{defaultOption?.meetingSummary ?? 'Managed in options'}</strong>
+          </div>
+          <div>
             <span>Duration label</span>
-            <input
-              type="text"
-              name="aboutDurationLabel"
-              defaultValue={studio.durationText ?? ''}
-              placeholder="e.g. 3 hours"
-              disabled
-            />
-            <span className="field-hint">Inherited from Basics → Duration label</span>
-          </label>
+            <strong>{studio.durationText || 'Set in Basics'}</strong>
+          </div>
         </div>
         <div className="studio-fact-grid">
           <div>
@@ -1597,8 +1519,8 @@ export function TourStudioEditorForm({
                 done: sectionStatus['about-activity'] === 'ready',
                 detail:
                   sectionStatus['about-activity'] === 'ready'
-                    ? 'Trust signals configured'
-                    : 'Missing cancellation/ticket type labels',
+                    ? 'Option-derived trust summary is healthy'
+                    : 'Review default option trust/cancellation details',
                 section: 'about-activity' as const,
               },
               {

@@ -34,16 +34,14 @@ const TOUR_STUDIO_OWNERSHIP: Record<TourStudioSection, SectionOwnership> = {
     optionOwned: ['Pickup posture, meeting setup, and operational logistics for each option'],
   },
   availability: {
-    summary: 'Cross-option schedule, capacity and sellability operations dashboard.',
-    tourOwned: ['Schedule readiness overview, bulk operations, schedule cloning'],
+    summary: 'Cross-option readiness overview sourced from option-owned operations.',
+    tourOwned: ['Read-only option readiness and sellability summary'],
     optionOwned: ['Option-level schedule, capacity and blackout configuration'],
   },
   'about-activity': {
-    summary: 'Tour-owned storefront trust signals.',
-    tourOwned: [
-      'Cancellation label, ticket type, confirmation, pickup label, accessibility label, duration',
-    ],
-    optionOwned: ['Languages, booking questions, add-ons, and operational policy coverage'],
+    summary: 'Tour-owned summary block with option-derived trust and logistics rollups.',
+    tourOwned: ['Reserve now pay later toggle, duration label display'],
+    optionOwned: ['Cancellation, logistics, languages, booking questions, add-ons, policy details'],
   },
   content: {
     summary: 'Tour-owned storefront content and marketing copy.',

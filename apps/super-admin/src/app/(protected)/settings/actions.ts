@@ -1,6 +1,8 @@
 'use server';
 
 import {
+  superAdminAgeRangesSchema,
+  superAdminSeasonPresetsSchema,
   superAdminPickupZonesSchema,
   superAdminReusableDatePlansSchema,
   superAdminFeatureFlagMutationSchema,
@@ -12,10 +14,14 @@ import { revalidatePath } from 'next/cache';
 
 import { fetchAdminGateway, AdminGatewayError } from '@/lib/admin-gateway';
 import {
+  AGE_RANGES_SETTING_KEY,
   PICKUP_ZONES_SETTING_KEY,
   REUSABLE_DATE_PLANS_SETTING_KEY,
+  SEASON_PRESETS_SETTING_KEY,
+  serializeAgeRangesSetting,
   serializePickupZonesSetting,
   serializeReusableDatePlansSetting,
+  serializeSeasonPresetsSetting,
 } from '@/lib/operational-master-data';
 import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
 import { normalizeWeekdayCodes } from '@/lib/availability-rule-engine';
@@ -31,7 +37,10 @@ const IDLE_STATE: SettingsMutationState = { status: 'idle', message: '' };
 function revalidateSettingsSurface() {
   revalidatePath('/settings');
   revalidatePath('/settings/pickup-zones');
+  revalidatePath('/settings/age-ranges');
+  revalidatePath('/settings/season-plans');
   revalidatePath('/settings/date-plans');
+  revalidatePath('/settings/season-presets');
   revalidatePath('/dashboard');
   revalidatePath('/tours');
 }
@@ -57,6 +66,10 @@ function normalizePickupZoneRows(rows: unknown) {
     Array<{
       key?: string;
       label?: string;
+      mapLabel?: string;
+      mapMode?: string;
+      mapGeometry?: string;
+      defaultSurcharge?: number | string | null;
       coverageNote?: string;
       isActive?: boolean;
       sortOrder?: number | string;
@@ -64,6 +77,10 @@ function normalizePickupZoneRows(rows: unknown) {
   >(typeof rows === 'string' ? rows : null, []).map((row) => ({
     id: row.key ?? '',
     label: row.label ?? '',
+    mapLabel: row.mapLabel ?? null,
+    mapMode: row.mapMode === 'polygon' ? 'polygon' : 'pin',
+    mapGeometry: row.mapGeometry ?? null,
+    defaultSurcharge: row.defaultSurcharge ?? null,
     coverageNote: row.coverageNote ?? null,
     isActive: row.isActive ?? true,
     sortOrder: row.sortOrder ?? 0,
@@ -78,6 +95,9 @@ function normalizeReusableDatePlanRows(rows: unknown) {
       description?: string;
       startDate?: string;
       endDate?: string;
+      applicability?: string;
+      monthStart?: number | string | null;
+      monthEnd?: number | string | null;
       daysOfWeek?: string;
       isActive?: boolean;
       sortOrder?: number | string;
@@ -88,7 +108,54 @@ function normalizeReusableDatePlanRows(rows: unknown) {
     description: row.description ?? null,
     startDate: row.startDate ?? '',
     endDate: row.endDate ?? null,
+    applicability: row.applicability ?? 'date_range',
+    monthStart: row.monthStart ?? null,
+    monthEnd: row.monthEnd ?? null,
     daysOfWeek: normalizeWeekdayCodes(row.daysOfWeek ?? ''),
+    isActive: row.isActive ?? true,
+    sortOrder: row.sortOrder ?? 0,
+  }));
+}
+
+function normalizeAgeRangeRows(rows: unknown) {
+  return parseJsonField<
+    Array<{
+      key?: string;
+      label?: string;
+      minAge?: number | string | null;
+      maxAge?: number | string | null;
+      description?: string;
+      isActive?: boolean;
+      sortOrder?: number | string;
+    }>
+  >(typeof rows === 'string' ? rows : null, []).map((row) => ({
+    id: row.key ?? '',
+    label: row.label ?? '',
+    minAge: row.minAge ?? null,
+    maxAge: row.maxAge ?? null,
+    description: row.description ?? null,
+    isActive: row.isActive ?? true,
+    sortOrder: row.sortOrder ?? 0,
+  }));
+}
+
+function normalizeSeasonPresetRows(rows: unknown) {
+  return parseJsonField<
+    Array<{
+      key?: string;
+      label?: string;
+      description?: string;
+      monthStart?: number | string;
+      monthEnd?: number | string;
+      isActive?: boolean;
+      sortOrder?: number | string;
+    }>
+  >(typeof rows === 'string' ? rows : null, []).map((row) => ({
+    id: row.key ?? '',
+    label: row.label ?? '',
+    description: row.description ?? null,
+    monthStart: row.monthStart ?? '',
+    monthEnd: row.monthEnd ?? '',
     isActive: row.isActive ?? true,
     sortOrder: row.sortOrder ?? 0,
   }));
@@ -214,7 +281,7 @@ export async function saveReusableDatePlansAction(
   if (!parsed.success) {
     return {
       status: 'error',
-      message: parsed.error.issues[0]?.message ?? 'Reusable date plan values are invalid.',
+      message: parsed.error.issues[0]?.message ?? 'Season plan values are invalid.',
     };
   }
 
@@ -226,14 +293,88 @@ export async function saveReusableDatePlansAction(
       }),
     });
     revalidateSettingsSurface();
-    return { status: 'success', message: `${parsed.data.length} reusable date plan(s) saved.` };
+    return { status: 'success', message: `${parsed.data.length} season plan(s) saved.` };
   } catch (error) {
     return {
       status: 'error',
       message:
         error instanceof AdminGatewayError
           ? error.message
-          : 'Failed to save reusable date plans. Please try again.',
+          : 'Failed to save season plans. Please try again.',
+    };
+  }
+}
+
+export async function saveAgeRangesAction(
+  _prev: SettingsMutationState,
+  formData: FormData
+): Promise<SettingsMutationState> {
+  await requireSuperAdminSurfaceAccess('settings');
+
+  const parsed = superAdminAgeRangesSchema.safeParse(
+    normalizeAgeRangeRows(formData.get('ageRanges'))
+  );
+
+  if (!parsed.success) {
+    return {
+      status: 'error',
+      message: parsed.error.issues[0]?.message ?? 'Age-range values are invalid.',
+    };
+  }
+
+  try {
+    await fetchAdminGateway('/api/admin/settings', {
+      method: 'PATCH',
+      body: JSON.stringify({
+        [AGE_RANGES_SETTING_KEY]: serializeAgeRangesSetting(parsed.data),
+      }),
+    });
+    revalidateSettingsSurface();
+    return { status: 'success', message: `${parsed.data.length} age range(s) saved.` };
+  } catch (error) {
+    return {
+      status: 'error',
+      message:
+        error instanceof AdminGatewayError
+          ? error.message
+          : 'Failed to save age ranges. Please try again.',
+    };
+  }
+}
+
+export async function saveSeasonPresetsAction(
+  _prev: SettingsMutationState,
+  formData: FormData
+): Promise<SettingsMutationState> {
+  await requireSuperAdminSurfaceAccess('settings');
+
+  const parsed = superAdminSeasonPresetsSchema.safeParse(
+    normalizeSeasonPresetRows(formData.get('seasonPresets'))
+  );
+
+  if (!parsed.success) {
+    return {
+      status: 'error',
+      message: parsed.error.issues[0]?.message ?? 'Season preset values are invalid.',
+    };
+  }
+
+  try {
+    await fetchAdminGateway('/api/admin/settings', {
+      method: 'PATCH',
+      body: JSON.stringify({
+        [SEASON_PRESETS_SETTING_KEY]: serializeSeasonPresetsSetting(parsed.data),
+      }),
+    });
+    revalidateSettingsSurface();
+    return { status: 'success', message: `${parsed.data.length} season preset(s) saved.` };
+  } catch (error) {
+    return {
+      status: 'error',
+      message:
+        error instanceof AdminGatewayError
+          ? error.message
+          : 'Failed to save season presets. Please try again.',
     };
   }
 }

@@ -339,6 +339,8 @@ const optionalSettingsEmail = z.union([
   z.string().trim().email('Enter a valid email address.'),
 ]);
 const optionalSettingsUrl = z.union([z.literal(''), z.string().trim().url('Enter a valid URL.')]);
+const ageRangeBandSchema = z.enum(['adult', 'child', 'infant', 'senior', 'youth']);
+const seasonPresetIdSchema = z.enum(['winter', 'spring', 'summer', 'autumn']);
 
 export const superAdminPickupZoneSchema = z.object({
   id: z
@@ -348,6 +350,10 @@ export const superAdminPickupZoneSchema = z.object({
     .max(80, 'Pickup zone key cannot exceed 80 characters.')
     .regex(/^[a-z0-9-]+$/, 'Pickup zone key must use lowercase letters, numbers, and dashes only.'),
   label: z.string().trim().min(1, 'Pickup zone label is required.').max(120),
+  mapLabel: optionalTextSchema(180),
+  mapMode: z.enum(['pin', 'polygon']).default('pin'),
+  mapGeometry: optionalTextSchema(4000),
+  defaultSurcharge: z.coerce.number().min(0).optional().nullable(),
   coverageNote: optionalTextSchema(240),
   isActive: z.boolean().default(true),
   sortOrder: z.coerce.number().int().min(0).max(500).default(0),
@@ -367,11 +373,14 @@ export const superAdminReusableDatePlanSchema = z.object({
     .regex(/^[a-z0-9-]+$/, 'Date plan key must use lowercase letters, numbers, and dashes only.'),
   label: z.string().trim().min(1, 'Date plan label is required.').max(120),
   description: optionalTextSchema(300),
+  applicability: z.enum(['date_range', 'monthly', 'yearly']).default('date_range'),
   startDate: z
     .string()
     .trim()
     .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD'),
   endDate: optionalDateSchema,
+  monthStart: z.coerce.number().int().min(1).max(12).optional().nullable(),
+  monthEnd: z.coerce.number().int().min(1).max(12).optional().nullable(),
   daysOfWeek: z.array(weekdayCodeSchema).max(7).default([]),
   isActive: z.boolean().default(true),
   sortOrder: z.coerce.number().int().min(0).max(500).default(0),
@@ -380,6 +389,50 @@ export const superAdminReusableDatePlanSchema = z.object({
 export const superAdminReusableDatePlansSchema = z
   .array(superAdminReusableDatePlanSchema)
   .max(80, 'Use up to 80 reusable date plans.')
+  .default([]);
+
+export const superAdminAgeRangeSchema = z
+  .object({
+    id: ageRangeBandSchema,
+    label: z.string().trim().min(1, 'Age-range label is required.').max(80),
+    minAge: z.coerce.number().int().min(0).max(120).optional().nullable(),
+    maxAge: z.coerce.number().int().min(0).max(120).optional().nullable(),
+    description: optionalTextSchema(200),
+    isActive: z.boolean().default(true),
+    sortOrder: z.coerce.number().int().min(0).max(500).default(0),
+  })
+  .superRefine((value, ctx) => {
+    if (
+      typeof value.minAge === 'number' &&
+      typeof value.maxAge === 'number' &&
+      value.maxAge < value.minAge
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['maxAge'],
+        message: 'Max age must be greater than or equal to min age.',
+      });
+    }
+  });
+
+export const superAdminAgeRangesSchema = z
+  .array(superAdminAgeRangeSchema)
+  .max(12, 'Use up to 12 age ranges.')
+  .default([]);
+
+export const superAdminSeasonPresetSchema = z.object({
+  id: seasonPresetIdSchema,
+  label: z.string().trim().min(1, 'Season preset label is required.').max(80),
+  description: optionalTextSchema(240),
+  monthStart: z.coerce.number().int().min(1).max(12),
+  monthEnd: z.coerce.number().int().min(1).max(12),
+  isActive: z.boolean().default(true),
+  sortOrder: z.coerce.number().int().min(0).max(500).default(0),
+});
+
+export const superAdminSeasonPresetsSchema = z
+  .array(superAdminSeasonPresetSchema)
+  .max(8, 'Use up to 8 season presets.')
   .default([]);
 
 export const superAdminSettingsUpdateSchema = z.object({
@@ -511,6 +564,8 @@ export type SuperAdminHomepageRollbackInput = z.infer<typeof superAdminHomepageR
 export type SuperAdminSettingsUpdateInput = z.infer<typeof superAdminSettingsUpdateSchema>;
 export type SuperAdminPickupZone = z.infer<typeof superAdminPickupZoneSchema>;
 export type SuperAdminReusableDatePlan = z.infer<typeof superAdminReusableDatePlanSchema>;
+export type SuperAdminAgeRange = z.infer<typeof superAdminAgeRangeSchema>;
+export type SuperAdminSeasonPreset = z.infer<typeof superAdminSeasonPresetSchema>;
 export type SuperAdminFeatureFlagMutationInput = z.infer<
   typeof superAdminFeatureFlagMutationSchema
 >;

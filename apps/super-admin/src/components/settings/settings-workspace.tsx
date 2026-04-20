@@ -142,14 +142,23 @@ export function SettingsWorkspace({
         <div className="cp-section-header">
           <div>
             <h2>Shared operational masters</h2>
-            <p>Manage the global pickup zones and reusable date plans referenced by options.</p>
+            <p>
+              Manage the global pickup zones, age ranges, season plans, and season presets reused
+              across options.
+            </p>
           </div>
           <div className="stack-row">
             <Link href="/settings/pickup-zones" className="control-secondary-link">
               Pickup zones
             </Link>
-            <Link href="/settings/date-plans" className="control-secondary-link">
-              Date plans
+            <Link href="/settings/age-ranges" className="control-secondary-link">
+              Age ranges
+            </Link>
+            <Link href="/settings/season-plans" className="control-secondary-link">
+              Season plans
+            </Link>
+            <Link href="/settings/season-presets" className="control-secondary-link">
+              Season presets
             </Link>
           </div>
         </div>

@@ -42,8 +42,11 @@ export default async function PickupZonesPage() {
         description="Manage the fixed pickup zones reused across product options and checkout."
         actions={
           <>
-            <Link href="/settings/date-plans" className="control-secondary-link">
-              Date plans
+            <Link href="/settings/season-plans" className="control-secondary-link">
+              Season plans
+            </Link>
+            <Link href="/settings/age-ranges" className="control-secondary-link">
+              Age ranges
             </Link>
             <Link href="/settings" className="control-secondary-link">
               Settings

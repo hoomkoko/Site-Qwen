@@ -69,18 +69,20 @@ export function TourStudioWorkspace({
     ? sectionByOnboardingStep[onboardingStep]
     : (initialSection ?? getFirstSectionForTab(initialTab));
 
-  const [onboardingActive, setOnboardingActive] = useState(onboarding);
+  const [onboardingActive, setOnboardingActive] = useState(
+    onboarding || studio.options.length === 0
+  );
   const [focusedSection, setFocusedSection] = useState<FormSection>(initialFocusedSection);
   const [activeTab, setActiveTab] = useState<TourStudioTabId>(() =>
     onboarding ? resolveTabForSection(sectionByOnboardingStep[onboardingStep]) : initialTab
   );
+  const requiresFirstOption = studio.options.length === 0;
   const [previewOpen, setPreviewOpen] = useState(initialPreviewOpen);
   const [editorDirty, setEditorDirty] = useState(false);
-  const requiresFirstOption = studio.options.length === 0;
   const [drawerState, setDrawerState] = useState<DrawerState>(
     initialOptionId
       ? initialOptionId
-      : createOptionInDrawer
+      : createOptionInDrawer || requiresFirstOption
         ? 'create'
         : openOptionsDrawer || (onboarding && onboardingStep === 'option')
           ? requiresFirstOption
@@ -123,7 +125,7 @@ export function TourStudioWorkspace({
       if (step === 'option') {
         handleFocusSection('availability');
         setPreviewOpen(false);
-        setDrawerState('list');
+        setDrawerState(requiresFirstOption ? 'create' : 'list');
         return;
       }
       setDrawerState('closed');

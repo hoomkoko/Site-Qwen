@@ -1,9 +1,13 @@
 import { fetchAdminGateway, resolveStorefrontAssetUrl } from './admin-gateway';
 import {
+  AGE_RANGES_SETTING_KEY,
   PICKUP_ZONES_SETTING_KEY,
   REUSABLE_DATE_PLANS_SETTING_KEY,
+  SEASON_PRESETS_SETTING_KEY,
+  parseAgeRangesSetting,
   parsePickupZonesSetting,
   parseReusableDatePlansSetting,
+  parseSeasonPresetsSetting,
 } from './operational-master-data';
 import { getHomepageMerchandisingWorkspace } from './super-admin-merchandising-data';
 import { listSuperAdminTours, type SuperAdminTourRecord } from './super-admin-data';
@@ -19,7 +23,12 @@ import {
   normalizeRole,
 } from '@/components/shell/super-admin-route-inventory';
 
-import type { SuperAdminPickupZone, SuperAdminReusableDatePlan } from '@sealand/validation';
+import type {
+  SuperAdminAgeRange,
+  SuperAdminPickupZone,
+  SuperAdminReusableDatePlan,
+  SuperAdminSeasonPreset,
+} from '@sealand/validation';
 
 interface CategoryRecord {
   id: string;
@@ -351,6 +360,8 @@ interface AdminSettingsResponse {
 export interface OperationalMasterData {
   pickupZones: SuperAdminPickupZone[];
   datePlans: SuperAdminReusableDatePlan[];
+  ageRanges: SuperAdminAgeRange[];
+  seasonPresets: SuperAdminSeasonPreset[];
 }
 
 interface PricingRuleRecord {
@@ -1215,6 +1226,8 @@ export async function getOperationalMasterData(): Promise<OperationalMasterData>
   return {
     pickupZones: parsePickupZonesSetting(response.settings[PICKUP_ZONES_SETTING_KEY]),
     datePlans: parseReusableDatePlansSetting(response.settings[REUSABLE_DATE_PLANS_SETTING_KEY]),
+    ageRanges: parseAgeRangesSetting(response.settings[AGE_RANGES_SETTING_KEY]),
+    seasonPresets: parseSeasonPresetsSetting(response.settings[SEASON_PRESETS_SETTING_KEY]),
   };
 }
 
