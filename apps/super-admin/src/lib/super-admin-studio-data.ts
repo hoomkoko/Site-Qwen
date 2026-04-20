@@ -269,6 +269,11 @@ export interface SuperAdminTourStudio {
   includes: string[];
   excludes: string[];
   importantInfo: string[];
+  activeOptionsCount: number;
+  fromPriceSummary: string;
+  aggregatedLanguageSummary: string;
+  aggregatedLogisticsSummary: string;
+  aggregatedCancellationSummary: string;
   guideLanguages: string[];
   itineraryStops: string[];
   itineraryDraft: Array<Record<string, unknown>>;
@@ -495,11 +500,16 @@ function extractDestinationId(detail: PublicTourDetailRecord) {
 }
 
 export interface DerivedTourOperationalSummary {
+  activeOptionsCount: number;
   lowestActivePrice: number;
+  fromPriceSummary: string;
   lowestActiveAdultPrice: number | null;
   lowestActiveChildPrice: number | null;
   lowestActiveInfantPrice: number | null;
   lowestActivePricingType: string | null;
+  aggregatedLanguageSummary: string;
+  aggregatedLogisticsSummary: string;
+  aggregatedCancellationSummary: string;
   defaultCapacity: number | null;
   guideLanguages: string[];
   meetingMode: string;
@@ -604,7 +614,8 @@ function getOptionCapacityMax(option: Pick<TourStudioOptionCard, 'capacityRules'
 }
 
 export function deriveTourOperationalSummary(
-  options: TourStudioOptionCard[]
+  options: TourStudioOptionCard[],
+  currency = 'TRY'
 ): DerivedTourOperationalSummary {
   const activeOptions = options.filter((option) => option.status.toLowerCase() !== 'inactive');
   const pricedActiveOptions = activeOptions
@@ -686,13 +697,57 @@ export function deriveTourOperationalSummary(
           })),
         }
       : null;
+  const fromPriceSummary =
+    sourceOption && sourceOption.price > 0
+      ? `From ${formatCurrency(sourceOption.price, currency)}`
+      : 'Price pending from options';
+  const aggregatedLanguageSummary =
+    activeOptions.length === 0
+      ? 'No active options'
+      : guideLanguages.length > 0
+        ? guideLanguages.join(', ')
+        : 'No operational languages configured';
+  const aggregatedLogisticsSummary =
+    activeOptions.length === 0
+      ? 'No active options'
+      : [meetingMode, pickupSummary].filter((part): part is string => Boolean(part)).join(' · ');
+  const normalizedCancellationRules = dedupeByKey(
+    activeOptions
+      .map((option) => {
+        const freeCancelHours = asNumber(asRecord(option.policyOverrides)?.freeCancelHours);
+        if (freeCancelHours !== null) {
+          return `Free cancellation until ${freeCancelHours}h before start`;
+        }
+
+        if (typeof option.cancellationHrs === 'number') {
+          return `Free cancellation until ${option.cancellationHrs}h before start`;
+        }
+
+        return null;
+      })
+      .filter((value): value is string => Boolean(value)),
+    (value) => value.toLowerCase()
+  );
+  const aggregatedCancellationSummary =
+    activeOptions.length === 0
+      ? 'No active options'
+      : normalizedCancellationRules.length === 0
+        ? 'Cancellation policy pending by option'
+        : normalizedCancellationRules.length === 1
+          ? normalizedCancellationRules[0]
+          : 'Cancellation policy varies by option';
 
   return {
+    activeOptionsCount: activeOptions.length,
     lowestActivePrice: sourceOption?.price ?? 0,
+    fromPriceSummary,
     lowestActiveAdultPrice: sourceOption?.price ?? null,
     lowestActiveChildPrice: sourceOption?.childPrice ?? null,
     lowestActiveInfantPrice: sourceOption?.infantPrice ?? null,
     lowestActivePricingType: asString(sourceOption?.pricingType),
+    aggregatedLanguageSummary,
+    aggregatedLogisticsSummary,
+    aggregatedCancellationSummary,
     defaultCapacity:
       getOptionCapacityMax(sourceOption ?? { capacityRules: null }) ??
       activeOptions.map((option) => getOptionCapacityMax(option)).find((value) => value !== null) ??
@@ -1129,29 +1184,10 @@ function buildOptionAlerts(options: readonly TourStudioOptionCard[]) {
   return alerts;
 }
 
-function getTourBlockers(
-  tour: SuperAdminTourRecord,
-  detail: PublicTourDetailRecord,
-  options: readonly TourStudioOptionCard[],
-  operationalSummary: DerivedTourOperationalSummary
-) {
+function getTourBlockers(detail: PublicTourDetailRecord) {
   const blockers = new Set<string>();
 
-  if (!asString(detail.slug)) blockers.add('Slug is missing.');
   if (!asString(detail.mainImage)) blockers.add('Hero media is missing.');
-  if (asStringList(detail.highlights).length < 3) blockers.add('Highlights need to be completed.');
-  if (!extractItineraryStops(detail.itinerary).length) blockers.add('Itinerary is not configured.');
-  if (operationalSummary.meetingPointsCount === 0 && !operationalSummary.pickupSummary) {
-    blockers.add('Option-level meeting or pickup logistics are missing.');
-  }
-  if (!options.length) blockers.add('At least one sellable option is required.');
-  if (!options.some((option) => option.isDefault)) {
-    blockers.add('A default option must be assigned.');
-  }
-
-  if (tour.lifecycle === 'qa-blocked') {
-    blockers.add('Catalog QA has already blocked this record.');
-  }
 
   return [...blockers];
 }
@@ -1434,6 +1470,11 @@ export function createEmptyTourStudio(
     includes: [],
     excludes: [],
     importantInfo: [],
+    activeOptionsCount: 0,
+    fromPriceSummary: 'Price pending from options',
+    aggregatedLanguageSummary: 'No active options',
+    aggregatedLogisticsSummary: 'No active options',
+    aggregatedCancellationSummary: 'No active options',
     guideLanguages: [],
     itineraryStops: [],
     itineraryDraft: [],
@@ -1445,11 +1486,7 @@ export function createEmptyTourStudio(
     addonsCount: 0,
     addons: [],
     badges: [],
-    blockers: [
-      'Public title and slug are still missing.',
-      'Hero media is missing.',
-      'At least one sellable option is required.',
-    ],
+    blockers: ['Hero media is missing.'],
     warnings: ['Policies, SEO, and channel mapping will need follow-up after the first save.'],
     steps: tourStudioStepDefinitions.map((label, index) => ({
       id: `step-${index + 1}`,
@@ -1532,8 +1569,8 @@ export async function getSuperAdminTourStudio(
   const options = applyOptionComparisons(
     rawOptions.map((option) => mapOptionCard(option, detail.currency, masterData))
   );
-  const operationalSummary = deriveTourOperationalSummary(options);
-  const legacyBlockers = getTourBlockers(selectedTour, detail, options, operationalSummary);
+  const operationalSummary = deriveTourOperationalSummary(options, detail.currency ?? 'TRY');
+  const legacyBlockers = getTourBlockers(detail);
   const legacyWarnings = getTourWarnings(detail, options, operationalSummary);
   const badges = [detail.badge, detail.customTag]
     .map((item) => asString(item))
@@ -1582,6 +1619,11 @@ export async function getSuperAdminTourStudio(
     includes: asStringList(detail.includes),
     excludes: asStringList(detail.excludes),
     importantInfo: asStringList(detail.importantInfo),
+    activeOptionsCount: operationalSummary.activeOptionsCount,
+    fromPriceSummary: operationalSummary.fromPriceSummary,
+    aggregatedLanguageSummary: operationalSummary.aggregatedLanguageSummary,
+    aggregatedLogisticsSummary: operationalSummary.aggregatedLogisticsSummary,
+    aggregatedCancellationSummary: operationalSummary.aggregatedCancellationSummary,
     guideLanguages: operationalSummary.guideLanguages,
     itineraryStops: extractItineraryStops(detail.itinerary),
     itineraryDraft: extractItineraryRows(detail.itinerary),

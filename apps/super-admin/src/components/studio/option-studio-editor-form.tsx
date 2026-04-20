@@ -20,7 +20,6 @@ import {
   OperatingWindowBuilder,
   type OperatingWindow,
 } from '@/components/workspace/operating-window-builder';
-import { TimeSlotList } from '@/components/workspace/time-slot-list';
 import { TimezoneSelect } from '@/components/workspace/timezone-select';
 import { useToast } from '@/components/workspace/toast';
 import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
@@ -86,6 +85,26 @@ function parseRows(value: unknown, fields: string[], prefix: string): RowData[] 
   }));
 }
 
+type LanguageMode = { language: string; inPerson: boolean; audio: boolean; written: boolean };
+
+function parseLanguageModes(languageModes: unknown, fallbackLanguages: string[]): LanguageMode[] {
+  const modes = asRecordArray(languageModes);
+  if (modes.length > 0) {
+    return modes.map((m) => ({
+      language: asString(m.language),
+      inPerson: asBoolean(m.inPerson),
+      audio: asBoolean(m.audio),
+      written: asBoolean(m.written),
+    }));
+  }
+  return fallbackLanguages.filter(Boolean).map((lang) => ({
+    language: lang,
+    inPerson: true,
+    audio: false,
+    written: false,
+  }));
+}
+
 function parsePricingTiersToRows(tiers: unknown): RowData[] {
   const records = asRecordArray(tiers);
 
@@ -111,6 +130,8 @@ const pricingTierColumns: ColumnDef[] = [
       { value: 'adult', label: 'Adult' },
       { value: 'child', label: 'Child' },
       { value: 'infant', label: 'Infant' },
+      { value: 'senior', label: 'Senior' },
+      { value: 'youth', label: 'Youth' },
       { value: 'group', label: 'Group' },
       { value: 'private', label: 'Private' },
     ],
@@ -163,8 +184,9 @@ const optionAddonColumns: ColumnDef[] = [
     options: [
       { value: 'per_person', label: 'Per person' },
       { value: 'one_time', label: 'One-time' },
+      { value: 'quantity_based', label: 'Quantity-based' },
     ],
-    width: '120px',
+    width: '140px',
   },
   { key: 'description', label: 'Description', type: 'text', placeholder: 'Optional' },
 ];
@@ -177,6 +199,18 @@ const requiredQuestionColumns: ColumnDef[] = [
     placeholder: 'e.g. Dietary requirements?',
   },
   { key: 'hint', label: 'Hint', type: 'text', placeholder: 'Optional helper text' },
+  {
+    key: 'questionType',
+    label: 'Type',
+    type: 'select',
+    options: [
+      { value: 'short_text', label: 'Short text' },
+      { value: 'long_text', label: 'Long text' },
+      { value: 'single_select', label: 'Single select' },
+      { value: 'yes_no', label: 'Yes / No' },
+    ],
+    width: '130px',
+  },
 ];
 
 const conditionalQuestionColumns: ColumnDef[] = [
@@ -192,6 +226,14 @@ const conditionalQuestionColumns: ColumnDef[] = [
     type: 'text',
     placeholder: 'e.g. when swimActivity=true',
   },
+];
+
+const slotDefinitionColumns: ColumnDef[] = [
+  { key: 'label', label: 'Label', type: 'text', placeholder: 'e.g. Morning' },
+  { key: 'startTime', label: 'Start time', type: 'text', placeholder: '09:00', width: '100px' },
+  { key: 'duration', label: 'Duration (min)', type: 'number', width: '120px' },
+  { key: 'boardingLeadTime', label: 'Board (min)', type: 'number', width: '110px' },
+  { key: 'checkinCutoff', label: 'Check-in cutoff', type: 'number', width: '130px' },
 ];
 
 // ─── Section definitions ─────────────────────────────────────────────────────
@@ -277,13 +319,23 @@ export function OptionStudioEditorForm({
     asString(operationsContent?.availabilityType) ??
     (option.timeSlots.length > 0 ? 'START_TIME' : 'OPENING_HOURS');
   const [availabilityTypeState, setAvailabilityTypeState] = useState(derivedAvailabilityType);
-  const [pickupEnabledState, setPickupEnabledState] = useState(pickupEnabledDefault);
   const [conditionalQuestionsEnabled, setConditionalQuestionsEnabled] = useState(
     asRecordArray(guestExperienceContent?.conditionalQuestions).length > 0
   );
   const [pricingTypeState, setPricingTypeState] = useState(option.pricingType);
   const shouldAutoDefault = (isCreate && (optionCount ?? 0) === 0) || (optionCount ?? 0) === 1;
   const isPerGroupPricing = pricingTypeState === 'PER_GROUP';
+  const derivedLogisticsMode: 'none' | 'pickup' | 'meeting-point' = pickupEnabledDefault
+    ? 'pickup'
+    : option.meetingPoint || asString(meetingOverride?.label)
+      ? 'meeting-point'
+      : 'none';
+  const [logisticsMode, setLogisticsMode] = useState<'none' | 'pickup' | 'meeting-point'>(
+    derivedLogisticsMode
+  );
+  const [languageModes, setLanguageModes] = useState<LanguageMode[]>(() =>
+    parseLanguageModes(guestExperienceContent?.languageModes, option.languages ?? [])
+  );
 
   const [pricingTierRows, setPricingTierRows] = useState<RowData[]>(() =>
     parsePricingTiersToRows(option.pricingTiers)
@@ -305,7 +357,18 @@ export function OptionStudioEditorForm({
     )
   );
   const [requiredQuestionRows, setRequiredQuestionRows] = useState<RowData[]>(() =>
-    parseRows(guestExperienceContent?.requiredQuestions, ['question', 'hint'], 'required-question')
+    parseRows(
+      guestExperienceContent?.requiredQuestions,
+      ['question', 'hint', 'questionType'],
+      'required-question'
+    )
+  );
+  const [slotDefinitionRows, setSlotDefinitionRows] = useState<RowData[]>(() =>
+    parseRows(
+      operationsContent?.slotDefinitions,
+      ['label', 'startTime', 'duration', 'boardingLeadTime', 'checkinCutoff'],
+      'slot-def'
+    )
   );
   const [conditionalQuestionRows, setConditionalQuestionRows] = useState<RowData[]>(() =>
     parseRows(
@@ -655,13 +718,23 @@ export function OptionStudioEditorForm({
         </div>
 
         {availabilityTypeState !== 'OPENING_HOURS' ? (
-          <TimeSlotList
-            name="timeSlots"
-            label="Time slots"
-            defaultValue={joinLines(option.timeSlots)}
-            hint="Add departure times and keep them aligned with operating windows."
-            onChange={markDirty}
-          />
+          <div className="field field-span-full">
+            <span>Slot definitions</span>
+            <p className="field-hint">
+              Define named departure slots with timing and boarding lead times.
+            </p>
+            <InlineRepeaterTable
+              name="slotDefinitions"
+              value={slotDefinitionRows}
+              onChange={(next) => {
+                setSlotDefinitionRows(next);
+                markDirty();
+              }}
+              columns={slotDefinitionColumns}
+              addLabel="Add slot"
+              emptyMessage="No slot definitions configured."
+            />
+          </div>
         ) : (
           <p className="field-hint">Start-time controls are hidden for opening-hours posture.</p>
         )}
@@ -795,6 +868,10 @@ export function OptionStudioEditorForm({
               <option value="PER_PERSON">Per person</option>
               <option value="PER_GROUP">Per group</option>
               <option value="PER_HOUR">Per hour</option>
+              <option value="PER_VEHICLE">Per vehicle</option>
+              <option value="PER_BOAT">Per boat</option>
+              <option value="PER_TABLE">Per table</option>
+              <option value="PER_PACKAGE">Per package</option>
             </select>
           </label>
           <label className="field">
@@ -958,68 +1035,103 @@ export function OptionStudioEditorForm({
             />
           </label>
           <input type="hidden" name="policyCancellationMode" value="custom" />
-          <label className="field field-span-full">
-            <span>Meeting summary</span>
-            <input type="text" name="meetingPoint" defaultValue={option.meetingPoint ?? ''} />
-          </label>
-          <label className="field">
-            <span>Meeting label</span>
-            <input
-              type="text"
-              name="meetingOverrideLabel"
-              defaultValue={asString(meetingOverride?.label)}
-            />
-          </label>
-          <label className="field">
-            <span>Meeting address</span>
-            <input
-              type="text"
-              name="meetingOverrideAddress"
-              defaultValue={asString(meetingOverride?.address)}
-            />
-          </label>
-          <label className="field field-span-full">
-            <span>Meeting instructions</span>
-            <textarea
-              name="meetingOverrideInstructions"
-              rows={3}
-              defaultValue={asString(meetingOverride?.instructions)}
-            />
-          </label>
-          <label className="field">
-            <span>Meeting latitude</span>
-            <input
-              type="number"
-              step="any"
-              name="meetingOverrideLat"
-              defaultValue={toInputValue(meetingOverride?.lat)}
-            />
-          </label>
-          <label className="field">
-            <span>Meeting longitude</span>
-            <input
-              type="number"
-              step="any"
-              name="meetingOverrideLng"
-              defaultValue={toInputValue(meetingOverride?.lng)}
-            />
-          </label>
-          <label className="field field-span-full">
-            <span>Meeting map URL</span>
-            <input
-              type="url"
-              name="meetingOverrideMapUrl"
-              defaultValue={asString(meetingOverride?.mapUrl)}
-            />
-          </label>
           <div className="field field-span-full">
-            <span>Pickup zones</span>
+            <span>Logistics mode</span>
             <p className="field-hint">
-              Pickup zones are shared globally. When pickup is enabled, checkout will automatically
-              require pickup zone and hotel name.
+              Choose how guests reach the tour. Meeting point and pickup are mutually exclusive.
             </p>
-            {pickupEnabledState ? (
-              activePickupZones.length > 0 ? (
+            <div className="studio-radio-group">
+              {(['none', 'meeting-point', 'pickup'] as const).map((mode) => (
+                <label key={mode} className="studio-checkbox">
+                  <input
+                    type="radio"
+                    name="logisticsMode"
+                    value={mode}
+                    checked={logisticsMode === mode}
+                    onChange={() => {
+                      setLogisticsMode(mode);
+                      markDirty();
+                    }}
+                  />
+                  <span>
+                    {mode === 'none'
+                      ? 'None'
+                      : mode === 'meeting-point'
+                        ? 'Meeting point'
+                        : 'Pickup'}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </div>
+
+          {logisticsMode === 'meeting-point' ? (
+            <>
+              <label className="field field-span-full">
+                <span>Meeting summary</span>
+                <input type="text" name="meetingPoint" defaultValue={option.meetingPoint ?? ''} />
+              </label>
+              <label className="field">
+                <span>Meeting label</span>
+                <input
+                  type="text"
+                  name="meetingOverrideLabel"
+                  defaultValue={asString(meetingOverride?.label)}
+                />
+              </label>
+              <label className="field">
+                <span>Meeting address</span>
+                <input
+                  type="text"
+                  name="meetingOverrideAddress"
+                  defaultValue={asString(meetingOverride?.address)}
+                />
+              </label>
+              <label className="field field-span-full">
+                <span>Meeting instructions</span>
+                <textarea
+                  name="meetingOverrideInstructions"
+                  rows={3}
+                  defaultValue={asString(meetingOverride?.instructions)}
+                />
+              </label>
+              <label className="field">
+                <span>Meeting latitude</span>
+                <input
+                  type="number"
+                  step="any"
+                  name="meetingOverrideLat"
+                  defaultValue={toInputValue(meetingOverride?.lat)}
+                />
+              </label>
+              <label className="field">
+                <span>Meeting longitude</span>
+                <input
+                  type="number"
+                  step="any"
+                  name="meetingOverrideLng"
+                  defaultValue={toInputValue(meetingOverride?.lng)}
+                />
+              </label>
+              <label className="field field-span-full">
+                <span>Meeting map URL</span>
+                <input
+                  type="url"
+                  name="meetingOverrideMapUrl"
+                  defaultValue={asString(meetingOverride?.mapUrl)}
+                />
+              </label>
+            </>
+          ) : null}
+
+          {logisticsMode === 'pickup' ? (
+            <div className="field field-span-full">
+              <span>Pickup zones</span>
+              <p className="field-hint">
+                Pickup zones are shared globally. Checkout will automatically require pickup zone,
+                hotel name, and hotel address.
+              </p>
+              {activePickupZones.length > 0 ? (
                 <div className="studio-checkbox-grid">
                   {activePickupZones.map((zone) => (
                     <label key={zone.id} className="studio-checkbox">
@@ -1045,13 +1157,9 @@ export function OptionStudioEditorForm({
                     Manage pickup zones
                   </Link>
                 </p>
-              )
-            ) : (
-              <p className="field-hint">
-                Enable pickup to assign the shared zones for this option.
-              </p>
-            )}
-          </div>
+              )}
+            </div>
+          ) : null}
           <label className="field">
             <span>Free cancel hours</span>
             <input
@@ -1197,18 +1305,6 @@ export function OptionStudioEditorForm({
             />
             <span>Manual sold-out override</span>
           </label>
-          <label className="studio-checkbox">
-            <input
-              type="checkbox"
-              name="pickupOverrideEnabled"
-              checked={pickupEnabledState}
-              onChange={(event) => {
-                setPickupEnabledState(event.target.checked);
-                markDirty();
-              }}
-            />
-            <span>Pickup available</span>
-          </label>
         </div>
       </section>
 
@@ -1225,15 +1321,112 @@ export function OptionStudioEditorForm({
           </StatusBadge>
         </div>
         <p>Set language coverage and booking questions used at checkout.</p>
+        <input type="hidden" name="languageModes" value={JSON.stringify(languageModes)} />
+        <input
+          type="hidden"
+          name="languages"
+          value={languageModes.map((m) => m.language).join('\n')}
+        />
         <div className="studio-form-grid">
-          <div className="field-span-full">
-            <LanguageMultiSelect
-              name="languages"
-              label="Languages"
-              defaultValue={joinLines(option.languages)}
-              hint="Languages supported for this option."
-              onChange={markDirty}
-            />
+          <div className="field field-span-full">
+            <span>Languages & delivery modes</span>
+            <p className="field-hint">Add each language and specify how it is delivered.</p>
+            {languageModes.length > 0 ? (
+              <table className="studio-language-modes-table">
+                <thead>
+                  <tr>
+                    <th>Language</th>
+                    <th>In-person</th>
+                    <th>Audio guide</th>
+                    <th>Written</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {languageModes.map((mode, i) => (
+                    <tr key={i}>
+                      <td>{mode.language}</td>
+                      <td>
+                        <input
+                          type="checkbox"
+                          checked={mode.inPerson}
+                          onChange={(e) => {
+                            const next = [...languageModes];
+                            next[i] = { ...next[i], inPerson: e.target.checked };
+                            setLanguageModes(next);
+                            markDirty();
+                          }}
+                        />
+                      </td>
+                      <td>
+                        <input
+                          type="checkbox"
+                          checked={mode.audio}
+                          onChange={(e) => {
+                            const next = [...languageModes];
+                            next[i] = { ...next[i], audio: e.target.checked };
+                            setLanguageModes(next);
+                            markDirty();
+                          }}
+                        />
+                      </td>
+                      <td>
+                        <input
+                          type="checkbox"
+                          checked={mode.written}
+                          onChange={(e) => {
+                            const next = [...languageModes];
+                            next[i] = { ...next[i], written: e.target.checked };
+                            setLanguageModes(next);
+                            markDirty();
+                          }}
+                        />
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          className="control-secondary-link"
+                          onClick={() => {
+                            setLanguageModes(languageModes.filter((_, idx) => idx !== i));
+                            markDirty();
+                          }}
+                        >
+                          Remove
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : (
+              <p className="field-hint">No languages configured.</p>
+            )}
+            <div className="studio-language-add-row">
+              <LanguageMultiSelect
+                name="_addLanguageSelect"
+                label=""
+                defaultValue=""
+                hint=""
+                onChange={(value) => {
+                  if (!value) return;
+                  const langs = value.split('\n').filter(Boolean);
+                  const existing = new Set(languageModes.map((m) => m.language));
+                  const toAdd = langs.filter((l) => !existing.has(l));
+                  if (toAdd.length > 0) {
+                    setLanguageModes([
+                      ...languageModes,
+                      ...toAdd.map((l) => ({
+                        language: l,
+                        inPerson: true,
+                        audio: false,
+                        written: false,
+                      })),
+                    ]);
+                    markDirty();
+                  }
+                }}
+              />
+            </div>
           </div>
           <label className="field">
             <span>Greeting language</span>
@@ -1251,10 +1444,17 @@ export function OptionStudioEditorForm({
 
         <div className="field field-span-full">
           <span>Required questions</span>
-          <p className="field-hint">
-            Questions every guest must answer at checkout. Pickup zone and hotel name are added
-            automatically when pickup is enabled, so they should not be duplicated here.
-          </p>
+          <p className="field-hint">Questions every guest must answer at checkout.</p>
+          {logisticsMode === 'pickup' ? (
+            <div className="studio-locked-rows">
+              <p className="field-hint">Auto-added for pickup options (read-only):</p>
+              <ul className="studio-locked-row-list">
+                <li>Pickup zone (auto)</li>
+                <li>Hotel name (auto)</li>
+                <li>Hotel address (auto)</li>
+              </ul>
+            </div>
+          ) : null}
           <InlineRepeaterTable
             name="requiredQuestions"
             value={requiredQuestionRows}

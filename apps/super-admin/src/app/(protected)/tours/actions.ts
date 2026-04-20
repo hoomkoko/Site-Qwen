@@ -560,7 +560,10 @@ async function buildOptionPayload(formData: FormData) {
   const perBookingMax = parseOptionalInteger(formData.get('perBookingMax'));
   const releaseWindowHours = parseOptionalInteger(formData.get('releaseWindowHours'));
   const slotOverrides = parseCapacitySlotOverrides(formData.get('slotOverrides'));
-  const pickupEnabled = parseCheckbox(formData.get('pickupOverrideEnabled'));
+  const logisticsMode = parseOptionalText(formData.get('logisticsMode'));
+  const pickupEnabled = logisticsMode
+    ? logisticsMode === 'pickup'
+    : parseCheckbox(formData.get('pickupOverrideEnabled'));
   const pickupZoneIds = parseTextListValues(formData.getAll('pickupZoneIds'));
   const datePlanIds = parseTextListValues(formData.getAll('datePlanIds'));
   const ageRangeIds = parseTextListValues(formData.getAll('ageRangeIds'));
@@ -645,12 +648,15 @@ async function buildOptionPayload(formData: FormData) {
       ? (formData.get('requiredQuestions') as string).trim()
       : '';
   const requiredQuestionRows = requiredQuestionsRaw.startsWith('[')
-    ? parseJsonRows<{ question: string; hint: string }>(formData.get('requiredQuestions'))
+    ? parseJsonRows<{ question: string; hint: string; questionType?: string }>(
+        formData.get('requiredQuestions')
+      )
         .filter((row) => row.question)
         .map((row, index) => ({
           id: `required-question-${index + 1}`,
           question: row.question,
           hint: row.hint || null,
+          questionType: row.questionType || 'short_text',
           required: true,
         }))
     : parseDelimitedRows(formData.get('requiredQuestions'), (parts, index) => {
@@ -663,6 +669,7 @@ async function buildOptionPayload(formData: FormData) {
           id: `required-question-${index + 1}`,
           question,
           hint: hint || null,
+          questionType: 'short_text',
           required: true,
         };
       });
@@ -692,6 +699,56 @@ async function buildOptionPayload(formData: FormData) {
           required: false,
         };
       });
+  const slotDefinitionsRaw =
+    typeof formData.get('slotDefinitions') === 'string'
+      ? (formData.get('slotDefinitions') as string).trim()
+      : '';
+  const slotDefinitionRows = slotDefinitionsRaw.startsWith('[')
+    ? parseJsonRows<{
+        label: string;
+        startTime: string;
+        duration: unknown;
+        boardingLeadTime: unknown;
+        checkinCutoff: unknown;
+      }>(formData.get('slotDefinitions'))
+        .filter((row) => row.startTime || row.label)
+        .map((row, index) => ({
+          id: `slot-def-${index + 1}`,
+          label: row.label || null,
+          startTime: row.startTime || null,
+          duration: row.duration !== '' && row.duration !== null ? Number(row.duration) : null,
+          boardingLeadTime:
+            row.boardingLeadTime !== '' && row.boardingLeadTime !== null
+              ? Number(row.boardingLeadTime)
+              : null,
+          checkinCutoff:
+            row.checkinCutoff !== '' && row.checkinCutoff !== null
+              ? Number(row.checkinCutoff)
+              : null,
+        }))
+    : [];
+  const derivedTimeSlots = slotDefinitionRows
+    .map((s) => s.startTime)
+    .filter((t): t is string => Boolean(t));
+  const languageModesRaw =
+    typeof formData.get('languageModes') === 'string'
+      ? (formData.get('languageModes') as string).trim()
+      : '';
+  const parsedLanguageModes = languageModesRaw.startsWith('[')
+    ? parseJsonRows<{
+        language: string;
+        inPerson: unknown;
+        audio: unknown;
+        written: unknown;
+      }>(formData.get('languageModes'))
+        .filter((row) => row.language)
+        .map((row) => ({
+          language: row.language,
+          inPerson: row.inPerson === true || row.inPerson === 'true',
+          audio: row.audio === true || row.audio === 'true',
+          written: row.written === true || row.written === 'true',
+        }))
+    : null;
   const ctaCopy = parseOptionalText(formData.get('ctaCopy'));
   const manualSoldOutOverride = parseCheckbox(formData.get('manualSoldOutOverride'));
   const stockWarningThreshold = parseOptionalInteger(formData.get('stockWarningThreshold'));
@@ -750,10 +807,14 @@ async function buildOptionPayload(formData: FormData) {
     meetingPoint: formData.get('meetingPoint'),
     cancellationHrs: parseOptionalNumber(formData.get('cancellationHrs')),
     languages: normalizeMultilineInput(formData.get('languages')),
-    timeSlots: normalizeMultilineInput(formData.get('timeSlots')),
+    timeSlots:
+      derivedTimeSlots.length > 0
+        ? derivedTimeSlots
+        : normalizeMultilineInput(formData.get('timeSlots')),
     summaryBullets: normalizeMultilineInput(formData.get('summaryBullets')),
     availabilityNote: parseOptionalText(formData.get('availabilityNote')),
     meetingOverride:
+      logisticsMode === 'meeting-point' ||
       meetingOverrideAddress ||
       meetingOverrideLabel ||
       meetingOverrideInstructions ||
@@ -837,6 +898,7 @@ async function buildOptionPayload(formData: FormData) {
         availabilityType,
         pricingPosture,
         timezone: scheduleTimezone,
+        logisticsMode: logisticsMode ?? undefined,
         pickupZoneIds,
         pickupZones: selectedPickupZones,
         datePlanIds,
@@ -845,6 +907,7 @@ async function buildOptionPayload(formData: FormData) {
         ageRanges: selectedAgeRanges,
         seasonPresetIds,
         seasonPresets: selectedSeasonPresets,
+        slotDefinitions: slotDefinitionRows.length > 0 ? slotDefinitionRows : undefined,
       },
       guestExperience: {
         guideModeNotes,
@@ -852,6 +915,7 @@ async function buildOptionPayload(formData: FormData) {
         addons: addonRows,
         requiredQuestions: requiredQuestionRows,
         conditionalQuestions: conditionalQuestionRows,
+        languageModes: parsedLanguageModes ?? undefined,
       },
       release: {
         manualSoldOutOverride,
@@ -921,22 +985,6 @@ async function demoteOtherDefaultOptions(tourId: string, keepOptionId: string) {
       })
     )
   );
-}
-
-async function canUnsetOptionDefault(tourId: string, optionId: string) {
-  const options = await listTourOptionDefaults(tourId);
-  const activeOptions = options.filter((option) => isActiveOptionStatus(option.status));
-  const current = activeOptions.find((option) => option.id === optionId);
-
-  if (!current?.isDefault) {
-    return true;
-  }
-
-  const alternateDefaultExists = activeOptions.some(
-    (option) => option.id !== optionId && Boolean(option.isDefault)
-  );
-
-  return alternateDefaultExists;
 }
 
 export async function createTourStudioAction(
@@ -1096,7 +1144,18 @@ export async function createOptionStudioAction(
 
   try {
     const existingOptions = await listTourOptionDefaults(parsed.data.tourId);
-    const effectiveIsDefault = parsed.data.isDefault || existingOptions.length === 0;
+    const hasExistingDefault = existingOptions.some(
+      (option) => Boolean(option.isDefault) && isActiveOptionStatus(option.status)
+    );
+    if (parsed.data.isDefault && hasExistingDefault) {
+      return {
+        status: 'error',
+        message:
+          'Only one default option is allowed. Clear the current default before saving another default option.',
+      };
+    }
+
+    const effectiveIsDefault = parsed.data.isDefault;
     const created = await fetchAdminGateway<{ id: string }>(
       `/api/admin/tours/${parsed.data.tourId}/options`,
       {
@@ -1177,18 +1236,20 @@ export async function updateOptionStudioAction(
 
   try {
     const existingOptions = await listTourOptionDefaults(parsed.data.tourId);
-    const effectiveIsDefault = parsed.data.isDefault || existingOptions.length === 1;
-
-    if (!effectiveIsDefault) {
-      const canUnset = await canUnsetOptionDefault(parsed.data.tourId, parsed.data.optionId);
-      if (!canUnset) {
-        return {
-          status: 'error',
-          message:
-            'Each tour must keep exactly one default option. Select another option as default before removing this one.',
-        };
-      }
+    const hasAnotherDefault = existingOptions.some(
+      (option) =>
+        option.id !== parsed.data.optionId &&
+        Boolean(option.isDefault) &&
+        isActiveOptionStatus(option.status)
+    );
+    if (parsed.data.isDefault && hasAnotherDefault) {
+      return {
+        status: 'error',
+        message:
+          'Only one default option is allowed. Clear the current default before saving another default option.',
+      };
     }
+    const effectiveIsDefault = parsed.data.isDefault;
 
     await fetchAdminGateway(
       `/api/admin/tours/${parsed.data.tourId}/options/${parsed.data.optionId}`,

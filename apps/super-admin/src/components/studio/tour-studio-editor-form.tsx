@@ -622,16 +622,6 @@ export function TourStudioEditorForm({
             onChange={markDirty}
           />
         </div>
-        <div className="studio-form-grid">
-          <label className="field">
-            <span>Pickup classification</span>
-            <input
-              type="text"
-              name="pickupClassification"
-              defaultValue={asString(taxonomy?.pickupClassification)}
-            />
-          </label>
-        </div>
         <div className="studio-checkbox-grid">
           <label className="studio-checkbox">
             <input type="checkbox" name="isFeatured" defaultChecked={studio.isFeatured} />
@@ -893,16 +883,16 @@ export function TourStudioEditorForm({
         </p>
         <div className="studio-fact-grid">
           <div>
-            <span>Cancellation summary</span>
-            <strong>{defaultOption?.cancellationSummary ?? 'Managed in options'}</strong>
+            <span>From price</span>
+            <strong>{studio.fromPriceSummary}</strong>
           </div>
           <div>
-            <span>Ticket type / pricing posture</span>
-            <strong>{defaultOption?.pricingType ?? 'Managed in options'}</strong>
+            <span>Active options</span>
+            <strong>{studio.activeOptionsCount}</strong>
           </div>
           <div>
-            <span>Logistics</span>
-            <strong>{defaultOption?.meetingSummary ?? 'Managed in options'}</strong>
+            <span>Aggregated logistics</span>
+            <strong>{studio.aggregatedLogisticsSummary}</strong>
           </div>
           <div>
             <span>Duration label</span>
@@ -911,12 +901,8 @@ export function TourStudioEditorForm({
         </div>
         <div className="studio-fact-grid">
           <div>
-            <span>Languages</span>
-            <strong>
-              {studio.guideLanguages.length > 0
-                ? studio.guideLanguages.join(', ')
-                : 'Managed per option'}
-            </strong>
+            <span>Aggregated languages</span>
+            <strong>{studio.aggregatedLanguageSummary}</strong>
           </div>
           <div>
             <span>Booking questions</span>
@@ -927,13 +913,13 @@ export function TourStudioEditorForm({
             <strong>{studio.addonsCount}</strong>
           </div>
           <div>
-            <span>Default option cancellation</span>
-            <strong>{defaultOption?.cancellationSummary ?? 'Pending'}</strong>
+            <span>Aggregated cancellation</span>
+            <strong>{studio.aggregatedCancellationSummary}</strong>
           </div>
         </div>
         <p className="field-hint">
-          Operational languages, booking questions, add-ons, and policy behavior are sourced from
-          options and shown here as a read-only rollup.
+          Price, language, logistics, and cancellation summaries are derived from active options and
+          shown here as read-only product rollups.
         </p>
         <div className="studio-checkbox-grid">
           <label className="studio-checkbox">
@@ -1399,7 +1385,7 @@ export function TourStudioEditorForm({
             <p>{studio.description || 'Add a long description for PDP detail.'}</p>
             <div className="ts-preview-card-meta">
               <span>{studio.durationText || 'Duration pending'}</span>
-              <span>{defaultOption?.priceLabel || 'Price pending'}</span>
+              <span>{studio.fromPriceSummary}</span>
               <span>{studio.meetingMode}</span>
             </div>
           </article>
@@ -1409,7 +1395,7 @@ export function TourStudioEditorForm({
             <strong>{studio.tour.title || 'Untitled tour'}</strong>
             <p>{studio.subtitle || 'Add a subtitle for mobile listing context.'}</p>
             <div className="ts-preview-card-meta">
-              <span>{defaultOption?.priceLabel || 'Price pending'}</span>
+              <span>{studio.fromPriceSummary}</span>
               <span>{studio.highlights.length} highlight(s)</span>
             </div>
           </article>
@@ -1420,7 +1406,7 @@ export function TourStudioEditorForm({
             <p>{studio.subtitle || 'Add a subtitle for listing snippets.'}</p>
             <div className="ts-preview-card-meta">
               <span>{studio.durationText || 'Duration pending'}</span>
-              <span>{defaultOption?.priceLabel || 'Price pending'}</span>
+              <span>{studio.fromPriceSummary}</span>
             </div>
             {defaultOption?.summaryBullets?.length ? (
               <ul className="ts-preview-bullets">
@@ -1436,9 +1422,9 @@ export function TourStudioEditorForm({
           <article className="ts-preview-card studio-inline-preview-card">
             <span className="panel-kicker">Checkout summary preview</span>
             <strong>{defaultOption?.title || 'Default option missing'}</strong>
-            <p>{defaultOption?.cancellationSummary || 'Cancellation summary pending.'}</p>
+            <p>{studio.aggregatedCancellationSummary}</p>
             <div className="ts-preview-card-meta">
-              <span>{defaultOption?.priceLabel || 'Price pending'}</span>
+              <span>{studio.fromPriceSummary}</span>
               <span>{studio.meetingMode}</span>
               <span>{studio.bookingQuestionsCount} booking question(s)</span>
             </div>
@@ -1498,7 +1484,7 @@ export function TourStudioEditorForm({
                 done: studio.options.length > 0,
                 detail:
                   studio.options.length > 0
-                    ? `${studio.options.length} option(s) · ${defaultOption?.priceLabel ?? 'Price from option'}`
+                    ? `${studio.activeOptionsCount} active option(s) · ${studio.fromPriceSummary}`
                     : 'No options configured — create the first option to make this product sellable',
                 section: 'availability' as const,
               },
@@ -1519,8 +1505,8 @@ export function TourStudioEditorForm({
                 done: sectionStatus['about-activity'] === 'ready',
                 detail:
                   sectionStatus['about-activity'] === 'ready'
-                    ? 'Option-derived trust summary is healthy'
-                    : 'Review default option trust/cancellation details',
+                    ? 'Active-option derived summaries are healthy'
+                    : 'Review aggregated language/logistics/cancellation rollups',
                 section: 'about-activity' as const,
               },
               {

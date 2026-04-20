@@ -81,7 +81,7 @@ export const SECTION_CARDS: SectionCardDef[] = [
   {
     id: 'availability',
     overviewId: 'availability',
-    label: 'Availability',
+    label: 'Options overview',
     kicker: 'Schedule, capacity & sellability',
     getSummary: (s) => {
       const activeOptions = summarizeOptionConsistency(s.options).activeOptions;
@@ -114,8 +114,8 @@ export const SECTION_CARDS: SectionCardDef[] = [
   {
     id: 'meeting-point',
     overviewId: 'logistics',
-    label: 'Meeting & Logistics',
-    kicker: 'Location & pickup',
+    label: 'Options logistics',
+    kicker: 'Meeting points & pickup (read-only)',
     getSummary: (s) => {
       const parts: string[] = [];
       parts.push(s.meetingMode);
@@ -134,30 +134,32 @@ export const SECTION_CARDS: SectionCardDef[] = [
   {
     id: 'about-activity',
     overviewId: 'about-activity',
-    label: 'About this activity',
-    kicker: 'Storefront trust signals',
+    label: 'Summary & trust',
+    kicker: 'Derived product summaries (read-only)',
     getSummary: (s) => {
-      const defaultOption = s.options.find((option) => option.isDefault) ?? s.options[0] ?? null;
-      if (!defaultOption) return 'No default option configured';
       const parts = [
-        defaultOption.cancellationSummary,
-        defaultOption.languageSummary,
-        defaultOption.meetingSummary,
+        s.aggregatedCancellationSummary,
+        s.aggregatedLanguageSummary,
+        s.aggregatedLogisticsSummary,
       ].filter(Boolean);
       return parts.length > 0 ? parts.join(' · ') : 'Trust summary pending from options';
     },
     getWarnings: (s) => {
       const w: string[] = [];
-      const defaultOption = s.options.find((option) => option.isDefault) ?? s.options[0] ?? null;
-      if (!defaultOption) {
-        w.push('Default option missing');
+      if (s.activeOptionsCount === 0) {
+        w.push('No active options available for derived product summaries');
         return w;
       }
-      if (defaultOption.cancellationSummary.toLowerCase().includes('needed')) {
-        w.push('Default option cancellation summary is incomplete');
+      if (s.aggregatedCancellationSummary.toLowerCase().includes('pending')) {
+        w.push('Aggregated cancellation summary is incomplete');
       }
-      if (defaultOption.meetingSummary.toLowerCase().includes('needed')) {
-        w.push('Default option logistics summary is incomplete');
+      if (
+        s.aggregatedLanguageSummary.toLowerCase().includes('no operational languages configured')
+      ) {
+        w.push('Aggregated language summary is incomplete');
+      }
+      if (s.aggregatedLogisticsSummary.toLowerCase().includes('pending')) {
+        w.push('Aggregated logistics summary is incomplete');
       }
       return w;
     },
@@ -265,7 +267,7 @@ export const SECTION_CARDS: SectionCardDef[] = [
   {
     id: 'homepage-merchandising',
     overviewId: 'merchandising',
-    label: 'Homepage & Merchandising',
+    label: 'SEO & Merchandising',
     kicker: 'Feature eligibility & badge taxonomy',
     getSummary: (s) => {
       const parts: string[] = [];

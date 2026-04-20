@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  SYSTEM_HOTEL_ADDRESS_QUESTION,
   SYSTEM_HOTEL_NAME_QUESTION,
   SYSTEM_PICKUP_ZONE_QUESTION,
   buildOptionSystemQuestions,
@@ -104,6 +105,10 @@ describe('operational-master-data', () => {
     expect(getOptionSeasonPresetIds(optionContent)).toEqual(['summer']);
     expect(
       buildOptionSystemQuestions(optionContent, true).map((question) => question.question)
-    ).toEqual([SYSTEM_PICKUP_ZONE_QUESTION, SYSTEM_HOTEL_NAME_QUESTION]);
+    ).toEqual([
+      SYSTEM_PICKUP_ZONE_QUESTION,
+      SYSTEM_HOTEL_NAME_QUESTION,
+      SYSTEM_HOTEL_ADDRESS_QUESTION,
+    ]);
   });
 });

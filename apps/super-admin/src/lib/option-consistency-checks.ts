@@ -167,12 +167,45 @@ export function deriveOptionDrawerWarnings(
       severity: 'warning',
     });
   }
+  if (!option.pricingType || option.pricingType === '') {
+    warnings.push({
+      id: 'pricing-type-missing',
+      text: 'Pricing type is not set',
+      severity: 'blocked',
+    });
+  }
   if (option.meetingSummary === 'Meeting setup needed') {
     warnings.push({
       id: 'meeting-setup-needed',
       text: 'Meeting or pickup setup is not configured for this option',
-      severity: 'warning',
+      severity: 'blocked',
     });
+  }
+  if (option.meetingSummary === 'Pickup enabled · zones missing') {
+    warnings.push({
+      id: 'pickup-zones-missing',
+      text: 'Pickup is enabled but no pickup zones are assigned',
+      severity: 'blocked',
+    });
+  }
+  if (option.scheduleSummary !== SCHEDULE_NEEDED && option.timeSlots.length === 0) {
+    const operations =
+      option.optionContent &&
+      typeof option.optionContent === 'object' &&
+      'operations' in option.optionContent
+        ? (option.optionContent as Record<string, unknown>).operations
+        : null;
+    const availabilityType =
+      operations && typeof operations === 'object' && 'availabilityType' in operations
+        ? String((operations as Record<string, unknown>).availabilityType)
+        : null;
+    if (!availabilityType || availabilityType === 'START_TIME') {
+      warnings.push({
+        id: 'no-slots-configured',
+        text: 'No time slots configured — guests cannot select a departure time',
+        severity: 'blocked',
+      });
+    }
   }
 
   const titleLower = option.title.trim().toLowerCase();

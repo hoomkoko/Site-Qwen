@@ -4,78 +4,92 @@ import { createEmptyOptionCard, deriveTourOperationalSummary } from './super-adm
 
 describe('super-admin-studio-data', () => {
   it('derives product-shell operational summaries from active option-owned data', () => {
-    const summary = deriveTourOperationalSummary([
-      createEmptyOptionCard({
-        id: 'option-1',
-        title: 'Shared Morning Cruise',
-        status: 'active',
-        isDefault: true,
-        price: 80,
-        childPrice: 45,
-        pricingType: 'PER_PERSON',
-        languages: ['English', 'Turkish'],
-        meetingPoint: 'Kabatas Pier',
-        meetingOverride: {
-          address: 'Kabatas Pier',
-          pickupOverrideEnabled: true,
-        },
-        capacityRules: {
-          maxGuests: 24,
-        },
-        optionContent: {
-          guestExperience: {
-            addons: [{ id: 'pickup', label: 'Hotel pickup', amount: 20, pricingMode: 'one_time' }],
-            requiredQuestions: [{ question: 'Hotel name', hint: 'Required for pickup' }],
-            conditionalQuestions: [{ question: 'Child age', condition: 'when childCount > 0' }],
+    const summary = deriveTourOperationalSummary(
+      [
+        createEmptyOptionCard({
+          id: 'option-1',
+          title: 'Shared Morning Cruise',
+          status: 'active',
+          isDefault: true,
+          price: 80,
+          childPrice: 45,
+          cancellationHrs: 24,
+          pricingType: 'PER_PERSON',
+          languages: ['English', 'Turkish'],
+          meetingPoint: 'Kabatas Pier',
+          meetingOverride: {
+            address: 'Kabatas Pier',
+            pickupOverrideEnabled: true,
           },
-        },
-      }),
-      createEmptyOptionCard({
-        id: 'option-2',
-        title: 'Private Sunset Cruise',
-        status: 'active',
-        price: 240,
-        pricingType: 'PER_GROUP',
-        languages: ['English'],
-        meetingPoint: 'Galataport',
-        capacityRules: {
-          maxGuests: 10,
-        },
-        optionContent: {
-          guestExperience: {
-            addons: [
-              { id: 'cake', label: 'Celebration cake', amount: 35, pricingMode: 'one_time' },
-            ],
-            requiredQuestions: [{ question: 'Lead guest phone', hint: 'Ops contact' }],
+          capacityRules: {
+            maxGuests: 24,
           },
-        },
-      }),
-      createEmptyOptionCard({
-        id: 'option-3',
-        title: 'Inactive Archive',
-        status: 'inactive',
-        price: 30,
-        languages: ['French'],
-        optionContent: {
-          guestExperience: {
-            requiredQuestions: [{ question: 'Ignore me', hint: '' }],
+          optionContent: {
+            guestExperience: {
+              addons: [
+                { id: 'pickup', label: 'Hotel pickup', amount: 20, pricingMode: 'one_time' },
+              ],
+              requiredQuestions: [{ question: 'Hotel name', hint: 'Required for pickup' }],
+              conditionalQuestions: [{ question: 'Child age', condition: 'when childCount > 0' }],
+            },
           },
-        },
-      }),
-    ]);
+        }),
+        createEmptyOptionCard({
+          id: 'option-2',
+          title: 'Private Sunset Cruise',
+          status: 'active',
+          price: 240,
+          cancellationHrs: 24,
+          pricingType: 'PER_GROUP',
+          languages: ['English'],
+          meetingPoint: 'Galataport',
+          capacityRules: {
+            maxGuests: 10,
+          },
+          optionContent: {
+            guestExperience: {
+              addons: [
+                { id: 'cake', label: 'Celebration cake', amount: 35, pricingMode: 'one_time' },
+              ],
+              requiredQuestions: [{ question: 'Lead guest phone', hint: 'Ops contact' }],
+            },
+          },
+        }),
+        createEmptyOptionCard({
+          id: 'option-3',
+          title: 'Inactive Archive',
+          status: 'inactive',
+          price: 30,
+          languages: ['French'],
+          optionContent: {
+            guestExperience: {
+              requiredQuestions: [{ question: 'Ignore me', hint: '' }],
+            },
+          },
+        }),
+      ],
+      'USD'
+    );
 
+    expect(summary.activeOptionsCount).toBe(2);
     expect(summary.lowestActivePrice).toBe(80);
+    expect(summary.fromPriceSummary).toBe('From $80');
     expect(summary.lowestActivePricingType).toBe('PER_PERSON');
     expect(summary.defaultCapacity).toBe(24);
     expect(summary.guideLanguages).toEqual(['English', 'Turkish']);
+    expect(summary.aggregatedLanguageSummary).toBe('English, Turkish');
     expect(summary.meetingMode).toBe('Meeting and pickup vary by option');
     expect(summary.meetingPointsCount).toBe(2);
     expect(summary.pickupSummary).toBe('Pickup available on 1 active option(s)');
-    expect(summary.bookingQuestionsCount).toBe(4);
+    expect(summary.aggregatedLogisticsSummary).toContain('Meeting and pickup vary by option');
+    expect(summary.aggregatedLogisticsSummary).toContain('Pickup available on 1 active option(s)');
+    expect(summary.aggregatedCancellationSummary).toBe('Free cancellation until 24h before start');
+    expect(summary.bookingQuestionsCount).toBe(5);
     expect(summary.bookingQuestions.map((item) => item.question)).toEqual([
       'Hotel name',
       'Child age',
       'Pickup zone',
+      'Hotel address',
       'Lead guest phone',
     ]);
     expect(summary.addonsCount).toBe(2);

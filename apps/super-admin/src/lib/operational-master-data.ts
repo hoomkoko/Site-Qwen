@@ -15,6 +15,7 @@ export const AGE_RANGES_SETTING_KEY = 'age_ranges_json';
 export const SEASON_PRESETS_SETTING_KEY = 'season_presets_json';
 export const SYSTEM_PICKUP_ZONE_QUESTION = 'Pickup zone';
 export const SYSTEM_HOTEL_NAME_QUESTION = 'Hotel name';
+export const SYSTEM_HOTEL_ADDRESS_QUESTION = 'Hotel address';
 
 function asRecord(value: unknown): Record<string, unknown> | null {
   return value && typeof value === 'object' && !Array.isArray(value)
@@ -170,6 +171,12 @@ export function buildOptionSystemQuestions(optionContent: unknown, pickupEnabled
     },
     {
       question: SYSTEM_HOTEL_NAME_QUESTION,
+      required: true,
+      system: true,
+      detail: 'Collected automatically whenever pickup is enabled',
+    },
+    {
+      question: SYSTEM_HOTEL_ADDRESS_QUESTION,
       required: true,
       system: true,
       detail: 'Collected automatically whenever pickup is enabled',

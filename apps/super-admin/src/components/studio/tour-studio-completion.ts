@@ -42,15 +42,14 @@ export function getTourStudioSectionCompletion(
 
   const hasDescription = Boolean(studio.description);
   const hasEnoughHighlights = studio.highlights.length >= 3;
-  const defaultOption =
-    studio.options.find((option) => option.isDefault) ?? studio.options[0] ?? null;
-  const cancellationSummary = defaultOption?.cancellationSummary?.toLowerCase() ?? '';
-  const languageSummary = defaultOption?.languageSummary?.toLowerCase() ?? '';
-  const meetingSummary = defaultOption?.meetingSummary?.toLowerCase() ?? '';
+  const cancellationSummary = studio.aggregatedCancellationSummary.toLowerCase();
+  const languageSummary = studio.aggregatedLanguageSummary.toLowerCase();
+  const logisticsSummary = studio.aggregatedLogisticsSummary.toLowerCase();
   const hasOptionTrustSignals =
-    Boolean(defaultOption) &&
-    !cancellationSummary.includes('needed') &&
-    (!languageSummary.includes('needed') || !meetingSummary.includes('needed'));
+    studio.activeOptionsCount > 0 &&
+    !cancellationSummary.includes('pending') &&
+    !languageSummary.includes('no operational languages configured') &&
+    !logisticsSummary.includes('pending');
 
   return {
     basics: !studio.tour.title || !studio.status ? 'blocked' : 'ready',
