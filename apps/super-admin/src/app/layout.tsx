@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import localFont from 'next/font/local';
 import './tailwind.css';
 
-import { ToastProvider } from '@/components/workspace/toast';
+import { ToastProvider } from '@/components/ui';
 
 const controlSans = localFont({
   src: '../../../storefront/public/fonts/outfit-latin-var.woff2',

@@ -1,0 +1,5 @@
+/*
+ * Media library surface — upload queue, reorder board, batch review, picker.
+ *
+ * Owns: .media-library-*, .media-upload-*, .media-picker-* classes.
+ */

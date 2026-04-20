@@ -1,0 +1,6 @@
+/*
+ * Studio surface — tour studio editor, option studio editor, availability panel.
+ *
+ * Owns: .studio-*, .option-studio-*, .availability-*, editor form layout.
+ * Covers both tour-studio and option-studio since they share a design language.
+ */

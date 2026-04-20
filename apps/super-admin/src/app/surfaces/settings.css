@@ -1,0 +1,5 @@
+/*
+ * Settings surface — operational masters, feature flags, season plans, pickup zones.
+ *
+ * Owns: .settings-*, .feature-flag-*, .operational-masters-* classes.
+ */

@@ -1,0 +1,5 @@
+/*
+ * Users & roles surface — members table, invitations, roles, audit log.
+ *
+ * Owns: .users-access-*, .members-*, .roles-*, .invitations-* classes.
+ */

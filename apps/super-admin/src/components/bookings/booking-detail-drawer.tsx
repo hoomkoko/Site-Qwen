@@ -1,6 +1,6 @@
 'use client';
 
-import { Drawer, DrawerFact, DrawerFactGrid, DrawerSection } from '@/components/workspace/drawer';
+import { Drawer, DrawerFact, DrawerFactGrid, DrawerSection } from '@/components/ui';
 import type { BookingDetail } from '@/lib/super-admin-bookings-data';
 
 import {

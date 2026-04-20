@@ -7,6 +7,19 @@
 @import './tokens.css';
 @import './components.css' layer(components);
 
+/* Surface-specific deltas — each surface owns only its own CSS classes.
+   New styles go into the matching surface file, NOT into components.css. */
+@import './surfaces/shell.css' layer(components);
+@import './surfaces/dashboard.css' layer(components);
+@import './surfaces/tours.css' layer(components);
+@import './surfaces/studio.css' layer(components);
+@import './surfaces/media.css' layer(components);
+@import './surfaces/reporting.css' layer(components);
+@import './surfaces/settings.css' layer(components);
+@import './surfaces/bookings.css' layer(components);
+@import './surfaces/taxonomy.css' layer(components);
+@import './surfaces/users.css' layer(components);
+
 @theme inline {
   /* Typography */
   --font-sans: var(--font-control-sans);

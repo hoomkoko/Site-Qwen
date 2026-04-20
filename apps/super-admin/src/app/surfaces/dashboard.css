@@ -1,0 +1,6 @@
+/*
+ * Dashboard surface — KPI strips, chart grids, today panel, attention cards.
+ *
+ * Owns: .dashboard-* classes only.
+ * Do NOT use workspace-page, control-main, or other generic shells here.
+ */

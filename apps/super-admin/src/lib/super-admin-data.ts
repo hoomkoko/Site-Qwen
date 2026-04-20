@@ -680,7 +680,7 @@ export const catalogLanes = [
   {
     title: 'Tours',
     description: 'Architect the sellable experience, publish state, and readiness rules.',
-    href: '/catalog/tours',
+    href: '/tours',
   },
   {
     title: 'Options and Pricing',

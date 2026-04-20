@@ -1,0 +1,7 @@
+/*
+ * Tours catalog surface — tour table, chips, batch bar, inspector drawer.
+ *
+ * Owns: .tour-*, .lifecycle-chip, .visibility-chip, .readiness-bar-inline,
+ *        .tours-data-table column classes.
+ * Do NOT add option-studio or studio-editor classes here.
+ */

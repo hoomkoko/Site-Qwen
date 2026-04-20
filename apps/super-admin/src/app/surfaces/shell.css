@@ -1,0 +1,7 @@
+/*
+ * Shell surface — app chrome, sidebar, header, navigation.
+ *
+ * Owns: .control-app-shell overrides, nav-level chrome, header extensions.
+ * The base shell grid/layout is in components.css; add shell-specific
+ * DELTA styles here, not replacements.
+ */

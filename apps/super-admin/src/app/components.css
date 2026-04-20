@@ -1,3 +1,21 @@
+/*
+ * ─── FREEZE NOTICE (ADR-07) ───────────────────────────────────────────────────
+ *
+ * This file is the shared component foundation for the super-admin control plane.
+ * It is in a SOFT FREEZE as part of the ADR-07 migration.
+ *
+ * Rules going forward:
+ *   1. DO NOT add new generic layout classes (workspace-page, workspace-panel, etc.)
+ *   2. DO NOT add surface-specific styles here — put them in src/app/surfaces/<surface>.css
+ *   3. DO NOT duplicate existing class definitions (search before adding)
+ *   4. Prefer cp-* prefixed classes for new control-plane primitives
+ *   5. Inline style={{ }} blocks are allowed ONLY for truly dynamic/computed values
+ *
+ * Migration target: surface-specific styles move to src/app/surfaces/
+ * Legacy workspace-* classes remain here until workspace/ compatibility layer is retired.
+ * ─────────────────────────────────────────────────────────────────────────────
+ */
+
 * {
   box-sizing: border-box;
 }
