@@ -1,4 +1,11 @@
 import type { TourStudioOptionCard } from './super-admin-studio-data';
+import type { OptionEditorSectionId } from './option-editor-sections';
+import {
+  getOptionPickupZoneIds,
+  getOptionReusableDatePlanIds,
+  isPickupEnabledFromMeetingOverride,
+} from './operational-master-data';
+import { resolveOptionContent } from './option-content';
 
 export type OptionIssueSeverity = 'blocked' | 'warning';
 export type OptionSectionCompletionState = 'ready' | 'watch' | 'blocked';
@@ -24,6 +31,24 @@ export interface OptionConsistencyConfig {
 }
 
 const SCHEDULE_NEEDED = 'Schedule needed';
+const PICKUP_ZONES_NEEDED = 'Pickup enabled · zones missing';
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+function asString(value: unknown): string | null {
+  return typeof value === 'string' && value.trim().length > 0 ? value.trim() : null;
+}
+
+function asRecordArray(value: unknown): Array<Record<string, unknown>> {
+  if (!Array.isArray(value)) return [];
+  return value
+    .map((item) => asRecord(item))
+    .filter((item): item is Record<string, unknown> => Boolean(item));
+}
 
 function isActive(option: TourStudioOptionCard) {
   return option.status.toLowerCase() !== 'inactive';
@@ -243,28 +268,82 @@ export function deriveOptionDrawerWarnings(
 
 export function getOptionEditorSectionCompletion(
   option: TourStudioOptionCard
-): Record<
-  | 'identity-sellability'
-  | 'pricing-guests'
-  | 'schedule-operations'
-  | 'languages-questions-policies',
-  OptionSectionCompletionState
-> {
+): Record<OptionEditorSectionId, OptionSectionCompletionState> {
+  const optionContent = resolveOptionContent(option.optionContent);
+  const operations = asRecord(optionContent.operations);
+  const guestExperience = asRecord(optionContent.guestExperience);
+  const pricing = asRecord(optionContent.pricing);
+  const release = asRecord(optionContent.release);
+  const policyMeta = asRecord(optionContent.policyMeta);
+  const availabilityType =
+    asString(operations?.availabilityType) ??
+    (option.timeSlots.length > 0 ? 'START_TIME' : 'OPENING_HOURS');
+  const datePlanIds = getOptionReusableDatePlanIds(option.optionContent);
+  const slotDefinitions = asRecordArray(operations?.slotDefinitions);
+  const requiredQuestions = asRecordArray(guestExperience?.requiredQuestions);
+  const conditionalQuestions = asRecordArray(guestExperience?.conditionalQuestions);
+  const addons = asRecordArray(guestExperience?.addons);
+  const pricingPosture = asString(operations?.pricingPosture);
+  const channelPricingOverride = asString(pricing?.channelPricingOverride);
+  const pickupEnabled = isPickupEnabledFromMeetingOverride(
+    option.meetingOverride,
+    option.meetingPoint
+  );
+  const pickupZoneIds = getOptionPickupZoneIds(option.optionContent);
+  const meetingConfigured =
+    option.meetingSummary !== 'Meeting setup needed' &&
+    option.meetingSummary !== PICKUP_ZONES_NEEDED;
+  const hasPolicySignals =
+    option.cancellationHrs !== null ||
+    option.policyOverrides !== null ||
+    release !== null ||
+    policyMeta !== null;
+
   return {
-    'identity-sellability':
+    identity:
       option.title.trim().length === 0
         ? 'blocked'
-        : option.summaryBullets.length >= 2
+        : option.summaryBullets.length >= 2 || Boolean(option.description)
           ? 'ready'
           : 'watch',
-    'pricing-guests': option.price > 0 ? 'ready' : 'blocked',
-    'schedule-operations':
+    'pricing-basis-traveler-types':
+      option.price > 0 && option.pricingType.trim().length > 0 ? 'ready' : 'blocked',
+    'scheduling-date-plans':
       option.scheduleSummary === SCHEDULE_NEEDED
         ? 'blocked'
-        : option.readinessScore >= 60
+        : datePlanIds.length > 0
           ? 'ready'
           : 'watch',
-    'languages-questions-policies':
-      option.languages.length > 0 || Boolean(option.greetingLang) ? 'ready' : 'watch',
+    'time-slots':
+      availabilityType === 'OPENING_HOURS'
+        ? 'ready'
+        : option.timeSlots.length > 0 || slotDefinitions.length > 0
+          ? 'ready'
+          : option.scheduleSummary === SCHEDULE_NEEDED
+            ? 'watch'
+            : 'blocked',
+    'pricing-tiers-date-pricing':
+      option.pricingTiers.length > 0 ||
+      option.originalPrice !== null ||
+      option.discountPct !== null ||
+      Boolean(pricingPosture) ||
+      Boolean(channelPricingOverride)
+        ? 'ready'
+        : option.price > 0
+          ? 'watch'
+          : 'blocked',
+    languages: option.languages.length > 0 || Boolean(option.greetingLang) ? 'ready' : 'watch',
+    'meeting-pickup':
+      pickupEnabled && pickupZoneIds.length === 0
+        ? 'blocked'
+        : meetingConfigured || pickupEnabled
+          ? 'ready'
+          : 'blocked',
+    'booking-questions':
+      requiredQuestions.length > 0 || conditionalQuestions.length > 0 || pickupEnabled
+        ? 'ready'
+        : 'watch',
+    'add-ons': addons.length > 0 ? 'ready' : 'watch',
+    policy: hasPolicySignals ? 'ready' : 'watch',
   };
 }

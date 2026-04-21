@@ -4,12 +4,17 @@
 - Section 1: Parent Product Editor Cleanup (finalized)
 - Section 2: Replace New Product Flow (finalized)
 - Section 3: Product Section Ordering and Labels (finalized)
+- Section 4: Option Editor Restructure (finalized)
 
 ## Files changed
 - apps/super-admin/src/components/studio/tour-studio-editor-form.tsx
 - apps/super-admin/src/components/studio/tour-studio-tab-defs.ts
 - apps/super-admin/src/components/studio/tour-studio-workspace.tsx
 - apps/super-admin/src/components/studio/option-studio-drawer.tsx
+- apps/super-admin/src/components/studio/option-studio-editor-form.tsx
+- apps/super-admin/src/lib/option-consistency-checks.ts
+- apps/super-admin/src/lib/option-editor-sections.ts
+- apps/super-admin/src/lib/option-editor-sections.test.ts
 
 ## Fields removed from product (editable UI)
 - Product-level pricing fields (price, adult/child/infant prices, discounts, pricing type)
@@ -35,7 +40,7 @@
 - Parent product editor continues to avoid writing operational ownership fields.
 - Removed remaining product-price fallback usage from studio onboarding/create-option flows so option-owned pricing remains the only operational signal.
 
-## Finalization checklist (Sections 1-3)
+## Finalization checklist (Sections 1-4)
 - Section 1:
   - Product editor is marketing/catalog shell only.
   - Operational ownership remains option-only.
@@ -48,11 +53,17 @@
   - Product section order matches the exact locked model.
   - User-facing labels match the exact locked names.
   - Legacy aliases still resolve cleanly to canonical sections.
+- Section 4:
+  - Option editor order matches the exact locked 10-step workflow.
+  - Old mixed sections were split into dedicated operator sections.
+  - Commercial/add-on/question/policy/logistics buckets no longer share the same catch-all surfaces.
+  - Locked section order is regression-covered in tests.
 
 ## Validation/build status
 - `npm run typecheck --workspace=@sealand/super-admin`: passed
+- `npm test --workspace=@sealand/super-admin`: passed
 - `npm run lint --workspace=@sealand/super-admin`: passed with existing warnings only (no new errors)
 - `npm run build --workspace=@sealand/super-admin`: passed
 
 ## Follow-up items not done
-- Sections 4+ from the implementation plan are not part of this pass.
+- Sections 5+ from the implementation plan are not part of this pass.
