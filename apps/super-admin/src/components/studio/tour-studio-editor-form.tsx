@@ -1120,7 +1120,7 @@ export function TourStudioEditorForm({
                       option.capacitySummary,
                     ]
                       .filter(Boolean)
-                      .join(' Â· ')}
+                      .join(' · ')}
                   </span>
                   <button
                     type="button"

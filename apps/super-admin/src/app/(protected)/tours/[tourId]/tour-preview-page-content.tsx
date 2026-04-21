@@ -95,11 +95,11 @@ export default async function TourPreviewPageContent({ params, searchParams }: P
         eyebrow="Tours / Preview"
         title={`Preview: ${studio.tour.title}`}
         description="Check how this tour appears across storefront surfaces before publishing."
-        meta={`${studio.tour.readinessScore}% ready � content ${qa.contentScore.ratio}% � ${warningItems.length} QA item(s)`}
+        meta={`${studio.tour.readinessScore}% ready · content ${qa.contentScore.ratio}% · ${warningItems.length} QA item(s)`}
         actions={
           <>
             <Link href={`/tours/${tourId}`} className="control-secondary-link">
-              � Back to studio
+              ← Back to studio
             </Link>
             <Link href={`/tours/${tourId}?section=preview`} className="control-primary-link">
               Back to preview tab
@@ -132,7 +132,7 @@ export default async function TourPreviewPageContent({ params, searchParams }: P
           </div>
           <div className="preview-tab-meta">
             <span className="preview-refresh-note">
-              Manual refresh � last loaded at page render
+              Manual refresh · last loaded at page render
             </span>
             <Link href={buildTabHref(activeTab)} className="control-secondary-link">
               Refresh preview
@@ -174,7 +174,7 @@ export default async function TourPreviewPageContent({ params, searchParams }: P
 
             {activeTab === 'pdp' && (
               <div className="preview-surface preview-pdp">
-                <div className="preview-surface-label">PDP � Desktop</div>
+                <div className="preview-surface-label">PDP · Desktop</div>
 
                 <div className="preview-pdp-hero">
                   {studio.heroImage ? (
@@ -265,7 +265,7 @@ export default async function TourPreviewPageContent({ params, searchParams }: P
                         ))}
                       </div>
                     ) : (
-                      <p className="preview-missing">No options � cannot be booked</p>
+                      <p className="preview-missing">No options · cannot be booked</p>
                     )}
                   </div>
                 </div>
@@ -299,7 +299,7 @@ export default async function TourPreviewPageContent({ params, searchParams }: P
                   </div>
                   <div className="preview-cart-row">
                     <span>Date</span>
-                    <strong>�</strong>
+                    <strong>—</strong>
                   </div>
                   <div className="preview-cart-row">
                     <span>Guests</span>
@@ -380,7 +380,7 @@ export default async function TourPreviewPageContent({ params, searchParams }: P
                 <span className="panel-kicker">QA</span>
                 <h2>{studio.tour.readinessScore}% ready</h2>
                 <p className="inspector-copy">
-                  Content score {qa.contentScore.ratio}% � {qa.blockers.length} blocker(s) �{' '}
+                  Content score {qa.contentScore.ratio}% · {qa.blockers.length} blocker(s) ·{' '}
                   {qa.contradictions.length} contradiction(s)
                 </p>
               </div>
@@ -408,7 +408,7 @@ export default async function TourPreviewPageContent({ params, searchParams }: P
                 ))}
               </ul>
             ) : (
-              <p className="inspector-copy">No content warnings � tour looks good.</p>
+              <p className="inspector-copy">No content warnings · tour looks good.</p>
             )}
 
             <div className="inspector-actions">

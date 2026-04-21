@@ -225,6 +225,131 @@ const optionPolicyOverridesSchema = z
   })
   .optional()
   .nullable();
+const optionBookingQuestionTypeSchema = z.enum([
+  'short_text',
+  'long_text',
+  'single_select',
+  'yes_no',
+  'number',
+]);
+const optionBookingQuestionVisibilityRuleSchema = z.enum([
+  'none',
+  'logistics_mode_pickup',
+  'logistics_mode_meeting_point',
+  'logistics_mode_none',
+]);
+const optionBookingQuestionBaseSchema = z.object({
+  id: z.string().trim().max(120).optional().nullable(),
+  question: z.string().trim().min(1).max(300),
+  hint: z.string().trim().max(300).optional().nullable(),
+  questionType: optionBookingQuestionTypeSchema.default('short_text'),
+  selectOptions: z.array(z.string().trim().min(1).max(120)).max(20).default([]),
+  scope: z.literal('booking').default('booking'),
+});
+const optionRequiredQuestionSchema = optionBookingQuestionBaseSchema
+  .extend({
+    required: z.boolean().default(true),
+  })
+  .superRefine((value, ctx) => {
+    if (value.questionType === 'single_select' && value.selectOptions.length === 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['selectOptions'],
+        message: 'Select questions must include at least one selectable option.',
+      });
+    }
+  });
+const optionConditionalQuestionSchema = optionBookingQuestionBaseSchema
+  .extend({
+    required: z.boolean().default(false),
+    visibilityRule: optionBookingQuestionVisibilityRuleSchema.default('none'),
+    condition: z.string().trim().max(300).optional().nullable(),
+  })
+  .superRefine((value, ctx) => {
+    if (value.questionType === 'single_select' && value.selectOptions.length === 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['selectOptions'],
+        message: 'Select questions must include at least one selectable option.',
+      });
+    }
+    if (
+      value.visibilityRule === 'none' &&
+      !(value.condition && value.condition.trim().length > 0)
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['condition'],
+        message: 'Conditional questions need a visibility rule or condition expression.',
+      });
+    }
+  });
+
+function refineOptionBookingQuestions(
+  value: {
+    requiredQuestions: Array<{ question: string }>;
+    conditionalQuestions: Array<{ question: string }>;
+    meetingOverride?: { pickupOverrideEnabled?: boolean | null } | null;
+    pickupZoneSelections?: Array<{ zoneId: string }>;
+    meetingPoint?: string | null;
+  },
+  ctx: z.RefinementCtx
+) {
+  const normalizeQuestion = (question: string) => question.trim().toLowerCase();
+  const seenQuestions = new Set<string>();
+
+  for (const [index, row] of value.requiredQuestions.entries()) {
+    const key = normalizeQuestion(row.question);
+    if (seenQuestions.has(key)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['requiredQuestions', index, 'question'],
+        message: 'Duplicate booking question labels are not allowed.',
+      });
+    }
+    seenQuestions.add(key);
+  }
+
+  for (const [index, row] of value.conditionalQuestions.entries()) {
+    const key = normalizeQuestion(row.question);
+    if (seenQuestions.has(key)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['conditionalQuestions', index, 'question'],
+        message: 'Duplicate booking question labels are not allowed.',
+      });
+    }
+    seenQuestions.add(key);
+  }
+
+  const pickupEnabled =
+    value.meetingOverride?.pickupOverrideEnabled === true ||
+    (value.pickupZoneSelections?.length ?? 0) > 0 ||
+    Boolean(value.meetingPoint && value.meetingPoint.toLowerCase().includes('pickup'));
+  if (!pickupEnabled) {
+    return;
+  }
+
+  const systemQuestionKeys = new Set(['pickup zone', 'hotel name', 'hotel address']);
+  for (const [index, row] of value.requiredQuestions.entries()) {
+    if (!systemQuestionKeys.has(normalizeQuestion(row.question))) continue;
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['requiredQuestions', index, 'question'],
+      message:
+        'Pickup system questions are generated automatically. Remove manual duplicates from required questions.',
+    });
+  }
+  for (const [index, row] of value.conditionalQuestions.entries()) {
+    if (!systemQuestionKeys.has(normalizeQuestion(row.question))) continue;
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['conditionalQuestions', index, 'question'],
+      message:
+        'Pickup system questions are generated automatically. Remove manual duplicates from conditional questions.',
+    });
+  }
+}
 
 export const superAdminTourStatusSchema = z.enum(['active', 'inactive', 'draft']);
 export const superAdminHomepageImageModeSchema = z.enum(['category', 'custom', 'video']);
@@ -403,18 +528,38 @@ const superAdminOptionStudioSchemaBase = z.object({
   scheduleRules: optionScheduleRulesSchema,
   capacityRules: optionCapacityRulesSchema,
   policyOverrides: optionPolicyOverridesSchema,
+  requiredQuestions: z.array(optionRequiredQuestionSchema).max(30).default([]),
+  conditionalQuestions: z.array(optionConditionalQuestionSchema).max(30).default([]),
   optionContent: z.unknown().optional().nullable(),
 });
 
-export const superAdminOptionStudioUpdateSchema = superAdminOptionStudioSchemaBase.superRefine(
-  refineOptionTravelerPricing
-);
+const refineOptionStudioPayload = (
+  value: {
+    ageRangeIds: Array<(typeof superAdminTravelerCategoryValues)[number]>;
+    travelerTypePricing: Array<{
+      travelerType: (typeof superAdminTravelerCategoryValues)[number];
+    }>;
+    childMustBeWithAdult: boolean;
+    requiredQuestions: Array<{ question: string }>;
+    conditionalQuestions: Array<{ question: string }>;
+    meetingOverride?: { pickupOverrideEnabled?: boolean | null } | null;
+    pickupZoneSelections?: Array<{ zoneId: string }>;
+    meetingPoint?: string | null;
+  },
+  ctx: z.RefinementCtx
+) => {
+  refineOptionTravelerPricing(value, ctx);
+  refineOptionBookingQuestions(value, ctx);
+};
+
+export const superAdminOptionStudioUpdateSchema =
+  superAdminOptionStudioSchemaBase.superRefine(refineOptionStudioPayload);
 
 export const superAdminOptionStudioCreateSchema = superAdminOptionStudioSchemaBase
   .omit({
     optionId: true,
   })
-  .superRefine(refineOptionTravelerPricing);
+  .superRefine(refineOptionStudioPayload);
 
 export const superAdminHomepageDraftUpdateSchema = z.object({
   heroTitle: z.string().trim().min(3).max(200),

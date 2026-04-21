@@ -378,10 +378,17 @@ const requiredQuestionColumns: ColumnDef[] = [
     options: [
       { value: 'short_text', label: 'Short text' },
       { value: 'long_text', label: 'Long text' },
-      { value: 'single_select', label: 'Single select' },
+      { value: 'single_select', label: 'Select' },
       { value: 'yes_no', label: 'Yes / No' },
+      { value: 'number', label: 'Number' },
     ],
     width: '130px',
+  },
+  {
+    key: 'selectOptions',
+    label: 'Select choices',
+    type: 'text',
+    placeholder: 'Comma-separated (for Select type)',
   },
 ];
 
@@ -393,10 +400,47 @@ const conditionalQuestionColumns: ColumnDef[] = [
     placeholder: 'e.g. Confirm you can swim',
   },
   {
+    key: 'hint',
+    label: 'Hint',
+    type: 'text',
+    placeholder: 'Optional helper text',
+  },
+  {
+    key: 'questionType',
+    label: 'Type',
+    type: 'select',
+    options: [
+      { value: 'short_text', label: 'Short text' },
+      { value: 'long_text', label: 'Long text' },
+      { value: 'single_select', label: 'Select' },
+      { value: 'yes_no', label: 'Yes / No' },
+      { value: 'number', label: 'Number' },
+    ],
+    width: '130px',
+  },
+  {
+    key: 'selectOptions',
+    label: 'Select choices',
+    type: 'text',
+    placeholder: 'Comma-separated (for Select type)',
+  },
+  {
+    key: 'visibilityRule',
+    label: 'Visibility',
+    type: 'select',
+    options: [
+      { value: 'none', label: 'Custom condition' },
+      { value: 'logistics_mode_pickup', label: 'When pickup mode' },
+      { value: 'logistics_mode_meeting_point', label: 'When meeting-point mode' },
+      { value: 'logistics_mode_none', label: 'When logistics not set' },
+    ],
+    width: '190px',
+  },
+  {
     key: 'condition',
     label: 'Condition',
     type: 'text',
-    placeholder: 'e.g. when swimActivity=true',
+    placeholder: 'e.g. when addOn:photo_package=yes',
   },
 ];
 
@@ -610,7 +654,7 @@ export function OptionStudioEditorForm({
   const [requiredQuestionRows, setRequiredQuestionRows] = useState<RowData[]>(() =>
     parseRows(
       guestExperienceContent?.requiredQuestions,
-      ['question', 'hint', 'questionType'],
+      ['question', 'hint', 'questionType', 'selectOptions'],
       'required-question'
     )
   );
@@ -640,7 +684,7 @@ export function OptionStudioEditorForm({
   const [conditionalQuestionRows, setConditionalQuestionRows] = useState<RowData[]>(() =>
     parseRows(
       guestExperienceContent?.conditionalQuestions,
-      ['question', 'condition'],
+      ['question', 'hint', 'questionType', 'selectOptions', 'visibilityRule', 'condition'],
       'conditional-question'
     )
   );
@@ -1741,10 +1785,15 @@ export function OptionStudioEditorForm({
             {sectionStatus['booking-questions']}
           </StatusBadge>
         </div>
-        <p>Configure checkout questions without mixing them into language, logistics, or policy.</p>
+        <p>
+          Configure option-only, per-booking checkout questions. Keep traveler-level capture out of
+          this v1 model.
+        </p>
         <div className="field field-span-full">
           <span>Required questions</span>
-          <p className="field-hint">Questions every guest must answer at checkout.</p>
+          <p className="field-hint">
+            Questions every booking must answer. Use Short/Long text, Select, Yes/No, or Number.
+          </p>
           {logisticsMode === 'pickup' ? (
             <div className="studio-locked-rows">
               <p className="field-hint">Auto-added for pickup options (read-only):</p>
@@ -1770,7 +1819,10 @@ export function OptionStudioEditorForm({
 
         <div className="field field-span-full">
           <span>Conditional questions</span>
-          <p className="field-hint">Questions shown only when a specific condition is met.</p>
+          <p className="field-hint">
+            Questions shown only when required by rule. Use a visibility rule and/or a custom
+            condition expression.
+          </p>
           <label className="studio-checkbox">
             <input
               type="checkbox"

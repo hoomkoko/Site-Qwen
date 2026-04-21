@@ -16,6 +16,11 @@ import { redirect } from 'next/navigation';
 
 import { AdminGatewayError, fetchAdminGateway } from '@/lib/admin-gateway';
 import { normalizeWeekdayCode, normalizeWeekdayCodes } from '@/lib/availability-rule-engine';
+import {
+  SYSTEM_HOTEL_ADDRESS_QUESTION,
+  SYSTEM_HOTEL_NAME_QUESTION,
+  SYSTEM_PICKUP_ZONE_QUESTION,
+} from '@/lib/operational-master-data';
 import { getOperationalMasterData } from '@/lib/super-admin-control-data';
 import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
 import { getSuperAdminTourStudio } from '@/lib/super-admin-studio-data';
@@ -43,7 +48,7 @@ function parseCheckbox(value: FormDataEntryValue | null) {
   return value === 'on' || value === 'true' || value === '1';
 }
 
-function parseOptionalText(value: FormDataEntryValue | null) {
+function parseOptionalText(value: unknown) {
   if (typeof value !== 'string') {
     return null;
   }
@@ -236,6 +241,144 @@ function parseTextListValues(values: FormDataEntryValue[]) {
         .filter((value): value is string => Boolean(value))
     ),
   ];
+}
+
+type BookingQuestionType = 'short_text' | 'long_text' | 'single_select' | 'yes_no' | 'number';
+type BookingQuestionVisibilityRule =
+  | 'none'
+  | 'logistics_mode_pickup'
+  | 'logistics_mode_meeting_point'
+  | 'logistics_mode_none';
+
+function normalizeBookingQuestionType(value: unknown): BookingQuestionType {
+  const normalized = typeof value === 'string' ? value.trim().toLowerCase() : '';
+  if (normalized === 'long_text') return 'long_text';
+  if (normalized === 'single_select' || normalized === 'select') return 'single_select';
+  if (normalized === 'yes_no' || normalized === 'yes/no') return 'yes_no';
+  if (normalized === 'number') return 'number';
+  return 'short_text';
+}
+
+function normalizeBookingQuestionVisibilityRule(
+  value: unknown
+): BookingQuestionVisibilityRule | null {
+  const normalized = typeof value === 'string' ? value.trim().toLowerCase() : '';
+  if (normalized === 'logistics_mode_pickup') return 'logistics_mode_pickup';
+  if (normalized === 'logistics_mode_meeting_point') return 'logistics_mode_meeting_point';
+  if (normalized === 'logistics_mode_none') return 'logistics_mode_none';
+  if (normalized === 'none' || normalized === '') return 'none';
+  return null;
+}
+
+function parseSelectOptions(value: unknown) {
+  if (Array.isArray(value)) {
+    return [
+      ...new Set(
+        value
+          .map((item) => (typeof item === 'string' ? item.trim() : ''))
+          .filter((item) => item.length > 0)
+      ),
+    ];
+  }
+
+  if (typeof value !== 'string') return [];
+  return [
+    ...new Set(
+      value
+        .split(',')
+        .map((item) => item.trim())
+        .filter((item) => item.length > 0)
+    ),
+  ];
+}
+
+function toQuestionKey(question: string) {
+  return question.trim().toLowerCase();
+}
+
+const SYSTEM_PICKUP_QUESTION_KEYS = new Set(
+  [SYSTEM_PICKUP_ZONE_QUESTION, SYSTEM_HOTEL_NAME_QUESTION, SYSTEM_HOTEL_ADDRESS_QUESTION].map(
+    toQuestionKey
+  )
+);
+
+function sanitizeBookingQuestions(input: {
+  requiredRows: Array<Record<string, unknown>>;
+  conditionalRows: Array<Record<string, unknown>>;
+  pickupEnabled: boolean;
+  logisticsMode: 'none' | 'pickup' | 'meeting-point';
+}) {
+  const blockedQuestionKeys = input.pickupEnabled ? SYSTEM_PICKUP_QUESTION_KEYS : new Set<string>();
+  const seenQuestionKeys = new Set<string>();
+
+  const requiredQuestions = input.requiredRows
+    .map((row, index) => {
+      const question = parseOptionalText(row.question);
+      if (!question) return null;
+
+      const questionKey = toQuestionKey(question);
+      if (blockedQuestionKeys.has(questionKey) || seenQuestionKeys.has(questionKey)) return null;
+      seenQuestionKeys.add(questionKey);
+
+      const questionType = normalizeBookingQuestionType(row.questionType);
+      const selectOptions =
+        questionType === 'single_select' ? parseSelectOptions(row.selectOptions) : [];
+
+      return {
+        id: `required-question-${index + 1}`,
+        question,
+        hint: parseOptionalText(row.hint),
+        questionType,
+        selectOptions,
+        required: true,
+        scope: 'booking' as const,
+      };
+    })
+    .filter((row): row is NonNullable<typeof row> => Boolean(row));
+
+  const defaultVisibilityRule: BookingQuestionVisibilityRule =
+    input.logisticsMode === 'pickup'
+      ? 'logistics_mode_pickup'
+      : input.logisticsMode === 'meeting-point'
+        ? 'logistics_mode_meeting_point'
+        : 'logistics_mode_none';
+
+  const conditionalQuestions = input.conditionalRows
+    .map((row, index) => {
+      const question = parseOptionalText(row.question);
+      if (!question) return null;
+
+      const questionKey = toQuestionKey(question);
+      if (blockedQuestionKeys.has(questionKey) || seenQuestionKeys.has(questionKey)) return null;
+      seenQuestionKeys.add(questionKey);
+
+      const questionType = normalizeBookingQuestionType(row.questionType);
+      const selectOptions =
+        questionType === 'single_select' ? parseSelectOptions(row.selectOptions) : [];
+      const condition = parseOptionalText(row.condition);
+      const rawRule = normalizeBookingQuestionVisibilityRule(row.visibilityRule);
+      const visibilityRule =
+        rawRule === null
+          ? defaultVisibilityRule
+          : rawRule === 'none' && !condition
+            ? defaultVisibilityRule
+            : rawRule;
+
+      return {
+        id: `conditional-question-${index + 1}`,
+        question,
+        hint: parseOptionalText(row.hint),
+        questionType,
+        selectOptions,
+        visibilityRule,
+        condition,
+        required: false,
+        scope: 'booking' as const,
+      };
+    })
+    .filter((row): row is NonNullable<typeof row> => Boolean(row));
+
+  return { requiredQuestions, conditionalQuestions };
 }
 
 type TravelerCategoryId = SuperAdminAgeRange['id'];
@@ -589,20 +732,24 @@ async function buildOptionPayload(formData: FormData) {
     typeof formData.get('requiredQuestions') === 'string'
       ? (formData.get('requiredQuestions') as string).trim()
       : '';
-  const requiredQuestionRows = requiredQuestionsRaw.startsWith('[')
-    ? parseJsonRows<{ question: string; hint: string; questionType?: string }>(
-        formData.get('requiredQuestions')
-      )
+  const requiredQuestionRowsRaw = requiredQuestionsRaw.startsWith('[')
+    ? parseJsonRows<{
+        question: string;
+        hint?: string;
+        questionType?: string;
+        selectOptions?: string | string[];
+      }>(formData.get('requiredQuestions'))
         .filter((row) => row.question)
         .map((row, index) => ({
           id: `required-question-${index + 1}`,
           question: row.question,
           hint: row.hint || null,
-          questionType: row.questionType || 'short_text',
+          questionType: row.questionType,
+          selectOptions: row.selectOptions,
           required: true,
         }))
     : parseDelimitedRows(formData.get('requiredQuestions'), (parts, index) => {
-        const [question, hint] = parts;
+        const [question, hint, questionType, selectOptions] = parts;
         if (!question) {
           return null;
         }
@@ -611,7 +758,8 @@ async function buildOptionPayload(formData: FormData) {
           id: `required-question-${index + 1}`,
           question,
           hint: hint || null,
-          questionType: 'short_text',
+          questionType,
+          selectOptions,
           required: true,
         };
       });
@@ -619,17 +767,28 @@ async function buildOptionPayload(formData: FormData) {
     typeof formData.get('conditionalQuestions') === 'string'
       ? (formData.get('conditionalQuestions') as string).trim()
       : '';
-  const conditionalQuestionRows = conditionalQuestionsRaw.startsWith('[')
-    ? parseJsonRows<{ question: string; condition: string }>(formData.get('conditionalQuestions'))
+  const conditionalQuestionRowsRaw = conditionalQuestionsRaw.startsWith('[')
+    ? parseJsonRows<{
+        question: string;
+        hint?: string;
+        questionType?: string;
+        selectOptions?: string | string[];
+        visibilityRule?: string;
+        condition?: string;
+      }>(formData.get('conditionalQuestions'))
         .filter((row) => row.question)
         .map((row, index) => ({
           id: `conditional-question-${index + 1}`,
           question: row.question,
+          hint: row.hint || null,
+          questionType: row.questionType,
+          selectOptions: row.selectOptions,
+          visibilityRule: row.visibilityRule,
           condition: row.condition || null,
           required: false,
         }))
     : parseDelimitedRows(formData.get('conditionalQuestions'), (parts, index) => {
-        const [question, condition] = parts;
+        const [question, hint, questionType, selectOptions, visibilityRule, condition] = parts;
         if (!question) {
           return null;
         }
@@ -637,10 +796,22 @@ async function buildOptionPayload(formData: FormData) {
         return {
           id: `conditional-question-${index + 1}`,
           question,
+          hint: hint || null,
+          questionType,
+          selectOptions,
+          visibilityRule,
           condition: condition || null,
           required: false,
         };
       });
+  const normalizedLogisticsMode: 'none' | 'pickup' | 'meeting-point' =
+    logisticsMode === 'pickup' || logisticsMode === 'meeting-point' ? logisticsMode : 'none';
+  const { requiredQuestions, conditionalQuestions } = sanitizeBookingQuestions({
+    requiredRows: requiredQuestionRowsRaw,
+    conditionalRows: conditionalQuestionRowsRaw,
+    pickupEnabled,
+    logisticsMode: normalizedLogisticsMode,
+  });
   const slotDefinitionsRaw =
     typeof formData.get('slotDefinitions') === 'string'
       ? (formData.get('slotDefinitions') as string).trim()
@@ -894,8 +1065,8 @@ async function buildOptionPayload(formData: FormData) {
         guideModeNotes,
         channelVisibilityLanguages,
         addons: addonRows,
-        requiredQuestions: requiredQuestionRows,
-        conditionalQuestions: conditionalQuestionRows,
+        requiredQuestions,
+        conditionalQuestions,
         languageModes: parsedLanguageModes ?? undefined,
       },
       release: {
@@ -908,6 +1079,8 @@ async function buildOptionPayload(formData: FormData) {
         importantNoteOverride,
       },
     },
+    requiredQuestions,
+    conditionalQuestions,
   };
 }
 

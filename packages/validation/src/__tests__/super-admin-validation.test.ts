@@ -224,6 +224,91 @@ test('option update schema rejects child accompaniment without child traveler ca
   assert.equal(parsed.success, false);
 });
 
+test('option update schema accepts structured booking-question field types and visibility rules', async () => {
+  const { superAdminOptionStudioUpdateSchema } = require('../index.ts');
+
+  const parsed = superAdminOptionStudioUpdateSchema.safeParse({
+    tourId: 'tour_123',
+    optionId: 'opt_456',
+    title: 'Family Cruise',
+    status: 'draft',
+    price: 120,
+    pricingType: 'PER_PERSON',
+    ageRangeIds: ['adult', 'child'],
+    travelerTypePricing: [
+      { travelerType: 'adult', ageRangeId: 'adult', price: 120 },
+      { travelerType: 'child', ageRangeId: 'child', price: 80 },
+    ],
+    languages: ['English'],
+    summaryBullets: ['Family friendly'],
+    requiredQuestions: [
+      {
+        question: 'Lead traveler full name',
+        questionType: 'short_text',
+        required: true,
+        scope: 'booking',
+      },
+      {
+        question: 'Preferred snack',
+        questionType: 'single_select',
+        selectOptions: ['Fruit', 'Sandwich'],
+        required: true,
+        scope: 'booking',
+      },
+      {
+        question: 'Traveler count confirmation',
+        questionType: 'number',
+        required: true,
+        scope: 'booking',
+      },
+    ],
+    conditionalQuestions: [
+      {
+        question: 'Need child seat?',
+        questionType: 'yes_no',
+        visibilityRule: 'logistics_mode_pickup',
+        required: false,
+        scope: 'booking',
+      },
+    ],
+    meetingOverride: {
+      pickupOverrideEnabled: true,
+    },
+    pickupZoneSelections: [{ zoneId: 'zone-a', fee: 0 }],
+    pricingTiers: [],
+  });
+
+  assert.equal(parsed.success, true);
+});
+
+test('option update schema rejects manual pickup-system booking questions when pickup is enabled', async () => {
+  const { superAdminOptionStudioUpdateSchema } = require('../index.ts');
+
+  const parsed = superAdminOptionStudioUpdateSchema.safeParse({
+    tourId: 'tour_123',
+    optionId: 'opt_456',
+    title: 'Pickup Cruise',
+    status: 'draft',
+    price: 90,
+    pricingType: 'PER_PERSON',
+    ageRangeIds: ['adult'],
+    travelerTypePricing: [{ travelerType: 'adult', ageRangeId: 'adult', price: 90 }],
+    languages: ['English'],
+    summaryBullets: ['Hotel transfer included'],
+    requiredQuestions: [
+      { question: 'Hotel name', questionType: 'short_text', required: true, scope: 'booking' },
+    ],
+    conditionalQuestions: [],
+    meetingOverride: {
+      pickupOverrideEnabled: true,
+    },
+    pickupZoneSelections: [{ zoneId: 'zone-a', fee: 5 }],
+    pricingTiers: [],
+  });
+
+  assert.equal(parsed.success, false);
+});
+
 test('normalizeMultilineInput trims blank rows', async () => {
   const { normalizeMultilineInput } = require('../index.ts');
 

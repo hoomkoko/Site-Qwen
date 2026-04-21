@@ -12,6 +12,7 @@
 - Section 9: Pricing Tiers & Date-Based Pricing (finalized)
 - Section 10: Languages (finalized)
 - Section 11: Meeting / Pickup (finalized)
+- Section 12: Booking Questions (finalized)
 
 ## Files changed
 - apps/super-admin/src/components/studio/tour-studio-editor-form.tsx
@@ -19,16 +20,16 @@
 - apps/super-admin/src/components/studio/tour-studio-workspace.tsx
 - apps/super-admin/src/components/studio/option-studio-drawer.tsx
 - apps/super-admin/src/components/studio/option-studio-editor-form.tsx
+- apps/super-admin/src/components/studio/preview-qa-engine.ts
+- apps/super-admin/src/app/(protected)/tours/actions.ts
 - apps/super-admin/src/lib/option-consistency-checks.ts
 - apps/super-admin/src/lib/option-editor-sections.ts
 - apps/super-admin/src/lib/option-editor-sections.test.ts
-- apps/super-admin/src/app/(protected)/tours/actions.ts
 - apps/super-admin/src/lib/operational-master-data.ts
 - apps/super-admin/src/lib/operational-master-data.test.ts
 - apps/super-admin/src/lib/option-authoring-normalizers.ts
 - apps/super-admin/src/lib/super-admin-studio-data.ts
 - apps/super-admin/src/lib/tour-authoring-field-inventory.ts
-- apps/super-admin/src/components/studio/preview-qa-engine.ts
 - apps/super-admin/src/lib/availability-rule-engine.ts
 - apps/super-admin/src/lib/availability-rule-engine.test.ts
 - packages/validation/src/index.ts
@@ -64,7 +65,7 @@
   - per-slot applicability metadata (`appliesTo`, `appliesToRefs`)
   - reusable slot templates at option scope, appliable to slot definitions
   - blackouts remain option-level in Scheduling & Date Plans (not per slot)
-- Option pricing tiers & date-block ownership:
+- Option pricing tiers and date-block ownership:
   - traveler and party-size tiers with min/max party-size support
   - selected-category-only targeting via structured `appliesToCategories`
   - date-block pricing with adjustment mode/value and category targeting
@@ -74,6 +75,16 @@
   - structured `guestExperience.languageModes[]` with delivery flags (`inPerson`, `audio`, `written`)
   - language summary auto-generated from structured language modes
   - legacy `greetingLang` removed from editor input and deprecated from readiness/summary logic
+- Option logistics ownership:
+  - explicit logistics mode (`none`, `meeting-point`, `pickup`) at option scope
+  - pickup zone selections with optional per-zone fee (`pickupZoneSelections`)
+  - derived pickup zone id compatibility retained for existing consumers
+- Option booking-question ownership:
+  - option-only `requiredQuestions[]` and `conditionalQuestions[]` under `guestExperience`
+  - field types constrained to `short_text`, `long_text`, `single_select`, `yes_no`, `number`
+  - conditional visibility supports logistics-mode rules and custom expressions
+  - select-type questions support explicit choice lists
+  - system logic prevents duplicate pickup system questions when pickup is enabled
 - Product uses read-only option rollups:
   - lowest active option price
   - active option count
@@ -88,8 +99,9 @@
 - Remaining product-price fallback usage was removed from studio onboarding/create-option paths.
 - Legacy option age-range references still resolve through compatibility fallbacks while canonical data is under option pricing ownership.
 - Legacy `greetingLang` data is no longer used by super-admin authoring/readiness/summary flows.
+- Duplicate pickup-system questions (`Pickup zone`, `Hotel name`, `Hotel address`) are sanitized from manual question payloads when pickup is enabled.
 
-## Finalization checklist (Sections 1-9)
+## Finalization checklist (Sections 1-12)
 - Section 1:
   - Product editor is marketing/catalog shell only.
   - Operational ownership remains option-only.
@@ -124,17 +136,21 @@
   - Original price/discount remains supported without introducing slot-level price overrides or holiday-special pricing modes.
 - Section 10:
   - Languages are modeled as structured delivery modes (`inPerson`, `audio`, `written`) per option.
-- Section 11:
-  - Logistics mode (none / meeting-point / pickup) is fully option-owned and mutually exclusive.
-  - Meeting point: lat/lng removed in v1; address field carries a Google Maps verification hint.
-  - Pickup zones: checkbox UI replaced with an `InlineRepeaterTable` supporting per-zone optional fee (`pickupZoneSelections`).
-  - `pickupZoneSelections` stored under `optionContent.operations`; derived `pickupZoneIds` array maintained for backward compat with all existing callers.
-  - `getOptionPickupZoneIds` updated to prefer `pickupZoneSelections[].zoneId` then fall back to legacy `pickupZoneIds`.
-  - Checkout-linked logistics (pickup zone / hotel name questions) unchanged — driven by existing `buildOptionSystemQuestions` via `pickupEnabled` flag.
   - Greeting language input is removed from the option editor.
   - Language readiness/checks and preview QA no longer depend on `greetingLang`.
   - Language summary is auto-generated from language mode configuration.
   - Language remains option-level and not slot-variant in v1.
+- Section 11:
+  - Logistics mode (none / meeting-point / pickup) is fully option-owned and mutually exclusive.
+  - Meeting point and pickup remain option-level and checkout-linked.
+  - Pickup zone selections support optional per-zone fees.
+- Section 12:
+  - Booking questions are fully option-only and isolated in the Booking Questions section.
+  - Required and conditional questions are persisted as structured arrays.
+  - Supported v1 field types are Short text, Long text, Select, Yes/No, and Number.
+  - Conditional visibility supports logistics-mode rules and custom condition expressions.
+  - Pickup system question duplicates are prevented when pickup is enabled.
+  - No file-upload or traveler-level question model is introduced.
 
 ## Validation/build status
 - `npm run typecheck --workspace=@sealand/super-admin`: passed
@@ -144,4 +160,4 @@
 - `npm run build --workspace=@sealand/super-admin`: passed
 
 ## Follow-up items not done
-- Sections 12+ from the implementation plan are not part of this pass.
+- Sections 13+ from the implementation plan are not part of this pass.
