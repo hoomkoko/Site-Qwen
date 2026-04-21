@@ -3,3 +3,163 @@
  *
  * Owns: .booking-*, .bookings-* classes.
  */
+
+/* ── Metric strip: 5 columns ────────────────────────────────────────────────── */
+
+.cp-bookings-metric-strip {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+/* ── Saved-view tab strip ────────────────────────────────────────────────────── */
+
+.saved-view-selector {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--line);
+  background: rgba(239, 235, 226, 0.35);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.saved-view-selector::-webkit-scrollbar {
+  display: none;
+}
+
+.saved-view-tab {
+  display: inline-flex;
+  align-items: center;
+  padding: 10px 14px;
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: var(--muted);
+  white-space: nowrap;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  text-decoration: none;
+  transition:
+    color 120ms,
+    border-color 120ms;
+}
+
+.saved-view-tab:hover {
+  color: var(--ink);
+  border-bottom-color: var(--line-strong);
+}
+
+.saved-view-tab[data-active='true'] {
+  color: var(--sidebar);
+  font-weight: 600;
+  border-bottom-color: var(--sidebar);
+}
+
+/* ── Toolbar row: batch bar + density toggle ─────────────────────────────────── */
+
+.data-table-toolbar-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 16px;
+  min-height: 48px;
+  border-bottom: 1px solid var(--line);
+  background: rgba(239, 235, 226, 0.2);
+}
+
+/* ── Density toggle ──────────────────────────────────────────────────────────── */
+
+.density-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  background: rgba(239, 235, 226, 0.7);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.density-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background 120ms,
+    color 120ms;
+}
+
+.density-toggle-btn:hover {
+  color: var(--ink);
+}
+
+.density-toggle-btn[data-active='true'] {
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgba(18, 32, 43, 0.1);
+}
+
+/* ── Col-actions: wide enough for primary + trigger ──────────────────────────── */
+
+.bookings-data-table .col-actions {
+  width: 180px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* ── Row-action-primary: visible and styled ──────────────────────────────────── */
+
+.bookings-data-table .row-action-primary {
+  opacity: 0;
+  transition: opacity 120ms;
+}
+
+.bookings-data-table tr:hover .row-action-primary,
+.bookings-data-table tr:focus-within .row-action-primary {
+  opacity: 1;
+}
+
+/* ── Popover positioning fix ─────────────────────────────────────────────────── */
+
+.bookings-data-table .row-action-popover {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  left: auto;
+}
+
+/* ── Responsive: collapse metric strip to 3-col on narrow screens ────────────── */
+
+@media (max-width: 1024px) {
+  .cp-bookings-metric-strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .cp-bookings-metric-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .saved-view-selector {
+    padding: 0 8px;
+  }
+
+  .saved-view-tab {
+    padding: 8px 10px;
+    font-size: 0.8rem;
+  }
+
+  .bookings-data-table .col-actions {
+    width: 56px;
+  }
+
+  .bookings-data-table .row-action-primary {
+    display: none;
+  }
+}

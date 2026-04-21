@@ -3929,7 +3929,7 @@ tr:hover .row-action-trigger {
 }
 
 .cp-bookings-metric-strip {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 
 .bookings-filter-stack {
@@ -4175,6 +4175,7 @@ tr:hover .row-action-trigger {
 }
 
 .row-action-menu {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 8px;
