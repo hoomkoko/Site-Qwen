@@ -169,16 +169,10 @@ test('super-admin option update schema accepts release-grade pricing metadata', 
       slotOverrides: [{ slot: '18:30', capacity: 24, note: 'Peak sailing' }],
     },
     policyOverrides: {
-      cancellationMode: 'custom',
-      freeCancelHours: 48,
-      partialRefundHours: 24,
-      partialRefundPct: 50,
-      noRefundHours: 12,
       weatherPolicy: 'Option can shift to indoor lounge seating in heavy wind.',
       childPolicy: 'Children under 6 must remain with an adult at all times.',
       accessibilityPolicy: 'Wheelchair boarding requires 24h notice.',
-      lateArrivalPolicy: 'Boarding closes 10 minutes before departure.',
-      idRequirements: 'Passport or local ID required for pier security.',
+      lateArrivalPolicy: 'no_show',
       reschedulePolicy: 'One free reschedule up to 24h before departure.',
       privateBookingPolicy: 'Private buyout requests require manual review.',
     },
@@ -205,6 +199,52 @@ test('super-admin option update schema accepts release-grade pricing metadata', 
   });
 
   assert.equal(parsed.success, true);
+});
+
+test('option update schema rejects deprecated refund-tier policy fields', async () => {
+  const { superAdminOptionStudioUpdateSchema } = require('../index.ts');
+
+  const parsed = superAdminOptionStudioUpdateSchema.safeParse({
+    tourId: 'tour_123',
+    optionId: 'opt_456',
+    title: 'Sunset deck seating',
+    status: 'draft',
+    price: 95,
+    pricingType: 'PER_PERSON',
+    ageRangeIds: ['adult'],
+    travelerTypePricing: [{ travelerType: 'adult', ageRangeId: 'adult', price: 95 }],
+    languages: ['English'],
+    summaryBullets: ['Best skyline angle'],
+    pricingTiers: [],
+    policyOverrides: {
+      partialRefundHours: 24,
+    },
+  });
+
+  assert.equal(parsed.success, false);
+});
+
+test('option update schema rejects unsupported late-arrival policy values', async () => {
+  const { superAdminOptionStudioUpdateSchema } = require('../index.ts');
+
+  const parsed = superAdminOptionStudioUpdateSchema.safeParse({
+    tourId: 'tour_123',
+    optionId: 'opt_456',
+    title: 'Sunset deck seating',
+    status: 'draft',
+    price: 95,
+    pricingType: 'PER_PERSON',
+    ageRangeIds: ['adult'],
+    travelerTypePricing: [{ travelerType: 'adult', ageRangeId: 'adult', price: 95 }],
+    languages: ['English'],
+    summaryBullets: ['Best skyline angle'],
+    pricingTiers: [],
+    policyOverrides: {
+      lateArrivalPolicy: 'boarding closes 10 minutes before departure',
+    },
+  });
+
+  assert.equal(parsed.success, false);
 });
 
 test('option update schema rejects non-canonical add-on pricing modes', async () => {

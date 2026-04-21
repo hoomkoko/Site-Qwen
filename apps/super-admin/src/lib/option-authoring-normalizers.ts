@@ -62,18 +62,12 @@ export interface NormalizedTourOptionModel {
     addons: Array<Record<string, unknown>>;
   };
   policy: {
-    cancellationMode: 'INHERIT_TOUR' | 'CUSTOM';
     cancellationHours: number | null;
     overrides: Record<string, unknown> | null;
-    freeCancelHours: number | null;
-    partialRefundHours: number | null;
-    partialRefundPct: number | null;
-    noRefundHours: number | null;
     weatherPolicy: string | null;
     childPolicy: string | null;
     accessibilityPolicy: string | null;
-    lateArrivalPolicy: string | null;
-    idRequirements: string | null;
+    lateArrivalPolicy: 'allow_join_if_possible' | 'contact_support' | 'no_show' | null;
     reschedulePolicy: string | null;
     cancellationSummary: string;
   };
@@ -202,18 +196,18 @@ export function normalizeTourOptionForAuthoring(
       addons: asRecordArray(guestExperience?.addons),
     },
     policy: {
-      cancellationMode: 'CUSTOM',
-      cancellationHours: option.cancellationHrs,
+      cancellationHours:
+        option.cancellationHrs ?? asNumber(option.policyOverrides?.freeCancelHours),
       overrides: option.policyOverrides,
-      freeCancelHours: asNumber(option.policyOverrides?.freeCancelHours),
-      partialRefundHours: asNumber(option.policyOverrides?.partialRefundHours),
-      partialRefundPct: asNumber(option.policyOverrides?.partialRefundPct),
-      noRefundHours: asNumber(option.policyOverrides?.noRefundHours),
       weatherPolicy: asString(option.policyOverrides?.weatherPolicy),
       childPolicy: asString(option.policyOverrides?.childPolicy),
       accessibilityPolicy: asString(option.policyOverrides?.accessibilityPolicy),
-      lateArrivalPolicy: asString(option.policyOverrides?.lateArrivalPolicy),
-      idRequirements: asString(option.policyOverrides?.idRequirements),
+      lateArrivalPolicy:
+        option.policyOverrides?.lateArrivalPolicy === 'allow_join_if_possible' ||
+        option.policyOverrides?.lateArrivalPolicy === 'contact_support' ||
+        option.policyOverrides?.lateArrivalPolicy === 'no_show'
+          ? option.policyOverrides.lateArrivalPolicy
+          : null,
       reschedulePolicy: asString(option.policyOverrides?.reschedulePolicy),
       cancellationSummary: option.cancellationSummary,
     },

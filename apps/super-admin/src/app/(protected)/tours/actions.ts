@@ -244,6 +244,7 @@ function parseTextListValues(values: FormDataEntryValue[]) {
 }
 
 type OptionAddonPricingMode = 'per_person' | 'per_booking' | 'quantity_based';
+type OptionLateArrivalPolicy = 'allow_join_if_possible' | 'contact_support' | 'no_show';
 type BookingQuestionType = 'short_text' | 'long_text' | 'single_select' | 'yes_no' | 'number';
 type BookingQuestionVisibilityRule =
   | 'none'
@@ -269,6 +270,43 @@ function normalizeOptionAddonPricingMode(value: unknown): OptionAddonPricingMode
     return 'quantity_based';
   }
   return 'per_person';
+}
+
+function normalizeOptionLateArrivalPolicy(value: unknown): OptionLateArrivalPolicy | null {
+  const normalized = typeof value === 'string' ? value.trim().toLowerCase() : '';
+  if (!normalized) return null;
+
+  if (
+    normalized === 'allow_join_if_possible' ||
+    normalized === 'allow-join-if-possible' ||
+    normalized === 'allow_join' ||
+    normalized.includes('join if possible') ||
+    normalized.includes('grace')
+  ) {
+    return 'allow_join_if_possible';
+  }
+
+  if (
+    normalized === 'contact_support' ||
+    normalized === 'contact-support' ||
+    normalized === 'contact_required' ||
+    normalized.includes('contact')
+  ) {
+    return 'contact_support';
+  }
+
+  if (
+    normalized === 'no_show' ||
+    normalized === 'no-show' ||
+    normalized.includes('missed') ||
+    normalized.includes('boarding closes') ||
+    normalized.includes('no refund') ||
+    normalized.includes('closed')
+  ) {
+    return 'no_show';
+  }
+
+  return null;
 }
 
 function normalizeBookingQuestionType(value: unknown): BookingQuestionType {
@@ -670,17 +708,12 @@ async function buildOptionPayload(formData: FormData) {
   const selectedSeasonPresets = masterData.seasonPresets.filter((preset) =>
     seasonPresetIds.includes(preset.id)
   );
-  const policyCancellationMode =
-    parseOptionalText(formData.get('policyCancellationMode')) ?? 'custom';
-  const freeCancelHours = parseOptionalInteger(formData.get('policyFreeCancelHours'));
-  const partialRefundHours = parseOptionalInteger(formData.get('policyPartialRefundHours'));
-  const partialRefundPct = parseOptionalInteger(formData.get('policyPartialRefundPct'));
-  const noRefundHours = parseOptionalInteger(formData.get('policyNoRefundHours'));
   const weatherPolicy = parseOptionalText(formData.get('policyWeatherPolicy'));
   const childPolicy = parseOptionalText(formData.get('policyChildPolicy'));
   const accessibilityPolicy = parseOptionalText(formData.get('policyAccessibilityPolicy'));
-  const lateArrivalPolicy = parseOptionalText(formData.get('policyLateArrivalPolicy'));
-  const idRequirements = parseOptionalText(formData.get('policyIdRequirements'));
+  const lateArrivalPolicy = normalizeOptionLateArrivalPolicy(
+    formData.get('policyLateArrivalPolicy')
+  );
   const reschedulePolicy = parseOptionalText(formData.get('policyReschedulePolicy'));
   const privateBookingPolicy = parseOptionalText(formData.get('policyPrivateBookingPolicy'));
   const basePrice = parseOptionalNumber(formData.get('price')) ?? 0;
@@ -945,16 +978,10 @@ async function buildOptionPayload(formData: FormData) {
     releaseWindowHours !== null ||
     slotOverrides.length > 0;
   const hasPolicyOverrides =
-    policyCancellationMode !== 'custom' ||
-    freeCancelHours !== null ||
-    partialRefundHours !== null ||
-    partialRefundPct !== null ||
-    noRefundHours !== null ||
     weatherPolicy !== null ||
     childPolicy !== null ||
     accessibilityPolicy !== null ||
     lateArrivalPolicy !== null ||
-    idRequirements !== null ||
     reschedulePolicy !== null ||
     privateBookingPolicy !== null;
 
@@ -1030,16 +1057,10 @@ async function buildOptionPayload(formData: FormData) {
       : null,
     policyOverrides: hasPolicyOverrides
       ? {
-          cancellationMode: policyCancellationMode,
-          freeCancelHours,
-          partialRefundHours,
-          partialRefundPct,
-          noRefundHours,
           weatherPolicy,
           childPolicy,
           accessibilityPolicy,
           lateArrivalPolicy,
-          idRequirements,
           reschedulePolicy,
           privateBookingPolicy,
         }

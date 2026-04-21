@@ -14,6 +14,7 @@
 - Section 11: Meeting / Pickup (finalized)
 - Section 12: Booking Questions (finalized)
 - Section 13: Add-ons (finalized)
+- Section 14: Policy (finalized)
 
 ## Files changed
 - apps/super-admin/src/components/studio/tour-studio-editor-form.tsx
@@ -93,6 +94,11 @@
   - option-only `guestExperience.addons[]` under the dedicated Add-ons section
   - canonical pricing modes are `per_person`, `per_booking`, and `quantity_based`
   - no slot-level, traveler-category, seasonal, or global-library dependency is introduced in v1
+- Option policy ownership:
+  - option-level `cancellationHrs` is the main v1 free-cancellation rule
+  - weather and accessibility remain free-text policy notes
+  - late-arrival policy is stored as a structured choice (`allow_join_if_possible`, `contact_support`, `no_show`)
+  - refund tiers and ID/passport requirement fields are removed from the active v1 model
 - Product uses read-only option rollups:
   - lowest active option price
   - active option count
@@ -110,8 +116,10 @@
 - Duplicate pickup-system questions (`Pickup zone`, `Hotel name`, `Hotel address`) are sanitized from manual question payloads when pickup is enabled.
 - Legacy `addonsAndQuestions` content is split cleanly: `ctaCopy` remains merchandising, while add-ons and booking questions resolve only into `guestExperience`.
 - Legacy add-on pricing mode `one_time` is normalized to canonical `per_booking` in editor and summary flows.
+- Legacy `policyOverrides.freeCancelHours` remains readable as a fallback for summaries and normalized authoring, but the active v1 editor writes only `cancellationHrs`.
+- Legacy refund-tier fields (`partialRefundHours`, `partialRefundPct`, `noRefundHours`) and `idRequirements` are rejected from the active studio schema.
 
-## Finalization checklist (Sections 1-13)
+## Finalization checklist (Sections 1-14)
 - Section 1:
   - Product editor is marketing/catalog shell only.
   - Operational ownership remains option-only.
@@ -168,6 +176,12 @@
   - Legacy `one_time` pricing mode is normalized to `per_booking` for backward compatibility.
   - Add-ons no longer leak into merchandising resolution through legacy `addonsAndQuestions` merging.
   - Option duplication remains full-copy, so add-ons duplicate consistently with the rest of option-owned content.
+- Section 14:
+  - Policy remains fully option-owned with no reusable policy library introduced in v1.
+  - Free cancellation until X hours is the single active cancellation model in the editor.
+  - Weather policy and accessibility policy remain free-text notes.
+  - Late-arrival policy is reduced to structured choices instead of free text.
+  - Refund tiers and ID/passport requirement fields are removed from the active v1 policy shape.
 
 ## Validation/build status
 - `npm run typecheck --workspace=@sealand/super-admin`: passed
@@ -177,4 +191,4 @@
 - `npm run build --workspace=@sealand/super-admin`: passed
 
 ## Follow-up items not done
-- Sections 14+ from the implementation plan are not part of this pass.
+- Sections 15+ from the implementation plan are not part of this pass.

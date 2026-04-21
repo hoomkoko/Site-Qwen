@@ -87,9 +87,19 @@ function parseRows(value: unknown, fields: string[], prefix: string): RowData[] 
 }
 
 type OptionAddonPricingMode = 'per_person' | 'per_booking' | 'quantity_based';
+type OptionLateArrivalPolicy = 'allow_join_if_possible' | 'contact_support' | 'no_show';
 type LanguageMode = { language: string; inPerson: boolean; audio: boolean; written: boolean };
 type TravelerCategoryId = SuperAdminAgeRange['id'];
 type TravelerPricingDefaults = Partial<Record<TravelerCategoryId, number | null>>;
+
+const OPTION_LATE_ARRIVAL_POLICY_OPTIONS: Array<{
+  value: OptionLateArrivalPolicy;
+  label: string;
+}> = [
+  { value: 'allow_join_if_possible', label: 'Allow late join if operationally possible' },
+  { value: 'contact_support', label: 'Contact guest / ops team for handling' },
+  { value: 'no_show', label: 'Treat as missed departure / no-show' },
+];
 
 function normalizeOptionAddonPricingMode(value: unknown): OptionAddonPricingMode {
   if (typeof value === 'boolean') {
@@ -109,6 +119,43 @@ function normalizeOptionAddonPricingMode(value: unknown): OptionAddonPricingMode
     return 'quantity_based';
   }
   return 'per_person';
+}
+
+function normalizeOptionLateArrivalPolicy(value: unknown): OptionLateArrivalPolicy | '' {
+  const normalized = asString(value)?.toLowerCase() ?? '';
+  if (!normalized) return '';
+
+  if (
+    normalized === 'allow_join_if_possible' ||
+    normalized === 'allow-join-if-possible' ||
+    normalized === 'allow_join' ||
+    normalized.includes('join if possible') ||
+    normalized.includes('grace')
+  ) {
+    return 'allow_join_if_possible';
+  }
+
+  if (
+    normalized === 'contact_support' ||
+    normalized === 'contact-support' ||
+    normalized === 'contact_required' ||
+    normalized.includes('contact')
+  ) {
+    return 'contact_support';
+  }
+
+  if (
+    normalized === 'no_show' ||
+    normalized === 'no-show' ||
+    normalized.includes('missed') ||
+    normalized.includes('boarding closes') ||
+    normalized.includes('no refund') ||
+    normalized.includes('closed')
+  ) {
+    return 'no_show';
+  }
+
+  return '';
 }
 
 function parseOptionAddons(value: unknown): RowData[] {
@@ -1924,59 +1971,19 @@ export function OptionStudioEditorForm({
           <StatusBadge tone={sectionStatus.policy}>{sectionStatus.policy}</StatusBadge>
         </div>
         <p>
-          Store cancellation, refund, release, and special-case operational policy overrides here.
+          Keep policy predictable and option-owned. Use one cancellation-hours rule, free-text
+          weather and accessibility notes, and a structured late-arrival choice.
         </p>
-        <input type="hidden" name="policyCancellationMode" value="custom" />
         <div className="studio-form-grid">
           <label className="field">
-            <span>Cancellation hours</span>
+            <span>Free cancellation until (hours before start)</span>
+            <p className="field-hint">This is the main cancellation model for v1.</p>
             <input
               type="number"
               step="1"
               min="0"
               name="cancellationHrs"
               defaultValue={option.cancellationHrs ?? ''}
-            />
-          </label>
-          <label className="field">
-            <span>Free cancel hours</span>
-            <input
-              type="number"
-              min="0"
-              step="1"
-              name="policyFreeCancelHours"
-              defaultValue={toInputValue(policyOverrides?.freeCancelHours)}
-            />
-          </label>
-          <label className="field">
-            <span>Partial refund hours</span>
-            <input
-              type="number"
-              min="0"
-              step="1"
-              name="policyPartialRefundHours"
-              defaultValue={toInputValue(policyOverrides?.partialRefundHours)}
-            />
-          </label>
-          <label className="field">
-            <span>Partial refund %</span>
-            <input
-              type="number"
-              min="0"
-              max="100"
-              step="1"
-              name="policyPartialRefundPct"
-              defaultValue={toInputValue(policyOverrides?.partialRefundPct)}
-            />
-          </label>
-          <label className="field">
-            <span>No refund hours</span>
-            <input
-              type="number"
-              min="0"
-              step="1"
-              name="policyNoRefundHours"
-              defaultValue={toInputValue(policyOverrides?.noRefundHours)}
             />
           </label>
           <label className="field field-span-full">
@@ -2005,19 +2012,17 @@ export function OptionStudioEditorForm({
           </label>
           <label className="field field-span-full">
             <span>Late arrival policy</span>
-            <textarea
+            <select
               name="policyLateArrivalPolicy"
-              rows={3}
-              defaultValue={asString(policyOverrides?.lateArrivalPolicy)}
-            />
-          </label>
-          <label className="field field-span-full">
-            <span>ID requirements</span>
-            <textarea
-              name="policyIdRequirements"
-              rows={3}
-              defaultValue={asString(policyOverrides?.idRequirements)}
-            />
+              defaultValue={normalizeOptionLateArrivalPolicy(policyOverrides?.lateArrivalPolicy)}
+            >
+              <option value="">Select policy</option>
+              {OPTION_LATE_ARRIVAL_POLICY_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
           </label>
           <label className="field field-span-full">
             <span>Reschedule policy</span>

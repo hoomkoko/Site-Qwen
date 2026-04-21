@@ -162,6 +162,7 @@ export interface TourEditorQuestion {
 }
 
 export type TourEditorAddonPricingMode = 'per_person' | 'per_booking' | 'quantity_based';
+type TourEditorLateArrivalPolicy = 'allow_join_if_possible' | 'contact_support' | 'no_show';
 
 export interface TourEditorAddon {
   id?: string;
@@ -816,13 +817,9 @@ export function deriveTourOperationalSummary(
   const normalizedCancellationRules = dedupeByKey(
     activeOptions
       .map((option) => {
-        const freeCancelHours = asNumber(asRecord(option.policyOverrides)?.freeCancelHours);
-        if (freeCancelHours !== null) {
-          return `Free cancellation until ${freeCancelHours}h before start`;
-        }
-
-        if (typeof option.cancellationHrs === 'number') {
-          return `Free cancellation until ${option.cancellationHrs}h before start`;
+        const cancellationHours = getEffectiveCancellationHours(option);
+        if (cancellationHours !== null) {
+          return `Free cancellation until ${cancellationHours}h before start`;
         }
 
         return null;
@@ -879,6 +876,53 @@ function getPolicyOverrides(option: AdminGatewayTourOptionRecord | TourStudioOpt
   return asRecord(option.policyOverrides);
 }
 
+function normalizeLateArrivalPolicy(value: unknown): TourEditorLateArrivalPolicy | null {
+  const normalized = asString(value)?.toLowerCase() ?? '';
+  if (!normalized) return null;
+
+  if (
+    normalized === 'allow_join_if_possible' ||
+    normalized === 'allow-join-if-possible' ||
+    normalized === 'allow_join' ||
+    normalized.includes('join if possible') ||
+    normalized.includes('grace')
+  ) {
+    return 'allow_join_if_possible';
+  }
+
+  if (
+    normalized === 'contact_support' ||
+    normalized === 'contact-support' ||
+    normalized === 'contact_required' ||
+    normalized.includes('contact')
+  ) {
+    return 'contact_support';
+  }
+
+  if (
+    normalized === 'no_show' ||
+    normalized === 'no-show' ||
+    normalized.includes('missed') ||
+    normalized.includes('boarding closes') ||
+    normalized.includes('no refund') ||
+    normalized.includes('closed')
+  ) {
+    return 'no_show';
+  }
+
+  return null;
+}
+
+function getEffectiveCancellationHours(
+  option: AdminGatewayTourOptionRecord | TourStudioOptionCard
+) {
+  if (typeof option.cancellationHrs === 'number') {
+    return option.cancellationHrs;
+  }
+
+  return asNumber(asRecord(option.policyOverrides)?.freeCancelHours);
+}
+
 function getAvailabilitySummary(option: AdminGatewayTourOptionRecord, days = 42) {
   return summarizeAvailabilityRules(option, { days });
 }
@@ -918,29 +962,24 @@ function buildCapacitySummary(option: AdminGatewayTourOptionRecord) {
 
 function buildPolicySummary(option: AdminGatewayTourOptionRecord) {
   const rules = getPolicyOverrides(option);
-  if (!rules && option.cancellationHrs === null) return 'Policy setup needed';
+  const cancellationHours = getEffectiveCancellationHours(option);
+  if (!rules && cancellationHours === null) return 'Policy setup needed';
 
-  const freeCancelHours = asNumber(rules?.freeCancelHours);
   const noteCount = [
     rules?.weatherPolicy,
     rules?.childPolicy,
     rules?.accessibilityPolicy,
-    rules?.lateArrivalPolicy,
-    rules?.idRequirements,
+    normalizeLateArrivalPolicy(rules?.lateArrivalPolicy) ?? asString(rules?.lateArrivalPolicy),
     rules?.reschedulePolicy,
     rules?.privateBookingPolicy,
   ].filter((value) => asString(value)).length;
 
-  if (freeCancelHours !== null) {
-    return `Custom cancellation until ${freeCancelHours}h before start`;
-  }
-
-  if (option.cancellationHrs !== null) {
-    return `Cancellation until ${option.cancellationHrs}h before start`;
+  if (cancellationHours !== null) {
+    return `Free cancellation until ${cancellationHours}h before start`;
   }
 
   if (noteCount > 0) {
-    return `${noteCount} override note${noteCount === 1 ? '' : 's'} drafted`;
+    return `${noteCount} policy rule${noteCount === 1 ? '' : 's'} configured`;
   }
 
   return 'Policy details drafted';
@@ -1176,11 +1215,9 @@ function mapOptionCard(
             asString(asRecord(option.meetingOverride)?.address) ??
             'Meeting setup needed'),
     cancellationSummary:
-      asNumber(policyOverrides?.freeCancelHours) !== null
-        ? `Free cancellation until ${asNumber(policyOverrides?.freeCancelHours)}h before start`
-        : option.cancellationHrs
-          ? `Free cancellation until ${option.cancellationHrs}h before start`
-          : 'Cancellation summary needed',
+      getEffectiveCancellationHours(option) !== null
+        ? `Free cancellation until ${getEffectiveCancellationHours(option)}h before start`
+        : 'Cancellation summary needed',
     merchandisingBadges,
     languages,
     timeSlots: slots,

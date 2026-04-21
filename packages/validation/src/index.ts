@@ -216,21 +216,21 @@ const optionCapacityRulesSchema = z
   })
   .optional()
   .nullable();
+const optionLateArrivalPolicySchema = z.enum([
+  'allow_join_if_possible',
+  'contact_support',
+  'no_show',
+]);
 const optionPolicyOverridesSchema = z
   .object({
-    cancellationMode: z.enum(['inherit', 'custom']).default('inherit'),
-    freeCancelHours: z.coerce.number().int().min(0).max(720).optional().nullable(),
-    partialRefundHours: z.coerce.number().int().min(0).max(720).optional().nullable(),
-    partialRefundPct: z.coerce.number().int().min(0).max(100).optional().nullable(),
-    noRefundHours: z.coerce.number().int().min(0).max(720).optional().nullable(),
     weatherPolicy: optionalTextSchema(1000),
     childPolicy: optionalTextSchema(1000),
     accessibilityPolicy: optionalTextSchema(1000),
-    lateArrivalPolicy: optionalTextSchema(1000),
-    idRequirements: optionalTextSchema(1000),
+    lateArrivalPolicy: optionLateArrivalPolicySchema.optional().nullable(),
     reschedulePolicy: optionalTextSchema(1000),
     privateBookingPolicy: optionalTextSchema(1000),
   })
+  .strict()
   .optional()
   .nullable();
 const optionBookingQuestionTypeSchema = z.enum([
