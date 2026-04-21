@@ -12,7 +12,6 @@ import { TourStudioEditorForm } from './tour-studio-editor-form';
 import { TOUR_STUDIO_SECTION_LABELS } from './tour-studio-sections';
 import type { FormSection } from './tour-studio-section-cards';
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export function SectionDialog({
   studio,
   section,

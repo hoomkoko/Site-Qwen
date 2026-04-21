@@ -6,15 +6,30 @@ export function StudioSubmitButton({
   idleLabel,
   pendingLabel,
   disabled = false,
+  name,
+  value,
+  onClick,
+  className = 'control-primary-link',
 }: {
   idleLabel: string;
   pendingLabel: string;
   disabled?: boolean;
+  name?: string;
+  value?: string;
+  onClick?: () => void;
+  className?: string;
 }) {
   const { pending } = useFormStatus();
 
   return (
-    <button type="submit" className="control-primary-link" disabled={pending || disabled}>
+    <button
+      type="submit"
+      name={name}
+      value={value}
+      className={className}
+      disabled={pending || disabled}
+      onClick={onClick}
+    >
       {pending ? pendingLabel : idleLabel}
     </button>
   );

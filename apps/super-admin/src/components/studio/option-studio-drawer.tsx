@@ -806,6 +806,7 @@ export function OptionStudioDrawer({
 
                 {/* Editor form */}
                 <OptionStudioEditorForm
+                  key={view === 'create' ? NEW_OPTION_DRAFT_ID : (selectedOption.id ?? '__edit__')}
                   tourId={studio.tour.id}
                   option={selectedOption}
                   optionCount={studio.options.length}

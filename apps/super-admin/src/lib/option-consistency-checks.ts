@@ -1,8 +1,8 @@
-import type { TourStudioOptionCard } from './super-admin-studio-data';
+﻿import type { TourStudioOptionCard } from './super-admin-studio-data';
 import type { OptionEditorSectionId } from './option-editor-sections';
 import {
   getOptionAgeRangeIds,
-  getOptionPickupZoneIds,
+  getOptionPickupCoverageCount,
   getOptionReusableDatePlanIds,
   isPickupEnabledFromMeetingOverride,
 } from './operational-master-data';
@@ -32,7 +32,7 @@ export interface OptionConsistencyConfig {
 }
 
 const SCHEDULE_NEEDED = 'Schedule needed';
-const PICKUP_ZONES_NEEDED = 'Pickup enabled · zones missing';
+const PICKUP_COVERAGE_NEEDED = 'Pickup enabled · coverage missing';
 
 function asRecord(value: unknown): Record<string, unknown> | null {
   return value && typeof value === 'object' && !Array.isArray(value)
@@ -250,10 +250,10 @@ export function deriveOptionDrawerWarnings(
       severity: 'blocked',
     });
   }
-  if (option.meetingSummary === 'Pickup enabled · zones missing') {
+  if (option.meetingSummary === 'Pickup enabled · coverage missing') {
     warnings.push({
-      id: 'pickup-zones-missing',
-      text: 'Pickup is enabled but no pickup zones are assigned',
+      id: 'pickup-coverage-missing',
+      text: 'Pickup is enabled but no pickup locations or coverage assignments are configured',
       severity: 'blocked',
     });
   }
@@ -271,7 +271,7 @@ export function deriveOptionDrawerWarnings(
     if (!availabilityType || availabilityType === 'START_TIME') {
       warnings.push({
         id: 'no-slots-configured',
-        text: 'No time slots configured — guests cannot select a departure time',
+        text: 'No time slots configured â€” guests cannot select a departure time',
         severity: 'blocked',
       });
     }
@@ -332,10 +332,10 @@ export function getOptionEditorSectionCompletion(
     option.meetingOverride,
     option.meetingPoint
   );
-  const pickupZoneIds = getOptionPickupZoneIds(option.optionContent);
+  const pickupCoverageCount = getOptionPickupCoverageCount(option.optionContent);
   const meetingConfigured =
     option.meetingSummary !== 'Meeting setup needed' &&
-    option.meetingSummary !== PICKUP_ZONES_NEEDED;
+    option.meetingSummary !== PICKUP_COVERAGE_NEEDED;
   const hasPolicySignals =
     option.cancellationHrs !== null ||
     option.policyOverrides !== null ||
@@ -387,7 +387,7 @@ export function getOptionEditorSectionCompletion(
         ? 'ready'
         : 'watch',
     'meeting-point-pickup':
-      pickupEnabled && pickupZoneIds.length === 0
+      pickupEnabled && pickupCoverageCount === 0
         ? 'blocked'
         : meetingConfigured || pickupEnabled
           ? 'ready'

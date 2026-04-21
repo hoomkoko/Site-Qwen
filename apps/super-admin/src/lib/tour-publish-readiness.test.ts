@@ -145,7 +145,7 @@ describe('tour-publish-readiness', () => {
     );
   });
 
-  it('passes pickup-required hotel field generation and only blocks missing pickup zones', () => {
+  it('passes pickup-required hotel field generation and blocks missing pickup coverage', () => {
     const studio = createEmptyTourStudio();
     studio.heroImage = 'hero-image-id';
     studio.options = [
@@ -170,7 +170,7 @@ describe('tour-publish-readiness', () => {
     const readiness = evaluateTourPublishReadiness(studio);
 
     expect(readiness.blockers).toContain(
-      'Option "Pickup Option" has pickup enabled but no pickup zone assigned.'
+      'Option "Pickup Option" has pickup enabled but no pickup coverage is configured.'
     );
     expect(
       readiness.blockers.some((item) =>

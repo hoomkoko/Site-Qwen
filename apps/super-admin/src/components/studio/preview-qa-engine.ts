@@ -1,6 +1,6 @@
 import type { SuperAdminTourStudio } from '@/lib/super-admin-studio-data';
 import {
-  getOptionPickupZoneIds,
+  getOptionPickupCoverageCount,
   isPickupEnabledFromMeetingOverride,
 } from '@/lib/operational-master-data';
 
@@ -61,19 +61,13 @@ function hasDifferentiatedOptions(studio: SuperAdminTourStudio) {
   return new Set(normalized).size > 1;
 }
 
-function hasPickupEnabledOption(studio: SuperAdminTourStudio) {
-  return studio.options.some((option) =>
-    isPickupEnabledFromMeetingOverride(option.meetingOverride, option.meetingPoint)
-  );
-}
-
-function hasPickupZoneGap(studio: SuperAdminTourStudio) {
+function hasPickupCoverageGap(studio: SuperAdminTourStudio) {
   return studio.options.some((option) => {
     const pickupEnabled = isPickupEnabledFromMeetingOverride(
       option.meetingOverride,
       option.meetingPoint
     );
-    return pickupEnabled && getOptionPickupZoneIds(option.optionContent).length === 0;
+    return pickupEnabled && getOptionPickupCoverageCount(option.optionContent) === 0;
   });
 }
 
@@ -363,26 +357,12 @@ export function analyzePreviewQa(studio: SuperAdminTourStudio): PreviewQaAnalysi
     });
   }
 
-  if (hasPickupEnabledOption(studio) && studio.pickupZones.length === 0) {
+  if (hasPickupCoverageGap(studio)) {
     issues.push({
-      id: 'pickup-zones-master-missing',
-      text: 'Pickup is enabled on at least one option, but no shared pickup zones exist yet.',
+      id: 'pickup-coverage-unassigned',
+      text: 'A pickup-enabled option is missing pickup coverage details, so checkout cannot collect reliable pickup context.',
       severity: 'blocker',
-      action: {
-        type: 'open-route',
-        href: '/settings/pickup-zones',
-        label: 'Create pickup zones',
-      },
-      surfaces: ['checkout'],
-    });
-  }
-
-  if (hasPickupZoneGap(studio)) {
-    issues.push({
-      id: 'pickup-zones-unassigned',
-      text: 'A pickup-enabled option is missing shared pickup-zone assignments, so checkout cannot ask the right zone.',
-      severity: 'blocker',
-      action: { type: 'open-options', label: 'Assign pickup zones' },
+      action: { type: 'open-options', label: 'Configure pickup coverage' },
       surfaces: ['checkout'],
     });
   }

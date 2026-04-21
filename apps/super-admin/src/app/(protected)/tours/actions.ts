@@ -187,6 +187,17 @@ function parsePickupZoneSelectionRows(value: FormDataEntryValue | null) {
     .map((row) => ({ ...row, fee: Number.isFinite(row.fee as number) ? row.fee : null }));
 }
 
+function parsePickupAreaRows(value: FormDataEntryValue | null) {
+  return parseJsonRows<{ id?: string; label?: string; address?: string; note?: string }>(value)
+    .map((row, index) => ({
+      id: parseOptionalText(row.id) ?? `pickup-area-${index + 1}`,
+      label: parseOptionalText(row.label),
+      address: parseOptionalText(row.address),
+      note: parseOptionalText(row.note),
+    }))
+    .filter((row) => Boolean(row.label || row.address));
+}
+
 function parsePricingDateBlockRows(value: FormDataEntryValue | null) {
   const parseAppliesToCategories = (input: string | null | undefined) => {
     if (!input) return [];
@@ -718,6 +729,7 @@ async function buildOptionPayload(formData: FormData) {
     ? logisticsMode === 'pickup'
     : parseCheckbox(formData.get('pickupOverrideEnabled'));
   const pickupZoneSelections = parsePickupZoneSelectionRows(formData.get('pickupZoneSelections'));
+  const pickupAreas = parsePickupAreaRows(formData.get('pickupAreas'));
   const pickupZoneIds =
     pickupZoneSelections.length > 0
       ? [...new Set(pickupZoneSelections.map((s) => s.zoneId))]
@@ -1166,6 +1178,7 @@ async function buildOptionPayload(formData: FormData) {
         logistics:
           logisticsMode ||
           meetingAddresses.length > 0 ||
+          pickupAreas.length > 0 ||
           meetingPointPhotoUrl ||
           arrivalTimingNote ||
           pickupTimingNote ||
@@ -1185,6 +1198,7 @@ async function buildOptionPayload(formData: FormData) {
                         address,
                       }))
                     : undefined,
+                pickupAreas: pickupAreas.length > 0 ? pickupAreas : undefined,
                 meetingPointPhotoUrl,
                 arrivalTimingNote,
                 pickupTimingNote,
@@ -1407,6 +1421,13 @@ export async function updateTourStudioAction(
   }
 
   try {
+    const rawSaveIntent =
+      typeof formData.get('saveIntent') === 'string'
+        ? String(formData.get('saveIntent')).trim().toLowerCase()
+        : 'stay';
+    const saveIntent = rawSaveIntent.startsWith('continue:') ? 'continue' : rawSaveIntent;
+    const continueSection =
+      saveIntent === 'continue' ? rawSaveIntent.slice('continue:'.length) : null;
     await fetchAdminGateway(`/api/admin/tours/${parsed.data.tourId}`, {
       method: 'PUT',
       body: JSON.stringify({
@@ -1436,12 +1457,19 @@ export async function updateTourStudioAction(
     });
 
     revalidateCatalogPaths(parsed.data.tourId);
+    if (saveIntent === 'exit') {
+      redirect('/tours');
+    }
+    if (saveIntent === 'continue' && continueSection) {
+      redirect(`/tours/${parsed.data.tourId}?section=${encodeURIComponent(continueSection)}`);
+    }
 
     return {
       status: 'success',
       message: 'Tour studio changes saved to the shared admin gateway.',
     };
   } catch (error) {
+    if (isRedirectError(error)) throw error;
     return {
       status: 'error',
       message:
@@ -1562,6 +1590,17 @@ export async function updateOptionStudioAction(
   }
 
   try {
+    const rawSaveIntent =
+      typeof formData.get('saveIntent') === 'string'
+        ? String(formData.get('saveIntent')).trim().toLowerCase()
+        : 'stay';
+    const saveIntent = rawSaveIntent.startsWith('continue:') ? 'continue' : rawSaveIntent;
+    const continueSection =
+      saveIntent === 'continue' ? rawSaveIntent.slice('continue:'.length) : null;
+    const editorContext =
+      typeof formData.get('editorContext') === 'string'
+        ? String(formData.get('editorContext')).trim().toLowerCase()
+        : 'page';
     const existingOptions = await listTourOptionDefaults(parsed.data.tourId);
     const hasAnotherDefault = existingOptions.some(
       (option) =>
@@ -1618,12 +1657,21 @@ export async function updateOptionStudioAction(
     }
 
     revalidateCatalogPaths(parsed.data.tourId, parsed.data.optionId);
+    if (saveIntent === 'exit' && editorContext !== 'drawer') {
+      redirect(`/tours/${parsed.data.tourId}?section=options`);
+    }
+    if (saveIntent === 'continue' && editorContext !== 'drawer' && continueSection) {
+      redirect(
+        `/tours/${parsed.data.tourId}?section=options&optionId=${parsed.data.optionId}&optionSection=${encodeURIComponent(continueSection)}`
+      );
+    }
 
     return {
       status: 'success',
       message: 'Option changes saved to the shared admin gateway.',
     };
   } catch (error) {
+    if (isRedirectError(error)) throw error;
     return {
       status: 'error',
       message:

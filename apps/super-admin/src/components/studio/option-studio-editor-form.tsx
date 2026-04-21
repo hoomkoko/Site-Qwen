@@ -1,5 +1,5 @@
 'use client';
-import { useActionState, useEffect, useMemo, useState } from 'react';
+import { useActionState, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 
 import {
@@ -20,10 +20,12 @@ import {
   OperatingWindowBuilder,
   type OperatingWindow,
 } from '@/components/forms/operating-window-builder';
+import { TaxonomyMultiSelect } from '@/components/forms/taxonomy-multi-select';
 import { TimezoneSelect } from '@/components/forms/timezone-select';
 import { useToast } from '@/components/ui/toast';
 import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { normalizeWeekdayCode } from '@/lib/availability-rule-engine';
+import { GYG_GUIDE_MATERIALS, GYG_TRANSPORTATION_TYPES } from '@/lib/gyg-taxonomies';
 import { resolveOptionContent } from '@/lib/option-content';
 import {
   getOptionAgeRangeIds,
@@ -39,6 +41,10 @@ import {
 } from '@/lib/option-editor-sections';
 import { useUnsavedChanges } from '@/lib/use-unsaved-changes';
 import { getOptionEditorSectionCompletion } from '@/lib/option-consistency-checks';
+import {
+  canContinueFromOptionSection,
+  type OptionEditorLiveSnapshot,
+} from '@/lib/option-editor-live-validation';
 
 import type { TourStudioOptionCard } from '@/lib/super-admin-studio-data';
 import type {
@@ -88,6 +94,138 @@ function parseRows(value: unknown, fields: string[], prefix: string): RowData[] 
     id: asString(record.id) || createRowId(prefix, index),
     ...Object.fromEntries(fields.map((field) => [field, toInputValue(record[field])])),
   }));
+}
+
+function parseJsonRecordArrayFromFormValue(value: FormDataEntryValue | null) {
+  if (typeof value !== 'string' || value.trim().length === 0) return [];
+
+  try {
+    const parsed = JSON.parse(value);
+    return Array.isArray(parsed)
+      ? parsed.filter(
+          (entry): entry is Record<string, unknown> =>
+            Boolean(entry) && typeof entry === 'object' && !Array.isArray(entry)
+        )
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function parseOptionalNumberFromFormValue(value: FormDataEntryValue | null) {
+  if (typeof value !== 'string' || value.trim().length === 0) return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function buildLiveSnapshotFromFormData(args: {
+  formData: FormData;
+  logisticsMode: 'none' | 'pickup' | 'meeting-point';
+  availabilityType: 'START_TIME' | 'OPENING_HOURS';
+}): OptionEditorLiveSnapshot {
+  const { formData, logisticsMode, availabilityType } = args;
+  const selectedAgeRangeIds = formData
+    .getAll('ageRangeIds')
+    .map((value) => (typeof value === 'string' ? value.trim() : ''))
+    .filter((value) => value.length > 0);
+  const pickupAreaRows = parseJsonRecordArrayFromFormValue(formData.get('pickupAreas'));
+  const pickupZoneRows = parseJsonRecordArrayFromFormValue(formData.get('pickupZoneSelections'));
+  const slotDefinitionRows = parseJsonRecordArrayFromFormValue(formData.get('slotDefinitions'));
+  const operatingWindowRows = parseJsonRecordArrayFromFormValue(formData.get('operatingWindows'));
+  const pricingTierRows = parseJsonRecordArrayFromFormValue(formData.get('pricingTiers'));
+  const pricingDateBlockRows = parseJsonRecordArrayFromFormValue(formData.get('pricingDateBlocks'));
+  const addonRows = parseJsonRecordArrayFromFormValue(formData.get('optionAddons'));
+  const requiredQuestionRows = parseJsonRecordArrayFromFormValue(formData.get('requiredQuestions'));
+  const conditionalQuestionRows = parseJsonRecordArrayFromFormValue(
+    formData.get('conditionalQuestions')
+  );
+  const meetingAddressesCount =
+    typeof formData.get('meetingAddresses') === 'string'
+      ? (formData.get('meetingAddresses') as string)
+          .split('\n')
+          .map((value) => value.trim())
+          .filter(Boolean).length
+      : 0;
+  const hasRecurrence =
+    (typeof formData.get('recurrenceStartDate') === 'string' &&
+      (formData.get('recurrenceStartDate') as string).trim().length > 0) ||
+    (typeof formData.get('recurrenceEndDate') === 'string' &&
+      (formData.get('recurrenceEndDate') as string).trim().length > 0) ||
+    (typeof formData.get('recurrenceFrequency') === 'string' &&
+      (formData.get('recurrenceFrequency') as string).trim().length > 0 &&
+      (formData.get('recurrenceFrequency') as string).trim().toLowerCase() !== 'manual');
+
+  const travelerPriceFieldByAgeRange: Record<string, string> = {
+    adult: 'price',
+    child: 'childPrice',
+    infant: 'infantPrice',
+    senior: 'seniorPrice',
+    youth: 'youthPrice',
+  };
+  const travelerPricingCount = selectedAgeRangeIds.filter((ageRangeId) => {
+    const fieldName = travelerPriceFieldByAgeRange[ageRangeId];
+    if (!fieldName) return false;
+    const value = parseOptionalNumberFromFormValue(formData.get(fieldName));
+    return value !== null && value >= 0;
+  }).length;
+  const hasConnectivitySignals =
+    requiredQuestionRows.length > 0 ||
+    conditionalQuestionRows.length > 0 ||
+    (typeof formData.get('acceptancePosture') === 'string' &&
+      (formData.get('acceptancePosture') as string).trim().length > 0) ||
+    (typeof formData.get('engineBehavior') === 'string' &&
+      (formData.get('engineBehavior') as string).trim().length > 0) ||
+    (typeof formData.get('internalOperationalSetup') === 'string' &&
+      (formData.get('internalOperationalSetup') as string).trim().length > 0);
+  const hasCutoffSignals =
+    (typeof formData.get('defaultCutoffLabel') === 'string' &&
+      (formData.get('defaultCutoffLabel') as string).trim().length > 0) ||
+    parseOptionalNumberFromFormValue(formData.get('bookingCutoffHours')) !== null ||
+    (typeof formData.get('lastMinuteBookingBehavior') === 'string' &&
+      (formData.get('lastMinuteBookingBehavior') as string).trim().length > 0) ||
+    (typeof formData.get('slotCutoffOverridesEnabled') === 'string' &&
+      (formData.get('slotCutoffOverridesEnabled') as string).trim() === 'yes') ||
+    (typeof formData.get('slotCutoffOverrideNotes') === 'string' &&
+      (formData.get('slotCutoffOverrideNotes') as string).trim().length > 0);
+
+  return {
+    title: typeof formData.get('title') === 'string' ? (formData.get('title') as string) : '',
+    price: parseOptionalNumberFromFormValue(formData.get('price')),
+    pricingType:
+      typeof formData.get('pricingType') === 'string'
+        ? (formData.get('pricingType') as string)
+        : '',
+    selectedAgeRangeIds,
+    logisticsMode,
+    meetingPoint:
+      typeof formData.get('meetingPoint') === 'string'
+        ? (formData.get('meetingPoint') as string)
+        : '',
+    meetingOverrideAddress:
+      typeof formData.get('meetingOverrideAddress') === 'string'
+        ? (formData.get('meetingOverrideAddress') as string)
+        : '',
+    meetingAddressesCount,
+    pickupAreasCount: pickupAreaRows.filter((row) => asString(row.label) || asString(row.address))
+      .length,
+    pickupZoneSelectionCount: pickupZoneRows.filter((row) => asString(row.zoneId)).length,
+    availabilityType,
+    slotDefinitionCount: slotDefinitionRows.filter((row) => asString(row.startTime)).length,
+    operatingWindowCount: operatingWindowRows.filter(
+      (row) => asString(row.label) || asString(row.startTime) || asString(row.endTime)
+    ).length,
+    datePlanCount: formData
+      .getAll('datePlanIds')
+      .map((value) => (typeof value === 'string' ? value.trim() : ''))
+      .filter((value) => value.length > 0).length,
+    hasRecurrence,
+    travelerPricingCount,
+    pricingTierCount: pricingTierRows.length,
+    pricingDateBlockCount: pricingDateBlockRows.length,
+    addonCount: addonRows.length,
+    hasConnectivitySignals,
+    hasCutoffSignals,
+  };
 }
 
 type OptionAddonPricingMode = 'per_person' | 'per_booking' | 'quantity_based';
@@ -335,6 +473,25 @@ function parsePickupZoneSelections(
   }));
 }
 
+function parsePickupAreas(operationsContent: Record<string, unknown> | null): RowData[] {
+  return asRecordArray(asRecord(operationsContent?.logistics)?.pickupAreas).map((area, index) => ({
+    id: asString(area.id) || createRowId('pickup-area', index),
+    label: asString(area.label),
+    address: asString(area.address),
+    note: asString(area.note),
+  }));
+}
+
+function parseMeetingAddresses(operationsContent: Record<string, unknown> | null): RowData[] {
+  return asRecordArray(asRecord(operationsContent?.logistics)?.meetingAddresses).map(
+    (address, index) => ({
+      id: asString(address.id) || createRowId('meeting-address', index),
+      address: asString(address.address),
+      note: asString(address.note),
+    })
+  );
+}
+
 // ─── Column definitions for InlineRepeaterTable ──────────────────────────────
 
 const pricingTierColumns: ColumnDef[] = [
@@ -559,6 +716,17 @@ const slotTemplateColumns: ColumnDef[] = [
   { key: 'checkinCutoff', label: 'Check-in cutoff', type: 'number', width: '130px' },
 ];
 
+const pickupAreaColumns: ColumnDef[] = [
+  { key: 'label', label: 'Pickup location', type: 'text', placeholder: 'e.g. Sultanahmet hotels' },
+  { key: 'address', label: 'Address / area', type: 'text', placeholder: 'Main area served' },
+  { key: 'note', label: 'Pickup note', type: 'text', placeholder: 'Optional instruction' },
+];
+
+const meetingAddressColumns: ColumnDef[] = [
+  { key: 'address', label: 'Address', type: 'text', placeholder: 'Full meeting address' },
+  { key: 'note', label: 'Note', type: 'text', placeholder: 'Landmark or cue (optional)' },
+];
+
 const PRICING_BASIS_LABELS: Record<string, string> = {
   PER_PERSON: 'Per person',
   PER_GROUP: 'Per group',
@@ -620,6 +788,7 @@ export function OptionStudioEditorForm({
   onSaveSuccess?: (result: StudioMutationState) => void;
   onDirtyChange?: (dirty: boolean) => void;
 }) {
+  const formRef = useRef<HTMLFormElement>(null);
   const isCreate = !option.id;
   const [state, formAction] = useActionState(
     isCreate ? createOptionStudioAction : updateOptionStudioAction,
@@ -678,7 +847,7 @@ export function OptionStudioEditorForm({
   const [selectedAgeRangeIds, setSelectedAgeRangeIds] = useState<TravelerCategoryId[]>(
     initialTravelerCategoryIds
   );
-  const shouldAutoDefault = (isCreate && (optionCount ?? 0) === 0) || (optionCount ?? 0) === 1;
+  const shouldAutoDefault = isCreate && (optionCount ?? 0) === 0;
   const travelerSpecificPricingDeemphasized = [
     'PER_GROUP',
     'PER_VEHICLE',
@@ -696,6 +865,12 @@ export function OptionStudioEditorForm({
   );
   const [pickupZoneSelectionRows, setPickupZoneSelectionRows] = useState<RowData[]>(() =>
     parsePickupZoneSelections(operationsContent, pickupZoneIds)
+  );
+  const [pickupAreaRows, setPickupAreaRows] = useState<RowData[]>(() =>
+    parsePickupAreas(operationsContent)
+  );
+  const [meetingAddressRows, setMeetingAddressRows] = useState<RowData[]>(() =>
+    parseMeetingAddresses(operationsContent)
   );
   const pickupZoneColumns: ColumnDef[] = useMemo(
     () => [
@@ -745,8 +920,8 @@ export function OptionStudioEditorForm({
       'required-question'
     )
   );
-  const [slotDefinitionRows, setSlotDefinitionRows] = useState<RowData[]>(() =>
-    parseRows(
+  const [slotDefinitionRows, setSlotDefinitionRows] = useState<RowData[]>(() => {
+    const structuredRows = parseRows(
       operationsContent?.slotDefinitions,
       [
         'label',
@@ -758,8 +933,22 @@ export function OptionStudioEditorForm({
         'appliesToRefs',
       ],
       'slot-def'
-    )
-  );
+    );
+    if (structuredRows.length > 0) {
+      return structuredRows;
+    }
+
+    return option.timeSlots.map((slot, index) => ({
+      id: createRowId('slot-def', index),
+      label: `Departure ${index + 1}`,
+      startTime: slot,
+      duration: '',
+      boardingLeadTime: '',
+      checkinCutoff: '',
+      appliesTo: 'all_dates',
+      appliesToRefs: '',
+    }));
+  });
   const [slotTemplateRows, setSlotTemplateRows] = useState<RowData[]>(() =>
     parseRows(
       operationsContent?.slotTemplates,
@@ -807,10 +996,16 @@ export function OptionStudioEditorForm({
       : null;
 
   return (
-    <form action={formAction} className="studio-form studio-guided-form" onChange={markDirty}>
+    <form
+      ref={formRef}
+      action={formAction}
+      className="studio-form studio-guided-form"
+      onChange={markDirty}
+    >
       <input type="hidden" name="tourId" value={tourId} />
       {!isCreate ? <input type="hidden" name="optionId" value={option.id} /> : null}
       {drawerMode && isCreate ? <input type="hidden" name="createMode" value="drawer" /> : null}
+      <input type="hidden" name="editorContext" value={drawerMode ? 'drawer' : 'page'} />
       {shouldAutoDefault ? <input type="hidden" name="isDefault" value="on" /> : null}
 
       <header className="studio-guided-form-header">
@@ -1794,19 +1989,19 @@ export function OptionStudioEditorForm({
               value={languageModes.map((mode) => mode.language).join('\n')}
             />
             <div className="studio-form-grid">
-              <label className="field field-span-full">
-                <span>Guide materials</span>
-                <textarea
-                  name="guideMaterials"
-                  rows={3}
-                  defaultValue={joinLines(
-                    asRecordArray(guestExperienceContent?.guideMaterials).map(
-                      (row) => asString(row.label) ?? ''
-                    )
-                  )}
-                  placeholder="One material per line: Audio guide, Headphones, Information booklet..."
-                />
-              </label>
+              <TaxonomyMultiSelect
+                name="guideMaterials"
+                label="Guide materials"
+                options={GYG_GUIDE_MATERIALS}
+                defaultValue={joinLines(
+                  asRecordArray(guestExperienceContent?.guideMaterials).map(
+                    (row) => asString(row.label) ?? ''
+                  )
+                )}
+                hint="Structured guide-material taxonomy aligned with GYG option setup."
+                maxItems={8}
+                onChange={markDirty}
+              />
               <label className="field field-span-full">
                 <span>Guide material languages</span>
                 <textarea
@@ -2018,19 +2213,34 @@ export function OptionStudioEditorForm({
                       defaultValue={asString(meetingOverride?.instructions)}
                     />
                   </label>
-                  <label className="field field-span-full">
+                  <div className="field field-span-full">
                     <span>Additional meeting addresses</span>
-                    <textarea
+                    <p className="field-hint">
+                      Add multiple addresses in a structured list, aligned with the GYG-style add
+                      address flow.
+                    </p>
+                    <input
+                      type="hidden"
                       name="meetingAddresses"
-                      rows={4}
-                      defaultValue={joinLines(
-                        asRecordArray(asRecord(operationsContent?.logistics)?.meetingAddresses).map(
-                          (row) => asString(row.address) ?? ''
-                        )
+                      value={joinLines(
+                        meetingAddressRows
+                          .map((row) => asString(row.address))
+                          .filter((value): value is string => Boolean(value))
                       )}
-                      placeholder="One address per line"
                     />
-                  </label>
+                    <InlineRepeaterTable
+                      name="_meetingAddressesTable"
+                      columns={meetingAddressColumns}
+                      value={meetingAddressRows}
+                      onChange={(next) => {
+                        setMeetingAddressRows(next);
+                        markDirty();
+                      }}
+                      addLabel="Add address"
+                      emptyMessage="No additional meeting addresses configured."
+                      maxRows={24}
+                    />
+                  </div>
                   <label className="field">
                     <span>Meeting point picture URL</span>
                     <input
@@ -2058,37 +2268,61 @@ export function OptionStudioEditorForm({
               {logisticsMode === 'pickup' ? (
                 <>
                   <div className="field field-span-full">
-                    <span>Pickup zones</span>
+                    <span>Pickup locations</span>
                     <p className="field-hint">
-                      Select zones from the global pickup zone list and set an optional per-zone
-                      fee. Pickup timing details are communicated to guests after booking.
+                      Add one or more pickup locations or service areas directly in this option.
+                      This is the primary GYG-style pickup coverage model.
                     </p>
+                    <input
+                      type="hidden"
+                      name="pickupAreas"
+                      value={JSON.stringify(pickupAreaRows)}
+                    />
+                    <InlineRepeaterTable
+                      name="_pickupAreasTable"
+                      columns={pickupAreaColumns}
+                      value={pickupAreaRows}
+                      onChange={(next) => {
+                        setPickupAreaRows(next);
+                        markDirty();
+                      }}
+                      addLabel="Add pickup location"
+                      emptyMessage="No pickup locations configured yet."
+                      maxRows={24}
+                    />
+                  </div>
+                  <div className="field field-span-full">
+                    <span>Shared pickup zones (optional)</span>
+                    <p className="field-hint">
+                      Optional reusable zone templates. Keep these in sync only if your team still
+                      uses central zone definitions.
+                    </p>
+                    <input
+                      type="hidden"
+                      name="pickupZoneSelections"
+                      value={JSON.stringify(pickupZoneSelectionRows)}
+                    />
                     {activePickupZones.length > 0 ? (
-                      <>
-                        <input
-                          type="hidden"
-                          name="pickupZoneSelections"
-                          value={JSON.stringify(pickupZoneSelectionRows)}
-                        />
-                        <InlineRepeaterTable
-                          name="_pickupZoneSelectionsTable"
-                          columns={pickupZoneColumns}
-                          value={pickupZoneSelectionRows}
-                          onChange={(next) => {
-                            setPickupZoneSelectionRows(next);
-                            markDirty();
-                          }}
-                          addLabel="Add zone"
-                          emptyMessage="No pickup zones selected yet."
-                          maxRows={24}
-                        />
-                      </>
+                      <InlineRepeaterTable
+                        name="_pickupZoneSelectionsTable"
+                        columns={pickupZoneColumns}
+                        value={pickupZoneSelectionRows}
+                        onChange={(next) => {
+                          setPickupZoneSelectionRows(next);
+                          markDirty();
+                        }}
+                        addLabel="Add shared zone"
+                        emptyMessage="No shared pickup zones selected."
+                        maxRows={24}
+                      />
                     ) : (
                       <p className="field-hint">
-                        No global pickup zones are configured yet.{' '}
+                        No shared zone templates are configured. You can continue with inline pickup
+                        locations only, or{' '}
                         <Link href="/settings/pickup-zones" className="control-secondary-link">
-                          Manage pickup zones
+                          manage shared zones
                         </Link>
+                        .
                       </p>
                     )}
                   </div>
@@ -2153,19 +2387,19 @@ export function OptionStudioEditorForm({
                       )}
                     />
                   </label>
-                  <label className="field field-span-full">
-                    <span>Transportation types</span>
-                    <textarea
-                      name="transportationTypes"
-                      rows={4}
-                      defaultValue={joinLines(
-                        asRecordArray(
-                          asRecord(operationsContent?.logistics)?.transportationTypes
-                        ).map((row) => asString(row.label) ?? '')
-                      )}
-                      placeholder="One transportation type per line"
-                    />
-                  </label>
+                  <TaxonomyMultiSelect
+                    name="transportationTypes"
+                    label="Transportation types"
+                    options={GYG_TRANSPORTATION_TYPES}
+                    defaultValue={joinLines(
+                      asRecordArray(
+                        asRecord(operationsContent?.logistics)?.transportationTypes
+                      ).map((row) => asString(row.label) ?? '')
+                    )}
+                    hint="Use the controlled transportation taxonomy from the GYG-style model."
+                    maxItems={24}
+                    onChange={markDirty}
+                  />
                 </>
               ) : null}
 
@@ -2543,14 +2777,52 @@ export function OptionStudioEditorForm({
             <button
               type="button"
               className="control-secondary-link"
-              onClick={() => setCurrentSection(nextSection)}
+              onClick={() => {
+                const formEl = formRef.current;
+                if (formEl) {
+                  const snapshot = buildLiveSnapshotFromFormData({
+                    formData: new FormData(formEl),
+                    logisticsMode,
+                    availabilityType: availabilityTypeState as 'START_TIME' | 'OPENING_HOURS',
+                  });
+                  if (!canContinueFromOptionSection(snapshot, currentSection)) {
+                    toast.error('Complete required fields in this step before continuing.');
+                    return;
+                  }
+                } else if (sectionStatus[currentSection] === 'blocked') {
+                  toast.error('Complete required fields in this step before continuing.');
+                  return;
+                }
+
+                setCurrentSection(nextSection);
+              }}
             >
               Continue
             </button>
           ) : null}
+          {!isCreate && !drawerMode ? (
+            <StudioSubmitButton
+              idleLabel="Save and exit"
+              pendingLabel="Saving..."
+              name="saveIntent"
+              value="exit"
+              className="control-secondary-link"
+            />
+          ) : null}
+          {!isCreate && !drawerMode && nextSection ? (
+            <StudioSubmitButton
+              idleLabel="Save and continue"
+              pendingLabel="Saving..."
+              name="saveIntent"
+              value={`continue:${nextSection}`}
+              className="control-ghost-button"
+            />
+          ) : null}
           <StudioSubmitButton
             idleLabel={isCreate ? 'Create option' : 'Save option changes'}
             pendingLabel={isCreate ? 'Creating option...' : 'Saving option...'}
+            name="saveIntent"
+            value="stay"
           />
         </div>
       </div>

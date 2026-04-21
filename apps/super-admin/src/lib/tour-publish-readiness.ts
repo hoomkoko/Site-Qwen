@@ -87,7 +87,7 @@ function hasMeetingPointConfigured(option: NormalizedOption) {
   return !summary.toLowerCase().includes('needed');
 }
 
-function getOptionPickupZoneCount(option: NormalizedOption) {
+function getOptionPickupCoverageCount(option: NormalizedOption) {
   const operations = asRecord(asRecord(option.content)?.operations);
   const zoneIds = new Set<string>(asStringArray(operations?.pickupZoneIds));
 
@@ -96,7 +96,11 @@ function getOptionPickupZoneCount(option: NormalizedOption) {
     if (zoneId) zoneIds.add(zoneId);
   }
 
-  return zoneIds.size;
+  const pickupAreas = asRecordArray(asRecord(operations?.logistics)?.pickupAreas).filter(
+    (area) => asString(area.label) || asString(area.address)
+  );
+
+  return zoneIds.size + pickupAreas.length;
 }
 
 function getOptionActiveDatePlanCount(option: NormalizedOption) {
@@ -152,8 +156,8 @@ function getOptionMinimumSellabilityBlockers(option: NormalizedOption, index: nu
   }
 
   if (pickupEnabled) {
-    if (getOptionPickupZoneCount(option) === 0) {
-      blockers.push(`${label} has pickup enabled but no pickup zone assigned.`);
+    if (getOptionPickupCoverageCount(option) === 0) {
+      blockers.push(`${label} has pickup enabled but no pickup coverage is configured.`);
     }
 
     const systemQuestions = new Set(

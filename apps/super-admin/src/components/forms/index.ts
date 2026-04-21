@@ -6,3 +6,4 @@ export { TimeSlotList } from './time-slot-list';
 export { TimezoneSelect } from './timezone-select';
 export { TagChipInput } from './tag-chip-input';
 export { GoogleMapsPicker } from './google-maps-picker';
+export { TaxonomyMultiSelect } from './taxonomy-multi-select';

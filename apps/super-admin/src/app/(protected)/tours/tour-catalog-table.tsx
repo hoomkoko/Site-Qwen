@@ -596,12 +596,12 @@ function TourRowActions({
             Open media
           </Link>
           <Link
-            href={`/tours/${tour.id}?section=availability`}
+            href={`/tours/${tour.id}?section=options`}
             className="row-action-item row-action-link"
             role="menuitem"
             onClick={() => setOpen(false)}
           >
-            Availability
+            Options
           </Link>
           <div className="row-action-sep" />
 
@@ -690,10 +690,10 @@ function TourInspectorDrawer({
             Preview
           </Link>
           <Link
-            href={`/tours/${tour.id}?section=availability`}
+            href={`/tours/${tour.id}?section=options`}
             className="control-secondary-link tour-inspector-footer-link"
           >
-            Availability
+            Options
           </Link>
         </div>
       }

@@ -19,6 +19,7 @@ import {
 import {
   buildOptionSystemQuestions,
   getOptionAgeRangeIds,
+  getOptionPickupCoverageCount,
   getOptionPickupZoneIds,
   getOptionReusableDatePlanIds,
   getOptionSeasonPresetIds,
@@ -709,8 +710,10 @@ function isPickupEnabled(option: Pick<TourStudioOptionCard, 'meetingOverride' | 
   return isPickupEnabledFromMeetingOverride(option.meetingOverride, option.meetingPoint);
 }
 
-function getOptionPickupZoneCount(option: Pick<TourStudioOptionCard, 'optionContent'>) {
-  return getOptionPickupZoneIds(option.optionContent).length;
+function getOptionPickupCoverageCountForOption(
+  option: Pick<TourStudioOptionCard, 'optionContent'>
+) {
+  return getOptionPickupCoverageCount(option.optionContent);
 }
 
 function getOptionCapacityMax(option: Pick<TourStudioOptionCard, 'capacityRules'>) {
@@ -740,8 +743,8 @@ export function deriveTourOperationalSummary(
     (value) => value.trim().toLowerCase()
   );
   const pickupEnabledCount = activeOptions.filter((option) => isPickupEnabled(option)).length;
-  const pickupZoneCount = activeOptions.reduce(
-    (sum, option) => sum + getOptionPickupZoneCount(option),
+  const pickupCoverageCount = activeOptions.reduce(
+    (sum, option) => sum + getOptionPickupCoverageCountForOption(option),
     0
   );
   const guideLanguages = dedupeByKey(
@@ -770,11 +773,11 @@ export function deriveTourOperationalSummary(
     pickupEnabledCount === 0
       ? null
       : pickupEnabledCount === activeOptions.length && activeOptions.length > 0
-        ? pickupZoneCount > 0
-          ? `Pickup available on every active option · ${pickupZoneCount} shared zone assignment(s)`
+        ? pickupCoverageCount > 0
+          ? `Pickup available on every active option · ${pickupCoverageCount} coverage assignment(s)`
           : 'Pickup available on every active option'
-        : pickupZoneCount > 0
-          ? `Pickup available on ${pickupEnabledCount} active option(s) · ${pickupZoneCount} shared zone assignment(s)`
+        : pickupCoverageCount > 0
+          ? `Pickup available on ${pickupEnabledCount} active option(s) · ${pickupCoverageCount} coverage assignment(s)`
           : `Pickup available on ${pickupEnabledCount} active option(s)`;
   const meetingInfo =
     meetingAddresses.length > 0 || pickupSummary
@@ -927,10 +930,6 @@ function getAvailabilitySummary(option: AdminGatewayTourOptionRecord, days = 42)
   return summarizeAvailabilityRules(option, { days });
 }
 
-function hasStructuredSchedule(option: AdminGatewayTourOptionRecord) {
-  return getAvailabilitySummary(option).hasRuleCoverage;
-}
-
 function hasCapacityCoverage(option: AdminGatewayTourOptionRecord) {
   const rules = getCapacityRules(option);
   if (!rules) return false;
@@ -946,18 +945,6 @@ function hasCapacityCoverage(option: AdminGatewayTourOptionRecord) {
 
 function hasPolicyCoverage(option: AdminGatewayTourOptionRecord) {
   return Boolean(getPolicyOverrides(option) || typeof option.cancellationHrs === 'number');
-}
-
-function buildRecurrenceSummary(option: AdminGatewayTourOptionRecord) {
-  return getAvailabilitySummary(option).recurrenceSummary;
-}
-
-function buildBlackoutSummary(option: AdminGatewayTourOptionRecord) {
-  return getAvailabilitySummary(option).blackoutSummary;
-}
-
-function buildCapacitySummary(option: AdminGatewayTourOptionRecord) {
-  return getAvailabilitySummary(option).capacitySummary;
 }
 
 function buildPolicySummary(option: AdminGatewayTourOptionRecord) {
@@ -1031,10 +1018,10 @@ function hasMeetingCoverage(option: AdminGatewayTourOptionRecord) {
     option.meetingOverride,
     option.meetingPoint
   );
-  const pickupZoneIds = getOptionPickupZoneIds(option.optionContent);
+  const pickupCoverageCount = getOptionPickupCoverageCount(option.optionContent);
 
   if (pickupEnabled) {
-    return pickupZoneIds.length > 0;
+    return pickupCoverageCount > 0;
   }
 
   return Boolean(asString(option.meetingPoint) || asString(meetingOverride?.address));
@@ -1159,7 +1146,7 @@ function mapOptionCard(
     option.meetingOverride,
     option.meetingPoint
   );
-  const pickupZoneCount = getOptionPickupZoneIds(enrichedOptionContent).length;
+  const pickupCoverageCount = getOptionPickupCoverageCount(enrichedOptionContent);
   const recurrenceSummary = availabilitySummary.recurrenceSummary;
   const blackoutSummary = availabilitySummary.blackoutSummary;
   const capacitySummary = availabilitySummary.capacitySummary;
@@ -1207,10 +1194,10 @@ function mapOptionCard(
     policySummary,
     languageSummary: formatLanguageSummary(option),
     meetingSummary:
-      pickupEnabled && pickupZoneCount > 0
-        ? `Pickup across ${pickupZoneCount} shared zone(s)`
+      pickupEnabled && pickupCoverageCount > 0
+        ? `Pickup configured · ${pickupCoverageCount} coverage assignment(s)`
         : pickupEnabled
-          ? 'Pickup enabled · zones missing'
+          ? 'Pickup enabled · coverage missing'
           : (asString(option.meetingPoint) ??
             asString(asRecord(option.meetingOverride)?.address) ??
             'Meeting setup needed'),
@@ -1347,7 +1334,7 @@ function buildOptionAlerts(
   return alerts;
 }
 
-function getTourBlockers(detail: PublicTourDetailRecord) {
+function getTourBlockers() {
   return [] as string[];
 }
 
@@ -1388,7 +1375,6 @@ function buildStudioSteps(input: {
   const meetingPoints = input.operationalSummary.meetingPointsCount;
   const gallery = asStringList(input.detail.gallery);
   const guideLanguages = input.operationalSummary.guideLanguages;
-  const importantInfo = asStringList(input.detail.importantInfo);
   const tourContent = asRecord(input.detail.tourContent);
   const important = asRecord(tourContent?.important);
   const hasTypedImportantInfo =
@@ -1729,7 +1715,7 @@ export async function getSuperAdminTourStudio(
     rawOptions.map((option) => mapOptionCard(option, detail.currency, masterData))
   );
   const operationalSummary = deriveTourOperationalSummary(options, detail.currency ?? 'TRY');
-  const legacyBlockers = getTourBlockers(detail);
+  const legacyBlockers = getTourBlockers();
   const legacyWarnings = getTourWarnings(detail, options, operationalSummary);
   const badges = [detail.badge, detail.customTag]
     .map((item) => asString(item))

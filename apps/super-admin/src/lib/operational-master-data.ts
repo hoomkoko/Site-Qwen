@@ -125,6 +125,26 @@ export function getOptionPickupZoneIds(optionContent: unknown) {
   return [...new Set([...fromSelections, ...fromIds])];
 }
 
+export function getOptionPickupAreas(optionContent: unknown) {
+  const logistics = asRecord(getOperationsContent(optionContent)?.logistics);
+  if (!Array.isArray(logistics?.pickupAreas)) return [];
+
+  return logistics.pickupAreas
+    .map((entry) => asRecord(entry))
+    .filter((entry): entry is Record<string, unknown> => Boolean(entry))
+    .filter((entry) => asString(entry.label) || asString(entry.address));
+}
+
+export function getOptionPickupCoverageCount(optionContent: unknown) {
+  const pickupZoneCount = getOptionPickupZoneIds(optionContent).length;
+  const pickupAreaCount = getOptionPickupAreas(optionContent).length;
+  return pickupZoneCount + pickupAreaCount;
+}
+
+export function hasOptionPickupCoverage(optionContent: unknown) {
+  return getOptionPickupCoverageCount(optionContent) > 0;
+}
+
 export function getOptionReusableDatePlanIds(optionContent: unknown) {
   return [...new Set(asStringList(getOperationsContent(optionContent)?.datePlanIds))];
 }

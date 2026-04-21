@@ -20,9 +20,21 @@ import {
   type MediaPickerAsset,
 } from '@/components/feature/media/media-picker-field';
 import { GoogleMapsPicker } from '@/components/forms/google-maps-picker';
+import { TaxonomyMultiSelect } from '@/components/forms/taxonomy-multi-select';
 import { useToast } from '@/components/ui/toast';
 import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import type { SuperAdminTourStudio, TourStudioOptionCard } from '@/lib/super-admin-studio-data';
+import {
+  GYG_AUDIENCE_TAGS,
+  GYG_DIETARY_RESTRICTIONS,
+  GYG_KEYWORD_TAXONOMY,
+  GYG_MEAL_TYPES,
+  GYG_MUST_BRING,
+  GYG_NOT_ALLOWED,
+  GYG_NOT_SUITABLE_FOR,
+  GYG_SEASONALITY_TAGS,
+  GYG_TRAVEL_STYLE_TAGS,
+} from '@/lib/gyg-taxonomies';
 
 import {
   BADGE_PRESETS,
@@ -740,16 +752,15 @@ export function TourStudioEditorForm({
                 />
                 <span>Food is included</span>
               </label>
-              <label className="field">
-                <span>Meal types</span>
-                <textarea
-                  name="mealTypes"
-                  rows={3}
-                  defaultValue={joinLines(
-                    asStringList(asRecord(tourContent?.inclusions)?.mealTypes)
-                  )}
-                />
-              </label>
+              <TaxonomyMultiSelect
+                name="mealTypes"
+                label="Meal types"
+                options={GYG_MEAL_TYPES}
+                defaultValue={joinLines(asStringList(asRecord(tourContent?.inclusions)?.mealTypes))}
+                hint="Structured list aligned with GYG meal taxonomy."
+                maxItems={12}
+                onChange={markDirty}
+              />
               <label className="field">
                 <span>Meal format</span>
                 <input
@@ -766,16 +777,17 @@ export function TourStudioEditorForm({
                   defaultValue={asString(asRecord(tourContent?.inclusions)?.drinksIncluded)}
                 />
               </label>
-              <label className="field">
-                <span>Dietary restrictions supported</span>
-                <textarea
-                  name="dietaryRestrictions"
-                  rows={3}
-                  defaultValue={joinLines(
-                    asStringList(asRecord(tourContent?.inclusions)?.dietaryRestrictions)
-                  )}
-                />
-              </label>
+              <TaxonomyMultiSelect
+                name="dietaryRestrictions"
+                label="Dietary restrictions supported"
+                options={GYG_DIETARY_RESTRICTIONS}
+                defaultValue={joinLines(
+                  asStringList(asRecord(tourContent?.inclusions)?.dietaryRestrictions)
+                )}
+                hint="Select supported dietary restrictions from controlled values."
+                maxItems={13}
+                onChange={markDirty}
+              />
             </div>
           </section>
 
@@ -908,30 +920,33 @@ export function TourStudioEditorForm({
                   defaultValue={joinLines(studio.importantInfo)}
                 />
               </label>
-              <label className="field">
-                <span>What to bring</span>
-                <textarea
-                  name="whatToBring"
-                  rows={4}
-                  defaultValue={joinLines(asStringList(importantDetails?.whatToBring))}
-                />
-              </label>
-              <label className="field">
-                <span>Not allowed</span>
-                <textarea
-                  name="notAllowed"
-                  rows={4}
-                  defaultValue={joinLines(asStringList(importantDetails?.notAllowed))}
-                />
-              </label>
-              <label className="field">
-                <span>Not suitable for</span>
-                <textarea
-                  name="notSuitableFor"
-                  rows={4}
-                  defaultValue={joinLines(asStringList(importantDetails?.notSuitableFor))}
-                />
-              </label>
+              <TaxonomyMultiSelect
+                name="whatToBring"
+                label="What to bring"
+                options={GYG_MUST_BRING}
+                defaultValue={joinLines(asStringList(importantDetails?.whatToBring))}
+                hint="Controlled pre-booking checklist values."
+                maxItems={16}
+                onChange={markDirty}
+              />
+              <TaxonomyMultiSelect
+                name="notAllowed"
+                label="Not allowed"
+                options={GYG_NOT_ALLOWED}
+                defaultValue={joinLines(asStringList(importantDetails?.notAllowed))}
+                hint="Use controlled restriction tags instead of free-form values."
+                maxItems={16}
+                onChange={markDirty}
+              />
+              <TaxonomyMultiSelect
+                name="notSuitableFor"
+                label="Not suitable for"
+                options={GYG_NOT_SUITABLE_FOR}
+                defaultValue={joinLines(asStringList(importantDetails?.notSuitableFor))}
+                hint="Use controlled suitability tags."
+                maxItems={16}
+                onChange={markDirty}
+              />
               <label className="field">
                 <span>Know before you go</span>
                 <textarea
@@ -1000,48 +1015,48 @@ export function TourStudioEditorForm({
               metadata.
             </p>
             <div className="studio-form-grid">
-              <label className="field">
-                <span>Keyword tags</span>
-                <textarea
-                  name="keywordTags"
-                  rows={4}
-                  defaultValue={joinLines(asStringList(asRecord(tourContent?.taxonomy)?.tags))}
-                  placeholder="One keyword per line"
-                />
-              </label>
-              <label className="field">
-                <span>Audience tags</span>
-                <textarea
-                  name="audienceTags"
-                  rows={4}
-                  defaultValue={joinLines(
-                    asStringList(asRecord(tourContent?.taxonomy)?.audienceTags)
-                  )}
-                  placeholder="Families, couples, cruise guests..."
-                />
-              </label>
-              <label className="field">
-                <span>Travel style tags</span>
-                <textarea
-                  name="travelStyleTags"
-                  rows={4}
-                  defaultValue={joinLines(
-                    asStringList(asRecord(tourContent?.taxonomy)?.travelStyleTags)
-                  )}
-                  placeholder="Relaxed, private, adventure..."
-                />
-              </label>
-              <label className="field">
-                <span>Seasonality tags</span>
-                <textarea
-                  name="seasonalityTags"
-                  rows={4}
-                  defaultValue={joinLines(
-                    asStringList(asRecord(tourContent?.taxonomy)?.seasonalityTags)
-                  )}
-                  placeholder="Summer, winter, rainy season..."
-                />
-              </label>
+              <TaxonomyMultiSelect
+                name="keywordTags"
+                label="Keyword tags"
+                options={GYG_KEYWORD_TAXONOMY}
+                defaultValue={joinLines(asStringList(asRecord(tourContent?.taxonomy)?.tags))}
+                hint="Search and select from the controlled master keyword taxonomy."
+                maxItems={32}
+                onChange={markDirty}
+              />
+              <TaxonomyMultiSelect
+                name="audienceTags"
+                label="Audience tags"
+                options={GYG_AUDIENCE_TAGS}
+                defaultValue={joinLines(
+                  asStringList(asRecord(tourContent?.taxonomy)?.audienceTags)
+                )}
+                hint="Use controlled audience descriptors."
+                maxItems={12}
+                onChange={markDirty}
+              />
+              <TaxonomyMultiSelect
+                name="travelStyleTags"
+                label="Travel style tags"
+                options={GYG_TRAVEL_STYLE_TAGS}
+                defaultValue={joinLines(
+                  asStringList(asRecord(tourContent?.taxonomy)?.travelStyleTags)
+                )}
+                hint="Use controlled activity style descriptors."
+                maxItems={12}
+                onChange={markDirty}
+              />
+              <TaxonomyMultiSelect
+                name="seasonalityTags"
+                label="Seasonality tags"
+                options={GYG_SEASONALITY_TAGS}
+                defaultValue={joinLines(
+                  asStringList(asRecord(tourContent?.taxonomy)?.seasonalityTags)
+                )}
+                hint="Use controlled seasonality descriptors."
+                maxItems={10}
+                onChange={markDirty}
+              />
             </div>
             <div className="studio-guided-section-head" style={{ marginTop: 20 }}>
               <h4>Support metadata</h4>
@@ -1334,9 +1349,10 @@ export function TourStudioEditorForm({
               <button
                 type="button"
                 className="control-secondary-link"
+                disabled={isCreate || !onOpenOptions}
                 onClick={() => onOpenOptions?.()}
               >
-                Open Option Studio
+                {isCreate ? 'Create product first to open Option Studio' : 'Open Option Studio'}
               </button>
             </div>
           </section>
@@ -1381,6 +1397,24 @@ export function TourStudioEditorForm({
               Continue
             </button>
           ) : null}
+          {!isCreate ? (
+            <StudioSubmitButton
+              idleLabel="Save and exit"
+              pendingLabel="Saving..."
+              name="saveIntent"
+              value="exit"
+              className="control-secondary-link"
+            />
+          ) : null}
+          {!isCreate && nextSection ? (
+            <StudioSubmitButton
+              idleLabel="Save and continue"
+              pendingLabel="Saving..."
+              name="saveIntent"
+              value={`continue:${nextSection}`}
+              className="control-ghost-button"
+            />
+          ) : null}
           <StudioSubmitButton
             idleLabel={
               isCreate ? (createCta?.idleLabel ?? 'Create draft tour') : 'Save studio changes'
@@ -1388,6 +1422,8 @@ export function TourStudioEditorForm({
             pendingLabel={
               isCreate ? (createCta?.pendingLabel ?? 'Creating draft...') : 'Saving changes...'
             }
+            name="saveIntent"
+            value="stay"
           />
         </div>
       </div>
