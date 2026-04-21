@@ -222,7 +222,7 @@ function deriveContradictions(studio: SuperAdminTourStudio): PreviewQaContradict
       id: 'missing-option-logistics',
       text: 'No option-level meeting or pickup logistics are configured.',
       severity: 'blocker',
-      action: { type: 'focus-section', section: 'meeting-point', label: 'Fix logistics' },
+      action: { type: 'focus-section', section: 'options-overview', label: 'Fix logistics' },
     });
   }
 
@@ -338,7 +338,7 @@ export function analyzePreviewQa(studio: SuperAdminTourStudio): PreviewQaAnalysi
       id: 'meeting-missing',
       text: 'No option-level meeting or pickup logistics are configured; checkout summary will be incomplete.',
       severity: 'warning',
-      action: { type: 'focus-section', section: 'meeting-point', label: 'Fix logistics' },
+      action: { type: 'focus-section', section: 'options-overview', label: 'Fix logistics' },
       surfaces: ['checkout'],
     });
   }

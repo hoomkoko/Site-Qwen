@@ -8,13 +8,9 @@ export type StudioCompletionState = 'ready' | 'watch' | 'blocked';
 export function getTourStudioSectionCompletion(
   studio: SuperAdminTourStudio
 ): Record<TourStudioSection, StudioCompletionState> {
-  const readiness = studio.publishReadiness;
   const optionSummary = summarizeOptionConsistency(studio.options, {
     requireDefaultOption: studio.status.toLowerCase() !== 'draft',
   });
-  const blockedConsistencyCount = optionSummary.issues.filter(
-    (issue) => issue.severity === 'blocked'
-  ).length;
 
   const tourContent =
     studio.tourContent &&
@@ -55,25 +51,28 @@ export function getTourStudioSectionCompletion(
 
   return {
     basics: !studio.tour.title || !studio.status ? 'blocked' : 'ready',
-    taxonomy: studio.categoryId ? 'ready' : 'watch',
+    'summary-trust': hasOptionTrustSignals ? 'ready' : 'watch',
     media: !studio.heroImage ? 'blocked' : studio.gallery.length < 3 ? 'watch' : 'ready',
+    highlights: !hasEnoughHighlights
+      ? studio.highlights.length > 0
+        ? 'watch'
+        : 'blocked'
+      : 'ready',
+    description: !hasDescription ? 'blocked' : 'ready',
+    'includes-excludes':
+      studio.includes.length >= 2 ? 'ready' : studio.includes.length > 0 ? 'watch' : 'blocked',
     itinerary: !hasDescription
       ? 'blocked'
       : !hasEnoughHighlights || studio.itineraryStops.length === 0
         ? 'watch'
         : 'ready',
-    'meeting-point': studio.meetingPointsCount === 0 && !studio.pickupSummary ? 'watch' : 'ready',
-    availability: (() => {
+    'options-overview': (() => {
       if (optionSummary.activeOptions.length === 0) return 'watch' as const;
       if (optionSummary.allSellable) return 'ready' as const;
       return optionSummary.allScheduled ? ('watch' as const) : ('blocked' as const);
     })(),
-    'about-activity': hasOptionTrustSignals ? 'ready' : 'watch',
-    content: !hasDescription ? 'blocked' : !hasEnoughHighlights ? 'watch' : 'ready',
     'important-info': hasImportantInfo ? 'ready' : 'watch',
-    preview:
-      readiness.blockers.length > 0 ? 'blocked' : readiness.warnings.length > 0 ? 'watch' : 'ready',
-    'homepage-merchandising': (() => {
+    'merchandising-seo': (() => {
       const hasBadgeOrTag = Boolean(studio.badge || studio.customTag);
       const hasTrustSignals =
         Array.isArray(summaryContent?.trustLabels) && summaryContent.trustLabels.length > 0;

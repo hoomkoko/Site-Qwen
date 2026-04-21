@@ -81,61 +81,6 @@ function parseJsonRows<T>(value: FormDataEntryValue | null): T[] {
   }
 }
 
-function parseBookingQuestions(value: FormDataEntryValue | null) {
-  const raw = typeof value === 'string' ? value.trim() : '';
-  // New JSON format from InlineRepeaterTable
-  if (raw.startsWith('[')) {
-    return parseJsonRows<{ question: string; required: string }>(value).map((row) => ({
-      question: row.question || '',
-      required: row.required !== 'optional',
-    }));
-  }
-  // Legacy pipe-delimited fallback
-  return normalizeMultilineInput(value).map((line) => {
-    const [question, requiredFlag] = line.split('|').map((part) => part.trim());
-    return {
-      question,
-      required: requiredFlag ? requiredFlag.toLowerCase() !== 'optional' : true,
-    };
-  });
-}
-
-function parseAddons(value: FormDataEntryValue | null) {
-  const raw = typeof value === 'string' ? value.trim() : '';
-  // New JSON format from InlineRepeaterTable
-  if (raw.startsWith('[')) {
-    return parseJsonRows<{ label: string; price: unknown; perPerson: string }>(value)
-      .filter((row) => row.label)
-      .map((row) => {
-        const price = row.price !== '' ? Number(row.price) : 0;
-        return {
-          id: String(row.label)
-            .toLowerCase()
-            .replace(/[^a-z0-9]+/g, '-'),
-          label: row.label,
-          price: Number.isFinite(price) ? price : 0,
-          perPerson: row.perPerson !== 'one-time',
-        };
-      });
-  }
-  // Legacy pipe-delimited fallback
-  return parseDelimitedRows(value, (parts) => {
-    const [label, priceRaw, pricingModeRaw] = parts;
-    if (!label) {
-      return null;
-    }
-
-    const price = priceRaw ? Number(priceRaw) : 0;
-
-    return {
-      id: label.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
-      label,
-      price: Number.isFinite(price) ? price : 0,
-      perPerson: pricingModeRaw?.toLowerCase() !== 'one-time',
-    };
-  });
-}
-
 function parseFaqEntries(value: FormDataEntryValue | null) {
   return parseDelimitedRows(value, (parts) => {
     const [question, answer] = parts;
@@ -161,62 +106,6 @@ function parseItineraryEntries(value: FormDataEntryValue | null) {
       ...(Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : {}),
     };
   });
-}
-
-function parseMeetingPoints(value: FormDataEntryValue | null) {
-  return parseDelimitedRows(value, (parts) => {
-    const [address, instructions, latRaw, lngRaw] = parts;
-    if (!address) {
-      return null;
-    }
-
-    const lat = latRaw ? Number(latRaw) : null;
-    const lng = lngRaw ? Number(lngRaw) : null;
-
-    return {
-      address,
-      instructions: instructions || null,
-      ...(Number.isFinite(lat) ? { lat } : {}),
-      ...(Number.isFinite(lng) ? { lng } : {}),
-    };
-  });
-}
-
-function mergeGuideLanguages(
-  inPersonLanguages: string[],
-  audioLanguages: string[],
-  writtenLanguages: string[]
-) {
-  const languages = new Map<
-    string,
-    { language: string; inPerson: boolean; audio: boolean; written: boolean }
-  >();
-
-  for (const language of inPersonLanguages) {
-    languages.set(language, { language, inPerson: true, audio: false, written: false });
-  }
-
-  for (const language of audioLanguages) {
-    const existing = languages.get(language);
-    languages.set(language, {
-      language,
-      inPerson: existing?.inPerson ?? false,
-      audio: true,
-      written: existing?.written ?? false,
-    });
-  }
-
-  for (const language of writtenLanguages) {
-    const existing = languages.get(language);
-    languages.set(language, {
-      language,
-      inPerson: existing?.inPerson ?? false,
-      audio: existing?.audio ?? false,
-      written: true,
-    });
-  }
-
-  return [...languages.values()];
 }
 
 function parsePricingTierRows(value: FormDataEntryValue | null) {
@@ -382,37 +271,26 @@ function parseCapacitySlotOverrides(value: FormDataEntryValue | null) {
 }
 
 function buildTourPayload(formData: FormData) {
-  const guideLanguages = normalizeMultilineInput(formData.get('guideLanguages'));
-  const audioGuideLanguages = normalizeMultilineInput(formData.get('audioGuideLanguages'));
-  const writtenGuideLanguages = normalizeMultilineInput(formData.get('writtenGuideLanguages'));
-  const supportedLangs = mergeGuideLanguages(
-    guideLanguages,
-    audioGuideLanguages,
-    writtenGuideLanguages
-  );
-  const meetingPoints = parseMeetingPoints(formData.get('meetingPoints'));
   const itinerary = parseItineraryEntries(formData.get('itineraryEntries'));
-  const bookingQuestions = parseBookingQuestions(formData.get('bookingQuestions'));
-  const addons = parseAddons(formData.get('addons'));
 
   return {
     title: formData.get('title'),
     slug: parseOptionalText(formData.get('slug')),
     subtitle: formData.get('subtitle'),
     status: formData.get('status'),
-    price: parseOptionalNumber(formData.get('price')),
-    adultPrice: parseOptionalNumber(formData.get('adultPrice')),
-    childPrice: parseOptionalNumber(formData.get('childPrice')),
-    infantPrice: parseOptionalNumber(formData.get('infantPrice')),
-    adultDiscount: parseOptionalNumber(formData.get('adultDiscount')),
-    childDiscount: parseOptionalNumber(formData.get('childDiscount')),
-    infantDiscount: parseOptionalNumber(formData.get('infantDiscount')),
-    basePriceDiscount: parseOptionalNumber(formData.get('basePriceDiscount')),
+    price: null,
+    adultPrice: null,
+    childPrice: null,
+    infantPrice: null,
+    adultDiscount: null,
+    childDiscount: null,
+    infantDiscount: null,
+    basePriceDiscount: null,
     durationText: formData.get('durationText'),
-    durationHours: parseOptionalNumber(formData.get('durationHours')),
-    pricingType: parseOptionalText(formData.get('pricingType')),
+    durationHours: null,
+    pricingType: null,
     currency: parseOptionalText(formData.get('currency')) ?? 'TRY',
-    capacity: parseOptionalInteger(formData.get('capacity')),
+    capacity: null,
     mainImage: formData.get('mainImage'),
     gallery: normalizeMultilineInput(formData.get('gallery')),
     badge: parseOptionalText(formData.get('badge')),
@@ -420,8 +298,8 @@ function buildTourPayload(formData: FormData) {
     videoUrl: parseOptionalText(formData.get('videoUrl')),
     verticalVideo: parseOptionalText(formData.get('verticalVideo')),
     isFeatured: parseCheckbox(formData.get('isFeatured')),
-    isGroupPackage: parseCheckbox(formData.get('isGroupPackage')),
-    comboDiscount: parseOptionalNumber(formData.get('comboDiscount')),
+    isGroupPackage: false,
+    comboDiscount: null,
     categoryId: parseOptionalText(formData.get('categoryId')),
     locationId: parseOptionalText(formData.get('locationId')),
     destinationId: parseOptionalText(formData.get('destinationId')),
@@ -431,49 +309,14 @@ function buildTourPayload(formData: FormData) {
     excludes: normalizeMultilineInput(formData.get('excludes')),
     importantInfo: normalizeMultilineInput(formData.get('importantInfo')),
     itinerary,
-    bookingQuestions,
-    addons,
-    guideInfo: {
-      hasGuides: supportedLangs.length > 0 || Boolean(parseOptionalText(formData.get('guideMode'))),
-      inPersonType: parseOptionalText(formData.get('guideMode')),
-      supportedLangs,
-      audioGuide: {
-        enabled: audioGuideLanguages.length > 0,
-        languages: audioGuideLanguages,
-      },
-      notes: parseOptionalText(formData.get('guideNotes')),
-    },
-    meetingInfo: {
-      meetingType: parseOptionalText(formData.get('meetingType')),
-      pickupDetails: parseOptionalText(formData.get('pickupDetails')),
-      arrivalGuidance: parseOptionalText(formData.get('arrivalGuidance')),
-      customPickupToggle: parseCheckbox(formData.get('customPickupToggle')),
-      pickupTimingOffset: parseOptionalInteger(formData.get('pickupTimingOffset')),
-      endAtMeetingPoint: parseCheckbox(formData.get('endAtMeetingPoint')),
-      meetingPoints,
-    },
+    bookingQuestions: [],
+    addons: [],
+    guideInfo: null,
+    meetingInfo: null,
     tourContent: {
-      admin: {
-        internalTitle: parseOptionalText(formData.get('internalTitle')),
-        referenceCode: parseOptionalText(formData.get('referenceCode')),
-        merchPriority: parseOptionalNumber(formData.get('merchPriority')),
-        listingPosture: parseOptionalText(formData.get('listingPosture')),
-        flags: {
-          private: parseCheckbox(formData.get('isPrivate')),
-          combo: parseCheckbox(formData.get('isCombo')),
-        },
-      },
+      admin: {},
       taxonomy: {
         destinationId: parseOptionalText(formData.get('destinationId')),
-        tourType: parseOptionalText(formData.get('tourType')),
-        activityType: parseOptionalText(formData.get('activityType')),
-        tags: normalizeMultilineInput(formData.get('tags')),
-        audienceTags: normalizeMultilineInput(formData.get('audienceTags')),
-        travelStyleTags: normalizeMultilineInput(formData.get('travelStyleTags')),
-        experienceLevel: parseOptionalText(formData.get('experienceLevel')),
-        seasonalityTags: normalizeMultilineInput(formData.get('seasonalityTags')),
-        pickupClassification: parseOptionalText(formData.get('pickupClassification')),
-        activityBadges: normalizeMultilineInput(formData.get('activityBadges')),
       },
       media: {
         altText: parseOptionalText(formData.get('mediaAltText')),
@@ -492,15 +335,8 @@ function buildTourPayload(formData: FormData) {
       aboutActivity: {
         reserveNowPayLater: parseCheckbox(formData.get('reserveNowPayLater')),
       },
-      guide: {
-        notes: parseOptionalText(formData.get('guideNotes')),
-      },
-      logistics: {
-        arrivalGuidance: parseOptionalText(formData.get('arrivalGuidance')),
-        customPickupToggle: parseCheckbox(formData.get('customPickupToggle')),
-        pickupTimingOffset: parseOptionalInteger(formData.get('pickupTimingOffset')),
-        endAtMeetingPoint: parseCheckbox(formData.get('endAtMeetingPoint')),
-      },
+      guide: {},
+      logistics: {},
       important: {
         whatToBring: normalizeMultilineInput(formData.get('whatToBring')),
         notAllowed: normalizeMultilineInput(formData.get('notAllowed')),
@@ -511,14 +347,7 @@ function buildTourPayload(formData: FormData) {
         weatherNotes: normalizeMultilineInput(formData.get('weatherNotes')),
       },
       faqs: parseFaqEntries(formData.get('faqEntries')),
-      policies: {
-        cancellationDetails: parseOptionalText(formData.get('cancellationDetails')),
-        refundPolicy: parseOptionalText(formData.get('refundPolicy')),
-        weatherPolicy: parseOptionalText(formData.get('weatherPolicy')),
-        childPolicy: parseOptionalText(formData.get('childPolicy')),
-        idDocumentRules: parseOptionalText(formData.get('idDocumentRules')),
-        safetyNotes: parseOptionalText(formData.get('safetyNotes')),
-      },
+      policies: {},
       seo: {
         metaTitle: parseOptionalText(formData.get('metaTitle')),
         metaDescription: parseOptionalText(formData.get('metaDescription')),
@@ -528,8 +357,8 @@ function buildTourPayload(formData: FormData) {
         searchSnippet: parseOptionalText(formData.get('searchSnippet')),
       },
     },
-    startDate: parseOptionalText(formData.get('startDate')),
-    endDate: parseOptionalText(formData.get('endDate')),
+    startDate: null,
+    endDate: null,
   };
 }
 
@@ -1060,7 +889,6 @@ export async function createTourStudioAction(
         subtitle: parsed.data.subtitle || null,
         slug: parsed.data.slug || undefined,
         durationText: parsed.data.durationText || null,
-        durationHours: parsed.data.durationHours,
         mainImage: parsed.data.mainImage || null,
         gallery: parsed.data.gallery,
         badge: parsed.data.badge || null,
@@ -1073,15 +901,11 @@ export async function createTourStudioAction(
         excludes: parsed.data.excludes,
         importantInfo: parsed.data.importantInfo,
         isFeatured: parsed.data.isFeatured,
-        isGroupPackage: parsed.data.isGroupPackage,
-        comboDiscount: parsed.data.comboDiscount,
         categoryId: parsed.data.categoryId || null,
         destinationId: parsed.data.destinationId || null,
         locationId: parsed.data.locationId || null,
         itinerary: parsed.data.itinerary,
         tourContent: parsed.data.tourContent,
-        startDate: parsed.data.startDate || null,
-        endDate: parsed.data.endDate || null,
       }),
     });
     createdTourId = created.id;
@@ -1136,7 +960,6 @@ export async function updateTourStudioAction(
         subtitle: parsed.data.subtitle || null,
         status: parsed.data.status,
         durationText: parsed.data.durationText || null,
-        durationHours: parsed.data.durationHours,
         mainImage: parsed.data.mainImage || null,
         gallery: parsed.data.gallery,
         badge: parsed.data.badge || null,
@@ -1144,8 +967,6 @@ export async function updateTourStudioAction(
         videoUrl: parsed.data.videoUrl || null,
         verticalVideo: parsed.data.verticalVideo || null,
         isFeatured: parsed.data.isFeatured,
-        isGroupPackage: parsed.data.isGroupPackage,
-        comboDiscount: parsed.data.comboDiscount,
         categoryId: parsed.data.categoryId || null,
         destinationId: parsed.data.destinationId || null,
         locationId: parsed.data.locationId || null,
@@ -1156,8 +977,6 @@ export async function updateTourStudioAction(
         importantInfo: parsed.data.importantInfo,
         itinerary: parsed.data.itinerary,
         tourContent: parsed.data.tourContent,
-        startDate: parsed.data.startDate || null,
-        endDate: parsed.data.endDate || null,
       }),
     });
 

@@ -1,15 +1,14 @@
 export const TOUR_STUDIO_SECTIONS = [
   ['basics', 'Basics'],
-  ['taxonomy', 'Taxonomy'],
-  ['about-activity', 'Summary & trust'],
+  ['summary-trust', 'Summary & Trust'],
   ['media', 'Media'],
-  ['content', 'Content'],
+  ['highlights', 'Highlights'],
+  ['description', 'Description'],
+  ['includes-excludes', 'Includes / Excludes'],
   ['itinerary', 'Itinerary'],
-  ['important-info', 'Important info'],
-  ['homepage-merchandising', 'SEO & Merchandising'],
-  ['availability', 'Options overview'],
-  ['meeting-point', 'Options logistics'],
-  ['preview', 'Preview & QA'],
+  ['important-info', 'Important Information'],
+  ['merchandising-seo', 'Merchandising & SEO'],
+  ['options-overview', 'Options Overview'],
 ] as const;
 
 export type TourStudioSection = (typeof TOUR_STUDIO_SECTIONS)[number][0];
@@ -28,5 +27,12 @@ export function isTourStudioSection(value: string | undefined): value is TourStu
 export function resolveTourStudioSection(value: string | undefined): TourStudioSection | undefined {
   if (!value) return undefined;
   if (isTourStudioSection(value)) return value;
+  if (value === 'taxonomy') return 'basics';
+  if (value === 'about-activity') return 'summary-trust';
+  if (value === 'content') return 'description';
+  if (value === 'homepage-merchandising') return 'merchandising-seo';
+  if (value === 'availability') return 'options-overview';
+  if (value === 'meeting-point') return 'options-overview';
+  if (value === 'preview') return 'options-overview';
   return undefined;
 }
