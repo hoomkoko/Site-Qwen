@@ -16,6 +16,8 @@
 - Section 13: Add-ons (finalized)
 - Section 14: Policy (finalized)
 - Section 15: Options Overview UX (finalized)
+- Section 16: Global Modules to Land Now (finalized)
+- Section 17: Minimal Publish / Save Behavior (finalized)
 
 ## Files changed
 - apps/super-admin/src/components/studio/tour-studio-editor-form.tsx
@@ -24,7 +26,21 @@
 - apps/super-admin/src/components/studio/option-studio-drawer.tsx
 - apps/super-admin/src/components/studio/option-studio-editor-form.tsx
 - apps/super-admin/src/components/studio/preview-qa-engine.ts
+- apps/super-admin/src/components/studio/tour-studio-completion.ts
+- apps/super-admin/src/components/studio/workspace-header.tsx
+- apps/super-admin/src/components/settings/operational-masters-editor.tsx
+- apps/super-admin/src/components/settings/settings-workspace.tsx
+- apps/super-admin/src/components/shell/super-admin-route-inventory.ts
+- apps/super-admin/src/components/shell/super-admin-i18n.ts
 - apps/super-admin/src/app/(protected)/tours/actions.ts
+- apps/super-admin/src/app/(protected)/tours/tours-page-content.tsx
+- apps/super-admin/src/app/(protected)/tours/tour-catalog-table.tsx
+- apps/super-admin/src/app/(protected)/settings/actions.ts
+- apps/super-admin/src/app/(protected)/settings/pickup-zones/page.tsx
+- apps/super-admin/src/app/(protected)/settings/age-ranges/page.tsx
+- apps/super-admin/src/app/(protected)/settings/season-plans/page.tsx
+- apps/super-admin/src/app/(protected)/settings/season-presets/page.tsx
+- apps/super-admin/src/app/(protected)/settings/date-plans/page.tsx
 - apps/super-admin/src/lib/option-consistency-checks.ts
 - apps/super-admin/src/lib/option-editor-sections.ts
 - apps/super-admin/src/lib/option-editor-sections.test.ts
@@ -33,8 +49,12 @@
 - apps/super-admin/src/lib/operational-master-data.ts
 - apps/super-admin/src/lib/operational-master-data.test.ts
 - apps/super-admin/src/lib/option-authoring-normalizers.ts
+- apps/super-admin/src/lib/tour-publish-readiness.ts
+- apps/super-admin/src/lib/tour-publish-readiness.test.ts
 - apps/super-admin/src/lib/super-admin-studio-data.ts
 - apps/super-admin/src/lib/super-admin-studio-data.test.ts
+- apps/super-admin/src/lib/super-admin-data.ts
+- apps/super-admin/src/lib/super-admin-control-data.ts
 - apps/super-admin/src/lib/tour-authoring-field-inventory.ts
 - apps/super-admin/src/lib/availability-rule-engine.ts
 - apps/super-admin/src/lib/availability-rule-engine.test.ts
@@ -113,6 +133,21 @@
   - aggregated cancellation posture
   - default option
 
+## Global reusable modules landed
+- Pickup Zones are managed as a dedicated settings module and reused by option pickup configuration.
+- Age Ranges are managed as a dedicated settings module and reused by option pricing/traveler setup.
+- Season Plans are managed as a dedicated settings module for reusable date coverage.
+- Season Presets are managed as a dedicated settings module for reusable seasonal defaults.
+- The legacy `/settings/date-plans` route is retained only as a redirect to `/settings/season-plans`.
+- Meeting points remain option-inline.
+- No question template library or policy preset library was introduced.
+
+## Minimal publish/save behavior landed
+- Publish now blocks only on materially broken option readiness, zero active options, or conflicting active default options.
+- Missing hero media is downgraded from a hard blocker to a warning.
+- Draft tours may remain without a default option while operators continue authoring.
+- Catalog lifecycle/readiness UI no longer derives a separate `qa-blocked` workflow from legacy completeness heuristics.
+
 ## Migration handling done
 - Legacy section aliases remain mapped to canonical product sections for navigation compatibility.
 - Parent product editor continues to avoid writing operational ownership fields.
@@ -124,8 +159,10 @@
 - Legacy add-on pricing mode `one_time` is normalized to canonical `per_booking` in editor and summary flows.
 - Legacy `policyOverrides.freeCancelHours` remains readable as a fallback for summaries and normalized authoring, but the active v1 editor writes only `cancellationHrs`.
 - Legacy refund-tier fields (`partialRefundHours`, `partialRefundPct`, `noRefundHours`) and `idRequirements` are rejected from the active studio schema.
+- Legacy `/settings/date-plans` links continue to resolve through a redirect while the canonical reusable module is `/settings/season-plans`.
+- Option save flows reject conflicting active default options instead of relying on late publish-stage cleanup.
 
-## Finalization checklist (Sections 1-15)
+## Finalization checklist (Sections 1-17)
 - Section 1:
   - Product editor is marketing/catalog shell only.
   - Operational ownership remains option-only.
@@ -192,6 +229,16 @@
   - Options overview cards and drawer rows are now scannable without compare-first workflow.
   - Top/middle/support information is rendered per option to match the locked ownership model.
   - Action rail remains operational (edit, duplicate, set default, archive), with compare preserved as support-only.
+- Section 16:
+  - Pickup Zones, Age Ranges, Season Plans, and Season Presets exist as dedicated settings modules.
+  - The main Settings workspace exposes these shared operational masters as first-class navigation targets.
+  - Option Studio consumes these modules as reusable dependencies instead of modeling them as inline stand-in business logic.
+  - Meeting points remain option-inline, and no question template or policy preset global library was added.
+- Section 17:
+  - Publish gating is limited to materially broken option state, zero active options, and conflicting active defaults.
+  - Missing hero media is visible as a warning rather than a standalone hard blocker.
+  - Draft tours may exist without a default option while authoring continues.
+  - The catalog UI no longer promotes a separate `qa-blocked` lifecycle derived from legacy completeness heuristics.
 
 ## Validation/build status
 - `npm run typecheck --workspace=@sealand/super-admin`: passed
@@ -201,4 +248,4 @@
 - `npm run build --workspace=@sealand/super-admin`: passed
 
 ## Follow-up items not done
-- Sections 16+ from the implementation plan are not part of this pass.
+- Sections 18+ from the implementation plan are not part of this pass.

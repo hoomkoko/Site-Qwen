@@ -64,7 +64,6 @@ export function WorkspaceHeader({
             <option value="draft">Draft</option>
             <option value="validated">Validated</option>
             <option value="published">Published</option>
-            <option value="qa-blocked">QA blocked</option>
           </select>
           <select
             className="ts-status-select ts-visibility-select"

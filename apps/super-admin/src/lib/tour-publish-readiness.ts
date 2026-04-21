@@ -183,7 +183,7 @@ export function evaluateTourPublishReadiness(
   const activeOptions = normalized.options.filter(
     (option) => option.status.toLowerCase() !== 'inactive'
   );
-  const defaultOptions = normalized.options.filter((option) => option.flags.isDefault);
+  const activeDefaultOptions = activeOptions.filter((option) => option.flags.isDefault);
   const schedulableOptions = activeOptions.filter((option) => hasValidOptionSchedule(option));
   const optionMinimumSellabilityBlockers = activeOptions.flatMap((option, index) =>
     getOptionMinimumSellabilityBlockers(option, index)
@@ -191,9 +191,16 @@ export function evaluateTourPublishReadiness(
   const cancellationSummaryCount = activeOptions.filter(
     (option) => option.policy.cancellationSummary !== 'Cancellation summary needed'
   ).length;
+  const hasHeroMedia = Boolean(normalized.tour.media.heroImageId);
+  const requiresDefaultOption = studio.status.toLowerCase() !== 'draft';
 
   const checks: ReadinessSignal[] = [
-    { id: 'hero-image', label: 'Hero media', pass: Boolean(normalized.tour.media.heroImageId) },
+    { id: 'hero-image', label: 'Hero media', pass: hasHeroMedia },
+    {
+      id: 'default-option-conflict',
+      label: 'Active default option conflict resolved',
+      pass: activeDefaultOptions.length <= 1,
+    },
     {
       id: 'option-min-sellability',
       label: 'Active options satisfy minimum sellability',
@@ -202,11 +209,23 @@ export function evaluateTourPublishReadiness(
   ];
 
   const blockers: string[] = [];
-  if (!checks.find((check) => check.id === 'hero-image')?.pass)
-    blockers.push('Hero media is missing.');
+  if (activeOptions.length === 0) {
+    blockers.push('At least one active option is required before publish.');
+  }
+  if (activeDefaultOptions.length > 1) {
+    blockers.push(
+      'Multiple active default options detected. Keep exactly one default option before publish.'
+    );
+  }
   blockers.push(...optionMinimumSellabilityBlockers);
 
   const warnings: string[] = [];
+  if (!hasHeroMedia) {
+    warnings.push('Hero media is still missing.');
+  }
+  if (requiresDefaultOption && activeOptions.length > 0 && activeDefaultOptions.length === 0) {
+    warnings.push('No default option is assigned yet. Set one before publish.');
+  }
   if (normalized.tour.media.galleryImageIds.length < 3) {
     warnings.push('Gallery has fewer than 3 images.');
   }
@@ -215,9 +234,6 @@ export function evaluateTourPublishReadiness(
   }
   if (cancellationSummaryCount < activeOptions.length) {
     warnings.push('One or more active options are missing cancellation summary coverage.');
-  }
-  if (defaultOptions.length > 1) {
-    warnings.push('Multiple default options detected.');
   }
   if (schedulableOptions.length < activeOptions.length) {
     warnings.push('One or more active options are missing schedule coverage.');

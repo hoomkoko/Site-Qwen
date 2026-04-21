@@ -18,7 +18,7 @@ export const metadata = {
   title: 'Tours - SeaLand',
 };
 
-type LifecycleFilter = 'all' | 'draft' | 'validated' | 'published' | 'qa-blocked';
+type LifecycleFilter = 'all' | 'draft' | 'validated' | 'published';
 type VisibilityFilter = 'all' | 'visible' | 'hidden' | 'limited';
 type MediaHealthFilter = 'all' | 'healthy' | 'warning' | 'issue';
 type ReadinessFilter = 'all' | 'strong' | 'moderate' | 'weak';
@@ -28,7 +28,6 @@ const LIFECYCLE_FILTERS: readonly { label: string; value: LifecycleFilter }[] = 
   { label: 'Published', value: 'published' },
   { label: 'Validated', value: 'validated' },
   { label: 'Draft', value: 'draft' },
-  { label: 'QA blocked', value: 'qa-blocked' },
 ];
 
 function applySavedView(records: readonly SuperAdminTourRecord[], view: string) {
@@ -39,18 +38,14 @@ function applySavedView(records: readonly SuperAdminTourRecord[], view: string) 
       return records.filter((t) => t.lifecycle === 'draft');
     case 'needs-attention':
       return records.filter(
-        (t) =>
-          t.readinessScore < 60 ||
-          t.mediaHealth === 'issue' ||
-          t.lifecycle === 'qa-blocked' ||
-          t.missingIndicators.length > 1
+        (t) => t.readinessScore < 60 || t.mediaHealth === 'issue' || t.missingIndicators.length > 1
       );
     case 'media-issues':
       return records.filter((t) => t.mediaHealth !== 'healthy');
     case 'strong-performers':
       return records.filter((t) => t.bookingsCount >= 5 && t.readinessScore >= 75);
     case 'ready':
-      return records.filter((t) => t.readinessScore >= 85 && t.lifecycle !== 'qa-blocked');
+      return records.filter((t) => t.readinessScore >= 85);
     case 'missing-hero':
       return records.filter((t) => t.missingIndicators.includes('Missing hero media'));
     case 'no-default-option':
@@ -156,7 +151,7 @@ export default async function ToursCatalogPageContent({ searchParams }: PageProp
   const publishedCount = allTours.filter((t) => t.lifecycle === 'published').length;
   const draftCount = allTours.filter((t) => t.lifecycle === 'draft').length;
   const needsAttentionCount = allTours.filter(
-    (t) => t.lifecycle === 'qa-blocked' || t.mediaHealth === 'issue' || t.readinessScore < 60
+    (t) => t.mediaHealth === 'issue' || t.readinessScore < 60 || t.missingIndicators.length > 1
   ).length;
   const mediaIssuesCount = allTours.filter((t) => t.mediaHealth !== 'healthy').length;
 
@@ -198,7 +193,7 @@ export default async function ToursCatalogPageContent({ searchParams }: PageProp
         <MetricBlock
           label="Needs attention"
           value={needsAttentionCount}
-          support="Low readiness, QA blocked, or media issues"
+          support="Low readiness, multiple indicators, or media issues"
           tone={needsAttentionCount > 0 ? 'danger' : 'default'}
         />
         <MetricBlock

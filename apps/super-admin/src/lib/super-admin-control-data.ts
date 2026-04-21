@@ -1136,7 +1136,15 @@ export async function getCollectionsWorkspaceData() {
     .filter((tour) => tour.readinessScore >= 88)
     .sort((left, right) => right.readinessScore - left.readinessScore)
     .slice(0, 5);
-  const watchlist = tours.filter((tour) => tour.lifecycle === 'qa-blocked').slice(0, 5);
+  const watchlist = tours
+    .filter(
+      (tour) =>
+        tour.readinessScore < 60 ||
+        tour.mediaHealth === 'issue' ||
+        tour.missingIndicators.length > 1
+    )
+    .sort((left, right) => left.readinessScore - right.readinessScore)
+    .slice(0, 5);
 
   return {
     featuredTours,
@@ -1306,7 +1314,12 @@ export async function getAvailabilityWorkspaceData(params?: { tourId?: string })
 export function summarizeTourSet(input: readonly SuperAdminTourRecord[]) {
   return {
     total: input.length,
-    blocked: input.filter((tour) => tour.lifecycle === 'qa-blocked').length,
+    blocked: input.filter(
+      (tour) =>
+        tour.readinessScore < 60 ||
+        tour.mediaHealth === 'issue' ||
+        tour.missingIndicators.length > 1
+    ).length,
     scheduled: input.filter((tour) => tour.hasScheduledRelease).length,
     averageReadiness:
       input.length > 0

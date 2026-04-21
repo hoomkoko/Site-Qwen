@@ -9,7 +9,7 @@ import type {
 
 import { fetchAdminGateway } from './admin-gateway';
 
-export type TourLifecycleState = 'draft' | 'validated' | 'published' | 'qa-blocked';
+export type TourLifecycleState = 'draft' | 'validated' | 'published';
 export type ReadinessState = 'ready' | 'watch' | 'blocked';
 export type TourVisibility = 'visible' | 'hidden' | 'limited';
 export type MediaHealthState = 'healthy' | 'warning' | 'issue';
@@ -163,11 +163,6 @@ function formatStatusLabel(status?: string | null) {
 function deriveLifecycle(record: AdminGatewayTourRecord): TourLifecycleState {
   const status = record.status?.toLowerCase() ?? '';
   const completenessScore = record.completeness?.score ?? 0;
-  const issues = new Set(record.completeness?.issues ?? []);
-
-  if (issues.has('Meeting points configured') || issues.has('Pricing mode set')) {
-    return 'qa-blocked';
-  }
 
   if (status === 'active') {
     return completenessScore >= 90 ? 'published' : 'validated';
@@ -190,12 +185,12 @@ function deriveReadiness(record: AdminGatewayTourRecord): TourReadinessItem[] {
     },
     {
       label: 'Pricing',
-      state: issues.has('Pricing mode set') ? 'blocked' : 'ready',
+      state: issues.has('Pricing mode set') ? 'watch' : 'ready',
     },
     {
       label: 'Media',
       state:
-        issues.has('Main image set') || issues.has('Gallery has 5+ images') ? 'blocked' : 'ready',
+        issues.has('Main image set') || issues.has('Gallery has 5+ images') ? 'watch' : 'ready',
     },
     {
       label: 'QA',
@@ -227,8 +222,6 @@ function derivePublishStatus(lifecycle: TourLifecycleState) {
       return 'Published';
     case 'validated':
       return 'Ready to publish';
-    case 'qa-blocked':
-      return 'Blocked from publish';
     default:
       return 'Draft';
   }
@@ -336,11 +329,6 @@ function deriveLastPublishedLabel(
 function deriveNextAction(record: AdminGatewayTourRecord, lifecycle: TourLifecycleState) {
   const issues = record.completeness?.issues ?? [];
 
-  if (lifecycle === 'qa-blocked') {
-    const issueSummary = issues.slice(0, 2).join(' and ').toLowerCase();
-    return `Resolve ${issueSummary || 'the blocking checks'} before publish review.`;
-  }
-
   if (lifecycle === 'draft') {
     return issues.length
       ? `Finish ${issues[0].toLowerCase()} to move this record into validation.`
@@ -351,7 +339,7 @@ function deriveNextAction(record: AdminGatewayTourRecord, lifecycle: TourLifecyc
     return 'Monitor the live record and protect its storefront quality bar.';
   }
 
-  return 'Review the validation package and prepare the publish decision.';
+  return 'Review the latest option package and publish when ready.';
 }
 
 function mapGatewayTour(record: AdminGatewayTourRecord): SuperAdminTourRecord {
