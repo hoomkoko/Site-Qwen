@@ -4,7 +4,7 @@ import { createEmptyOptionCard, createEmptyTourStudio } from './super-admin-stud
 import { evaluateTourPublishReadiness } from './tour-publish-readiness';
 
 describe('tour-publish-readiness', () => {
-  it('uses hero image as the only product-level publish blocker in v1', () => {
+  it('downgrades missing hero media to a warning in v1', () => {
     const studio = createEmptyTourStudio();
     studio.heroImage = null;
     studio.slug = null;
@@ -30,10 +30,86 @@ describe('tour-publish-readiness', () => {
 
     const readiness = evaluateTourPublishReadiness(studio);
 
-    expect(readiness.blockers).toEqual(['Hero media is missing.']);
+    expect(readiness.blockers).toEqual([]);
+    expect(readiness.warnings).toContain('Hero media is still missing.');
     expect(readiness.blockers.some((item) => item.toLowerCase().includes('slug'))).toBe(false);
     expect(readiness.blockers.some((item) => item.toLowerCase().includes('itinerary'))).toBe(false);
     expect(readiness.blockers.some((item) => item.toLowerCase().includes('highlight'))).toBe(false);
+  });
+
+  it('does not block draft tours just because no default option is assigned yet', () => {
+    const studio = createEmptyTourStudio();
+    studio.heroImage = 'hero-image-id';
+    studio.options = [
+      createEmptyOptionCard({
+        id: 'opt-ready-no-default',
+        title: 'Ready Option',
+        status: 'active',
+        pricingType: 'PER_PERSON',
+        price: 120,
+        timeSlots: ['09:00'],
+        meetingPoint: 'Kabatas Pier',
+        meetingOverride: { address: 'Kabatas Pier' },
+        isDefault: false,
+        optionContent: {
+          operations: {
+            datePlanIds: ['summer-2026'],
+          },
+        },
+      }),
+    ];
+
+    const readiness = evaluateTourPublishReadiness(studio);
+
+    expect(readiness.blockers.some((item) => item.toLowerCase().includes('default option'))).toBe(
+      false
+    );
+  });
+
+  it('blocks conflicting active default options', () => {
+    const studio = createEmptyTourStudio();
+    studio.heroImage = 'hero-image-id';
+    studio.status = 'active';
+    studio.options = [
+      createEmptyOptionCard({
+        id: 'opt-default-a',
+        title: 'Morning Option',
+        status: 'active',
+        pricingType: 'PER_PERSON',
+        price: 120,
+        timeSlots: ['09:00'],
+        meetingPoint: 'Kabatas Pier',
+        meetingOverride: { address: 'Kabatas Pier' },
+        isDefault: true,
+        optionContent: {
+          operations: {
+            datePlanIds: ['summer-2026'],
+          },
+        },
+      }),
+      createEmptyOptionCard({
+        id: 'opt-default-b',
+        title: 'Sunset Option',
+        status: 'active',
+        pricingType: 'PER_PERSON',
+        price: 150,
+        timeSlots: ['18:00'],
+        meetingPoint: 'Galataport',
+        meetingOverride: { address: 'Galataport' },
+        isDefault: true,
+        optionContent: {
+          operations: {
+            datePlanIds: ['summer-2026'],
+          },
+        },
+      }),
+    ];
+
+    const readiness = evaluateTourPublishReadiness(studio);
+
+    expect(readiness.blockers).toContain(
+      'Multiple active default options detected. Keep exactly one default option before publish.'
+    );
   });
 
   it('blocks active options that miss minimum-sellability requirements', () => {

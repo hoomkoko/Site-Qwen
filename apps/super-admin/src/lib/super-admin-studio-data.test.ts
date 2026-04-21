@@ -1,8 +1,20 @@
 import { describe, expect, it } from 'vitest';
 
-import { createEmptyOptionCard, deriveTourOperationalSummary } from './super-admin-studio-data';
+import {
+  createEmptyOptionCard,
+  createEmptyTourStudio,
+  deriveTourOperationalSummary,
+} from './super-admin-studio-data';
 
 describe('super-admin-studio-data', () => {
+  it('keeps missing hero media as a draft warning instead of a blocker', () => {
+    const studio = createEmptyTourStudio();
+
+    expect(studio.blockers).toContain('At least one active option is required before publish.');
+    expect(studio.blockers.some((item) => item.toLowerCase().includes('hero media'))).toBe(false);
+    expect(studio.warnings).toContain('Hero media is still missing.');
+  });
+
   it('derives product-shell operational summaries from active option-owned data', () => {
     const summary = deriveTourOperationalSummary(
       [

@@ -1348,11 +1348,7 @@ function buildOptionAlerts(
 }
 
 function getTourBlockers(detail: PublicTourDetailRecord) {
-  const blockers = new Set<string>();
-
-  if (!asString(detail.mainImage)) blockers.add('Hero media is missing.');
-
-  return [...blockers];
+  return [] as string[];
 }
 
 function getTourWarnings(
@@ -1362,6 +1358,7 @@ function getTourWarnings(
 ) {
   const warnings = new Set<string>();
 
+  if (!asString(detail.mainImage)) warnings.add('Hero media is still missing.');
   if (!asString(detail.subtitle)) warnings.add('Subtitle is still empty.');
   if ((detail.description?.trim().length ?? 0) < 180) warnings.add('Description needs more depth.');
   if (asStringList(detail.includes).length < 2) warnings.add('Inclusions should be tightened.');
@@ -1433,11 +1430,7 @@ function buildStudioSteps(input: {
       summary: asString(input.detail.mainImage)
         ? `${gallery.length || 1} gallery assets are wired.`
         : 'Hero media is still missing.',
-      state: asString(input.detail.mainImage)
-        ? gallery.length >= 5
-          ? 'ready'
-          : 'watch'
-        : 'blocked',
+      state: asString(input.detail.mainImage) ? (gallery.length >= 5 ? 'ready' : 'watch') : 'watch',
     },
     {
       id: 'summary',
@@ -1649,8 +1642,11 @@ export function createEmptyTourStudio(
     addonsCount: 0,
     addons: [],
     badges: [],
-    blockers: ['Hero media is missing.'],
-    warnings: ['Policies, SEO, and channel mapping will need follow-up after the first save.'],
+    blockers: [],
+    warnings: [
+      'Hero media is still missing.',
+      'Policies, SEO, and channel mapping will need follow-up after the first save.',
+    ],
     steps: tourStudioStepDefinitions.map((label, index) => ({
       id: `step-${index + 1}`,
       label,
@@ -1977,8 +1973,13 @@ export async function getReleaseConsoleData(): Promise<ReleaseConsoleData> {
       .sort((left, right) => right.readinessScore - left.readinessScore)
       .slice(0, 6),
     blocked: tours
-      .filter((tour) => tour.lifecycle === 'qa-blocked')
-      .sort((left, right) => right.readinessScore - left.readinessScore)
+      .filter(
+        (tour) =>
+          tour.readinessScore < 60 ||
+          tour.mediaHealth === 'issue' ||
+          tour.missingIndicators.length > 1
+      )
+      .sort((left, right) => left.readinessScore - right.readinessScore)
       .slice(0, 6),
   };
 }

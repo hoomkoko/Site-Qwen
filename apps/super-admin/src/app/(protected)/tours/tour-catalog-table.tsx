@@ -25,7 +25,6 @@ function LifecycleChip({ state }: { state: TourLifecycleState }) {
     published: 'Published',
     validated: 'Validated',
     draft: 'Draft',
-    'qa-blocked': 'QA blocked',
   };
 
   return (
@@ -137,7 +136,6 @@ function sortTours(
     published: 0,
     validated: 1,
     draft: 2,
-    'qa-blocked': 3,
   };
 
   const mediaOrder: Record<MediaHealthState, number> = {
@@ -255,7 +253,6 @@ function InlineStatusSelect({ tourId, current }: { tourId: string; current: Tour
         <option value="draft">Draft</option>
         <option value="validated">Validated</option>
         <option value="published">Published</option>
-        <option value="qa-blocked">QA blocked</option>
       </select>
       {inlineError ? <span className="tour-inline-error">{inlineError}</span> : null}
     </>

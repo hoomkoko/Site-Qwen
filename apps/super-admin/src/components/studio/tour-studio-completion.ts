@@ -52,7 +52,7 @@ export function getTourStudioSectionCompletion(
   return {
     basics: !studio.tour.title || !studio.status ? 'blocked' : 'ready',
     'summary-trust': hasOptionTrustSignals ? 'ready' : 'watch',
-    media: !studio.heroImage ? 'blocked' : studio.gallery.length < 3 ? 'watch' : 'ready',
+    media: !studio.heroImage ? 'watch' : studio.gallery.length < 3 ? 'watch' : 'ready',
     highlights: !hasEnoughHighlights
       ? studio.highlights.length > 0
         ? 'watch'
