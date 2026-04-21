@@ -1,4 +1,4 @@
-import type { SuperAdminTourStudio } from '@/lib/super-admin-studio-data';
+﻿import type { SuperAdminTourStudio } from '@/lib/super-admin-studio-data';
 import { summarizeOptionConsistency } from '@/lib/option-consistency-checks';
 
 import { isKnownBadge, isKnownTag } from '@/lib/merchandising-taxonomy';
@@ -20,336 +20,179 @@ export interface SectionCardDef {
 }
 
 export const SECTION_CARDS: SectionCardDef[] = [
-  // ── Basics tab ───────────────────────────────────────────────────────────
   {
     id: 'basics',
     overviewId: 'basics',
     label: 'Basics',
-    kicker: 'Identity & status',
+    kicker: 'Identity & catalog shell',
     getSummary: (s) =>
       [s.tour.title, s.subtitle ?? null, s.tour.category, s.tour.city].filter(Boolean).join(' · '),
     getWarnings: (s) => {
-      const w: string[] = [];
-      if (!s.subtitle) w.push('No subtitle — add storefront copy');
-      if (!s.slug) w.push('Slug not set');
-      return w;
+      const warnings: string[] = [];
+      if (!s.slug) warnings.push('Slug not set');
+      if (!s.categoryId) warnings.push('Category missing');
+      if (!s.destinationId) warnings.push('Destination missing');
+      if (!s.locationId) warnings.push('Location missing');
+      return warnings;
     },
     getCompletionState: (s) => getTourStudioSectionCompletion(s).basics,
   },
   {
-    id: 'taxonomy',
-    overviewId: 'taxonomy',
-    label: 'Taxonomy',
-    kicker: 'Discovery & classification',
+    id: 'summary-trust',
+    overviewId: 'summary-trust',
+    label: 'Summary & Trust',
+    kicker: 'Derived option summaries',
     getSummary: (s) =>
-      [s.tour.category, s.tour.city, s.categoryId ? 'Category set' : null]
+      [
+        s.fromPriceSummary,
+        s.aggregatedLanguageSummary,
+        s.aggregatedLogisticsSummary,
+        s.aggregatedCancellationSummary,
+      ]
         .filter(Boolean)
-        .join(' · ') || 'No taxonomy configured',
+        .join(' · '),
     getWarnings: (s) => {
-      const w: string[] = [];
-      if (!s.categoryId) w.push('No category assigned');
-      if (!s.destinationId) w.push('No destination assigned');
-      return w;
+      const warnings: string[] = [];
+      if (s.activeOptionsCount === 0) warnings.push('No active options for derived rollups');
+      if (s.aggregatedLanguageSummary.toLowerCase().includes('no operational')) {
+        warnings.push('Language rollup incomplete');
+      }
+      if (s.aggregatedLogisticsSummary.toLowerCase().includes('pending')) {
+        warnings.push('Logistics rollup incomplete');
+      }
+      if (s.aggregatedCancellationSummary.toLowerCase().includes('pending')) {
+        warnings.push('Cancellation rollup incomplete');
+      }
+      return warnings;
     },
-    getCompletionState: (s) => (!s.categoryId ? 'watch' : 'ready'),
+    getCompletionState: (s) => getTourStudioSectionCompletion(s)['summary-trust'],
   },
-
-  // ── Media tab ────────────────────────────────────────────────────────────
   {
     id: 'media',
     overviewId: 'media',
     label: 'Media',
     kicker: 'Hero & gallery',
-    getSummary: (s) => {
-      const parts: string[] = [];
-      if (s.heroImage) parts.push('Hero set');
-      else parts.push('No hero image');
-      if (s.gallery.length > 0) parts.push(`${s.gallery.length} gallery images`);
-      else parts.push('No gallery');
-      return parts.join(' · ');
-    },
+    getSummary: (s) =>
+      `${s.heroImage ? 'Hero set' : 'No hero'} · ${s.gallery.length} gallery image${s.gallery.length === 1 ? '' : 's'}`,
     getWarnings: (s) => {
-      const w: string[] = [];
-      if (!s.heroImage) w.push('Missing hero image');
-      if (s.gallery.length < 3) w.push('Gallery needs at least 3 images');
-      return w;
+      const warnings: string[] = [];
+      if (!s.heroImage) warnings.push('Missing hero image');
+      if (s.gallery.length < 3) warnings.push('Gallery needs at least 3 images');
+      return warnings;
     },
     getCompletionState: (s) => getTourStudioSectionCompletion(s).media,
   },
-
-  // ── Availability tab ────────────────────────────────────────────────────
   {
-    id: 'availability',
-    overviewId: 'availability',
-    label: 'Options overview',
-    kicker: 'Schedule, capacity & sellability',
-    getSummary: (s) => {
-      const activeOptions = summarizeOptionConsistency(s.options, {
-        requireDefaultOption: s.status.toLowerCase() !== 'draft',
-      }).activeOptions;
-      if (!activeOptions.length) return 'No active options to evaluate';
-      const scheduled = activeOptions.filter((o) => o.scheduleSummary !== 'Schedule needed');
-      const sellable = activeOptions.filter(
-        (o) => o.scheduleSummary !== 'Schedule needed' && o.readinessScore >= 60
-      );
-      return `${sellable.length}/${activeOptions.length} sellable · ${scheduled.length}/${activeOptions.length} scheduled`;
-    },
-    getWarnings: (s) => {
-      const w: string[] = [];
-      const active = summarizeOptionConsistency(s.options, {
-        requireDefaultOption: s.status.toLowerCase() !== 'draft',
-      }).activeOptions;
-      const needsSchedule = active.filter((o) => o.scheduleSummary === 'Schedule needed');
-      if (needsSchedule.length > 0) {
-        w.push(`${needsSchedule.length} option(s) missing schedule`);
-      }
-      const notSellable = active.filter(
-        (o) => o.scheduleSummary !== 'Schedule needed' && o.readinessScore < 60
-      );
-      if (notSellable.length > 0) {
-        w.push(`${notSellable.length} scheduled option(s) not yet sellable`);
-      }
-      return w;
-    },
-    getCompletionState: (s) => getTourStudioSectionCompletion(s).availability,
-  },
-
-  // ── Logistics tab ───────────────────────────────────────────────────────
-  {
-    id: 'meeting-point',
-    overviewId: 'logistics',
-    label: 'Options logistics',
-    kicker: 'Meeting points & pickup (read-only)',
-    getSummary: (s) => {
-      const parts: string[] = [];
-      parts.push(s.meetingMode);
-      if (s.meetingPointsCount > 0) {
-        parts.push(`${s.meetingPointsCount} meeting setup${s.meetingPointsCount !== 1 ? 's' : ''}`);
-      }
-      if (s.pickupSummary) parts.push(s.pickupSummary);
-      return parts.join(' · ');
-    },
+    id: 'highlights',
+    overviewId: 'highlights',
+    label: 'Highlights',
+    kicker: 'Marketing highlights',
+    getSummary: (s) => `${s.highlights.length} highlight${s.highlights.length === 1 ? '' : 's'}`,
     getWarnings: (s) =>
-      s.meetingPointsCount === 0 && !s.pickupSummary ? ['Option logistics are not configured'] : [],
-    getCompletionState: (s) => (s.meetingPointsCount === 0 && !s.pickupSummary ? 'watch' : 'ready'),
+      s.highlights.length >= 3 ? [] : ['Add at least 3 highlights for storefront quality'],
+    getCompletionState: (s) => getTourStudioSectionCompletion(s).highlights,
   },
-
-  // ── About this activity tab ─────────────────────────────────────────────
   {
-    id: 'about-activity',
-    overviewId: 'about-activity',
-    label: 'Summary & trust',
-    kicker: 'Derived product summaries (read-only)',
-    getSummary: (s) => {
-      const parts = [
-        s.aggregatedCancellationSummary,
-        s.aggregatedLanguageSummary,
-        s.aggregatedLogisticsSummary,
-      ].filter(Boolean);
-      return parts.length > 0 ? parts.join(' · ') : 'Trust summary pending from options';
-    },
-    getWarnings: (s) => {
-      const w: string[] = [];
-      if (s.activeOptionsCount === 0) {
-        w.push('No active options available for derived product summaries');
-        return w;
-      }
-      if (s.aggregatedCancellationSummary.toLowerCase().includes('pending')) {
-        w.push('Aggregated cancellation summary is incomplete');
-      }
-      if (
-        s.aggregatedLanguageSummary.toLowerCase().includes('no operational languages configured')
-      ) {
-        w.push('Aggregated language summary is incomplete');
-      }
-      if (s.aggregatedLogisticsSummary.toLowerCase().includes('pending')) {
-        w.push('Aggregated logistics summary is incomplete');
-      }
-      return w;
-    },
-    getCompletionState: (s) => getTourStudioSectionCompletion(s)['about-activity'],
+    id: 'description',
+    overviewId: 'description',
+    label: 'Description',
+    kicker: 'Short + long copy',
+    getSummary: (s) =>
+      s.description
+        ? `${Math.max(s.description.length, 0)} characters`
+        : 'Long description missing',
+    getWarnings: (s) => (s.description ? [] : ['Long description missing']),
+    getCompletionState: (s) => getTourStudioSectionCompletion(s).description,
   },
-
-  // ── Content tab ─────────────────────────────────────────────────────────
   {
-    id: 'content',
-    overviewId: 'content',
-    label: 'Content',
-    kicker: 'Description, highlights & FAQ',
-    getSummary: (s) => {
-      const parts: string[] = [];
-      if (s.description) parts.push('Description set');
-      else parts.push('No description');
-      parts.push(`${s.highlights.length} highlight${s.highlights.length !== 1 ? 's' : ''}`);
-      if (s.includes.length > 0) parts.push(`${s.includes.length} inclusions`);
-      return parts.join(' · ');
-    },
-    getWarnings: (s) => {
-      const w: string[] = [];
-      if (!s.description) w.push('Description missing');
-      if (s.highlights.length < 3) w.push('Add at least 3 highlights');
-      if (s.includes.length < 2) w.push('Add at least 2 inclusions');
-      return w;
-    },
-    getCompletionState: (s) =>
-      !s.description ? 'blocked' : s.highlights.length < 3 ? 'watch' : 'ready',
+    id: 'includes-excludes',
+    overviewId: 'includes-excludes',
+    label: 'Includes / Excludes',
+    kicker: 'Scope clarity',
+    getSummary: (s) => `${s.includes.length} includes · ${s.excludes.length} excludes`,
+    getWarnings: (s) => (s.includes.length > 0 ? [] : ['Includes list is empty']),
+    getCompletionState: (s) => getTourStudioSectionCompletion(s)['includes-excludes'],
   },
   {
     id: 'itinerary',
     overviewId: 'itinerary',
     label: 'Itinerary',
-    kicker: 'Stops & route',
-    getSummary: (s) => {
-      if (!s.itineraryStops.length) return 'No itinerary stops configured';
-      return `${s.itineraryStops.length} stop${s.itineraryStops.length !== 1 ? 's' : ''} defined`;
-    },
-    getWarnings: (s) => (!s.itineraryStops.length ? ['Itinerary not configured'] : []),
-    getCompletionState: (s) => (!s.itineraryStops.length ? 'watch' : 'ready'),
+    kicker: 'Stops & flow',
+    getSummary: (s) =>
+      s.itineraryStops.length > 0
+        ? `${s.itineraryStops.length} stop${s.itineraryStops.length === 1 ? '' : 's'} configured`
+        : 'No itinerary stops configured',
+    getWarnings: (s) => (s.itineraryStops.length > 0 ? [] : ['Itinerary is missing']),
+    getCompletionState: (s) => getTourStudioSectionCompletion(s).itinerary,
   },
-
-  // ── Important info tab ──────────────────────────────────────────────────
   {
     id: 'important-info',
     overviewId: 'important-info',
-    label: 'Important info',
-    kicker: 'Rules, restrictions & safety',
-    getSummary: (s) => {
-      const importantDetails =
-        s.tourContent && typeof s.tourContent === 'object' && !Array.isArray(s.tourContent)
-          ? (s.tourContent as Record<string, unknown>).important
-          : null;
-      const imp =
-        importantDetails && typeof importantDetails === 'object' && !Array.isArray(importantDetails)
-          ? (importantDetails as Record<string, unknown>)
-          : null;
-      const counts: string[] = [];
-      const wtb = Array.isArray(imp?.whatToBring) ? imp.whatToBring.length : 0;
-      const na = Array.isArray(imp?.notAllowed) ? imp.notAllowed.length : 0;
-      const nsf = Array.isArray(imp?.notSuitableFor) ? imp.notSuitableFor.length : 0;
-      const kbyg = Array.isArray(imp?.knowBeforeYouGo) ? imp.knowBeforeYouGo.length : 0;
-      if (wtb > 0) counts.push(`${wtb} bring items`);
-      if (na > 0) counts.push(`${na} not-allowed`);
-      if (nsf > 0) counts.push(`${nsf} not-suitable`);
-      if (kbyg > 0) counts.push(`${kbyg} know-before`);
-      return counts.length > 0 ? counts.join(' · ') : 'No important info configured';
-    },
-    getWarnings: (s) => {
-      const importantDetails =
-        s.tourContent && typeof s.tourContent === 'object' && !Array.isArray(s.tourContent)
-          ? (s.tourContent as Record<string, unknown>).important
-          : null;
-      const imp =
-        importantDetails && typeof importantDetails === 'object' && !Array.isArray(importantDetails)
-          ? (importantDetails as Record<string, unknown>)
-          : null;
-      const hasAny =
-        (Array.isArray(imp?.whatToBring) && imp.whatToBring.length > 0) ||
-        (Array.isArray(imp?.notAllowed) && imp.notAllowed.length > 0) ||
-        (Array.isArray(imp?.notSuitableFor) && imp.notSuitableFor.length > 0) ||
-        (Array.isArray(imp?.knowBeforeYouGo) && imp.knowBeforeYouGo.length > 0);
-      return hasAny ? [] : ['Consider adding important info for guests'];
-    },
-    getCompletionState: (s) => {
-      const importantDetails =
-        s.tourContent && typeof s.tourContent === 'object' && !Array.isArray(s.tourContent)
-          ? (s.tourContent as Record<string, unknown>).important
-          : null;
-      const imp =
-        importantDetails && typeof importantDetails === 'object' && !Array.isArray(importantDetails)
-          ? (importantDetails as Record<string, unknown>)
-          : null;
-      const hasAny =
-        (Array.isArray(imp?.whatToBring) && imp.whatToBring.length > 0) ||
-        (Array.isArray(imp?.notAllowed) && imp.notAllowed.length > 0) ||
-        (Array.isArray(imp?.notSuitableFor) && imp.notSuitableFor.length > 0) ||
-        (Array.isArray(imp?.knowBeforeYouGo) && imp.knowBeforeYouGo.length > 0);
-      return hasAny ? 'ready' : 'watch';
-    },
+    label: 'Important Information',
+    kicker: 'Guest-facing restrictions',
+    getSummary: (s) =>
+      s.importantInfo.length > 0
+        ? `${s.importantInfo.length} important note${s.importantInfo.length === 1 ? '' : 's'}`
+        : 'No important information provided',
+    getWarnings: (s) =>
+      s.importantInfo.length > 0 ? [] : ['Consider adding key restrictions and expectations'],
+    getCompletionState: (s) => getTourStudioSectionCompletion(s)['important-info'],
   },
-
-  // ── SEO & Merchandising tab ─────────────────────────────────────────────
   {
-    id: 'homepage-merchandising',
-    overviewId: 'merchandising',
-    label: 'SEO & Merchandising',
-    kicker: 'Feature eligibility & badge taxonomy',
+    id: 'merchandising-seo',
+    overviewId: 'merchandising-seo',
+    label: 'Merchandising & SEO',
+    kicker: 'Feature posture and metadata',
     getSummary: (s) => {
       const parts: string[] = [];
-      parts.push(s.isFeatured ? 'Featured on homepage' : 'Not featured');
-      if (s.badge) {
-        const badgeKnown = isKnownBadge(s.badge);
-        parts.push(`Badge: ${s.badge}${badgeKnown ? '' : ' (custom)'}`);
-      }
-      if (s.customTag) {
-        const tagKnown = isKnownTag(s.customTag);
-        parts.push(`Tag: ${s.customTag}${tagKnown ? '' : ' (custom)'}`);
-      }
-      const tourContent =
-        s.tourContent && typeof s.tourContent === 'object' && !Array.isArray(s.tourContent)
-          ? (s.tourContent as Record<string, unknown>)
-          : null;
-      const summary =
-        tourContent?.summary &&
-        typeof tourContent.summary === 'object' &&
-        !Array.isArray(tourContent.summary)
-          ? (tourContent.summary as Record<string, unknown>)
-          : null;
-      const mbCount = Array.isArray(summary?.marketingBadges) ? summary.marketingBadges.length : 0;
-      const tlCount = Array.isArray(summary?.trustLabels) ? summary.trustLabels.length : 0;
-      if (mbCount > 0) parts.push(`${mbCount} marketing badge${mbCount !== 1 ? 's' : ''}`);
-      if (tlCount > 0) parts.push(`${tlCount} trust label${tlCount !== 1 ? 's' : ''}`);
+      parts.push(s.isFeatured ? 'Featured' : 'Not featured');
+      if (s.badge) parts.push(`Badge: ${s.badge}${isKnownBadge(s.badge) ? '' : ' (custom)'}`);
+      if (s.customTag)
+        parts.push(`Tag: ${s.customTag}${isKnownTag(s.customTag) ? '' : ' (custom)'}`);
       return parts.join(' · ');
     },
     getWarnings: (s) => {
-      const w: string[] = [];
-      if (!s.isFeatured) w.push('Homepage feature eligibility not enabled');
-      if (!s.badge && !s.customTag) w.push('No merchandising badge/tag set');
-      const tourContent =
-        s.tourContent && typeof s.tourContent === 'object' && !Array.isArray(s.tourContent)
-          ? (s.tourContent as Record<string, unknown>)
-          : null;
-      const summary =
-        tourContent?.summary &&
-        typeof tourContent.summary === 'object' &&
-        !Array.isArray(tourContent.summary)
-          ? (tourContent.summary as Record<string, unknown>)
-          : null;
-      const mbCount = Array.isArray(summary?.marketingBadges) ? summary.marketingBadges.length : 0;
-      const tlCount = Array.isArray(summary?.trustLabels) ? summary.trustLabels.length : 0;
-      if (mbCount === 0) w.push('No marketing badges selected');
-      if (tlCount === 0) w.push('No trust labels selected');
-      return w;
+      const warnings: string[] = [];
+      if (!s.badge && !s.customTag) warnings.push('No merchandising badge/tag set');
+      return warnings;
     },
-    getCompletionState: (s) => getTourStudioSectionCompletion(s)['homepage-merchandising'],
+    getCompletionState: (s) => getTourStudioSectionCompletion(s)['merchandising-seo'],
   },
-
-  // ── Preview & QA tab ────────────────────────────────────────────────────
   {
-    id: 'preview',
-    overviewId: 'preview',
-    label: 'Preview & QA',
-    kicker: 'Readiness & storefront preview',
-    getSummary: (s) =>
-      s.warnings.length > 0
-        ? `${s.warnings.length} content warning${s.warnings.length !== 1 ? 's' : ''}`
-        : 'Ready to preview — manual refresh',
-    getWarnings: (s) => s.warnings.slice(0, 3),
-    getCompletionState: (s) => (s.warnings.length > 0 ? 'watch' : 'ready'),
+    id: 'options-overview',
+    overviewId: 'options-overview',
+    label: 'Options Overview',
+    kicker: 'Option-owned operations (read-only)',
+    getSummary: (s) => {
+      const optionSummary = summarizeOptionConsistency(s.options, {
+        requireDefaultOption: s.status.toLowerCase() !== 'draft',
+      });
+      if (optionSummary.activeOptions.length === 0) return 'No active options';
+      return `${optionSummary.activeOptions.length} active · ${s.fromPriceSummary}`;
+    },
+    getWarnings: (s) => {
+      const warnings: string[] = [];
+      if (s.activeOptionsCount === 0) warnings.push('Create the first option');
+      if (s.options.length > 0 && !s.options.some((option) => option.isDefault)) {
+        warnings.push('No default option selected');
+      }
+      return warnings;
+    },
+    getCompletionState: (s) => getTourStudioSectionCompletion(s)['options-overview'],
   },
 ];
 
 export const SECTION_TO_TAB: Record<FormSection, TourStudioTabId> = {
   basics: 'basics',
-  taxonomy: 'basics',
+  'summary-trust': 'basics',
   media: 'media',
-  availability: 'availability',
-  'meeting-point': 'logistics',
-  'about-activity': 'about-activity',
-  content: 'content',
+  highlights: 'content',
+  description: 'content',
+  'includes-excludes': 'content',
   itinerary: 'content',
-  'important-info': 'important-info',
-  'homepage-merchandising': 'seo-merch',
-  preview: 'preview-qa',
+  'important-info': 'content',
+  'merchandising-seo': 'seo-merch',
+  'options-overview': 'options',
 };
 
 export function resolveTabForSection(section: FormSection) {

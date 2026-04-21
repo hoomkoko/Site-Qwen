@@ -7,7 +7,6 @@ import {
   updateTourInlineFieldAction,
   updateTourReleaseAction,
 } from '@/app/(protected)/tours/actions';
-import { StatusBadge } from '@/components/shell/status-badge';
 import type { TourLifecycleState, TourVisibility } from '@/lib/super-admin-data';
 import type { SuperAdminTourStudio } from '@/lib/super-admin-studio-data';
 
@@ -130,7 +129,7 @@ export function WorkspaceHeader({
                 className="ts-more-item"
                 onClick={() => {
                   setMoreOpen(false);
-                  onFocusSection('homepage-merchandising');
+                  onFocusSection('merchandising-seo');
                 }}
               >
                 Homepage & Merchandising

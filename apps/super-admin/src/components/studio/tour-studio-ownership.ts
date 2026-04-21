@@ -8,45 +8,41 @@ interface SectionOwnership {
 
 const TOUR_STUDIO_OWNERSHIP: Record<TourStudioSection, SectionOwnership> = {
   basics: {
-    summary: 'Tour-owned identity and taxonomy.',
-    tourOwned: ['Title, subtitle, slug, lifecycle, taxonomy'],
-    optionOwned: [],
-  },
-  taxonomy: {
-    summary: 'Tour-owned discovery and catalog classification.',
-    tourOwned: ['Category, destination, tour type, theme, activity level'],
+    summary: 'Product-owned shell identity and catalog placement.',
+    tourOwned: [
+      'Title, subtitle, slug, lifecycle, category, destination, location, marketing duration',
+    ],
     optionOwned: [],
   },
   media: {
-    summary: 'Tour-owned storefront media defaults.',
+    summary: 'Product-owned storefront media.',
     tourOwned: ['Hero image, gallery, media ordering'],
     optionOwned: [],
   },
+  highlights: {
+    summary: 'Product-owned marketing highlights.',
+    tourOwned: ['Highlights'],
+    optionOwned: [],
+  },
+  description: {
+    summary: 'Product-owned long and short marketing copy.',
+    tourOwned: ['Short description and long description'],
+    optionOwned: [],
+  },
+  'includes-excludes': {
+    summary: 'Product-owned inclusion and exclusion copy.',
+    tourOwned: ['Includes, excludes'],
+    optionOwned: [],
+  },
   itinerary: {
-    summary: 'Tour-owned storefront content and itinerary defaults.',
-    tourOwned: ['Description, highlights, itinerary, FAQs, important information'],
-    optionOwned: ['Variant-specific summary only'],
+    summary: 'Product-owned itinerary and FAQ narrative.',
+    tourOwned: ['Itinerary and FAQs'],
+    optionOwned: [],
   },
-  'meeting-point': {
-    summary:
-      'Display-only logistics summary aggregated from option-owned meeting and pickup setup.',
-    tourOwned: ['Read-only logistics summary'],
-    optionOwned: ['Pickup posture, meeting setup, and operational logistics for each option'],
-  },
-  availability: {
-    summary: 'Cross-option readiness overview sourced from option-owned operations.',
-    tourOwned: ['Read-only option readiness and sellability summary'],
-    optionOwned: ['Option-level schedule, capacity and blackout configuration'],
-  },
-  'about-activity': {
+  'summary-trust': {
     summary: 'Tour-owned summary block with option-derived trust and logistics rollups.',
     tourOwned: ['Reserve now pay later toggle, duration label display'],
     optionOwned: ['Cancellation, logistics, languages, booking questions, add-ons, policy details'],
-  },
-  content: {
-    summary: 'Tour-owned storefront content and marketing copy.',
-    tourOwned: ['Short/long description, highlights, inclusions, exclusions, FAQ'],
-    optionOwned: ['Variant-specific summary only'],
   },
   'important-info': {
     summary: 'Tour-owned guest-facing rules and restrictions.',
@@ -55,17 +51,17 @@ const TOUR_STUDIO_OWNERSHIP: Record<TourStudioSection, SectionOwnership> = {
     ],
     optionOwned: [],
   },
-  preview: {
-    summary: 'Computed QA output from tour + options.',
-    tourOwned: ['Readiness and blocker baselines'],
-    optionOwned: ['Variant consistency impact on QA'],
-  },
-  'homepage-merchandising': {
+  'merchandising-seo': {
     summary: 'Tour-owned SEO, merchandising posture and commercial flags.',
     tourOwned: [
       'Featured status, badges/tags, metadata, marketing badges, trust labels, sell-out/bestseller/top-rated flags',
     ],
     optionOwned: [],
+  },
+  'options-overview': {
+    summary: 'Read-only product rollup derived from option-owned operations.',
+    tourOwned: ['Derived from-price, language/logistics/cancellation summaries'],
+    optionOwned: ['Pricing, schedule, logistics, languages, policy, booking questions, add-ons'],
   },
 };
 
