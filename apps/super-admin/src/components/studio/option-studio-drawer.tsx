@@ -403,12 +403,12 @@ export function OptionStudioDrawer({
     if (view === 'create') {
       return createEmptyOptionCard({
         isDefault: studio.options.length === 0,
-        price: studio.price > 0 ? studio.price : 0,
+        price: 0,
       });
     }
 
     return studio.options.find((o) => o.id === selectedId) ?? null;
-  }, [selectedId, studio.options, studio.price, view]);
+  }, [selectedId, studio.options, view]);
 
   function handleCloseDrawer() {
     if ((view === 'edit' || view === 'create') && editorDirty) {

@@ -1,20 +1,15 @@
-﻿# SUPER_ADMIN_PRODUCTS_OPTIONS_IMPLEMENTATION_REPORT
+# SUPER_ADMIN_PRODUCTS_OPTIONS_IMPLEMENTATION_REPORT
 
 ## Completed sections
-- Section 1: Parent Product Editor Cleanup (completed and finalized)
+- Section 1: Parent Product Editor Cleanup (finalized)
+- Section 2: Replace New Product Flow (finalized)
+- Section 3: Product Section Ordering and Labels (finalized)
 
 ## Files changed
-- apps/super-admin/src/components/studio/tour-studio-sections.ts
-- apps/super-admin/src/components/studio/tour-studio-ownership.ts
-- apps/super-admin/src/components/studio/tour-studio-completion.ts
-- apps/super-admin/src/components/studio/tour-studio-tab-defs.ts
-- apps/super-admin/src/components/studio/tour-studio-section-cards.ts
-- apps/super-admin/src/components/studio/tour-studio-workspace.tsx
-- apps/super-admin/src/components/studio/workspace-header.tsx
-- apps/super-admin/src/components/studio/preview-qa-engine.ts
 - apps/super-admin/src/components/studio/tour-studio-editor-form.tsx
-- apps/super-admin/src/app/(protected)/tours/actions.ts
-- packages/validation/src/index.ts
+- apps/super-admin/src/components/studio/tour-studio-tab-defs.ts
+- apps/super-admin/src/components/studio/tour-studio-workspace.tsx
+- apps/super-admin/src/components/studio/option-studio-drawer.tsx
 
 ## Fields removed from product (editable UI)
 - Product-level pricing fields (price, adult/child/infant prices, discounts, pricing type)
@@ -24,12 +19,10 @@
 - Product-level operational language editing inputs
 - Product-level operational cancellation editing inputs
 - Product-level schedule/availability controls on parent editor
-- Legacy taxonomy-only inputs that were outside the locked product shell model (tour type/activity type/tag clusters/private/combo controls)
-- Product shell start/end date and capacity/group-package style operational controls from the parent editor surface
 
 ## Fields added/moved to option
-- No new option fields introduced in Section 1 (scope was parent product cleanup)
-- Product now reads option-owned operational state through read-only rollups in `Options Overview`
+- No new option fields added in this pass (scope was product surface finalization + IA ordering)
+- Product uses read-only option rollups in parent editor:
   - lowest active option price
   - active option count
   - aggregated languages
@@ -38,16 +31,28 @@
   - default option
 
 ## Migration handling done
-- Old query params/section IDs are mapped forward to new Section 1 canonical sections for navigation compatibility.
-- Parent save adapter was updated to stop persisting removed operational product fields.
-- Parent validation schema was narrowed so removed operational product fields are no longer part of the product editor contract.
+- Legacy section aliases remain mapped to canonical product sections for navigation compatibility.
+- Parent product editor continues to avoid writing operational ownership fields.
+- Removed remaining product-price fallback usage from studio onboarding/create-option flows so option-owned pricing remains the only operational signal.
+
+## Finalization checklist (Sections 1-3)
+- Section 1:
+  - Product editor is marketing/catalog shell only.
+  - Operational ownership remains option-only.
+  - Product shows compact read-only derived option rollups.
+- Section 2:
+  - New flow is shell-first with minimal fields only.
+  - New shell creation redirects directly to first option creation flow.
+  - Status is draft at shell creation.
+- Section 3:
+  - Product section order matches the exact locked model.
+  - User-facing labels match the exact locked names.
+  - Legacy aliases still resolve cleanly to canonical sections.
 
 ## Validation/build status
 - `npm run typecheck --workspace=@sealand/super-admin`: passed
-- `npm run typecheck --workspace=@sealand/validation`: passed
-- `npm run lint --workspace=@sealand/super-admin`: passed with existing warnings (no new lint errors)
+- `npm run lint --workspace=@sealand/super-admin`: passed with existing warnings only (no new errors)
 - `npm run build --workspace=@sealand/super-admin`: passed
 
 ## Follow-up items not done
-- Section 2+ from the implementation plan are not started in this pass.
-- Existing pre-existing lint warnings in unrelated files remain (no new errors).
+- Sections 4+ from the implementation plan are not part of this pass.

@@ -167,11 +167,7 @@ export function TourStudioWorkspace({
       (option) => option.scheduleSummary !== 'Schedule needed'
     );
     const pricingPostureComplete =
-      hasFirstOption &&
-      hasHeroMedia &&
-      studio.price > 0 &&
-      hasSellablePricedOption &&
-      hasSellableSchedule;
+      hasFirstOption && hasHeroMedia && hasSellablePricedOption && hasSellableSchedule;
 
     const currentStep: OnboardingStep = !hasFirstOption
       ? 'option'
@@ -187,7 +183,7 @@ export function TourStudioWorkspace({
       pricingPostureComplete,
       currentStep,
     };
-  }, [studio.options, studio.heroImage, studio.price]);
+  }, [studio.options, studio.heroImage]);
   const activeOnboardingStep = onboardingActive ? onboardingProgress.currentStep : onboardingStep;
 
   useEffect(() => {

@@ -1,5 +1,5 @@
 ﻿export const TOUR_STUDIO_TABS = [
-  { id: 'basics', label: 'Basics & Summary', shortcut: '1' },
+  { id: 'basics', label: 'Basics', shortcut: '1' },
   { id: 'media', label: 'Media', shortcut: '2' },
   { id: 'content', label: 'Content', shortcut: '3' },
   { id: 'seo-merch', label: 'Merchandising & SEO', shortcut: '4' },

@@ -433,6 +433,69 @@ export function TourStudioEditorForm({
         />
       </section>
 
+      {/* â”€â”€ Summary & Trust â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      <section
+        id="tour-summary-trust"
+        className="studio-guided-section"
+        data-collapsed={currentSection !== 'summary-trust' ? 'true' : 'false'}
+      >
+        <div className="studio-guided-section-head">
+          <h3>Summary & Trust</h3>
+          <StatusBadge tone={sectionStatus['summary-trust']}>
+            {sectionStatus['summary-trust']}
+          </StatusBadge>
+        </div>
+        <p>
+          Product-level trust signals and shared marketing posture shown on the product detail page.
+        </p>
+        <div className="studio-fact-grid">
+          <div>
+            <span>From price</span>
+            <strong>{studio.fromPriceSummary}</strong>
+          </div>
+          <div>
+            <span>Active options</span>
+            <strong>{studio.activeOptionsCount}</strong>
+          </div>
+          <div>
+            <span>Aggregated logistics</span>
+            <strong>{studio.aggregatedLogisticsSummary}</strong>
+          </div>
+          <div>
+            <span>Duration label</span>
+            <strong>{studio.durationText || 'Set in Basics'}</strong>
+          </div>
+        </div>
+        <div className="studio-fact-grid">
+          <div>
+            <span>Aggregated languages</span>
+            <strong>{studio.aggregatedLanguageSummary}</strong>
+          </div>
+          <div>
+            <span>Aggregated cancellation</span>
+            <strong>{studio.aggregatedCancellationSummary}</strong>
+          </div>
+          <div>
+            <span>Default option</span>
+            <strong>{defaultOption?.title ?? 'Missing'}</strong>
+          </div>
+        </div>
+        <p className="field-hint">
+          Price, language, logistics, and cancellation summaries are derived from active options and
+          shown here as read-only product rollups.
+        </p>
+        <div className="studio-checkbox-grid">
+          <label className="studio-checkbox">
+            <input
+              type="checkbox"
+              name="reserveNowPayLater"
+              defaultChecked={asBoolean(aboutActivity?.reserveNowPayLater)}
+            />
+            <span>Reserve now pay later</span>
+          </label>
+        </div>
+      </section>
+
       {/* â”€â”€ Media â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       <section
         id="tour-media"
@@ -531,153 +594,6 @@ export function TourStudioEditorForm({
       </section>
 
       <input type="hidden" name="optionsOrder" value={studio.options.map((o) => o.id).join(',')} />
-
-      {/* â”€â”€ Availability â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
-      <section
-        id="tour-options-overview"
-        className="studio-guided-section"
-        data-collapsed={currentSection !== 'options-overview' ? 'true' : 'false'}
-      >
-        <div className="studio-guided-section-head">
-          <h3>Options overview</h3>
-          <StatusBadge tone={sectionStatus['options-overview']}>
-            {sectionStatus['options-overview']}
-          </StatusBadge>
-        </div>
-        <p>
-          Option-level schedule, capacity, and pricing posture are managed in Option Studio. Review
-          readiness here, then open the option drawer for edits.
-        </p>
-        <div className="studio-fact-grid">
-          <div>
-            <span>Lowest active option price</span>
-            <strong>{studio.fromPriceSummary}</strong>
-          </div>
-          <div>
-            <span>Active option count</span>
-            <strong>{studio.activeOptionsCount}</strong>
-          </div>
-          <div>
-            <span>Aggregated languages</span>
-            <strong>{studio.aggregatedLanguageSummary}</strong>
-          </div>
-          <div>
-            <span>Aggregated logistics</span>
-            <strong>{studio.aggregatedLogisticsSummary}</strong>
-          </div>
-          <div>
-            <span>Aggregated cancellation</span>
-            <strong>{studio.aggregatedCancellationSummary}</strong>
-          </div>
-          <div>
-            <span>Default option</span>
-            <strong>{defaultOption?.title ?? 'Missing'}</strong>
-          </div>
-        </div>
-        {studio.options.length > 0 ? (
-          <div className="studio-whats-left">
-            <ul className="studio-whats-left-list">
-              {studio.options.map((option) => (
-                <li
-                  key={option.id}
-                  className="studio-whats-left-item"
-                  data-done={option.state === 'ready' ? 'true' : 'false'}
-                >
-                  <span className="studio-whats-left-label">{option.title}</span>
-                  <span className="studio-whats-left-detail">
-                    {[option.priceLabel, option.scheduleSummary, option.capacitySummary]
-                      .filter(Boolean)
-                      .join(' Â· ')}
-                  </span>
-                  <button
-                    type="button"
-                    className="studio-whats-left-fix"
-                    onClick={() => onOpenOptions?.(option.id)}
-                  >
-                    Edit option â†’
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : (
-          <p className="field-hint">
-            No options configured yet. Create the first option before continuing.
-          </p>
-        )}
-        <div className="stack-row" style={{ marginTop: 12 }}>
-          <button
-            type="button"
-            className="control-secondary-link"
-            onClick={() => onOpenOptions?.()}
-          >
-            Open Option Studio
-          </button>
-        </div>
-      </section>
-
-      {/* â”€â”€ About this activity â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
-      <section
-        id="tour-summary-trust"
-        className="studio-guided-section"
-        data-collapsed={currentSection !== 'summary-trust' ? 'true' : 'false'}
-      >
-        <div className="studio-guided-section-head">
-          <h3>Summary & trust</h3>
-          <StatusBadge tone={sectionStatus['summary-trust']}>
-            {sectionStatus['summary-trust']}
-          </StatusBadge>
-        </div>
-        <p>
-          Product-level trust signals and shared marketing posture shown on the product detail page.
-        </p>
-        <div className="studio-fact-grid">
-          <div>
-            <span>From price</span>
-            <strong>{studio.fromPriceSummary}</strong>
-          </div>
-          <div>
-            <span>Active options</span>
-            <strong>{studio.activeOptionsCount}</strong>
-          </div>
-          <div>
-            <span>Aggregated logistics</span>
-            <strong>{studio.aggregatedLogisticsSummary}</strong>
-          </div>
-          <div>
-            <span>Duration label</span>
-            <strong>{studio.durationText || 'Set in Basics'}</strong>
-          </div>
-        </div>
-        <div className="studio-fact-grid">
-          <div>
-            <span>Aggregated languages</span>
-            <strong>{studio.aggregatedLanguageSummary}</strong>
-          </div>
-          <div>
-            <span>Aggregated cancellation</span>
-            <strong>{studio.aggregatedCancellationSummary}</strong>
-          </div>
-          <div>
-            <span>Default option</span>
-            <strong>{defaultOption?.title ?? 'Missing'}</strong>
-          </div>
-        </div>
-        <p className="field-hint">
-          Price, language, logistics, and cancellation summaries are derived from active options and
-          shown here as read-only product rollups.
-        </p>
-        <div className="studio-checkbox-grid">
-          <label className="studio-checkbox">
-            <input
-              type="checkbox"
-              name="reserveNowPayLater"
-              defaultChecked={asBoolean(aboutActivity?.reserveNowPayLater)}
-            />
-            <span>Reserve now pay later</span>
-          </label>
-        </div>
-      </section>
 
       {/* Highlights */}
       <section
@@ -1137,6 +1053,90 @@ export function TourStudioEditorForm({
             </div>
           </>
         )}
+      </section>
+
+      {/* â”€â”€ Options Overview â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      <section
+        id="tour-options-overview"
+        className="studio-guided-section"
+        data-collapsed={currentSection !== 'options-overview' ? 'true' : 'false'}
+      >
+        <div className="studio-guided-section-head">
+          <h3>Options Overview</h3>
+          <StatusBadge tone={sectionStatus['options-overview']}>
+            {sectionStatus['options-overview']}
+          </StatusBadge>
+        </div>
+        <p>
+          Option-level schedule, capacity, and pricing posture are managed in Option Studio. Review
+          readiness here, then open the option drawer for edits.
+        </p>
+        <div className="studio-fact-grid">
+          <div>
+            <span>Lowest active option price</span>
+            <strong>{studio.fromPriceSummary}</strong>
+          </div>
+          <div>
+            <span>Active option count</span>
+            <strong>{studio.activeOptionsCount}</strong>
+          </div>
+          <div>
+            <span>Aggregated languages</span>
+            <strong>{studio.aggregatedLanguageSummary}</strong>
+          </div>
+          <div>
+            <span>Aggregated logistics</span>
+            <strong>{studio.aggregatedLogisticsSummary}</strong>
+          </div>
+          <div>
+            <span>Aggregated cancellation</span>
+            <strong>{studio.aggregatedCancellationSummary}</strong>
+          </div>
+          <div>
+            <span>Default option</span>
+            <strong>{defaultOption?.title ?? 'Missing'}</strong>
+          </div>
+        </div>
+        {studio.options.length > 0 ? (
+          <div className="studio-whats-left">
+            <ul className="studio-whats-left-list">
+              {studio.options.map((option) => (
+                <li
+                  key={option.id}
+                  className="studio-whats-left-item"
+                  data-done={option.state === 'ready' ? 'true' : 'false'}
+                >
+                  <span className="studio-whats-left-label">{option.title}</span>
+                  <span className="studio-whats-left-detail">
+                    {[option.priceLabel, option.scheduleSummary, option.capacitySummary]
+                      .filter(Boolean)
+                      .join(' Â· ')}
+                  </span>
+                  <button
+                    type="button"
+                    className="studio-whats-left-fix"
+                    onClick={() => onOpenOptions?.(option.id)}
+                  >
+                    Edit option â†’
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : (
+          <p className="field-hint">
+            No options configured yet. Create the first option before continuing.
+          </p>
+        )}
+        <div className="stack-row" style={{ marginTop: 12 }}>
+          <button
+            type="button"
+            className="control-secondary-link"
+            onClick={() => onOpenOptions?.()}
+          >
+            Open Option Studio
+          </button>
+        </div>
       </section>
 
       {/* P1-02: Sticky bar contains ONLY the save action â€” back link is in the header */}
