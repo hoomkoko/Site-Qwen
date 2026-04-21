@@ -213,7 +213,23 @@ function parsePricingTiersToRows(tiers: unknown): RowData[] {
     label: asString(record.label),
     amount: toInputValue(record.amount),
     kind: asString(record.kind),
+    appliesTo: asString(record.appliesTo),
+    minPartySize: toInputValue(record.minPartySize),
+    maxPartySize: toInputValue(record.maxPartySize),
     description: asString(record.description),
+  }));
+}
+
+function parsePricingDateBlocksToRows(blocks: unknown): RowData[] {
+  return asRecordArray(blocks).map((record, index) => ({
+    id: asString(record.id) || createRowId('pricing-date-block', index),
+    label: asString(record.label),
+    startDate: asString(record.startDate),
+    endDate: asString(record.endDate),
+    adjustmentMode: asString(record.adjustmentMode) || 'flat_override',
+    adjustmentValue: toInputValue(record.adjustmentValue),
+    appliesTo: asString(record.appliesTo),
+    note: asString(record.note),
   }));
 }
 
@@ -232,12 +248,48 @@ const pricingTierColumns: ColumnDef[] = [
       { value: 'infant', label: 'Infant' },
       { value: 'senior', label: 'Senior' },
       { value: 'youth', label: 'Youth' },
+      { value: 'group_size', label: 'Group size' },
       { value: 'group', label: 'Group' },
       { value: 'private', label: 'Private' },
     ],
-    width: '110px',
+    width: '120px',
   },
-  { key: 'description', label: 'Description', type: 'text', placeholder: 'Optional note' },
+  {
+    key: 'appliesTo',
+    label: 'Applies to',
+    type: 'text',
+    placeholder: 'e.g. adult,child',
+    width: '140px',
+  },
+  { key: 'minPartySize', label: 'Min pax', type: 'number', min: 1, step: 1, width: '90px' },
+  { key: 'maxPartySize', label: 'Max pax', type: 'number', min: 1, step: 1, width: '90px' },
+  { key: 'description', label: 'Note', type: 'text', placeholder: 'Optional' },
+];
+
+const pricingDateBlockColumns: ColumnDef[] = [
+  { key: 'label', label: 'Label', type: 'text', placeholder: 'e.g. Peak season' },
+  { key: 'startDate', label: 'Start', type: 'text', width: '130px', placeholder: 'YYYY-MM-DD' },
+  { key: 'endDate', label: 'End', type: 'text', width: '130px', placeholder: 'YYYY-MM-DD' },
+  {
+    key: 'adjustmentMode',
+    label: 'Mode',
+    type: 'select',
+    options: [
+      { value: 'flat_override', label: 'Flat price' },
+      { value: 'percent_discount', label: 'Discount %' },
+      { value: 'percent_surcharge', label: 'Surcharge %' },
+    ],
+    width: '130px',
+  },
+  { key: 'adjustmentValue', label: 'Value', type: 'number', min: 0, step: 0.01, width: '90px' },
+  {
+    key: 'appliesTo',
+    label: 'Applies to',
+    type: 'text',
+    placeholder: 'e.g. adult,child',
+    width: '140px',
+  },
+  { key: 'note', label: 'Note', type: 'text', placeholder: 'Optional' },
 ];
 
 const blackoutColumns: ColumnDef[] = [
@@ -493,6 +545,9 @@ export function OptionStudioEditorForm({
 
   const [pricingTierRows, setPricingTierRows] = useState<RowData[]>(() =>
     parsePricingTiersToRows(option.pricingTiers)
+  );
+  const [pricingDateBlockRows, setPricingDateBlockRows] = useState<RowData[]>(() =>
+    parsePricingDateBlocksToRows(pricingContent?.pricingDateBlocks)
   );
   const [operatingWindows, setOperatingWindows] = useState<OperatingWindow[]>(() =>
     parseOperatingWindows(scheduleRules?.operatingWindows)
@@ -1331,7 +1386,10 @@ export function OptionStudioEditorForm({
         <div className="field field-span-full">
           <span>Pricing tiers</span>
           <p className="field-hint">
-            Adult, child, infant, senior, youth, and grouped tiers can all be modeled here.
+            Adult, child, infant, senior, youth, and grouped tiers can all be modeled here. For
+            group-size discounts set Kind to &quot;Group size&quot; and fill Min/Max pax. Use
+            &quot;Applies to&quot; to restrict a tier to specific categories (comma-separated, e.g.
+            adult,child).
           </p>
           <InlineRepeaterTable
             name="pricingTiers"
@@ -1343,6 +1401,31 @@ export function OptionStudioEditorForm({
             columns={pricingTierColumns}
             addLabel="Add pricing tier"
             emptyMessage="No pricing tiers configured."
+          />
+        </div>
+
+        <div className="field field-span-full">
+          <span>Date-block pricing</span>
+          <p className="field-hint">
+            Override or adjust prices for specific date ranges. When a date block is active its
+            price applies; when none match, the standard traveler pricing applies. Use &quot;Applies
+            to&quot; to limit a block to certain traveler categories.
+          </p>
+          <input
+            type="hidden"
+            name="pricingDateBlocks"
+            value={JSON.stringify(pricingDateBlockRows)}
+          />
+          <InlineRepeaterTable
+            name="_pricingDateBlocksTable"
+            value={pricingDateBlockRows}
+            onChange={(next) => {
+              setPricingDateBlockRows(next);
+              markDirty();
+            }}
+            columns={pricingDateBlockColumns}
+            addLabel="Add date block"
+            emptyMessage="No date-block pricing configured."
           />
         </div>
       </section>

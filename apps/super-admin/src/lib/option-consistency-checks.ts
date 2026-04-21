@@ -313,6 +313,7 @@ export function getOptionEditorSectionCompletion(
   const conditionalQuestions = asRecordArray(guestExperience?.conditionalQuestions);
   const addons = asRecordArray(guestExperience?.addons);
   const travelerTypePricing = asRecordArray(pricing?.travelerTypePricing);
+  const pricingDateBlocks = asRecordArray(pricing?.pricingDateBlocks);
   const ageRangeIds = getOptionAgeRangeIds(option.optionContent);
   const pricingPosture = asString(operations?.pricingPosture);
   const channelPricingOverride = asString(pricing?.channelPricingOverride);
@@ -361,6 +362,7 @@ export function getOptionEditorSectionCompletion(
             : 'blocked',
     'pricing-tiers-date-pricing':
       option.pricingTiers.length > 0 ||
+      pricingDateBlocks.length > 0 ||
       option.originalPrice !== null ||
       option.discountPct !== null ||
       Boolean(pricingPosture) ||

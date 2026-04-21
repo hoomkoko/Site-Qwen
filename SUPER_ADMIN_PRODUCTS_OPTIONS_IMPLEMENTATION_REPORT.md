@@ -9,6 +9,7 @@
 - Section 6: Pricing Basis & Traveler Types (finalized)
 - Section 7: Scheduling & Date Plans (finalized)
 - Section 8: Time Slots (finalized)
+- Section 9: Pricing Tiers & Date-Based Pricing (finalized)
 
 ## Files changed
 - apps/super-admin/src/components/studio/tour-studio-editor-form.tsx
@@ -27,6 +28,9 @@
 - apps/super-admin/src/lib/tour-authoring-field-inventory.ts
 - apps/super-admin/src/lib/availability-rule-engine.ts
 - apps/super-admin/src/lib/availability-rule-engine.test.ts
+- apps/super-admin/src/lib/option-consistency-checks.ts (Section 9)
+- apps/super-admin/src/components/studio/option-studio-editor-form.tsx (Section 9)
+- apps/super-admin/src/app/(protected)/tours/actions.ts (Section 9)
 - packages/validation/src/index.ts
 - packages/validation/src/__tests__/super-admin-validation.test.ts
 
@@ -111,4 +115,4 @@
 - `npm run build --workspace=@sealand/super-admin`: passed
 
 ## Follow-up items not done
-- Sections 9+ from the implementation plan are not part of this pass.
+- Sections 10+ from the implementation plan are not part of this pass.

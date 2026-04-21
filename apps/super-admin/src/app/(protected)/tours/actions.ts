@@ -113,16 +113,29 @@ function parsePricingTierRows(value: FormDataEntryValue | null) {
   const raw = typeof value === 'string' ? value.trim() : '';
   // New JSON format from InlineRepeaterTable
   if (raw.startsWith('[')) {
-    return parseJsonRows<{ label: string; amount: unknown; kind: string; description: string }>(
-      value
-    )
+    return parseJsonRows<{
+      label: string;
+      amount: unknown;
+      kind: string;
+      appliesTo: string;
+      minPartySize: unknown;
+      maxPartySize: unknown;
+      description: string;
+    }>(value)
       .filter((row) => row.label)
       .map((row) => {
         const amount = row.amount !== '' ? Number(row.amount) : 0;
+        const minPartySize = row.minPartySize !== '' ? Number(row.minPartySize) : null;
+        const maxPartySize = row.maxPartySize !== '' ? Number(row.maxPartySize) : null;
         return {
           label: row.label,
           amount: Number.isFinite(amount) ? amount : 0,
           kind: row.kind || 'base',
+          appliesTo: row.appliesTo || null,
+          minPartySize:
+            minPartySize !== null && Number.isFinite(minPartySize) ? minPartySize : null,
+          maxPartySize:
+            maxPartySize !== null && Number.isFinite(maxPartySize) ? maxPartySize : null,
           description: row.description || null,
         };
       });
@@ -140,9 +153,40 @@ function parsePricingTierRows(value: FormDataEntryValue | null) {
       label,
       amount: Number.isFinite(amount) ? amount : 0,
       kind: kind || 'base',
+      appliesTo: null,
+      minPartySize: null,
+      maxPartySize: null,
       description: description || null,
     };
   });
+}
+
+function parsePricingDateBlockRows(value: FormDataEntryValue | null) {
+  const raw = typeof value === 'string' ? value.trim() : '';
+  if (!raw.startsWith('[')) return [];
+  return parseJsonRows<{
+    label: string;
+    startDate: string;
+    endDate: string;
+    adjustmentMode: string;
+    adjustmentValue: unknown;
+    appliesTo: string;
+    note: string;
+  }>(value)
+    .filter((row) => row.label && row.startDate && row.endDate)
+    .map((row) => {
+      const adjustmentValue = row.adjustmentValue !== '' ? Number(row.adjustmentValue) : null;
+      return {
+        label: row.label,
+        startDate: row.startDate,
+        endDate: row.endDate,
+        adjustmentMode: row.adjustmentMode || 'flat_override',
+        adjustmentValue:
+          adjustmentValue !== null && Number.isFinite(adjustmentValue) ? adjustmentValue : null,
+        appliesTo: row.appliesTo || null,
+        note: row.note || null,
+      };
+    });
 }
 
 function parseTokenList(value: FormDataEntryValue | null) {
@@ -733,6 +777,7 @@ async function buildOptionPayload(formData: FormData) {
           }
         : null,
     pricingTiers: parsePricingTierRows(formData.get('pricingTiers')),
+    pricingDateBlocks: parsePricingDateBlockRows(formData.get('pricingDateBlocks')),
     scheduleRules: hasScheduleRules
       ? {
           timezone: scheduleTimezone,
@@ -799,6 +844,7 @@ async function buildOptionPayload(formData: FormData) {
         ageRanges: selectedAgeRanges,
         travelerTypePricing,
         childMustBeWithAdult,
+        pricingDateBlocks: parsePricingDateBlockRows(formData.get('pricingDateBlocks')),
       },
       operations: {
         availabilityType,
