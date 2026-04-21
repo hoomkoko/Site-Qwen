@@ -9,14 +9,11 @@ import {
   DashboardKpiStrip,
   DashboardChartGrid,
   DashboardPendingTasks,
-  DashboardBookingIssues,
-  DashboardReviewsPending,
   DashboardRecentBookings,
   DashboardToursAttention,
   type NeedsAttentionItem,
   type TodayItem,
   type PendingTaskRow,
-  type PendingReviewRow,
   type KpiCardData,
 } from '@/components/dashboard';
 import { ControlPageHeader, ErrorState } from '@/components/ui/control-plane-primitives';
@@ -235,21 +232,6 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
       label: 'Revenue today',
       value: formatTRY(calculateNetRevenueAfterCancellation(todayBookings)),
     },
-    {
-      id: 'today-issues',
-      label: 'Open issues',
-      value: bookingIssues.length,
-      severity:
-        bookingIssues.length > 5 ? 'blocker' : bookingIssues.length > 0 ? 'warning' : 'info',
-      href: '/bookings?issueState=actionable',
-    },
-    {
-      id: 'today-reviews',
-      label: 'Reviews pending',
-      value: pendingReviews.length,
-      severity: pendingReviews.length > 10 ? 'warning' : 'info',
-      href: '/reviews',
-    },
   ];
 
   /* ── Pending tasks ── */
@@ -399,20 +381,6 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
       ),
       detail: 'Operational queue items',
     },
-    {
-      key: 'reviews',
-      label: 'Review approvals pending',
-      value: pendingReviews.length.toLocaleString(),
-      delta: deltaLabel(window.compareEnabled, pendingReviews.length, prevReviewPending),
-      detail: `${pendingReviewMediaCount} include media moderation`,
-    },
-    {
-      key: 'issues',
-      label: 'Booking issues',
-      value: bookingIssues.length.toLocaleString(),
-      delta: deltaLabel(window.compareEnabled, bookingIssues.length, prevIssues),
-      detail: 'Records requiring operator action',
-    },
   ];
 
   /* ── Charts ── */
@@ -451,15 +419,6 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
   const funnelOverall = funnelCounts.homepageVisit
     ? Math.round((funnelCounts.paidBooking / funnelCounts.homepageVisit) * 100)
     : 0;
-
-  /* ── Reviews table rows ── */
-  const reviewRows: PendingReviewRow[] = pendingReviews.slice(0, 10).map((review) => ({
-    id: review.id,
-    reviewerName: (review.user?.name ?? 'Guest').trim() || 'Guest',
-    tourTitle: review.tour?.title ?? 'Storefront review',
-    hasMedia: (review.photoCount ?? 0) > 0,
-    ageLabel: ageLabel(review.createdAt),
-  }));
 
   /* ── Tours attention ── */
   const toursAttention = tours
@@ -531,12 +490,6 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
       <div className="s2d-ops-grid">
         <DashboardPendingTasks tasks={pendingTasks} maxRows={25} />
         <DashboardQuickLaunch role={role} />
-      </div>
-
-      {/* ── Two column: booking issues + reviews ── */}
-      <div className="s2d-two-column-grid">
-        <DashboardBookingIssues issues={bookingIssues} />
-        <DashboardReviewsPending reviews={reviewRows} />
       </div>
 
       {/* ── Recent bookings ── */}
