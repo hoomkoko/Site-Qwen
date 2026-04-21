@@ -575,11 +575,43 @@ async function buildOptionPayload(formData: FormData) {
         duration: unknown;
         boardingLeadTime: unknown;
         checkinCutoff: unknown;
+        appliesTo: string;
+        appliesToRefs: string;
       }>(formData.get('slotDefinitions'))
-        .filter((row) => row.startTime || row.label)
+        .filter((row) => row.startTime)
         .map((row, index) => ({
           id: `slot-def-${index + 1}`,
           label: row.label || null,
+          startTime: row.startTime || null,
+          duration: row.duration !== '' && row.duration !== null ? Number(row.duration) : null,
+          boardingLeadTime:
+            row.boardingLeadTime !== '' && row.boardingLeadTime !== null
+              ? Number(row.boardingLeadTime)
+              : null,
+          checkinCutoff:
+            row.checkinCutoff !== '' && row.checkinCutoff !== null
+              ? Number(row.checkinCutoff)
+              : null,
+          appliesTo: parseOptionalText(row.appliesTo) ?? 'all_dates',
+          appliesToRefs: parseOptionalText(row.appliesToRefs),
+        }))
+    : [];
+  const slotTemplatesRaw =
+    typeof formData.get('slotTemplates') === 'string'
+      ? (formData.get('slotTemplates') as string).trim()
+      : '';
+  const slotTemplateRows = slotTemplatesRaw.startsWith('[')
+    ? parseJsonRows<{
+        templateName: string;
+        startTime: string;
+        duration: unknown;
+        boardingLeadTime: unknown;
+        checkinCutoff: unknown;
+      }>(formData.get('slotTemplates'))
+        .filter((row) => row.templateName || row.startTime)
+        .map((row, index) => ({
+          id: `slot-template-${index + 1}`,
+          templateName: row.templateName || null,
           startTime: row.startTime || null,
           duration: row.duration !== '' && row.duration !== null ? Number(row.duration) : null,
           boardingLeadTime:
@@ -782,6 +814,7 @@ async function buildOptionPayload(formData: FormData) {
         seasonPresetIds,
         seasonPresets: selectedSeasonPresets,
         slotDefinitions: slotDefinitionRows.length > 0 ? slotDefinitionRows : undefined,
+        slotTemplates: slotTemplateRows.length > 0 ? slotTemplateRows : undefined,
       },
       guestExperience: {
         guideModeNotes,

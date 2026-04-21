@@ -334,6 +334,31 @@ const slotDefinitionColumns: ColumnDef[] = [
   { key: 'duration', label: 'Duration (min)', type: 'number', width: '120px' },
   { key: 'boardingLeadTime', label: 'Board (min)', type: 'number', width: '110px' },
   { key: 'checkinCutoff', label: 'Check-in cutoff', type: 'number', width: '130px' },
+  {
+    key: 'appliesTo',
+    label: 'Applies to',
+    type: 'select',
+    options: [
+      { value: 'all_dates', label: 'All dates' },
+      { value: 'date_plans', label: 'Selected date plans' },
+      { value: 'season_presets', label: 'Selected season presets' },
+    ],
+    width: '170px',
+  },
+  {
+    key: 'appliesToRefs',
+    label: 'Applicability notes',
+    type: 'text',
+    placeholder: 'Optional date-plan / preset notes',
+  },
+];
+
+const slotTemplateColumns: ColumnDef[] = [
+  { key: 'templateName', label: 'Template name', type: 'text', placeholder: 'e.g. Morning Slot' },
+  { key: 'startTime', label: 'Start time', type: 'text', placeholder: '09:00', width: '100px' },
+  { key: 'duration', label: 'Duration (min)', type: 'number', width: '120px' },
+  { key: 'boardingLeadTime', label: 'Board (min)', type: 'number', width: '110px' },
+  { key: 'checkinCutoff', label: 'Check-in cutoff', type: 'number', width: '130px' },
 ];
 
 const PRICING_BASIS_LABELS: Record<string, string> = {
@@ -495,10 +520,26 @@ export function OptionStudioEditorForm({
   const [slotDefinitionRows, setSlotDefinitionRows] = useState<RowData[]>(() =>
     parseRows(
       operationsContent?.slotDefinitions,
-      ['label', 'startTime', 'duration', 'boardingLeadTime', 'checkinCutoff'],
+      [
+        'label',
+        'startTime',
+        'duration',
+        'boardingLeadTime',
+        'checkinCutoff',
+        'appliesTo',
+        'appliesToRefs',
+      ],
       'slot-def'
     )
   );
+  const [slotTemplateRows, setSlotTemplateRows] = useState<RowData[]>(() =>
+    parseRows(
+      operationsContent?.slotTemplates,
+      ['templateName', 'startTime', 'duration', 'boardingLeadTime', 'checkinCutoff'],
+      'slot-template'
+    )
+  );
+  const [selectedSlotTemplateId, setSelectedSlotTemplateId] = useState('');
   const [conditionalQuestionRows, setConditionalQuestionRows] = useState<RowData[]>(() =>
     parseRows(
       guestExperienceContent?.conditionalQuestions,
@@ -1118,10 +1159,74 @@ export function OptionStudioEditorForm({
         {availabilityTypeState !== 'OPENING_HOURS' ? (
           <>
             <div className="field field-span-full">
+              <span>Reusable slot templates</span>
+              <p className="field-hint">
+                Save common slot patterns once, then apply them to this option&apos;s departures.
+              </p>
+              <InlineRepeaterTable
+                name="slotTemplates"
+                value={slotTemplateRows}
+                onChange={(next) => {
+                  setSlotTemplateRows(next);
+                  markDirty();
+                }}
+                columns={slotTemplateColumns}
+                addLabel="Add slot template"
+                emptyMessage="No reusable slot templates configured."
+              />
+              {slotTemplateRows.length > 0 ? (
+                <div className="stack-row" style={{ marginTop: 12, alignItems: 'center' }}>
+                  <label className="field" style={{ margin: 0 }}>
+                    <span>Apply template to this option</span>
+                    <select
+                      value={selectedSlotTemplateId}
+                      onChange={(event) => setSelectedSlotTemplateId(event.target.value)}
+                    >
+                      <option value="">Select template</option>
+                      {slotTemplateRows.map((row) => (
+                        <option key={String(row.id)} value={String(row.id)}>
+                          {String(row.templateName || row.startTime || 'Untitled template')}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <button
+                    type="button"
+                    className="control-secondary-link"
+                    onClick={() => {
+                      const template = slotTemplateRows.find(
+                        (row) => String(row.id) === selectedSlotTemplateId
+                      );
+                      if (!template || !template.startTime) return;
+                      setSlotDefinitionRows((prev) => [
+                        ...prev,
+                        {
+                          id: createRowId('slot-def', prev.length),
+                          label: template.templateName || template.label || '',
+                          startTime: template.startTime || '',
+                          duration: template.duration || '',
+                          boardingLeadTime: template.boardingLeadTime || '',
+                          checkinCutoff: template.checkinCutoff || '',
+                          appliesTo: 'all_dates',
+                          appliesToRefs: '',
+                        },
+                      ]);
+                      markDirty();
+                    }}
+                    disabled={!selectedSlotTemplateId}
+                  >
+                    Apply template
+                  </button>
+                </div>
+              ) : null}
+            </div>
+
+            <div className="field field-span-full">
               <span>Slot definitions</span>
               <p className="field-hint">
-                Define departures with start time, duration, boarding lead time, and check-in
-                cutoff.
+                Define departures with required start time, duration, boarding lead time, check-in
+                cutoff, and applicability. Different durations within the same option are fully
+                supported.
               </p>
               <InlineRepeaterTable
                 name="slotDefinitions"
@@ -1134,6 +1239,10 @@ export function OptionStudioEditorForm({
                 addLabel="Add slot"
                 emptyMessage="No slot definitions configured."
               />
+              <p className="field-hint">
+                Blackouts are managed in <strong>Scheduling &amp; Date Plans</strong> and apply at
+                option level, not per slot.
+              </p>
             </div>
 
             <div className="field field-span-full">
