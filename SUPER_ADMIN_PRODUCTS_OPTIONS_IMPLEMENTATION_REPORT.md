@@ -13,6 +13,7 @@
 - Section 10: Languages (finalized)
 - Section 11: Meeting / Pickup (finalized)
 - Section 12: Booking Questions (finalized)
+- Section 13: Add-ons (finalized)
 
 ## Files changed
 - apps/super-admin/src/components/studio/tour-studio-editor-form.tsx
@@ -25,10 +26,13 @@
 - apps/super-admin/src/lib/option-consistency-checks.ts
 - apps/super-admin/src/lib/option-editor-sections.ts
 - apps/super-admin/src/lib/option-editor-sections.test.ts
+- apps/super-admin/src/lib/option-content.ts
+- apps/super-admin/src/lib/option-content.test.ts
 - apps/super-admin/src/lib/operational-master-data.ts
 - apps/super-admin/src/lib/operational-master-data.test.ts
 - apps/super-admin/src/lib/option-authoring-normalizers.ts
 - apps/super-admin/src/lib/super-admin-studio-data.ts
+- apps/super-admin/src/lib/super-admin-studio-data.test.ts
 - apps/super-admin/src/lib/tour-authoring-field-inventory.ts
 - apps/super-admin/src/lib/availability-rule-engine.ts
 - apps/super-admin/src/lib/availability-rule-engine.test.ts
@@ -85,6 +89,10 @@
   - conditional visibility supports logistics-mode rules and custom expressions
   - select-type questions support explicit choice lists
   - system logic prevents duplicate pickup system questions when pickup is enabled
+- Option add-on ownership:
+  - option-only `guestExperience.addons[]` under the dedicated Add-ons section
+  - canonical pricing modes are `per_person`, `per_booking`, and `quantity_based`
+  - no slot-level, traveler-category, seasonal, or global-library dependency is introduced in v1
 - Product uses read-only option rollups:
   - lowest active option price
   - active option count
@@ -100,8 +108,10 @@
 - Legacy option age-range references still resolve through compatibility fallbacks while canonical data is under option pricing ownership.
 - Legacy `greetingLang` data is no longer used by super-admin authoring/readiness/summary flows.
 - Duplicate pickup-system questions (`Pickup zone`, `Hotel name`, `Hotel address`) are sanitized from manual question payloads when pickup is enabled.
+- Legacy `addonsAndQuestions` content is split cleanly: `ctaCopy` remains merchandising, while add-ons and booking questions resolve only into `guestExperience`.
+- Legacy add-on pricing mode `one_time` is normalized to canonical `per_booking` in editor and summary flows.
 
-## Finalization checklist (Sections 1-12)
+## Finalization checklist (Sections 1-13)
 - Section 1:
   - Product editor is marketing/catalog shell only.
   - Operational ownership remains option-only.
@@ -151,6 +161,13 @@
   - Conditional visibility supports logistics-mode rules and custom condition expressions.
   - Pickup system question duplicates are prevented when pickup is enabled.
   - No file-upload or traveler-level question model is introduced.
+- Section 13:
+  - Add-ons remain option-only and live in their own dedicated section.
+  - Supported v1 pricing modes are Per person, Per booking, and Quantity-based.
+  - The canonical add-on payload is validated at the studio schema level.
+  - Legacy `one_time` pricing mode is normalized to `per_booking` for backward compatibility.
+  - Add-ons no longer leak into merchandising resolution through legacy `addonsAndQuestions` merging.
+  - Option duplication remains full-copy, so add-ons duplicate consistently with the rest of option-owned content.
 
 ## Validation/build status
 - `npm run typecheck --workspace=@sealand/super-admin`: passed
@@ -160,4 +177,4 @@
 - `npm run build --workspace=@sealand/super-admin`: passed
 
 ## Follow-up items not done
-- Sections 13+ from the implementation plan are not part of this pass.
+- Sections 14+ from the implementation plan are not part of this pass.

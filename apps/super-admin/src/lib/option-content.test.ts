@@ -44,10 +44,16 @@ describe('option-content', () => {
       merchandisingBadgeOverride: 'Best seller',
       ctaCopy: 'Reserve shared option',
     });
+    expect(resolved.merchandising).not.toHaveProperty('addons');
+    expect(resolved.merchandising).not.toHaveProperty('requiredQuestions');
     expect(resolved.guestExperience).toMatchObject({
       guideModeNotes: 'Live guide on board',
       channelVisibilityLanguages: ['English', 'Turkish'],
+      addons: [{ label: 'Hotel pickup', amount: 15, pricingMode: 'one_time' }],
+      requiredQuestions: [{ question: 'Hotel name', hint: 'Needed for pickup' }],
+      conditionalQuestions: [{ question: 'Child age', condition: 'when childCount > 0' }],
     });
+    expect(resolved.guestExperience).not.toHaveProperty('ctaCopy');
     expect(resolved.release).toMatchObject({
       manualSoldOutOverride: true,
     });

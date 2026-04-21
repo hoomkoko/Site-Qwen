@@ -182,6 +182,11 @@ test('super-admin option update schema accepts release-grade pricing metadata', 
       reschedulePolicy: 'One free reschedule up to 24h before departure.',
       privateBookingPolicy: 'Private buyout requests require manual review.',
     },
+    addons: [
+      { label: 'Hotel transfer', amount: 15, pricingMode: 'per_booking' },
+      { label: 'Drink package', amount: 8, pricingMode: 'per_person' },
+      { label: 'Photo package', amount: 25, pricingMode: 'quantity_based' },
+    ],
     optionContent: {
       identity: {
         internalLabel: 'SUNSET_DECK_V1',
@@ -200,6 +205,29 @@ test('super-admin option update schema accepts release-grade pricing metadata', 
   });
 
   assert.equal(parsed.success, true);
+});
+
+test('option update schema rejects non-canonical add-on pricing modes', async () => {
+  const { superAdminOptionStudioUpdateSchema } = require('../index.ts');
+
+  const parsed = superAdminOptionStudioUpdateSchema.safeParse({
+    tourId: 'tour_123',
+    optionId: 'opt_456',
+    title: 'Sunset deck seating',
+    status: 'draft',
+    price: 95,
+    pricingType: 'PER_PERSON',
+    ageRangeIds: ['adult'],
+    travelerTypePricing: [{ travelerType: 'adult', ageRangeId: 'adult', price: 95 }],
+    languages: ['English'],
+    summaryBullets: ['Best skyline angle'],
+    addons: [{ label: 'Hotel transfer', amount: 15, pricingMode: 'one_time' }],
+    requiredQuestions: [],
+    conditionalQuestions: [],
+    pricingTiers: [],
+  });
+
+  assert.equal(parsed.success, false);
 });
 
 test('option update schema rejects child accompaniment without child traveler category', async () => {

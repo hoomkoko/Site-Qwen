@@ -243,12 +243,33 @@ function parseTextListValues(values: FormDataEntryValue[]) {
   ];
 }
 
+type OptionAddonPricingMode = 'per_person' | 'per_booking' | 'quantity_based';
 type BookingQuestionType = 'short_text' | 'long_text' | 'single_select' | 'yes_no' | 'number';
 type BookingQuestionVisibilityRule =
   | 'none'
   | 'logistics_mode_pickup'
   | 'logistics_mode_meeting_point'
   | 'logistics_mode_none';
+
+function normalizeOptionAddonPricingMode(value: unknown): OptionAddonPricingMode {
+  if (typeof value === 'boolean') {
+    return value ? 'per_person' : 'per_booking';
+  }
+
+  const normalized = typeof value === 'string' ? value.trim().toLowerCase() : '';
+  if (
+    normalized === 'per_booking' ||
+    normalized === 'per-booking' ||
+    normalized === 'one_time' ||
+    normalized === 'one-time'
+  ) {
+    return 'per_booking';
+  }
+  if (normalized === 'quantity_based' || normalized === 'quantity-based') {
+    return 'quantity_based';
+  }
+  return 'per_person';
+}
 
 function normalizeBookingQuestionType(value: unknown): BookingQuestionType {
   const normalized = typeof value === 'string' ? value.trim().toLowerCase() : '';
@@ -698,9 +719,13 @@ async function buildOptionPayload(formData: FormData) {
       ? (formData.get('optionAddons') as string).trim()
       : '';
   const addonRows = optionAddonsRaw.startsWith('[')
-    ? parseJsonRows<{ label: string; amount: unknown; pricingMode: string; description: string }>(
-        formData.get('optionAddons')
-      )
+    ? parseJsonRows<{
+        label: string;
+        amount: unknown;
+        pricingMode?: unknown;
+        perPerson?: unknown;
+        description?: string;
+      }>(formData.get('optionAddons'))
         .filter((row) => row.label)
         .map((row, index) => {
           const amount = row.amount !== '' ? Number(row.amount) : 0;
@@ -708,7 +733,7 @@ async function buildOptionPayload(formData: FormData) {
             id: `addon-${index + 1}`,
             label: row.label,
             amount: Number.isFinite(amount) ? amount : 0,
-            pricingMode: row.pricingMode || 'per-person',
+            pricingMode: normalizeOptionAddonPricingMode(row.pricingMode ?? row.perPerson),
             description: row.description || null,
           };
         })
@@ -724,7 +749,7 @@ async function buildOptionPayload(formData: FormData) {
           id: `addon-${index + 1}`,
           label,
           amount: Number.isFinite(amount) ? amount : 0,
-          pricingMode: pricingModeRaw || 'per-person',
+          pricingMode: normalizeOptionAddonPricingMode(pricingModeRaw),
           description: description || null,
         };
       });
@@ -1019,6 +1044,7 @@ async function buildOptionPayload(formData: FormData) {
           privateBookingPolicy,
         }
       : null,
+    addons: addonRows,
     optionContent: {
       identity: {
         internalLabel,

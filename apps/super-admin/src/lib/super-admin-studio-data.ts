@@ -161,11 +161,13 @@ export interface TourEditorQuestion {
   required: boolean;
 }
 
+export type TourEditorAddonPricingMode = 'per_person' | 'per_booking' | 'quantity_based';
+
 export interface TourEditorAddon {
   id?: string;
   label: string;
   price: number;
-  perPerson: boolean;
+  pricingMode: TourEditorAddonPricingMode;
 }
 
 export interface TourEditorReferenceData {
@@ -658,7 +660,7 @@ function getOptionAddonRows(
       const addon: TourEditorAddon = {
         label,
         price: asNumber(row.amount ?? row.price) ?? 0,
-        perPerson: (asString(row.pricingMode) ?? 'per_person') !== 'one_time',
+        pricingMode: normalizeOptionAddonPricingMode(row.pricingMode ?? row.perPerson),
       };
       const id = asString(row.id);
 
@@ -672,8 +674,28 @@ function getOptionAddonRows(
 
   return dedupeByKey(
     addonRows,
-    (row) => `${row.label.trim().toLowerCase()}::${row.price}::${row.perPerson ? 'pp' : 'ot'}`
+    (row) => `${row.label.trim().toLowerCase()}::${row.price}::${row.pricingMode}`
   );
+}
+
+function normalizeOptionAddonPricingMode(value: unknown): TourEditorAddonPricingMode {
+  if (typeof value === 'boolean') {
+    return value ? 'per_person' : 'per_booking';
+  }
+
+  const normalized = asString(value)?.toLowerCase() ?? '';
+  if (
+    normalized === 'per_booking' ||
+    normalized === 'per-booking' ||
+    normalized === 'one_time' ||
+    normalized === 'one-time'
+  ) {
+    return 'per_booking';
+  }
+  if (normalized === 'quantity_based' || normalized === 'quantity-based') {
+    return 'quantity_based';
+  }
+  return 'per_person';
 }
 
 function getOptionMeetingAddress(
@@ -731,8 +753,7 @@ export function deriveTourOperationalSummary(
   );
   const addons = dedupeByKey(
     activeOptions.flatMap((option) => getOptionAddonRows(option)),
-    (addon) =>
-      `${addon.label.trim().toLowerCase()}::${addon.price}::${addon.perPerson ? 'pp' : 'ot'}`
+    (addon) => `${addon.label.trim().toLowerCase()}::${addon.price}::${addon.pricingMode}`
   );
   const meetingMode =
     pickupEnabledCount > 0 && meetingAddresses.length > 0

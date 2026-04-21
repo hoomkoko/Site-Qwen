@@ -22,6 +22,19 @@ function mergeRecords(
   return Object.keys(merged).length > 0 ? merged : null;
 }
 
+function pickRecordFields(
+  source: Record<string, unknown> | null,
+  fields: string[]
+): Record<string, unknown> | null {
+  if (!source) return null;
+
+  const entries = fields
+    .filter((field) => field in source)
+    .map((field) => [field, source[field]] as const);
+
+  return entries.length > 0 ? Object.fromEntries(entries) : null;
+}
+
 export function asOptionContentRecord(value: unknown): Record<string, unknown> | null {
   return asRecord(value);
 }
@@ -38,20 +51,28 @@ export function resolveOptionContent(value: unknown): ResolvedOptionContent {
   const canonicalGuestExperience = asRecord(raw?.guestExperience);
   const canonicalRelease = asRecord(raw?.release);
   const canonicalPolicyMeta = asRecord(raw?.policy);
+  const legacyMerchandisingFromAddonsAndQuestions = pickRecordFields(legacyAddonsAndQuestions, [
+    'ctaCopy',
+  ]);
+  const legacyGuestExperienceFromAddonsAndQuestions = pickRecordFields(legacyAddonsAndQuestions, [
+    'addons',
+    'requiredQuestions',
+    'conditionalQuestions',
+  ]);
 
   return {
     raw,
     identity: mergeRecords(canonicalIdentity),
     merchandising: mergeRecords(
       legacySellableSummary,
-      legacyAddonsAndQuestions,
+      legacyMerchandisingFromAddonsAndQuestions,
       canonicalMerchandising
     ),
     pricing: mergeRecords(canonicalPricing),
     operations: mergeRecords(canonicalOperations),
     guestExperience: mergeRecords(
       legacyLanguageGuide,
-      legacyAddonsAndQuestions,
+      legacyGuestExperienceFromAddonsAndQuestions,
       canonicalGuestExperience
     ),
     release: mergeRecords(canonicalRelease),

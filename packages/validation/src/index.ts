@@ -155,6 +155,14 @@ const optionPickupZoneSelectionSchema = z.object({
   zoneId: z.string().trim().min(1).max(80),
   fee: z.coerce.number().min(0).optional().nullable(),
 });
+const optionAddonPricingModeSchema = z.enum(['per_person', 'per_booking', 'quantity_based']);
+const optionAddonSchema = z.object({
+  id: z.string().trim().max(120).optional().nullable(),
+  label: z.string().trim().min(1).max(160),
+  amount: z.coerce.number().min(0),
+  pricingMode: optionAddonPricingModeSchema.default('per_person'),
+  description: z.string().trim().max(500).optional().nullable(),
+});
 const optionScheduleWindowSchema = z.object({
   label: z.string().trim().min(1).max(120),
   startTime: z.string().trim().max(40).optional().nullable(),
@@ -528,6 +536,7 @@ const superAdminOptionStudioSchemaBase = z.object({
   scheduleRules: optionScheduleRulesSchema,
   capacityRules: optionCapacityRulesSchema,
   policyOverrides: optionPolicyOverridesSchema,
+  addons: z.array(optionAddonSchema).max(30).default([]),
   requiredQuestions: z.array(optionRequiredQuestionSchema).max(30).default([]),
   conditionalQuestions: z.array(optionConditionalQuestionSchema).max(30).default([]),
   optionContent: z.unknown().optional().nullable(),

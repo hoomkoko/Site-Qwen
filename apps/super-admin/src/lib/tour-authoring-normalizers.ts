@@ -81,7 +81,12 @@ export interface NormalizedTourAuthoringModel {
     };
     booking: {
       questions: Array<{ question: string; required: boolean }>;
-      addons: Array<{ id?: string; label: string; price: number; perPerson: boolean }>;
+      addons: Array<{
+        id?: string;
+        label: string;
+        price: number;
+        pricingMode: 'per_person' | 'per_booking' | 'quantity_based';
+      }>;
     };
   };
   options: NormalizedTourOptionModel[];

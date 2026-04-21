@@ -86,9 +86,40 @@ function parseRows(value: unknown, fields: string[], prefix: string): RowData[] 
   }));
 }
 
+type OptionAddonPricingMode = 'per_person' | 'per_booking' | 'quantity_based';
 type LanguageMode = { language: string; inPerson: boolean; audio: boolean; written: boolean };
 type TravelerCategoryId = SuperAdminAgeRange['id'];
 type TravelerPricingDefaults = Partial<Record<TravelerCategoryId, number | null>>;
+
+function normalizeOptionAddonPricingMode(value: unknown): OptionAddonPricingMode {
+  if (typeof value === 'boolean') {
+    return value ? 'per_person' : 'per_booking';
+  }
+
+  const normalized = asString(value)?.toLowerCase() ?? '';
+  if (
+    normalized === 'per_booking' ||
+    normalized === 'per-booking' ||
+    normalized === 'one_time' ||
+    normalized === 'one-time'
+  ) {
+    return 'per_booking';
+  }
+  if (normalized === 'quantity_based' || normalized === 'quantity-based') {
+    return 'quantity_based';
+  }
+  return 'per_person';
+}
+
+function parseOptionAddons(value: unknown): RowData[] {
+  return asRecordArray(value).map((record, index) => ({
+    id: asString(record.id) || createRowId('addon', index),
+    label: asString(record.label),
+    amount: toInputValue(record.amount ?? record.price),
+    pricingMode: normalizeOptionAddonPricingMode(record.pricingMode ?? record.perPerson),
+    description: asString(record.description),
+  }));
+}
 
 function parseLanguageModes(languageModes: unknown, fallbackLanguages: string[]): LanguageMode[] {
   const modes = asRecordArray(languageModes);
@@ -355,7 +386,7 @@ const optionAddonColumns: ColumnDef[] = [
     type: 'select',
     options: [
       { value: 'per_person', label: 'Per person' },
-      { value: 'one_time', label: 'One-time' },
+      { value: 'per_booking', label: 'Per booking' },
       { value: 'quantity_based', label: 'Quantity-based' },
     ],
     width: '140px',
@@ -645,11 +676,7 @@ export function OptionStudioEditorForm({
     parseRows(capacityRules?.slotOverrides, ['slot', 'capacity', 'note'], 'slot-override')
   );
   const [addonRows, setAddonRows] = useState<RowData[]>(() =>
-    parseRows(
-      guestExperienceContent?.addons,
-      ['label', 'amount', 'pricingMode', 'description'],
-      'addon'
-    )
+    parseOptionAddons(guestExperienceContent?.addons)
   );
   const [requiredQuestionRows, setRequiredQuestionRows] = useState<RowData[]>(() =>
     parseRows(
@@ -1863,11 +1890,15 @@ export function OptionStudioEditorForm({
           <StatusBadge tone={sectionStatus['add-ons']}>{sectionStatus['add-ons']}</StatusBadge>
         </div>
         <p>
-          Keep sellable extras in their own section instead of mixing them into pricing or policy.
+          Keep sellable extras in their own section instead of mixing them into merchandising or
+          policy notes.
         </p>
         <div className="field field-span-full">
           <span>Add-on catalog</span>
-          <p className="field-hint">Optional extras customers can purchase during booking.</p>
+          <p className="field-hint">
+            Optional extras sold per person, per booking, or by quantity. Keep marketing copy in
+            merchandising fields, not here.
+          </p>
           <InlineRepeaterTable
             name="optionAddons"
             value={addonRows}

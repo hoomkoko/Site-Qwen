@@ -49,7 +49,12 @@ describe('super-admin-studio-data', () => {
           optionContent: {
             guestExperience: {
               addons: [
-                { id: 'cake', label: 'Celebration cake', amount: 35, pricingMode: 'one_time' },
+                {
+                  id: 'cake',
+                  label: 'Celebration cake',
+                  amount: 35,
+                  pricingMode: 'quantity_based',
+                },
               ],
               requiredQuestions: [{ question: 'Lead guest phone', hint: 'Ops contact' }],
             },
@@ -94,5 +99,9 @@ describe('super-admin-studio-data', () => {
     ]);
     expect(summary.addonsCount).toBe(2);
     expect(summary.addons.map((item) => item.label)).toEqual(['Hotel pickup', 'Celebration cake']);
+    expect(summary.addons.map((item) => item.pricingMode)).toEqual([
+      'per_booking',
+      'quantity_based',
+    ]);
   });
 });
