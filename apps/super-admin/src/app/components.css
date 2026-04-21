@@ -2620,6 +2620,60 @@ textarea {
   margin-top: 4px;
 }
 
+.studio-radio-group {
+  width: 100%;
+  max-width: 560px;
+  margin: 10px auto 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.studio-radio-group .studio-checkbox {
+  display: grid;
+  min-height: 96px;
+  justify-items: center;
+  align-content: center;
+  gap: 12px;
+  padding: 16px 14px;
+  text-align: center;
+  cursor: pointer;
+}
+
+.studio-radio-group .studio-checkbox:hover {
+  border-color: var(--accent);
+}
+
+.studio-radio-group .studio-checkbox:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.studio-radio-group .studio-checkbox input {
+  width: 18px;
+  height: 18px;
+  margin-top: 0;
+  flex-shrink: 0;
+}
+
+.studio-radio-group .studio-checkbox > span {
+  display: block;
+  max-width: 100%;
+  margin: 0 auto;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  color: var(--text-primary);
+  text-wrap: balance;
+}
+
+@media (max-width: 640px) {
+  .studio-radio-group {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* Ã¢â€â‚¬Ã¢â€â‚¬ Preset picker (marketing badges, trust labels) Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ */
 .studio-preset-section {
   margin-top: 16px;
