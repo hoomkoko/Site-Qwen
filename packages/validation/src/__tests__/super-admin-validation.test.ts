@@ -6,23 +6,12 @@ test('super-admin tour create schema accepts a valid minimal draft', async () =>
 
   const parsed = superAdminTourStudioCreateSchema.safeParse({
     title: 'Bosphorus Sunset Cruise',
-    subtitle: 'Golden hour skyline views',
+    slug: 'bosphorus-sunset-cruise',
     status: 'draft',
-    price: 75,
-    adultPrice: 75,
-    childPrice: 45,
     durationText: '2 hours',
-    pricingType: 'PER_PERSON',
-    mainImage: 'https://example.com/hero.jpg',
-    isFeatured: true,
     categoryId: 'cat_1',
     destinationId: 'dest_1',
     locationId: 'loc_1',
-    description: 'A calm premium cruise with skyline views.',
-    highlights: ['Sunset timing', 'Premium deck', 'Welcome drink'],
-    includes: ['Cruise', 'Welcome drink'],
-    excludes: ['Hotel pickup'],
-    importantInfo: ['Arrive 15 minutes early'],
   });
 
   assert.equal(parsed.success, true);

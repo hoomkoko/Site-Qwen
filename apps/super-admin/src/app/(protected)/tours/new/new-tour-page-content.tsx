@@ -4,7 +4,7 @@ import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
 import { NewTourWizard } from './new-tour-wizard';
 
 export const metadata = {
-  title: 'New Tour - SeaLand',
+  title: 'Create Tour Shell - SeaLand',
 };
 
 export default async function NewTourStudioPageContent() {

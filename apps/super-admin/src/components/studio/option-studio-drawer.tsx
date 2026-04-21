@@ -332,7 +332,7 @@ export function OptionStudioDrawer({
   studio: SuperAdminTourStudio;
   initialOptionId: string | null;
   onClose: () => void;
-  onAfterSave: () => void;
+  onAfterSave: (result?: { entityId?: string }) => void;
 }) {
   const requiresFirstOption = studio.options.length === 0;
   const [view, setView] = useState<DrawerView>(
@@ -464,7 +464,7 @@ export function OptionStudioDrawer({
 
   function handleSaveSuccess(result?: { entityId?: string; message: string }) {
     setEditorDirty(false);
-    onAfterSave();
+    onAfterSave(result);
     if (result?.entityId) {
       setSelectedId(result.entityId);
       setView('edit');
@@ -476,7 +476,7 @@ export function OptionStudioDrawer({
     startActionTransition(async () => {
       const result = await duplicateOptionAction(studio.tour.id, optionId);
       if (result.success && result.newOptionId) {
-        onAfterSave();
+        onAfterSave({ entityId: result.newOptionId });
         setSelectedId(result.newOptionId);
         setView('edit');
         setEditorDirty(false);

@@ -1,96 +1,61 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState, useMemo, useState } from 'react';
+import { useActionState, useState } from 'react';
 
 import { createTourStudioAction, type StudioMutationState } from '@/app/(protected)/tours/actions';
 import type { TourEditorReferenceData } from '@/lib/super-admin-studio-data';
 
 import { StudioSubmitButton } from './studio-submit-button';
 
-interface WizardState {
+interface ShellState {
   title: string;
+  slug: string;
   categoryId: string;
   destinationId: string;
   locationId: string;
+  durationText: string;
 }
 
 const IDLE_STATE: StudioMutationState = { status: 'idle', message: '' };
 
-const WIZARD_STEPS = [
-  { id: 1, label: 'Product shell' },
-  { id: 2, label: 'Review' },
-] as const;
-
-function buildInitialState(references: TourEditorReferenceData): WizardState {
+function buildInitialState(): ShellState {
   return {
     title: '',
-    categoryId: references.categories[0]?.id ?? '',
-    destinationId: references.destinations[0]?.id ?? '',
-    locationId: references.locations[0]?.id ?? '',
+    slug: '',
+    categoryId: '',
+    destinationId: '',
+    locationId: '',
+    durationText: '',
   };
 }
 
-function isStepValid(step: number, state: WizardState) {
-  if (step === 1) {
-    return (
-      state.title.trim().length >= 3 &&
-      state.categoryId.trim().length > 0 &&
-      state.destinationId.trim().length > 0 &&
-      state.locationId.trim().length > 0
-    );
-  }
+function slugify(value: string) {
+  return value
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 300);
+}
 
-  return true;
+function isShellValid(state: ShellState) {
+  return (
+    state.title.trim().length >= 3 &&
+    state.categoryId.trim().length > 0 &&
+    state.destinationId.trim().length > 0 &&
+    state.locationId.trim().length > 0
+  );
 }
 
 export function NewTourShellWizard({ references }: { references: TourEditorReferenceData }) {
-  const [step, setStep] = useState<1 | 2>(1);
-  const [state, setState] = useState<WizardState>(() => buildInitialState(references));
+  const [state, setState] = useState<ShellState>(() => buildInitialState());
+  const [slugTouched, setSlugTouched] = useState(false);
   const [mutationState, formAction] = useActionState(createTourStudioAction, IDLE_STATE);
+  const slugValue = slugTouched ? state.slug : slugify(state.title);
 
-  const categoryName = useMemo(
-    () =>
-      references.categories.find((item) => item.id === state.categoryId)?.name ?? 'Not selected',
-    [references.categories, state.categoryId]
-  );
-  const destinationName = useMemo(
-    () =>
-      references.destinations.find((item) => item.id === state.destinationId)?.name ??
-      'Not selected',
-    [references.destinations, state.destinationId]
-  );
-  const locationName = useMemo(
-    () => references.locations.find((item) => item.id === state.locationId)?.name ?? 'Not selected',
-    [references.locations, state.locationId]
-  );
-
-  function update<K extends keyof WizardState>(key: K, value: WizardState[K]) {
+  function update<K extends keyof ShellState>(key: K, value: ShellState[K]) {
     setState((prev) => ({ ...prev, [key]: value }));
-  }
-
-  function nextStep() {
-    if (!isStepValid(step, state)) return;
-    setStep((prev) => (prev < 2 ? ((prev + 1) as typeof step) : prev));
-  }
-
-  function prevStep() {
-    setStep((prev) => (prev > 1 ? ((prev - 1) as typeof step) : prev));
-  }
-
-  function goToStep(target: number) {
-    if (target < 1 || target > 2 || target === step) return;
-
-    if (target < step) {
-      setStep(target as typeof step);
-      return;
-    }
-
-    for (let current = step; current < target; current += 1) {
-      if (!isStepValid(current, state)) return;
-    }
-
-    setStep(target as typeof step);
   }
 
   return (
@@ -102,39 +67,12 @@ export function NewTourShellWizard({ references }: { references: TourEditorRefer
           </Link>
           <div>
             <span className="ts-new-eyebrow">Tours / New tour</span>
-            <h1 className="ts-new-title">Create product shell</h1>
+            <h1 className="ts-new-title">Create tour shell</h1>
             <p className="ts-new-subtitle">
-              Start with the shared product shell, then move straight into first-option authoring.
+              Start with the minimum catalog shell, then move straight into the first option.
             </p>
           </div>
         </div>
-
-        <ol className="ts-wizard-track" aria-label="New tour creation steps">
-          {WIZARD_STEPS.map((wizardStep) => (
-            <li
-              key={wizardStep.id}
-              className="ts-wizard-step"
-              data-active={wizardStep.id === step ? 'true' : undefined}
-              data-done={wizardStep.id < step ? 'true' : undefined}
-              data-clickable={
-                wizardStep.id <= step || isStepValid(wizardStep.id - 1, state) ? 'true' : undefined
-              }
-              style={{ cursor: wizardStep.id <= step ? 'pointer' : undefined }}
-              onClick={() => goToStep(wizardStep.id)}
-              role="button"
-              tabIndex={0}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' || event.key === ' ') {
-                  event.preventDefault();
-                  goToStep(wizardStep.id);
-                }
-              }}
-            >
-              <span className="ts-wizard-num">{wizardStep.id < step ? 'Done' : wizardStep.id}</span>
-              <span className="ts-wizard-label">{wizardStep.label}</span>
-            </li>
-          ))}
-        </ol>
       </header>
 
       <div className="ts-new-body">
@@ -142,117 +80,122 @@ export function NewTourShellWizard({ references }: { references: TourEditorRefer
           <section className="cp-panel ts-new-form-panel">
             <div className="panel-head">
               <div>
-                <span className="panel-kicker">Step {step} of 2</span>
-                <h2>{WIZARD_STEPS.find((item) => item.id === step)?.label}</h2>
+                <span className="panel-kicker">Shell-first setup</span>
+                <h2>Draft shell details</h2>
               </div>
             </div>
 
-            {step === 1 && (
-              <div className="studio-form-grid">
-                <label className="field field-span-full">
-                  <span>Title</span>
-                  <input
-                    type="text"
-                    value={state.title}
-                    onChange={(event) => update('title', event.target.value)}
-                    placeholder="e.g. Bosphorus Sunset Cruise"
-                    required
-                  />
-                </label>
-                <label className="field">
-                  <span>Category</span>
-                  <select
-                    value={state.categoryId}
-                    onChange={(event) => update('categoryId', event.target.value)}
-                  >
-                    <option value="">Select category</option>
-                    {references.categories.map((category) => (
-                      <option key={category.id} value={category.id}>
-                        {category.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="field">
-                  <span>Destination</span>
-                  <select
-                    value={state.destinationId}
-                    onChange={(event) => update('destinationId', event.target.value)}
-                  >
-                    <option value="">Select destination</option>
-                    {references.destinations.map((destination) => (
-                      <option key={destination.id} value={destination.id}>
-                        {destination.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="field">
-                  <span>Location</span>
-                  <select
-                    value={state.locationId}
-                    onChange={(event) => update('locationId', event.target.value)}
-                  >
-                    <option value="">Select location</option>
-                    {references.locations.map((location) => (
-                      <option key={location.id} value={location.id}>
-                        {location.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <p className="field-hint field-span-full">
-                  Pricing, schedule, pickup, questions, add-ons, and policies will be owned by the
-                  first option you create next. Subtitle, duration, media, and itinerary can be
-                  added in the product editor after the first option is created.
+            <form action={formAction} className="studio-form-grid">
+              <input type="hidden" name="createRedirectIntent" value="shell" />
+              <input type="hidden" name="status" value="draft" />
+
+              <label className="field field-span-full">
+                <span>Title</span>
+                <input
+                  type="text"
+                  name="title"
+                  value={state.title}
+                  onChange={(event) => update('title', event.target.value)}
+                  placeholder="e.g. Bosphorus Sunset Cruise"
+                  required
+                />
+              </label>
+              <label className="field">
+                <span>Slug</span>
+                <input
+                  type="text"
+                  name="slug"
+                  value={slugValue}
+                  onChange={(event) => {
+                    setSlugTouched(true);
+                    update('slug', event.target.value);
+                  }}
+                  placeholder="bosphorus-sunset-cruise"
+                />
+              </label>
+              <label className="field">
+                <span>Status</span>
+                <input type="text" value="Draft" readOnly aria-readonly="true" />
+              </label>
+              <label className="field">
+                <span>Category</span>
+                <select
+                  name="categoryId"
+                  value={state.categoryId}
+                  onChange={(event) => update('categoryId', event.target.value)}
+                  required
+                >
+                  <option value="">Select category</option>
+                  {references.categories.map((category) => (
+                    <option key={category.id} value={category.id}>
+                      {category.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="field">
+                <span>Destination</span>
+                <select
+                  name="destinationId"
+                  value={state.destinationId}
+                  onChange={(event) => update('destinationId', event.target.value)}
+                  required
+                >
+                  <option value="">Select destination</option>
+                  {references.destinations.map((destination) => (
+                    <option key={destination.id} value={destination.id}>
+                      {destination.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="field field-span-full">
+                <span>Location</span>
+                <select
+                  name="locationId"
+                  value={state.locationId}
+                  onChange={(event) => update('locationId', event.target.value)}
+                  required
+                >
+                  <option value="">Select location</option>
+                  {references.locations.map((location) => (
+                    <option key={location.id} value={location.id}>
+                      {location.name}
+                      {location.country ? ` (${location.country})` : ''}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="field field-span-full">
+                <span>Marketing duration label</span>
+                <input
+                  type="text"
+                  name="durationText"
+                  value={state.durationText}
+                  onChange={(event) => update('durationText', event.target.value)}
+                  placeholder="Optional, e.g. 2 hours"
+                />
+              </label>
+              <p className="field-hint field-span-full">
+                Media, itinerary, subtitle, and other product copy can be added later in Tour
+                Studio. Meeting point, pickup, pricing, schedule, policies, and questions will be
+                set in the first option next.
+              </p>
+
+              {mutationState.status === 'error' && (
+                <p className="form-alert form-alert-error field-span-full">
+                  {mutationState.message}
                 </p>
+              )}
+
+              <div className="field field-span-full" style={{ justifyContent: 'flex-end' }}>
+                <StudioSubmitButton
+                  idleLabel="Create shell and start first option"
+                  pendingLabel="Creating shell..."
+                  disabled={!isShellValid(state)}
+                />
               </div>
-            )}
-
-            {step === 2 && (
-              <form action={formAction} className="studio-form-grid">
-                <input type="hidden" name="createRedirectIntent" value="wizard" />
-                <input type="hidden" name="status" value="draft" />
-                <input type="hidden" name="title" value={state.title} />
-                <input type="hidden" name="categoryId" value={state.categoryId} />
-                <input type="hidden" name="destinationId" value={state.destinationId} />
-                <input type="hidden" name="locationId" value={state.locationId} />
-
-                <div className="field field-span-full">
-                  <span>Title</span>
-                  <strong>{state.title || 'Missing'}</strong>
-                </div>
-                <div className="field">
-                  <span>Category</span>
-                  <strong>{categoryName}</strong>
-                </div>
-                <div className="field">
-                  <span>Destination</span>
-                  <strong>{destinationName}</strong>
-                </div>
-                <div className="field">
-                  <span>Location</span>
-                  <strong>{locationName}</strong>
-                </div>
-                <div className="field field-span-full">
-                  <span>Next step</span>
-                  <strong>Create the first option immediately after this draft is created.</strong>
-                </div>
-
-                {mutationState.status === 'error' && (
-                  <p className="form-alert form-alert-error field-span-full">
-                    {mutationState.message}
-                  </p>
-                )}
-
-                <div className="field field-span-full" style={{ justifyContent: 'flex-end' }}>
-                  <StudioSubmitButton
-                    idleLabel="Create shell and open options"
-                    pendingLabel="Creating shell..."
-                  />
-                </div>
-              </form>
-            )}
+            </form>
           </section>
         </main>
 
@@ -265,35 +208,26 @@ export function NewTourShellWizard({ references }: { references: TourEditorRefer
               </div>
             </div>
             <ul className="ts-new-checklist">
-              <li>Collect title, category, destination, and location first.</li>
-              <li>Keep subtitle, media, and itinerary for later product editor work.</li>
-              <li>Force first-option creation before normal catalog authoring continues.</li>
-              <li>Use the option as the source of truth for pricing, schedule, and pickup.</li>
+              <li>Collect only title, slug, taxonomy, location, and optional duration.</li>
+              <li>Save the tour as a draft shell first.</li>
+              <li>Force the first option immediately after shell creation.</li>
+              <li>Keep pricing, availability, pickup, and policies in the option editor.</li>
             </ul>
+          </section>
+          <section className="cp-panel ts-new-summary">
+            <div className="panel-head">
+              <div>
+                <span className="panel-kicker">Next step</span>
+                <h2>Immediate first option handoff</h2>
+              </div>
+            </div>
+            <p className="field-hint">
+              After saving, Tour Studio opens directly into the first option flow and returns to the
+              product editor once that option is created.
+            </p>
           </section>
         </aside>
       </div>
-
-      <footer className="ts-new-footer">
-        <button
-          type="button"
-          className="control-secondary-link"
-          onClick={prevStep}
-          disabled={step === 1}
-        >
-          Back
-        </button>
-        {step < 2 ? (
-          <button
-            type="button"
-            className="control-primary-link"
-            onClick={nextStep}
-            disabled={!isStepValid(step, state)}
-          >
-            Continue
-          </button>
-        ) : null}
-      </footer>
     </div>
   );
 }

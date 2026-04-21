@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
+import type { StudioMutationState } from '@/app/(protected)/tours/actions';
 import { StatusBadge } from '@/components/shell/status-badge';
 import type { MediaPickerAsset } from '@/components/feature/media/media-picker-field';
 import type { SuperAdminTourStudio } from '@/lib/super-admin-studio-data';
@@ -69,9 +70,7 @@ export function TourStudioWorkspace({
     ? sectionByOnboardingStep[onboardingStep]
     : (initialSection ?? getFirstSectionForTab(initialTab));
 
-  const [onboardingActive, setOnboardingActive] = useState(
-    onboarding || studio.options.length === 0
-  );
+  const [onboardingActive, setOnboardingActive] = useState(onboarding);
   const [focusedSection, setFocusedSection] = useState<FormSection>(initialFocusedSection);
   const [activeTab, setActiveTab] = useState<TourStudioTabId>(() =>
     onboarding ? resolveTabForSection(sectionByOnboardingStep[onboardingStep]) : initialTab
@@ -115,7 +114,22 @@ export function TourStudioWorkspace({
 
     setDrawerState('closed');
   }, [requiresFirstOption]);
-  const handleAfterOptionSave = useCallback(() => router.refresh(), [router]);
+  const handleAfterOptionSave = useCallback(
+    (result?: Pick<StudioMutationState, 'entityId'>) => {
+      const completedFirstOption = requiresFirstOption && Boolean(result?.entityId);
+
+      if (completedFirstOption) {
+        setOnboardingActive(false);
+        setDrawerState('closed');
+        handleFocusSection('options-overview');
+        router.replace(`/tours/${studio.tour.id}?section=options-overview`);
+        return;
+      }
+
+      router.refresh();
+    },
+    [handleFocusSection, requiresFirstOption, router, studio.tour.id]
+  );
   const handleDismissOnboarding = useCallback(() => {
     setOnboardingActive(false);
     router.replace(`/tours/${studio.tour.id}`);

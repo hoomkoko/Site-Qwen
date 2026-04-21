@@ -19,11 +19,12 @@
 - [ ] Tours list loads with saved views, filters, sorting, and inline edits.
 - [ ] Row click opens the correct Tour Studio record.
 - [ ] Inline status, visibility, and badge edits persist after refresh.
-- [ ] Create new tour launches the guided wizard.
+- [ ] Create new tour opens the shell-first draft form.
 
 ## Tour Studio And Preview
 
-- [ ] Wizard produces a usable draft tour, not an empty shell.
+- [ ] Shell creation redirects straight into required first-option authoring.
+- [ ] Saving the first option returns to the product editor with the new option visible.
 - [ ] Basics, media, experience content, itinerary, logistics, pricing, and options all save.
 - [ ] Option drawer supports create, edit, duplicate, and set default.
 - [ ] Preview opens PDP, cart, and checkout surfaces.

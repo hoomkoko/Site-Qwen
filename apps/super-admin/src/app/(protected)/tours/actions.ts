@@ -817,48 +817,6 @@ async function demoteOtherDefaultOptions(tourId: string, keepOptionId: string) {
   );
 }
 
-async function ensureTourHasInitialOption(tourId: string, tourTitle: string) {
-  const existingOptions = await listTourOptionDefaults(tourId);
-  if (existingOptions.length > 0) {
-    return existingOptions[0].id;
-  }
-
-  const firstOptionTitle =
-    tourTitle.trim().length > 0 ? `${tourTitle.trim()} - Standard` : 'Standard option';
-  const created = await fetchAdminGateway<{ id: string }>(`/api/admin/tours/${tourId}/options`, {
-    method: 'POST',
-    body: JSON.stringify({
-      title: firstOptionTitle,
-      description: null,
-      status: 'draft',
-      price: 0,
-      childPrice: null,
-      originalPrice: null,
-      discountPct: null,
-      pricingType: 'PER_PERSON',
-      isDefault: false,
-      isPopular: false,
-      reserveNowPay: true,
-      sortOrder: 0,
-      greetingLang: null,
-      meetingPoint: null,
-      cancellationHrs: null,
-      languages: [],
-      timeSlots: [],
-      summaryBullets: [],
-      availabilityNote: null,
-      meetingOverride: null,
-      pricingTiers: [],
-      scheduleRules: null,
-      capacityRules: null,
-      policyOverrides: null,
-      optionContent: null,
-    }),
-  });
-
-  return created.id;
-}
-
 export async function createTourStudioAction(
   _previousState: StudioMutationState,
   formData: FormData
@@ -880,6 +838,8 @@ export async function createTourStudioAction(
       typeof formData.get('createRedirectIntent') === 'string'
         ? String(formData.get('createRedirectIntent')).trim().toLowerCase()
         : '';
+    const shouldStartFirstOptionFlow =
+      createRedirectIntent === 'shell' || createRedirectIntent === 'wizard';
 
     const created = await fetchAdminGateway<{ id: string }>('/api/admin/tours', {
       method: 'POST',
@@ -909,11 +869,9 @@ export async function createTourStudioAction(
       }),
     });
     createdTourId = created.id;
-    const initialOptionId = await ensureTourHasInitialOption(created.id, parsed.data.title);
-
-    revalidateCatalogPaths(created.id, initialOptionId);
-    if (createRedirectIntent === 'wizard') {
-      redirect(`/tours/${created.id}?onboarding=1&step=option&optionId=${initialOptionId}`);
+    revalidateCatalogPaths(created.id);
+    if (shouldStartFirstOptionFlow) {
+      redirect(`/tours/${created.id}?section=options-overview&createOption=1`);
     }
     redirect(`/tours/${created.id}`);
   } catch (error) {

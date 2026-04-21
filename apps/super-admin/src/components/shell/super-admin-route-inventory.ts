@@ -160,7 +160,7 @@ export const SUPER_ADMIN_ROUTE_INVENTORY: readonly SuperAdminRouteDescriptor[] =
     href: '/tours/new',
     pathname: '/tours/new',
     label: 'New Tour',
-    description: 'Create a new tour via guided wizard',
+    description: 'Create a draft tour shell and jump into the first option flow',
     shortcut: 'N T',
   },
   {
@@ -371,7 +371,7 @@ const SUPER_ADMIN_QUICK_ACTIONS = [
   {
     href: '/tours/new',
     label: 'New Tour',
-    description: 'Start guided tour creation wizard',
+    description: 'Start shell-first tour creation',
     shortcut: 'N T',
     group: 'Quick Actions',
     icon: 'AC',

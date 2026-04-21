@@ -20,7 +20,7 @@ test.describe('Tour CRUD', () => {
   test('new tour page loads', async ({ page }) => {
     await loginAsAdmin(page);
     await page.goto('/admin/tours/new');
-    await expect(page.getByRole('heading', { name: /new tour/i, level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /create tour shell/i, level: 1 })).toBeVisible();
   });
 
   test('tour detail page loads with existing tour', async ({ page }) => {

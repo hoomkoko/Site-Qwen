@@ -2,7 +2,7 @@ import { Skeleton, SkeletonRow } from '@/components/ui/skeleton';
 
 export default function NewTourLoading() {
   return (
-    <div className="control-page-loading" aria-label="Loading new tour wizard…">
+    <div className="control-page-loading" aria-label="Loading new tour shell…">
       <div className="control-page-header-skeleton">
         <Skeleton width={100} height={12} />
         <Skeleton width={240} height={28} />
