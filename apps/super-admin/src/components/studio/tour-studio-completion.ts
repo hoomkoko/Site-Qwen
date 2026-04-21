@@ -24,11 +24,19 @@ export function getTourStudioSectionCompletion(
     !Array.isArray(tourContent.important)
       ? (tourContent.important as Record<string, unknown>)
       : null;
-  const summaryContent =
-    tourContent?.summary &&
-    typeof tourContent.summary === 'object' &&
-    !Array.isArray(tourContent.summary)
-      ? (tourContent.summary as Record<string, unknown>)
+  const taxonomyContent =
+    tourContent?.taxonomy &&
+    typeof tourContent.taxonomy === 'object' &&
+    !Array.isArray(tourContent.taxonomy)
+      ? (tourContent.taxonomy as Record<string, unknown>)
+      : null;
+  const aiContent =
+    tourContent?.ai && typeof tourContent.ai === 'object' && !Array.isArray(tourContent.ai)
+      ? (tourContent.ai as Record<string, unknown>)
+      : null;
+  const mediaContent =
+    tourContent?.media && typeof tourContent.media === 'object' && !Array.isArray(tourContent.media)
+      ? (tourContent.media as Record<string, unknown>)
       : null;
   const hasImportantInfo =
     (Array.isArray(importantDetails?.whatToBring) && importantDetails.whatToBring.length > 0) ||
@@ -40,47 +48,49 @@ export function getTourStudioSectionCompletion(
 
   const hasDescription = Boolean(studio.description);
   const hasEnoughHighlights = studio.highlights.length >= 3;
-  const cancellationSummary = studio.aggregatedCancellationSummary.toLowerCase();
-  const languageSummary = studio.aggregatedLanguageSummary.toLowerCase();
-  const logisticsSummary = studio.aggregatedLogisticsSummary.toLowerCase();
-  const hasOptionTrustSignals =
-    studio.activeOptionsCount > 0 &&
-    !cancellationSummary.includes('pending') &&
-    !languageSummary.includes('no operational languages configured') &&
-    !logisticsSummary.includes('pending');
-
+  const keywordCount =
+    (Array.isArray(taxonomyContent?.tags) ? taxonomyContent.tags.length : 0) +
+    (Array.isArray(taxonomyContent?.audienceTags) ? taxonomyContent.audienceTags.length : 0) +
+    (Array.isArray(taxonomyContent?.travelStyleTags) ? taxonomyContent.travelStyleTags.length : 0) +
+    (Array.isArray(taxonomyContent?.seasonalityTags) ? taxonomyContent.seasonalityTags.length : 0);
+  const hasAiDrafting =
+    Boolean(aiContent?.aiPrompt) ||
+    Boolean(aiContent?.aiGeneratedDraft) ||
+    aiContent?.aiEnabled === true;
+  const hasPhotoGuidance =
+    Boolean(mediaContent?.qualityNotes) || Boolean(mediaContent?.copyrightConfirmed);
   return {
-    basics: !studio.tour.title || !studio.status ? 'blocked' : 'ready',
-    'summary-trust': hasOptionTrustSignals ? 'ready' : 'watch',
-    media: !studio.heroImage ? 'watch' : studio.gallery.length < 3 ? 'watch' : 'ready',
-    highlights: !hasEnoughHighlights
-      ? studio.highlights.length > 0
-        ? 'watch'
-        : 'blocked'
-      : 'ready',
-    description: !hasDescription ? 'blocked' : 'ready',
-    'includes-excludes':
-      studio.includes.length >= 2 ? 'ready' : studio.includes.length > 0 ? 'watch' : 'blocked',
-    itinerary: !hasDescription
+    'product-category':
+      !studio.categoryId || !studio.destinationId
+        ? 'blocked'
+        : !studio.locationId
+          ? 'watch'
+          : 'ready',
+    'ai-content-creator': hasAiDrafting ? 'ready' : 'watch',
+    'main-information': !hasDescription
       ? 'blocked'
-      : !hasEnoughHighlights || studio.itineraryStops.length === 0
+      : !hasEnoughHighlights || !studio.tour.title
         ? 'watch'
         : 'ready',
-    'options-overview': (() => {
+    locations:
+      !studio.destinationId || !studio.locationId
+        ? 'blocked'
+        : studio.itineraryStops.length > 0
+          ? 'ready'
+          : 'watch',
+    keywords: keywordCount >= 3 ? 'ready' : keywordCount > 0 ? 'watch' : 'blocked',
+    inclusions:
+      studio.includes.length >= 2 ? 'ready' : studio.includes.length > 0 ? 'watch' : 'blocked',
+    'extra-information': hasImportantInfo ? 'ready' : 'watch',
+    photos: !studio.heroImage
+      ? 'blocked'
+      : studio.gallery.length >= 5 && hasPhotoGuidance
+        ? 'ready'
+        : 'watch',
+    options: (() => {
       if (optionSummary.activeOptions.length === 0) return 'watch' as const;
       if (optionSummary.allSellable) return 'ready' as const;
       return optionSummary.allScheduled ? ('watch' as const) : ('blocked' as const);
-    })(),
-    'important-info': hasImportantInfo ? 'ready' : 'watch',
-    'merchandising-seo': (() => {
-      const hasBadgeOrTag = Boolean(studio.badge || studio.customTag);
-      const hasTrustSignals =
-        Array.isArray(summaryContent?.trustLabels) && summaryContent.trustLabels.length > 0;
-      const hasMarketingBadges =
-        Array.isArray(summaryContent?.marketingBadges) && summaryContent.marketingBadges.length > 0;
-      if (studio.isFeatured && hasBadgeOrTag && hasTrustSignals && hasMarketingBadges)
-        return 'ready' as const;
-      return 'watch' as const;
     })(),
   };
 }

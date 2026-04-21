@@ -42,7 +42,7 @@ export default function BlogPage() {
 
   return (
     <>
-      <section style={{ padding: '12rem 0 6rem', background: '#f8fafc', textAlign: 'center' }}>
+      <section style={{ padding: '7rem 0 4rem', background: '#f8fafc', textAlign: 'center' }}>
         <div className="container">
           <span
             style={{
@@ -58,9 +58,9 @@ export default function BlogPage() {
           <h1
             style={{
               fontFamily: 'var(--font-heading)',
-              fontSize: '4rem',
+              fontSize: 'clamp(2rem, 4vw, 3rem)',
               color: 'var(--secondary)',
-              marginBottom: '2rem',
+              marginBottom: '1.25rem',
             }}
           >
             {t('blog_main_title') || 'Insights & Stories'}

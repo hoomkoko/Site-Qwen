@@ -44,7 +44,7 @@ export default function ForgotPasswordPage() {
         style={{ background: 'linear-gradient(135deg, #1e3a5f 0%, #309cc7 100%)' }}
       >
         <div>
-          <h1 className="font-heading mb-4 text-[3.5rem]">
+          <h1 className="font-heading mb-4 text-[clamp(1.75rem,4vw,2.75rem)]">
             {t('forgot_password') || 'Forgot Password'}
           </h1>
           <p className="opacity-80">

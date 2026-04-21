@@ -179,12 +179,12 @@
   --space-16: 4rem;
   --space-20: 5rem;
   --space-24: 6rem;
-  --space-section-sm: clamp(2.5rem, 5vw, 4rem);
-  --space-section: clamp(3.5rem, 8vw, 6rem);
-  --space-section-lg: clamp(4.5rem, 10vw, 8rem);
-  --section-py: clamp(3.75rem, 8vw, 7rem);
-  --section-py-lg: clamp(5rem, 10vw, 8.5rem);
-  --section-py-sm: clamp(2.5rem, 5vw, 4rem);
+  --space-section-sm: clamp(2rem, 3.5vw, 3rem);
+  --space-section: clamp(2.5rem, 5vw, 4.5rem);
+  --space-section-lg: clamp(3rem, 6vw, 5.5rem);
+  --section-py: clamp(2.5rem, 5vw, 4.5rem);
+  --section-py-lg: clamp(3rem, 6vw, 5.5rem);
+  --section-py-sm: clamp(2rem, 3.5vw, 3rem);
   --section-gap: clamp(1.5rem, 3vw, 2.5rem);
   --card-p: 1.75rem;
   --card-p-sm: 1.25rem;
@@ -266,9 +266,9 @@
   --z-toast: 2000;
   --z-nav: 9999;
 
-  --container-max: 1320px;
-  --container-narrow: 960px;
-  --container-wide: 1440px;
+  --container-max: 1200px;
+  --container-narrow: 920px;
+  --container-wide: 1320px;
 
   --primary-grad: linear-gradient(
     135deg,

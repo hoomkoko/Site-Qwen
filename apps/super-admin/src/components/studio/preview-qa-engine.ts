@@ -222,7 +222,7 @@ function deriveContradictions(studio: SuperAdminTourStudio): PreviewQaContradict
       id: 'missing-option-logistics',
       text: 'No option-level meeting or pickup logistics are configured.',
       severity: 'blocker',
-      action: { type: 'focus-section', section: 'options-overview', label: 'Fix logistics' },
+      action: { type: 'focus-section', section: 'options', label: 'Fix logistics' },
     });
   }
 
@@ -266,7 +266,7 @@ export function analyzePreviewQa(studio: SuperAdminTourStudio): PreviewQaAnalysi
       id: 'hero-missing',
       text: 'Hero image is missing, so listing and PDP previews will not represent real output.',
       severity: 'blocker',
-      action: { type: 'focus-section', section: 'media', label: 'Fix media' },
+      action: { type: 'focus-section', section: 'photos', label: 'Fix media' },
       surfaces: ['listing', 'pdp', 'cart', 'checkout'],
     });
   }
@@ -276,7 +276,7 @@ export function analyzePreviewQa(studio: SuperAdminTourStudio): PreviewQaAnalysi
       id: 'gallery-thin',
       text: 'Gallery has fewer than 3 images; PDP quality may appear incomplete.',
       severity: 'warning',
-      action: { type: 'focus-section', section: 'media', label: 'Improve gallery' },
+      action: { type: 'focus-section', section: 'photos', label: 'Improve gallery' },
       surfaces: ['pdp'],
     });
   }
@@ -286,7 +286,7 @@ export function analyzePreviewQa(studio: SuperAdminTourStudio): PreviewQaAnalysi
       id: 'subtitle-missing',
       text: 'Subtitle is empty, so listing cards lose supporting conversion copy.',
       severity: 'warning',
-      action: { type: 'focus-section', section: 'basics', label: 'Fix basics' },
+      action: { type: 'focus-section', section: 'main-information', label: 'Fix basics' },
       surfaces: ['listing', 'pdp'],
     });
   }
@@ -338,7 +338,7 @@ export function analyzePreviewQa(studio: SuperAdminTourStudio): PreviewQaAnalysi
       id: 'meeting-missing',
       text: 'No option-level meeting or pickup logistics are configured; checkout summary will be incomplete.',
       severity: 'warning',
-      action: { type: 'focus-section', section: 'options-overview', label: 'Fix logistics' },
+      action: { type: 'focus-section', section: 'options', label: 'Fix logistics' },
       surfaces: ['checkout'],
     });
   }
@@ -348,7 +348,7 @@ export function analyzePreviewQa(studio: SuperAdminTourStudio): PreviewQaAnalysi
       id: 'itinerary-missing',
       text: 'No itinerary stops configured; PDP experience section may feel empty.',
       severity: 'info',
-      action: { type: 'focus-section', section: 'itinerary', label: 'Add itinerary' },
+      action: { type: 'focus-section', section: 'locations', label: 'Add itinerary' },
       surfaces: ['pdp'],
     });
   }

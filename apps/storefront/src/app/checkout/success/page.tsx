@@ -49,7 +49,13 @@ function SuccessContent() {
       >
         <div>
           <CheckCircle size={64} style={{ marginBottom: '1rem' }} />
-          <h1 style={{ fontSize: '3rem', fontFamily: 'var(--font-heading)', marginBottom: '1rem' }}>
+          <h1
+            style={{
+              fontSize: 'clamp(1.75rem, 4vw, 2.5rem)',
+              fontFamily: 'var(--font-heading)',
+              marginBottom: '1rem',
+            }}
+          >
             {t('payment_success') || 'Payment Successful!'}
           </h1>
           <p style={{ opacity: 0.9, fontSize: '1.1rem' }}>

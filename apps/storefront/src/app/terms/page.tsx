@@ -66,7 +66,11 @@ export default function TermsPage() {
       >
         <div>
           <h1
-            style={{ fontSize: '3.5rem', fontFamily: 'var(--font-heading)', marginBottom: '1rem' }}
+            style={{
+              fontSize: 'clamp(1.75rem, 4vw, 2.75rem)',
+              fontFamily: 'var(--font-heading)',
+              marginBottom: '1rem',
+            }}
           >
             {t('Terms and Conditions') || 'Terms and Conditions'}
           </h1>

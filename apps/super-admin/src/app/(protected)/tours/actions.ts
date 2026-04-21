@@ -570,6 +570,11 @@ function parseCapacitySlotOverrides(value: FormDataEntryValue | null) {
 
 function buildTourPayload(formData: FormData) {
   const itinerary = parseItineraryEntries(formData.get('itineraryEntries'));
+  const keywordTags = normalizeMultilineInput(formData.get('keywordTags'));
+  const audienceTags = normalizeMultilineInput(formData.get('audienceTags'));
+  const travelStyleTags = normalizeMultilineInput(formData.get('travelStyleTags'));
+  const seasonalityTags = normalizeMultilineInput(formData.get('seasonalityTags'));
+  const photoExamples = normalizeMultilineInput(formData.get('photoExamples'));
 
   return {
     title: formData.get('title'),
@@ -615,11 +620,18 @@ function buildTourPayload(formData: FormData) {
       admin: {},
       taxonomy: {
         destinationId: parseOptionalText(formData.get('destinationId')),
+        tags: keywordTags,
+        audienceTags,
+        travelStyleTags,
+        seasonalityTags,
       },
       media: {
         altText: parseOptionalText(formData.get('mediaAltText')),
         tags: normalizeMultilineInput(formData.get('mediaTags')),
         qualityNotes: parseOptionalText(formData.get('mediaQualityNotes')),
+        copyrightConfirmed: parseCheckbox(formData.get('photoCopyrightConfirmed')),
+        requirementsAccepted: parseCheckbox(formData.get('photoRequirementsAccepted')),
+        examples: photoExamples,
       },
       summary: {
         shortDescription: parseOptionalText(formData.get('shortDescription')),
@@ -635,6 +647,19 @@ function buildTourPayload(formData: FormData) {
       },
       guide: {},
       logistics: {},
+      ai: {
+        aiEnabled: parseCheckbox(formData.get('aiEnabled')),
+        aiPrompt: parseOptionalText(formData.get('aiPrompt')),
+        aiGeneratedDraft: parseOptionalText(formData.get('aiGeneratedDraft')),
+        aiReviewNotes: parseOptionalText(formData.get('aiReviewNotes')),
+      },
+      inclusions: {
+        foodIncluded: parseCheckbox(formData.get('foodIncluded')),
+        mealTypes: normalizeMultilineInput(formData.get('mealTypes')),
+        mealFormat: parseOptionalText(formData.get('mealFormat')),
+        drinksIncluded: parseOptionalText(formData.get('drinksIncluded')),
+        dietaryRestrictions: normalizeMultilineInput(formData.get('dietaryRestrictions')),
+      },
       important: {
         whatToBring: normalizeMultilineInput(formData.get('whatToBring')),
         notAllowed: normalizeMultilineInput(formData.get('notAllowed')),
@@ -643,6 +668,8 @@ function buildTourPayload(formData: FormData) {
         accessibilityNotes: normalizeMultilineInput(formData.get('accessibilityNotes')),
         ageRestrictions: normalizeMultilineInput(formData.get('ageRestrictions')),
         weatherNotes: normalizeMultilineInput(formData.get('weatherNotes')),
+        emergencyContact: parseOptionalText(formData.get('emergencyContact')),
+        voucherNotes: parseOptionalText(formData.get('voucherNotes')),
       },
       faqs: parseFaqEntries(formData.get('faqEntries')),
       policies: {},
@@ -741,12 +768,40 @@ async function buildOptionPayload(formData: FormData) {
   const merchandisingBadgeOverride = parseOptionalText(formData.get('merchandisingBadgeOverride'));
   const channelPricingOverride = parseOptionalText(formData.get('channelPricingOverride'));
   const guideModeNotes = parseOptionalText(formData.get('guideModeNotes'));
+  const guideMaterials = normalizeMultilineInput(formData.get('guideMaterials'));
+  const guideMaterialLanguages = normalizeMultilineInput(formData.get('guideMaterialLanguages'));
   const channelVisibilityLanguages = normalizeMultilineInput(
     formData.get('channelVisibilityLanguages')
   );
   const availabilityType = parseOptionalText(formData.get('availabilityType'));
   const scheduleTimezone = parseOptionalText(formData.get('scheduleTimezone'));
   const pricingPosture = parseOptionalText(formData.get('pricingPosture'));
+  const maxGroupSize = parseOptionalInteger(formData.get('maxGroupSize'));
+  const durationValidityMode = parseOptionalText(formData.get('durationValidityMode'));
+  const wheelchairAccessible = parseCheckbox(formData.get('wheelchairAccessible'));
+  const skipTheLine = {
+    tickets: parseCheckbox(formData.get('skipTheLineTickets')),
+    separateEntrance: parseCheckbox(formData.get('skipTheLineEntrance')),
+    expressSecurity: parseCheckbox(formData.get('skipTheLineSecurity')),
+    expressElevators: parseCheckbox(formData.get('skipTheLineElevator')),
+  };
+  const meetingAddresses = normalizeMultilineInput(formData.get('meetingAddresses'));
+  const meetingPointPhotoUrl = parseOptionalText(formData.get('meetingPointPhotoUrl'));
+  const arrivalTimingNote = parseOptionalText(formData.get('arrivalTimingNote'));
+  const pickupTimingNote = parseOptionalText(formData.get('pickupTimingNote'));
+  const pickupConfirmationNote = parseOptionalText(formData.get('pickupConfirmationNote'));
+  const pickupDescription = parseOptionalText(formData.get('pickupDescription'));
+  const dropoffAvailable = parseOptionalText(formData.get('dropoffAvailable')) === 'yes';
+  const dropoffDetails = parseOptionalText(formData.get('dropoffDetails'));
+  const transportationTypes = normalizeMultilineInput(formData.get('transportationTypes'));
+  const acceptancePosture = parseOptionalText(formData.get('acceptancePosture'));
+  const engineBehavior = parseOptionalText(formData.get('engineBehavior'));
+  const internalOperationalSetup = parseOptionalText(formData.get('internalOperationalSetup'));
+  const defaultCutoffLabel = parseOptionalText(formData.get('defaultCutoffLabel'));
+  const lastMinuteBookingBehavior = parseOptionalText(formData.get('lastMinuteBookingBehavior'));
+  const slotCutoffOverridesEnabled =
+    parseOptionalText(formData.get('slotCutoffOverridesEnabled')) === 'yes';
+  const slotCutoffOverrideNotes = parseOptionalText(formData.get('slotCutoffOverrideNotes'));
   const optionAddonsRaw =
     typeof formData.get('optionAddons') === 'string'
       ? (formData.get('optionAddons') as string).trim()
@@ -1077,6 +1132,7 @@ async function buildOptionPayload(formData: FormData) {
       merchandising: {
         whoItIsFor,
         durationOverride,
+        durationValidityMode,
         variantLabel,
         differenceFromBase,
         badgeOverride: merchandisingBadgeOverride,
@@ -1107,14 +1163,82 @@ async function buildOptionPayload(formData: FormData) {
         seasonPresets: selectedSeasonPresets,
         slotDefinitions: slotDefinitionRows.length > 0 ? slotDefinitionRows : undefined,
         slotTemplates: slotTemplateRows.length > 0 ? slotTemplateRows : undefined,
+        logistics:
+          logisticsMode ||
+          meetingAddresses.length > 0 ||
+          meetingPointPhotoUrl ||
+          arrivalTimingNote ||
+          pickupTimingNote ||
+          pickupConfirmationNote ||
+          pickupDescription ||
+          dropoffAvailable ||
+          dropoffDetails ||
+          transportationTypes.length > 0 ||
+          maxGroupSize !== null
+            ? {
+                maxGroupSize,
+                durationValidityMode,
+                meetingAddresses:
+                  meetingAddresses.length > 0
+                    ? meetingAddresses.map((address, index) => ({
+                        id: `meeting-address-${index + 1}`,
+                        address,
+                      }))
+                    : undefined,
+                meetingPointPhotoUrl,
+                arrivalTimingNote,
+                pickupTimingNote,
+                pickupConfirmationNote,
+                pickupDescription,
+                dropoffAvailable,
+                dropoffDetails,
+                transportationTypes:
+                  transportationTypes.length > 0
+                    ? transportationTypes.map((label, index) => ({
+                        id: `transport-${index + 1}`,
+                        label,
+                      }))
+                    : undefined,
+              }
+            : undefined,
+        connectivity:
+          acceptancePosture || engineBehavior || internalOperationalSetup
+            ? {
+                acceptancePosture,
+                engineBehavior,
+                internalOperationalSetup,
+              }
+            : undefined,
+        cutoff:
+          defaultCutoffLabel ||
+          lastMinuteBookingBehavior ||
+          slotCutoffOverridesEnabled ||
+          slotCutoffOverrideNotes
+            ? {
+                defaultCutoffLabel,
+                lastMinuteBookingBehavior,
+                slotCutoffOverridesEnabled,
+                slotCutoffOverrideNotes,
+              }
+            : undefined,
       },
       guestExperience: {
         guideModeNotes,
+        guideMaterials:
+          guideMaterials.length > 0
+            ? guideMaterials.map((label, index) => ({
+                id: `guide-material-${index + 1}`,
+                label,
+                languages: guideMaterialLanguages,
+              }))
+            : undefined,
         channelVisibilityLanguages,
         addons: addonRows,
         requiredQuestions,
         conditionalQuestions,
         languageModes: parsedLanguageModes ?? undefined,
+        accessibility: wheelchairAccessible ? { wheelchairAccessible: true } : undefined,
+        skipTheLine: Object.values(skipTheLine).some(Boolean) ? skipTheLine : undefined,
       },
       release: {
         manualSoldOutOverride,
@@ -1209,8 +1333,7 @@ export async function createTourStudioAction(
       typeof formData.get('createRedirectIntent') === 'string'
         ? String(formData.get('createRedirectIntent')).trim().toLowerCase()
         : '';
-    const shouldStartFirstOptionFlow =
-      createRedirectIntent === 'shell' || createRedirectIntent === 'wizard';
+    const shouldStartFirstOptionFlow = createRedirectIntent === 'shell';
 
     const created = await fetchAdminGateway<{ id: string }>('/api/admin/tours', {
       method: 'POST',
@@ -1243,6 +1366,9 @@ export async function createTourStudioAction(
     revalidateCatalogPaths(created.id);
     if (shouldStartFirstOptionFlow) {
       redirect(`/tours/${created.id}?section=options-overview&createOption=1`);
+    }
+    if (createRedirectIntent === 'wizard') {
+      redirect(`/tours/${created.id}?section=product-category`);
     }
     redirect(`/tours/${created.id}`);
   } catch (error) {

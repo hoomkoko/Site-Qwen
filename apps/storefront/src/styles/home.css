@@ -281,7 +281,7 @@
 }
 
 .home-why {
-  padding-block: clamp(3rem, 7vw, 5rem);
+  padding-block: clamp(2.5rem, 5vw, 4rem);
   background: linear-gradient(180deg, rgba(245, 241, 234, 0.8) 0%, rgba(255, 255, 255, 0.96) 100%);
 }
 

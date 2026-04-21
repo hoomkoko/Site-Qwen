@@ -908,6 +908,15 @@ export function OptionStudioEditorForm({
                   <input type="text" name="title" defaultValue={option.title} required />
                 </label>
                 <label className="field">
+                  <span>Reference code</span>
+                  <input
+                    type="text"
+                    name="internalLabel"
+                    defaultValue={asString(identityContent?.internalLabel)}
+                    placeholder="Internal option reference"
+                  />
+                </label>
+                <label className="field">
                   <span>Variant label</span>
                   <input
                     type="text"
@@ -941,21 +950,54 @@ export function OptionStudioEditorForm({
                     defaultValue={asString(identityContent?.optionType)}
                   />
                 </label>
+                <label className="field field-span-full">
+                  <span>Description</span>
+                  <textarea
+                    name="description"
+                    rows={4}
+                    defaultValue={option.description ?? ''}
+                    placeholder="Explain what makes this option distinct."
+                  />
+                </label>
+                <label className="field">
+                  <span>Maximum group size</span>
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    name="maxGroupSize"
+                    defaultValue={toInputValue(
+                      asRecord(operationsContent?.logistics)?.maxGroupSize
+                    )}
+                    placeholder="Optional setup-level cap"
+                  />
+                </label>
+                <label className="field">
+                  <span>Duration or validity</span>
+                  <select
+                    name="durationValidityMode"
+                    defaultValue={
+                      asString(asRecord(operationsContent?.logistics)?.durationValidityMode) ||
+                      'specific_duration'
+                    }
+                  >
+                    <option value="specific_duration">Lasts for a specific duration</option>
+                    <option value="valid_from_date_booked">Valid from date booked</option>
+                    <option value="valid_from_first_activation">Valid from first activation</option>
+                    <option value="valid_on_date_booked">Valid only on the date booked</option>
+                  </select>
+                </label>
+                <label className="field field-span-full">
+                  <span>Duration or validity note</span>
+                  <input
+                    type="text"
+                    name="durationOverride"
+                    defaultValue={asString(merchandisingContent?.durationOverride)}
+                    placeholder="e.g. 2 hours, Valid for 7 days after activation"
+                  />
+                </label>
               </div>
-              <input type="hidden" name="description" value={option.description ?? ''} />
               <input type="hidden" name="summaryBullets" value={joinLines(option.summaryBullets)} />
-              <input
-                type="hidden"
-                name="internalLabel"
-                value={asString(identityContent?.internalLabel) ?? ''}
-              />
-              <input
-                type="hidden"
-                name="privateFlag"
-                value={
-                  asBoolean(identityContent?.isPrivate ?? identityContent?.privateFlag) ? 'on' : ''
-                }
-              />
               <input
                 type="hidden"
                 name="premiumFlag"
@@ -980,11 +1022,6 @@ export function OptionStudioEditorForm({
               />
               <input
                 type="hidden"
-                name="durationOverride"
-                value={asString(merchandisingContent?.durationOverride) ?? ''}
-              />
-              <input
-                type="hidden"
                 name="differenceFromBase"
                 value={asString(merchandisingContent?.differenceFromBase) ?? ''}
               />
@@ -994,6 +1031,16 @@ export function OptionStudioEditorForm({
                 value={asString(merchandisingContent?.ctaCopy) ?? ''}
               />
               <div className="studio-checkbox-grid">
+                <label className="studio-checkbox">
+                  <input
+                    type="checkbox"
+                    name="privateFlag"
+                    defaultChecked={asBoolean(
+                      identityContent?.isPrivate ?? identityContent?.privateFlag
+                    )}
+                  />
+                  <span>Private activity</span>
+                </label>
                 <label className="studio-checkbox">
                   <input
                     type="checkbox"
@@ -1007,6 +1054,61 @@ export function OptionStudioEditorForm({
                   <input type="checkbox" name="isPopular" defaultChecked={option.isPopular} />
                   <span>Popular option</span>
                 </label>
+                <label className="studio-checkbox">
+                  <input
+                    type="checkbox"
+                    name="wheelchairAccessible"
+                    defaultChecked={asBoolean(
+                      asRecord(guestExperienceContent?.accessibility)?.wheelchairAccessible
+                    )}
+                  />
+                  <span>Wheelchair accessible</span>
+                </label>
+              </div>
+              <div className="field field-span-full">
+                <span>Skip-the-line access</span>
+                <div className="studio-checkbox-grid">
+                  <label className="studio-checkbox">
+                    <input
+                      type="checkbox"
+                      name="skipTheLineTickets"
+                      defaultChecked={asBoolean(
+                        asRecord(guestExperienceContent?.skipTheLine)?.tickets
+                      )}
+                    />
+                    <span>Skip the line to get tickets</span>
+                  </label>
+                  <label className="studio-checkbox">
+                    <input
+                      type="checkbox"
+                      name="skipTheLineEntrance"
+                      defaultChecked={asBoolean(
+                        asRecord(guestExperienceContent?.skipTheLine)?.separateEntrance
+                      )}
+                    />
+                    <span>Separate entrance</span>
+                  </label>
+                  <label className="studio-checkbox">
+                    <input
+                      type="checkbox"
+                      name="skipTheLineSecurity"
+                      defaultChecked={asBoolean(
+                        asRecord(guestExperienceContent?.skipTheLine)?.expressSecurity
+                      )}
+                    />
+                    <span>Express security</span>
+                  </label>
+                  <label className="studio-checkbox">
+                    <input
+                      type="checkbox"
+                      name="skipTheLineElevator"
+                      defaultChecked={asBoolean(
+                        asRecord(guestExperienceContent?.skipTheLine)?.expressElevators
+                      )}
+                    />
+                    <span>Express elevators</span>
+                  </label>
+                </div>
               </div>
             </div>
           </section>
@@ -1692,6 +1794,34 @@ export function OptionStudioEditorForm({
               value={languageModes.map((mode) => mode.language).join('\n')}
             />
             <div className="studio-form-grid">
+              <label className="field field-span-full">
+                <span>Guide materials</span>
+                <textarea
+                  name="guideMaterials"
+                  rows={3}
+                  defaultValue={joinLines(
+                    asRecordArray(guestExperienceContent?.guideMaterials).map(
+                      (row) => asString(row.label) ?? ''
+                    )
+                  )}
+                  placeholder="One material per line: Audio guide, Headphones, Information booklet..."
+                />
+              </label>
+              <label className="field field-span-full">
+                <span>Guide material languages</span>
+                <textarea
+                  name="guideMaterialLanguages"
+                  rows={3}
+                  defaultValue={joinLines(
+                    asRecordArray(guestExperienceContent?.guideMaterials).flatMap((row) =>
+                      Array.isArray(row.languages)
+                        ? row.languages.map((language) => asString(language) ?? '').filter(Boolean)
+                        : []
+                    )
+                  )}
+                  placeholder="One language per line"
+                />
+              </label>
               <div className="field field-span-full">
                 <span>Languages &amp; delivery modes</span>
                 <p className="field-hint">Add each language and specify how it is delivered.</p>
@@ -1888,45 +2018,155 @@ export function OptionStudioEditorForm({
                       defaultValue={asString(meetingOverride?.instructions)}
                     />
                   </label>
+                  <label className="field field-span-full">
+                    <span>Additional meeting addresses</span>
+                    <textarea
+                      name="meetingAddresses"
+                      rows={4}
+                      defaultValue={joinLines(
+                        asRecordArray(asRecord(operationsContent?.logistics)?.meetingAddresses).map(
+                          (row) => asString(row.address) ?? ''
+                        )
+                      )}
+                      placeholder="One address per line"
+                    />
+                  </label>
+                  <label className="field">
+                    <span>Meeting point picture URL</span>
+                    <input
+                      type="url"
+                      name="meetingPointPhotoUrl"
+                      defaultValue={asString(
+                        asRecord(operationsContent?.logistics)?.meetingPointPhotoUrl
+                      )}
+                    />
+                  </label>
+                  <label className="field">
+                    <span>Arrival timing</span>
+                    <input
+                      type="text"
+                      name="arrivalTimingNote"
+                      defaultValue={asString(
+                        asRecord(operationsContent?.logistics)?.arrivalTimingNote
+                      )}
+                      placeholder="e.g. Arrive 15 minutes before start"
+                    />
+                  </label>
                 </>
               ) : null}
 
               {logisticsMode === 'pickup' ? (
-                <div className="field field-span-full">
-                  <span>Pickup zones</span>
-                  <p className="field-hint">
-                    Select zones from the global pickup zone list and set an optional per-zone fee.
-                    Pickup timing details are communicated to guests after booking.
-                  </p>
-                  {activePickupZones.length > 0 ? (
-                    <>
-                      <input
-                        type="hidden"
-                        name="pickupZoneSelections"
-                        value={JSON.stringify(pickupZoneSelectionRows)}
-                      />
-                      <InlineRepeaterTable
-                        name="_pickupZoneSelectionsTable"
-                        columns={pickupZoneColumns}
-                        value={pickupZoneSelectionRows}
-                        onChange={(next) => {
-                          setPickupZoneSelectionRows(next);
-                          markDirty();
-                        }}
-                        addLabel="Add zone"
-                        emptyMessage="No pickup zones selected yet."
-                        maxRows={24}
-                      />
-                    </>
-                  ) : (
+                <>
+                  <div className="field field-span-full">
+                    <span>Pickup zones</span>
                     <p className="field-hint">
-                      No global pickup zones are configured yet.{' '}
-                      <Link href="/settings/pickup-zones" className="control-secondary-link">
-                        Manage pickup zones
-                      </Link>
+                      Select zones from the global pickup zone list and set an optional per-zone
+                      fee. Pickup timing details are communicated to guests after booking.
                     </p>
-                  )}
-                </div>
+                    {activePickupZones.length > 0 ? (
+                      <>
+                        <input
+                          type="hidden"
+                          name="pickupZoneSelections"
+                          value={JSON.stringify(pickupZoneSelectionRows)}
+                        />
+                        <InlineRepeaterTable
+                          name="_pickupZoneSelectionsTable"
+                          columns={pickupZoneColumns}
+                          value={pickupZoneSelectionRows}
+                          onChange={(next) => {
+                            setPickupZoneSelectionRows(next);
+                            markDirty();
+                          }}
+                          addLabel="Add zone"
+                          emptyMessage="No pickup zones selected yet."
+                          maxRows={24}
+                        />
+                      </>
+                    ) : (
+                      <p className="field-hint">
+                        No global pickup zones are configured yet.{' '}
+                        <Link href="/settings/pickup-zones" className="control-secondary-link">
+                          Manage pickup zones
+                        </Link>
+                      </p>
+                    )}
+                  </div>
+                  <label className="field">
+                    <span>Pickup timing</span>
+                    <input
+                      type="text"
+                      name="pickupTimingNote"
+                      defaultValue={asString(
+                        asRecord(operationsContent?.logistics)?.pickupTimingNote
+                      )}
+                      placeholder="e.g. 30 to 60 minutes before start"
+                    />
+                  </label>
+                  <label className="field">
+                    <span>Pickup confirmation</span>
+                    <input
+                      type="text"
+                      name="pickupConfirmationNote"
+                      defaultValue={asString(
+                        asRecord(operationsContent?.logistics)?.pickupConfirmationNote
+                      )}
+                      placeholder="e.g. Confirmed the evening before departure"
+                    />
+                  </label>
+                  <label className="field field-span-full">
+                    <span>Pickup description</span>
+                    <textarea
+                      name="pickupDescription"
+                      rows={3}
+                      defaultValue={asString(
+                        asRecord(operationsContent?.logistics)?.pickupDescription
+                      )}
+                    />
+                  </label>
+                </>
+              ) : null}
+
+              {logisticsMode !== 'none' ? (
+                <>
+                  <label className="field">
+                    <span>Drop-off available</span>
+                    <select
+                      name="dropoffAvailable"
+                      defaultValue={
+                        asBoolean(asRecord(operationsContent?.logistics)?.dropoffAvailable)
+                          ? 'yes'
+                          : 'no'
+                      }
+                    >
+                      <option value="no">No</option>
+                      <option value="yes">Yes</option>
+                    </select>
+                  </label>
+                  <label className="field field-span-full">
+                    <span>Drop-off details</span>
+                    <textarea
+                      name="dropoffDetails"
+                      rows={3}
+                      defaultValue={asString(
+                        asRecord(operationsContent?.logistics)?.dropoffDetails
+                      )}
+                    />
+                  </label>
+                  <label className="field field-span-full">
+                    <span>Transportation types</span>
+                    <textarea
+                      name="transportationTypes"
+                      rows={4}
+                      defaultValue={joinLines(
+                        asRecordArray(
+                          asRecord(operationsContent?.logistics)?.transportationTypes
+                        ).map((row) => asString(row.label) ?? '')
+                      )}
+                      placeholder="One transportation type per line"
+                    />
+                  </label>
+                </>
               ) : null}
 
               {logisticsMode === 'none' ? (
@@ -1953,6 +2193,43 @@ export function OptionStudioEditorForm({
               Keep integration-facing booking requirements and guest data capture together before
               the option goes live.
             </p>
+            <div className="field field-span-full">
+              <span>Acceptance posture</span>
+              <select
+                name="acceptancePosture"
+                defaultValue={
+                  asString(asRecord(operationsContent?.connectivity)?.acceptancePosture) || ''
+                }
+              >
+                <option value="">Select posture</option>
+                <option value="instant_confirmation">Instant confirmation</option>
+                <option value="manual_confirmation">Manual confirmation</option>
+                <option value="request_only">Request only</option>
+              </select>
+            </div>
+
+            <div className="field field-span-full">
+              <span>Engine behavior</span>
+              <textarea
+                name="engineBehavior"
+                rows={3}
+                defaultValue={asString(asRecord(operationsContent?.connectivity)?.engineBehavior)}
+                placeholder="Describe any integration or operational engine behavior."
+              />
+            </div>
+
+            <div className="field field-span-full">
+              <span>Internal operational setup</span>
+              <textarea
+                name="internalOperationalSetup"
+                rows={3}
+                defaultValue={asString(
+                  asRecord(operationsContent?.connectivity)?.internalOperationalSetup
+                )}
+                placeholder="Internal notes about supplier confirmation, voucher handling, or API dependencies."
+              />
+            </div>
+
             <div className="field field-span-full">
               <span>Required questions</span>
               <p className="field-hint">
@@ -2065,6 +2342,37 @@ export function OptionStudioEditorForm({
             </p>
             <div className="studio-form-grid">
               <label className="field">
+                <span>Default cut-off</span>
+                <select
+                  name="defaultCutoffLabel"
+                  defaultValue={
+                    asString(asRecord(operationsContent?.cutoff)?.defaultCutoffLabel) || ''
+                  }
+                >
+                  <option value="">Select default cut-off</option>
+                  <option value="1h">1 hour before start</option>
+                  <option value="2h">2 hours before start</option>
+                  <option value="4h">4 hours before start</option>
+                  <option value="12h">12 hours before start</option>
+                  <option value="24h">24 hours before start</option>
+                  <option value="custom">Custom / see notes</option>
+                </select>
+              </label>
+              <label className="field">
+                <span>Last-minute booking behavior</span>
+                <select
+                  name="lastMinuteBookingBehavior"
+                  defaultValue={
+                    asString(asRecord(operationsContent?.cutoff)?.lastMinuteBookingBehavior) || ''
+                  }
+                >
+                  <option value="">Select behavior</option>
+                  <option value="allow">Allow if capacity exists</option>
+                  <option value="manual_review">Manual review required</option>
+                  <option value="block">Do not allow</option>
+                </select>
+              </label>
+              <label className="field">
                 <span>Free cancellation until (hours before start)</span>
                 <p className="field-hint">This is the main cancellation model for v1.</p>
                 <input
@@ -2073,6 +2381,31 @@ export function OptionStudioEditorForm({
                   min="0"
                   name="cancellationHrs"
                   defaultValue={option.cancellationHrs ?? ''}
+                />
+              </label>
+              <label className="field field-span-full">
+                <span>Time-slot cut-off overrides</span>
+                <select
+                  name="slotCutoffOverridesEnabled"
+                  defaultValue={
+                    asBoolean(asRecord(operationsContent?.cutoff)?.slotCutoffOverridesEnabled)
+                      ? 'yes'
+                      : 'no'
+                  }
+                >
+                  <option value="no">Use one default cut-off</option>
+                  <option value="yes">Allow per-slot cut-off overrides</option>
+                </select>
+              </label>
+              <label className="field field-span-full">
+                <span>Cut-off override notes</span>
+                <textarea
+                  name="slotCutoffOverrideNotes"
+                  rows={3}
+                  defaultValue={asString(
+                    asRecord(operationsContent?.cutoff)?.slotCutoffOverrideNotes
+                  )}
+                  placeholder="Explain how slot-level overrides should work operationally."
                 />
               </label>
               <label className="field field-span-full">

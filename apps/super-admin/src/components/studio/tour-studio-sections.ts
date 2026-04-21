@@ -1,19 +1,18 @@
 export const TOUR_STUDIO_SECTIONS = [
-  ['basics', 'Basics'],
-  ['summary-trust', 'Summary & Trust'],
-  ['media', 'Media'],
-  ['highlights', 'Highlights'],
-  ['description', 'Description'],
-  ['includes-excludes', 'Includes / Excludes'],
-  ['itinerary', 'Itinerary'],
-  ['important-info', 'Important Information'],
-  ['merchandising-seo', 'Merchandising & SEO'],
-  ['options-overview', 'Options Overview'],
+  ['product-category', 'Product category'],
+  ['ai-content-creator', 'AI content creator'],
+  ['main-information', 'Main information'],
+  ['locations', 'Locations'],
+  ['keywords', 'Keywords'],
+  ['inclusions', 'Inclusions'],
+  ['extra-information', 'Extra information'],
+  ['photos', 'Photos'],
+  ['options', 'Options'],
 ] as const;
 
 export type TourStudioSection = (typeof TOUR_STUDIO_SECTIONS)[number][0];
 
-export const DEFAULT_TOUR_STUDIO_SECTION: TourStudioSection = 'basics';
+export const DEFAULT_TOUR_STUDIO_SECTION: TourStudioSection = 'product-category';
 
 export const TOUR_STUDIO_SECTION_LABELS: Record<TourStudioSection, string> = Object.fromEntries(
   TOUR_STUDIO_SECTIONS
@@ -27,12 +26,21 @@ export function isTourStudioSection(value: string | undefined): value is TourStu
 export function resolveTourStudioSection(value: string | undefined): TourStudioSection | undefined {
   if (!value) return undefined;
   if (isTourStudioSection(value)) return value;
-  if (value === 'taxonomy') return 'basics';
-  if (value === 'about-activity') return 'summary-trust';
-  if (value === 'content') return 'description';
-  if (value === 'homepage-merchandising') return 'merchandising-seo';
-  if (value === 'availability') return 'options-overview';
-  if (value === 'meeting-point') return 'options-overview';
-  if (value === 'preview') return 'options-overview';
+  if (value === 'basics' || value === 'taxonomy') return 'product-category';
+  if (value === 'summary-trust') return 'ai-content-creator';
+  if (value === 'highlights' || value === 'description' || value === 'content')
+    return 'main-information';
+  if (value === 'itinerary') return 'locations';
+  if (value === 'merchandising-seo' || value === 'homepage-merchandising') return 'keywords';
+  if (value === 'includes-excludes') return 'inclusions';
+  if (value === 'important-info') return 'extra-information';
+  if (value === 'media') return 'photos';
+  if (
+    value === 'options-overview' ||
+    value === 'availability' ||
+    value === 'meeting-point' ||
+    value === 'preview'
+  )
+    return 'options';
   return undefined;
 }

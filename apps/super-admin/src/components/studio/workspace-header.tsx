@@ -128,7 +128,7 @@ export function WorkspaceHeader({
                 className="ts-more-item"
                 onClick={() => {
                   setMoreOpen(false);
-                  onFocusSection('merchandising-seo');
+                  onFocusSection('keywords');
                 }}
               >
                 Homepage & Merchandising

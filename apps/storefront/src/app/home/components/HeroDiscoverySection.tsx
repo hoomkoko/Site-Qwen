@@ -76,7 +76,7 @@ export function HeroDiscoverySection({
       />
       <div className="home-hero__veil absolute inset-0 -z-2 bg-gradient-to-b from-[rgba(8,27,48,0.18)] via-[rgba(8,27,48,0.52)] to-[rgba(8,27,48,0.65)]" />
 
-      <div className="home-hero__inner container mx-auto flex w-full flex-col items-center px-8 pt-0 pb-[clamp(4rem,10vw,7rem)] text-center max-[480px]:px-4 max-md:px-5 max-md:pb-8 md:pt-[clamp(5rem,12vw,8rem)]">
+      <div className="home-hero__inner container mx-auto flex w-full flex-col items-center px-8 pt-0 pb-[clamp(3rem,6vw,5rem)] text-center max-[480px]:px-4 max-md:px-5 max-md:pb-8 md:pt-[clamp(3rem,7vw,5.5rem)]">
         <h1
           className="home-hero__title mt-4 mb-0 max-w-[22ch] text-[clamp(2.1rem,6vw,4rem)] leading-[1.06] text-white! [&_.accent-text]:bg-linear-to-br [&_.accent-text]:from-white [&_.accent-text]:to-[#2e94be] [&_.accent-text]:bg-clip-text [&_.accent-text]:[-webkit-background-clip:text] [&_.accent-text]:[-webkit-text-fill-color:transparent]"
           dangerouslySetInnerHTML={{ __html: heading }}

@@ -4,22 +4,14 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import type { StudioMutationState } from '@/app/(protected)/tours/actions';
-import { StatusBadge } from '@/components/shell/status-badge';
 import type { MediaPickerAsset } from '@/components/feature/media/media-picker-field';
 import type { SuperAdminTourStudio } from '@/lib/super-admin-studio-data';
 
 import { OptionStudioDrawer } from './option-studio-drawer';
 import { PreviewDialog } from './preview-dialog';
-import { RightRail } from './right-rail';
 import { TourStudioEditorForm } from './tour-studio-editor-form';
-import {
-  type FormSection,
-  SECTION_CARDS,
-  resolveTabForSection,
-  getFirstSectionForTab,
-} from './tour-studio-section-cards';
-import { DEFAULT_TAB, TAB_OVERVIEW_IDS, type TourStudioTabId } from './tour-studio-tab-defs';
-import { TourStudioTabNav } from './tour-studio-tab-nav';
+import { type FormSection, getFirstSectionForTab } from './tour-studio-section-cards';
+import { DEFAULT_TAB, type TourStudioTabId } from './tour-studio-tab-defs';
 import { WorkspaceHeader } from './workspace-header';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -27,15 +19,6 @@ import { WorkspaceHeader } from './workspace-header';
 type OnboardingStep = 'option' | 'media' | 'pricing' | 'studio';
 
 type DrawerState = 'closed' | 'list' | string; // 'closed' | 'list' | optionId
-
-function formatPricingBasisLabel(value: string | null | undefined) {
-  const normalized = (value ?? '').trim();
-  if (!normalized) return 'Pricing basis pending';
-  return normalized
-    .toLowerCase()
-    .replaceAll('_', ' ')
-    .replace(/\b\w/g, (char) => char.toUpperCase());
-}
 
 // ─── Main workspace ───────────────────────────────────────────────────────────
 
@@ -69,11 +52,12 @@ export function TourStudioWorkspace({
   initialPreviewOpen?: boolean;
 }) {
   const router = useRouter();
+  void showPhase3Nav;
   const sectionByOnboardingStep: Record<OnboardingStep, FormSection> = {
-    option: 'options-overview',
-    media: 'media',
-    pricing: 'options-overview',
-    studio: 'basics',
+    option: 'options',
+    media: 'photos',
+    pricing: 'options',
+    studio: 'product-category',
   };
   const initialFocusedSection = onboarding
     ? sectionByOnboardingStep[onboardingStep]
@@ -81,9 +65,6 @@ export function TourStudioWorkspace({
 
   const [onboardingActive, setOnboardingActive] = useState(onboarding);
   const [focusedSection, setFocusedSection] = useState<FormSection>(initialFocusedSection);
-  const [activeTab, setActiveTab] = useState<TourStudioTabId>(() =>
-    onboarding ? resolveTabForSection(sectionByOnboardingStep[onboardingStep]) : initialTab
-  );
   const requiresFirstOption = studio.options.length === 0;
   const [previewOpen, setPreviewOpen] = useState(initialPreviewOpen);
   const [editorDirty, setEditorDirty] = useState(false);
@@ -101,12 +82,6 @@ export function TourStudioWorkspace({
 
   const handleFocusSection = useCallback((section: FormSection) => {
     setFocusedSection(section);
-    setActiveTab(resolveTabForSection(section));
-  }, []);
-
-  const handleTabChange = useCallback((tab: TourStudioTabId) => {
-    setActiveTab(tab);
-    setFocusedSection(getFirstSectionForTab(tab));
   }, []);
   const handleOpenPreview = useCallback(() => setPreviewOpen(true), []);
   const handleClosePreview = useCallback(() => setPreviewOpen(false), []);
@@ -130,8 +105,8 @@ export function TourStudioWorkspace({
       if (completedFirstOption) {
         setOnboardingActive(false);
         setDrawerState('closed');
-        handleFocusSection('options-overview');
-        router.replace(`/tours/${studio.tour.id}?section=options-overview`);
+        handleFocusSection('options');
+        router.replace(`/tours/${studio.tour.id}?section=options`);
         return;
       }
 
@@ -146,21 +121,21 @@ export function TourStudioWorkspace({
   const handleOnboardingStep = useCallback(
     (step: OnboardingStep) => {
       if (step === 'option') {
-        handleFocusSection('options-overview');
+        handleFocusSection('options');
         setPreviewOpen(false);
         setDrawerState(requiresFirstOption ? 'create' : 'list');
         return;
       }
       setDrawerState('closed');
       if (step === 'media') {
-        handleFocusSection('media');
+        handleFocusSection('photos');
         return;
       }
       if (step === 'pricing') {
-        handleFocusSection('options-overview');
+        handleFocusSection('options');
         return;
       }
-      handleFocusSection('basics');
+      handleFocusSection('product-category');
     },
     [handleFocusSection, requiresFirstOption]
   );
@@ -207,35 +182,6 @@ export function TourStudioWorkspace({
 
   const drawerOpen = drawerState !== 'closed';
   const drawerInitialOptionId = drawerState === 'list' ? null : drawerState;
-  const visibleCards = useMemo(
-    () =>
-      showPhase3Nav
-        ? SECTION_CARDS.filter((card) => TAB_OVERVIEW_IDS[activeTab].includes(card.overviewId))
-        : SECTION_CARDS,
-    [activeTab, showPhase3Nav]
-  );
-  const tabAlerts = useMemo(() => {
-    const alerts: Partial<Record<TourStudioTabId, { blockers: number; warnings: number }>> = {};
-
-    (Object.keys(TAB_OVERVIEW_IDS) as TourStudioTabId[]).forEach((tabId) => {
-      const tabCards = SECTION_CARDS.filter((card) =>
-        TAB_OVERVIEW_IDS[tabId].includes(card.overviewId)
-      );
-      alerts[tabId] = tabCards.reduce(
-        (acc, card) => {
-          const state = card.getCompletionState(studio);
-          const warnings = card.getWarnings(studio).length;
-          if (state === 'blocked') acc.blockers += 1;
-          if (warnings > 0 || state === 'watch') acc.warnings += 1;
-          return acc;
-        },
-        { blockers: 0, warnings: 0 }
-      );
-    });
-
-    return alerts;
-  }, [studio]);
-
   return (
     <div className="ts-workspace">
       <WorkspaceHeader
@@ -324,17 +270,6 @@ export function TourStudioWorkspace({
         </section>
       )}
 
-      {showPhase3Nav ? (
-        <TourStudioTabNav
-          activeTab={activeTab}
-          focusedSection={focusedSection}
-          visibleCards={visibleCards}
-          tabAlerts={tabAlerts}
-          onTabChange={handleTabChange}
-          onSectionChange={handleFocusSection}
-        />
-      ) : null}
-
       <div className="ts-body">
         <main className="ts-overview">
           <TourStudioEditorForm
@@ -349,88 +284,7 @@ export function TourStudioWorkspace({
               optionId ? handleOpenOption(optionId) : handleOpenOptions()
             }
           />
-
-          <section className="ts-options-inline">
-            <div className="ts-options-inline-head">
-              <span className="ts-section-card-kicker">Options</span>
-              <h3>Sellable options ({studio.options.length})</h3>
-              <button type="button" className="ts-section-action-link" onClick={handleOpenOptions}>
-                Open options drawer
-              </button>
-            </div>
-
-            {studio.options.length === 0 ? (
-              <div className="ts-drawer-empty">
-                <strong>No options yet</strong>
-                <p>Create the first sellable option so this tour can be booked.</p>
-                <button type="button" className="control-primary-link" onClick={handleOpenOptions}>
-                  Create first option
-                </button>
-              </div>
-            ) : (
-              <div className="studio-card-grid">
-                {studio.options.map((option) => (
-                  <article key={option.id} className="option-summary-card">
-                    <div className="option-summary-head">
-                      <div>
-                        <strong>{option.title}</strong>
-                        {option.variantLabel ? <span>{option.variantLabel}</span> : null}
-                        <span>Status: {option.status}</span>
-                        <span>
-                          {option.isDefault ? 'Default' : 'Not default'}
-                          {option.isPopular ? ' · Popular' : ''}
-                        </span>
-                      </div>
-                      <StatusBadge tone={option.state}>{option.readinessScore}%</StatusBadge>
-                    </div>
-                    <div className="option-summary-facts">
-                      <span>{option.priceLabel}</span>
-                      <span>Pricing basis: {formatPricingBasisLabel(option.pricingType)}</span>
-                      <span>{option.scheduleSummary}</span>
-                      <span>
-                        {option.timeSlots.length > 0
-                          ? `${option.timeSlots.length} time slot${option.timeSlots.length === 1 ? '' : 's'}`
-                          : 'No time slots configured'}
-                      </span>
-                      <span>{option.cancellationSummary}</span>
-                    </div>
-                    <div className="option-summary-facts">
-                      <span>{option.languageSummary}</span>
-                      <span>{option.meetingSummary}</span>
-                      <span>
-                        {option.availabilityNote?.trim().length
-                          ? option.availabilityNote
-                          : 'No availability note'}
-                      </span>
-                    </div>
-                    <div className="option-summary-actions">
-                      {option.isDefault && (
-                        <span className="ts-option-badge ts-option-badge-default">Default</span>
-                      )}
-                      {option.isPopular && (
-                        <span className="ts-option-badge ts-option-badge-popular">Popular</span>
-                      )}
-                      <button
-                        type="button"
-                        className="control-secondary-link option-edit-link"
-                        onClick={() => handleOpenOption(option.id)}
-                      >
-                        Edit option
-                      </button>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            )}
-          </section>
         </main>
-
-        <RightRail
-          studio={studio}
-          onFocusSection={handleFocusSection}
-          onOpenPreview={handleOpenPreview}
-          onOpenOptions={handleOpenOptions}
-        />
       </div>
 
       {previewOpen && (

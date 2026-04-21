@@ -128,6 +128,13 @@ function getDefaultOption(studio: SuperAdminTourStudio): TourStudioOptionCard | 
   return studio.options.find((option) => option.isDefault) ?? studio.options[0] ?? null;
 }
 
+function getCompletionPercent(
+  sectionStatus: Record<TourStudioSection, 'ready' | 'watch' | 'blocked'>
+) {
+  const readyCount = TOUR_STUDIO_SECTIONS.filter(([id]) => sectionStatus[id] === 'ready').length;
+  return Math.round((readyCount / TOUR_STUDIO_SECTIONS.length) * 100);
+}
+
 // --- Tour Studio form ---------------------------------------------------------
 
 // --- Main component -----------------------------------------------------------
@@ -141,7 +148,6 @@ export function TourStudioEditorForm({
   createCta,
   dialogMode,
   showInternalHeader = true,
-  showInternalSectionNav = true,
   onSectionChange,
   onDirtyChange,
   onOpenOptions,
@@ -210,7 +216,6 @@ export function TourStudioEditorForm({
   const admin = asRecord(tourContent?.admin);
   const media = asRecord(tourContent?.media);
   const summary = asRecord(tourContent?.summary);
-  const aboutActivity = asRecord(tourContent?.aboutActivity);
   const importantDetails = asRecord(tourContent?.important);
   const seo = asRecord(tourContent?.seo);
 
@@ -293,6 +298,14 @@ export function TourStudioEditorForm({
     () => getTourStudioOwnership(currentSection ?? DEFAULT_TOUR_STUDIO_SECTION),
     [currentSection]
   );
+  const completionPct = getCompletionPercent(sectionStatus);
+  const currentSectionIndex = TOUR_STUDIO_SECTIONS.findIndex(([id]) => id === currentSection);
+  const previousSection =
+    currentSectionIndex > 0 ? TOUR_STUDIO_SECTIONS[currentSectionIndex - 1]?.[0] : null;
+  const nextSection =
+    currentSectionIndex >= 0 && currentSectionIndex < TOUR_STUDIO_SECTIONS.length - 1
+      ? TOUR_STUDIO_SECTIONS[currentSectionIndex + 1]?.[0]
+      : null;
 
   return (
     <form action={formAction} className="studio-form studio-guided-form" onChange={markDirty}>
@@ -304,9 +317,10 @@ export function TourStudioEditorForm({
         <header className="studio-guided-form-header">
           <div>
             <span className="panel-kicker">Tour Studio</span>
-            <h2>{isCreate ? 'Create draft tour' : 'Guided tour authoring'}</h2>
+            <h2>{isCreate ? 'Create product' : 'Product workflow'}</h2>
             <p className="field-hint">
-              Work section-by-section, then publish only when blockers are clear.
+              Follow the approved 9-step product flow, then manage sellable options from the final
+              step.
             </p>
             {!dialogMode && (
               <GuardedBackLink href="/tours" confirmDiscard={confirmDiscard}>
@@ -322,841 +336,1012 @@ export function TourStudioEditorForm({
           {state.message || 'Save failed. Please review the form and try again.'}
         </p>
       ) : null}
-
-      {showInternalSectionNav ? (
-        <nav className="studio-section-nav-inline" aria-label="Tour sections">
-          {TOUR_STUDIO_SECTIONS.map(([id, label]) => (
-            <a
-              key={id}
-              href={`#tour-${id}`}
-              className="studio-section-nav-link"
-              data-active={currentSection === id ? 'true' : 'false'}
-              onClick={(event) => {
-                event.preventDefault();
-                setActiveSection(id);
-                onSectionChange?.(id);
-                requestAnimationFrame(() => {
-                  const el = document.getElementById(`tour-${id}`);
-                  el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                });
-              }}
-            >
-              <span>{label}</span>
-              <StatusBadge tone={sectionStatus[id]}>{sectionStatus[id]}</StatusBadge>
-            </a>
-          ))}
-        </nav>
-      ) : null}
-      <p className="field-hint">
-        <strong>Ownership:</strong> {ownership.summary}
-      </p>
-      {/* -- Basics ----------------------------------------------------------- */}
-      <section
-        id="tour-basics"
-        className="studio-guided-section"
-        data-collapsed={currentSection !== 'basics' ? 'true' : 'false'}
-      >
-        <div className="studio-guided-section-head">
-          <h3>Basics</h3>
-          <StatusBadge tone={sectionStatus.basics}>{sectionStatus.basics}</StatusBadge>
-        </div>
-        <p>Define product identity and core catalog shell metadata.</p>
-        <div className="studio-form-grid">
-          <label className="field">
-            <span>Title</span>
-            <input type="text" name="title" defaultValue={studio.tour.title} required />
-          </label>
-          <label className="field">
-            <span>Status</span>
-            <select name="status" defaultValue={studio.status}>
-              <option value="draft">Draft</option>
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
-            </select>
-          </label>
-          <label className="field">
-            <span>Slug</span>
-            <input type="text" name="slug" defaultValue={studio.slug ?? ''} />
-          </label>
-          <label className="field">
-            <span>Subtitle</span>
-            <input type="text" name="subtitle" defaultValue={studio.subtitle ?? ''} />
-          </label>
-          <label className="field">
-            <span>Category</span>
-            <select name="categoryId" defaultValue={studio.categoryId ?? ''}>
-              <option value="">Select category</option>
-              {studio.categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="field">
-            <span>Destination</span>
-            <select name="destinationId" defaultValue={studio.destinationId ?? ''}>
-              <option value="">Select destination</option>
-              {studio.destinations.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="field">
-            <span>Location</span>
-            <select name="locationId" defaultValue={studio.locationId ?? ''}>
-              <option value="">Select location</option>
-              {studio.locations.map((l) => (
-                <option key={l.id} value={l.id}>
-                  {l.name}
-                  {l.country ? ` (${l.country})` : ''}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="field">
-            <span>Marketing duration label</span>
-            <input type="text" name="durationText" defaultValue={studio.durationText ?? ''} />
-          </label>
-        </div>
-        <ValidationSummaryPanel
-          title="Basics validation"
-          hideWhenClean
-          issues={[
-            ...(!studio.slug ? issues(['Slug is still missing.'], 'warning') : []),
-            ...(!studio.categoryId ? issues(['Category is still missing.'], 'warning') : []),
-            ...(!studio.destinationId ? issues(['Destination is still missing.'], 'warning') : []),
-            ...(!studio.locationId ? issues(['Location is still missing.'], 'warning') : []),
-          ]}
-        />
-      </section>
-
-      {/* -- Summary & Trust ------------------------------------------- */}
-      <section
-        id="tour-summary-trust"
-        className="studio-guided-section"
-        data-collapsed={currentSection !== 'summary-trust' ? 'true' : 'false'}
-      >
-        <div className="studio-guided-section-head">
-          <h3>Summary & Trust</h3>
-          <StatusBadge tone={sectionStatus['summary-trust']}>
-            {sectionStatus['summary-trust']}
-          </StatusBadge>
-        </div>
-        <p>
-          Product-level trust signals and shared marketing posture shown on the product detail page.
-        </p>
-        <div className="studio-fact-grid">
-          <div>
-            <span>From price</span>
-            <strong>{studio.fromPriceSummary}</strong>
+      <div className="ts-product-wizard-shell">
+        <aside className="ts-product-progress-card" aria-label="Product progress">
+          <div className="ts-product-progress-top">
+            <span className="ts-option-progress-kicker">
+              {isCreate ? 'New product' : 'Current product'}
+            </span>
+            <strong>{studio.tour.title || 'Untitled product'}</strong>
+            <p>{completionPct}% complete</p>
           </div>
-          <div>
-            <span>Active options</span>
-            <strong>{studio.activeOptionsCount}</strong>
+          <div className="ts-option-progress-meter" aria-hidden="true">
+            <span style={{ width: `${completionPct}%` }} />
           </div>
-          <div>
-            <span>Aggregated logistics</span>
-            <strong>{studio.aggregatedLogisticsSummary}</strong>
+          <div className="ts-option-progress-list">
+            {TOUR_STUDIO_SECTIONS.map(([id, label], index) => (
+              <button
+                key={id}
+                type="button"
+                className="ts-option-progress-step"
+                data-active={currentSection === id ? 'true' : undefined}
+                data-state={sectionStatus[id]}
+                onClick={() => {
+                  setActiveSection(id);
+                  onSectionChange?.(id);
+                }}
+              >
+                <span className="ts-option-progress-step-num">{index + 1}</span>
+                <span className="ts-option-progress-step-copy">
+                  <strong>{label}</strong>
+                  <span>
+                    {sectionStatus[id] === 'ready'
+                      ? 'Ready'
+                      : sectionStatus[id] === 'blocked'
+                        ? 'Needs attention'
+                        : 'In progress'}
+                  </span>
+                </span>
+              </button>
+            ))}
           </div>
-          <div>
-            <span>Duration label</span>
-            <strong>{studio.durationText || 'Set in Basics'}</strong>
-          </div>
-        </div>
-        <div className="studio-fact-grid">
-          <div>
-            <span>Aggregated languages</span>
-            <strong>{studio.aggregatedLanguageSummary}</strong>
-          </div>
-          <div>
-            <span>Aggregated cancellation</span>
-            <strong>{studio.aggregatedCancellationSummary}</strong>
-          </div>
-          <div>
-            <span>Default option</span>
-            <strong>{defaultOption?.title ?? 'Missing'}</strong>
-          </div>
-        </div>
-        <p className="field-hint">
-          Price, language, logistics, and cancellation summaries are derived from active options and
-          shown here as read-only product rollups.
-        </p>
-        <div className="studio-checkbox-grid">
-          <label className="studio-checkbox">
-            <input
-              type="checkbox"
-              name="reserveNowPayLater"
-              defaultChecked={asBoolean(aboutActivity?.reserveNowPayLater)}
-            />
-            <span>Reserve now pay later</span>
-          </label>
-        </div>
-      </section>
-
-      {/* -- Media ------------------------------------------------------------ */}
-      <section
-        id="tour-media"
-        className="studio-guided-section"
-        data-collapsed={currentSection !== 'media' ? 'true' : 'false'}
-      >
-        <div className="studio-guided-section-head">
-          <h3>Media</h3>
-          <StatusBadge tone={sectionStatus.media}>{sectionStatus.media}</StatusBadge>
-        </div>
-        <p>Control hero and gallery quality.</p>
-        <div className="studio-form-grid">
-          <div className="field-span-full">
-            <MediaPickerField
-              name="mainImage"
-              label="Hero image"
-              defaultValue={studio.heroImage ?? ''}
-              assets={mediaAssets}
-              hint="Primary hero shown on listing cards and tour detail pages."
-              onChange={markDirty}
-            />
-          </div>
-          <div className="field-span-full">
-            <MediaPickerMultiField
-              name="gallery"
-              label="Gallery images"
-              defaultValue={joinLines(studio.gallery)}
-              assets={mediaAssets}
-              hint="Additional images for the gallery carousel (one per line, or browse to select)."
-              onChange={markDirty}
-            />
-          </div>
-          <label className="field">
-            <span>Media alt text</span>
-            <input type="text" name="mediaAltText" defaultValue={asString(media?.altText)} />
-          </label>
-          <label className="field">
-            <span>Media tags</span>
-            <textarea
-              name="mediaTags"
-              rows={3}
-              defaultValue={joinLines(asStringList(media?.tags))}
-            />
-          </label>
-          <label className="field">
-            <span>Quality notes</span>
-            <textarea
-              name="mediaQualityNotes"
-              rows={3}
-              defaultValue={asString(media?.qualityNotes)}
-            />
-          </label>
-          <label className="field">
-            <span>Video URL</span>
-            <input
-              type="url"
-              name="videoUrl"
-              defaultValue={studio.videoUrl ?? ''}
-              onChange={(event) => {
-                setVideoUrlState(event.target.value);
-                markDirty();
-              }}
-            />
-          </label>
-          <label className="field">
-            <span>Vertical video</span>
-            <input
-              type="url"
-              name="verticalVideo"
-              defaultValue={studio.verticalVideo ?? ''}
-              onChange={(event) => {
-                setVerticalVideoState(event.target.value);
-                markDirty();
-              }}
-            />
-          </label>
-        </div>
-        {videoUrlState.trim() || verticalVideoState.trim() ? (
-          <div className="field field-span-full">
-            <span className="studio-preset-label">Video preview</span>
-            <p className="field-hint">
-              {videoUrlState.trim()
-                ? `Primary: ${videoUrlState.trim()}`
-                : `Vertical: ${verticalVideoState.trim()}`}
+          <p className="field-hint">
+            <strong>Ownership:</strong> {ownership.summary}
+          </p>
+        </aside>
+        <div className="ts-product-wizard-main">
+          {/* -- Basics ----------------------------------------------------------- */}
+          <section
+            id="tour-product-category"
+            className="studio-guided-section"
+            data-collapsed={currentSection !== 'product-category' ? 'true' : 'false'}
+          >
+            <div className="studio-guided-section-head">
+              <h3>Product category</h3>
+              <StatusBadge tone={sectionStatus['product-category']}>
+                {sectionStatus['product-category']}
+              </StatusBadge>
+            </div>
+            <p>
+              Classify the product first so the rest of the authoring flow follows the correct
+              structure.
             </p>
-            <a
-              className="control-secondary-link"
-              href={(videoUrlState.trim() || verticalVideoState.trim()) as string}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Open video
-            </a>
-          </div>
-        ) : null}
-      </section>
-
-      <input type="hidden" name="optionsOrder" value={studio.options.map((o) => o.id).join(',')} />
-
-      {/* Highlights */}
-      <section
-        id="tour-highlights"
-        className="studio-guided-section"
-        data-collapsed={currentSection !== 'highlights' ? 'true' : 'false'}
-      >
-        <div className="studio-guided-section-head">
-          <h3>Highlights</h3>
-          <StatusBadge tone={sectionStatus.highlights}>{sectionStatus.highlights}</StatusBadge>
-        </div>
-        <p>Write the key bullets that sell this product quickly in lists and PDP headers.</p>
-        <div className="studio-form-grid">
-          <label className="field field-span-full">
-            <span>Highlights</span>
-            <textarea name="highlights" rows={4} defaultValue={joinLines(studio.highlights)} />
-          </label>
-        </div>
-      </section>
-
-      {/* Description */}
-      <section
-        id="tour-description"
-        className="studio-guided-section"
-        data-collapsed={currentSection !== 'description' ? 'true' : 'false'}
-      >
-        <div className="studio-guided-section-head">
-          <h3>Description</h3>
-          <StatusBadge tone={sectionStatus.description}>{sectionStatus.description}</StatusBadge>
-        </div>
-        <p>Maintain short and long marketing copy for storefront detail pages.</p>
-        <div className="studio-form-grid">
-          <label className="field field-span-full">
-            <span>Short description</span>
-            <textarea
-              name="shortDescription"
-              rows={3}
-              defaultValue={asString(summary?.shortDescription)}
+            <div className="studio-form-grid">
+              <label className="field">
+                <span>Status</span>
+                <select name="status" defaultValue={studio.status}>
+                  <option value="draft">Draft</option>
+                  <option value="active">Active</option>
+                  <option value="inactive">Inactive</option>
+                </select>
+              </label>
+              <label className="field">
+                <span>Slug</span>
+                <input type="text" name="slug" defaultValue={studio.slug ?? ''} />
+              </label>
+              <label className="field">
+                <span>Category</span>
+                <select name="categoryId" defaultValue={studio.categoryId ?? ''}>
+                  <option value="">Select category</option>
+                  {studio.categories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="field">
+                <span>Destination</span>
+                <select name="destinationId" defaultValue={studio.destinationId ?? ''}>
+                  <option value="">Select destination</option>
+                  {studio.destinations.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="field">
+                <span>Location</span>
+                <select name="locationId" defaultValue={studio.locationId ?? ''}>
+                  <option value="">Select location</option>
+                  {studio.locations.map((l) => (
+                    <option key={l.id} value={l.id}>
+                      {l.name}
+                      {l.country ? ` (${l.country})` : ''}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <ValidationSummaryPanel
+              title="Basics validation"
+              hideWhenClean
+              issues={[
+                ...(!studio.slug ? issues(['Slug is still missing.'], 'warning') : []),
+                ...(!studio.categoryId ? issues(['Category is still missing.'], 'warning') : []),
+                ...(!studio.destinationId
+                  ? issues(['Destination is still missing.'], 'warning')
+                  : []),
+                ...(!studio.locationId ? issues(['Location is still missing.'], 'warning') : []),
+              ]}
             />
-          </label>
-          <label className="field field-span-full">
-            <span>Long description</span>
-            <textarea name="description" rows={5} defaultValue={studio.description ?? ''} />
-          </label>
-        </div>
-      </section>
+          </section>
 
-      {/* Includes / Excludes */}
-      <section
-        id="tour-includes-excludes"
-        className="studio-guided-section"
-        data-collapsed={currentSection !== 'includes-excludes' ? 'true' : 'false'}
-      >
-        <div className="studio-guided-section-head">
-          <h3>Includes / Excludes</h3>
-          <StatusBadge tone={sectionStatus['includes-excludes']}>
-            {sectionStatus['includes-excludes']}
-          </StatusBadge>
-        </div>
-        <p>Clarify what guests get and what they must plan separately.</p>
-        <div className="studio-form-grid">
-          <label className="field">
-            <span>Includes</span>
-            <textarea name="includes" rows={4} defaultValue={joinLines(studio.includes)} />
-          </label>
-          <label className="field">
-            <span>Excludes</span>
-            <textarea name="excludes" rows={4} defaultValue={joinLines(studio.excludes)} />
-          </label>
-        </div>
-      </section>
+          {/* -- Summary & Trust ------------------------------------------- */}
+          <section
+            id="tour-ai-content-creator"
+            className="studio-guided-section"
+            data-collapsed={currentSection !== 'ai-content-creator' ? 'true' : 'false'}
+          >
+            <div className="studio-guided-section-head">
+              <h3>AI content creator</h3>
+              <StatusBadge tone={sectionStatus['ai-content-creator']}>
+                {sectionStatus['ai-content-creator']}
+              </StatusBadge>
+            </div>
+            <p>
+              Use AI as an enrichment step, not as the source of truth for the final product copy.
+            </p>
+            <div className="studio-form-grid">
+              <label className="studio-checkbox">
+                <input
+                  type="checkbox"
+                  name="aiEnabled"
+                  defaultChecked={Boolean(asRecord(tourContent?.ai)?.aiEnabled)}
+                />
+                <span>Enable AI-assisted drafting for this product</span>
+              </label>
+              <label className="field field-span-full">
+                <span>AI prompt</span>
+                <textarea
+                  name="aiPrompt"
+                  rows={3}
+                  defaultValue={asString(asRecord(tourContent?.ai)?.aiPrompt)}
+                />
+              </label>
+              <label className="field field-span-full">
+                <span>AI-generated draft</span>
+                <textarea
+                  name="aiGeneratedDraft"
+                  rows={4}
+                  defaultValue={asString(asRecord(tourContent?.ai)?.aiGeneratedDraft)}
+                />
+              </label>
+              <label className="field field-span-full">
+                <span>Review notes</span>
+                <textarea
+                  name="aiReviewNotes"
+                  rows={3}
+                  defaultValue={asString(asRecord(tourContent?.ai)?.aiReviewNotes)}
+                />
+              </label>
+            </div>
+          </section>
 
-      {/* Itinerary */}
-      <section
-        id="tour-itinerary"
-        className="studio-guided-section"
-        data-collapsed={currentSection !== 'itinerary' ? 'true' : 'false'}
-      >
-        <div className="studio-guided-section-head">
-          <h3>Itinerary</h3>
-          <StatusBadge tone={sectionStatus.itinerary}>{sectionStatus.itinerary}</StatusBadge>
-        </div>
-        <p>Define stop-by-stop flow and supporting FAQ content.</p>
+          {/* -- Media ------------------------------------------------------------ */}
+          <section
+            id="tour-media"
+            className="studio-guided-section"
+            data-collapsed={currentSection !== 'photos' ? 'true' : 'false'}
+          >
+            <div className="studio-guided-section-head">
+              <h3>Photos</h3>
+              <StatusBadge tone={sectionStatus.photos}>{sectionStatus.photos}</StatusBadge>
+            </div>
+            <p>
+              Use a richer, instructional media step with requirements, examples, and confirmation
+              before publishing.
+            </p>
+            <div className="studio-form-grid">
+              <div className="field field-span-full">
+                <span>Photo requirements</span>
+                <ul className="studio-locked-row-list">
+                  <li>Use bright, landscape imagery with no watermarks or logos.</li>
+                  <li>Keep at least five strong gallery images when possible.</li>
+                  <li>Show the actual experience rather than generic destination shots.</li>
+                </ul>
+              </div>
+              <label className="field field-span-full">
+                <span>Example references</span>
+                <textarea
+                  name="photoExamples"
+                  rows={3}
+                  defaultValue={joinLines(asStringList(asRecord(tourContent?.media)?.examples))}
+                />
+              </label>
+              <div className="field-span-full">
+                <MediaPickerField
+                  name="mainImage"
+                  label="Hero image"
+                  defaultValue={studio.heroImage ?? ''}
+                  assets={mediaAssets}
+                  hint="Primary hero shown on listing cards and tour detail pages."
+                  onChange={markDirty}
+                />
+              </div>
+              <div className="field-span-full">
+                <MediaPickerMultiField
+                  name="gallery"
+                  label="Gallery images"
+                  defaultValue={joinLines(studio.gallery)}
+                  assets={mediaAssets}
+                  hint="Additional images for the gallery carousel (one per line, or browse to select)."
+                  onChange={markDirty}
+                />
+              </div>
+              <label className="field">
+                <span>Media alt text</span>
+                <input type="text" name="mediaAltText" defaultValue={asString(media?.altText)} />
+              </label>
+              <label className="field">
+                <span>Media tags</span>
+                <textarea
+                  name="mediaTags"
+                  rows={3}
+                  defaultValue={joinLines(asStringList(media?.tags))}
+                />
+              </label>
+              <label className="field">
+                <span>Quality notes</span>
+                <textarea
+                  name="mediaQualityNotes"
+                  rows={3}
+                  defaultValue={asString(media?.qualityNotes)}
+                />
+              </label>
+              <label className="studio-checkbox field-span-full">
+                <input
+                  type="checkbox"
+                  name="photoCopyrightConfirmed"
+                  defaultChecked={Boolean(asRecord(tourContent?.media)?.copyrightConfirmed)}
+                />
+                <span>I confirm these photos can be used for SeaLand product publishing.</span>
+              </label>
+              <label className="studio-checkbox field-span-full">
+                <input
+                  type="checkbox"
+                  name="photoRequirementsAccepted"
+                  defaultChecked={Boolean(asRecord(tourContent?.media)?.requirementsAccepted)}
+                />
+                <span>I reviewed the photo quality and compliance requirements.</span>
+              </label>
+              <label className="field">
+                <span>Video URL</span>
+                <input
+                  type="url"
+                  name="videoUrl"
+                  defaultValue={studio.videoUrl ?? ''}
+                  onChange={(event) => {
+                    setVideoUrlState(event.target.value);
+                    markDirty();
+                  }}
+                />
+              </label>
+              <label className="field">
+                <span>Vertical video</span>
+                <input
+                  type="url"
+                  name="verticalVideo"
+                  defaultValue={studio.verticalVideo ?? ''}
+                  onChange={(event) => {
+                    setVerticalVideoState(event.target.value);
+                    markDirty();
+                  }}
+                />
+              </label>
+            </div>
+            {videoUrlState.trim() || verticalVideoState.trim() ? (
+              <div className="field field-span-full">
+                <span className="studio-preset-label">Video preview</span>
+                <p className="field-hint">
+                  {videoUrlState.trim()
+                    ? `Primary: ${videoUrlState.trim()}`
+                    : `Vertical: ${verticalVideoState.trim()}`}
+                </p>
+                <a
+                  className="control-secondary-link"
+                  href={(videoUrlState.trim() || verticalVideoState.trim()) as string}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Open video
+                </a>
+              </div>
+            ) : null}
+          </section>
 
-        <div className="itinerary-stop-adder">
-          {!addStopOpen ? (
-            <button
-              type="button"
-              className="control-secondary-link"
-              onClick={() => setAddStopOpen(true)}
-            >
-              + Add stop
-            </button>
-          ) : (
-            <div className="itinerary-stop-adder-panel">
-              <div className="itinerary-stop-adder-head">
-                <strong>Find a location</strong>
+          <input
+            type="hidden"
+            name="optionsOrder"
+            value={studio.options.map((o) => o.id).join(',')}
+          />
+
+          {/* Highlights */}
+          <section
+            id="tour-highlights"
+            className="studio-guided-section"
+            data-collapsed={currentSection !== 'main-information' ? 'true' : 'false'}
+          >
+            <div className="studio-guided-section-head">
+              <h3>Main information</h3>
+              <StatusBadge tone={sectionStatus['main-information']}>
+                {sectionStatus['main-information']}
+              </StatusBadge>
+            </div>
+            <p>
+              Write the product title, subtitle, selling highlights, and editorial overview like a
+              guided supplier-facing content step.
+            </p>
+            <div className="studio-form-grid">
+              <label className="field field-span-full">
+                <span>Title</span>
+                <input type="text" name="title" defaultValue={studio.tour.title} required />
+              </label>
+              <label className="field field-span-full">
+                <span>Subtitle</span>
+                <input type="text" name="subtitle" defaultValue={studio.subtitle ?? ''} />
+              </label>
+              <label className="field">
+                <span>Marketing duration label</span>
+                <input type="text" name="durationText" defaultValue={studio.durationText ?? ''} />
+              </label>
+              <label className="field field-span-full">
+                <span>Highlights</span>
+                <textarea name="highlights" rows={4} defaultValue={joinLines(studio.highlights)} />
+              </label>
+            </div>
+          </section>
+
+          {/* Description */}
+          <section
+            id="tour-description"
+            className="studio-guided-section"
+            data-collapsed={currentSection !== 'main-information' ? 'true' : 'false'}
+          >
+            <div className="ts-option-step-cluster-head">
+              <h4>Editorial overview</h4>
+              <p>Maintain short and long marketing copy for storefront detail pages.</p>
+            </div>
+            <div className="studio-form-grid">
+              <label className="field field-span-full">
+                <span>Short description</span>
+                <textarea
+                  name="shortDescription"
+                  rows={3}
+                  defaultValue={asString(summary?.shortDescription)}
+                />
+              </label>
+              <label className="field field-span-full">
+                <span>Long description</span>
+                <textarea name="description" rows={5} defaultValue={studio.description ?? ''} />
+              </label>
+            </div>
+          </section>
+
+          {/* Includes / Excludes */}
+          <section
+            id="tour-includes-excludes"
+            className="studio-guided-section"
+            data-collapsed={currentSection !== 'inclusions' ? 'true' : 'false'}
+          >
+            <div className="studio-guided-section-head">
+              <h3>Inclusions</h3>
+              <StatusBadge tone={sectionStatus.inclusions}>{sectionStatus.inclusions}</StatusBadge>
+            </div>
+            <p>
+              Clarify what guests get, then enrich food and drink details with structured inclusion
+              fields.
+            </p>
+            <div className="studio-form-grid">
+              <label className="field">
+                <span>Includes</span>
+                <textarea name="includes" rows={4} defaultValue={joinLines(studio.includes)} />
+              </label>
+              <label className="field">
+                <span>Excludes</span>
+                <textarea name="excludes" rows={4} defaultValue={joinLines(studio.excludes)} />
+              </label>
+              <label className="studio-checkbox field-span-full">
+                <input
+                  type="checkbox"
+                  name="foodIncluded"
+                  defaultChecked={Boolean(asRecord(tourContent?.inclusions)?.foodIncluded)}
+                />
+                <span>Food is included</span>
+              </label>
+              <label className="field">
+                <span>Meal types</span>
+                <textarea
+                  name="mealTypes"
+                  rows={3}
+                  defaultValue={joinLines(
+                    asStringList(asRecord(tourContent?.inclusions)?.mealTypes)
+                  )}
+                />
+              </label>
+              <label className="field">
+                <span>Meal format</span>
+                <input
+                  type="text"
+                  name="mealFormat"
+                  defaultValue={asString(asRecord(tourContent?.inclusions)?.mealFormat)}
+                />
+              </label>
+              <label className="field">
+                <span>Drinks included</span>
+                <input
+                  type="text"
+                  name="drinksIncluded"
+                  defaultValue={asString(asRecord(tourContent?.inclusions)?.drinksIncluded)}
+                />
+              </label>
+              <label className="field">
+                <span>Dietary restrictions supported</span>
+                <textarea
+                  name="dietaryRestrictions"
+                  rows={3}
+                  defaultValue={joinLines(
+                    asStringList(asRecord(tourContent?.inclusions)?.dietaryRestrictions)
+                  )}
+                />
+              </label>
+            </div>
+          </section>
+
+          {/* Itinerary */}
+          <section
+            id="tour-itinerary"
+            className="studio-guided-section"
+            data-collapsed={currentSection !== 'locations' ? 'true' : 'false'}
+          >
+            <div className="studio-guided-section-head">
+              <h3>Locations</h3>
+              <StatusBadge tone={sectionStatus.locations}>{sectionStatus.locations}</StatusBadge>
+            </div>
+            <p>
+              Map the main destination and supporting route points so the product stays
+              geographically clear.
+            </p>
+
+            <div className="itinerary-stop-adder">
+              {!addStopOpen ? (
                 <button
                   type="button"
-                  className="ts-dialog-close"
-                  aria-label="Cancel adding stop"
-                  onClick={handleCancelAddStop}
+                  className="control-secondary-link"
+                  onClick={() => setAddStopOpen(true)}
                 >
-                  ×
+                  + Add stop
                 </button>
-              </div>
-              <GoogleMapsPicker
-                lat={pendingStopLocation?.lat ?? ''}
-                lng={pendingStopLocation?.lng ?? ''}
-                address={pendingStopLocation?.address ?? ''}
-                onLocationChange={handleItineraryLocationPicked}
-              />
-              {pendingStopLocation && (
-                <div className="itinerary-stop-adder-confirm">
-                  <label className="field">
-                    <span>Stop title</span>
-                    <input
-                      type="text"
-                      value={pendingStopTitle}
-                      onChange={(e) => setPendingStopTitle(e.target.value)}
-                      placeholder="Edit stop title..."
-                    />
-                  </label>
-                  <div className="itinerary-stop-adder-actions">
+              ) : (
+                <div className="itinerary-stop-adder-panel">
+                  <div className="itinerary-stop-adder-head">
+                    <strong>Find a location</strong>
                     <button
                       type="button"
-                      className="control-secondary-link"
+                      className="ts-dialog-close"
+                      aria-label="Cancel adding stop"
                       onClick={handleCancelAddStop}
                     >
-                      Cancel
-                    </button>
-                    <button
-                      type="button"
-                      className="control-primary-link"
-                      onClick={handleConfirmAddStop}
-                      disabled={!pendingStopTitle.trim() && !pendingStopLocation.address}
-                    >
-                      Add to itinerary
+                      ×
                     </button>
                   </div>
+                  <GoogleMapsPicker
+                    lat={pendingStopLocation?.lat ?? ''}
+                    lng={pendingStopLocation?.lng ?? ''}
+                    address={pendingStopLocation?.address ?? ''}
+                    onLocationChange={handleItineraryLocationPicked}
+                  />
+                  {pendingStopLocation && (
+                    <div className="itinerary-stop-adder-confirm">
+                      <label className="field">
+                        <span>Stop title</span>
+                        <input
+                          type="text"
+                          value={pendingStopTitle}
+                          onChange={(e) => setPendingStopTitle(e.target.value)}
+                          placeholder="Edit stop title..."
+                        />
+                      </label>
+                      <div className="itinerary-stop-adder-actions">
+                        <button
+                          type="button"
+                          className="control-secondary-link"
+                          onClick={handleCancelAddStop}
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="button"
+                          className="control-primary-link"
+                          onClick={handleConfirmAddStop}
+                          disabled={!pendingStopTitle.trim() && !pendingStopLocation.address}
+                        >
+                          Add to itinerary
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
-          )}
-        </div>
 
-        <InlineRepeaterTable
-          name="itineraryEntries"
-          label="Itinerary"
-          columns={itineraryColumns}
-          value={itineraryRows}
-          emptyMessage="No itinerary stops configured."
-          hint="Step-by-step route and activity breakdown."
-          onChange={(rows) => {
-            setItineraryRows(rows);
-            markDirty();
-          }}
-        />
-
-        <InlineRepeaterTable
-          name="faqEntries"
-          label="FAQ entries"
-          columns={faqColumns}
-          value={faqRows}
-          addLabel="Add FAQ"
-          emptyMessage="No FAQ entries configured."
-          hint="Frequently asked questions shown on the tour detail page."
-          onChange={(rows) => {
-            setFaqRows(rows);
-            markDirty();
-          }}
-        />
-      </section>
-      {/* -- Important info --------------------------------------------------- */}
-      <section
-        id="tour-important-info"
-        className="studio-guided-section"
-        data-collapsed={currentSection !== 'important-info' ? 'true' : 'false'}
-      >
-        <div className="studio-guided-section-head">
-          <h3>Important Information</h3>
-          <StatusBadge tone={sectionStatus['important-info']}>
-            {sectionStatus['important-info']}
-          </StatusBadge>
-        </div>
-        <p>Rules, restrictions, and safety information shown to guests before booking.</p>
-        <div className="studio-form-grid">
-          <label className="field">
-            <span>Important info</span>
-            <textarea
-              name="importantInfo"
-              rows={4}
-              defaultValue={joinLines(studio.importantInfo)}
-            />
-          </label>
-          <label className="field">
-            <span>What to bring</span>
-            <textarea
-              name="whatToBring"
-              rows={4}
-              defaultValue={joinLines(asStringList(importantDetails?.whatToBring))}
-            />
-          </label>
-          <label className="field">
-            <span>Not allowed</span>
-            <textarea
-              name="notAllowed"
-              rows={4}
-              defaultValue={joinLines(asStringList(importantDetails?.notAllowed))}
-            />
-          </label>
-          <label className="field">
-            <span>Not suitable for</span>
-            <textarea
-              name="notSuitableFor"
-              rows={4}
-              defaultValue={joinLines(asStringList(importantDetails?.notSuitableFor))}
-            />
-          </label>
-          <label className="field">
-            <span>Know before you go</span>
-            <textarea
-              name="knowBeforeYouGo"
-              rows={4}
-              defaultValue={joinLines(asStringList(importantDetails?.knowBeforeYouGo))}
-            />
-          </label>
-          <label className="field">
-            <span>Accessibility notes</span>
-            <textarea
-              name="accessibilityNotes"
-              rows={4}
-              defaultValue={joinLines(asStringList(importantDetails?.accessibilityNotes))}
-            />
-          </label>
-          <label className="field">
-            <span>Age restrictions</span>
-            <textarea
-              name="ageRestrictions"
-              rows={4}
-              defaultValue={joinLines(asStringList(importantDetails?.ageRestrictions))}
-            />
-          </label>
-          <label className="field">
-            <span>Weather notes</span>
-            <textarea
-              name="weatherNotes"
-              rows={4}
-              defaultValue={joinLines(asStringList(importantDetails?.weatherNotes))}
-            />
-          </label>
-        </div>
-      </section>
-
-      {/* -- SEO & Merchandising ---------------------------------------------- */}
-      <section
-        id="tour-merchandising-seo"
-        className="studio-guided-section"
-        data-collapsed={currentSection !== 'merchandising-seo' ? 'true' : 'false'}
-      >
-        <div className="studio-guided-section-head">
-          <h3>Merchandising & SEO</h3>
-          <StatusBadge tone={sectionStatus['merchandising-seo']}>
-            {sectionStatus['merchandising-seo']}
-          </StatusBadge>
-        </div>
-        <p>Control homepage eligibility, badges, listing posture, and search-facing placement.</p>
-        <div className="studio-form-grid">
-          <label className="field">
-            <span>Homepage feature eligibility</span>
-            <select
-              name="isFeatured"
-              defaultValue={studio.isFeatured ? 'true' : 'false'}
-              onChange={(e) => {
-                setIsFeaturedState(e.target.value === 'true');
+            <InlineRepeaterTable
+              name="itineraryEntries"
+              label="Itinerary"
+              columns={itineraryColumns}
+              value={itineraryRows}
+              emptyMessage="No itinerary stops configured."
+              hint="Step-by-step route and activity breakdown."
+              onChange={(rows) => {
+                setItineraryRows(rows);
                 markDirty();
               }}
-            >
-              <option value="false">Not featured</option>
-              <option value="true">Featured</option>
-            </select>
-          </label>
-          {isFeaturedState && (
-            <label className="field">
-              <span>Priority rank</span>
-              <input
-                type="number"
-                min="0"
-                step="1"
-                name="merchPriority"
-                defaultValue={asString(admin?.merchPriority)}
-              />
-            </label>
-          )}
-          {isFeaturedState && (
-            <label className="field">
-              <span>Listing posture</span>
-              <select
-                name="listingPosture"
-                defaultValue={asString(admin?.listingPosture) ?? 'standard'}
-              >
-                {LISTING_POSTURE_PRESETS.map((posture) => (
-                  <option key={posture} value={posture}>
-                    {LISTING_POSTURE_LABELS[posture]}
-                  </option>
-                ))}
-              </select>
-              <span className="field-hint">
-                Controls where and how this tour appears on the storefront.
-              </span>
-            </label>
-          )}
-          <label className="field">
-            <span>Primary badge</span>
-            <input
-              type="text"
-              name="badge"
-              defaultValue={studio.badge ?? ''}
-              list="badge-presets"
-              placeholder="Select or type a badge"
             />
-            <datalist id="badge-presets">
-              {BADGE_PRESETS.map((b) => (
-                <option key={b} value={b} />
-              ))}
-            </datalist>
-          </label>
-          <label className="field">
-            <span>Secondary tag</span>
-            <input
-              type="text"
-              name="customTag"
-              defaultValue={studio.customTag ?? ''}
-              list="tag-presets"
-              placeholder="Select or type a tag"
-            />
-            <datalist id="tag-presets">
-              {TAG_PRESETS.map((t) => (
-                <option key={t} value={t} />
-              ))}
-            </datalist>
-          </label>
-          <label className="field field-span-full">
-            <span>Meta title</span>
-            <input
-              type="text"
-              name="metaTitle"
-              defaultValue={asString(seo?.metaTitle)}
-              placeholder="Title used by search engines"
-            />
-          </label>
-          <label className="field field-span-full">
-            <span>Meta description</span>
-            <textarea
-              name="metaDescription"
-              rows={3}
-              defaultValue={asString(seo?.metaDescription)}
-              placeholder="Description used by search engines"
-            />
-          </label>
-          <label className="field field-span-full">
-            <span>SEO search snippet</span>
-            <textarea
-              name="searchSnippet"
-              rows={3}
-              defaultValue={asString(seo?.searchSnippet)}
-              placeholder="Custom snippet shown in search engine results."
-            />
-          </label>
-        </div>
 
-        {isFeaturedState && (
-          <>
-            <div className="studio-preset-section">
-              <input type="hidden" name="marketingBadges" value={marketingBadgesValue} />
-              <span className="studio-preset-label">Marketing badges</span>
-              <span className="field-hint">Select from standard badges.</span>
-              <div className="studio-preset-grid">
-                {MARKETING_BADGE_PRESETS.map((preset) => (
-                  <label key={preset} className="studio-preset-chip">
-                    <input
-                      type="checkbox"
-                      checked={selectedMarketingBadges.has(preset)}
-                      onChange={(e) => {
-                        const next = new Set(selectedMarketingBadges);
-                        if (e.target.checked) next.add(preset);
-                        else next.delete(preset);
-                        setSelectedMarketingBadges(next);
-                        markDirty();
-                      }}
-                    />
-                    <span>{preset}</span>
-                  </label>
-                ))}
-              </div>
-            </div>
-
-            <div className="studio-preset-section">
-              <input type="hidden" name="trustLabels" value={trustLabelsValue} />
-              <span className="studio-preset-label">Trust labels</span>
-              <span className="field-hint">
-                Select trust signals shown near the booking button.
-              </span>
-              <div className="studio-preset-grid">
-                {TRUST_LABEL_PRESETS.map((preset) => (
-                  <label key={preset} className="studio-preset-chip">
-                    <input
-                      type="checkbox"
-                      checked={selectedTrustLabels.has(preset)}
-                      onChange={(e) => {
-                        const next = new Set(selectedTrustLabels);
-                        if (e.target.checked) next.add(preset);
-                        else next.delete(preset);
-                        setSelectedTrustLabels(next);
-                        markDirty();
-                      }}
-                    />
-                    <span>{preset}</span>
-                  </label>
-                ))}
-              </div>
-            </div>
-
-            <div className="studio-checkbox-grid">
-              <label className="studio-checkbox">
-                <input
-                  type="checkbox"
-                  name="likelyToSellOut"
-                  defaultChecked={asBoolean(summary?.likelyToSellOut)}
-                />
-                <span>Likely to sell out</span>
-              </label>
-              <label className="studio-checkbox">
-                <input
-                  type="checkbox"
-                  name="bestSeller"
-                  defaultChecked={asBoolean(summary?.bestSeller)}
-                />
-                <span>Best seller</span>
-              </label>
-              <label className="studio-checkbox">
-                <input
-                  type="checkbox"
-                  name="topRated"
-                  defaultChecked={asBoolean(summary?.topRated)}
-                />
-                <span>Top rated</span>
-              </label>
-              <label className="studio-checkbox">
-                <input
-                  type="checkbox"
-                  name="officialGuide"
-                  defaultChecked={asBoolean(summary?.officialGuide)}
-                />
-                <span>Official guide</span>
-              </label>
-            </div>
-          </>
-        )}
-      </section>
-
-      {/* -- Options Overview ------------------------------------------ */}
-      <section
-        id="tour-options-overview"
-        className="studio-guided-section"
-        data-collapsed={currentSection !== 'options-overview' ? 'true' : 'false'}
-      >
-        <div className="studio-guided-section-head">
-          <h3>Options Overview</h3>
-          <StatusBadge tone={sectionStatus['options-overview']}>
-            {sectionStatus['options-overview']}
-          </StatusBadge>
-        </div>
-        <p>
-          Option-level schedule, capacity, and pricing posture are managed in Option Studio. Review
-          readiness here, then open the option drawer for edits.
-        </p>
-        <div className="studio-fact-grid">
-          <div>
-            <span>Lowest active option price</span>
-            <strong>{studio.fromPriceSummary}</strong>
-          </div>
-          <div>
-            <span>Active option count</span>
-            <strong>{studio.activeOptionsCount}</strong>
-          </div>
-          <div>
-            <span>Aggregated languages</span>
-            <strong>{studio.aggregatedLanguageSummary}</strong>
-          </div>
-          <div>
-            <span>Aggregated logistics</span>
-            <strong>{studio.aggregatedLogisticsSummary}</strong>
-          </div>
-          <div>
-            <span>Aggregated cancellation</span>
-            <strong>{studio.aggregatedCancellationSummary}</strong>
-          </div>
-          <div>
-            <span>Default option</span>
-            <strong>{defaultOption?.title ?? 'Missing'}</strong>
-          </div>
-        </div>
-        {studio.options.length > 0 ? (
-          <div className="studio-whats-left">
-            <ul className="studio-whats-left-list">
-              {studio.options.map((option) => (
-                <li
-                  key={option.id}
-                  className="studio-whats-left-item"
-                  data-done={option.state === 'ready' ? 'true' : 'false'}
-                >
-                  <span className="studio-whats-left-label">
-                    {option.title}
-                    {option.variantLabel ? ` · ${option.variantLabel}` : ''}
-                  </span>
-                  <span className="studio-whats-left-detail">
-                    {[
-                      `Status: ${option.status}`,
-                      option.isDefault ? 'Default' : null,
-                      option.isPopular ? 'Popular' : null,
-                      option.priceLabel,
-                      `Pricing basis: ${option.pricingType.replaceAll('_', ' ').toLowerCase()}`,
-                      option.scheduleSummary,
-                      option.timeSlots.length > 0
-                        ? `${option.timeSlots.length} time slot${option.timeSlots.length === 1 ? '' : 's'}`
-                        : 'No time slots configured',
-                      option.cancellationSummary,
-                      option.languageSummary,
-                      option.meetingSummary,
-                      option.availabilityNote?.trim().length
-                        ? option.availabilityNote
-                        : 'No availability note',
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </span>
-                  <button
-                    type="button"
-                    className="studio-whats-left-fix"
-                    onClick={() => onOpenOptions?.(option.id)}
-                  >
-                    Edit option →
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : (
-          <p className="field-hint">
-            No options configured yet. Create the first option before continuing.
-          </p>
-        )}
-        <div className="stack-row" style={{ marginTop: 12 }}>
-          <button
-            type="button"
-            className="control-secondary-link"
-            onClick={() => onOpenOptions?.()}
+            <InlineRepeaterTable
+              name="faqEntries"
+              label="Location notes"
+              columns={faqColumns}
+              value={faqRows}
+              addLabel="Add FAQ"
+              emptyMessage="No FAQ entries configured."
+              hint="Frequently asked questions shown on the tour detail page."
+              onChange={(rows) => {
+                setFaqRows(rows);
+                markDirty();
+              }}
+            />
+          </section>
+          {/* -- Important info --------------------------------------------------- */}
+          <section
+            id="tour-important-info"
+            className="studio-guided-section"
+            data-collapsed={currentSection !== 'extra-information' ? 'true' : 'false'}
           >
-            Open Option Studio
-          </button>
+            <div className="studio-guided-section-head">
+              <h3>Extra information</h3>
+              <StatusBadge tone={sectionStatus['extra-information']}>
+                {sectionStatus['extra-information']}
+              </StatusBadge>
+            </div>
+            <p>
+              Capture guest-facing restrictions, support notes, and operational expectations before
+              booking.
+            </p>
+            <div className="studio-form-grid">
+              <label className="field">
+                <span>Important info</span>
+                <textarea
+                  name="importantInfo"
+                  rows={4}
+                  defaultValue={joinLines(studio.importantInfo)}
+                />
+              </label>
+              <label className="field">
+                <span>What to bring</span>
+                <textarea
+                  name="whatToBring"
+                  rows={4}
+                  defaultValue={joinLines(asStringList(importantDetails?.whatToBring))}
+                />
+              </label>
+              <label className="field">
+                <span>Not allowed</span>
+                <textarea
+                  name="notAllowed"
+                  rows={4}
+                  defaultValue={joinLines(asStringList(importantDetails?.notAllowed))}
+                />
+              </label>
+              <label className="field">
+                <span>Not suitable for</span>
+                <textarea
+                  name="notSuitableFor"
+                  rows={4}
+                  defaultValue={joinLines(asStringList(importantDetails?.notSuitableFor))}
+                />
+              </label>
+              <label className="field">
+                <span>Know before you go</span>
+                <textarea
+                  name="knowBeforeYouGo"
+                  rows={4}
+                  defaultValue={joinLines(asStringList(importantDetails?.knowBeforeYouGo))}
+                />
+              </label>
+              <label className="field">
+                <span>Accessibility notes</span>
+                <textarea
+                  name="accessibilityNotes"
+                  rows={4}
+                  defaultValue={joinLines(asStringList(importantDetails?.accessibilityNotes))}
+                />
+              </label>
+              <label className="field">
+                <span>Age restrictions</span>
+                <textarea
+                  name="ageRestrictions"
+                  rows={4}
+                  defaultValue={joinLines(asStringList(importantDetails?.ageRestrictions))}
+                />
+              </label>
+              <label className="field">
+                <span>Weather notes</span>
+                <textarea
+                  name="weatherNotes"
+                  rows={4}
+                  defaultValue={joinLines(asStringList(importantDetails?.weatherNotes))}
+                />
+              </label>
+              <label className="field">
+                <span>Emergency contact</span>
+                <input
+                  type="text"
+                  name="emergencyContact"
+                  defaultValue={asString(importantDetails?.emergencyContact)}
+                  placeholder="Local support line or escalation contact"
+                />
+              </label>
+              <label className="field">
+                <span>Voucher notes</span>
+                <textarea
+                  name="voucherNotes"
+                  rows={4}
+                  defaultValue={asString(importantDetails?.voucherNotes)}
+                  placeholder="What guests need to show at check-in"
+                />
+              </label>
+            </div>
+          </section>
+
+          {/* -- SEO & Merchandising ---------------------------------------------- */}
+          <section
+            id="tour-merchandising-seo"
+            className="studio-guided-section"
+            data-collapsed={currentSection !== 'keywords' ? 'true' : 'false'}
+          >
+            <div className="studio-guided-section-head">
+              <h3>Keywords</h3>
+              <StatusBadge tone={sectionStatus.keywords}>{sectionStatus.keywords}</StatusBadge>
+            </div>
+            <p>
+              Define search and merchandising tags first, then support them with homepage and SEO
+              metadata.
+            </p>
+            <div className="studio-form-grid">
+              <label className="field">
+                <span>Keyword tags</span>
+                <textarea
+                  name="keywordTags"
+                  rows={4}
+                  defaultValue={joinLines(asStringList(asRecord(tourContent?.taxonomy)?.tags))}
+                  placeholder="One keyword per line"
+                />
+              </label>
+              <label className="field">
+                <span>Audience tags</span>
+                <textarea
+                  name="audienceTags"
+                  rows={4}
+                  defaultValue={joinLines(
+                    asStringList(asRecord(tourContent?.taxonomy)?.audienceTags)
+                  )}
+                  placeholder="Families, couples, cruise guests..."
+                />
+              </label>
+              <label className="field">
+                <span>Travel style tags</span>
+                <textarea
+                  name="travelStyleTags"
+                  rows={4}
+                  defaultValue={joinLines(
+                    asStringList(asRecord(tourContent?.taxonomy)?.travelStyleTags)
+                  )}
+                  placeholder="Relaxed, private, adventure..."
+                />
+              </label>
+              <label className="field">
+                <span>Seasonality tags</span>
+                <textarea
+                  name="seasonalityTags"
+                  rows={4}
+                  defaultValue={joinLines(
+                    asStringList(asRecord(tourContent?.taxonomy)?.seasonalityTags)
+                  )}
+                  placeholder="Summer, winter, rainy season..."
+                />
+              </label>
+            </div>
+            <div className="studio-guided-section-head" style={{ marginTop: 20 }}>
+              <h4>Support metadata</h4>
+            </div>
+            <div className="studio-form-grid">
+              <label className="field">
+                <span>Homepage feature eligibility</span>
+                <select
+                  name="isFeatured"
+                  defaultValue={studio.isFeatured ? 'true' : 'false'}
+                  onChange={(e) => {
+                    setIsFeaturedState(e.target.value === 'true');
+                    markDirty();
+                  }}
+                >
+                  <option value="false">Not featured</option>
+                  <option value="true">Featured</option>
+                </select>
+              </label>
+              {isFeaturedState && (
+                <label className="field">
+                  <span>Priority rank</span>
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    name="merchPriority"
+                    defaultValue={asString(admin?.merchPriority)}
+                  />
+                </label>
+              )}
+              {isFeaturedState && (
+                <label className="field">
+                  <span>Listing posture</span>
+                  <select
+                    name="listingPosture"
+                    defaultValue={asString(admin?.listingPosture) ?? 'standard'}
+                  >
+                    {LISTING_POSTURE_PRESETS.map((posture) => (
+                      <option key={posture} value={posture}>
+                        {LISTING_POSTURE_LABELS[posture]}
+                      </option>
+                    ))}
+                  </select>
+                  <span className="field-hint">
+                    Controls where and how this tour appears on the storefront.
+                  </span>
+                </label>
+              )}
+              <label className="field">
+                <span>Primary badge</span>
+                <input
+                  type="text"
+                  name="badge"
+                  defaultValue={studio.badge ?? ''}
+                  list="badge-presets"
+                  placeholder="Select or type a badge"
+                />
+                <datalist id="badge-presets">
+                  {BADGE_PRESETS.map((b) => (
+                    <option key={b} value={b} />
+                  ))}
+                </datalist>
+              </label>
+              <label className="field">
+                <span>Secondary tag</span>
+                <input
+                  type="text"
+                  name="customTag"
+                  defaultValue={studio.customTag ?? ''}
+                  list="tag-presets"
+                  placeholder="Select or type a tag"
+                />
+                <datalist id="tag-presets">
+                  {TAG_PRESETS.map((t) => (
+                    <option key={t} value={t} />
+                  ))}
+                </datalist>
+              </label>
+              <label className="field field-span-full">
+                <span>Meta title</span>
+                <input
+                  type="text"
+                  name="metaTitle"
+                  defaultValue={asString(seo?.metaTitle)}
+                  placeholder="Title used by search engines"
+                />
+              </label>
+              <label className="field field-span-full">
+                <span>Meta description</span>
+                <textarea
+                  name="metaDescription"
+                  rows={3}
+                  defaultValue={asString(seo?.metaDescription)}
+                  placeholder="Description used by search engines"
+                />
+              </label>
+              <label className="field field-span-full">
+                <span>SEO search snippet</span>
+                <textarea
+                  name="searchSnippet"
+                  rows={3}
+                  defaultValue={asString(seo?.searchSnippet)}
+                  placeholder="Custom snippet shown in search engine results."
+                />
+              </label>
+            </div>
+
+            {isFeaturedState && (
+              <>
+                <div className="studio-preset-section">
+                  <input type="hidden" name="marketingBadges" value={marketingBadgesValue} />
+                  <span className="studio-preset-label">Marketing badges</span>
+                  <span className="field-hint">Select from standard badges.</span>
+                  <div className="studio-preset-grid">
+                    {MARKETING_BADGE_PRESETS.map((preset) => (
+                      <label key={preset} className="studio-preset-chip">
+                        <input
+                          type="checkbox"
+                          checked={selectedMarketingBadges.has(preset)}
+                          onChange={(e) => {
+                            const next = new Set(selectedMarketingBadges);
+                            if (e.target.checked) next.add(preset);
+                            else next.delete(preset);
+                            setSelectedMarketingBadges(next);
+                            markDirty();
+                          }}
+                        />
+                        <span>{preset}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="studio-preset-section">
+                  <input type="hidden" name="trustLabels" value={trustLabelsValue} />
+                  <span className="studio-preset-label">Trust labels</span>
+                  <span className="field-hint">
+                    Select trust signals shown near the booking button.
+                  </span>
+                  <div className="studio-preset-grid">
+                    {TRUST_LABEL_PRESETS.map((preset) => (
+                      <label key={preset} className="studio-preset-chip">
+                        <input
+                          type="checkbox"
+                          checked={selectedTrustLabels.has(preset)}
+                          onChange={(e) => {
+                            const next = new Set(selectedTrustLabels);
+                            if (e.target.checked) next.add(preset);
+                            else next.delete(preset);
+                            setSelectedTrustLabels(next);
+                            markDirty();
+                          }}
+                        />
+                        <span>{preset}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="studio-checkbox-grid">
+                  <label className="studio-checkbox">
+                    <input
+                      type="checkbox"
+                      name="likelyToSellOut"
+                      defaultChecked={asBoolean(summary?.likelyToSellOut)}
+                    />
+                    <span>Likely to sell out</span>
+                  </label>
+                  <label className="studio-checkbox">
+                    <input
+                      type="checkbox"
+                      name="bestSeller"
+                      defaultChecked={asBoolean(summary?.bestSeller)}
+                    />
+                    <span>Best seller</span>
+                  </label>
+                  <label className="studio-checkbox">
+                    <input
+                      type="checkbox"
+                      name="topRated"
+                      defaultChecked={asBoolean(summary?.topRated)}
+                    />
+                    <span>Top rated</span>
+                  </label>
+                  <label className="studio-checkbox">
+                    <input
+                      type="checkbox"
+                      name="officialGuide"
+                      defaultChecked={asBoolean(summary?.officialGuide)}
+                    />
+                    <span>Official guide</span>
+                  </label>
+                </div>
+              </>
+            )}
+          </section>
+
+          {/* -- Options Overview ------------------------------------------ */}
+          <section
+            id="tour-options-overview"
+            className="studio-guided-section"
+            data-collapsed={currentSection !== 'options' ? 'true' : 'false'}
+          >
+            <div className="studio-guided-section-head">
+              <h3>Options</h3>
+              <StatusBadge tone={sectionStatus.options}>{sectionStatus.options}</StatusBadge>
+            </div>
+            <p>
+              Finish sellable setup in Option Studio using the approved 5-step option wizard. Review
+              rollout readiness here, then open the drawer to edit each option.
+            </p>
+            <div className="studio-fact-grid">
+              <div>
+                <span>Lowest active option price</span>
+                <strong>{studio.fromPriceSummary}</strong>
+              </div>
+              <div>
+                <span>Active option count</span>
+                <strong>{studio.activeOptionsCount}</strong>
+              </div>
+              <div>
+                <span>Aggregated languages</span>
+                <strong>{studio.aggregatedLanguageSummary}</strong>
+              </div>
+              <div>
+                <span>Aggregated logistics</span>
+                <strong>{studio.aggregatedLogisticsSummary}</strong>
+              </div>
+              <div>
+                <span>Aggregated cancellation</span>
+                <strong>{studio.aggregatedCancellationSummary}</strong>
+              </div>
+              <div>
+                <span>Default option</span>
+                <strong>{defaultOption?.title ?? 'Missing'}</strong>
+              </div>
+            </div>
+            {studio.options.length > 0 ? (
+              <div className="studio-whats-left">
+                <ul className="studio-whats-left-list">
+                  {studio.options.map((option) => (
+                    <li
+                      key={option.id}
+                      className="studio-whats-left-item"
+                      data-done={option.state === 'ready' ? 'true' : 'false'}
+                    >
+                      <span className="studio-whats-left-label">
+                        {option.title}
+                        {option.variantLabel ? ` · ${option.variantLabel}` : ''}
+                      </span>
+                      <span className="studio-whats-left-detail">
+                        {[
+                          `Status: ${option.status}`,
+                          option.isDefault ? 'Default' : null,
+                          option.isPopular ? 'Popular' : null,
+                          option.priceLabel,
+                          `Pricing basis: ${option.pricingType.replaceAll('_', ' ').toLowerCase()}`,
+                          option.scheduleSummary,
+                          option.timeSlots.length > 0
+                            ? `${option.timeSlots.length} time slot${option.timeSlots.length === 1 ? '' : 's'}`
+                            : 'No time slots configured',
+                          option.cancellationSummary,
+                          option.languageSummary,
+                          option.meetingSummary,
+                          option.availabilityNote?.trim().length
+                            ? option.availabilityNote
+                            : 'No availability note',
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </span>
+                      <button
+                        type="button"
+                        className="studio-whats-left-fix"
+                        onClick={() => onOpenOptions?.(option.id)}
+                      >
+                        Edit option →
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : (
+              <p className="field-hint">
+                No options configured yet. Create the first option before continuing.
+              </p>
+            )}
+            <div className="stack-row" style={{ marginTop: 12 }}>
+              <button
+                type="button"
+                className="control-secondary-link"
+                onClick={() => onOpenOptions?.()}
+              >
+                Open Option Studio
+              </button>
+            </div>
+          </section>
         </div>
-      </section>
+      </div>
 
       {/* P1-02: Sticky bar contains ONLY the save action - back link is in the header */}
       {isDirty ? (
@@ -1178,6 +1363,24 @@ export function TourStudioEditorForm({
           </span>
         </div>
         <div className="sticky-action-bar-actions">
+          {previousSection ? (
+            <button
+              type="button"
+              className="control-secondary-link"
+              onClick={() => setActiveSection(previousSection)}
+            >
+              Back
+            </button>
+          ) : null}
+          {nextSection ? (
+            <button
+              type="button"
+              className="control-ghost-button"
+              onClick={() => setActiveSection(nextSection)}
+            >
+              Continue
+            </button>
+          ) : null}
           <StudioSubmitButton
             idleLabel={
               isCreate ? (createCta?.idleLabel ?? 'Create draft tour') : 'Save studio changes'

@@ -50,7 +50,9 @@ export default function FAQsPage() {
           color: 'white',
         }}
       >
-        <h1 style={{ fontSize: '3.5rem', fontFamily: 'var(--font-heading)' }}>{t('faqs')}</h1>
+        <h1 style={{ fontSize: 'clamp(1.75rem, 4vw, 2.75rem)', fontFamily: 'var(--font-heading)' }}>
+          {t('faqs')}
+        </h1>
       </section>
 
       <section

@@ -24,7 +24,7 @@
 }
 
 .container-wide {
-  width: min(100% - 32px, 1440px);
+  width: min(100% - 32px, var(--container-wide));
 }
 
 .sl-container--catalog {
@@ -127,7 +127,7 @@
 
 @media (min-width: 1536px) {
   .sl-container--catalog {
-    width: min(100% - 48px, 1360px);
+    width: min(100% - 48px, 1280px);
   }
 }
 

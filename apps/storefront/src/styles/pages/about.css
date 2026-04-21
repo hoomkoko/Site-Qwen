@@ -881,23 +881,23 @@
   position: relative;
 }
 .info-hero h1 {
-  font-size: 4rem;
+  font-size: clamp(2rem, 4.5vw, 3rem);
   font-family: var(--font-heading);
   letter-spacing: -1px;
 }
 .info-content {
-  padding: 8rem 0;
-  max-width: 1000px;
+  padding: 5rem 0;
+  max-width: 900px;
   margin: 0 auto;
 }
 .info-section {
-  margin-bottom: 10rem;
+  margin-bottom: 4rem;
 }
 .info-section h2 {
   font-family: var(--font-heading);
-  font-size: 3.5rem;
+  font-size: clamp(1.75rem, 3vw, 2.25rem);
   color: var(--text-heading);
-  margin-bottom: 2.5rem;
+  margin-bottom: 1.5rem;
   text-align: left;
   position: relative;
 }
@@ -949,37 +949,25 @@
 /* ── Info Page Responsive ─────────────────────────────────────── */
 @media (max-width: 900px) {
   .info-hero {
-    height: 45vh;
-  }
-  .info-hero h1 {
-    font-size: 3rem;
+    height: 40vh;
   }
   .info-content {
-    padding: 4rem 1.5rem;
+    padding: 3.5rem 1.5rem;
   }
   .info-section {
-    margin-bottom: 5rem;
-  }
-  .info-section h2 {
-    font-size: 2.5rem;
+    margin-bottom: 3rem;
   }
 }
 @media (max-width: 768px) {
   .info-hero {
-    height: 40vh;
+    height: 35vh;
     padding-top: 70px;
   }
-  .info-hero h1 {
-    font-size: 2.5rem;
-  }
   .info-content {
-    padding: 3rem 1.25rem;
+    padding: 2.5rem 1.25rem;
   }
   .info-section {
-    margin-bottom: 4rem;
-  }
-  .info-section h2 {
-    font-size: 2rem;
+    margin-bottom: 2.5rem;
   }
   .info-section p {
     font-size: 1.05rem;
@@ -988,20 +976,14 @@
 }
 @media (max-width: 640px) {
   .info-hero {
-    height: 35vh;
+    height: 30vh;
     padding-top: 65px;
-  }
-  .info-hero h1 {
-    font-size: 2rem;
   }
   .info-content {
     padding: 2rem 1rem;
   }
   .info-section {
-    margin-bottom: 3rem;
-  }
-  .info-section h2 {
-    font-size: 1.75rem;
+    margin-bottom: 2rem;
   }
   .info-section p {
     font-size: 1rem;

@@ -1,4 +1,4 @@
-﻿import type { SuperAdminTourStudio } from '@/lib/super-admin-studio-data';
+import type { SuperAdminTourStudio } from '@/lib/super-admin-studio-data';
 import { summarizeOptionConsistency } from '@/lib/option-consistency-checks';
 
 import { isKnownBadge, isKnownTag } from '@/lib/merchandising-taxonomy';
@@ -21,12 +21,19 @@ export interface SectionCardDef {
 
 export const SECTION_CARDS: SectionCardDef[] = [
   {
-    id: 'basics',
-    overviewId: 'basics',
-    label: 'Basics',
-    kicker: 'Identity & catalog shell',
+    id: 'product-category',
+    overviewId: 'product-category',
+    label: 'Product category',
+    kicker: 'Identity and catalog placement',
     getSummary: (s) =>
-      [s.tour.title, s.subtitle ?? null, s.tour.category, s.tour.city].filter(Boolean).join(' · '),
+      [
+        s.tour.category,
+        s.tour.city,
+        s.destinationId ? 'Destination set' : null,
+        s.locationId ? 'Location set' : null,
+      ]
+        .filter(Boolean)
+        .join(' · '),
     getWarnings: (s) => {
       const warnings: string[] = [];
       if (!s.slug) warnings.push('Slug not set');
@@ -35,114 +42,56 @@ export const SECTION_CARDS: SectionCardDef[] = [
       if (!s.locationId) warnings.push('Location missing');
       return warnings;
     },
-    getCompletionState: (s) => getTourStudioSectionCompletion(s).basics,
+    getCompletionState: (s) => getTourStudioSectionCompletion(s)['product-category'],
   },
   {
-    id: 'summary-trust',
-    overviewId: 'summary-trust',
-    label: 'Summary & Trust',
-    kicker: 'Derived option summaries',
+    id: 'ai-content-creator',
+    overviewId: 'ai-content-creator',
+    label: 'AI content creator',
+    kicker: 'Drafting assistance',
     getSummary: (s) =>
-      [
-        s.fromPriceSummary,
-        s.aggregatedLanguageSummary,
-        s.aggregatedLogisticsSummary,
-        s.aggregatedCancellationSummary,
-      ]
-        .filter(Boolean)
-        .join(' · '),
-    getWarnings: (s) => {
-      const warnings: string[] = [];
-      if (s.activeOptionsCount === 0) warnings.push('No active options for derived rollups');
-      if (s.aggregatedLanguageSummary.toLowerCase().includes('no operational')) {
-        warnings.push('Language rollup incomplete');
-      }
-      if (s.aggregatedLogisticsSummary.toLowerCase().includes('pending')) {
-        warnings.push('Logistics rollup incomplete');
-      }
-      if (s.aggregatedCancellationSummary.toLowerCase().includes('pending')) {
-        warnings.push('Cancellation rollup incomplete');
-      }
-      return warnings;
-    },
-    getCompletionState: (s) => getTourStudioSectionCompletion(s)['summary-trust'],
-  },
-  {
-    id: 'media',
-    overviewId: 'media',
-    label: 'Media',
-    kicker: 'Hero & gallery',
-    getSummary: (s) =>
-      `${s.heroImage ? 'Hero set' : 'No hero'} · ${s.gallery.length} gallery image${s.gallery.length === 1 ? '' : 's'}`,
-    getWarnings: (s) => {
-      const warnings: string[] = [];
-      if (!s.heroImage) warnings.push('Missing hero image');
-      if (s.gallery.length < 3) warnings.push('Gallery needs at least 3 images');
-      return warnings;
-    },
-    getCompletionState: (s) => getTourStudioSectionCompletion(s).media,
-  },
-  {
-    id: 'highlights',
-    overviewId: 'highlights',
-    label: 'Highlights',
-    kicker: 'Marketing highlights',
-    getSummary: (s) => `${s.highlights.length} highlight${s.highlights.length === 1 ? '' : 's'}`,
+      s.activeOptionsCount > 0
+        ? [s.fromPriceSummary, s.aggregatedLanguageSummary].filter(Boolean).join(' · ')
+        : 'No option rollup available yet',
     getWarnings: (s) =>
-      s.highlights.length >= 3 ? [] : ['Add at least 3 highlights for storefront quality'],
-    getCompletionState: (s) => getTourStudioSectionCompletion(s).highlights,
+      s.activeOptionsCount > 0
+        ? []
+        : ['Create an option before relying on derived drafting context'],
+    getCompletionState: (s) => getTourStudioSectionCompletion(s)['ai-content-creator'],
   },
   {
-    id: 'description',
-    overviewId: 'description',
-    label: 'Description',
-    kicker: 'Short + long copy',
+    id: 'main-information',
+    overviewId: 'main-information',
+    label: 'Main information',
+    kicker: 'Headline copy and editorial description',
     getSummary: (s) =>
-      s.description
-        ? `${Math.max(s.description.length, 0)} characters`
-        : 'Long description missing',
-    getWarnings: (s) => (s.description ? [] : ['Long description missing']),
-    getCompletionState: (s) => getTourStudioSectionCompletion(s).description,
+      [s.tour.title, s.subtitle, `${s.highlights.length} highlights`].filter(Boolean).join(' · '),
+    getWarnings: (s) => {
+      const warnings: string[] = [];
+      if (!s.tour.title) warnings.push('Title missing');
+      if (!s.description) warnings.push('Description missing');
+      if (s.highlights.length < 3) warnings.push('Add at least 3 highlights');
+      return warnings;
+    },
+    getCompletionState: (s) => getTourStudioSectionCompletion(s)['main-information'],
   },
   {
-    id: 'includes-excludes',
-    overviewId: 'includes-excludes',
-    label: 'Includes / Excludes',
-    kicker: 'Scope clarity',
-    getSummary: (s) => `${s.includes.length} includes · ${s.excludes.length} excludes`,
-    getWarnings: (s) => (s.includes.length > 0 ? [] : ['Includes list is empty']),
-    getCompletionState: (s) => getTourStudioSectionCompletion(s)['includes-excludes'],
-  },
-  {
-    id: 'itinerary',
-    overviewId: 'itinerary',
-    label: 'Itinerary',
-    kicker: 'Stops & flow',
+    id: 'locations',
+    overviewId: 'locations',
+    label: 'Locations',
+    kicker: 'Destination and route coverage',
     getSummary: (s) =>
       s.itineraryStops.length > 0
         ? `${s.itineraryStops.length} stop${s.itineraryStops.length === 1 ? '' : 's'} configured`
         : 'No itinerary stops configured',
     getWarnings: (s) => (s.itineraryStops.length > 0 ? [] : ['Itinerary is missing']),
-    getCompletionState: (s) => getTourStudioSectionCompletion(s).itinerary,
+    getCompletionState: (s) => getTourStudioSectionCompletion(s).locations,
   },
   {
-    id: 'important-info',
-    overviewId: 'important-info',
-    label: 'Important Information',
-    kicker: 'Guest-facing restrictions',
-    getSummary: (s) =>
-      s.importantInfo.length > 0
-        ? `${s.importantInfo.length} important note${s.importantInfo.length === 1 ? '' : 's'}`
-        : 'No important information provided',
-    getWarnings: (s) =>
-      s.importantInfo.length > 0 ? [] : ['Consider adding key restrictions and expectations'],
-    getCompletionState: (s) => getTourStudioSectionCompletion(s)['important-info'],
-  },
-  {
-    id: 'merchandising-seo',
-    overviewId: 'merchandising-seo',
-    label: 'Merchandising & SEO',
-    kicker: 'Feature posture and metadata',
+    id: 'keywords',
+    overviewId: 'keywords',
+    label: 'Keywords',
+    kicker: 'Discovery and merchandising metadata',
     getSummary: (s) => {
       const parts: string[] = [];
       parts.push(s.isFeatured ? 'Featured' : 'Not featured');
@@ -153,16 +102,53 @@ export const SECTION_CARDS: SectionCardDef[] = [
     },
     getWarnings: (s) => {
       const warnings: string[] = [];
-      if (!s.badge && !s.customTag) warnings.push('No merchandising badge/tag set');
+      if (!s.badge && !s.customTag) warnings.push('No merchandising badge or tag set');
       return warnings;
     },
-    getCompletionState: (s) => getTourStudioSectionCompletion(s)['merchandising-seo'],
+    getCompletionState: (s) => getTourStudioSectionCompletion(s).keywords,
   },
   {
-    id: 'options-overview',
-    overviewId: 'options-overview',
-    label: 'Options Overview',
-    kicker: 'Option-owned operations (read-only)',
+    id: 'inclusions',
+    overviewId: 'inclusions',
+    label: 'Inclusions',
+    kicker: 'Included and excluded scope',
+    getSummary: (s) => `${s.includes.length} includes · ${s.excludes.length} excludes`,
+    getWarnings: (s) => (s.includes.length > 0 ? [] : ['Includes list is empty']),
+    getCompletionState: (s) => getTourStudioSectionCompletion(s).inclusions,
+  },
+  {
+    id: 'extra-information',
+    overviewId: 'extra-information',
+    label: 'Extra information',
+    kicker: 'Guest-facing restrictions and notes',
+    getSummary: (s) =>
+      s.importantInfo.length > 0
+        ? `${s.importantInfo.length} important note${s.importantInfo.length === 1 ? '' : 's'}`
+        : 'No extra information provided',
+    getWarnings: (s) =>
+      s.importantInfo.length > 0 ? [] : ['Consider adding key restrictions and expectations'],
+    getCompletionState: (s) => getTourStudioSectionCompletion(s)['extra-information'],
+  },
+  {
+    id: 'photos',
+    overviewId: 'photos',
+    label: 'Photos',
+    kicker: 'Hero and gallery media',
+    getSummary: (s) =>
+      `${s.heroImage ? 'Hero set' : 'No hero'} · ${s.gallery.length} gallery image${s.gallery.length === 1 ? '' : 's'}`,
+    getWarnings: (s) => {
+      const warnings: string[] = [];
+      if (!s.heroImage) warnings.push('Missing hero image');
+      if (s.gallery.length < 3) warnings.push('Gallery needs at least 3 images');
+      return warnings;
+    },
+    getCompletionState: (s) => getTourStudioSectionCompletion(s).photos,
+  },
+  {
+    id: 'options',
+    overviewId: 'options',
+    label: 'Options',
+    kicker: 'Sellable operational setup',
     getSummary: (s) => {
       const optionSummary = summarizeOptionConsistency(s.options, {
         requireDefaultOption: s.status.toLowerCase() !== 'draft',
@@ -178,21 +164,20 @@ export const SECTION_CARDS: SectionCardDef[] = [
       }
       return warnings;
     },
-    getCompletionState: (s) => getTourStudioSectionCompletion(s)['options-overview'],
+    getCompletionState: (s) => getTourStudioSectionCompletion(s).options,
   },
 ];
 
 export const SECTION_TO_TAB: Record<FormSection, TourStudioTabId> = {
-  basics: 'basics',
-  'summary-trust': 'basics',
-  media: 'media',
-  highlights: 'content',
-  description: 'content',
-  'includes-excludes': 'content',
-  itinerary: 'content',
-  'important-info': 'content',
-  'merchandising-seo': 'seo-merch',
-  'options-overview': 'options',
+  'product-category': 'basics',
+  'ai-content-creator': 'basics',
+  'main-information': 'content',
+  locations: 'content',
+  keywords: 'seo-merch',
+  inclusions: 'content',
+  'extra-information': 'content',
+  photos: 'media',
+  options: 'options',
 };
 
 export function resolveTabForSection(section: FormSection) {
@@ -201,6 +186,7 @@ export function resolveTabForSection(section: FormSection) {
 
 export function getFirstSectionForTab(tabId: TourStudioTabId): FormSection {
   return (
-    SECTION_CARDS.find((card) => TAB_OVERVIEW_IDS[tabId].includes(card.overviewId))?.id ?? 'basics'
+    SECTION_CARDS.find((card) => TAB_OVERVIEW_IDS[tabId].includes(card.overviewId))?.id ??
+    'product-category'
   );
 }
