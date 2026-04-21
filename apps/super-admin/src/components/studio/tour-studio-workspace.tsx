@@ -365,17 +365,24 @@ export function TourStudioWorkspace({
                     <div className="option-summary-head">
                       <div>
                         <strong>{option.title}</strong>
+                        {option.variantLabel ? <span>Variant: {option.variantLabel}</span> : null}
                         <span>{option.priceLabel}</span>
                       </div>
                       <StatusBadge tone={option.state}>{option.readinessScore}%</StatusBadge>
                     </div>
                     <div className="option-summary-facts">
+                      <span>Status: {option.status}</span>
+                      {option.optionType ? <span>Category: {option.optionType}</span> : null}
+                      {option.sortOrder !== null ? <span>Sort: {option.sortOrder}</span> : null}
                       <span>{option.scheduleSummary}</span>
                       <span>{option.languageSummary}</span>
                     </div>
                     <div className="option-summary-actions">
                       {option.isDefault && (
                         <span className="ts-option-badge ts-option-badge-default">Default</span>
+                      )}
+                      {option.isPopular && (
+                        <span className="ts-option-badge ts-option-badge-popular">Popular</span>
                       )}
                       <button
                         type="button"

@@ -189,6 +189,8 @@ export interface TourStudioAlert {
 export interface TourStudioOptionCard {
   id: string;
   title: string;
+  variantLabel: string | null;
+  optionType: string | null;
   description: string | null;
   status: string;
   price: number;
@@ -357,6 +359,8 @@ export function createEmptyOptionCard(
   return {
     id: partial?.id ?? '',
     title: partial?.title ?? '',
+    variantLabel: partial?.variantLabel ?? null,
+    optionType: partial?.optionType ?? null,
     description: partial?.description ?? null,
     status: partial?.status ?? 'draft',
     price: partial?.price ?? 0,
@@ -989,6 +993,9 @@ function mapOptionCard(
     option.optionContent,
     masterData
   );
+  const resolvedOptionContent = resolveOptionContent(enrichedOptionContent);
+  const identityContent = resolvedOptionContent.identity;
+  const merchandisingContent = resolvedOptionContent.merchandising;
   const availabilitySummary = summarizeAvailabilityRules(
     { ...option, optionContent: enrichedOptionContent },
     { days: 42 }
@@ -1018,6 +1025,9 @@ function mapOptionCard(
   return {
     id: option.id,
     title: option.title,
+    variantLabel:
+      asString(identityContent?.variantLabel) ?? asString(merchandisingContent?.variantLabel),
+    optionType: asString(identityContent?.optionType),
     description: asString(option.description),
     status: option.status ?? 'active',
     price: option.price ?? 0,

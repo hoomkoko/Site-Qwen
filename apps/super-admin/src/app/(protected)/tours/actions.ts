@@ -710,6 +710,7 @@ async function buildOptionPayload(formData: FormData) {
       identity: {
         internalLabel,
         optionType,
+        variantLabel,
         isPrivate: privateFlag,
         isPremium: premiumFlag,
       },

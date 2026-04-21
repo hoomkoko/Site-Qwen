@@ -5,6 +5,7 @@
 - Section 2: Replace New Product Flow (finalized)
 - Section 3: Product Section Ordering and Labels (finalized)
 - Section 4: Option Editor Restructure (finalized)
+- Section 5: Option Identity (finalized)
 
 ## Files changed
 - apps/super-admin/src/components/studio/tour-studio-editor-form.tsx
@@ -15,6 +16,8 @@
 - apps/super-admin/src/lib/option-consistency-checks.ts
 - apps/super-admin/src/lib/option-editor-sections.ts
 - apps/super-admin/src/lib/option-editor-sections.test.ts
+- apps/super-admin/src/app/(protected)/tours/actions.ts
+- apps/super-admin/src/lib/super-admin-studio-data.ts
 
 ## Fields removed from product (editable UI)
 - Product-level pricing fields (price, adult/child/infant prices, discounts, pricing type)
@@ -26,7 +29,14 @@
 - Product-level schedule/availability controls on parent editor
 
 ## Fields added/moved to option
-- No new option fields added in this pass (scope was product surface finalization + IA ordering)
+- Option identity surfaces are now explicitly aligned:
+  - title (single title model, no public/internal split)
+  - variant label
+  - status
+  - default flag
+  - popular flag
+  - internal option category (`optionType`)
+  - sort order
 - Product uses read-only option rollups in parent editor:
   - lowest active option price
   - active option count
@@ -40,7 +50,7 @@
 - Parent product editor continues to avoid writing operational ownership fields.
 - Removed remaining product-price fallback usage from studio onboarding/create-option flows so option-owned pricing remains the only operational signal.
 
-## Finalization checklist (Sections 1-4)
+## Finalization checklist (Sections 1-5)
 - Section 1:
   - Product editor is marketing/catalog shell only.
   - Operational ownership remains option-only.
@@ -58,6 +68,10 @@
   - Old mixed sections were split into dedicated operator sections.
   - Commercial/add-on/question/policy/logistics buckets no longer share the same catch-all surfaces.
   - Locked section order is regression-covered in tests.
+- Section 5:
+  - Identity section now focuses on the required option identity fields only.
+  - Legacy/extra identity controls are hidden from primary identity UI while preserving existing values during saves.
+  - Option cards/list rows now consistently surface title + variant + status + default/popular + internal category/sort cues.
 
 ## Validation/build status
 - `npm run typecheck --workspace=@sealand/super-admin`: passed
@@ -66,4 +80,4 @@
 - `npm run build --workspace=@sealand/super-admin`: passed
 
 ## Follow-up items not done
-- Sections 5+ from the implementation plan are not part of this pass.
+- Sections 6+ from the implementation plan are not part of this pass.

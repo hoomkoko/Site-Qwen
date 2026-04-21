@@ -42,6 +42,7 @@ export function OptionPreviewHint({ option }: { option: TourStudioOptionCard }) 
       <div className="ts-option-preview-hint-head">
         <span className="ts-rail-label">Storefront appearance</span>
         <div className="ts-option-preview-hint-badges">
+          <span className="ts-option-badge">{option.status}</span>
           {option.isDefault && (
             <span className="ts-option-badge ts-option-badge-default">Default</span>
           )}
@@ -219,9 +220,13 @@ export function OptionDrawerRow({
       <div className="ts-option-row-head">
         <div className="ts-option-row-identity">
           <strong className="ts-option-row-title">{option.title}</strong>
+          {option.variantLabel ? (
+            <span className="ts-option-row-price">Variant: {option.variantLabel}</span>
+          ) : null}
           <span className="ts-option-row-price">{option.priceLabel}</span>
         </div>
         <div className="ts-option-row-badges">
+          <span className="ts-option-badge">{option.status}</span>
           {option.isDefault && (
             <span className="ts-option-badge ts-option-badge-default">Default</span>
           )}
@@ -234,6 +239,8 @@ export function OptionDrawerRow({
 
       {/* Summary facts */}
       <div className="ts-option-row-facts">
+        {option.optionType ? <span>Category: {option.optionType}</span> : null}
+        {option.sortOrder !== null ? <span>Sort: {option.sortOrder}</span> : null}
         <span>{option.scheduleSummary}</span>
         <span>{option.languageSummary}</span>
         {option.meetingSummary !== 'Meeting setup needed' && <span>{option.meetingSummary}</span>}
@@ -561,6 +568,11 @@ export function OptionStudioDrawer({
                     )}
                   </div>
                   <span className="ts-drawer-option-price">{selectedOption.priceLabel}</span>
+                  {selectedOption.variantLabel ? (
+                    <span className="ts-drawer-option-price">
+                      Variant: {selectedOption.variantLabel}
+                    </span>
+                  ) : null}
                 </div>
               </div>
             ) : view === 'compare' ? (

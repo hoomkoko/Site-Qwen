@@ -57,7 +57,7 @@ import { getTourStudioOwnership } from './tour-studio-ownership';
 
 const initialState: StudioMutationState = { status: 'idle', message: '' };
 
-// â”€â”€â”€ Serialisers for InlineRepeaterTable initial values â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// --- Serialisers for InlineRepeaterTable initial values ----------------------
 
 function parseItineraryRows(value: SuperAdminTourStudio['itineraryDraft']): RowData[] {
   return value.map((item, i) => ({
@@ -79,7 +79,7 @@ function parseFaqRows(value: unknown): RowData[] {
   }));
 }
 
-// â”€â”€â”€ Column definitions for InlineRepeaterTable â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// --- Column definitions for InlineRepeaterTable ------------------------------
 
 const itineraryColumns = [
   { key: 'title', label: 'Stop title', type: 'text' as const, placeholder: 'e.g. Eiffel Tower' },
@@ -116,21 +116,21 @@ const faqColumns = [
   { key: 'answer', label: 'Answer', type: 'textarea' as const },
 ];
 
-// â”€â”€â”€ Section definitions â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// --- Section definitions ------------------------------------------------------
 
 function toCanonicalTourStudioSection(section: TourStudioSection | undefined): TourStudioSection {
   return section ?? DEFAULT_TOUR_STUDIO_SECTION;
 }
 
-// â”€â”€â”€ Content scoring â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// --- Content scoring ----------------------------------------------------------
 
 function getDefaultOption(studio: SuperAdminTourStudio): TourStudioOptionCard | null {
   return studio.options.find((option) => option.isDefault) ?? studio.options[0] ?? null;
 }
 
-// â”€â”€â”€ Tour Studio form â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// --- Tour Studio form ---------------------------------------------------------
 
-// â”€â”€â”€ Main component â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// --- Main component -----------------------------------------------------------
 
 export function TourStudioEditorForm({
   studio,
@@ -214,13 +214,13 @@ export function TourStudioEditorForm({
   const importantDetails = asRecord(tourContent?.important);
   const seo = asRecord(tourContent?.seo);
 
-  // â”€â”€ Controlled InlineRepeaterTable state â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // -- Controlled InlineRepeaterTable state ---------------------------------
   const [itineraryRows, setItineraryRows] = useState<RowData[]>(() =>
     parseItineraryRows(studio.itineraryDraft)
   );
   const [faqRows, setFaqRows] = useState<RowData[]>(() => parseFaqRows(tourContent?.faqs));
 
-  // â”€â”€ Conditional form behavior state â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // -- Conditional form behavior state --------------------------------------
   const [isFeaturedState, setIsFeaturedState] = useState<boolean>(() => studio.isFeatured);
   const [videoUrlState, setVideoUrlState] = useState<string>(studio.videoUrl ?? '');
   const [verticalVideoState, setVerticalVideoState] = useState<string>(studio.verticalVideo ?? '');
@@ -268,7 +268,7 @@ export function TourStudioEditorForm({
     setPendingStopTitle('');
   }, []);
 
-  // â”€â”€ Controlled merchandising preset state â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // -- Controlled merchandising preset state --------------------------------
   const [selectedMarketingBadges, setSelectedMarketingBadges] = useState<Set<string>>(() => {
     const existing = asStringList(summary?.marketingBadges);
     return new Set(existing.filter((v) => isKnownMarketingBadge(v)));
@@ -350,7 +350,7 @@ export function TourStudioEditorForm({
       <p className="field-hint">
         <strong>Ownership:</strong> {ownership.summary}
       </p>
-      {/* â”€â”€ Basics â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {/* -- Basics ----------------------------------------------------------- */}
       <section
         id="tour-basics"
         className="studio-guided-section"
@@ -433,7 +433,7 @@ export function TourStudioEditorForm({
         />
       </section>
 
-      {/* â”€â”€ Summary & Trust â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {/* -- Summary & Trust ------------------------------------------- */}
       <section
         id="tour-summary-trust"
         className="studio-guided-section"
@@ -496,7 +496,7 @@ export function TourStudioEditorForm({
         </div>
       </section>
 
-      {/* â”€â”€ Media â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {/* -- Media ------------------------------------------------------------ */}
       <section
         id="tour-media"
         className="studio-guided-section"
@@ -767,7 +767,7 @@ export function TourStudioEditorForm({
           }}
         />
       </section>
-      {/* â”€â”€ Important info â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {/* -- Important info --------------------------------------------------- */}
       <section
         id="tour-important-info"
         className="studio-guided-section"
@@ -848,7 +848,7 @@ export function TourStudioEditorForm({
         </div>
       </section>
 
-      {/* â”€â”€ SEO & Merchandising â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {/* -- SEO & Merchandising ---------------------------------------------- */}
       <section
         id="tour-merchandising-seo"
         className="studio-guided-section"
@@ -1055,7 +1055,7 @@ export function TourStudioEditorForm({
         )}
       </section>
 
-      {/* â”€â”€ Options Overview â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {/* -- Options Overview ------------------------------------------ */}
       <section
         id="tour-options-overview"
         className="studio-guided-section"
@@ -1106,9 +1106,19 @@ export function TourStudioEditorForm({
                   className="studio-whats-left-item"
                   data-done={option.state === 'ready' ? 'true' : 'false'}
                 >
-                  <span className="studio-whats-left-label">{option.title}</span>
+                  <span className="studio-whats-left-label">
+                    {option.title}
+                    {option.variantLabel ? ` · ${option.variantLabel}` : ''}
+                  </span>
                   <span className="studio-whats-left-detail">
-                    {[option.priceLabel, option.scheduleSummary, option.capacitySummary]
+                    {[
+                      `Status: ${option.status}`,
+                      option.isDefault ? 'Default' : null,
+                      option.isPopular ? 'Popular' : null,
+                      option.priceLabel,
+                      option.scheduleSummary,
+                      option.capacitySummary,
+                    ]
                       .filter(Boolean)
                       .join(' Â· ')}
                   </span>
@@ -1117,7 +1127,7 @@ export function TourStudioEditorForm({
                     className="studio-whats-left-fix"
                     onClick={() => onOpenOptions?.(option.id)}
                   >
-                    Edit option â†’
+                    Edit option →
                   </button>
                 </li>
               ))}
@@ -1139,7 +1149,7 @@ export function TourStudioEditorForm({
         </div>
       </section>
 
-      {/* P1-02: Sticky bar contains ONLY the save action â€” back link is in the header */}
+      {/* P1-02: Sticky bar contains ONLY the save action - back link is in the header */}
       {isDirty ? (
         <UnsavedChangesBar message="You have unsaved tour changes. Save before leaving this editor." />
       ) : null}

@@ -509,78 +509,57 @@ export function OptionStudioEditorForm({
             />
           </label>
           <label className="field">
-            <span>Internal reference</span>
-            <input
-              type="text"
-              name="internalLabel"
-              defaultValue={asString(identityContent?.internalLabel)}
-            />
-          </label>
-          <label className="field">
-            <span>Internal option category</span>
+            <span>Option category (internal)</span>
             <input
               type="text"
               name="optionType"
               defaultValue={asString(identityContent?.optionType)}
             />
           </label>
-          <label className="field">
-            <span>Badge override</span>
-            <input
-              type="text"
-              name="merchandisingBadgeOverride"
-              defaultValue={asString(
-                merchandisingContent?.badgeOverride ??
-                  merchandisingContent?.merchandisingBadgeOverride
-              )}
-            />
-          </label>
-          <label className="field field-span-full">
-            <span>Description</span>
-            <textarea name="description" rows={4} defaultValue={option.description ?? ''} />
-          </label>
-          <label className="field field-span-full">
-            <span>Summary bullets</span>
-            <textarea
-              name="summaryBullets"
-              rows={5}
-              defaultValue={joinLines(option.summaryBullets)}
-              placeholder="One bullet per line"
-            />
-          </label>
-          <label className="field">
-            <span>Who it is for</span>
-            <input
-              type="text"
-              name="whoItIsFor"
-              defaultValue={asString(merchandisingContent?.whoItIsFor)}
-            />
-          </label>
-          <label className="field">
-            <span>Duration override</span>
-            <input
-              type="text"
-              name="durationOverride"
-              defaultValue={asString(merchandisingContent?.durationOverride)}
-            />
-          </label>
-          <label className="field field-span-full">
-            <span>How this differs from base tour</span>
-            <textarea
-              name="differenceFromBase"
-              rows={3}
-              defaultValue={asString(merchandisingContent?.differenceFromBase)}
-            />
-          </label>
-          <label className="field">
-            <span>CTA label override</span>
-            <input
-              type="text"
-              name="ctaCopy"
-              defaultValue={asString(merchandisingContent?.ctaCopy)}
-            />
-          </label>
         </div>
+        <input type="hidden" name="description" value={option.description ?? ''} />
+        <input type="hidden" name="summaryBullets" value={joinLines(option.summaryBullets)} />
+        <input
+          type="hidden"
+          name="internalLabel"
+          value={asString(identityContent?.internalLabel) ?? ''}
+        />
+        <input
+          type="hidden"
+          name="privateFlag"
+          value={asBoolean(identityContent?.isPrivate ?? identityContent?.privateFlag) ? 'on' : ''}
+        />
+        <input
+          type="hidden"
+          name="premiumFlag"
+          value={asBoolean(identityContent?.isPremium ?? identityContent?.premiumFlag) ? 'on' : ''}
+        />
+        <input
+          type="hidden"
+          name="merchandisingBadgeOverride"
+          value={
+            asString(
+              merchandisingContent?.badgeOverride ??
+                merchandisingContent?.merchandisingBadgeOverride
+            ) ?? ''
+          }
+        />
+        <input
+          type="hidden"
+          name="whoItIsFor"
+          value={asString(merchandisingContent?.whoItIsFor) ?? ''}
+        />
+        <input
+          type="hidden"
+          name="durationOverride"
+          value={asString(merchandisingContent?.durationOverride) ?? ''}
+        />
+        <input
+          type="hidden"
+          name="differenceFromBase"
+          value={asString(merchandisingContent?.differenceFromBase) ?? ''}
+        />
+        <input type="hidden" name="ctaCopy" value={asString(merchandisingContent?.ctaCopy) ?? ''} />
         <div className="studio-checkbox-grid">
           <label className="studio-checkbox">
             <input
@@ -594,22 +573,6 @@ export function OptionStudioEditorForm({
           <label className="studio-checkbox">
             <input type="checkbox" name="isPopular" defaultChecked={option.isPopular} />
             <span>Popular option</span>
-          </label>
-          <label className="studio-checkbox">
-            <input
-              type="checkbox"
-              name="privateFlag"
-              defaultChecked={asBoolean(identityContent?.privateFlag)}
-            />
-            <span>Private flag</span>
-          </label>
-          <label className="studio-checkbox">
-            <input
-              type="checkbox"
-              name="premiumFlag"
-              defaultChecked={asBoolean(identityContent?.premiumFlag)}
-            />
-            <span>Premium flag</span>
           </label>
         </div>
       </section>
