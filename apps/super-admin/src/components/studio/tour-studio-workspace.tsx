@@ -28,6 +28,15 @@ type OnboardingStep = 'option' | 'media' | 'pricing' | 'studio';
 
 type DrawerState = 'closed' | 'list' | string; // 'closed' | 'list' | optionId
 
+function formatPricingBasisLabel(value: string | null | undefined) {
+  const normalized = (value ?? '').trim();
+  if (!normalized) return 'Pricing basis pending';
+  return normalized
+    .toLowerCase()
+    .replaceAll('_', ' ')
+    .replace(/\b\w/g, (char) => char.toUpperCase());
+}
+
 // ─── Main workspace ───────────────────────────────────────────────────────────
 
 export function TourStudioWorkspace({
@@ -365,17 +374,34 @@ export function TourStudioWorkspace({
                     <div className="option-summary-head">
                       <div>
                         <strong>{option.title}</strong>
-                        {option.variantLabel ? <span>Variant: {option.variantLabel}</span> : null}
-                        <span>{option.priceLabel}</span>
+                        {option.variantLabel ? <span>{option.variantLabel}</span> : null}
+                        <span>Status: {option.status}</span>
+                        <span>
+                          {option.isDefault ? 'Default' : 'Not default'}
+                          {option.isPopular ? ' · Popular' : ''}
+                        </span>
                       </div>
                       <StatusBadge tone={option.state}>{option.readinessScore}%</StatusBadge>
                     </div>
                     <div className="option-summary-facts">
-                      <span>Status: {option.status}</span>
-                      {option.optionType ? <span>Category: {option.optionType}</span> : null}
-                      {option.sortOrder !== null ? <span>Sort: {option.sortOrder}</span> : null}
+                      <span>{option.priceLabel}</span>
+                      <span>Pricing basis: {formatPricingBasisLabel(option.pricingType)}</span>
                       <span>{option.scheduleSummary}</span>
+                      <span>
+                        {option.timeSlots.length > 0
+                          ? `${option.timeSlots.length} time slot${option.timeSlots.length === 1 ? '' : 's'}`
+                          : 'No time slots configured'}
+                      </span>
+                      <span>{option.cancellationSummary}</span>
+                    </div>
+                    <div className="option-summary-facts">
                       <span>{option.languageSummary}</span>
+                      <span>{option.meetingSummary}</span>
+                      <span>
+                        {option.availabilityNote?.trim().length
+                          ? option.availabilityNote
+                          : 'No availability note'}
+                      </span>
                     </div>
                     <div className="option-summary-actions">
                       {option.isDefault && (

@@ -1116,8 +1116,17 @@ export function TourStudioEditorForm({
                       option.isDefault ? 'Default' : null,
                       option.isPopular ? 'Popular' : null,
                       option.priceLabel,
+                      `Pricing basis: ${option.pricingType.replaceAll('_', ' ').toLowerCase()}`,
                       option.scheduleSummary,
-                      option.capacitySummary,
+                      option.timeSlots.length > 0
+                        ? `${option.timeSlots.length} time slot${option.timeSlots.length === 1 ? '' : 's'}`
+                        : 'No time slots configured',
+                      option.cancellationSummary,
+                      option.languageSummary,
+                      option.meetingSummary,
+                      option.availabilityNote?.trim().length
+                        ? option.availabilityNote
+                        : 'No availability note',
                     ]
                       .filter(Boolean)
                       .join(' · ')}

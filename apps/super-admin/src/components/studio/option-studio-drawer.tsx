@@ -34,6 +34,15 @@ function getSeverityBadgeTone(severity: 'blocked' | 'warning'): 'blocker' | 'war
   return severity === 'blocked' ? 'blocker' : 'warning';
 }
 
+function formatPricingBasisLabel(value: string | null | undefined) {
+  const normalized = (value ?? '').trim();
+  if (!normalized) return 'Pricing basis pending';
+  return normalized
+    .toLowerCase()
+    .replaceAll('_', ' ')
+    .replace(/\b\w/g, (char) => char.toUpperCase());
+}
+
 // ─── Preview hint (kept for editor pane) ─────────────────────────────────────
 
 export function OptionPreviewHint({ option }: { option: TourStudioOptionCard }) {
@@ -884,9 +893,8 @@ export function OptionDrawerRow({
         <div className="ts-option-row-identity">
           <strong className="ts-option-row-title">{option.title}</strong>
           {option.variantLabel ? (
-            <span className="ts-option-row-price">Variant: {option.variantLabel}</span>
+            <span className="ts-option-row-price">{option.variantLabel}</span>
           ) : null}
-          <span className="ts-option-row-price">{option.priceLabel}</span>
         </div>
         <div className="ts-option-row-badges">
           <span className="ts-option-badge">{option.status}</span>
@@ -900,11 +908,24 @@ export function OptionDrawerRow({
         </div>
       </div>
       <div className="ts-option-row-facts">
-        {option.optionType ? <span>Category: {option.optionType}</span> : null}
-        {option.sortOrder !== null ? <span>Sort: {option.sortOrder}</span> : null}
+        <span>{option.priceLabel}</span>
+        <span>Pricing basis: {formatPricingBasisLabel(option.pricingType)}</span>
         <span>{option.scheduleSummary}</span>
+        <span>
+          {option.timeSlots.length > 0
+            ? `${option.timeSlots.length} time slot${option.timeSlots.length === 1 ? '' : 's'}`
+            : 'No time slots configured'}
+        </span>
+        <span>{option.cancellationSummary}</span>
+      </div>
+      <div className="ts-option-row-facts">
         <span>{option.languageSummary}</span>
-        {option.meetingSummary !== 'Meeting setup needed' && <span>{option.meetingSummary}</span>}
+        <span>{option.meetingSummary}</span>
+        <span>
+          {option.availabilityNote?.trim().length
+            ? option.availabilityNote
+            : 'No availability note'}
+        </span>
       </div>
       {criticalWarnings.length > 0 && (
         <ul className="ts-option-row-warnings">
@@ -944,7 +965,7 @@ export function OptionDrawerRow({
             onClick={onCompare}
             disabled={actionPending || allOptions.length < 2}
           >
-            Compare
+            Compare (support)
           </button>
           {!option.isDefault && (
             <button

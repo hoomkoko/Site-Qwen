@@ -15,6 +15,7 @@
 - Section 12: Booking Questions (finalized)
 - Section 13: Add-ons (finalized)
 - Section 14: Policy (finalized)
+- Section 15: Options Overview UX (finalized)
 
 ## Files changed
 - apps/super-admin/src/components/studio/tour-studio-editor-form.tsx
@@ -99,6 +100,11 @@
   - weather and accessibility remain free-text policy notes
   - late-arrival policy is stored as a structured choice (`allow_join_if_possible`, `contact_support`, `no_show`)
   - refund tiers and ID/passport requirement fields are removed from the active v1 model
+- Option overview UX:
+  - option rows/cards now expose top identity cues (title, variant, status, default, popular) without opening compare
+  - middle row now surfaces price, pricing basis, schedule summary, time-slot count, and cancellation summary
+  - support row now surfaces language summary, logistics cue, and availability note
+  - option action set remains edit, duplicate, set default, archive; compare is explicitly labeled as a support action
 - Product uses read-only option rollups:
   - lowest active option price
   - active option count
@@ -119,7 +125,7 @@
 - Legacy `policyOverrides.freeCancelHours` remains readable as a fallback for summaries and normalized authoring, but the active v1 editor writes only `cancellationHrs`.
 - Legacy refund-tier fields (`partialRefundHours`, `partialRefundPct`, `noRefundHours`) and `idRequirements` are rejected from the active studio schema.
 
-## Finalization checklist (Sections 1-14)
+## Finalization checklist (Sections 1-15)
 - Section 1:
   - Product editor is marketing/catalog shell only.
   - Operational ownership remains option-only.
@@ -182,6 +188,10 @@
   - Weather policy and accessibility policy remain free-text notes.
   - Late-arrival policy is reduced to structured choices instead of free text.
   - Refund tiers and ID/passport requirement fields are removed from the active v1 policy shape.
+- Section 15:
+  - Options overview cards and drawer rows are now scannable without compare-first workflow.
+  - Top/middle/support information is rendered per option to match the locked ownership model.
+  - Action rail remains operational (edit, duplicate, set default, archive), with compare preserved as support-only.
 
 ## Validation/build status
 - `npm run typecheck --workspace=@sealand/super-admin`: passed
@@ -191,4 +201,4 @@
 - `npm run build --workspace=@sealand/super-admin`: passed
 
 ## Follow-up items not done
-- Sections 15+ from the implementation plan are not part of this pass.
+- Sections 16+ from the implementation plan are not part of this pass.
