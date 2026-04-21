@@ -30,6 +30,10 @@ export function deriveOptionWarnings(
   }));
 }
 
+function getSeverityBadgeTone(severity: 'blocked' | 'warning'): 'blocker' | 'warning' {
+  return severity === 'blocked' ? 'blocker' : 'warning';
+}
+
 // ─── Option preview hint ──────────────────────────────────────────────────────
 
 export function OptionPreviewHint({ option }: { option: TourStudioOptionCard }) {
@@ -239,9 +243,9 @@ export function OptionDrawerRow({
       {criticalWarnings.length > 0 && (
         <ul className="ts-option-row-warnings">
           {criticalWarnings.slice(0, 2).map((w, i) => (
-            <li key={i}>
-              <SeverityBadge severity="warning">!</SeverityBadge>
-              {w.text}
+            <li key={i} data-severity={w.severity}>
+              <SeverityBadge severity={getSeverityBadgeTone(w.severity)}>!</SeverityBadge>
+              <span>{w.text}</span>
             </li>
           ))}
         </ul>
@@ -498,6 +502,9 @@ export function OptionStudioDrawer({
   }
 
   const optionWarnings = selectedOption ? deriveOptionWarnings(selectedOption, studio.options) : [];
+  const warningPanelSeverity = optionWarnings.some((warning) => warning.severity === 'blocked')
+    ? 'blocked'
+    : 'warning';
 
   return (
     <>
@@ -651,7 +658,7 @@ export function OptionStudioDrawer({
 
         {/* ── Warning compact panel (edit view) ── */}
         {(view === 'edit' || view === 'create') && optionWarnings.length > 0 && (
-          <div className="ts-drawer-warning-panel">
+          <div className="ts-drawer-warning-panel" data-severity={warningPanelSeverity}>
             {optionWarnings.map((w, i) => (
               <div key={i} className="ts-drawer-warning-row" data-severity={w.severity}>
                 <span className="ts-drawer-warning-dot" aria-hidden />

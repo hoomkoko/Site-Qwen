@@ -16136,23 +16136,34 @@ body {
 /* Option row: inline warnings */
 
 .ts-option-row-warnings {
+  list-style: none;
+  margin: 0;
+  padding: 6px 0 2px;
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  padding: 6px 0 2px;
+  gap: 6px;
 }
 
-.ts-option-row-warnings span {
+.ts-option-row-warnings li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
   font-size: 11px;
   line-height: 1.4;
+  color: var(--text-secondary);
 }
 
-.ts-option-row-warnings span[data-severity='blocked'] {
+.ts-option-row-warnings li[data-severity='blocked'] {
   color: #d94040;
 }
 
-.ts-option-row-warnings span[data-severity='warning'] {
+.ts-option-row-warnings li[data-severity='warning'] {
   color: #c47c10;
+}
+
+.ts-option-row-warnings .cp-severity-badge {
+  flex-shrink: 0;
+  margin-top: 1px;
 }
 
 /* Option row: inline archive confirm */
@@ -20347,36 +20358,6 @@ body {
 }
 
 /* Ã¢â€â‚¬Ã¢â€â‚¬ ts-option-drawer as centered modal Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ */
-
-.ts-option-drawer {
-  position: fixed !important;
-  top: 50% !important;
-  right: unset !important;
-  bottom: unset !important;
-  left: 50% !important;
-  transform: translate(-50%, -50%) !important;
-  width: min(960px, 96vw) !important;
-  max-height: 92vh !important;
-  border-left: none !important;
-  border: 1px solid var(--color-border-default) !important;
-  border-radius: var(--radius-xl) !important;
-  box-shadow: var(--shadow-xl) !important;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  animation: ts-modal-pop-in 0.22s cubic-bezier(0.22, 1, 0.36, 1) !important;
-}
-
-@keyframes ts-modal-pop-in {
-  from {
-    opacity: 0;
-    transform: translate(-50%, -48%) scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: translate(-50%, -50%) scale(1);
-  }
-}
 
 /* Ã¢â€â‚¬Ã¢â€â‚¬ Option section nav (inside drawer) Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ */
 
