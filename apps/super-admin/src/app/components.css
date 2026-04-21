@@ -21199,17 +21199,6 @@ th,
   resize: vertical;
 }
 
-.taxonomy-split-layout {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-5);
-  align-items: start;
-}
-
-.taxonomy-split-layout[data-priority='destinations'] {
-  grid-template-columns: 1fr 1fr;
-}
-
 /* Ã¢â€â‚¬Ã¢â€â‚¬ Section card label (replaces ts-section-card-title) Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ */
 
 .ts-section-card-label {
@@ -22039,26 +22028,6 @@ dialog::backdrop {
   flex-direction: column;
   gap: var(--space-5);
   min-width: 0;
-}
-
-.taxonomy-pane-switcher {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  flex-wrap: wrap;
-}
-
-.taxonomy-pane-switcher-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.taxonomy-pane-switcher-copy strong {
-  font-size: var(--text-body);
-  font-weight: 700;
-  color: var(--text-primary);
 }
 
 .taxonomy-editor-form {

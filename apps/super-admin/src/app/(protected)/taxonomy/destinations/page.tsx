@@ -1,19 +1,329 @@
-import { redirect } from 'next/navigation';
+import Link from 'next/link';
 
-export default async function TaxonomyDestinationsRedirect({
+import { StatusBadge } from '@/components/shell/status-badge';
+import { MediaPickerField } from '@/components/feature/media/media-picker-field';
+import { ConfirmSubmitButton } from '@/components/ui';
+import {
+  ControlDataTable,
+  ControlPageHeader,
+  ControlSectionHeader,
+  ErrorState,
+  MetricBlock,
+  SeverityBadge,
+} from '@/components/ui/control-plane-primitives';
+import { AdminGatewayError } from '@/lib/admin-gateway';
+import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
+import { getDestinationGovernanceData, getMediaLibraryData } from '@/lib/super-admin-control-data';
+
+import {
+  createDestinationAction,
+  deleteDestinationAction,
+  updateDestinationAction,
+} from '../actions';
+
+export const metadata = {
+  title: 'Destinations - SeaLand Admin',
+};
+
+export default async function TaxonomyDestinationsPage({
   searchParams,
 }: {
   searchParams: Promise<{
     selected?: string;
+    destination?: string;
     taxonomyStatus?: string;
     taxonomyMessage?: string;
   }>;
 }) {
+  await requireSuperAdminSurfaceAccess('taxonomy');
+
   const params = await searchParams;
-  const qs = new URLSearchParams();
-  qs.set('pane', 'destinations');
-  if (params.selected) qs.set('destination', params.selected);
-  if (params.taxonomyStatus) qs.set('taxonomyStatus', params.taxonomyStatus);
-  if (params.taxonomyMessage) qs.set('taxonomyMessage', params.taxonomyMessage);
-  redirect(`/taxonomy?${qs.toString()}`);
+  const [destinationsResult, mediaLibraryResult] = await Promise.allSettled([
+    getDestinationGovernanceData(),
+    getMediaLibraryData(),
+  ]);
+
+  const destinationsWorkspace =
+    destinationsResult.status === 'fulfilled'
+      ? destinationsResult.value
+      : destinationsResult.reason instanceof AdminGatewayError
+        ? destinationsResult.reason
+        : (() => {
+            throw destinationsResult.reason;
+          })();
+
+  if (destinationsWorkspace instanceof AdminGatewayError) {
+    return (
+      <div className="cp-page">
+        <ControlPageHeader
+          eyebrow="Destinations"
+          title="Destinations"
+          description="Destination governance data is currently unavailable."
+        />
+        <ErrorState title="Destinations unavailable" description={destinationsWorkspace.message} />
+      </div>
+    );
+  }
+
+  const mediaAssets =
+    mediaLibraryResult.status === 'fulfilled'
+      ? mediaLibraryResult.value.images
+          .filter((img) => !img.isDeleted)
+          .map((img) => ({
+            id: img.id,
+            url: img.url,
+            alt: img.alt,
+            category: img.category,
+            heroReady: img.heroReady,
+            verticalReady: img.verticalReady,
+            needsReview: img.needsReview,
+            duplicateWatch: img.duplicateWatch,
+            usageCount: img.usageCount,
+            usageReferences: img.usageReferences,
+          }))
+      : undefined;
+
+  const selectedDestinationId = params.destination ?? params.selected;
+  const selectedDestination =
+    destinationsWorkspace.destinations.find(
+      (destination) => destination.id === selectedDestinationId
+    ) ??
+    destinationsWorkspace.destinations[0] ??
+    null;
+  const feedbackStatus =
+    params.taxonomyStatus === 'success'
+      ? 'success'
+      : params.taxonomyStatus === 'error'
+        ? 'error'
+        : null;
+
+  return (
+    <div className="cp-page taxonomy-page">
+      <ControlPageHeader
+        eyebrow="Destinations"
+        title="Destinations"
+        description="Manage homepage discovery destinations, visibility, ordering, and shared imagery in a dedicated workspace."
+        meta={`${destinationsWorkspace.summary.total} destinations · ${destinationsWorkspace.summary.visible} visible on homepage`}
+        actions={
+          <Link href="/homepage" className="control-secondary-link">
+            Homepage ordering
+          </Link>
+        }
+      />
+
+      {feedbackStatus && params.taxonomyMessage ? (
+        <p className={`form-alert form-alert-${feedbackStatus}`}>{params.taxonomyMessage}</p>
+      ) : null}
+
+      <section className="metric-strip cp-metric-strip">
+        <MetricBlock
+          label="Destinations"
+          value={destinationsWorkspace.summary.total}
+          support="Homepage discovery records"
+          tone="info"
+        />
+        <MetricBlock
+          label="Homepage visible"
+          value={destinationsWorkspace.summary.visible}
+          support="Currently visible on homepage"
+          tone="success"
+        />
+        <MetricBlock
+          label="Ordered"
+          value={destinationsWorkspace.summary.ordered}
+          support="Included in homepage ordering"
+          tone="info"
+        />
+        <MetricBlock
+          label="Missing imagery"
+          value={destinationsWorkspace.summary.missingImage}
+          support="Destinations without shared media"
+          tone={destinationsWorkspace.summary.missingImage > 0 ? 'warning' : 'default'}
+        />
+      </section>
+
+      <article className="cp-panel taxonomy-pane">
+        <ControlSectionHeader
+          title="Destinations"
+          description="Homepage discovery destinations and ordering controls, managed independently from categories."
+        />
+
+        <form action={createDestinationAction} className="studio-form-grid taxonomy-editor-form">
+          <label className="field">
+            <span>Name</span>
+            <input type="text" name="name" placeholder="Bodrum" required />
+          </label>
+          <label className="field">
+            <span>Language key / slug</span>
+            <input type="text" name="langKey" placeholder="bodrum" />
+          </label>
+          <label className="field">
+            <span>Order index</span>
+            <input
+              type="number"
+              name="orderIndex"
+              min="0"
+              defaultValue={destinationsWorkspace.destinations.length}
+            />
+          </label>
+          <label className="field">
+            <span>Visibility</span>
+            <select name="visibility" defaultValue="visible">
+              <option value="visible">Visible</option>
+              <option value="hidden">Hidden</option>
+            </select>
+          </label>
+          <label className="field">
+            <span>Tour count label</span>
+            <input type="text" name="tourCount" placeholder="18 tours" />
+          </label>
+          <div className="field field-span-full">
+            <MediaPickerField
+              name="image"
+              label="Destination image"
+              defaultValue=""
+              assets={mediaAssets}
+              hint="Use the same shared media assets the homepage preview consumes."
+            />
+          </div>
+          <div className="field-span-full inspector-actions">
+            <button type="submit" className="control-primary-link">
+              Create destination
+            </button>
+          </div>
+        </form>
+
+        {selectedDestination ? (
+          <section className="taxonomy-selected-card">
+            <ControlSectionHeader
+              title={selectedDestination.name}
+              description="Edit destination visibility, ordering, and imagery in its own workspace."
+              actions={
+                <StatusBadge tone={selectedDestination.homepageVisible ? 'ready' : 'watch'}>
+                  {selectedDestination.homepageVisible ? 'Homepage visible' : 'Hidden'}
+                </StatusBadge>
+              }
+            />
+
+            <form
+              action={updateDestinationAction}
+              className="studio-form-grid taxonomy-editor-form"
+            >
+              <input type="hidden" name="destinationId" value={selectedDestination.id} />
+              <label className="field">
+                <span>Name</span>
+                <input type="text" name="name" defaultValue={selectedDestination.name} required />
+              </label>
+              <label className="field">
+                <span>Language key / slug</span>
+                <input
+                  type="text"
+                  name="langKey"
+                  defaultValue={selectedDestination.langKey ?? selectedDestination.slug}
+                />
+              </label>
+              <label className="field">
+                <span>Order index</span>
+                <input
+                  type="number"
+                  name="orderIndex"
+                  min="0"
+                  defaultValue={selectedDestination.orderIndex ?? 0}
+                />
+              </label>
+              <label className="field">
+                <span>Visibility</span>
+                <select
+                  name="visibility"
+                  defaultValue={selectedDestination.homepageVisible ? 'visible' : 'hidden'}
+                >
+                  <option value="visible">Visible</option>
+                  <option value="hidden">Hidden</option>
+                </select>
+              </label>
+              <label className="field">
+                <span>Tour count label</span>
+                <input
+                  type="text"
+                  name="tourCount"
+                  defaultValue={selectedDestination.tourCount ?? ''}
+                />
+              </label>
+              <div className="field field-span-full">
+                <MediaPickerField
+                  name="image"
+                  label="Destination image"
+                  defaultValue={selectedDestination.image ?? ''}
+                  assets={mediaAssets}
+                />
+              </div>
+              <div className="field-span-full inspector-actions">
+                <button type="submit" className="control-primary-link">
+                  Save destination
+                </button>
+              </div>
+            </form>
+
+            <div className="inspector-actions taxonomy-inline-actions">
+              <form action={deleteDestinationAction}>
+                <input type="hidden" name="destinationId" value={selectedDestination.id} />
+                <ConfirmSubmitButton
+                  className="control-secondary-link"
+                  pendingLabel="Deleting..."
+                  confirmTitle="Delete destination draft"
+                  confirmDescription={`Delete destination "${selectedDestination.name}"? This operation is irreversible.`}
+                  confirmLabel="Delete destination"
+                  cancelLabel="Keep destination"
+                  typeToConfirm={selectedDestination.name}
+                >
+                  Delete
+                </ConfirmSubmitButton>
+              </form>
+            </div>
+          </section>
+        ) : null}
+
+        <ControlDataTable caption="Destinations">
+          <thead>
+            <tr>
+              <th scope="col">Destination</th>
+              <th scope="col">Order</th>
+              <th scope="col">Media</th>
+              <th scope="col">Homepage</th>
+            </tr>
+          </thead>
+          <tbody>
+            {destinationsWorkspace.destinations.map((destination) => (
+              <tr key={destination.id}>
+                <td>
+                  <Link
+                    href={`/taxonomy/destinations?destination=${destination.id}`}
+                    className="cp-governance-row-title"
+                  >
+                    <strong>{destination.name}</strong>
+                    <span>{destination.langKey ?? destination.slug}</span>
+                  </Link>
+                </td>
+                <td>
+                  <span className="cp-governance-note">
+                    {destination.homepageOrder ?? destination.orderIndex ?? '—'}
+                  </span>
+                </td>
+                <td>
+                  <SeverityBadge severity={destination.image ? 'info' : 'warning'}>
+                    {destination.image ? 'Assigned' : 'Missing'}
+                  </SeverityBadge>
+                </td>
+                <td>
+                  <StatusBadge tone={destination.homepageVisible ? 'ready' : 'watch'}>
+                    {destination.homepageVisible ? 'Visible' : 'Hidden'}
+                  </StatusBadge>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </ControlDataTable>
+      </article>
+    </div>
+  );
 }
