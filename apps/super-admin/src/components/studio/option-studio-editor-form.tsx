@@ -32,7 +32,11 @@ import {
   getOptionSeasonPresetIds,
   isPickupEnabledFromMeetingOverride,
 } from '@/lib/operational-master-data';
-import { OPTION_EDITOR_SECTIONS, type OptionEditorSectionId } from '@/lib/option-editor-sections';
+import {
+  normalizeOptionEditorSectionId,
+  OPTION_EDITOR_SECTIONS,
+  type OptionEditorSectionId,
+} from '@/lib/option-editor-sections';
 import { useUnsavedChanges } from '@/lib/use-unsaved-changes';
 import { getOptionEditorSectionCompletion } from '@/lib/option-consistency-checks';
 
@@ -580,6 +584,15 @@ function getPrimaryPriceLabel(pricingType: string) {
   }
 }
 
+function getCompletionPercent(
+  sectionStatus: Record<OptionEditorSectionId, 'ready' | 'watch' | 'blocked'>
+) {
+  const readyCount = OPTION_EDITOR_SECTIONS.filter(
+    (section) => sectionStatus[section.id] === 'ready'
+  ).length;
+  return Math.round((readyCount / OPTION_EDITOR_SECTIONS.length) * 100);
+}
+
 // ─── Main component ──────────────────────────────────────────────────────────
 
 export function OptionStudioEditorForm({
@@ -613,7 +626,7 @@ export function OptionStudioEditorForm({
     initialState
   );
   const [currentSection, setCurrentSection] = useState<OptionEditorSectionId>(
-    initialSection ?? 'identity'
+    normalizeOptionEditorSectionId(initialSection)
   );
 
   const { isDirty, markDirty, markClean } = useUnsavedChanges();
@@ -782,6 +795,16 @@ export function OptionStudioEditorForm({
   const sectionStatus = useMemo(() => {
     return getOptionEditorSectionCompletion(option);
   }, [option]);
+  const completionPct = getCompletionPercent(sectionStatus);
+  const currentSectionIndex = OPTION_EDITOR_SECTIONS.findIndex(
+    (section) => section.id === currentSection
+  );
+  const previousSection =
+    currentSectionIndex > 0 ? OPTION_EDITOR_SECTIONS[currentSectionIndex - 1]?.id : null;
+  const nextSection =
+    currentSectionIndex >= 0 && currentSectionIndex < OPTION_EDITOR_SECTIONS.length - 1
+      ? OPTION_EDITOR_SECTIONS[currentSectionIndex + 1]?.id
+      : null;
 
   return (
     <form action={formAction} className="studio-form studio-guided-form" onChange={markDirty}>
@@ -793,9 +816,10 @@ export function OptionStudioEditorForm({
       <header className="studio-guided-form-header">
         <div>
           <span className="panel-kicker">Option Studio</span>
-          <h2>{isCreate ? 'Create sellable option' : 'Operational option workflow'}</h2>
+          <h2>{isCreate ? 'Create booking option' : 'Option workflow'}</h2>
           <p className="field-hint">
-            Work top-to-bottom through identity, pricing, scheduling, logistics, and policy.
+            Use the approved 5-step flow to define setup, logistics, connectivity, availability,
+            pricing, and cut-off details.
           </p>
           {!drawerMode && (
             <GuardedBackLink href={`/tours/${tourId}`} confirmDiscard={confirmDiscard}>
@@ -810,1286 +834,1355 @@ export function OptionStudioEditorForm({
           {state.message || 'Save failed. Please review the form and try again.'}
         </p>
       ) : null}
-
-      <nav className="ts-tab-nav ts-option-section-nav" aria-label="Option sections">
-        <div className="ts-tab-nav-list" role="tablist">
-          {OPTION_EDITOR_SECTIONS.map(({ id, label }) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={currentSection === id}
-              className="ts-tab-nav-item"
-              data-active={currentSection === id ? 'true' : undefined}
-              onClick={() => setCurrentSection(id)}
-            >
-              {label}
-              <StatusBadge tone={sectionStatus[id]}>{sectionStatus[id]}</StatusBadge>
-            </button>
-          ))}
-        </div>
-      </nav>
-
-      <section
-        id="option-identity"
-        className="studio-guided-section"
-        data-collapsed={currentSection !== 'identity' ? 'true' : undefined}
-        aria-hidden={currentSection !== 'identity'}
-      >
-        <div className="studio-guided-section-head">
-          <h3>Identity</h3>
-          <StatusBadge tone={sectionStatus.identity}>{sectionStatus.identity}</StatusBadge>
-        </div>
-        <p>Keep the option easy to scan, easy to distinguish, and clear in storefront summaries.</p>
-        <div className="studio-form-grid">
-          <label className="field field-span-full">
-            <span>Title</span>
-            <input type="text" name="title" defaultValue={option.title} required />
-          </label>
-          <label className="field">
-            <span>Variant label</span>
-            <input
-              type="text"
-              name="variantLabel"
-              defaultValue={asString(merchandisingContent?.variantLabel)}
-            />
-          </label>
-          <label className="field">
-            <span>Status</span>
-            <select name="status" defaultValue={option.status}>
-              <option value="active">Active</option>
-              <option value="draft">Draft</option>
-              <option value="inactive">Inactive</option>
-            </select>
-          </label>
-          <label className="field">
-            <span>Sort order</span>
-            <input
-              type="number"
-              min="0"
-              step="1"
-              name="sortOrder"
-              defaultValue={option.sortOrder ?? ''}
-            />
-          </label>
-          <label className="field">
-            <span>Option category (internal)</span>
-            <input
-              type="text"
-              name="optionType"
-              defaultValue={asString(identityContent?.optionType)}
-            />
-          </label>
-        </div>
-        <input type="hidden" name="description" value={option.description ?? ''} />
-        <input type="hidden" name="summaryBullets" value={joinLines(option.summaryBullets)} />
-        <input
-          type="hidden"
-          name="internalLabel"
-          value={asString(identityContent?.internalLabel) ?? ''}
-        />
-        <input
-          type="hidden"
-          name="privateFlag"
-          value={asBoolean(identityContent?.isPrivate ?? identityContent?.privateFlag) ? 'on' : ''}
-        />
-        <input
-          type="hidden"
-          name="premiumFlag"
-          value={asBoolean(identityContent?.isPremium ?? identityContent?.premiumFlag) ? 'on' : ''}
-        />
-        <input
-          type="hidden"
-          name="merchandisingBadgeOverride"
-          value={
-            asString(
-              merchandisingContent?.badgeOverride ??
-                merchandisingContent?.merchandisingBadgeOverride
-            ) ?? ''
-          }
-        />
-        <input
-          type="hidden"
-          name="whoItIsFor"
-          value={asString(merchandisingContent?.whoItIsFor) ?? ''}
-        />
-        <input
-          type="hidden"
-          name="durationOverride"
-          value={asString(merchandisingContent?.durationOverride) ?? ''}
-        />
-        <input
-          type="hidden"
-          name="differenceFromBase"
-          value={asString(merchandisingContent?.differenceFromBase) ?? ''}
-        />
-        <input type="hidden" name="ctaCopy" value={asString(merchandisingContent?.ctaCopy) ?? ''} />
-        <div className="studio-checkbox-grid">
-          <label className="studio-checkbox">
-            <input
-              type="checkbox"
-              name="isDefault"
-              defaultChecked={shouldAutoDefault ? true : option.isDefault}
-              disabled={shouldAutoDefault}
-            />
-            <span>Default option</span>
-          </label>
-          <label className="studio-checkbox">
-            <input type="checkbox" name="isPopular" defaultChecked={option.isPopular} />
-            <span>Popular option</span>
-          </label>
-        </div>
-      </section>
-
-      <section
-        id="option-pricing-basis"
-        className="studio-guided-section"
-        data-collapsed={currentSection !== 'pricing-basis-traveler-types' ? 'true' : undefined}
-        aria-hidden={currentSection !== 'pricing-basis-traveler-types'}
-      >
-        <div className="studio-guided-section-head">
-          <h3>Pricing Basis &amp; Traveler Types</h3>
-          <StatusBadge tone={sectionStatus['pricing-basis-traveler-types']}>
-            {sectionStatus['pricing-basis-traveler-types']}
-          </StatusBadge>
-        </div>
-        <p>
-          Choose one pricing basis for this option, then define which traveler types are priced.
-        </p>
-        <div className="studio-form-grid">
-          <label className="field">
-            <span>Pricing basis</span>
-            <select
-              name="pricingType"
-              defaultValue={option.pricingType}
-              onChange={(event) => {
-                setPricingTypeState(event.target.value);
-                markDirty();
-              }}
-            >
-              <option value="PER_PERSON">Per person</option>
-              <option value="PER_GROUP">Per group</option>
-              <option value="PER_HOUR">Per hour</option>
-              <option value="PER_VEHICLE">Per vehicle</option>
-              <option value="PER_BOAT">Per boat</option>
-              <option value="PER_TABLE">Per table</option>
-              <option value="PER_PACKAGE">Per package</option>
-            </select>
-          </label>
-          <label className="field">
-            <span>{getPrimaryPriceLabel(pricingTypeState)}</span>
-            <input type="number" step="0.01" min="0" name="price" defaultValue={option.price} />
-          </label>
-          <p className="field-hint field-span-full">
-            This option is currently set to{' '}
-            {PRICING_BASIS_LABELS[pricingTypeState] ?? PRICING_BASIS_LABELS.PER_PERSON}. Mixed
-            pricing basis should be modeled as separate options.
-          </p>
-          {travelerSpecificPricingDeemphasized ? (
-            <p className="field-hint field-span-full">
-              Traveler-specific prices are de-emphasized when the option is sold as a package,
-              vehicle, boat, table, or grouped unit.
-            </p>
-          ) : null}
-        </div>
-
-        <div className="field field-span-full">
-          <span>Traveler categories</span>
-          <p className="field-hint">
-            Select which shared global age bands apply here. Age ranges stay reusable outside this
-            editor, while traveler pricing stays option-owned.
-          </p>
-          {activeAgeRanges.length > 0 ? (
-            <>
-              <div className="studio-checkbox-grid">
-                {activeAgeRanges.map((ageRange) => {
-                  const isSelected = selectedAgeRangeIds.includes(ageRange.id);
-
-                  return (
-                    <label key={ageRange.id} className="studio-checkbox">
-                      <input
-                        type="checkbox"
-                        name="ageRangeIds"
-                        value={ageRange.id}
-                        checked={isSelected}
-                        onChange={(event) => {
-                          setSelectedAgeRangeIds((currentIds) => {
-                            if (event.target.checked) {
-                              return [...currentIds, ageRange.id].filter(
-                                (value, index, values) => values.indexOf(value) === index
-                              );
-                            }
-
-                            return currentIds.filter((value) => value !== ageRange.id);
-                          });
-                        }}
-                      />
-                      <span>
-                        {ageRange.label}
-                        {ageRange.minAge !== null || ageRange.maxAge !== null ? (
-                          <small className="field-hint">
-                            {ageRange.minAge ?? 0}
-                            {ageRange.maxAge !== null ? ` to ${ageRange.maxAge}` : '+'}
-                          </small>
-                        ) : null}
-                      </span>
-                    </label>
-                  );
-                })}
-              </div>
-
-              <div className="studio-form-grid">
-                <p className="field-hint field-span-full">
-                  Adult pricing uses the base price above. Add traveler-specific prices only where
-                  they differ or where you need them called out explicitly.
-                </p>
-                {activeAgeRanges
-                  .filter((ageRange) => ageRange.id !== 'adult')
-                  .map((ageRange) => {
-                    const isSelected = selectedAgeRangeIds.includes(ageRange.id);
-
-                    return (
-                      <label key={`${ageRange.id}-price`} className="field">
-                        <span>{ageRange.label} price</span>
-                        <input
-                          type="number"
-                          step="0.01"
-                          min="0"
-                          name={getTravelerPriceFieldName(ageRange.id)}
-                          defaultValue={travelerPricingDefaults[ageRange.id] ?? ''}
-                          disabled={!isSelected}
-                          data-emphasis={travelerSpecificPricingDeemphasized ? 'low' : 'normal'}
-                        />
-                      </label>
-                    );
-                  })}
-                {activeAgeRanges.some((ageRange) => ageRange.id === 'child') ? (
-                  <div className="field field-span-full">
-                    <label className="studio-checkbox">
-                      <input
-                        type="checkbox"
-                        name="childMustBeWithAdult"
-                        defaultChecked={asBoolean(pricingContent?.childMustBeWithAdult)}
-                        disabled={!selectedAgeRangeIds.includes('child')}
-                      />
-                      <span>Children must be accompanied by an adult</span>
-                    </label>
-                  </div>
-                ) : null}
-                <p className="field-hint field-span-full">
-                  Infants can be free. Minimum-age restrictions and slot-level child restrictions
-                  are intentionally out of scope in this pass.
-                </p>
-              </div>
-            </>
-          ) : (
-            <p className="field-hint">
-              No global age ranges are configured yet.{' '}
-              <Link href="/settings/age-ranges" className="control-secondary-link">
-                Manage age ranges
-              </Link>
-            </p>
-          )}
-        </div>
-      </section>
-
-      <section
-        id="option-scheduling"
-        className="studio-guided-section"
-        data-collapsed={currentSection !== 'scheduling-date-plans' ? 'true' : undefined}
-        aria-hidden={currentSection !== 'scheduling-date-plans'}
-      >
-        <div className="studio-guided-section-head">
-          <h3>Scheduling &amp; Date Plans</h3>
-          <StatusBadge tone={sectionStatus['scheduling-date-plans']}>
-            {sectionStatus['scheduling-date-plans']}
-          </StatusBadge>
-        </div>
-        <p>Control when this option operates and which reusable date plans keep it bookable.</p>
-        <div className="studio-form-grid">
-          <label className="field">
-            <span>Availability posture</span>
-            <select
-              name="availabilityType"
-              defaultValue={derivedAvailabilityType}
-              onChange={(event) => {
-                setAvailabilityTypeState(event.target.value);
-                markDirty();
-              }}
-            >
-              <option value="START_TIME">Start time</option>
-              <option value="OPENING_HOURS">Opening hours</option>
-            </select>
-          </label>
-          <TimezoneSelect
-            name="scheduleTimezone"
-            label="Schedule timezone"
-            defaultValue={asString(scheduleRules?.timezone)}
-            onChange={markDirty}
-          />
-          <label className="field">
-            <span>Schedule pattern</span>
-            <select
-              name="recurrenceFrequency"
-              defaultValue={asString(recurrence?.frequency) || 'manual'}
-            >
-              <option value="manual">Manual only</option>
-              <option value="daily">Daily</option>
-              <option value="weekly">Weekly</option>
-              <option value="selected_days">Selected days</option>
-            </select>
-          </label>
-          <label className="field">
-            <span>Repeat every</span>
-            <input
-              type="number"
-              min="1"
-              step="1"
-              name="recurrenceInterval"
-              defaultValue={toInputValue(recurrence?.interval)}
-            />
-          </label>
-          <label className="field">
-            <span>Booking cutoff hours</span>
-            <input
-              type="number"
-              min="0"
-              step="1"
-              name="bookingCutoffHours"
-              defaultValue={toInputValue(recurrence?.bookingCutoffHours)}
-            />
-          </label>
-          <label className="field">
-            <span>Start date</span>
-            <input
-              type="date"
-              name="recurrenceStartDate"
-              defaultValue={asString(recurrence?.startDate)}
-            />
-          </label>
-          <label className="field">
-            <span>End date</span>
-            <input
-              type="date"
-              name="recurrenceEndDate"
-              defaultValue={asString(recurrence?.endDate)}
-            />
-          </label>
-        </div>
-
-        <DayOfWeekSelector
-          name="recurrenceDaysOfWeek"
-          label="Recurring days"
-          defaultValue={
-            Array.isArray(recurrence?.daysOfWeek)
-              ? recurrence.daysOfWeek.join(', ')
-              : asString(recurrence?.daysOfWeek)
-          }
-          hint="Select which days this option runs."
-          onChange={markDirty}
-        />
-
-        <div className="field field-span-full">
-          <span>Season plans</span>
-          <p className="field-hint">
-            Reuse shared date coverage across options. If no assigned date plan applies, the option
-            should remain unavailable.
-          </p>
-          {activeDatePlans.length > 0 ? (
-            <div className="studio-checkbox-grid">
-              {activeDatePlans.map((plan) => (
-                <label key={plan.id} className="studio-checkbox">
-                  <input
-                    type="checkbox"
-                    name="datePlanIds"
-                    value={plan.id}
-                    defaultChecked={datePlanIds.includes(plan.id)}
-                  />
-                  <span>
-                    {plan.label}
-                    <small className="field-hint">
-                      {plan.startDate}
-                      {plan.endDate ? ` → ${plan.endDate}` : ''}
-                    </small>
-                  </span>
-                </label>
-              ))}
-            </div>
-          ) : (
-            <p className="field-hint">
-              No season plans are configured yet.{' '}
-              <Link href="/settings/season-plans" className="control-secondary-link">
-                Manage season plans
-              </Link>
-            </p>
-          )}
-        </div>
-
-        <div className="field field-span-full">
-          <span>Season presets</span>
-          <p className="field-hint">
-            Tag the option with shared seasonal presets when operators need extra planning context.
-          </p>
-          {activeSeasonPresets.length > 0 ? (
-            <div className="studio-checkbox-grid">
-              {activeSeasonPresets.map((preset) => (
-                <label key={preset.id} className="studio-checkbox">
-                  <input
-                    type="checkbox"
-                    name="seasonPresetIds"
-                    value={preset.id}
-                    defaultChecked={seasonPresetIds.includes(preset.id)}
-                  />
-                  <span>
-                    {preset.label}
-                    <small className="field-hint">
-                      Month {preset.monthStart} to {preset.monthEnd}
-                    </small>
-                  </span>
-                </label>
-              ))}
-            </div>
-          ) : (
-            <p className="field-hint">
-              No season presets are configured yet.{' '}
-              <Link href="/settings/season-presets" className="control-secondary-link">
-                Manage season presets
-              </Link>
-            </p>
-          )}
-        </div>
-
-        <div className="field field-span-full">
-          <span>Operating windows</span>
-          <p className="field-hint">Define when this option can operate within the active dates.</p>
-          <OperatingWindowBuilder
-            name="operatingWindows"
-            value={operatingWindows}
-            onChange={(next) => {
-              setOperatingWindows(next);
-              markDirty();
-            }}
-          />
-        </div>
-
-        <div className="field field-span-full">
-          <span>Blackout dates</span>
-          <p className="field-hint">
-            Block specific dates or periods when the option is unavailable.
-          </p>
-          <InlineRepeaterTable
-            name="blackoutDates"
-            value={blackoutRows}
-            onChange={(next) => {
-              setBlackoutRows(next);
-              markDirty();
-            }}
-            columns={blackoutColumns}
-            addLabel="Add blackout period"
-            emptyMessage="No blackout dates configured."
-          />
-        </div>
-
-        <div className="studio-form-grid">
-          <label className="field">
-            <span>Capacity mode</span>
-            <select name="capacityMode" defaultValue={normalizedCapacityMode}>
-              <option value="fixed_total">Fixed total</option>
-              <option value="per_time_slot">Per time slot</option>
-            </select>
-          </label>
-          <div className="field field-span-full">
-            <span className="field-hint">Passenger restrictions</span>
+      <div className="ts-option-wizard-shell">
+        <aside className="ts-option-progress-card" aria-label="Option progress">
+          <div className="ts-option-progress-card-top">
+            <span className="ts-option-progress-kicker">
+              {isCreate ? 'New option' : 'Current option'}
+            </span>
+            <strong>{option.title?.trim() || 'Untitled option'}</strong>
+            <p>{completionPct}% complete</p>
           </div>
-          <label className="field">
-            <span>Min guests</span>
-            <input
-              type="number"
-              min="0"
-              step="1"
-              name="minGuests"
-              defaultValue={toInputValue(capacityRules?.minGuests)}
-            />
-          </label>
-          <label className="field">
-            <span>Max guests</span>
-            <input
-              type="number"
-              min="0"
-              step="1"
-              name="maxGuests"
-              defaultValue={toInputValue(capacityRules?.maxGuests)}
-            />
-          </label>
-          <label className="field">
-            <span>Max per booking</span>
-            <input
-              type="number"
-              min="0"
-              step="1"
-              name="perBookingMax"
-              defaultValue={toInputValue(capacityRules?.perBookingMax)}
-            />
-          </label>
-          <label className="field">
-            <span>Release window hours</span>
-            <input
-              type="number"
-              min="0"
-              step="1"
-              name="releaseWindowHours"
-              defaultValue={toInputValue(capacityRules?.releaseWindowHours)}
-            />
-          </label>
-        </div>
-        <p className="field-hint">
-          V1 keeps capacity passenger-count based per option. Shared pools and oversell controls are
-          intentionally out of scope.
-        </p>
+          <div className="ts-option-progress-meter" aria-hidden="true">
+            <span style={{ width: `${completionPct}%` }} />
+          </div>
+          <div className="ts-option-progress-list">
+            {OPTION_EDITOR_SECTIONS.map(({ id, label }, index) => (
+              <button
+                key={id}
+                type="button"
+                className="ts-option-progress-step"
+                data-active={currentSection === id ? 'true' : undefined}
+                data-state={sectionStatus[id]}
+                onClick={() => setCurrentSection(id)}
+              >
+                <span className="ts-option-progress-step-num">{index + 1}</span>
+                <span className="ts-option-progress-step-copy">
+                  <strong>{label}</strong>
+                  <span>
+                    {sectionStatus[id] === 'ready'
+                      ? 'Ready'
+                      : sectionStatus[id] === 'blocked'
+                        ? 'Needs attention'
+                        : 'In progress'}
+                  </span>
+                </span>
+              </button>
+            ))}
+          </div>
+          {!drawerMode && (
+            <GuardedBackLink href={`/tours/${tourId}`} confirmDiscard={confirmDiscard}>
+              ← Back to product
+            </GuardedBackLink>
+          )}
+        </aside>
 
-        <label className="field field-span-full">
-          <span>Availability note</span>
-          <textarea
-            name="availabilityNote"
-            rows={3}
-            defaultValue={option.availabilityNote ?? ''}
-            placeholder="Shown when this option has special date or availability posture."
-          />
-        </label>
-      </section>
-
-      <section
-        id="option-time-slots"
-        className="studio-guided-section"
-        data-collapsed={currentSection !== 'time-slots' ? 'true' : undefined}
-        aria-hidden={currentSection !== 'time-slots'}
-      >
-        <div className="studio-guided-section-head">
-          <h3>Time Slots</h3>
-          <StatusBadge tone={sectionStatus['time-slots']}>
-            {sectionStatus['time-slots']}
-          </StatusBadge>
-        </div>
-        <p>Keep slot timing separate from broader schedule and date-plan decisions.</p>
-        {availabilityTypeState !== 'OPENING_HOURS' ? (
-          <>
-            <div className="field field-span-full">
-              <span>Reusable slot templates</span>
-              <p className="field-hint">
-                Save common slot patterns once, then apply them to this option&apos;s departures.
-              </p>
-              <InlineRepeaterTable
-                name="slotTemplates"
-                value={slotTemplateRows}
-                onChange={(next) => {
-                  setSlotTemplateRows(next);
-                  markDirty();
-                }}
-                columns={slotTemplateColumns}
-                addLabel="Add slot template"
-                emptyMessage="No reusable slot templates configured."
+        <div className="ts-option-wizard-main">
+          <section
+            id="option-identity"
+            className="studio-guided-section"
+            data-collapsed={currentSection !== 'option-setup' ? 'true' : undefined}
+            aria-hidden={currentSection !== 'option-setup'}
+          >
+            <div className="studio-guided-section-head">
+              <h3>Option setup</h3>
+              <StatusBadge tone={sectionStatus['option-setup']}>
+                {sectionStatus['option-setup']}
+              </StatusBadge>
+            </div>
+            <p>
+              Define the option identity, traveler setup, and guide coverage before moving into
+              operational details.
+            </p>
+            <div className="ts-option-step-cluster">
+              <div className="ts-option-step-cluster-head">
+                <h4>Identity</h4>
+                <p>
+                  Keep the option easy to scan, easy to distinguish, and clear in storefront
+                  summaries.
+                </p>
+              </div>
+              <div className="studio-form-grid">
+                <label className="field field-span-full">
+                  <span>Title</span>
+                  <input type="text" name="title" defaultValue={option.title} required />
+                </label>
+                <label className="field">
+                  <span>Variant label</span>
+                  <input
+                    type="text"
+                    name="variantLabel"
+                    defaultValue={asString(merchandisingContent?.variantLabel)}
+                  />
+                </label>
+                <label className="field">
+                  <span>Status</span>
+                  <select name="status" defaultValue={option.status}>
+                    <option value="active">Active</option>
+                    <option value="draft">Draft</option>
+                    <option value="inactive">Inactive</option>
+                  </select>
+                </label>
+                <label className="field">
+                  <span>Sort order</span>
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    name="sortOrder"
+                    defaultValue={option.sortOrder ?? ''}
+                  />
+                </label>
+                <label className="field">
+                  <span>Option category (internal)</span>
+                  <input
+                    type="text"
+                    name="optionType"
+                    defaultValue={asString(identityContent?.optionType)}
+                  />
+                </label>
+              </div>
+              <input type="hidden" name="description" value={option.description ?? ''} />
+              <input type="hidden" name="summaryBullets" value={joinLines(option.summaryBullets)} />
+              <input
+                type="hidden"
+                name="internalLabel"
+                value={asString(identityContent?.internalLabel) ?? ''}
               />
-              {slotTemplateRows.length > 0 ? (
-                <div className="stack-row" style={{ marginTop: 12, alignItems: 'center' }}>
-                  <label className="field" style={{ margin: 0 }}>
-                    <span>Apply template to this option</span>
-                    <select
-                      value={selectedSlotTemplateId}
-                      onChange={(event) => setSelectedSlotTemplateId(event.target.value)}
-                    >
-                      <option value="">Select template</option>
-                      {slotTemplateRows.map((row) => (
-                        <option key={String(row.id)} value={String(row.id)}>
-                          {String(row.templateName || row.startTime || 'Untitled template')}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <button
-                    type="button"
-                    className="control-secondary-link"
-                    onClick={() => {
-                      const template = slotTemplateRows.find(
-                        (row) => String(row.id) === selectedSlotTemplateId
-                      );
-                      if (!template || !template.startTime) return;
-                      setSlotDefinitionRows((prev) => [
-                        ...prev,
-                        {
-                          id: createRowId('slot-def', prev.length),
-                          label: template.templateName || template.label || '',
-                          startTime: template.startTime || '',
-                          duration: template.duration || '',
-                          boardingLeadTime: template.boardingLeadTime || '',
-                          checkinCutoff: template.checkinCutoff || '',
-                          appliesTo: 'all_dates',
-                          appliesToRefs: '',
-                        },
-                      ]);
-                      markDirty();
-                    }}
-                    disabled={!selectedSlotTemplateId}
-                  >
-                    Apply template
-                  </button>
-                </div>
+              <input
+                type="hidden"
+                name="privateFlag"
+                value={
+                  asBoolean(identityContent?.isPrivate ?? identityContent?.privateFlag) ? 'on' : ''
+                }
+              />
+              <input
+                type="hidden"
+                name="premiumFlag"
+                value={
+                  asBoolean(identityContent?.isPremium ?? identityContent?.premiumFlag) ? 'on' : ''
+                }
+              />
+              <input
+                type="hidden"
+                name="merchandisingBadgeOverride"
+                value={
+                  asString(
+                    merchandisingContent?.badgeOverride ??
+                      merchandisingContent?.merchandisingBadgeOverride
+                  ) ?? ''
+                }
+              />
+              <input
+                type="hidden"
+                name="whoItIsFor"
+                value={asString(merchandisingContent?.whoItIsFor) ?? ''}
+              />
+              <input
+                type="hidden"
+                name="durationOverride"
+                value={asString(merchandisingContent?.durationOverride) ?? ''}
+              />
+              <input
+                type="hidden"
+                name="differenceFromBase"
+                value={asString(merchandisingContent?.differenceFromBase) ?? ''}
+              />
+              <input
+                type="hidden"
+                name="ctaCopy"
+                value={asString(merchandisingContent?.ctaCopy) ?? ''}
+              />
+              <div className="studio-checkbox-grid">
+                <label className="studio-checkbox">
+                  <input
+                    type="checkbox"
+                    name="isDefault"
+                    defaultChecked={shouldAutoDefault ? true : option.isDefault}
+                    disabled={shouldAutoDefault}
+                  />
+                  <span>Default option</span>
+                </label>
+                <label className="studio-checkbox">
+                  <input type="checkbox" name="isPopular" defaultChecked={option.isPopular} />
+                  <span>Popular option</span>
+                </label>
+              </div>
+            </div>
+          </section>
+
+          <section
+            id="option-pricing-basis"
+            className="studio-guided-section"
+            data-collapsed={currentSection !== 'option-setup' ? 'true' : undefined}
+            aria-hidden={currentSection !== 'option-setup'}
+          >
+            <div className="ts-option-step-cluster-head">
+              <h4>Pricing categories</h4>
+              <p>
+                Choose one pricing basis for this option, then define which traveler types are
+                priced.
+              </p>
+            </div>
+            <div className="studio-form-grid">
+              <label className="field">
+                <span>Pricing basis</span>
+                <select
+                  name="pricingType"
+                  defaultValue={option.pricingType}
+                  onChange={(event) => {
+                    setPricingTypeState(event.target.value);
+                    markDirty();
+                  }}
+                >
+                  <option value="PER_PERSON">Per person</option>
+                  <option value="PER_GROUP">Per group</option>
+                  <option value="PER_HOUR">Per hour</option>
+                  <option value="PER_VEHICLE">Per vehicle</option>
+                  <option value="PER_BOAT">Per boat</option>
+                  <option value="PER_TABLE">Per table</option>
+                  <option value="PER_PACKAGE">Per package</option>
+                </select>
+              </label>
+              <label className="field">
+                <span>{getPrimaryPriceLabel(pricingTypeState)}</span>
+                <input type="number" step="0.01" min="0" name="price" defaultValue={option.price} />
+              </label>
+              <p className="field-hint field-span-full">
+                This option is currently set to{' '}
+                {PRICING_BASIS_LABELS[pricingTypeState] ?? PRICING_BASIS_LABELS.PER_PERSON}. Mixed
+                pricing basis should be modeled as separate options.
+              </p>
+              {travelerSpecificPricingDeemphasized ? (
+                <p className="field-hint field-span-full">
+                  Traveler-specific prices are de-emphasized when the option is sold as a package,
+                  vehicle, boat, table, or grouped unit.
+                </p>
               ) : null}
             </div>
 
             <div className="field field-span-full">
-              <span>Slot definitions</span>
+              <span>Traveler categories</span>
               <p className="field-hint">
-                Define departures with required start time, duration, boarding lead time, check-in
-                cutoff, and applicability. Different durations within the same option are fully
-                supported.
+                Select which shared global age bands apply here. Age ranges stay reusable outside
+                this editor, while traveler pricing stays option-owned.
               </p>
-              <InlineRepeaterTable
-                name="slotDefinitions"
-                value={slotDefinitionRows}
-                onChange={(next) => {
-                  setSlotDefinitionRows(next);
-                  markDirty();
-                }}
-                columns={slotDefinitionColumns}
-                addLabel="Add slot"
-                emptyMessage="No slot definitions configured."
-              />
-              <p className="field-hint">
-                Blackouts are managed in <strong>Scheduling &amp; Date Plans</strong> and apply at
-                option level, not per slot.
-              </p>
-            </div>
-
-            <div className="field field-span-full">
-              <span>Slot overrides</span>
-              <p className="field-hint">Override capacity or add notes for specific time slots.</p>
-              <InlineRepeaterTable
-                name="slotOverrides"
-                value={slotOverrideRows}
-                onChange={(next) => {
-                  setSlotOverrideRows(next);
-                  markDirty();
-                }}
-                columns={slotOverrideColumns}
-                addLabel="Add slot override"
-                emptyMessage="No slot overrides configured."
-              />
-            </div>
-          </>
-        ) : (
-          <p className="field-hint">
-            Opening-hours posture is active, so discrete departure slots are not required for this
-            option.
-          </p>
-        )}
-      </section>
-
-      <section
-        id="option-pricing-tiers"
-        className="studio-guided-section"
-        data-collapsed={currentSection !== 'pricing-tiers-date-pricing' ? 'true' : undefined}
-        aria-hidden={currentSection !== 'pricing-tiers-date-pricing'}
-      >
-        <div className="studio-guided-section-head">
-          <h3>Pricing Tiers &amp; Date-Based Pricing</h3>
-          <StatusBadge tone={sectionStatus['pricing-tiers-date-pricing']}>
-            {sectionStatus['pricing-tiers-date-pricing']}
-          </StatusBadge>
-        </div>
-        <p>Refine how this option is merchandised once its basis, dates, and slots are defined.</p>
-        <div className="studio-form-grid">
-          <label className="field">
-            <span>Original price</span>
-            <input
-              type="number"
-              step="0.01"
-              min="0"
-              name="originalPrice"
-              defaultValue={option.originalPrice ?? ''}
-            />
-          </label>
-          <label className="field">
-            <span>Discount %</span>
-            <input
-              type="number"
-              step="1"
-              min="0"
-              max="100"
-              name="discountPct"
-              defaultValue={option.discountPct ?? ''}
-            />
-          </label>
-          <label className="field field-span-full">
-            <span>Pricing posture note</span>
-            <input
-              type="text"
-              name="pricingPosture"
-              defaultValue={asString(operationsContent?.pricingPosture)}
-              placeholder="e.g. Weekend sunset sail with premium pricing"
-            />
-          </label>
-          <label className="field field-span-full">
-            <span>Date-based pricing note</span>
-            <input
-              type="text"
-              name="channelPricingOverride"
-              defaultValue={asString(optionContent.pricing?.channelPricingOverride)}
-              placeholder="Optional note about how pricing varies by season or channel"
-            />
-          </label>
-          <p className="field-hint field-span-full">
-            Date plans above decide when the option is sellable. Pricing tiers below decide how each
-            traveler or package is priced on those dates.
-          </p>
-        </div>
-
-        <div className="field field-span-full">
-          <span>Pricing tiers</span>
-          <p className="field-hint">
-            Adult, child, infant, senior, youth, and grouped tiers can all be modeled here. For
-            group-size discounts set Kind to &quot;Group size&quot; and fill Min/Max pax. Use
-            &quot;Applies to&quot; to restrict a tier to specific categories (comma-separated, e.g.
-            adult,child).
-          </p>
-          <InlineRepeaterTable
-            name="pricingTiers"
-            value={pricingTierRows}
-            onChange={(next) => {
-              setPricingTierRows(next);
-              markDirty();
-            }}
-            columns={pricingTierColumns}
-            addLabel="Add pricing tier"
-            emptyMessage="No pricing tiers configured."
-          />
-        </div>
-
-        <div className="field field-span-full">
-          <span>Date-block pricing</span>
-          <p className="field-hint">
-            Override or adjust prices for specific date ranges. When a date block is active its
-            price applies; when none match, the standard traveler pricing applies. Use &quot;Applies
-            to&quot; to limit a block to certain traveler categories.
-          </p>
-          <input
-            type="hidden"
-            name="pricingDateBlocks"
-            value={JSON.stringify(pricingDateBlockRows)}
-          />
-          <InlineRepeaterTable
-            name="_pricingDateBlocksTable"
-            value={pricingDateBlockRows}
-            onChange={(next) => {
-              setPricingDateBlockRows(next);
-              markDirty();
-            }}
-            columns={pricingDateBlockColumns}
-            addLabel="Add date block"
-            emptyMessage="No date-block pricing configured."
-          />
-        </div>
-      </section>
-
-      <section
-        id="option-languages"
-        className="studio-guided-section"
-        data-collapsed={currentSection !== 'languages' ? 'true' : undefined}
-        aria-hidden={currentSection !== 'languages'}
-      >
-        <div className="studio-guided-section-head">
-          <h3>Languages</h3>
-          <StatusBadge tone={sectionStatus.languages}>{sectionStatus.languages}</StatusBadge>
-        </div>
-        <p>
-          Set language coverage without mixing it into scheduling, logistics, or checkout policy.
-        </p>
-        <input type="hidden" name="languageModes" value={JSON.stringify(languageModes)} />
-        <input
-          type="hidden"
-          name="languages"
-          value={languageModes.map((mode) => mode.language).join('\n')}
-        />
-        <div className="studio-form-grid">
-          <div className="field field-span-full">
-            <span>Languages &amp; delivery modes</span>
-            <p className="field-hint">Add each language and specify how it is delivered.</p>
-            {languageModes.length > 0 ? (
-              <table className="studio-language-modes-table">
-                <thead>
-                  <tr>
-                    <th>Language</th>
-                    <th>In-person</th>
-                    <th>Audio guide</th>
-                    <th>Written</th>
-                    <th></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {languageModes.map((mode, index) => (
-                    <tr key={index}>
-                      <td>{mode.language}</td>
-                      <td>
-                        <input
-                          type="checkbox"
-                          checked={mode.inPerson}
-                          onChange={(event) => {
-                            const next = [...languageModes];
-                            next[index] = { ...next[index], inPerson: event.target.checked };
-                            setLanguageModes(next);
-                            markDirty();
-                          }}
-                        />
-                      </td>
-                      <td>
-                        <input
-                          type="checkbox"
-                          checked={mode.audio}
-                          onChange={(event) => {
-                            const next = [...languageModes];
-                            next[index] = { ...next[index], audio: event.target.checked };
-                            setLanguageModes(next);
-                            markDirty();
-                          }}
-                        />
-                      </td>
-                      <td>
-                        <input
-                          type="checkbox"
-                          checked={mode.written}
-                          onChange={(event) => {
-                            const next = [...languageModes];
-                            next[index] = { ...next[index], written: event.target.checked };
-                            setLanguageModes(next);
-                            markDirty();
-                          }}
-                        />
-                      </td>
-                      <td>
-                        <button
-                          type="button"
-                          className="control-secondary-link"
-                          onClick={() => {
-                            setLanguageModes(languageModes.filter((_, idx) => idx !== index));
-                            markDirty();
-                          }}
-                        >
-                          Remove
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            ) : (
-              <p className="field-hint">No languages configured.</p>
-            )}
-            <div className="studio-language-add-row">
-              <select
-                defaultValue=""
-                onChange={(event) => {
-                  const code = event.target.value;
-                  if (!code) return;
-                  if (languageModes.some((mode) => mode.language === code)) return;
-                  setLanguageModes([
-                    ...languageModes,
-                    { language: code, inPerson: true, audio: false, written: false },
-                  ]);
-                  event.target.value = '';
-                  markDirty();
-                }}
-              >
-                <option value="">Add language…</option>
-                {LANGUAGES.filter(
-                  (language) => !languageModes.some((mode) => mode.language === language.code)
-                ).map((language) => (
-                  <option key={language.code} value={language.code}>
-                    {language.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-          <label className="field field-span-full">
-            <span>Guide mode notes</span>
-            <textarea
-              name="guideModeNotes"
-              rows={3}
-              defaultValue={asString(guestExperienceContent?.guideModeNotes)}
-            />
-          </label>
-        </div>
-      </section>
-
-      <section
-        id="option-meeting-pickup"
-        className="studio-guided-section"
-        data-collapsed={currentSection !== 'meeting-pickup' ? 'true' : undefined}
-        aria-hidden={currentSection !== 'meeting-pickup'}
-      >
-        <div className="studio-guided-section-head">
-          <h3>Meeting / Pickup</h3>
-          <StatusBadge tone={sectionStatus['meeting-pickup']}>
-            {sectionStatus['meeting-pickup']}
-          </StatusBadge>
-        </div>
-        <p>Define how guests reach this option. Meeting point and pickup remain option-specific.</p>
-        <div className="studio-form-grid">
-          <div className="field field-span-full">
-            <span>Logistics mode</span>
-            <p className="field-hint">
-              Choose how guests reach the tour. Meeting point and pickup are mutually exclusive.
-            </p>
-            <div className="studio-radio-group">
-              {(['none', 'meeting-point', 'pickup'] as const).map((mode) => (
-                <label key={mode} className="studio-checkbox">
-                  <input
-                    type="radio"
-                    name="logisticsMode"
-                    value={mode}
-                    checked={logisticsMode === mode}
-                    onChange={() => {
-                      setLogisticsMode(mode);
-                      markDirty();
-                    }}
-                  />
-                  <span>
-                    {mode === 'none'
-                      ? 'None'
-                      : mode === 'meeting-point'
-                        ? 'Meeting point'
-                        : 'Pickup'}
-                  </span>
-                </label>
-              ))}
-            </div>
-          </div>
-
-          {logisticsMode === 'meeting-point' ? (
-            <>
-              <label className="field field-span-full">
-                <span>Meeting summary</span>
-                <input type="text" name="meetingPoint" defaultValue={option.meetingPoint ?? ''} />
-              </label>
-              <label className="field">
-                <span>Meeting label</span>
-                <input
-                  type="text"
-                  name="meetingOverrideLabel"
-                  defaultValue={asString(meetingOverride?.label)}
-                />
-              </label>
-              <label className="field">
-                <span>Meeting address</span>
-                <p className="field-hint">
-                  Enter the full meeting address. Verify the location in Google Maps before saving.
-                </p>
-                <input
-                  type="text"
-                  name="meetingOverrideAddress"
-                  placeholder="e.g. Kabataş Meydanı No.2, 34433 İstanbul"
-                  defaultValue={asString(meetingOverride?.address)}
-                />
-              </label>
-              <label className="field field-span-full">
-                <span>Meeting instructions</span>
-                <textarea
-                  name="meetingOverrideInstructions"
-                  rows={3}
-                  defaultValue={asString(meetingOverride?.instructions)}
-                />
-              </label>
-            </>
-          ) : null}
-
-          {logisticsMode === 'pickup' ? (
-            <div className="field field-span-full">
-              <span>Pickup zones</span>
-              <p className="field-hint">
-                Select zones from the global pickup zone list and set an optional per-zone fee.
-                Pickup timing details are communicated to guests after booking.
-              </p>
-              {activePickupZones.length > 0 ? (
+              {activeAgeRanges.length > 0 ? (
                 <>
-                  <input
-                    type="hidden"
-                    name="pickupZoneSelections"
-                    value={JSON.stringify(pickupZoneSelectionRows)}
-                  />
-                  <InlineRepeaterTable
-                    name="_pickupZoneSelectionsTable"
-                    columns={pickupZoneColumns}
-                    value={pickupZoneSelectionRows}
-                    onChange={(next) => {
-                      setPickupZoneSelectionRows(next);
-                      markDirty();
-                    }}
-                    addLabel="Add zone"
-                    emptyMessage="No pickup zones selected yet."
-                    maxRows={24}
-                  />
+                  <div className="studio-checkbox-grid">
+                    {activeAgeRanges.map((ageRange) => {
+                      const isSelected = selectedAgeRangeIds.includes(ageRange.id);
+
+                      return (
+                        <label key={ageRange.id} className="studio-checkbox">
+                          <input
+                            type="checkbox"
+                            name="ageRangeIds"
+                            value={ageRange.id}
+                            checked={isSelected}
+                            onChange={(event) => {
+                              setSelectedAgeRangeIds((currentIds) => {
+                                if (event.target.checked) {
+                                  return [...currentIds, ageRange.id].filter(
+                                    (value, index, values) => values.indexOf(value) === index
+                                  );
+                                }
+
+                                return currentIds.filter((value) => value !== ageRange.id);
+                              });
+                            }}
+                          />
+                          <span>
+                            {ageRange.label}
+                            {ageRange.minAge !== null || ageRange.maxAge !== null ? (
+                              <small className="field-hint">
+                                {ageRange.minAge ?? 0}
+                                {ageRange.maxAge !== null ? ` to ${ageRange.maxAge}` : '+'}
+                              </small>
+                            ) : null}
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </div>
+
+                  <div className="studio-form-grid">
+                    <p className="field-hint field-span-full">
+                      Adult pricing uses the base price above. Add traveler-specific prices only
+                      where they differ or where you need them called out explicitly.
+                    </p>
+                    {activeAgeRanges
+                      .filter((ageRange) => ageRange.id !== 'adult')
+                      .map((ageRange) => {
+                        const isSelected = selectedAgeRangeIds.includes(ageRange.id);
+
+                        return (
+                          <label key={`${ageRange.id}-price`} className="field">
+                            <span>{ageRange.label} price</span>
+                            <input
+                              type="number"
+                              step="0.01"
+                              min="0"
+                              name={getTravelerPriceFieldName(ageRange.id)}
+                              defaultValue={travelerPricingDefaults[ageRange.id] ?? ''}
+                              disabled={!isSelected}
+                              data-emphasis={travelerSpecificPricingDeemphasized ? 'low' : 'normal'}
+                            />
+                          </label>
+                        );
+                      })}
+                    {activeAgeRanges.some((ageRange) => ageRange.id === 'child') ? (
+                      <div className="field field-span-full">
+                        <label className="studio-checkbox">
+                          <input
+                            type="checkbox"
+                            name="childMustBeWithAdult"
+                            defaultChecked={asBoolean(pricingContent?.childMustBeWithAdult)}
+                            disabled={!selectedAgeRangeIds.includes('child')}
+                          />
+                          <span>Children must be accompanied by an adult</span>
+                        </label>
+                      </div>
+                    ) : null}
+                    <p className="field-hint field-span-full">
+                      Infants can be free. Minimum-age restrictions and slot-level child
+                      restrictions are intentionally out of scope in this pass.
+                    </p>
+                  </div>
                 </>
               ) : (
                 <p className="field-hint">
-                  No global pickup zones are configured yet.{' '}
-                  <Link href="/settings/pickup-zones" className="control-secondary-link">
-                    Manage pickup zones
+                  No global age ranges are configured yet.{' '}
+                  <Link href="/settings/age-ranges" className="control-secondary-link">
+                    Manage age ranges
                   </Link>
                 </p>
               )}
             </div>
-          ) : null}
+          </section>
 
-          {logisticsMode === 'none' ? (
-            <p className="field-hint field-span-full">
-              No meeting or pickup posture is configured yet for this option.
-            </p>
-          ) : null}
-        </div>
-      </section>
-
-      <section
-        id="option-booking-questions"
-        className="studio-guided-section"
-        data-collapsed={currentSection !== 'booking-questions' ? 'true' : undefined}
-        aria-hidden={currentSection !== 'booking-questions'}
-      >
-        <div className="studio-guided-section-head">
-          <h3>Booking Questions</h3>
-          <StatusBadge tone={sectionStatus['booking-questions']}>
-            {sectionStatus['booking-questions']}
-          </StatusBadge>
-        </div>
-        <p>
-          Configure option-only, per-booking checkout questions. Keep traveler-level capture out of
-          this v1 model.
-        </p>
-        <div className="field field-span-full">
-          <span>Required questions</span>
-          <p className="field-hint">
-            Questions every booking must answer. Use Short/Long text, Select, Yes/No, or Number.
-          </p>
-          {logisticsMode === 'pickup' ? (
-            <div className="studio-locked-rows">
-              <p className="field-hint">Auto-added for pickup options (read-only):</p>
-              <ul className="studio-locked-row-list">
-                <li>Pickup zone (auto)</li>
-                <li>Hotel name (auto)</li>
-                <li>Hotel address (auto)</li>
-              </ul>
+          <section
+            id="option-scheduling"
+            className="studio-guided-section"
+            data-collapsed={currentSection !== 'availability-pricing' ? 'true' : undefined}
+            aria-hidden={currentSection !== 'availability-pricing'}
+          >
+            <div className="studio-guided-section-head">
+              <h3>Availability &amp; Pricing</h3>
+              <StatusBadge tone={sectionStatus['availability-pricing']}>
+                {sectionStatus['availability-pricing']}
+              </StatusBadge>
             </div>
-          ) : null}
-          <InlineRepeaterTable
-            name="requiredQuestions"
-            value={requiredQuestionRows}
-            onChange={(next) => {
-              setRequiredQuestionRows(next);
-              markDirty();
-            }}
-            columns={requiredQuestionColumns}
-            addLabel="Add required question"
-            emptyMessage="No required questions configured."
-          />
-        </div>
+            <p>
+              Build the sellable schedule, traveler pricing, capacity rules, and optional add-ons in
+              one structured flow.
+            </p>
+            <div className="ts-option-step-cluster-head">
+              <h4>Schedule</h4>
+              <p>
+                Control when this option operates and which reusable date plans keep it bookable.
+              </p>
+            </div>
+            <div className="studio-form-grid">
+              <label className="field">
+                <span>Availability posture</span>
+                <select
+                  name="availabilityType"
+                  defaultValue={derivedAvailabilityType}
+                  onChange={(event) => {
+                    setAvailabilityTypeState(event.target.value);
+                    markDirty();
+                  }}
+                >
+                  <option value="START_TIME">Start time</option>
+                  <option value="OPENING_HOURS">Opening hours</option>
+                </select>
+              </label>
+              <TimezoneSelect
+                name="scheduleTimezone"
+                label="Schedule timezone"
+                defaultValue={asString(scheduleRules?.timezone)}
+                onChange={markDirty}
+              />
+              <label className="field">
+                <span>Schedule pattern</span>
+                <select
+                  name="recurrenceFrequency"
+                  defaultValue={asString(recurrence?.frequency) || 'manual'}
+                >
+                  <option value="manual">Manual only</option>
+                  <option value="daily">Daily</option>
+                  <option value="weekly">Weekly</option>
+                  <option value="selected_days">Selected days</option>
+                </select>
+              </label>
+              <label className="field">
+                <span>Repeat every</span>
+                <input
+                  type="number"
+                  min="1"
+                  step="1"
+                  name="recurrenceInterval"
+                  defaultValue={toInputValue(recurrence?.interval)}
+                />
+              </label>
+              <label className="field">
+                <span>Booking cutoff hours</span>
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  name="bookingCutoffHours"
+                  defaultValue={toInputValue(recurrence?.bookingCutoffHours)}
+                />
+              </label>
+              <label className="field">
+                <span>Start date</span>
+                <input
+                  type="date"
+                  name="recurrenceStartDate"
+                  defaultValue={asString(recurrence?.startDate)}
+                />
+              </label>
+              <label className="field">
+                <span>End date</span>
+                <input
+                  type="date"
+                  name="recurrenceEndDate"
+                  defaultValue={asString(recurrence?.endDate)}
+                />
+              </label>
+            </div>
 
-        <div className="field field-span-full">
-          <span>Conditional questions</span>
-          <p className="field-hint">
-            Questions shown only when required by rule. Use a visibility rule and/or a custom
-            condition expression.
-          </p>
-          <label className="studio-checkbox">
-            <input
-              type="checkbox"
-              checked={conditionalQuestionsEnabled}
-              onChange={(event) => {
-                setConditionalQuestionsEnabled(event.target.checked);
-                markDirty();
-              }}
+            <DayOfWeekSelector
+              name="recurrenceDaysOfWeek"
+              label="Recurring days"
+              defaultValue={
+                Array.isArray(recurrence?.daysOfWeek)
+                  ? recurrence.daysOfWeek.join(', ')
+                  : asString(recurrence?.daysOfWeek)
+              }
+              hint="Select which days this option runs."
+              onChange={markDirty}
             />
-            <span>Enable conditional questions</span>
-          </label>
-          {conditionalQuestionsEnabled ? (
-            <InlineRepeaterTable
-              name="conditionalQuestions"
-              value={conditionalQuestionRows}
-              onChange={(next) => {
-                setConditionalQuestionRows(next);
-                markDirty();
-              }}
-              columns={conditionalQuestionColumns}
-              addLabel="Add conditional question"
-              emptyMessage="No conditional questions configured."
-            />
-          ) : (
-            <p className="field-hint">Conditional question rows are suppressed.</p>
-          )}
-        </div>
-      </section>
 
-      <section
-        id="option-addons"
-        className="studio-guided-section"
-        data-collapsed={currentSection !== 'add-ons' ? 'true' : undefined}
-        aria-hidden={currentSection !== 'add-ons'}
-      >
-        <div className="studio-guided-section-head">
-          <h3>Add-ons</h3>
-          <StatusBadge tone={sectionStatus['add-ons']}>{sectionStatus['add-ons']}</StatusBadge>
-        </div>
-        <p>
-          Keep sellable extras in their own section instead of mixing them into merchandising or
-          policy notes.
-        </p>
-        <div className="field field-span-full">
-          <span>Add-on catalog</span>
-          <p className="field-hint">
-            Optional extras sold per person, per booking, or by quantity. Keep marketing copy in
-            merchandising fields, not here.
-          </p>
-          <InlineRepeaterTable
-            name="optionAddons"
-            value={addonRows}
-            onChange={(next) => {
-              setAddonRows(next);
-              markDirty();
-            }}
-            columns={optionAddonColumns}
-            addLabel="Add add-on"
-            emptyMessage="No add-ons configured."
-          />
-        </div>
-      </section>
+            <div className="field field-span-full">
+              <span>Season plans</span>
+              <p className="field-hint">
+                Reuse shared date coverage across options. If no assigned date plan applies, the
+                option should remain unavailable.
+              </p>
+              {activeDatePlans.length > 0 ? (
+                <div className="studio-checkbox-grid">
+                  {activeDatePlans.map((plan) => (
+                    <label key={plan.id} className="studio-checkbox">
+                      <input
+                        type="checkbox"
+                        name="datePlanIds"
+                        value={plan.id}
+                        defaultChecked={datePlanIds.includes(plan.id)}
+                      />
+                      <span>
+                        {plan.label}
+                        <small className="field-hint">
+                          {plan.startDate}
+                          {plan.endDate ? ` → ${plan.endDate}` : ''}
+                        </small>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              ) : (
+                <p className="field-hint">
+                  No season plans are configured yet.{' '}
+                  <Link href="/settings/season-plans" className="control-secondary-link">
+                    Manage season plans
+                  </Link>
+                </p>
+              )}
+            </div>
 
-      <section
-        id="option-policy"
-        className="studio-guided-section"
-        data-collapsed={currentSection !== 'policy' ? 'true' : undefined}
-        aria-hidden={currentSection !== 'policy'}
-      >
-        <div className="studio-guided-section-head">
-          <h3>Policy</h3>
-          <StatusBadge tone={sectionStatus.policy}>{sectionStatus.policy}</StatusBadge>
-        </div>
-        <p>
-          Keep policy predictable and option-owned. Use one cancellation-hours rule, free-text
-          weather and accessibility notes, and a structured late-arrival choice.
-        </p>
-        <div className="studio-form-grid">
-          <label className="field">
-            <span>Free cancellation until (hours before start)</span>
-            <p className="field-hint">This is the main cancellation model for v1.</p>
+            <div className="field field-span-full">
+              <span>Season presets</span>
+              <p className="field-hint">
+                Tag the option with shared seasonal presets when operators need extra planning
+                context.
+              </p>
+              {activeSeasonPresets.length > 0 ? (
+                <div className="studio-checkbox-grid">
+                  {activeSeasonPresets.map((preset) => (
+                    <label key={preset.id} className="studio-checkbox">
+                      <input
+                        type="checkbox"
+                        name="seasonPresetIds"
+                        value={preset.id}
+                        defaultChecked={seasonPresetIds.includes(preset.id)}
+                      />
+                      <span>
+                        {preset.label}
+                        <small className="field-hint">
+                          Month {preset.monthStart} to {preset.monthEnd}
+                        </small>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              ) : (
+                <p className="field-hint">
+                  No season presets are configured yet.{' '}
+                  <Link href="/settings/season-presets" className="control-secondary-link">
+                    Manage season presets
+                  </Link>
+                </p>
+              )}
+            </div>
+
+            <div className="field field-span-full">
+              <span>Operating windows</span>
+              <p className="field-hint">
+                Define when this option can operate within the active dates.
+              </p>
+              <OperatingWindowBuilder
+                name="operatingWindows"
+                value={operatingWindows}
+                onChange={(next) => {
+                  setOperatingWindows(next);
+                  markDirty();
+                }}
+              />
+            </div>
+
+            <div className="field field-span-full">
+              <span>Blackout dates</span>
+              <p className="field-hint">
+                Block specific dates or periods when the option is unavailable.
+              </p>
+              <InlineRepeaterTable
+                name="blackoutDates"
+                value={blackoutRows}
+                onChange={(next) => {
+                  setBlackoutRows(next);
+                  markDirty();
+                }}
+                columns={blackoutColumns}
+                addLabel="Add blackout period"
+                emptyMessage="No blackout dates configured."
+              />
+            </div>
+
+            <div className="studio-form-grid">
+              <label className="field">
+                <span>Capacity mode</span>
+                <select name="capacityMode" defaultValue={normalizedCapacityMode}>
+                  <option value="fixed_total">Fixed total</option>
+                  <option value="per_time_slot">Per time slot</option>
+                </select>
+              </label>
+              <div className="field field-span-full">
+                <span className="field-hint">Passenger restrictions</span>
+              </div>
+              <label className="field">
+                <span>Min guests</span>
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  name="minGuests"
+                  defaultValue={toInputValue(capacityRules?.minGuests)}
+                />
+              </label>
+              <label className="field">
+                <span>Max guests</span>
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  name="maxGuests"
+                  defaultValue={toInputValue(capacityRules?.maxGuests)}
+                />
+              </label>
+              <label className="field">
+                <span>Max per booking</span>
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  name="perBookingMax"
+                  defaultValue={toInputValue(capacityRules?.perBookingMax)}
+                />
+              </label>
+              <label className="field">
+                <span>Release window hours</span>
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  name="releaseWindowHours"
+                  defaultValue={toInputValue(capacityRules?.releaseWindowHours)}
+                />
+              </label>
+            </div>
+            <p className="field-hint">
+              V1 keeps capacity passenger-count based per option. Shared pools and oversell controls
+              are intentionally out of scope.
+            </p>
+
+            <label className="field field-span-full">
+              <span>Availability note</span>
+              <textarea
+                name="availabilityNote"
+                rows={3}
+                defaultValue={option.availabilityNote ?? ''}
+                placeholder="Shown when this option has special date or availability posture."
+              />
+            </label>
+          </section>
+
+          <section
+            id="option-time-slots"
+            className="studio-guided-section"
+            data-collapsed={currentSection !== 'availability-pricing' ? 'true' : undefined}
+            aria-hidden={currentSection !== 'availability-pricing'}
+          >
+            <div className="ts-option-step-cluster-head">
+              <h4>Capacity &amp; schedule slots</h4>
+              <p>
+                Define departures, reusable templates, and slot-level capacity overrides for this
+                option.
+              </p>
+            </div>
+            {availabilityTypeState !== 'OPENING_HOURS' ? (
+              <>
+                <div className="field field-span-full">
+                  <span>Reusable slot templates</span>
+                  <p className="field-hint">
+                    Save common slot patterns once, then apply them to this option&apos;s
+                    departures.
+                  </p>
+                  <InlineRepeaterTable
+                    name="slotTemplates"
+                    value={slotTemplateRows}
+                    onChange={(next) => {
+                      setSlotTemplateRows(next);
+                      markDirty();
+                    }}
+                    columns={slotTemplateColumns}
+                    addLabel="Add slot template"
+                    emptyMessage="No reusable slot templates configured."
+                  />
+                  {slotTemplateRows.length > 0 ? (
+                    <div className="stack-row" style={{ marginTop: 12, alignItems: 'center' }}>
+                      <label className="field" style={{ margin: 0 }}>
+                        <span>Apply template to this option</span>
+                        <select
+                          value={selectedSlotTemplateId}
+                          onChange={(event) => setSelectedSlotTemplateId(event.target.value)}
+                        >
+                          <option value="">Select template</option>
+                          {slotTemplateRows.map((row) => (
+                            <option key={String(row.id)} value={String(row.id)}>
+                              {String(row.templateName || row.startTime || 'Untitled template')}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <button
+                        type="button"
+                        className="control-secondary-link"
+                        onClick={() => {
+                          const template = slotTemplateRows.find(
+                            (row) => String(row.id) === selectedSlotTemplateId
+                          );
+                          if (!template || !template.startTime) return;
+                          setSlotDefinitionRows((prev) => [
+                            ...prev,
+                            {
+                              id: createRowId('slot-def', prev.length),
+                              label: template.templateName || template.label || '',
+                              startTime: template.startTime || '',
+                              duration: template.duration || '',
+                              boardingLeadTime: template.boardingLeadTime || '',
+                              checkinCutoff: template.checkinCutoff || '',
+                              appliesTo: 'all_dates',
+                              appliesToRefs: '',
+                            },
+                          ]);
+                          markDirty();
+                        }}
+                        disabled={!selectedSlotTemplateId}
+                      >
+                        Apply template
+                      </button>
+                    </div>
+                  ) : null}
+                </div>
+
+                <div className="field field-span-full">
+                  <span>Slot definitions</span>
+                  <p className="field-hint">
+                    Define departures with required start time, duration, boarding lead time,
+                    check-in cutoff, and applicability. Different durations within the same option
+                    are fully supported.
+                  </p>
+                  <InlineRepeaterTable
+                    name="slotDefinitions"
+                    value={slotDefinitionRows}
+                    onChange={(next) => {
+                      setSlotDefinitionRows(next);
+                      markDirty();
+                    }}
+                    columns={slotDefinitionColumns}
+                    addLabel="Add slot"
+                    emptyMessage="No slot definitions configured."
+                  />
+                  <p className="field-hint">
+                    Blackouts are managed in <strong>Scheduling &amp; Date Plans</strong> and apply
+                    at option level, not per slot.
+                  </p>
+                </div>
+
+                <div className="field field-span-full">
+                  <span>Slot overrides</span>
+                  <p className="field-hint">
+                    Override capacity or add notes for specific time slots.
+                  </p>
+                  <InlineRepeaterTable
+                    name="slotOverrides"
+                    value={slotOverrideRows}
+                    onChange={(next) => {
+                      setSlotOverrideRows(next);
+                      markDirty();
+                    }}
+                    columns={slotOverrideColumns}
+                    addLabel="Add slot override"
+                    emptyMessage="No slot overrides configured."
+                  />
+                </div>
+              </>
+            ) : (
+              <p className="field-hint">
+                Opening-hours posture is active, so discrete departure slots are not required for
+                this option.
+              </p>
+            )}
+          </section>
+
+          <section
+            id="option-pricing-tiers"
+            className="studio-guided-section"
+            data-collapsed={currentSection !== 'availability-pricing' ? 'true' : undefined}
+            aria-hidden={currentSection !== 'availability-pricing'}
+          >
+            <div className="ts-option-step-cluster-head">
+              <h4>Price</h4>
+              <p>
+                Refine how the option is priced across traveler categories, schedules, and date
+                blocks.
+              </p>
+            </div>
+            <div className="studio-form-grid">
+              <label className="field">
+                <span>Original price</span>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  name="originalPrice"
+                  defaultValue={option.originalPrice ?? ''}
+                />
+              </label>
+              <label className="field">
+                <span>Discount %</span>
+                <input
+                  type="number"
+                  step="1"
+                  min="0"
+                  max="100"
+                  name="discountPct"
+                  defaultValue={option.discountPct ?? ''}
+                />
+              </label>
+              <label className="field field-span-full">
+                <span>Pricing posture note</span>
+                <input
+                  type="text"
+                  name="pricingPosture"
+                  defaultValue={asString(operationsContent?.pricingPosture)}
+                  placeholder="e.g. Weekend sunset sail with premium pricing"
+                />
+              </label>
+              <label className="field field-span-full">
+                <span>Date-based pricing note</span>
+                <input
+                  type="text"
+                  name="channelPricingOverride"
+                  defaultValue={asString(optionContent.pricing?.channelPricingOverride)}
+                  placeholder="Optional note about how pricing varies by season or channel"
+                />
+              </label>
+              <p className="field-hint field-span-full">
+                Date plans above decide when the option is sellable. Pricing tiers below decide how
+                each traveler or package is priced on those dates.
+              </p>
+            </div>
+
+            <div className="field field-span-full">
+              <span>Pricing tiers</span>
+              <p className="field-hint">
+                Adult, child, infant, senior, youth, and grouped tiers can all be modeled here. For
+                group-size discounts set Kind to &quot;Group size&quot; and fill Min/Max pax. Use
+                &quot;Applies to&quot; to restrict a tier to specific categories (comma-separated,
+                e.g. adult,child).
+              </p>
+              <InlineRepeaterTable
+                name="pricingTiers"
+                value={pricingTierRows}
+                onChange={(next) => {
+                  setPricingTierRows(next);
+                  markDirty();
+                }}
+                columns={pricingTierColumns}
+                addLabel="Add pricing tier"
+                emptyMessage="No pricing tiers configured."
+              />
+            </div>
+
+            <div className="field field-span-full">
+              <span>Date-block pricing</span>
+              <p className="field-hint">
+                Override or adjust prices for specific date ranges. When a date block is active its
+                price applies; when none match, the standard traveler pricing applies. Use
+                &quot;Applies to&quot; to limit a block to certain traveler categories.
+              </p>
+              <input
+                type="hidden"
+                name="pricingDateBlocks"
+                value={JSON.stringify(pricingDateBlockRows)}
+              />
+              <InlineRepeaterTable
+                name="_pricingDateBlocksTable"
+                value={pricingDateBlockRows}
+                onChange={(next) => {
+                  setPricingDateBlockRows(next);
+                  markDirty();
+                }}
+                columns={pricingDateBlockColumns}
+                addLabel="Add date block"
+                emptyMessage="No date-block pricing configured."
+              />
+            </div>
+          </section>
+
+          <section
+            id="option-languages"
+            className="studio-guided-section"
+            data-collapsed={currentSection !== 'option-setup' ? 'true' : undefined}
+            aria-hidden={currentSection !== 'option-setup'}
+          >
+            <div className="ts-option-step-cluster-head">
+              <h4>Languages &amp; guide materials</h4>
+              <p>
+                Add language coverage and delivery modes while the option setup is still in focus.
+              </p>
+            </div>
+            <input type="hidden" name="languageModes" value={JSON.stringify(languageModes)} />
             <input
-              type="number"
-              step="1"
-              min="0"
-              name="cancellationHrs"
-              defaultValue={option.cancellationHrs ?? ''}
+              type="hidden"
+              name="languages"
+              value={languageModes.map((mode) => mode.language).join('\n')}
             />
-          </label>
-          <label className="field field-span-full">
-            <span>Weather policy</span>
-            <textarea
-              name="policyWeatherPolicy"
-              rows={3}
-              defaultValue={asString(policyOverrides?.weatherPolicy)}
-            />
-          </label>
-          <label className="field field-span-full">
-            <span>Child policy</span>
-            <textarea
-              name="policyChildPolicy"
-              rows={3}
-              defaultValue={asString(policyOverrides?.childPolicy)}
-            />
-          </label>
-          <label className="field field-span-full">
-            <span>Accessibility policy</span>
-            <textarea
-              name="policyAccessibilityPolicy"
-              rows={3}
-              defaultValue={asString(policyOverrides?.accessibilityPolicy)}
-            />
-          </label>
-          <label className="field field-span-full">
-            <span>Late arrival policy</span>
-            <select
-              name="policyLateArrivalPolicy"
-              defaultValue={normalizeOptionLateArrivalPolicy(policyOverrides?.lateArrivalPolicy)}
-            >
-              <option value="">Select policy</option>
-              {OPTION_LATE_ARRIVAL_POLICY_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="field field-span-full">
-            <span>Reschedule policy</span>
-            <textarea
-              name="policyReschedulePolicy"
-              rows={3}
-              defaultValue={asString(policyOverrides?.reschedulePolicy)}
-            />
-          </label>
-          <label className="field field-span-full">
-            <span>Private booking policy</span>
-            <textarea
-              name="policyPrivateBookingPolicy"
-              rows={3}
-              defaultValue={asString(policyOverrides?.privateBookingPolicy)}
-            />
-          </label>
-          <label className="field">
-            <span>Stock warning threshold</span>
-            <input
-              type="number"
-              step="1"
-              min="0"
-              name="stockWarningThreshold"
-              defaultValue={toInputValue(releaseContent?.stockWarningThreshold)}
-            />
-          </label>
-          <label className="field field-span-full">
-            <span>Release notes</span>
-            <textarea
-              name="releaseNotes"
-              rows={3}
-              defaultValue={asString(releaseContent?.releaseNotes)}
-            />
-          </label>
-          <label className="field field-span-full">
-            <span>Age restriction override</span>
-            <textarea
-              name="ageRestrictionOverride"
-              rows={3}
-              defaultValue={asString(policyMeta?.ageRestrictionOverride)}
-            />
-          </label>
-          <label className="field field-span-full">
-            <span>Important note override</span>
-            <textarea
-              name="importantNoteOverride"
-              rows={3}
-              defaultValue={asString(policyMeta?.importantNoteOverride)}
-            />
-          </label>
+            <div className="studio-form-grid">
+              <div className="field field-span-full">
+                <span>Languages &amp; delivery modes</span>
+                <p className="field-hint">Add each language and specify how it is delivered.</p>
+                {languageModes.length > 0 ? (
+                  <table className="studio-language-modes-table">
+                    <thead>
+                      <tr>
+                        <th>Language</th>
+                        <th>In-person</th>
+                        <th>Audio guide</th>
+                        <th>Written</th>
+                        <th></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {languageModes.map((mode, index) => (
+                        <tr key={index}>
+                          <td>{mode.language}</td>
+                          <td>
+                            <input
+                              type="checkbox"
+                              checked={mode.inPerson}
+                              onChange={(event) => {
+                                const next = [...languageModes];
+                                next[index] = { ...next[index], inPerson: event.target.checked };
+                                setLanguageModes(next);
+                                markDirty();
+                              }}
+                            />
+                          </td>
+                          <td>
+                            <input
+                              type="checkbox"
+                              checked={mode.audio}
+                              onChange={(event) => {
+                                const next = [...languageModes];
+                                next[index] = { ...next[index], audio: event.target.checked };
+                                setLanguageModes(next);
+                                markDirty();
+                              }}
+                            />
+                          </td>
+                          <td>
+                            <input
+                              type="checkbox"
+                              checked={mode.written}
+                              onChange={(event) => {
+                                const next = [...languageModes];
+                                next[index] = { ...next[index], written: event.target.checked };
+                                setLanguageModes(next);
+                                markDirty();
+                              }}
+                            />
+                          </td>
+                          <td>
+                            <button
+                              type="button"
+                              className="control-secondary-link"
+                              onClick={() => {
+                                setLanguageModes(languageModes.filter((_, idx) => idx !== index));
+                                markDirty();
+                              }}
+                            >
+                              Remove
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                ) : (
+                  <p className="field-hint">No languages configured.</p>
+                )}
+                <div className="studio-language-add-row">
+                  <select
+                    defaultValue=""
+                    onChange={(event) => {
+                      const code = event.target.value;
+                      if (!code) return;
+                      if (languageModes.some((mode) => mode.language === code)) return;
+                      setLanguageModes([
+                        ...languageModes,
+                        { language: code, inPerson: true, audio: false, written: false },
+                      ]);
+                      event.target.value = '';
+                      markDirty();
+                    }}
+                  >
+                    <option value="">Add language…</option>
+                    {LANGUAGES.filter(
+                      (language) => !languageModes.some((mode) => mode.language === language.code)
+                    ).map((language) => (
+                      <option key={language.code} value={language.code}>
+                        {language.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              <label className="field field-span-full">
+                <span>Guide mode notes</span>
+                <textarea
+                  name="guideModeNotes"
+                  rows={3}
+                  defaultValue={asString(guestExperienceContent?.guideModeNotes)}
+                />
+              </label>
+            </div>
+          </section>
+
+          <section
+            id="option-meeting-pickup"
+            className="studio-guided-section"
+            data-collapsed={currentSection !== 'meeting-point-pickup' ? 'true' : undefined}
+            aria-hidden={currentSection !== 'meeting-point-pickup'}
+          >
+            <div className="studio-guided-section-head">
+              <h3>Meeting point or pickup</h3>
+              <StatusBadge tone={sectionStatus['meeting-point-pickup']}>
+                {sectionStatus['meeting-point-pickup']}
+              </StatusBadge>
+            </div>
+            <p>
+              Choose how guests start the activity and capture the exact logistics details for that
+              mode.
+            </p>
+            <div className="studio-form-grid">
+              <div className="field field-span-full">
+                <span>Logistics mode</span>
+                <p className="field-hint">
+                  Choose how guests reach the tour. Meeting point and pickup are mutually exclusive.
+                </p>
+                <div className="studio-radio-group">
+                  {(['none', 'meeting-point', 'pickup'] as const).map((mode) => (
+                    <label key={mode} className="studio-checkbox">
+                      <input
+                        type="radio"
+                        name="logisticsMode"
+                        value={mode}
+                        checked={logisticsMode === mode}
+                        onChange={() => {
+                          setLogisticsMode(mode);
+                          markDirty();
+                        }}
+                      />
+                      <span>
+                        {mode === 'none'
+                          ? 'None'
+                          : mode === 'meeting-point'
+                            ? 'Meeting point'
+                            : 'Pickup'}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              {logisticsMode === 'meeting-point' ? (
+                <>
+                  <label className="field field-span-full">
+                    <span>Meeting summary</span>
+                    <input
+                      type="text"
+                      name="meetingPoint"
+                      defaultValue={option.meetingPoint ?? ''}
+                    />
+                  </label>
+                  <label className="field">
+                    <span>Meeting label</span>
+                    <input
+                      type="text"
+                      name="meetingOverrideLabel"
+                      defaultValue={asString(meetingOverride?.label)}
+                    />
+                  </label>
+                  <label className="field">
+                    <span>Meeting address</span>
+                    <p className="field-hint">
+                      Enter the full meeting address. Verify the location in Google Maps before
+                      saving.
+                    </p>
+                    <input
+                      type="text"
+                      name="meetingOverrideAddress"
+                      placeholder="e.g. Kabataş Meydanı No.2, 34433 İstanbul"
+                      defaultValue={asString(meetingOverride?.address)}
+                    />
+                  </label>
+                  <label className="field field-span-full">
+                    <span>Meeting instructions</span>
+                    <textarea
+                      name="meetingOverrideInstructions"
+                      rows={3}
+                      defaultValue={asString(meetingOverride?.instructions)}
+                    />
+                  </label>
+                </>
+              ) : null}
+
+              {logisticsMode === 'pickup' ? (
+                <div className="field field-span-full">
+                  <span>Pickup zones</span>
+                  <p className="field-hint">
+                    Select zones from the global pickup zone list and set an optional per-zone fee.
+                    Pickup timing details are communicated to guests after booking.
+                  </p>
+                  {activePickupZones.length > 0 ? (
+                    <>
+                      <input
+                        type="hidden"
+                        name="pickupZoneSelections"
+                        value={JSON.stringify(pickupZoneSelectionRows)}
+                      />
+                      <InlineRepeaterTable
+                        name="_pickupZoneSelectionsTable"
+                        columns={pickupZoneColumns}
+                        value={pickupZoneSelectionRows}
+                        onChange={(next) => {
+                          setPickupZoneSelectionRows(next);
+                          markDirty();
+                        }}
+                        addLabel="Add zone"
+                        emptyMessage="No pickup zones selected yet."
+                        maxRows={24}
+                      />
+                    </>
+                  ) : (
+                    <p className="field-hint">
+                      No global pickup zones are configured yet.{' '}
+                      <Link href="/settings/pickup-zones" className="control-secondary-link">
+                        Manage pickup zones
+                      </Link>
+                    </p>
+                  )}
+                </div>
+              ) : null}
+
+              {logisticsMode === 'none' ? (
+                <p className="field-hint field-span-full">
+                  No meeting or pickup posture is configured yet for this option.
+                </p>
+              ) : null}
+            </div>
+          </section>
+
+          <section
+            id="option-booking-questions"
+            className="studio-guided-section"
+            data-collapsed={currentSection !== 'connectivity-settings' ? 'true' : undefined}
+            aria-hidden={currentSection !== 'connectivity-settings'}
+          >
+            <div className="studio-guided-section-head">
+              <h3>Connectivity settings</h3>
+              <StatusBadge tone={sectionStatus['connectivity-settings']}>
+                {sectionStatus['connectivity-settings']}
+              </StatusBadge>
+            </div>
+            <p>
+              Keep integration-facing booking requirements and guest data capture together before
+              the option goes live.
+            </p>
+            <div className="field field-span-full">
+              <span>Required questions</span>
+              <p className="field-hint">
+                Questions every booking must answer. Use Short/Long text, Select, Yes/No, or Number.
+              </p>
+              {logisticsMode === 'pickup' ? (
+                <div className="studio-locked-rows">
+                  <p className="field-hint">Auto-added for pickup options (read-only):</p>
+                  <ul className="studio-locked-row-list">
+                    <li>Pickup zone (auto)</li>
+                    <li>Hotel name (auto)</li>
+                    <li>Hotel address (auto)</li>
+                  </ul>
+                </div>
+              ) : null}
+              <InlineRepeaterTable
+                name="requiredQuestions"
+                value={requiredQuestionRows}
+                onChange={(next) => {
+                  setRequiredQuestionRows(next);
+                  markDirty();
+                }}
+                columns={requiredQuestionColumns}
+                addLabel="Add required question"
+                emptyMessage="No required questions configured."
+              />
+            </div>
+
+            <div className="field field-span-full">
+              <span>Conditional questions</span>
+              <p className="field-hint">
+                Questions shown only when required by rule. Use a visibility rule and/or a custom
+                condition expression.
+              </p>
+              <label className="studio-checkbox">
+                <input
+                  type="checkbox"
+                  checked={conditionalQuestionsEnabled}
+                  onChange={(event) => {
+                    setConditionalQuestionsEnabled(event.target.checked);
+                    markDirty();
+                  }}
+                />
+                <span>Enable conditional questions</span>
+              </label>
+              {conditionalQuestionsEnabled ? (
+                <InlineRepeaterTable
+                  name="conditionalQuestions"
+                  value={conditionalQuestionRows}
+                  onChange={(next) => {
+                    setConditionalQuestionRows(next);
+                    markDirty();
+                  }}
+                  columns={conditionalQuestionColumns}
+                  addLabel="Add conditional question"
+                  emptyMessage="No conditional questions configured."
+                />
+              ) : (
+                <p className="field-hint">Conditional question rows are suppressed.</p>
+              )}
+            </div>
+          </section>
+
+          <section
+            id="option-addons"
+            className="studio-guided-section"
+            data-collapsed={currentSection !== 'availability-pricing' ? 'true' : undefined}
+            aria-hidden={currentSection !== 'availability-pricing'}
+          >
+            <div className="ts-option-step-cluster-head">
+              <h4>Add-ons</h4>
+              <p>
+                Keep sellable extras attached to availability and pricing rather than as a separate
+                editor flow.
+              </p>
+            </div>
+            <div className="field field-span-full">
+              <span>Add-on catalog</span>
+              <p className="field-hint">
+                Optional extras sold per person, per booking, or by quantity. Keep marketing copy in
+                merchandising fields, not here.
+              </p>
+              <InlineRepeaterTable
+                name="optionAddons"
+                value={addonRows}
+                onChange={(next) => {
+                  setAddonRows(next);
+                  markDirty();
+                }}
+                columns={optionAddonColumns}
+                addLabel="Add add-on"
+                emptyMessage="No add-ons configured."
+              />
+            </div>
+          </section>
+
+          <section
+            id="option-policy"
+            className="studio-guided-section"
+            data-collapsed={currentSection !== 'cutoff' ? 'true' : undefined}
+            aria-hidden={currentSection !== 'cutoff'}
+          >
+            <div className="studio-guided-section-head">
+              <h3>Cut-off</h3>
+              <StatusBadge tone={sectionStatus.cutoff}>{sectionStatus.cutoff}</StatusBadge>
+            </div>
+            <p>
+              Set the booking cut-off posture and keep the related operational policies in the same
+              final review step.
+            </p>
+            <div className="studio-form-grid">
+              <label className="field">
+                <span>Free cancellation until (hours before start)</span>
+                <p className="field-hint">This is the main cancellation model for v1.</p>
+                <input
+                  type="number"
+                  step="1"
+                  min="0"
+                  name="cancellationHrs"
+                  defaultValue={option.cancellationHrs ?? ''}
+                />
+              </label>
+              <label className="field field-span-full">
+                <span>Weather policy</span>
+                <textarea
+                  name="policyWeatherPolicy"
+                  rows={3}
+                  defaultValue={asString(policyOverrides?.weatherPolicy)}
+                />
+              </label>
+              <label className="field field-span-full">
+                <span>Child policy</span>
+                <textarea
+                  name="policyChildPolicy"
+                  rows={3}
+                  defaultValue={asString(policyOverrides?.childPolicy)}
+                />
+              </label>
+              <label className="field field-span-full">
+                <span>Accessibility policy</span>
+                <textarea
+                  name="policyAccessibilityPolicy"
+                  rows={3}
+                  defaultValue={asString(policyOverrides?.accessibilityPolicy)}
+                />
+              </label>
+              <label className="field field-span-full">
+                <span>Late arrival policy</span>
+                <select
+                  name="policyLateArrivalPolicy"
+                  defaultValue={normalizeOptionLateArrivalPolicy(
+                    policyOverrides?.lateArrivalPolicy
+                  )}
+                >
+                  <option value="">Select policy</option>
+                  {OPTION_LATE_ARRIVAL_POLICY_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="field field-span-full">
+                <span>Reschedule policy</span>
+                <textarea
+                  name="policyReschedulePolicy"
+                  rows={3}
+                  defaultValue={asString(policyOverrides?.reschedulePolicy)}
+                />
+              </label>
+              <label className="field field-span-full">
+                <span>Private booking policy</span>
+                <textarea
+                  name="policyPrivateBookingPolicy"
+                  rows={3}
+                  defaultValue={asString(policyOverrides?.privateBookingPolicy)}
+                />
+              </label>
+              <label className="field">
+                <span>Stock warning threshold</span>
+                <input
+                  type="number"
+                  step="1"
+                  min="0"
+                  name="stockWarningThreshold"
+                  defaultValue={toInputValue(releaseContent?.stockWarningThreshold)}
+                />
+              </label>
+              <label className="field field-span-full">
+                <span>Release notes</span>
+                <textarea
+                  name="releaseNotes"
+                  rows={3}
+                  defaultValue={asString(releaseContent?.releaseNotes)}
+                />
+              </label>
+              <label className="field field-span-full">
+                <span>Age restriction override</span>
+                <textarea
+                  name="ageRestrictionOverride"
+                  rows={3}
+                  defaultValue={asString(policyMeta?.ageRestrictionOverride)}
+                />
+              </label>
+              <label className="field field-span-full">
+                <span>Important note override</span>
+                <textarea
+                  name="importantNoteOverride"
+                  rows={3}
+                  defaultValue={asString(policyMeta?.importantNoteOverride)}
+                />
+              </label>
+            </div>
+            <div className="studio-checkbox-grid">
+              <label className="studio-checkbox">
+                <input type="checkbox" name="reserveNowPay" defaultChecked={option.reserveNowPay} />
+                <span>Reserve now pay later</span>
+              </label>
+              <label className="studio-checkbox">
+                <input
+                  type="checkbox"
+                  name="manualSoldOutOverride"
+                  defaultChecked={asBoolean(releaseContent?.manualSoldOutOverride)}
+                />
+                <span>Manual sold-out override</span>
+              </label>
+            </div>
+          </section>
         </div>
-        <div className="studio-checkbox-grid">
-          <label className="studio-checkbox">
-            <input type="checkbox" name="reserveNowPay" defaultChecked={option.reserveNowPay} />
-            <span>Reserve now pay later</span>
-          </label>
-          <label className="studio-checkbox">
-            <input
-              type="checkbox"
-              name="manualSoldOutOverride"
-              defaultChecked={asBoolean(releaseContent?.manualSoldOutOverride)}
-            />
-            <span>Manual sold-out override</span>
-          </label>
-        </div>
-      </section>
+      </div>
       {isDirty ? (
         <UnsavedChangesBar message="You have unsaved option changes. Save before leaving this editor." />
       ) : null}
@@ -2104,6 +2197,24 @@ export function OptionStudioEditorForm({
           </span>
         </div>
         <div className="sticky-action-bar-actions">
+          {previousSection ? (
+            <button
+              type="button"
+              className="control-secondary-link"
+              onClick={() => setCurrentSection(previousSection)}
+            >
+              Back
+            </button>
+          ) : null}
+          {nextSection ? (
+            <button
+              type="button"
+              className="control-secondary-link"
+              onClick={() => setCurrentSection(nextSection)}
+            >
+              Continue
+            </button>
+          ) : null}
           <StudioSubmitButton
             idleLabel={isCreate ? 'Create option' : 'Save option changes'}
             pendingLabel={isCreate ? 'Creating option...' : 'Saving option...'}

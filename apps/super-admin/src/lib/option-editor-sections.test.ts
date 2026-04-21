@@ -3,18 +3,13 @@ import { getOptionEditorSectionCompletion } from './option-consistency-checks';
 import { OPTION_EDITOR_SECTIONS } from './option-editor-sections';
 
 describe('OPTION_EDITOR_SECTIONS', () => {
-  it('keeps the locked Section 4 operator workflow order', () => {
+  it('keeps the locked 5-step option wizard order', () => {
     expect(OPTION_EDITOR_SECTIONS.map((section) => section.label)).toEqual([
-      'Identity',
-      'Pricing Basis & Traveler Types',
-      'Scheduling & Date Plans',
-      'Time Slots',
-      'Pricing Tiers & Date-Based Pricing',
-      'Languages',
-      'Meeting / Pickup',
-      'Booking Questions',
-      'Add-ons',
-      'Policy',
+      'Option setup',
+      'Meeting point or pickup',
+      'Connectivity settings',
+      'Availability & Pricing',
+      'Cut-off',
     ]);
   });
 });
@@ -56,16 +51,11 @@ describe('getOptionEditorSectionCompletion', () => {
     });
 
     expect(getOptionEditorSectionCompletion(option)).toEqual({
-      identity: 'ready',
-      'pricing-basis-traveler-types': 'ready',
-      'scheduling-date-plans': 'ready',
-      'time-slots': 'ready',
-      'pricing-tiers-date-pricing': 'ready',
-      languages: 'ready',
-      'meeting-pickup': 'ready',
-      'booking-questions': 'ready',
-      'add-ons': 'ready',
-      policy: 'ready',
+      'option-setup': 'ready',
+      'meeting-point-pickup': 'ready',
+      'connectivity-settings': 'ready',
+      'availability-pricing': 'ready',
+      cutoff: 'ready',
     });
   });
 
@@ -90,11 +80,10 @@ describe('getOptionEditorSectionCompletion', () => {
 
     const completion = getOptionEditorSectionCompletion(option);
 
-    expect(completion['time-slots']).toBe('ready');
-    expect(completion['scheduling-date-plans']).toBe('ready');
+    expect(completion['availability-pricing']).toBe('ready');
   });
 
-  it('blocks Section 6 when no traveler categories are selected', () => {
+  it('blocks option setup when no traveler categories are selected', () => {
     const option = createEmptyOptionCard({
       title: 'Private Yacht',
       price: 240,
@@ -103,12 +92,10 @@ describe('getOptionEditorSectionCompletion', () => {
       meetingSummary: 'Galataport',
     });
 
-    expect(getOptionEditorSectionCompletion(option)['pricing-basis-traveler-types']).toBe(
-      'blocked'
-    );
+    expect(getOptionEditorSectionCompletion(option)['option-setup']).toBe('blocked');
   });
 
-  it('marks legacy traveler setup as watch until the structured pricing model is saved', () => {
+  it('keeps option setup at watch until structured traveler pricing is saved', () => {
     const option = createEmptyOptionCard({
       title: 'Family Morning Cruise',
       price: 90,
@@ -123,6 +110,6 @@ describe('getOptionEditorSectionCompletion', () => {
       },
     });
 
-    expect(getOptionEditorSectionCompletion(option)['pricing-basis-traveler-types']).toBe('watch');
+    expect(getOptionEditorSectionCompletion(option)['option-setup']).toBe('watch');
   });
 });

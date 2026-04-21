@@ -307,11 +307,14 @@ export function getOptionEditorSectionCompletion(
   option: TourStudioOptionCard
 ): Record<OptionEditorSectionId, OptionSectionCompletionState> {
   const optionContent = resolveOptionContent(option.optionContent);
+  const merchandisingContent = asRecord(optionContent.merchandising);
   const operations = asRecord(optionContent.operations);
   const guestExperience = asRecord(optionContent.guestExperience);
   const pricing = asRecord(optionContent.pricing);
   const release = asRecord(optionContent.release);
   const policyMeta = asRecord(optionContent.policyMeta);
+  const scheduleRules = asRecord(option.scheduleRules);
+  const recurrence = asRecord(scheduleRules?.recurrence);
   const availabilityType =
     asString(operations?.availabilityType) ??
     (option.timeSlots.length > 0 ? 'START_TIME' : 'OPENING_HOURS');
@@ -323,8 +326,6 @@ export function getOptionEditorSectionCompletion(
   const travelerTypePricing = asRecordArray(pricing?.travelerTypePricing);
   const pricingDateBlocks = asRecordArray(pricing?.pricingDateBlocks);
   const ageRangeIds = getOptionAgeRangeIds(option.optionContent);
-  const pricingPosture = asString(operations?.pricingPosture);
-  const channelPricingOverride = asString(pricing?.channelPricingOverride);
   const hasStructuredTravelerPricing =
     travelerTypePricing.length > 0 || asBoolean(pricing?.childMustBeWithAdult) === true;
   const pickupEnabled = isPickupEnabledFromMeetingOverride(
@@ -340,57 +341,63 @@ export function getOptionEditorSectionCompletion(
     option.policyOverrides !== null ||
     release !== null ||
     policyMeta !== null;
+  const hasBookingCutoff = typeof recurrence?.bookingCutoffHours === 'number';
+  const hasDurationSignal =
+    asString(merchandisingContent?.durationOverride) !== null ||
+    slotDefinitions.length > 0 ||
+    option.timeSlots.length > 0 ||
+    availabilityType === 'OPENING_HOURS';
+  const hasOptionSetupBasics =
+    option.title.trim().length > 0 &&
+    option.price > 0 &&
+    option.pricingType.trim().length > 0 &&
+    ageRangeIds.length > 0;
+  const hasOptionSetupRefinements =
+    option.summaryBullets.length >= 2 ||
+    Boolean(option.description) ||
+    hasLanguageConfiguration(option) ||
+    hasDurationSignal;
+  const availabilityPricingBlocked =
+    option.price <= 0 ||
+    option.pricingType.trim().length === 0 ||
+    ageRangeIds.length === 0 ||
+    option.scheduleSummary === SCHEDULE_NEEDED ||
+    (availabilityType !== 'OPENING_HOURS' &&
+      option.timeSlots.length === 0 &&
+      slotDefinitions.length === 0);
+  const availabilityPricingReady =
+    !availabilityPricingBlocked &&
+    (datePlanIds.length > 0 ||
+      pricingDateBlocks.length > 0 ||
+      option.pricingTiers.length > 0 ||
+      travelerTypePricing.length > 0 ||
+      addons.length > 0);
+  const hasConnectivitySignals =
+    requiredQuestions.length > 0 ||
+    conditionalQuestions.length > 0 ||
+    Boolean(asString(guestExperience?.guideModeNotes)) ||
+    Boolean(asString(operations?.pricingPosture)) ||
+    Boolean(asString(pricing?.channelPricingOverride)) ||
+    option.reserveNowPay;
 
   return {
-    identity:
-      option.title.trim().length === 0
-        ? 'blocked'
-        : option.summaryBullets.length >= 2 || Boolean(option.description)
-          ? 'ready'
-          : 'watch',
-    'pricing-basis-traveler-types':
-      option.price <= 0 || option.pricingType.trim().length === 0 || ageRangeIds.length === 0
-        ? 'blocked'
-        : hasStructuredTravelerPricing
-          ? 'ready'
-          : 'watch',
-    'scheduling-date-plans':
-      option.scheduleSummary === SCHEDULE_NEEDED
-        ? 'blocked'
-        : datePlanIds.length > 0
-          ? 'ready'
-          : 'watch',
-    'time-slots':
-      availabilityType === 'OPENING_HOURS'
+    'option-setup': !hasOptionSetupBasics
+      ? 'blocked'
+      : hasStructuredTravelerPricing && hasOptionSetupRefinements
         ? 'ready'
-        : option.timeSlots.length > 0 || slotDefinitions.length > 0
-          ? 'ready'
-          : option.scheduleSummary === SCHEDULE_NEEDED
-            ? 'watch'
-            : 'blocked',
-    'pricing-tiers-date-pricing':
-      option.pricingTiers.length > 0 ||
-      pricingDateBlocks.length > 0 ||
-      option.originalPrice !== null ||
-      option.discountPct !== null ||
-      Boolean(pricingPosture) ||
-      Boolean(channelPricingOverride)
-        ? 'ready'
-        : option.price > 0
-          ? 'watch'
-          : 'blocked',
-    languages: hasLanguageConfiguration(option) ? 'ready' : 'watch',
-    'meeting-pickup':
+        : 'watch',
+    'meeting-point-pickup':
       pickupEnabled && pickupZoneIds.length === 0
         ? 'blocked'
         : meetingConfigured || pickupEnabled
           ? 'ready'
           : 'blocked',
-    'booking-questions':
-      requiredQuestions.length > 0 || conditionalQuestions.length > 0 || pickupEnabled
+    'connectivity-settings': hasConnectivitySignals || pickupEnabled ? 'ready' : 'watch',
+    'availability-pricing': availabilityPricingBlocked
+      ? 'blocked'
+      : availabilityPricingReady
         ? 'ready'
         : 'watch',
-    'add-ons': addons.length > 0 ? 'ready' : 'watch',
-    policy: hasPolicySignals ? 'ready' : 'watch',
+    cutoff: hasBookingCutoff || hasPolicySignals ? 'ready' : 'watch',
   };
 }
