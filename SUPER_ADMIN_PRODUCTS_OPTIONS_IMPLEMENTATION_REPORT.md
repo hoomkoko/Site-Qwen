@@ -11,6 +11,7 @@
 - Section 8: Time Slots (finalized)
 - Section 9: Pricing Tiers & Date-Based Pricing (finalized)
 - Section 10: Languages (finalized)
+- Section 11: Meeting / Pickup (finalized)
 
 ## Files changed
 - apps/super-admin/src/components/studio/tour-studio-editor-form.tsx
@@ -123,6 +124,13 @@
   - Original price/discount remains supported without introducing slot-level price overrides or holiday-special pricing modes.
 - Section 10:
   - Languages are modeled as structured delivery modes (`inPerson`, `audio`, `written`) per option.
+- Section 11:
+  - Logistics mode (none / meeting-point / pickup) is fully option-owned and mutually exclusive.
+  - Meeting point: lat/lng removed in v1; address field carries a Google Maps verification hint.
+  - Pickup zones: checkbox UI replaced with an `InlineRepeaterTable` supporting per-zone optional fee (`pickupZoneSelections`).
+  - `pickupZoneSelections` stored under `optionContent.operations`; derived `pickupZoneIds` array maintained for backward compat with all existing callers.
+  - `getOptionPickupZoneIds` updated to prefer `pickupZoneSelections[].zoneId` then fall back to legacy `pickupZoneIds`.
+  - Checkout-linked logistics (pickup zone / hotel name questions) unchanged — driven by existing `buildOptionSystemQuestions` via `pickupEnabled` flag.
   - Greeting language input is removed from the option editor.
   - Language readiness/checks and preview QA no longer depend on `greetingLang`.
   - Language summary is auto-generated from language mode configuration.
@@ -136,4 +144,4 @@
 - `npm run build --workspace=@sealand/super-admin`: passed
 
 ## Follow-up items not done
-- Sections 11+ from the implementation plan are not part of this pass.
+- Sections 12+ from the implementation plan are not part of this pass.

@@ -147,13 +147,14 @@ const meetingOverrideSchema = z
     label: z.string().trim().max(160).optional().nullable(),
     address: z.string().trim().max(500).optional().nullable(),
     instructions: z.string().trim().max(1000).optional().nullable(),
-    lat: z.coerce.number().min(-90).max(90).optional().nullable(),
-    lng: z.coerce.number().min(-180).max(180).optional().nullable(),
-    mapUrl: optionalUrlSchema,
     pickupOverrideEnabled: z.boolean().optional().nullable(),
   })
   .optional()
   .nullable();
+const optionPickupZoneSelectionSchema = z.object({
+  zoneId: z.string().trim().min(1).max(80),
+  fee: z.coerce.number().min(0).optional().nullable(),
+});
 const optionScheduleWindowSchema = z.object({
   label: z.string().trim().min(1).max(120),
   startTime: z.string().trim().max(40).optional().nullable(),
@@ -396,6 +397,7 @@ const superAdminOptionStudioSchemaBase = z.object({
   summaryBullets: z.array(z.string().trim().min(1)).max(10).default([]),
   availabilityNote: z.string().trim().max(500).optional().nullable(),
   meetingOverride: meetingOverrideSchema,
+  pickupZoneSelections: z.array(optionPickupZoneSelectionSchema).max(24).default([]),
   pricingTiers: z.array(pricingTierSchema).max(24).default([]),
   pricingDateBlocks: z.array(pricingDateBlockSchema).max(24).default([]),
   scheduleRules: optionScheduleRulesSchema,

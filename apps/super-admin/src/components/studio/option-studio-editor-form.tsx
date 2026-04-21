@@ -233,6 +233,26 @@ function parsePricingDateBlocksToRows(blocks: unknown): RowData[] {
   }));
 }
 
+function parsePickupZoneSelections(
+  operationsContent: Record<string, unknown> | null,
+  pickupZoneIds: string[]
+): RowData[] {
+  const selections = asRecordArray(operationsContent?.pickupZoneSelections);
+  if (selections.length > 0) {
+    return selections.map((s, i) => ({
+      id: asString(s.id) || createRowId('pickup-zone', i),
+      zoneId: asString(s.zoneId) ?? '',
+      fee: toInputValue(s.fee),
+    }));
+  }
+  // Backward compat: seed from stored pickupZoneIds with no fee
+  return pickupZoneIds.map((id, i) => ({
+    id: createRowId('pickup-zone', i),
+    zoneId: id,
+    fee: '',
+  }));
+}
+
 // ─── Column definitions for InlineRepeaterTable ──────────────────────────────
 
 const pricingTierColumns: ColumnDef[] = [
@@ -538,6 +558,28 @@ export function OptionStudioEditorForm({
       : 'none';
   const [logisticsMode, setLogisticsMode] = useState<'none' | 'pickup' | 'meeting-point'>(
     derivedLogisticsMode
+  );
+  const [pickupZoneSelectionRows, setPickupZoneSelectionRows] = useState<RowData[]>(() =>
+    parsePickupZoneSelections(operationsContent, pickupZoneIds)
+  );
+  const pickupZoneColumns: ColumnDef[] = useMemo(
+    () => [
+      {
+        key: 'zoneId',
+        label: 'Pickup zone',
+        type: 'select' as const,
+        options: activePickupZones.map((z) => ({ value: z.id, label: z.label })),
+      },
+      {
+        key: 'fee',
+        label: 'Fee (optional)',
+        type: 'number' as const,
+        min: 0,
+        step: 0.01,
+        width: '130px',
+      },
+    ],
+    [activePickupZones]
   );
   const [languageModes, setLanguageModes] = useState<LanguageMode[]>(() =>
     parseLanguageModes(guestExperienceContent?.languageModes, option.languages ?? [])
@@ -1620,9 +1662,13 @@ export function OptionStudioEditorForm({
               </label>
               <label className="field">
                 <span>Meeting address</span>
+                <p className="field-hint">
+                  Enter the full meeting address. Verify the location in Google Maps before saving.
+                </p>
                 <input
                   type="text"
                   name="meetingOverrideAddress"
+                  placeholder="e.g. Kabataş Meydanı No.2, 34433 İstanbul"
                   defaultValue={asString(meetingOverride?.address)}
                 />
               </label>
@@ -1634,32 +1680,6 @@ export function OptionStudioEditorForm({
                   defaultValue={asString(meetingOverride?.instructions)}
                 />
               </label>
-              <label className="field">
-                <span>Meeting latitude</span>
-                <input
-                  type="number"
-                  step="any"
-                  name="meetingOverrideLat"
-                  defaultValue={toInputValue(meetingOverride?.lat)}
-                />
-              </label>
-              <label className="field">
-                <span>Meeting longitude</span>
-                <input
-                  type="number"
-                  step="any"
-                  name="meetingOverrideLng"
-                  defaultValue={toInputValue(meetingOverride?.lng)}
-                />
-              </label>
-              <label className="field field-span-full">
-                <span>Meeting map URL</span>
-                <input
-                  type="url"
-                  name="meetingOverrideMapUrl"
-                  defaultValue={asString(meetingOverride?.mapUrl)}
-                />
-              </label>
             </>
           ) : null}
 
@@ -1667,28 +1687,29 @@ export function OptionStudioEditorForm({
             <div className="field field-span-full">
               <span>Pickup zones</span>
               <p className="field-hint">
-                Pickup zones are shared globally. Checkout will automatically require pickup zone,
-                hotel name, and hotel address.
+                Select zones from the global pickup zone list and set an optional per-zone fee.
+                Pickup timing details are communicated to guests after booking.
               </p>
               {activePickupZones.length > 0 ? (
-                <div className="studio-checkbox-grid">
-                  {activePickupZones.map((zone) => (
-                    <label key={zone.id} className="studio-checkbox">
-                      <input
-                        type="checkbox"
-                        name="pickupZoneIds"
-                        value={zone.id}
-                        defaultChecked={pickupZoneIds.includes(zone.id)}
-                      />
-                      <span>
-                        {zone.label}
-                        {zone.coverageNote ? (
-                          <small className="field-hint">{zone.coverageNote}</small>
-                        ) : null}
-                      </span>
-                    </label>
-                  ))}
-                </div>
+                <>
+                  <input
+                    type="hidden"
+                    name="pickupZoneSelections"
+                    value={JSON.stringify(pickupZoneSelectionRows)}
+                  />
+                  <InlineRepeaterTable
+                    name="_pickupZoneSelectionsTable"
+                    columns={pickupZoneColumns}
+                    value={pickupZoneSelectionRows}
+                    onChange={(next) => {
+                      setPickupZoneSelectionRows(next);
+                      markDirty();
+                    }}
+                    addLabel="Add zone"
+                    emptyMessage="No pickup zones selected yet."
+                    maxRows={24}
+                  />
+                </>
               ) : (
                 <p className="field-hint">
                   No global pickup zones are configured yet.{' '}

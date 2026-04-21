@@ -112,7 +112,17 @@ export function serializeSeasonPresetsSetting(value: unknown) {
 }
 
 export function getOptionPickupZoneIds(optionContent: unknown) {
-  return [...new Set(asStringList(getOperationsContent(optionContent)?.pickupZoneIds))];
+  const ops = getOperationsContent(optionContent);
+  const fromSelections = Array.isArray(ops?.pickupZoneSelections)
+    ? (ops.pickupZoneSelections as unknown[])
+        .map((s) => {
+          const rec = s && typeof s === 'object' ? (s as Record<string, unknown>) : null;
+          return typeof rec?.zoneId === 'string' && rec.zoneId.trim() ? rec.zoneId.trim() : null;
+        })
+        .filter((id): id is string => id !== null)
+    : [];
+  const fromIds = asStringList(ops?.pickupZoneIds);
+  return [...new Set([...fromSelections, ...fromIds])];
 }
 
 export function getOptionReusableDatePlanIds(optionContent: unknown) {

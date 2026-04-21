@@ -172,6 +172,16 @@ function parsePricingTierRows(value: FormDataEntryValue | null) {
   });
 }
 
+function parsePickupZoneSelectionRows(value: FormDataEntryValue | null) {
+  return parseJsonRows<{ zoneId: string; fee: unknown }>(value)
+    .filter((row) => row.zoneId)
+    .map((row) => ({
+      zoneId: row.zoneId,
+      fee: row.fee !== '' && row.fee !== null && row.fee !== undefined ? Number(row.fee) : null,
+    }))
+    .map((row) => ({ ...row, fee: Number.isFinite(row.fee as number) ? row.fee : null }));
+}
+
 function parsePricingDateBlockRows(value: FormDataEntryValue | null) {
   const parseAppliesToCategories = (input: string | null | undefined) => {
     if (!input) return [];
@@ -460,8 +470,6 @@ async function buildOptionPayload(formData: FormData) {
   const meetingOverrideInstructions = parseOptionalText(
     formData.get('meetingOverrideInstructions')
   );
-  const meetingOverrideLat = parseOptionalNumber(formData.get('meetingOverrideLat'));
-  const meetingOverrideLng = parseOptionalNumber(formData.get('meetingOverrideLng'));
   const recurrenceFrequency = parseOptionalText(formData.get('recurrenceFrequency')) ?? 'manual';
   const recurrenceInterval = parseOptionalInteger(formData.get('recurrenceInterval'));
   const recurrenceDaysOfWeek = parseTokenList(formData.get('recurrenceDaysOfWeek'));
@@ -480,7 +488,11 @@ async function buildOptionPayload(formData: FormData) {
   const pickupEnabled = logisticsMode
     ? logisticsMode === 'pickup'
     : parseCheckbox(formData.get('pickupOverrideEnabled'));
-  const pickupZoneIds = parseTextListValues(formData.getAll('pickupZoneIds'));
+  const pickupZoneSelections = parsePickupZoneSelectionRows(formData.get('pickupZoneSelections'));
+  const pickupZoneIds =
+    pickupZoneSelections.length > 0
+      ? [...new Set(pickupZoneSelections.map((s) => s.zoneId))]
+      : parseTextListValues(formData.getAll('pickupZoneIds'));
   const datePlanIds = parseTextListValues(formData.getAll('datePlanIds'));
   const ageRangeIds = parseTextListValues(formData.getAll('ageRangeIds')) as TravelerCategoryId[];
   const seasonPresetIds = parseTextListValues(formData.getAll('seasonPresetIds'));
@@ -782,17 +794,12 @@ async function buildOptionPayload(formData: FormData) {
       meetingOverrideAddress ||
       meetingOverrideLabel ||
       meetingOverrideInstructions ||
-      meetingOverrideLat !== null ||
-      meetingOverrideLng !== null ||
       pickupEnabled ||
       pickupZoneIds.length > 0
         ? {
             label: meetingOverrideLabel,
             address: meetingOverrideAddress,
             instructions: meetingOverrideInstructions,
-            lat: meetingOverrideLat,
-            lng: meetingOverrideLng,
-            mapUrl: parseOptionalText(formData.get('meetingOverrideMapUrl')),
             pickupOverrideEnabled: pickupEnabled,
           }
         : null,
@@ -873,6 +880,7 @@ async function buildOptionPayload(formData: FormData) {
         logisticsMode: logisticsMode ?? undefined,
         pickupZoneIds,
         pickupZones: selectedPickupZones,
+        pickupZoneSelections: pickupZoneSelections.length > 0 ? pickupZoneSelections : undefined,
         datePlanIds,
         datePlans: selectedDatePlans,
         ageRangeIds,
