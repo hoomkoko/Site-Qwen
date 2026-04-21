@@ -120,8 +120,11 @@ interface NormalizedBlackout {
 interface NormalizedReusableDatePlan {
   id: string;
   label: string;
+  applicability: 'date_range' | 'monthly' | 'yearly';
   startDate: string;
   endDate: string;
+  monthStart: number | null;
+  monthEnd: number | null;
   daysOfWeek: WeekdayCode[];
 }
 
@@ -365,8 +368,11 @@ function normalizeReusableDatePlans(value: unknown) {
       return {
         id: plan.id,
         label: plan.label,
+        applicability: plan.applicability ?? 'date_range',
         startDate,
         endDate: normalizeScheduleDate(plan.endDate) ?? startDate,
+        monthStart: plan.monthStart ?? null,
+        monthEnd: plan.monthEnd ?? null,
         daysOfWeek: normalizeWeekdayCodes(plan.daysOfWeek),
       } satisfies NormalizedReusableDatePlan;
     })
@@ -401,6 +407,36 @@ function normalizeCapacityRules(value: unknown): NormalizedCapacityRules | null 
           Boolean(override)
       ),
   };
+}
+
+function isMonthInRange(month: number, start: number | null, end: number | null): boolean {
+  if (start === null || end === null) return false;
+  if (start <= end) {
+    return month >= start && month <= end;
+  }
+  // Wraps across year boundary (e.g. Nov–Feb)
+  return month >= start || month <= end;
+}
+
+function isDateCoveredByPlan(date: string, plan: NormalizedReusableDatePlan): boolean {
+  const dayOfWeekMatch =
+    !plan.daysOfWeek.length || plan.daysOfWeek.includes(weekdayCodeForDate(date));
+  if (!dayOfWeekMatch) return false;
+
+  const month = Number(date.split('-')[1]);
+
+  if (plan.applicability === 'yearly') {
+    return isMonthInRange(month, plan.monthStart, plan.monthEnd);
+  }
+
+  if (plan.applicability === 'monthly') {
+    return (
+      isDateWithinRange(date, plan.startDate, plan.endDate) &&
+      isMonthInRange(month, plan.monthStart, plan.monthEnd)
+    );
+  }
+
+  return isDateWithinRange(date, plan.startDate, plan.endDate);
 }
 
 function describeBlackoutSummary(blackouts: NormalizedBlackout[]) {
@@ -751,11 +787,7 @@ export function deriveAvailabilityCalendar(
     const matchingWindows = operatingWindows
       .filter((window) => windowMatchesDate(window, date))
       .map((window) => window.label);
-    const matchingDatePlans = reusableDatePlans.filter(
-      (plan) =>
-        isDateWithinRange(date, plan.startDate, plan.endDate) &&
-        (!plan.daysOfWeek.length || plan.daysOfWeek.includes(weekdayCodeForDate(date)))
-    );
+    const matchingDatePlans = reusableDatePlans.filter((plan) => isDateCoveredByPlan(date, plan));
     const recurrenceMatch = reusableDatePlans.length
       ? matchingDatePlans.length > 0
       : matchesRecurrence(date, recurrence, windowStart);

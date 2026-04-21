@@ -163,4 +163,85 @@ describe('availability-rule-engine', () => {
       ['2026-06-07', 'unscheduled'],
     ]);
   });
+
+  it('covers only dates within the configured month range for monthly plans', () => {
+    const calendar = deriveAvailabilityCalendar(
+      {
+        id: 'option-5',
+        title: 'Monthly plan test',
+        status: 'active',
+        timeSlots: ['10:00'],
+        optionContent: {
+          operations: {
+            datePlans: [
+              {
+                id: 'summer-monthly',
+                label: 'Summer months',
+                applicability: 'monthly',
+                startDate: '2026-01-01',
+                endDate: '2026-12-31',
+                monthStart: 6,
+                monthEnd: 8,
+                daysOfWeek: [],
+                sortOrder: 0,
+                isActive: true,
+              },
+            ],
+          },
+        },
+      },
+      {
+        startDate: '2026-05-30',
+        days: 5,
+      }
+    );
+
+    expect(calendar.days.map((day) => [day.date, day.state])).toEqual([
+      ['2026-05-30', 'unscheduled'],
+      ['2026-05-31', 'unscheduled'],
+      ['2026-06-01', 'available'],
+      ['2026-06-02', 'available'],
+      ['2026-06-03', 'available'],
+    ]);
+  });
+
+  it('covers the same month window every year for yearly plans regardless of the start year', () => {
+    const calendar = deriveAvailabilityCalendar(
+      {
+        id: 'option-6',
+        title: 'Yearly plan test',
+        status: 'active',
+        timeSlots: ['10:00'],
+        optionContent: {
+          operations: {
+            datePlans: [
+              {
+                id: 'annual-spring-summer',
+                label: 'Spring\u2013Summer (annual)',
+                applicability: 'yearly',
+                startDate: '2025-04-01',
+                monthStart: 4,
+                monthEnd: 9,
+                daysOfWeek: [],
+                sortOrder: 0,
+                isActive: true,
+              },
+            ],
+          },
+        },
+      },
+      {
+        startDate: '2026-03-30',
+        days: 5,
+      }
+    );
+
+    expect(calendar.days.map((day) => [day.date, day.state])).toEqual([
+      ['2026-03-30', 'unscheduled'],
+      ['2026-03-31', 'unscheduled'],
+      ['2026-04-01', 'available'],
+      ['2026-04-02', 'available'],
+      ['2026-04-03', 'available'],
+    ]);
+  });
 });

@@ -7,6 +7,7 @@
 - Section 4: Option Editor Restructure (finalized)
 - Section 5: Option Identity (finalized)
 - Section 6: Pricing Basis & Traveler Types (finalized)
+- Section 7: Scheduling & Date Plans (finalized)
 
 ## Files changed
 - apps/super-admin/src/components/studio/tour-studio-editor-form.tsx
@@ -25,6 +26,8 @@
 - apps/super-admin/src/lib/tour-authoring-field-inventory.ts
 - packages/validation/src/index.ts
 - packages/validation/src/__tests__/super-admin-validation.test.ts
+- apps/super-admin/src/lib/availability-rule-engine.ts
+- apps/super-admin/src/lib/availability-rule-engine.test.ts
 
 ## Fields removed from product (editable UI)
 - Product-level pricing fields (price, adult/child/infant prices, discounts, pricing type)
@@ -91,6 +94,13 @@
   - Structured traveler pricing is now saved under option pricing ownership rather than remaining an implicit mix of legacy scalar fields.
   - The child-must-be-with-adult rule is supported as first-class structured option data.
   - Section 6 completion/warnings now expect traveler categories to be explicitly configured on the option.
+- Section 7:
+  - Reusable date plans are now first-class scheduling objects with `applicability: 'date_range' | 'monthly' | 'yearly'`.
+  - `monthly` plans gate availability by date range AND configured month window (`monthStart`/`monthEnd`).
+  - `yearly` plans gate availability by month window only, repeating every calendar year regardless of the plan's start year.
+  - `isMonthInRange` correctly handles year-wrapping month ranges (e.g. Nov–Feb).
+  - Validation schema enforces `monthStart`/`monthEnd` as required when `applicability` is `monthly` or `yearly`.
+  - Two new regression tests cover monthly and yearly applicability modes in the availability rule engine.
 
 ## Validation/build status
 - `npm run typecheck --workspace=@sealand/super-admin`: passed
@@ -100,4 +110,4 @@
 - `npm run build --workspace=@sealand/super-admin`: passed
 
 ## Follow-up items not done
-- Sections 7+ from the implementation plan are not part of this pass.
+- Sections 8+ from the implementation plan are not part of this pass.

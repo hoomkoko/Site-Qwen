@@ -420,27 +420,46 @@ export const superAdminPickupZonesSchema = z
   .max(80, 'Use up to 80 pickup zones.')
   .default([]);
 
-export const superAdminReusableDatePlanSchema = z.object({
-  id: z
-    .string()
-    .trim()
-    .min(1, 'Date plan key is required.')
-    .max(80, 'Date plan key cannot exceed 80 characters.')
-    .regex(/^[a-z0-9-]+$/, 'Date plan key must use lowercase letters, numbers, and dashes only.'),
-  label: z.string().trim().min(1, 'Date plan label is required.').max(120),
-  description: optionalTextSchema(300),
-  applicability: z.enum(['date_range', 'monthly', 'yearly']).default('date_range'),
-  startDate: z
-    .string()
-    .trim()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD'),
-  endDate: optionalDateSchema,
-  monthStart: z.coerce.number().int().min(1).max(12).optional().nullable(),
-  monthEnd: z.coerce.number().int().min(1).max(12).optional().nullable(),
-  daysOfWeek: z.array(weekdayCodeSchema).max(7).default([]),
-  isActive: z.boolean().default(true),
-  sortOrder: z.coerce.number().int().min(0).max(500).default(0),
-});
+export const superAdminReusableDatePlanSchema = z
+  .object({
+    id: z
+      .string()
+      .trim()
+      .min(1, 'Date plan key is required.')
+      .max(80, 'Date plan key cannot exceed 80 characters.')
+      .regex(/^[a-z0-9-]+$/, 'Date plan key must use lowercase letters, numbers, and dashes only.'),
+    label: z.string().trim().min(1, 'Date plan label is required.').max(120),
+    description: optionalTextSchema(300),
+    applicability: z.enum(['date_range', 'monthly', 'yearly']).default('date_range'),
+    startDate: z
+      .string()
+      .trim()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD'),
+    endDate: optionalDateSchema,
+    monthStart: z.coerce.number().int().min(1).max(12).optional().nullable(),
+    monthEnd: z.coerce.number().int().min(1).max(12).optional().nullable(),
+    daysOfWeek: z.array(weekdayCodeSchema).max(7).default([]),
+    isActive: z.boolean().default(true),
+    sortOrder: z.coerce.number().int().min(0).max(500).default(0),
+  })
+  .superRefine((value, ctx) => {
+    if (value.applicability === 'monthly' || value.applicability === 'yearly') {
+      if (value.monthStart == null) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['monthStart'],
+          message: 'Month start is required for monthly and yearly plans.',
+        });
+      }
+      if (value.monthEnd == null) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['monthEnd'],
+          message: 'Month end is required for monthly and yearly plans.',
+        });
+      }
+    }
+  });
 
 export const superAdminReusableDatePlansSchema = z
   .array(superAdminReusableDatePlanSchema)
