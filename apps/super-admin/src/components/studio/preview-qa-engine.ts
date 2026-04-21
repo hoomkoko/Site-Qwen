@@ -167,7 +167,7 @@ function deriveContentScore(studio: SuperAdminTourStudio): PreviewContentScore {
       label: 'Language setup',
       points:
         studio.guideLanguages.length > 0 ||
-        studio.options.some((option) => option.languages.length > 0 || Boolean(option.greetingLang))
+        studio.options.some((option) => option.languages.length > 0)
           ? 5
           : 0,
       maxPoints: 5,

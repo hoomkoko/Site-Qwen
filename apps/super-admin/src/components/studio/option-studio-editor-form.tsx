@@ -1549,10 +1549,6 @@ export function OptionStudioEditorForm({
               </select>
             </div>
           </div>
-          <label className="field">
-            <span>Greeting language</span>
-            <input type="text" name="greetingLang" defaultValue={option.greetingLang ?? ''} />
-          </label>
           <label className="field field-span-full">
             <span>Guide mode notes</span>
             <textarea

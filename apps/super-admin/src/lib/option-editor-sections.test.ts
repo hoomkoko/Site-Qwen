@@ -30,7 +30,6 @@ describe('getOptionEditorSectionCompletion', () => {
       scheduleSummary: 'Daily departures',
       timeSlots: ['19:00'],
       languages: ['en'],
-      greetingLang: 'en',
       meetingSummary: 'Kabatas Pier',
       cancellationHrs: 24,
       originalPrice: 110,

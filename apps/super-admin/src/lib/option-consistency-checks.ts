@@ -55,6 +55,14 @@ function asRecordArray(value: unknown): Array<Record<string, unknown>> {
     .filter((item): item is Record<string, unknown> => Boolean(item));
 }
 
+function hasLanguageConfiguration(option: TourStudioOptionCard) {
+  if (option.languages.length > 0) return true;
+  const guestExperience = resolveOptionContent(option.optionContent).guestExperience;
+  return asRecordArray(guestExperience?.languageModes).some(
+    (row) => typeof row.language === 'string' && row.language.trim().length > 0
+  );
+}
+
 function isActive(option: TourStudioOptionCard) {
   return option.status.toLowerCase() !== 'inactive';
 }
@@ -194,7 +202,7 @@ export function deriveOptionDrawerWarnings(
       severity: 'blocked',
     });
   }
-  if (!option.languages.length && !option.greetingLang) {
+  if (!hasLanguageConfiguration(option)) {
     warnings.push({
       id: 'guide-language-missing',
       text: 'No guide language configured',
@@ -371,7 +379,7 @@ export function getOptionEditorSectionCompletion(
         : option.price > 0
           ? 'watch'
           : 'blocked',
-    languages: option.languages.length > 0 || Boolean(option.greetingLang) ? 'ready' : 'watch',
+    languages: hasLanguageConfiguration(option) ? 'ready' : 'watch',
     'meeting-pickup':
       pickupEnabled && pickupZoneIds.length === 0
         ? 'blocked'

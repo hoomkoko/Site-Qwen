@@ -563,6 +563,61 @@ function dedupeByKey<T>(values: T[], getKey: (value: T) => string | null) {
   return deduped;
 }
 
+type LanguageModeSummary = {
+  language: string;
+  inPerson: boolean;
+  audio: boolean;
+  written: boolean;
+};
+
+function getOptionLanguageModes(optionContent: unknown): LanguageModeSummary[] {
+  const guestExperience = resolveOptionContent(asRecord(optionContent)).guestExperience;
+  return asRecordArray(guestExperience?.languageModes)
+    .map((row) => {
+      const language = asString(row.language);
+      if (!language) return null;
+      return {
+        language,
+        inPerson: row.inPerson === true || row.inPerson === 'true',
+        audio: row.audio === true || row.audio === 'true',
+        written: row.written === true || row.written === 'true',
+      };
+    })
+    .filter((row): row is LanguageModeSummary => Boolean(row));
+}
+
+function hasLanguageCoverage(
+  option: Pick<AdminGatewayTourOptionRecord, 'languages' | 'optionContent'>
+) {
+  return (
+    asStringList(option.languages).length > 0 ||
+    getOptionLanguageModes(option.optionContent).length > 0
+  );
+}
+
+function formatLanguageSummary(
+  option: Pick<AdminGatewayTourOptionRecord, 'languages' | 'optionContent'>
+) {
+  const languageModes = getOptionLanguageModes(option.optionContent);
+  if (languageModes.length > 0) {
+    return languageModes
+      .map((mode) => {
+        const channels = [
+          mode.inPerson ? 'in-person' : null,
+          mode.audio ? 'audio' : null,
+          mode.written ? 'written' : null,
+        ].filter((value): value is string => Boolean(value));
+        return channels.length > 0
+          ? `${mode.language} (${channels.join(', ')})`
+          : `${mode.language} (informational)`;
+      })
+      .join(', ');
+  }
+
+  const languages = asStringList(option.languages);
+  return languages.length > 0 ? languages.join(', ') : 'Language setup needed';
+}
+
 function getOptionQuestionRows(
   option: Pick<TourStudioOptionCard, 'meetingOverride' | 'meetingPoint' | 'optionContent'>
 ): TourEditorQuestion[] {
@@ -939,7 +994,7 @@ function getOptionReadiness(
     },
     {
       label: 'Language',
-      pass: asStringList(option.languages).length > 0 || Boolean(asString(option.greetingLang)),
+      pass: hasLanguageCoverage(option),
     },
     {
       label: 'Capacity',
@@ -1029,7 +1084,12 @@ function mapOptionCard(
     { days: 42 }
   );
   const readiness = getOptionReadiness(option, availabilitySummary);
-  const languages = asStringList(option.languages);
+  const languageModes = getOptionLanguageModes(option.optionContent);
+  const languageSet = new Set(asStringList(option.languages));
+  for (const mode of languageModes) {
+    languageSet.add(mode.language);
+  }
+  const languages = [...languageSet];
   const slots = asStringList(option.timeSlots);
   const bullets = asStringList(option.summaryBullets);
   const scheduleRules = getScheduleRules(option);
@@ -1078,16 +1138,14 @@ function mapOptionCard(
     isPopular: Boolean(option.isPopular),
     reserveNowPay: Boolean(option.reserveNowPay),
     sortOrder: option.sortOrder ?? null,
-    greetingLang: asString(option.greetingLang),
+    greetingLang: null,
     availabilityNote: asString(option.availabilityNote),
     scheduleSummary: availabilitySummary.scheduleSummary,
     recurrenceSummary,
     blackoutSummary,
     capacitySummary,
     policySummary,
-    languageSummary: languages.length
-      ? languages.join(', ')
-      : (asString(option.greetingLang) ?? 'Language setup needed'),
+    languageSummary: formatLanguageSummary(option),
     meetingSummary:
       pickupEnabled && pickupZoneCount > 0
         ? `Pickup across ${pickupZoneCount} shared zone(s)`

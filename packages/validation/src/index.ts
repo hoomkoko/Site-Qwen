@@ -67,34 +67,74 @@ export const superAdminOptionPricingBasisValues = [
 ] as const;
 export const superAdminOptionPricingBasisSchema = z.enum(superAdminOptionPricingBasisValues);
 const ageRangeBandSchema = superAdminTravelerCategorySchema;
-const pricingTierSchema = z.object({
-  label: z.string().trim().min(1).max(160),
-  amount: z.coerce.number().min(0),
-  kind: z.string().trim().min(1).max(100),
-  appliesTo: z.string().trim().max(200).optional().nullable(),
-  minPartySize: z.coerce.number().int().min(1).max(999).optional().nullable(),
-  maxPartySize: z.coerce.number().int().min(1).max(999).optional().nullable(),
-  description: z.string().trim().max(500).optional().nullable(),
-  value: z.union([z.string(), z.number(), z.boolean(), z.null()]).optional(),
-  metadata: z.record(z.string(), z.unknown()).optional().nullable(),
-});
-const pricingDateBlockSchema = z.object({
-  label: z.string().trim().min(1).max(160),
-  startDate: z
-    .string()
-    .trim()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD'),
-  endDate: z
-    .string()
-    .trim()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD'),
-  adjustmentMode: z
-    .enum(['flat_override', 'percent_discount', 'percent_surcharge'])
-    .default('flat_override'),
-  adjustmentValue: z.coerce.number().min(0).optional().nullable(),
-  appliesTo: z.string().trim().max(200).optional().nullable(),
-  note: z.string().trim().max(300).optional().nullable(),
-});
+const pricingTierSchema = z
+  .object({
+    label: z.string().trim().min(1).max(160),
+    amount: z.coerce.number().min(0),
+    kind: z.string().trim().min(1).max(100),
+    appliesTo: z.string().trim().max(200).optional().nullable(),
+    appliesToCategories: z.array(superAdminTravelerCategorySchema).max(5).optional().default([]),
+    minPartySize: z.coerce.number().int().min(1).max(999).optional().nullable(),
+    maxPartySize: z.coerce.number().int().min(1).max(999).optional().nullable(),
+    description: z.string().trim().max(500).optional().nullable(),
+    value: z.union([z.string(), z.number(), z.boolean(), z.null()]).optional(),
+    metadata: z.record(z.string(), z.unknown()).optional().nullable(),
+  })
+  .superRefine((value, ctx) => {
+    const requiresPartySizeBounds = value.kind === 'group_size';
+    if (requiresPartySizeBounds && value.minPartySize === null && value.maxPartySize === null) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['minPartySize'],
+        message: 'Group size tiers need min or max party size.',
+      });
+    }
+
+    const minPartySize =
+      typeof value.minPartySize === 'number' && Number.isFinite(value.minPartySize)
+        ? value.minPartySize
+        : null;
+    const maxPartySize =
+      typeof value.maxPartySize === 'number' && Number.isFinite(value.maxPartySize)
+        ? value.maxPartySize
+        : null;
+
+    if (minPartySize !== null && maxPartySize !== null && maxPartySize < minPartySize) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['maxPartySize'],
+        message: 'Max party size must be greater than or equal to min party size.',
+      });
+    }
+  });
+const pricingDateBlockSchema = z
+  .object({
+    label: z.string().trim().min(1).max(160),
+    startDate: z
+      .string()
+      .trim()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD'),
+    endDate: z
+      .string()
+      .trim()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD'),
+    adjustmentMode: z
+      .enum(['flat_override', 'percent_discount', 'percent_surcharge'])
+      .default('flat_override'),
+    adjustmentValue: z.coerce.number().min(0).optional().nullable(),
+    appliesTo: z.string().trim().max(200).optional().nullable(),
+    appliesToCategories: z.array(superAdminTravelerCategorySchema).max(5).optional().default([]),
+    note: z.string().trim().max(300).optional().nullable(),
+  })
+  .superRefine((value, ctx) => {
+    if (value.endDate < value.startDate) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['endDate'],
+        message: 'End date must be on or after start date.',
+      });
+    }
+  });
 const optionTravelerTypePricingSchema = z.object({
   travelerType: superAdminTravelerCategorySchema,
   ageRangeId: superAdminTravelerCategorySchema.optional().nullable(),

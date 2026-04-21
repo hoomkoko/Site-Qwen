@@ -529,7 +529,16 @@ export const TOUR_AUTHORING_FIELD_INVENTORY: AuthoringFieldInventoryEntry[] = [
     normalizedPath: 'option.pricing.pricingTiers[]',
     owner: 'option',
     disposition: 'keep',
-    notes: 'Tiered pricing rows.',
+    notes:
+      'Tiered pricing rows with party-size bounds and optional traveler-category targeting for selected-category-only adjustments.',
+  },
+  {
+    legacyPath: '(new)',
+    normalizedPath: 'option.pricing.pricingDateBlocks[]',
+    owner: 'option',
+    disposition: 'keep',
+    notes:
+      'Date-block pricing rows with adjustment mode/value and optional traveler-category targeting.',
   },
   {
     legacyPath: '(new)',
@@ -547,17 +556,17 @@ export const TOUR_AUTHORING_FIELD_INVENTORY: AuthoringFieldInventoryEntry[] = [
   },
   {
     legacyPath: 'option.languages[]',
-    normalizedPath: 'option.guestExperience.languages[]',
+    normalizedPath: 'option.guestExperience.languageModes[]',
     owner: 'option',
     disposition: 'move',
-    notes: 'Language support grouped under guest experience.',
+    notes: 'Language support grouped under guest experience with delivery-mode flags.',
   },
   {
     legacyPath: 'option.greetingLang',
-    normalizedPath: 'option.guestExperience.guideModeNotes',
+    normalizedPath: '(removed)',
     owner: 'option',
-    disposition: 'move',
-    notes: 'Guide-mode/language note represented as guest experience metadata.',
+    disposition: 'deprecate',
+    notes: 'Deprecated in Section 10; language coverage now comes from structured languageModes.',
   },
   {
     legacyPath: 'option.timeSlots[]',

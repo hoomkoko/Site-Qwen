@@ -110,6 +110,15 @@ function parseItineraryEntries(value: FormDataEntryValue | null) {
 }
 
 function parsePricingTierRows(value: FormDataEntryValue | null) {
+  const parseAppliesToCategories = (input: string | null | undefined) => {
+    if (!input) return [];
+    const allowed = new Set(['adult', 'child', 'infant', 'senior', 'youth']);
+    const tokens = input
+      .split(',')
+      .map((token) => token.trim().toLowerCase())
+      .filter((token) => token.length > 0);
+    return [...new Set(tokens.filter((token) => allowed.has(token)))];
+  };
   const raw = typeof value === 'string' ? value.trim() : '';
   // New JSON format from InlineRepeaterTable
   if (raw.startsWith('[')) {
@@ -132,6 +141,7 @@ function parsePricingTierRows(value: FormDataEntryValue | null) {
           amount: Number.isFinite(amount) ? amount : 0,
           kind: row.kind || 'base',
           appliesTo: row.appliesTo || null,
+          appliesToCategories: parseAppliesToCategories(row.appliesTo),
           minPartySize:
             minPartySize !== null && Number.isFinite(minPartySize) ? minPartySize : null,
           maxPartySize:
@@ -154,6 +164,7 @@ function parsePricingTierRows(value: FormDataEntryValue | null) {
       amount: Number.isFinite(amount) ? amount : 0,
       kind: kind || 'base',
       appliesTo: null,
+      appliesToCategories: [],
       minPartySize: null,
       maxPartySize: null,
       description: description || null,
@@ -162,6 +173,15 @@ function parsePricingTierRows(value: FormDataEntryValue | null) {
 }
 
 function parsePricingDateBlockRows(value: FormDataEntryValue | null) {
+  const parseAppliesToCategories = (input: string | null | undefined) => {
+    if (!input) return [];
+    const allowed = new Set(['adult', 'child', 'infant', 'senior', 'youth']);
+    const tokens = input
+      .split(',')
+      .map((token) => token.trim().toLowerCase())
+      .filter((token) => token.length > 0);
+    return [...new Set(tokens.filter((token) => allowed.has(token)))];
+  };
   const raw = typeof value === 'string' ? value.trim() : '';
   if (!raw.startsWith('[')) return [];
   return parseJsonRows<{
@@ -184,6 +204,7 @@ function parsePricingDateBlockRows(value: FormDataEntryValue | null) {
         adjustmentValue:
           adjustmentValue !== null && Number.isFinite(adjustmentValue) ? adjustmentValue : null,
         appliesTo: row.appliesTo || null,
+        appliesToCategories: parseAppliesToCategories(row.appliesTo),
         note: row.note || null,
       };
     });
@@ -747,7 +768,6 @@ async function buildOptionPayload(formData: FormData) {
     isPopular: parseCheckbox(formData.get('isPopular')),
     reserveNowPay: parseCheckbox(formData.get('reserveNowPay')),
     sortOrder: parseOptionalInteger(formData.get('sortOrder')),
-    greetingLang: parseOptionalText(formData.get('greetingLang')),
     meetingPoint: formData.get('meetingPoint'),
     cancellationHrs: parseOptionalNumber(formData.get('cancellationHrs')),
     languages: normalizeMultilineInput(formData.get('languages')),
@@ -1127,7 +1147,7 @@ export async function createOptionStudioAction(
           isPopular: parsed.data.isPopular,
           reserveNowPay: parsed.data.reserveNowPay,
           sortOrder: parsed.data.sortOrder,
-          greetingLang: parsed.data.greetingLang,
+          greetingLang: null,
           meetingPoint: parsed.data.meetingPoint || null,
           cancellationHrs: parsed.data.cancellationHrs,
           languages: parsed.data.languages,
@@ -1222,7 +1242,7 @@ export async function updateOptionStudioAction(
           isPopular: parsed.data.isPopular,
           reserveNowPay: parsed.data.reserveNowPay,
           sortOrder: parsed.data.sortOrder,
-          greetingLang: parsed.data.greetingLang,
+          greetingLang: null,
           meetingPoint: parsed.data.meetingPoint || null,
           cancellationHrs: parsed.data.cancellationHrs,
           languages: parsed.data.languages,

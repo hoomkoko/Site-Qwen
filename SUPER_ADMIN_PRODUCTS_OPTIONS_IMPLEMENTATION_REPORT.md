@@ -10,6 +10,7 @@
 - Section 7: Scheduling & Date Plans (finalized)
 - Section 8: Time Slots (finalized)
 - Section 9: Pricing Tiers & Date-Based Pricing (finalized)
+- Section 10: Languages (finalized)
 
 ## Files changed
 - apps/super-admin/src/components/studio/tour-studio-editor-form.tsx
@@ -26,11 +27,9 @@
 - apps/super-admin/src/lib/option-authoring-normalizers.ts
 - apps/super-admin/src/lib/super-admin-studio-data.ts
 - apps/super-admin/src/lib/tour-authoring-field-inventory.ts
+- apps/super-admin/src/components/studio/preview-qa-engine.ts
 - apps/super-admin/src/lib/availability-rule-engine.ts
 - apps/super-admin/src/lib/availability-rule-engine.test.ts
-- apps/super-admin/src/lib/option-consistency-checks.ts (Section 9)
-- apps/super-admin/src/components/studio/option-studio-editor-form.tsx (Section 9)
-- apps/super-admin/src/app/(protected)/tours/actions.ts (Section 9)
 - packages/validation/src/index.ts
 - packages/validation/src/__tests__/super-admin-validation.test.ts
 
@@ -64,6 +63,16 @@
   - per-slot applicability metadata (`appliesTo`, `appliesToRefs`)
   - reusable slot templates at option scope, appliable to slot definitions
   - blackouts remain option-level in Scheduling & Date Plans (not per slot)
+- Option pricing tiers & date-block ownership:
+  - traveler and party-size tiers with min/max party-size support
+  - selected-category-only targeting via structured `appliesToCategories`
+  - date-block pricing with adjustment mode/value and category targeting
+  - date-block validation enforcing start/end ordering
+  - no slot-level pricing override introduced in v1
+- Option language ownership:
+  - structured `guestExperience.languageModes[]` with delivery flags (`inPerson`, `audio`, `written`)
+  - language summary auto-generated from structured language modes
+  - legacy `greetingLang` removed from editor input and deprecated from readiness/summary logic
 - Product uses read-only option rollups:
   - lowest active option price
   - active option count
@@ -77,8 +86,9 @@
 - Parent product editor continues to avoid writing operational ownership fields.
 - Remaining product-price fallback usage was removed from studio onboarding/create-option paths.
 - Legacy option age-range references still resolve through compatibility fallbacks while canonical data is under option pricing ownership.
+- Legacy `greetingLang` data is no longer used by super-admin authoring/readiness/summary flows.
 
-## Finalization checklist (Sections 1-8)
+## Finalization checklist (Sections 1-9)
 - Section 1:
   - Product editor is marketing/catalog shell only.
   - Operational ownership remains option-only.
@@ -106,6 +116,17 @@
   - Slot definitions persist required timing fields plus option-level applicability metadata.
   - Reusable slot templates can be authored and applied within the same option.
   - Blackout behavior remains option-level under Scheduling & Date Plans.
+- Section 9:
+  - Pricing tiers and date-block pricing are fully option-owned and structured.
+  - Party-size tiers are supported with min/max bound validation for group-size tiers.
+  - Tier/date-block category targeting is structurally persisted for selected-category-only adjustments.
+  - Original price/discount remains supported without introducing slot-level price overrides or holiday-special pricing modes.
+- Section 10:
+  - Languages are modeled as structured delivery modes (`inPerson`, `audio`, `written`) per option.
+  - Greeting language input is removed from the option editor.
+  - Language readiness/checks and preview QA no longer depend on `greetingLang`.
+  - Language summary is auto-generated from language mode configuration.
+  - Language remains option-level and not slot-variant in v1.
 
 ## Validation/build status
 - `npm run typecheck --workspace=@sealand/super-admin`: passed
@@ -115,4 +136,4 @@
 - `npm run build --workspace=@sealand/super-admin`: passed
 
 ## Follow-up items not done
-- Sections 10+ from the implementation plan are not part of this pass.
+- Sections 11+ from the implementation plan are not part of this pass.

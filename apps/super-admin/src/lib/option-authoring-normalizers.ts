@@ -34,6 +34,7 @@ export interface NormalizedTourOptionModel {
     originalPrice: number | null;
     discountPct: number | null;
     pricingTiers: Array<Record<string, unknown>>;
+    pricingDateBlocks: Array<Record<string, unknown>>;
     channelOverrides: Array<Record<string, unknown>>;
   };
   operations: {
@@ -54,6 +55,7 @@ export interface NormalizedTourOptionModel {
   };
   guestExperience: {
     languages: string[];
+    languageModes: Array<Record<string, unknown>>;
     guideModeNotes: string | null;
     requiredQuestions: Array<Record<string, unknown>>;
     conditionalQuestions: Array<Record<string, unknown>>;
@@ -170,6 +172,7 @@ export function normalizeTourOptionForAuthoring(
       originalPrice: option.originalPrice,
       discountPct: option.discountPct,
       pricingTiers: option.pricingTiers,
+      pricingDateBlocks: asRecordArray(pricing?.pricingDateBlocks),
       channelOverrides,
     },
     operations: {
@@ -192,7 +195,8 @@ export function normalizeTourOptionForAuthoring(
     },
     guestExperience: {
       languages: option.languages,
-      guideModeNotes: asString(guestExperience?.guideModeNotes) ?? option.greetingLang,
+      languageModes: asRecordArray(guestExperience?.languageModes),
+      guideModeNotes: asString(guestExperience?.guideModeNotes),
       requiredQuestions: asRecordArray(guestExperience?.requiredQuestions),
       conditionalQuestions: asRecordArray(guestExperience?.conditionalQuestions),
       addons: asRecordArray(guestExperience?.addons),
