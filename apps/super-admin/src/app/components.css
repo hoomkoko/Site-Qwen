@@ -20413,6 +20413,266 @@ body {
 
 /* Ã¢â€â‚¬Ã¢â€â‚¬ ts-option-drawer as centered modal Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ */
 
+.ts-drawer-backdrop {
+  background: rgba(10, 18, 26, 0.58);
+  backdrop-filter: blur(8px);
+}
+
+.ts-option-drawer {
+  inset: clamp(20px, 4vw, 40px);
+  top: auto;
+  right: auto;
+  bottom: auto;
+  left: auto;
+  width: min(1320px, calc(100vw - clamp(40px, 8vw, 96px)));
+  max-height: calc(100dvh - clamp(40px, 8vw, 96px));
+  margin: auto;
+  border: 1px solid color-mix(in srgb, var(--color-border-default) 82%, white 18%);
+  border-radius: 24px;
+  box-shadow:
+    0 32px 80px rgba(10, 18, 26, 0.28),
+    0 10px 24px rgba(10, 18, 26, 0.12);
+  animation: ts-option-modal-in 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes ts-option-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.ts-option-drawer .ts-drawer-header {
+  padding: clamp(20px, 2.2vw, 28px) clamp(22px, 2.8vw, 34px) 18px;
+}
+
+.ts-option-drawer .ts-drawer-body {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(14px, 2vw, 18px);
+  padding: 0 clamp(18px, 2.8vw, 34px) clamp(20px, 3vw, 34px);
+  overscroll-behavior: contain;
+}
+
+.ts-option-drawer .ts-drawer-option-list,
+.ts-option-drawer .studio-guided-form,
+.ts-option-drawer .ts-option-preview-hint,
+.ts-option-drawer .ts-drawer-warning-panel {
+  width: min(100%, 1040px);
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.ts-option-drawer .ts-drawer-option-list {
+  padding: 0;
+  gap: 16px;
+}
+
+.ts-option-drawer .ts-drawer-list-header,
+.ts-option-drawer .ts-drawer-empty {
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--surface-raised) 90%, white 10%);
+}
+
+.ts-option-drawer .ts-drawer-list-header {
+  padding: 18px 20px 14px;
+  border: 1px solid var(--color-border-subtle);
+  border-bottom-color: var(--color-border-subtle);
+}
+
+.ts-option-drawer .ts-drawer-empty {
+  border: 1px dashed var(--color-border-default);
+}
+
+.ts-option-drawer .ts-option-row {
+  border-radius: 18px;
+  padding: 18px 20px;
+}
+
+.ts-option-drawer .ts-drawer-warning-panel,
+.ts-option-drawer .ts-option-preview-hint {
+  margin-top: 0;
+}
+
+.ts-option-drawer .studio-guided-form {
+  padding-bottom: 4px;
+}
+
+@media (max-width: 1180px) {
+  .ts-option-drawer {
+    width: calc(100vw - 32px);
+    max-height: calc(100dvh - 32px);
+  }
+
+  .ts-option-drawer .ts-drawer-header {
+    padding: 18px 18px 16px;
+  }
+
+  .ts-option-drawer .ts-drawer-body {
+    padding: 0 16px 20px;
+  }
+}
+
+@media (max-width: 900px) {
+  .ts-option-drawer .ts-drawer-header {
+    flex-wrap: wrap;
+  }
+
+  .ts-option-drawer .ts-drawer-header-right,
+  .ts-option-drawer .ts-drawer-edit-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+
+@media (max-width: 720px) {
+  .ts-option-drawer {
+    inset: 10px;
+    width: calc(100vw - 20px);
+    max-height: calc(100dvh - 20px);
+    border-radius: 18px;
+  }
+
+  .ts-option-drawer .ts-drawer-list-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+/* Dashboard panel and grid alignment refinements */
+
+.s2d-ops-grid,
+.s2d-two-column-grid {
+  align-items: start;
+}
+
+.s2d-ops-grid > *,
+.s2d-two-column-grid > * {
+  min-width: 0;
+}
+
+.ds-needs-attention-grid {
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  align-items: stretch;
+}
+
+.ds-attention-card {
+  min-height: 156px;
+}
+
+.ds-attention-card-top {
+  align-items: flex-start;
+}
+
+.ds-attention-card-count {
+  margin-left: auto;
+}
+
+.ds-pending-tasks,
+.ds-booking-issues,
+.ds-reviews-pending,
+.ds-recent-bookings,
+.ds-tours-attention {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  align-self: start;
+  min-width: 0;
+  padding: var(--space-5) var(--space-6);
+  background: var(--surface-content);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 14px 32px rgba(16, 32, 48, 0.06);
+}
+
+.ds-section-header,
+.ds-pending-tasks-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.ds-section-header h2,
+.ds-pending-tasks-header h2 {
+  margin: 0;
+  font-size: var(--text-section-title);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.ds-section-empty,
+.ds-pending-tasks-empty {
+  margin: 0;
+  font-size: var(--text-body);
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+
+.ds-pending-tasks .data-table-wrapper,
+.ds-booking-issues .data-table-wrapper,
+.ds-reviews-pending .data-table-wrapper,
+.ds-recent-bookings .data-table-wrapper,
+.ds-tours-attention .data-table-wrapper {
+  width: 100%;
+  border-color: var(--color-border-default);
+  background: color-mix(in srgb, var(--surface-raised) 92%, white 8%);
+}
+
+.ds-pending-table,
+.ds-issues-table,
+.ds-reviews-table,
+.ds-recent-bookings-table,
+.ds-tours-attention-table {
+  width: 100%;
+  table-layout: fixed;
+}
+
+.ds-pending-table {
+  min-width: 1020px;
+}
+
+.ds-issues-table {
+  min-width: 860px;
+}
+
+.ds-reviews-table {
+  min-width: 760px;
+}
+
+.ds-recent-bookings-table {
+  min-width: 960px;
+}
+
+.ds-tours-attention-table {
+  min-width: 940px;
+}
+
+.ds-quick-launch {
+  align-self: start;
+  height: fit-content;
+}
+
+.ds-quick-launch-grid {
+  grid-template-columns: 1fr;
+}
+
+.ds-quick-launch-tile {
+  min-height: 104px;
+  padding: 18px 20px;
+}
+
+@media (max-width: 1040px) {
+  .ds-attention-card {
+    min-height: 0;
+  }
+}
+
 /* Ã¢â€â‚¬Ã¢â€â‚¬ Option section nav (inside drawer) Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ */
 
 /* ts-option-section-nav: ts-tab-nav inside the drawer Ã¢â‚¬â€ no sticky, flush layout */

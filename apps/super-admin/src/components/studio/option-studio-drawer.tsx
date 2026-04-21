@@ -390,6 +390,15 @@ export function OptionStudioDrawer({
     return () => clearTimeout(t);
   }, [actionFeedback]);
 
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, []);
+
   const selectedOption = useMemo(() => {
     if (view === 'create') {
       return createEmptyOptionCard({
@@ -515,6 +524,7 @@ export function OptionStudioDrawer({
       <aside
         ref={drawerRef}
         className="ts-option-drawer"
+        data-view={view}
         role="dialog"
         aria-modal="true"
         aria-label={
@@ -528,6 +538,7 @@ export function OptionStudioDrawer({
                   ? `Edit option: ${selectedOption.title}`
                   : 'Create option'
         }
+        tabIndex={-1}
       >
         {/* ── Drawer header ── */}
         <div className="ts-drawer-header">
