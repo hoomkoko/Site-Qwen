@@ -59,6 +59,10 @@ function getOperationsContent(optionContent: unknown) {
   return asRecord(asRecord(optionContent)?.operations);
 }
 
+function getPricingContent(optionContent: unknown) {
+  return asRecord(asRecord(optionContent)?.pricing);
+}
+
 export function parsePickupZonesSetting(value: unknown): SuperAdminPickupZone[] {
   const parsed = superAdminPickupZonesSchema.safeParse(
     typeof value === 'string' ? parseJsonValue(value) : value
@@ -116,7 +120,23 @@ export function getOptionReusableDatePlanIds(optionContent: unknown) {
 }
 
 export function getOptionAgeRangeIds(optionContent: unknown) {
-  return [...new Set(asStringList(getOperationsContent(optionContent)?.ageRangeIds))];
+  const pricing = getPricingContent(optionContent);
+  const operations = getOperationsContent(optionContent);
+  const travelerTypePricing = Array.isArray(pricing?.travelerTypePricing)
+    ? pricing.travelerTypePricing
+        .map((item) => asRecord(item))
+        .filter((item): item is Record<string, unknown> => Boolean(item))
+    : [];
+
+  return [
+    ...new Set([
+      ...asStringList(pricing?.ageRangeIds),
+      ...asStringList(operations?.ageRangeIds),
+      ...travelerTypePricing
+        .map((item) => asString(item.ageRangeId) ?? asString(item.travelerType))
+        .filter((item): item is string => Boolean(item)),
+    ]),
+  ];
 }
 
 export function getOptionSeasonPresetIds(optionContent: unknown) {
@@ -132,7 +152,9 @@ export function getResolvedOptionReusableDatePlans(optionContent: unknown) {
 }
 
 export function getResolvedOptionAgeRanges(optionContent: unknown) {
-  return parseAgeRangesSetting(getOperationsContent(optionContent)?.ageRanges);
+  const pricing = getPricingContent(optionContent);
+  const operations = getOperationsContent(optionContent);
+  return parseAgeRangesSetting(pricing?.ageRanges ?? operations?.ageRanges);
 }
 
 export function getResolvedOptionSeasonPresets(optionContent: unknown) {

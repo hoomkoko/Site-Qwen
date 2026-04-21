@@ -48,6 +48,25 @@ const optionalDateSchema = z
   .optional()
   .nullable();
 const weekdayCodeSchema = z.enum(['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU']);
+export const superAdminTravelerCategoryValues = [
+  'adult',
+  'child',
+  'infant',
+  'senior',
+  'youth',
+] as const;
+export const superAdminTravelerCategorySchema = z.enum(superAdminTravelerCategoryValues);
+export const superAdminOptionPricingBasisValues = [
+  'PER_PERSON',
+  'PER_GROUP',
+  'PER_VEHICLE',
+  'PER_BOAT',
+  'PER_TABLE',
+  'PER_PACKAGE',
+  'PER_HOUR',
+] as const;
+export const superAdminOptionPricingBasisSchema = z.enum(superAdminOptionPricingBasisValues);
+const ageRangeBandSchema = superAdminTravelerCategorySchema;
 const pricingTierSchema = z.object({
   label: z.string().trim().min(1).max(160),
   amount: z.coerce.number().min(0),
@@ -55,6 +74,13 @@ const pricingTierSchema = z.object({
   description: z.string().trim().max(500).optional().nullable(),
   value: z.union([z.string(), z.number(), z.boolean(), z.null()]).optional(),
   metadata: z.record(z.string(), z.unknown()).optional().nullable(),
+});
+const optionTravelerTypePricingSchema = z.object({
+  travelerType: superAdminTravelerCategorySchema,
+  ageRangeId: superAdminTravelerCategorySchema.optional().nullable(),
+  label: z.string().trim().max(80).optional().nullable(),
+  price: z.coerce.number().min(0).optional().nullable(),
+  isFree: z.boolean().default(false),
 });
 const meetingOverrideSchema = z
   .object({
@@ -242,7 +268,48 @@ export const superAdminTourStudioCreateSchema = superAdminTourStudioUpdateSchema
     }
   });
 
-export const superAdminOptionStudioUpdateSchema = z.object({
+const refineOptionTravelerPricing = (
+  value: {
+    ageRangeIds: Array<(typeof superAdminTravelerCategoryValues)[number]>;
+    travelerTypePricing: Array<{
+      travelerType: (typeof superAdminTravelerCategoryValues)[number];
+    }>;
+    childMustBeWithAdult: boolean;
+  },
+  ctx: z.RefinementCtx
+) => {
+  const selectedAgeRangeIds = new Set(value.ageRangeIds);
+  const travelerTypes = new Set<string>();
+
+  for (const [index, row] of value.travelerTypePricing.entries()) {
+    if (travelerTypes.has(row.travelerType)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['travelerTypePricing', index, 'travelerType'],
+        message: 'Traveler categories can only be configured once per option.',
+      });
+    }
+    travelerTypes.add(row.travelerType);
+
+    if (selectedAgeRangeIds.size > 0 && !selectedAgeRangeIds.has(row.travelerType)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['travelerTypePricing', index, 'travelerType'],
+        message: 'Traveler pricing must match a selected global age range.',
+      });
+    }
+  }
+
+  if (value.childMustBeWithAdult && !selectedAgeRangeIds.has('child')) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['childMustBeWithAdult'],
+      message: 'Select the child traveler category before enabling the adult-accompaniment rule.',
+    });
+  }
+};
+
+const superAdminOptionStudioSchemaBase = z.object({
   tourId: z.string().min(1),
   optionId: z.string().min(1),
   title: z.string().trim().min(1).max(200),
@@ -253,7 +320,10 @@ export const superAdminOptionStudioUpdateSchema = z.object({
   infantPrice: z.coerce.number().min(0).optional().nullable(),
   originalPrice: z.coerce.number().min(0).optional().nullable(),
   discountPct: z.coerce.number().int().min(0).max(100).optional().nullable(),
-  pricingType: z.string().trim().min(1).max(100).default('PER_PERSON'),
+  pricingType: superAdminOptionPricingBasisSchema.default('PER_PERSON'),
+  ageRangeIds: z.array(superAdminTravelerCategorySchema).max(5).default([]),
+  travelerTypePricing: z.array(optionTravelerTypePricingSchema).max(5).default([]),
+  childMustBeWithAdult: z.boolean().default(false),
   isDefault: z.boolean().default(false),
   isPopular: z.boolean().default(false),
   reserveNowPay: z.boolean().default(true),
@@ -273,9 +343,15 @@ export const superAdminOptionStudioUpdateSchema = z.object({
   optionContent: z.unknown().optional().nullable(),
 });
 
-export const superAdminOptionStudioCreateSchema = superAdminOptionStudioUpdateSchema.omit({
-  optionId: true,
-});
+export const superAdminOptionStudioUpdateSchema = superAdminOptionStudioSchemaBase.superRefine(
+  refineOptionTravelerPricing
+);
+
+export const superAdminOptionStudioCreateSchema = superAdminOptionStudioSchemaBase
+  .omit({
+    optionId: true,
+  })
+  .superRefine(refineOptionTravelerPricing);
 
 export const superAdminHomepageDraftUpdateSchema = z.object({
   heroTitle: z.string().trim().min(3).max(200),
@@ -320,7 +396,6 @@ const optionalSettingsEmail = z.union([
   z.string().trim().email('Enter a valid email address.'),
 ]);
 const optionalSettingsUrl = z.union([z.literal(''), z.string().trim().url('Enter a valid URL.')]);
-const ageRangeBandSchema = z.enum(['adult', 'child', 'infant', 'senior', 'youth']);
 const seasonPresetIdSchema = z.enum(['winter', 'spring', 'summer', 'autumn']);
 
 export const superAdminPickupZoneSchema = z.object({

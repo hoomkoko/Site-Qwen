@@ -1,6 +1,7 @@
 import type { TourStudioOptionCard } from './super-admin-studio-data';
 import type { OptionEditorSectionId } from './option-editor-sections';
 import {
+  getOptionAgeRangeIds,
   getOptionPickupZoneIds,
   getOptionReusableDatePlanIds,
   isPickupEnabledFromMeetingOverride,
@@ -41,6 +42,10 @@ function asRecord(value: unknown): Record<string, unknown> | null {
 
 function asString(value: unknown): string | null {
   return typeof value === 'string' && value.trim().length > 0 ? value.trim() : null;
+}
+
+function asBoolean(value: unknown): boolean | null {
+  return typeof value === 'boolean' ? value : null;
 }
 
 function asRecordArray(value: unknown): Array<Record<string, unknown>> {
@@ -173,6 +178,10 @@ export function deriveOptionDrawerWarnings(
   allOptions: TourStudioOptionCard[]
 ): OptionConsistencyIssue[] {
   const warnings: OptionConsistencyIssue[] = [];
+  const optionContent = resolveOptionContent(option.optionContent);
+  const pricing = asRecord(optionContent.pricing);
+  const ageRangeIds = getOptionAgeRangeIds(option.optionContent);
+  const travelerTypePricing = asRecordArray(pricing?.travelerTypePricing);
 
   if (!option.title.trim())
     warnings.push({ id: 'title-missing', text: 'Option title is missing', severity: 'blocked' });
@@ -203,6 +212,26 @@ export function deriveOptionDrawerWarnings(
     warnings.push({
       id: 'pricing-type-missing',
       text: 'Pricing type is not set',
+      severity: 'blocked',
+    });
+  }
+  if (ageRangeIds.length === 0) {
+    warnings.push({
+      id: 'traveler-categories-missing',
+      text: 'No traveler categories are selected for this option',
+      severity: 'blocked',
+    });
+  } else if (travelerTypePricing.length === 0) {
+    warnings.push({
+      id: 'traveler-pricing-structure-missing',
+      text: 'Traveler categories are selected but structured traveler pricing is not saved yet',
+      severity: 'warning',
+    });
+  }
+  if (asBoolean(pricing?.childMustBeWithAdult) && !ageRangeIds.includes('child')) {
+    warnings.push({
+      id: 'child-accompaniment-mismatch',
+      text: 'Child accompaniment is enabled without the child traveler category selected',
       severity: 'blocked',
     });
   }
@@ -283,8 +312,12 @@ export function getOptionEditorSectionCompletion(
   const requiredQuestions = asRecordArray(guestExperience?.requiredQuestions);
   const conditionalQuestions = asRecordArray(guestExperience?.conditionalQuestions);
   const addons = asRecordArray(guestExperience?.addons);
+  const travelerTypePricing = asRecordArray(pricing?.travelerTypePricing);
+  const ageRangeIds = getOptionAgeRangeIds(option.optionContent);
   const pricingPosture = asString(operations?.pricingPosture);
   const channelPricingOverride = asString(pricing?.channelPricingOverride);
+  const hasStructuredTravelerPricing =
+    travelerTypePricing.length > 0 || asBoolean(pricing?.childMustBeWithAdult) === true;
   const pickupEnabled = isPickupEnabledFromMeetingOverride(
     option.meetingOverride,
     option.meetingPoint
@@ -307,7 +340,11 @@ export function getOptionEditorSectionCompletion(
           ? 'ready'
           : 'watch',
     'pricing-basis-traveler-types':
-      option.price > 0 && option.pricingType.trim().length > 0 ? 'ready' : 'blocked',
+      option.price <= 0 || option.pricingType.trim().length === 0 || ageRangeIds.length === 0
+        ? 'blocked'
+        : hasStructuredTravelerPricing
+          ? 'ready'
+          : 'watch',
     'scheduling-date-plans':
       option.scheduleSummary === SCHEDULE_NEEDED
         ? 'blocked'

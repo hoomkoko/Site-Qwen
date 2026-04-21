@@ -483,6 +483,27 @@ export const TOUR_AUTHORING_FIELD_INVENTORY: AuthoringFieldInventoryEntry[] = [
     notes: 'Traveler-type pricing.',
   },
   {
+    legacyPath: '(new)',
+    normalizedPath: 'option.pricing.ageRangeIds[]',
+    owner: 'option',
+    disposition: 'keep',
+    notes: 'Selected global traveler categories reused by option pricing.',
+  },
+  {
+    legacyPath: '(new)',
+    normalizedPath: 'option.pricing.travelerTypePricing[]',
+    owner: 'option',
+    disposition: 'keep',
+    notes: 'Structured traveler-category pricing rows owned by the option.',
+  },
+  {
+    legacyPath: '(new)',
+    normalizedPath: 'option.pricing.childMustBeWithAdult',
+    owner: 'option',
+    disposition: 'keep',
+    notes: 'Structured child-accompaniment rule for traveler setup.',
+  },
+  {
     legacyPath: 'option.originalPrice',
     normalizedPath: 'option.pricing.originalPrice',
     owner: 'option',

@@ -36,6 +36,15 @@ describe('getOptionEditorSectionCompletion', () => {
       originalPrice: 110,
       pricingTiers: [{ label: 'Adult', amount: 95, kind: 'adult' }],
       optionContent: {
+        pricing: {
+          ageRangeIds: ['adult', 'child', 'infant'],
+          travelerTypePricing: [
+            { travelerType: 'adult', price: 95 },
+            { travelerType: 'child', price: 75 },
+            { travelerType: 'infant', price: 0, isFree: true },
+          ],
+          childMustBeWithAdult: true,
+        },
         operations: {
           datePlanIds: ['summer-evenings'],
           slotDefinitions: [{ label: 'Sunset', startTime: '19:00' }],
@@ -69,6 +78,10 @@ describe('getOptionEditorSectionCompletion', () => {
       scheduleSummary: 'Open daily',
       meetingSummary: 'Main gate',
       optionContent: {
+        pricing: {
+          ageRangeIds: ['adult'],
+          travelerTypePricing: [{ travelerType: 'adult', price: 45 }],
+        },
         operations: {
           availabilityType: 'OPENING_HOURS',
           datePlanIds: ['all-year'],
@@ -80,5 +93,37 @@ describe('getOptionEditorSectionCompletion', () => {
 
     expect(completion['time-slots']).toBe('ready');
     expect(completion['scheduling-date-plans']).toBe('ready');
+  });
+
+  it('blocks Section 6 when no traveler categories are selected', () => {
+    const option = createEmptyOptionCard({
+      title: 'Private Yacht',
+      price: 240,
+      pricingType: 'PER_GROUP',
+      scheduleSummary: 'Daily departures',
+      meetingSummary: 'Galataport',
+    });
+
+    expect(getOptionEditorSectionCompletion(option)['pricing-basis-traveler-types']).toBe(
+      'blocked'
+    );
+  });
+
+  it('marks legacy traveler setup as watch until the structured pricing model is saved', () => {
+    const option = createEmptyOptionCard({
+      title: 'Family Morning Cruise',
+      price: 90,
+      childPrice: 55,
+      pricingType: 'PER_PERSON',
+      scheduleSummary: 'Daily departures',
+      meetingSummary: 'Kabatas Pier',
+      optionContent: {
+        pricing: {
+          ageRangeIds: ['adult', 'child'],
+        },
+      },
+    });
+
+    expect(getOptionEditorSectionCompletion(option)['pricing-basis-traveler-types']).toBe('watch');
   });
 });

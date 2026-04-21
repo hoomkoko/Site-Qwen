@@ -91,10 +91,16 @@ describe('operational-master-data', () => {
 
   it('extracts option master-data references and adds pickup system questions', () => {
     const optionContent = {
+      pricing: {
+        ageRangeIds: ['adult', 'child'],
+        travelerTypePricing: [
+          { travelerType: 'adult', price: 95 },
+          { travelerType: 'child', price: 55 },
+        ],
+      },
       operations: {
         pickupZoneIds: ['besiktas', 'kadikoy'],
         datePlanIds: ['summer-2026'],
-        ageRangeIds: ['adult', 'child'],
         seasonPresetIds: ['summer'],
       },
     };

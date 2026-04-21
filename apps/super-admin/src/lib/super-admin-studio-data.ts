@@ -418,20 +418,46 @@ function formatPriceLabel(
   childPrice?: number | null,
   infantPrice?: number | null,
   originalPrice?: number | null,
-  currency?: string | null
+  currency?: string | null,
+  pricingContent?: Record<string, unknown> | null
 ) {
   if (!amount || amount <= 0) {
     return 'Pricing needs review';
   }
 
-  const base = formatCurrency(amount, currency ?? 'TRY');
+  const effectiveCurrency = currency ?? 'TRY';
+  const travelerPricingRows = asRecordArray(pricingContent?.travelerTypePricing);
+  const travelerPricing = new Map<string, { label: string; price: number | null }>();
+
+  for (const row of travelerPricingRows) {
+    const travelerType = asString(row.travelerType ?? row.ageRangeId);
+    if (!travelerType) continue;
+
+    travelerPricing.set(travelerType, {
+      label: asString(row.label) ?? humanizeLabel(travelerType),
+      price: asNumber(row.price),
+    });
+  }
+
+  const formatTravelerPrice = (travelerType: string, fallbackPrice?: number | null) => {
+    const configured = travelerPricing.get(travelerType);
+    const effectivePrice = configured?.price ?? fallbackPrice ?? null;
+    if (effectivePrice === null) return null;
+
+    const label = (configured?.label ?? humanizeLabel(travelerType)).toLowerCase();
+    return effectivePrice === 0
+      ? `${label} free`
+      : `${label} ${formatCurrency(effectivePrice, effectiveCurrency)}`;
+  };
+
+  const base = formatCurrency(amount, effectiveCurrency);
   const extras = [
-    childPrice && childPrice > 0 ? `child ${formatCurrency(childPrice, currency ?? 'TRY')}` : null,
-    infantPrice && infantPrice > 0
-      ? `infant ${formatCurrency(infantPrice, currency ?? 'TRY')}`
-      : null,
+    formatTravelerPrice('child', childPrice),
+    formatTravelerPrice('infant', infantPrice),
+    formatTravelerPrice('senior'),
+    formatTravelerPrice('youth'),
     originalPrice && originalPrice > amount
-      ? `was ${formatCurrency(originalPrice, currency ?? 'TRY')}`
+      ? `was ${formatCurrency(originalPrice, effectiveCurrency)}`
       : null,
   ].filter(Boolean);
 
@@ -450,10 +476,6 @@ function asStringList(value: unknown) {
 
 function asNumber(value: unknown) {
   return typeof value === 'number' && Number.isFinite(value) ? value : null;
-}
-
-function asBoolean(value: unknown) {
-  return typeof value === 'boolean' ? value : null;
 }
 
 function asRecord(value: unknown) {
@@ -858,6 +880,7 @@ function enrichOptionContentWithOperationalMasterData(
   }
 ) {
   const raw = asRecord(optionContent);
+  const pricing = asRecord(raw?.pricing);
   const operations = asRecord(raw?.operations);
   const pickupZoneIds = getOptionPickupZoneIds(optionContent);
   const datePlanIds = getOptionReusableDatePlanIds(optionContent);
@@ -866,6 +889,11 @@ function enrichOptionContentWithOperationalMasterData(
 
   return {
     ...(raw ?? {}),
+    pricing: {
+      ...(pricing ?? {}),
+      ageRangeIds,
+      ageRanges: masterData.ageRanges.filter((ageRange) => ageRangeIds.includes(ageRange.id)),
+    },
     operations: {
       ...(operations ?? {}),
       pickupZoneIds,
@@ -1041,7 +1069,8 @@ function mapOptionCard(
       option.childPrice,
       option.infantPrice,
       option.originalPrice,
-      currency
+      currency,
+      resolvedOptionContent.pricing
     ),
     readinessScore: readiness.score,
     state: readiness.state,

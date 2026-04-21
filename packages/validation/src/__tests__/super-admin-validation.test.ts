@@ -92,6 +92,14 @@ test('super-admin option update schema accepts release-grade pricing metadata', 
     originalPrice: 110,
     discountPct: 14,
     pricingType: 'PER_PERSON',
+    ageRangeIds: ['adult', 'child', 'infant', 'senior'],
+    travelerTypePricing: [
+      { travelerType: 'adult', ageRangeId: 'adult', label: 'Adult', price: 95 },
+      { travelerType: 'child', ageRangeId: 'child', label: 'Child', price: 55 },
+      { travelerType: 'infant', ageRangeId: 'infant', label: 'Infant', price: 0, isFree: true },
+      { travelerType: 'senior', ageRangeId: 'senior', label: 'Senior', price: 80 },
+    ],
+    childMustBeWithAdult: true,
     isDefault: true,
     isPopular: true,
     reserveNowPay: true,
@@ -192,6 +200,28 @@ test('super-admin option update schema accepts release-grade pricing metadata', 
   });
 
   assert.equal(parsed.success, true);
+});
+
+test('option update schema rejects child accompaniment without child traveler category', async () => {
+  const { superAdminOptionStudioUpdateSchema } = require('../index.ts');
+
+  const parsed = superAdminOptionStudioUpdateSchema.safeParse({
+    tourId: 'tour_123',
+    optionId: 'opt_456',
+    title: 'VIP Lounge',
+    status: 'draft',
+    price: 180,
+    pricingType: 'PER_GROUP',
+    ageRangeIds: ['adult'],
+    travelerTypePricing: [{ travelerType: 'adult', ageRangeId: 'adult', price: 180 }],
+    childMustBeWithAdult: true,
+    languages: [],
+    timeSlots: [],
+    summaryBullets: [],
+    pricingTiers: [],
+  });
+
+  assert.equal(parsed.success, false);
 });
 
 test('normalizeMultilineInput trims blank rows', async () => {

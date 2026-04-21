@@ -1,5 +1,6 @@
 import type { TourStudioOptionCard } from './super-admin-studio-data';
 import { resolveOptionContent } from './option-content';
+import { getOptionAgeRangeIds } from './operational-master-data';
 
 export interface NormalizedTourOptionModel {
   id: string;
@@ -25,6 +26,9 @@ export interface NormalizedTourOptionModel {
   pricing: {
     pricingType: string;
     basePrice: number;
+    ageRangeIds: string[];
+    travelerTypePricing: Array<Record<string, unknown>>;
+    childMustBeWithAdult: boolean;
     childPrice: number | null;
     infantPrice: number | null;
     originalPrice: number | null;
@@ -158,6 +162,9 @@ export function normalizeTourOptionForAuthoring(
     pricing: {
       pricingType: option.pricingType,
       basePrice: option.price,
+      ageRangeIds: getOptionAgeRangeIds(option.optionContent),
+      travelerTypePricing: asRecordArray(pricing?.travelerTypePricing),
+      childMustBeWithAdult: pricing?.childMustBeWithAdult === true,
       childPrice: option.childPrice,
       infantPrice: option.infantPrice ?? asNumber(pricing?.infantPrice),
       originalPrice: option.originalPrice,

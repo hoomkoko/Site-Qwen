@@ -9,6 +9,7 @@ import {
   superAdminTourStudioCreateSchema,
   superAdminTourStudioUpdateSchema,
 } from '@sealand/validation';
+import type { SuperAdminAgeRange } from '@sealand/validation';
 import { revalidatePath } from 'next/cache';
 import { isRedirectError } from 'next/dist/client/components/redirect-error';
 import { redirect } from 'next/navigation';
@@ -160,6 +161,26 @@ function parseTextListValues(values: FormDataEntryValue[]) {
         .filter((value): value is string => Boolean(value))
     ),
   ];
+}
+
+type TravelerCategoryId = SuperAdminAgeRange['id'];
+
+function buildTravelerTypePricing(
+  ageRangeIds: TravelerCategoryId[],
+  selectedAgeRanges: SuperAdminAgeRange[],
+  prices: Record<TravelerCategoryId, number | null>
+) {
+  const selectedAgeRangeIds = new Set(ageRangeIds);
+
+  return selectedAgeRanges
+    .filter((ageRange) => selectedAgeRangeIds.has(ageRange.id))
+    .map((ageRange) => ({
+      travelerType: ageRange.id,
+      ageRangeId: ageRange.id,
+      label: ageRange.label,
+      price: prices[ageRange.id],
+      isFree: ageRange.id === 'infant' && prices[ageRange.id] === 0,
+    }));
 }
 
 function parseScheduleWindowRows(value: FormDataEntryValue | null) {
@@ -396,7 +417,7 @@ async function buildOptionPayload(formData: FormData) {
     : parseCheckbox(formData.get('pickupOverrideEnabled'));
   const pickupZoneIds = parseTextListValues(formData.getAll('pickupZoneIds'));
   const datePlanIds = parseTextListValues(formData.getAll('datePlanIds'));
-  const ageRangeIds = parseTextListValues(formData.getAll('ageRangeIds'));
+  const ageRangeIds = parseTextListValues(formData.getAll('ageRangeIds')) as TravelerCategoryId[];
   const seasonPresetIds = parseTextListValues(formData.getAll('seasonPresetIds'));
   const selectedPickupZones = masterData.pickupZones.filter((zone) =>
     pickupZoneIds.includes(zone.id)
@@ -421,6 +442,20 @@ async function buildOptionPayload(formData: FormData) {
   const idRequirements = parseOptionalText(formData.get('policyIdRequirements'));
   const reschedulePolicy = parseOptionalText(formData.get('policyReschedulePolicy'));
   const privateBookingPolicy = parseOptionalText(formData.get('policyPrivateBookingPolicy'));
+  const basePrice = parseOptionalNumber(formData.get('price')) ?? 0;
+  const childPrice = parseOptionalNumber(formData.get('childPrice'));
+  const infantPrice = parseOptionalNumber(formData.get('infantPrice'));
+  const seniorPrice = parseOptionalNumber(formData.get('seniorPrice'));
+  const youthPrice = parseOptionalNumber(formData.get('youthPrice'));
+  const pricingType = parseOptionalText(formData.get('pricingType')) ?? 'PER_PERSON';
+  const childMustBeWithAdult = parseCheckbox(formData.get('childMustBeWithAdult'));
+  const travelerTypePricing = buildTravelerTypePricing(ageRangeIds, selectedAgeRanges, {
+    adult: basePrice,
+    child: childPrice,
+    infant: infantPrice,
+    senior: seniorPrice,
+    youth: youthPrice,
+  });
   const internalLabel = parseOptionalText(formData.get('internalLabel'));
   const optionType = parseOptionalText(formData.get('optionType'));
   const privateFlag = parseCheckbox(formData.get('privateFlag'));
@@ -623,12 +658,15 @@ async function buildOptionPayload(formData: FormData) {
     title: formData.get('title'),
     description: formData.get('description'),
     status: formData.get('status'),
-    price: formData.get('price'),
-    childPrice: parseOptionalNumber(formData.get('childPrice')),
-    infantPrice: parseOptionalNumber(formData.get('infantPrice')),
+    price: basePrice,
+    childPrice,
+    infantPrice,
     originalPrice: parseOptionalNumber(formData.get('originalPrice')),
     discountPct: parseOptionalInteger(formData.get('discountPct')),
-    pricingType: formData.get('pricingType'),
+    pricingType,
+    ageRangeIds,
+    travelerTypePricing,
+    childMustBeWithAdult,
     isDefault: parseCheckbox(formData.get('isDefault')),
     isPopular: parseCheckbox(formData.get('isPopular')),
     reserveNowPay: parseCheckbox(formData.get('reserveNowPay')),
@@ -724,6 +762,11 @@ async function buildOptionPayload(formData: FormData) {
       },
       pricing: {
         channelPricingOverride,
+        pricingBasis: pricingType,
+        ageRangeIds,
+        ageRanges: selectedAgeRanges,
+        travelerTypePricing,
+        childMustBeWithAdult,
       },
       operations: {
         availabilityType,

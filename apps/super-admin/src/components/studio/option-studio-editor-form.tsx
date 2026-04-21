@@ -87,6 +87,8 @@ function parseRows(value: unknown, fields: string[], prefix: string): RowData[] 
 }
 
 type LanguageMode = { language: string; inPerson: boolean; audio: boolean; written: boolean };
+type TravelerCategoryId = SuperAdminAgeRange['id'];
+type TravelerPricingDefaults = Partial<Record<TravelerCategoryId, number | null>>;
 
 function parseLanguageModes(languageModes: unknown, fallbackLanguages: string[]): LanguageMode[] {
   const modes = asRecordArray(languageModes);
@@ -104,6 +106,103 @@ function parseLanguageModes(languageModes: unknown, fallbackLanguages: string[])
     audio: false,
     written: false,
   }));
+}
+
+function asTravelerCategory(value: unknown): TravelerCategoryId | null {
+  switch (asString(value)) {
+    case 'adult':
+    case 'child':
+    case 'infant':
+    case 'senior':
+    case 'youth':
+      return asString(value) as TravelerCategoryId;
+    default:
+      return null;
+  }
+}
+
+function parseTravelerPricingDefaults(
+  pricingContent: Record<string, unknown> | null,
+  option: Pick<TourStudioOptionCard, 'price' | 'childPrice' | 'infantPrice'>
+): TravelerPricingDefaults {
+  const defaults: TravelerPricingDefaults = {
+    adult: option.price,
+    child: option.childPrice,
+    infant: option.infantPrice,
+    senior: null,
+    youth: null,
+  };
+
+  for (const row of asRecordArray(pricingContent?.travelerTypePricing)) {
+    const travelerType = asTravelerCategory(row.travelerType ?? row.ageRangeId);
+    if (!travelerType) continue;
+
+    const price =
+      typeof row.price === 'number' && Number.isFinite(row.price) ? Number(row.price) : null;
+    if (price !== null) {
+      defaults[travelerType] = price;
+    }
+  }
+
+  return defaults;
+}
+
+function getInitialTravelerCategoryIds({
+  option,
+  pricingContent,
+  activeAgeRanges,
+}: {
+  option: TourStudioOptionCard;
+  pricingContent: Record<string, unknown> | null;
+  activeAgeRanges: SuperAdminAgeRange[];
+}) {
+  const initialIds = new Set<TravelerCategoryId>();
+  const activeIds = new Set(activeAgeRanges.map((ageRange) => ageRange.id));
+  const existingAgeRangeIds = getOptionAgeRangeIds(option.optionContent)
+    .map((ageRangeId) => asTravelerCategory(ageRangeId))
+    .filter((ageRangeId): ageRangeId is TravelerCategoryId => Boolean(ageRangeId));
+
+  for (const ageRangeId of existingAgeRangeIds) {
+    if (activeIds.has(ageRangeId)) {
+      initialIds.add(ageRangeId);
+    }
+  }
+
+  for (const row of asRecordArray(pricingContent?.travelerTypePricing)) {
+    const travelerType = asTravelerCategory(row.travelerType ?? row.ageRangeId);
+    if (travelerType && activeIds.has(travelerType)) {
+      initialIds.add(travelerType);
+    }
+  }
+
+  if (initialIds.size === 0) {
+    if (option.price > 0 && activeIds.has('adult')) initialIds.add('adult');
+    if (option.childPrice !== null && activeIds.has('child')) initialIds.add('child');
+    if (option.infantPrice !== null && activeIds.has('infant')) initialIds.add('infant');
+
+    const defaults = parseTravelerPricingDefaults(pricingContent, option);
+    if (defaults.senior !== null && activeIds.has('senior')) initialIds.add('senior');
+    if (defaults.youth !== null && activeIds.has('youth')) initialIds.add('youth');
+  }
+
+  return activeAgeRanges
+    .map((ageRange) => ageRange.id)
+    .filter((ageRangeId) => initialIds.has(ageRangeId));
+}
+
+function getTravelerPriceFieldName(ageRangeId: TravelerCategoryId) {
+  switch (ageRangeId) {
+    case 'adult':
+      return 'price';
+    case 'child':
+      return 'childPrice';
+    case 'infant':
+      return 'infantPrice';
+    case 'senior':
+      return 'seniorPrice';
+    case 'youth':
+      return 'youthPrice';
+  }
 }
 
 function parsePricingTiersToRows(tiers: unknown): RowData[] {
@@ -310,6 +409,7 @@ export function OptionStudioEditorForm({
   const optionContent = resolveOptionContent(option.optionContent);
   const identityContent = optionContent.identity;
   const merchandisingContent = optionContent.merchandising;
+  const pricingContent = optionContent.pricing;
   const operationsContent = optionContent.operations;
   const guestExperienceContent = optionContent.guestExperience;
   const releaseContent = optionContent.release;
@@ -324,12 +424,17 @@ export function OptionStudioEditorForm({
   );
   const pickupZoneIds = getOptionPickupZoneIds(option.optionContent);
   const datePlanIds = getOptionReusableDatePlanIds(option.optionContent);
-  const ageRangeIds = getOptionAgeRangeIds(option.optionContent);
   const seasonPresetIds = getOptionSeasonPresetIds(option.optionContent);
   const activePickupZones = (pickupZones ?? []).filter((zone) => zone.isActive);
   const activeDatePlans = (datePlans ?? []).filter((plan) => plan.isActive);
   const activeAgeRanges = (ageRanges ?? []).filter((ageRange) => ageRange.isActive);
   const activeSeasonPresets = (seasonPresets ?? []).filter((preset) => preset.isActive);
+  const travelerPricingDefaults = parseTravelerPricingDefaults(pricingContent, option);
+  const initialTravelerCategoryIds = getInitialTravelerCategoryIds({
+    option,
+    pricingContent,
+    activeAgeRanges,
+  });
   const derivedAvailabilityType =
     asString(operationsContent?.availabilityType) ??
     (option.timeSlots.length > 0 ? 'START_TIME' : 'OPENING_HOURS');
@@ -338,6 +443,9 @@ export function OptionStudioEditorForm({
     asRecordArray(guestExperienceContent?.conditionalQuestions).length > 0
   );
   const [pricingTypeState, setPricingTypeState] = useState(option.pricingType);
+  const [selectedAgeRangeIds, setSelectedAgeRangeIds] = useState<TravelerCategoryId[]>(
+    initialTravelerCategoryIds
+  );
   const shouldAutoDefault = (isCreate && (optionCount ?? 0) === 0) || (optionCount ?? 0) === 1;
   const travelerSpecificPricingDeemphasized = [
     'PER_GROUP',
@@ -616,28 +724,6 @@ export function OptionStudioEditorForm({
             <span>{getPrimaryPriceLabel(pricingTypeState)}</span>
             <input type="number" step="0.01" min="0" name="price" defaultValue={option.price} />
           </label>
-          <label className="field">
-            <span>Child price</span>
-            <input
-              type="number"
-              step="0.01"
-              min="0"
-              name="childPrice"
-              defaultValue={option.childPrice ?? ''}
-              data-emphasis={travelerSpecificPricingDeemphasized ? 'low' : 'normal'}
-            />
-          </label>
-          <label className="field">
-            <span>Infant price</span>
-            <input
-              type="number"
-              step="0.01"
-              min="0"
-              name="infantPrice"
-              defaultValue={option.infantPrice ?? ''}
-              data-emphasis={travelerSpecificPricingDeemphasized ? 'low' : 'normal'}
-            />
-          </label>
           <p className="field-hint field-span-full">
             This option is currently set to{' '}
             {PRICING_BASIS_LABELS[pricingTypeState] ?? PRICING_BASIS_LABELS.PER_PERSON}. Mixed
@@ -652,33 +738,94 @@ export function OptionStudioEditorForm({
         </div>
 
         <div className="field field-span-full">
-          <span>Global age ranges</span>
+          <span>Traveler categories</span>
           <p className="field-hint">
-            Select which shared traveler categories apply here. Age ranges stay reusable outside
-            this editor.
+            Select which shared global age bands apply here. Age ranges stay reusable outside this
+            editor, while traveler pricing stays option-owned.
           </p>
           {activeAgeRanges.length > 0 ? (
-            <div className="studio-checkbox-grid">
-              {activeAgeRanges.map((ageRange) => (
-                <label key={ageRange.id} className="studio-checkbox">
-                  <input
-                    type="checkbox"
-                    name="ageRangeIds"
-                    value={ageRange.id}
-                    defaultChecked={ageRangeIds.includes(ageRange.id)}
-                  />
-                  <span>
-                    {ageRange.label}
-                    {ageRange.minAge !== null || ageRange.maxAge !== null ? (
-                      <small className="field-hint">
-                        {ageRange.minAge ?? 0}
-                        {ageRange.maxAge !== null ? ` to ${ageRange.maxAge}` : '+'}
-                      </small>
-                    ) : null}
-                  </span>
-                </label>
-              ))}
-            </div>
+            <>
+              <div className="studio-checkbox-grid">
+                {activeAgeRanges.map((ageRange) => {
+                  const isSelected = selectedAgeRangeIds.includes(ageRange.id);
+
+                  return (
+                    <label key={ageRange.id} className="studio-checkbox">
+                      <input
+                        type="checkbox"
+                        name="ageRangeIds"
+                        value={ageRange.id}
+                        checked={isSelected}
+                        onChange={(event) => {
+                          setSelectedAgeRangeIds((currentIds) => {
+                            if (event.target.checked) {
+                              return [...currentIds, ageRange.id].filter(
+                                (value, index, values) => values.indexOf(value) === index
+                              );
+                            }
+
+                            return currentIds.filter((value) => value !== ageRange.id);
+                          });
+                        }}
+                      />
+                      <span>
+                        {ageRange.label}
+                        {ageRange.minAge !== null || ageRange.maxAge !== null ? (
+                          <small className="field-hint">
+                            {ageRange.minAge ?? 0}
+                            {ageRange.maxAge !== null ? ` to ${ageRange.maxAge}` : '+'}
+                          </small>
+                        ) : null}
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+
+              <div className="studio-form-grid">
+                <p className="field-hint field-span-full">
+                  Adult pricing uses the base price above. Add traveler-specific prices only where
+                  they differ or where you need them called out explicitly.
+                </p>
+                {activeAgeRanges
+                  .filter((ageRange) => ageRange.id !== 'adult')
+                  .map((ageRange) => {
+                    const isSelected = selectedAgeRangeIds.includes(ageRange.id);
+
+                    return (
+                      <label key={`${ageRange.id}-price`} className="field">
+                        <span>{ageRange.label} price</span>
+                        <input
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          name={getTravelerPriceFieldName(ageRange.id)}
+                          defaultValue={travelerPricingDefaults[ageRange.id] ?? ''}
+                          disabled={!isSelected}
+                          data-emphasis={travelerSpecificPricingDeemphasized ? 'low' : 'normal'}
+                        />
+                      </label>
+                    );
+                  })}
+                {activeAgeRanges.some((ageRange) => ageRange.id === 'child') ? (
+                  <div className="field field-span-full">
+                    <label className="studio-checkbox">
+                      <input
+                        type="checkbox"
+                        name="childMustBeWithAdult"
+                        defaultChecked={asBoolean(pricingContent?.childMustBeWithAdult)}
+                        disabled={!selectedAgeRangeIds.includes('child')}
+                      />
+                      <span>Children must be accompanied by an adult</span>
+                    </label>
+                  </div>
+                ) : null}
+                <p className="field-hint field-span-full">
+                  Infants can be free. Minimum-age restrictions and slot-level child restrictions
+                  are intentionally out of scope in this pass.
+                </p>
+              </div>
+            </>
           ) : (
             <p className="field-hint">
               No global age ranges are configured yet.{' '}
