@@ -63,6 +63,19 @@ function hasLanguageConfiguration(option: TourStudioOptionCard) {
   );
 }
 
+function hasStructuredLanguageDeliveryModes(option: TourStudioOptionCard) {
+  const guestExperience = resolveOptionContent(option.optionContent).guestExperience;
+  return asRecordArray(guestExperience?.languageModes).some((row) => {
+    const language = asString(row.language);
+    return (
+      language !== null &&
+      (asBoolean(row.inPerson) === true ||
+        asBoolean(row.audio) === true ||
+        asBoolean(row.written) === true)
+    );
+  });
+}
+
 function isActive(option: TourStudioOptionCard) {
   return option.status.toLowerCase() !== 'inactive';
 }
@@ -341,21 +354,8 @@ export function getOptionEditorSectionCompletion(
       asString(asRecord(operations?.cutoff)?.slotCutoffOverrideNotes) ||
       asBoolean(asRecord(operations?.cutoff)?.slotCutoffOverridesEnabled)
     );
-  const hasDurationSignal =
-    asString(merchandisingContent?.durationOverride) !== null ||
-    slotDefinitions.length > 0 ||
-    option.timeSlots.length > 0 ||
-    availabilityType === 'OPENING_HOURS';
-  const hasOptionSetupBasics =
-    option.title.trim().length > 0 &&
-    option.price > 0 &&
-    option.pricingType.trim().length > 0 &&
-    ageRangeIds.length > 0;
-  const hasOptionSetupRefinements =
-    option.summaryBullets.length >= 2 ||
-    Boolean(option.description) ||
-    hasLanguageConfiguration(option) ||
-    hasDurationSignal;
+  const hasOptionSetupBasics = hasLanguageConfiguration(option);
+  const hasOptionSetupRefinements = hasStructuredLanguageDeliveryModes(option);
   const availabilityPricingBlocked =
     option.price <= 0 ||
     option.pricingType.trim().length === 0 ||
@@ -374,7 +374,7 @@ export function getOptionEditorSectionCompletion(
   return {
     'option-setup': !hasOptionSetupBasics
       ? 'blocked'
-      : hasStructuredTravelerPricing && hasOptionSetupRefinements
+      : hasOptionSetupRefinements
         ? 'ready'
         : 'watch',
     'meeting-point-pickup':

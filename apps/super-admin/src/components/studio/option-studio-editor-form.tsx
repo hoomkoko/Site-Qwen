@@ -159,6 +159,7 @@ function buildLiveSnapshotFromFormData(args: {
   const pricingDateBlockRows = parseJsonRecordArrayFromFormValue(formData.get('pricingDateBlocks'));
   const addonRows = parseJsonRecordArrayFromFormValue(formData.get('optionAddons'));
   const meetingAddressesCount = parseMeetingAddressRows(formData.get('meetingAddresses')).length;
+  const languageModeRows = parseJsonRecordArrayFromFormValue(formData.get('languageModes'));
   const hasRecurrence =
     (typeof formData.get('recurrenceStartDate') === 'string' &&
       (formData.get('recurrenceStartDate') as string).trim().length > 0) ||
@@ -226,6 +227,7 @@ function buildLiveSnapshotFromFormData(args: {
     pricingTierCount: pricingTierRows.length,
     pricingDateBlockCount: pricingDateBlockRows.length,
     addonCount: addonRows.length,
+    languageModeCount: languageModeRows.filter((row) => asString(row.language)).length,
     hasCutoffSignals,
   };
 }
@@ -705,15 +707,6 @@ export function OptionStudioEditorForm({
   const [logisticsMode, setLogisticsMode] = useState<'none' | 'pickup' | 'meeting-point'>(
     derivedLogisticsMode
   );
-  const [privateActivityState, setPrivateActivityState] = useState(
-    asBoolean(identityContent?.isPrivate ?? identityContent?.privateFlag) === true
-  );
-  const [wheelchairAccessibilityState, setWheelchairAccessibilityState] = useState(
-    asBoolean(asRecord(guestExperienceContent?.accessibility)?.wheelchairAccessible) === true
-  );
-  const [skipTheLineEnabled, setSkipTheLineEnabled] = useState(
-    Object.values(asRecord(guestExperienceContent?.skipTheLine) ?? {}).some(Boolean)
-  );
   const [pickupAreaRows, setPickupAreaRows] = useState<RowData[]>(() =>
     parsePickupAreas(operationsContent)
   );
@@ -723,6 +716,17 @@ export function OptionStudioEditorForm({
   const [languageModes, setLanguageModes] = useState<LanguageMode[]>(() =>
     parseLanguageModes(guestExperienceContent?.languageModes, option.languages ?? [])
   );
+  const currentGuideMaterials = joinLines(
+    asRecordArray(guestExperienceContent?.guideMaterials).map((row) => asString(row.label) ?? '')
+  );
+  const currentGuideMaterialLanguages = joinLines(
+    asRecordArray(guestExperienceContent?.guideMaterials).flatMap((row) =>
+      Array.isArray(row.languages)
+        ? row.languages.map((language) => asString(language) ?? '').filter(Boolean)
+        : []
+    )
+  );
+  const fallbackOptionTitle = option.title || `Option ${Math.max(1, (optionCount ?? 0) + 1)}`;
 
   const [pricingTierRows, setPricingTierRows] = useState<RowData[]>(() =>
     parsePricingTiersToRows(option.pricingTiers)
@@ -910,79 +914,40 @@ export function OptionStudioEditorForm({
                 {sectionStatus['option-setup']}
               </StatusBadge>
             </div>
-            <p>
-              Define the customer-facing option setup first, then handle schedule, pricing, and
-              logistics in the next steps.
-            </p>
+            <p>Keep this step focused on language coverage and how the activity is delivered.</p>
             <div className="ts-option-step-cluster">
               <div className="ts-option-step-cluster-head">
-                <h4>Identity</h4>
+                <h4>Languages and delivery modes</h4>
                 <p>
-                  Keep the option easy to scan, distinct from other options, and grounded in the
-                  setup details guests need first.
+                  Define the languages offered on this option and mark whether each one is delivered
+                  in person, as an audio guide, or in written form.
                 </p>
               </div>
-              <div className="studio-form-grid">
-                <label className="field field-span-full">
-                  <span>Title</span>
-                  <input type="text" name="title" defaultValue={option.title} required />
-                </label>
-                <label className="field">
-                  <span>Option reference code</span>
-                  <input
-                    type="text"
-                    name="internalLabel"
-                    defaultValue={asString(identityContent?.internalLabel)}
-                    placeholder="Supplier or operational reference"
-                  />
-                </label>
-                <label className="field field-span-full">
-                  <span>Description</span>
-                  <textarea
-                    name="description"
-                    rows={4}
-                    defaultValue={option.description ?? ''}
-                    placeholder="Explain what makes this option distinct."
-                  />
-                </label>
-                <label className="field">
-                  <span>Maximum group size</span>
-                  <input
-                    type="number"
-                    min="0"
-                    step="1"
-                    name="maxGroupSize"
-                    defaultValue={toInputValue(
-                      asRecord(operationsContent?.logistics)?.maxGroupSize
-                    )}
-                    placeholder="Optional setup-level cap"
-                  />
-                </label>
-                <label className="field">
-                  <span>Duration or validity</span>
-                  <select
-                    name="durationValidityMode"
-                    defaultValue={
-                      asString(asRecord(operationsContent?.logistics)?.durationValidityMode) ||
-                      'specific_duration'
-                    }
-                  >
-                    <option value="specific_duration">Lasts for a specific duration</option>
-                    <option value="valid_from_date_booked">Valid from date booked</option>
-                    <option value="valid_from_first_activation">Valid from first activation</option>
-                    <option value="valid_on_date_booked">Valid only on the date booked</option>
-                  </select>
-                </label>
-                <label className="field field-span-full">
-                  <span>Duration or validity note</span>
-                  <input
-                    type="text"
-                    name="durationOverride"
-                    defaultValue={asString(merchandisingContent?.durationOverride)}
-                    placeholder="e.g. 2 hours, Valid for 7 days after activation"
-                  />
-                </label>
-              </div>
+              <input type="hidden" name="title" value={fallbackOptionTitle} />
+              <input
+                type="hidden"
+                name="internalLabel"
+                value={asString(identityContent?.internalLabel) ?? ''}
+              />
+              <input type="hidden" name="description" value={option.description ?? ''} />
+              <input
+                type="hidden"
+                name="maxGroupSize"
+                value={toInputValue(asRecord(operationsContent?.logistics)?.maxGroupSize)}
+              />
+              <input
+                type="hidden"
+                name="durationValidityMode"
+                value={
+                  asString(asRecord(operationsContent?.logistics)?.durationValidityMode) ||
+                  'specific_duration'
+                }
+              />
+              <input
+                type="hidden"
+                name="durationOverride"
+                value={asString(merchandisingContent?.durationOverride) ?? ''}
+              />
               <input type="hidden" name="status" value={option.status} />
               <input
                 type="hidden"
@@ -1032,140 +997,187 @@ export function OptionStudioEditorForm({
                 name="ctaCopy"
                 value={asString(merchandisingContent?.ctaCopy) ?? ''}
               />
-              <div className="studio-checkbox-grid">
-                <label className="studio-checkbox">
-                  <input
-                    type="radio"
-                    name="privateFlag"
-                    value="true"
-                    checked={privateActivityState}
-                    onChange={() => {
-                      setPrivateActivityState(true);
-                      markDirty();
-                    }}
-                  />
-                  <span>Private activity</span>
-                </label>
-                <label className="studio-checkbox">
-                  <input
-                    type="radio"
-                    name="privateFlag"
-                    value="false"
-                    checked={!privateActivityState}
-                    onChange={() => {
-                      setPrivateActivityState(false);
-                      markDirty();
-                    }}
-                  />
-                  <span>Shared activity</span>
-                </label>
-                <label className="studio-checkbox">
-                  <input
-                    type="radio"
-                    name="wheelchairAccessible"
-                    value="true"
-                    checked={wheelchairAccessibilityState}
-                    onChange={() => {
-                      setWheelchairAccessibilityState(true);
-                      markDirty();
-                    }}
-                  />
-                  <span>Wheelchair accessible</span>
-                </label>
-                <label className="studio-checkbox">
-                  <input
-                    type="radio"
-                    name="wheelchairAccessible"
-                    value="false"
-                    checked={!wheelchairAccessibilityState}
-                    onChange={() => {
-                      setWheelchairAccessibilityState(false);
-                      markDirty();
-                    }}
-                  />
-                  <span>Not wheelchair accessible</span>
-                </label>
-              </div>
+              <input
+                type="hidden"
+                name="privateFlag"
+                value={
+                  asBoolean(identityContent?.isPrivate ?? identityContent?.privateFlag)
+                    ? 'true'
+                    : 'false'
+                }
+              />
+              <input
+                type="hidden"
+                name="wheelchairAccessible"
+                value={
+                  asBoolean(asRecord(guestExperienceContent?.accessibility)?.wheelchairAccessible)
+                    ? 'true'
+                    : 'false'
+                }
+              />
               <input
                 type="hidden"
                 name="isDefault"
                 value={shouldAutoDefault || option.isDefault ? 'on' : ''}
               />
               <input type="hidden" name="isPopular" value={option.isPopular ? 'on' : ''} />
-              <div className="field field-span-full">
-                <span>Skip-the-line access</span>
-                <div className="studio-checkbox-grid">
-                  <label className="studio-checkbox">
-                    <input
-                      type="radio"
-                      name="skipTheLineEnabled"
-                      value="yes"
-                      checked={skipTheLineEnabled}
-                      onChange={() => {
-                        setSkipTheLineEnabled(true);
+              <input
+                type="hidden"
+                name="skipTheLineTickets"
+                value={
+                  asBoolean(asRecord(guestExperienceContent?.skipTheLine)?.tickets) ? 'on' : ''
+                }
+              />
+              <input
+                type="hidden"
+                name="skipTheLineEntrance"
+                value={
+                  asBoolean(asRecord(guestExperienceContent?.skipTheLine)?.separateEntrance)
+                    ? 'on'
+                    : ''
+                }
+              />
+              <input
+                type="hidden"
+                name="skipTheLineSecurity"
+                value={
+                  asBoolean(asRecord(guestExperienceContent?.skipTheLine)?.expressSecurity)
+                    ? 'on'
+                    : ''
+                }
+              />
+              <input
+                type="hidden"
+                name="skipTheLineElevator"
+                value={
+                  asBoolean(asRecord(guestExperienceContent?.skipTheLine)?.expressElevators)
+                    ? 'on'
+                    : ''
+                }
+              />
+              <input type="hidden" name="guideMaterials" value={currentGuideMaterials} />
+              <input
+                type="hidden"
+                name="guideMaterialLanguages"
+                value={currentGuideMaterialLanguages}
+              />
+              <input
+                type="hidden"
+                name="guideModeNotes"
+                value={asString(guestExperienceContent?.guideModeNotes) ?? ''}
+              />
+              <input type="hidden" name="languageModes" value={JSON.stringify(languageModes)} />
+              <input
+                type="hidden"
+                name="languages"
+                value={languageModes.map((mode) => mode.language).join('\n')}
+              />
+              <div className="studio-form-grid">
+                <div className="field field-span-full">
+                  <span>Languages &amp; delivery modes</span>
+                  <p className="field-hint">
+                    Add each language and specify whether it is offered in person, as audio, or in
+                    written form.
+                  </p>
+                  {languageModes.length > 0 ? (
+                    <table className="studio-language-modes-table">
+                      <thead>
+                        <tr>
+                          <th>Language</th>
+                          <th>In-person</th>
+                          <th>Audio guide</th>
+                          <th>Written</th>
+                          <th></th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {languageModes.map((mode, index) => (
+                          <tr key={`${mode.language}-${index}`}>
+                            <td>{mode.language}</td>
+                            <td>
+                              <input
+                                type="checkbox"
+                                checked={mode.inPerson}
+                                onChange={(event) => {
+                                  const next = [...languageModes];
+                                  next[index] = {
+                                    ...next[index],
+                                    inPerson: event.target.checked,
+                                  };
+                                  setLanguageModes(next);
+                                  markDirty();
+                                }}
+                              />
+                            </td>
+                            <td>
+                              <input
+                                type="checkbox"
+                                checked={mode.audio}
+                                onChange={(event) => {
+                                  const next = [...languageModes];
+                                  next[index] = { ...next[index], audio: event.target.checked };
+                                  setLanguageModes(next);
+                                  markDirty();
+                                }}
+                              />
+                            </td>
+                            <td>
+                              <input
+                                type="checkbox"
+                                checked={mode.written}
+                                onChange={(event) => {
+                                  const next = [...languageModes];
+                                  next[index] = { ...next[index], written: event.target.checked };
+                                  setLanguageModes(next);
+                                  markDirty();
+                                }}
+                              />
+                            </td>
+                            <td>
+                              <button
+                                type="button"
+                                className="control-secondary-link"
+                                onClick={() => {
+                                  setLanguageModes(languageModes.filter((_, idx) => idx !== index));
+                                  markDirty();
+                                }}
+                              >
+                                Remove
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  ) : (
+                    <p className="field-hint">No languages configured yet.</p>
+                  )}
+                  <div className="studio-language-add-row">
+                    <select
+                      defaultValue=""
+                      onChange={(event) => {
+                        const code = event.target.value;
+                        if (!code) return;
+                        if (languageModes.some((mode) => mode.language === code)) return;
+                        setLanguageModes([
+                          ...languageModes,
+                          { language: code, inPerson: true, audio: false, written: false },
+                        ]);
+                        event.target.value = '';
                         markDirty();
                       }}
-                    />
-                    <span>Yes</span>
-                  </label>
-                  <label className="studio-checkbox">
-                    <input
-                      type="radio"
-                      name="skipTheLineEnabled"
-                      value="no"
-                      checked={!skipTheLineEnabled}
-                      onChange={() => {
-                        setSkipTheLineEnabled(false);
-                        markDirty();
-                      }}
-                    />
-                    <span>No</span>
-                  </label>
-                </div>
-                {skipTheLineEnabled ? (
-                  <div className="studio-checkbox-grid" style={{ marginTop: 12 }}>
-                    <label className="studio-checkbox">
-                      <input
-                        type="checkbox"
-                        name="skipTheLineTickets"
-                        defaultChecked={asBoolean(
-                          asRecord(guestExperienceContent?.skipTheLine)?.tickets
-                        )}
-                      />
-                      <span>Skip the line to get tickets</span>
-                    </label>
-                    <label className="studio-checkbox">
-                      <input
-                        type="checkbox"
-                        name="skipTheLineEntrance"
-                        defaultChecked={asBoolean(
-                          asRecord(guestExperienceContent?.skipTheLine)?.separateEntrance
-                        )}
-                      />
-                      <span>Separate entrance</span>
-                    </label>
-                    <label className="studio-checkbox">
-                      <input
-                        type="checkbox"
-                        name="skipTheLineSecurity"
-                        defaultChecked={asBoolean(
-                          asRecord(guestExperienceContent?.skipTheLine)?.expressSecurity
-                        )}
-                      />
-                      <span>Express security</span>
-                    </label>
-                    <label className="studio-checkbox">
-                      <input
-                        type="checkbox"
-                        name="skipTheLineElevator"
-                        defaultChecked={asBoolean(
-                          asRecord(guestExperienceContent?.skipTheLine)?.expressElevators
-                        )}
-                      />
-                      <span>Express elevators</span>
-                    </label>
+                    >
+                      <option value="">Add language...</option>
+                      {LANGUAGES.filter(
+                        (language) => !languageModes.some((mode) => mode.language === language.code)
+                      ).map((language) => (
+                        <option key={language.code} value={language.code}>
+                          {language.name}
+                        </option>
+                      ))}
+                    </select>
                   </div>
-                ) : null}
+                </div>
               </div>
             </div>
           </section>
@@ -1900,8 +1912,9 @@ export function OptionStudioEditorForm({
           <section
             id="option-languages"
             className="studio-guided-section"
-            data-collapsed={currentSection !== 'option-setup' ? 'true' : undefined}
-            aria-hidden={currentSection !== 'option-setup'}
+            data-collapsed="true"
+            aria-hidden="true"
+            hidden
           >
             <div className="ts-option-step-cluster-head">
               <h4>Languages &amp; guide materials</h4>
