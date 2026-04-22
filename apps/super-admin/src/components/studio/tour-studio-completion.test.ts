@@ -59,7 +59,6 @@ describe('tour-studio-completion', () => {
     };
 
     expect(getTourStudioSectionCompletion(studio)).toEqual({
-      'create-new-product': 'ready',
       'main-information': 'ready',
       locations: 'ready',
       keywords: 'ready',

@@ -1381,7 +1381,7 @@ export async function createTourStudioAction(
       redirectTo = `/tours/${created.id}?section=options-overview&createOption=1`;
     }
     if (createRedirectIntent === 'wizard') {
-      redirectTo = `/tours/${created.id}?section=create-new-product`;
+      redirectTo = `/tours/${created.id}?section=main-information`;
     }
     return {
       status: 'success',

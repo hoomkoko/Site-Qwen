@@ -57,15 +57,12 @@ export function getTourStudioSectionCompletion(
   const productLanguage =
     typeof adminContent?.productLanguage === 'string' ? adminContent.productLanguage.trim() : '';
   return {
-    'create-new-product':
-      !studio.categoryId || productLanguage.length === 0
-        ? 'blocked'
-        : !studio.destinationId || !studio.locationId
-          ? 'watch'
-          : 'ready',
     'main-information': !hasDescription
       ? 'blocked'
-      : !hasEnoughHighlights || !studio.tour.title
+      : !hasEnoughHighlights ||
+          !studio.tour.title ||
+          !studio.categoryId ||
+          productLanguage.length === 0
         ? 'watch'
         : 'ready',
     locations:

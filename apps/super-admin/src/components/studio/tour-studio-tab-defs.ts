@@ -12,7 +12,7 @@ export const DEFAULT_TAB: TourStudioTabId = 'basics';
 
 /** Map each tab to the section card `overviewId` values that should appear in it. */
 export const TAB_OVERVIEW_IDS: Record<TourStudioTabId, readonly string[]> = {
-  basics: ['create-new-product'],
+  basics: ['main-information'],
   media: ['photos'],
   content: ['main-information', 'locations', 'inclusions', 'extra-information'],
   options: ['options'],

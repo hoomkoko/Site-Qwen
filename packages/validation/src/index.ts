@@ -458,22 +458,6 @@ export const superAdminTourStudioCreateSchema = superAdminTourStudioUpdateSchema
         message: 'Category is required to create the product shell.',
       });
     }
-
-    if (!value.destinationId) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['destinationId'],
-        message: 'Destination is required to create the product shell.',
-      });
-    }
-
-    if (!value.locationId) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['locationId'],
-        message: 'Location is required to create the product shell.',
-      });
-    }
   });
 
 const refineOptionTravelerPricing = (
