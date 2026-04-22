@@ -1718,7 +1718,7 @@ export async function updateTourQuickAction(formData: FormData) {
   });
 
   if (!parsed.success) {
-    return;
+    return { success: false as const, message: 'Invalid quick action.' };
   }
 
   if (parsed.data.action === 'duplicate') {
@@ -1739,7 +1739,11 @@ export async function updateTourQuickAction(formData: FormData) {
     });
 
     revalidateCatalogPaths(created.id);
-    redirect(`/tours/${created.id}`);
+    return {
+      success: true as const,
+      message: `Duplicated as "${clonedTitle}".`,
+      redirectTo: `/tours/${created.id}`,
+    };
   }
 
   await fetchAdminGateway(`/api/admin/tours/${parsed.data.tourId}`, {
@@ -1748,6 +1752,10 @@ export async function updateTourQuickAction(formData: FormData) {
   });
 
   revalidateCatalogPaths(parsed.data.tourId);
+  return {
+    success: true as const,
+    message: parsed.data.action === 'archive' ? 'Tour archived.' : 'Tour unarchived.',
+  };
 }
 
 export async function updateTourInlineFieldAction(formData: FormData) {

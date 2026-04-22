@@ -412,7 +412,7 @@ function TourRowActions({
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
-  function runQuickAction(action: 'archive' | 'unarchive') {
+  function runQuickAction(action: 'archive' | 'duplicate' | 'unarchive') {
     const data = new FormData();
     data.append('tourId', tour.id);
     data.append('action', action);
@@ -420,17 +420,45 @@ function TourRowActions({
     startActionTransition(() => {
       setActionError(null);
       void updateTourQuickAction(data)
-        .then(() => {
-          router.refresh();
+        .then((result) => {
+          if (typeof result === 'object' && result && 'success' in result && !result.success) {
+            const message = typeof result.message === 'string' ? result.message : 'Action failed.';
+            setActionError(message);
+            toast.error(message);
+            return;
+          }
+
           setConfirmArchiveOpen(false);
           setOpen(false);
-          toast.success(action === 'archive' ? 'Tour archived.' : 'Tour unarchived.');
+          const message =
+            typeof result === 'object' && result && 'message' in result ? result.message : null;
+          const redirectTo =
+            typeof result === 'object' && result && 'redirectTo' in result
+              ? result.redirectTo
+              : null;
+
+          if (typeof redirectTo === 'string' && redirectTo.length > 0) {
+            router.push(redirectTo);
+            toast.success(typeof message === 'string' ? message : 'Tour duplicated.');
+            return;
+          }
+
+          router.refresh();
+          toast.success(
+            typeof message === 'string'
+              ? message
+              : action === 'archive'
+                ? 'Tour archived.'
+                : 'Tour unarchived.'
+          );
         })
         .catch(() => {
           const message =
             action === 'archive'
               ? 'Could not archive this tour. Please retry.'
-              : 'Could not unarchive this tour. Please retry.';
+              : action === 'duplicate'
+                ? 'Could not duplicate this tour. Please retry.'
+                : 'Could not unarchive this tour. Please retry.';
           setActionError(message);
           toast.error(message);
         });
@@ -582,13 +610,15 @@ function TourRowActions({
 
           <div className="row-action-sep" />
 
-          <form action={updateTourQuickAction}>
-            <input type="hidden" name="tourId" value={tour.id} />
-            <input type="hidden" name="action" value="duplicate" />
-            <button type="submit" className="row-action-item" role="menuitem">
-              Duplicate
-            </button>
-          </form>
+          <button
+            type="button"
+            className="row-action-item"
+            role="menuitem"
+            onClick={() => runQuickAction('duplicate')}
+            disabled={actionPending}
+          >
+            Duplicate
+          </button>
 
           <button
             type="button"
