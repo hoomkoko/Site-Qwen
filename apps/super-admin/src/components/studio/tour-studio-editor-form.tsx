@@ -167,6 +167,7 @@ export function TourStudioEditorForm({
   onSaveSuccess?: () => void;
 }) {
   const [state, formAction] = useActionState(updateTourStudioAction, initialState);
+  const saveIntentInputRef = useRef<HTMLInputElement>(null);
   const [activeSection, setActiveSection] = useState<TourStudioSection | null>(
     initialSection ?? DEFAULT_TOUR_STUDIO_SECTION
   );
@@ -193,7 +194,10 @@ export function TourStudioEditorForm({
       toast.success(state.message || 'Tour saved.');
       markClean();
       if (state.redirectTo) {
-        window.location.assign(state.redirectTo);
+        const target = state.redirectTo;
+        // Defer navigation one tick so React can process markClean()
+        // before the beforeunload handler checks isDirty.
+        setTimeout(() => window.location.assign(target), 0);
         return;
       }
       onSaveSuccess?.();
@@ -329,6 +333,8 @@ export function TourStudioEditorForm({
       <input type="hidden" name="status" value={studio.status || 'draft'} />
       <input type="hidden" name="productLanguage" value={productLanguageValue} />
       <input type="hidden" name="categoryId" value={studio.categoryId ?? ''} />
+      {/* saveIntent is set by button onClick handlers before form submission */}
+      <input type="hidden" name="saveIntent" ref={saveIntentInputRef} defaultValue="stay" />
       {showInternalHeader ? (
         <header className="studio-guided-form-header">
           <div>
@@ -1273,17 +1279,18 @@ export function TourStudioEditorForm({
           <StudioSubmitButton
             idleLabel="Save and exit"
             pendingLabel="Saving..."
-            name="saveIntent"
-            value="exit"
             className="control-secondary-link"
+            onClick={() => {
+              if (saveIntentInputRef.current) saveIntentInputRef.current.value = 'exit';
+            }}
           />
           {nextSection ? (
             <StudioSubmitButton
               idleLabel="Save and continue"
               pendingLabel="Saving..."
-              name="saveIntent"
-              value={`continue:${nextSection}`}
               onClick={(event) => {
+                if (saveIntentInputRef.current)
+                  saveIntentInputRef.current.value = `continue:${nextSection}`;
                 if (canContinueFromSection(currentSection)) return;
                 event.preventDefault();
               }}
@@ -1292,8 +1299,9 @@ export function TourStudioEditorForm({
             <StudioSubmitButton
               idleLabel="Save product"
               pendingLabel="Saving..."
-              name="saveIntent"
-              value="stay"
+              onClick={() => {
+                if (saveIntentInputRef.current) saveIntentInputRef.current.value = 'stay';
+              }}
             />
           )}
         </div>
