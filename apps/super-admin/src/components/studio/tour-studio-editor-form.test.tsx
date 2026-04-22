@@ -8,6 +8,13 @@ import { createEmptyTourStudio } from '@/lib/super-admin-studio-data';
 
 import { TourStudioEditorForm } from './tour-studio-editor-form';
 
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({
+    push: vi.fn(),
+    refresh: vi.fn(),
+  }),
+}));
+
 vi.mock('@/app/(protected)/tours/actions', () => ({
   createTourStudioAction: vi.fn(async () => ({ status: 'idle', message: '' })),
   updateTourStudioAction: vi.fn(async () => ({ status: 'idle', message: '' })),

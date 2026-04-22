@@ -30,6 +30,8 @@ export interface StudioMutationState {
   status: 'idle' | 'success' | 'error';
   message: string;
   entityId?: string;
+  redirectTo?: string;
+  shouldRefresh?: boolean;
 }
 
 async function requireToursSurfaceAccess() {
@@ -1373,15 +1375,20 @@ export async function createTourStudioAction(
     });
     createdTourId = created.id;
     revalidateCatalogPaths(created.id);
+    let redirectTo = `/tours/${created.id}`;
     if (shouldStartFirstOptionFlow) {
-      redirect(`/tours/${created.id}?section=options-overview&createOption=1`);
+      redirectTo = `/tours/${created.id}?section=options-overview&createOption=1`;
     }
     if (createRedirectIntent === 'wizard') {
-      redirect(`/tours/${created.id}?section=product-category`);
+      redirectTo = `/tours/${created.id}?section=product-category`;
     }
-    redirect(`/tours/${created.id}`);
+    return {
+      status: 'success',
+      message: 'Product draft created.',
+      entityId: created.id,
+      redirectTo,
+    };
   } catch (error) {
-    if (isRedirectError(error)) throw error;
     if (createdTourId) {
       await fetchAdminGateway(`/api/admin/tours/${createdTourId}`, {
         method: 'DELETE',
@@ -1453,18 +1460,26 @@ export async function updateTourStudioAction(
 
     revalidateCatalogPaths(parsed.data.tourId);
     if (saveIntent === 'exit') {
-      redirect('/tours');
+      return {
+        status: 'success',
+        message: 'Tour studio changes saved.',
+        redirectTo: '/tours',
+      };
     }
     if (saveIntent === 'continue' && continueSection) {
-      redirect(`/tours/${parsed.data.tourId}?section=${encodeURIComponent(continueSection)}`);
+      return {
+        status: 'success',
+        message: 'Tour studio changes saved.',
+        redirectTo: `/tours/${parsed.data.tourId}?section=${encodeURIComponent(continueSection)}`,
+      };
     }
 
     return {
       status: 'success',
       message: 'Tour studio changes saved to the shared admin gateway.',
+      shouldRefresh: true,
     };
   } catch (error) {
-    if (isRedirectError(error)) throw error;
     return {
       status: 'error',
       message:

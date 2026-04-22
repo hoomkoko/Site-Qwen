@@ -17,6 +17,20 @@ test('super-admin tour create schema accepts a valid minimal draft', async () =>
   assert.equal(parsed.success, true);
 });
 
+test('super-admin tour schema accepts relative media asset paths for legacy drafts', async () => {
+  const { superAdminTourStudioUpdateSchema } = require('../index.ts');
+
+  const parsed = superAdminTourStudioUpdateSchema.safeParse({
+    tourId: 'tour_123',
+    title: 'Legacy Draft Tour',
+    status: 'draft',
+    videoUrl: '/uploads/tours/legacy-video.mp4',
+    verticalVideo: 'public/uploads/tours/legacy-vertical.mp4',
+  });
+
+  assert.equal(parsed.success, true);
+});
+
 test('super-admin quick action schema rejects unsupported actions', async () => {
   const { superAdminTourQuickActionSchema } = require('../index.ts');
 

@@ -1,6 +1,7 @@
 ﻿'use client';
 
-import { useActionState, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useActionState, useCallback, useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
 
 import {
   createTourStudioAction,
@@ -200,7 +201,7 @@ export function TourStudioEditorForm({
   const { isDirty, markDirty, markClean } = useUnsavedChanges();
   const { confirmDiscard } = useUnsavedChangesGuard(isDirty);
   const toast = useToast();
-  const prevStatus = useRef<string>('idle');
+  const router = useRouter();
   const handleSectionSelect = useCallback(
     (section: TourStudioSection) => {
       setActiveSection(section);
@@ -209,19 +210,25 @@ export function TourStudioEditorForm({
     [onSectionChange]
   );
 
-  // Fire toast on save result and mark form clean on success
   useEffect(() => {
-    if (state.status !== prevStatus.current) {
-      prevStatus.current = state.status;
-      if (state.status === 'success') {
-        toast.success(state.message || 'Tour saved.');
-        markClean();
-        onSaveSuccess?.();
-      } else if (state.status === 'error') {
-        toast.error(state.message || 'Save failed. Please try again.');
+    if (state.status === 'success') {
+      toast.success(state.message || 'Tour saved.');
+      markClean();
+      if (state.redirectTo) {
+        router.push(state.redirectTo);
+        return;
       }
+      if (state.shouldRefresh) {
+        router.refresh();
+      }
+      onSaveSuccess?.();
+      return;
     }
-  }, [state.status, state.message, toast, markClean, onSaveSuccess]);
+
+    if (state.status === 'error') {
+      toast.error(state.message || 'Save failed. Please try again.');
+    }
+  }, [markClean, onSaveSuccess, router, state, toast]);
 
   useEffect(() => {
     onDirtyChange?.(isDirty);
@@ -611,7 +618,8 @@ export function TourStudioEditorForm({
               <label className="field">
                 <span>Video URL</span>
                 <input
-                  type="url"
+                  type="text"
+                  inputMode="url"
                   name="videoUrl"
                   defaultValue={studio.videoUrl ?? ''}
                   onChange={(event) => {
@@ -623,7 +631,8 @@ export function TourStudioEditorForm({
               <label className="field">
                 <span>Vertical video</span>
                 <input
-                  type="url"
+                  type="text"
+                  inputMode="url"
                   name="verticalVideo"
                   defaultValue={studio.verticalVideo ?? ''}
                   onChange={(event) => {
@@ -1080,9 +1089,8 @@ export function TourStudioEditorForm({
                 <label className="field">
                   <span>Priority rank</span>
                   <input
-                    type="number"
-                    min="0"
-                    step="1"
+                    type="text"
+                    inputMode="numeric"
                     name="merchPriority"
                     defaultValue={asString(admin?.merchPriority)}
                   />

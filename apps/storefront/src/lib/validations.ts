@@ -78,16 +78,31 @@ export const tourFilterSchema = z.object({
 });
 
 const tourStatusEnum = z.enum(['active', 'inactive', 'draft']);
+const mediaUrlSchema = z
+  .string()
+  .trim()
+  .refine(
+    (value) =>
+      value.length === 0 ||
+      /^https?:\/\//i.test(value) ||
+      value.startsWith('//') ||
+      value.startsWith('/') ||
+      value.startsWith('./') ||
+      value.startsWith('../') ||
+      value.startsWith('public/'),
+    'Use a valid URL or media asset path.'
+  );
 
 export const createTourSchema = z.object({
   title: z.string().min(3, 'Title must be at least 3 characters').max(300),
-  price: z.coerce.number().positive('Price must be a positive number'),
+  // Super-admin creates draft tour shells before option pricing exists.
+  price: z.coerce.number().nonnegative('Price must be a non-negative number').default(0),
   slug: z.string().max(300).optional(),
   status: tourStatusEnum.default('active'),
   subtitle: z.string().max(500).optional().nullable(),
   description: z.string().max(10000).optional().nullable(),
-  videoUrl: z.string().url().or(z.literal('')).optional().nullable(),
-  verticalVideo: z.string().url().or(z.literal('')).optional().nullable(),
+  videoUrl: mediaUrlSchema.optional().nullable(),
+  verticalVideo: mediaUrlSchema.optional().nullable(),
   durationText: z.string().max(200).optional().nullable(),
   durationHours: z.number().nonnegative().optional().nullable(),
   currency: z.string().max(10).default('TRY'),

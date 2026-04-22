@@ -39,7 +39,21 @@ export const publishRequestSchema = z.object({
 
 const multilineItemsSchema = z.array(z.string().trim().min(1)).max(24).default([]);
 const selectionItemsSchema = z.array(z.string().trim().min(1)).max(60).default([]);
-const optionalUrlSchema = z.string().trim().url().optional().nullable();
+const mediaUrlSchema = z
+  .string()
+  .trim()
+  .refine(
+    (value) =>
+      value.length === 0 ||
+      /^https?:\/\//i.test(value) ||
+      value.startsWith('//') ||
+      value.startsWith('/') ||
+      value.startsWith('./') ||
+      value.startsWith('../') ||
+      value.startsWith('public/'),
+    'Use a valid URL or media asset path.'
+  );
+const optionalUrlSchema = mediaUrlSchema.optional().nullable();
 const optionalTextSchema = (max: number) => z.string().trim().max(max).optional().nullable();
 const optionalDateSchema = z
   .string()
