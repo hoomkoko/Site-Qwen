@@ -631,7 +631,9 @@ function buildTourPayload(formData: FormData) {
     guideInfo: null,
     meetingInfo: null,
     tourContent: {
-      admin: {},
+      admin: {
+        productLanguage: parseOptionalText(formData.get('productLanguage')),
+      },
       taxonomy: {
         destinationId: parseOptionalText(formData.get('destinationId')),
         tags: keywordTags,
@@ -1380,7 +1382,7 @@ export async function createTourStudioAction(
       redirectTo = `/tours/${created.id}?section=options-overview&createOption=1`;
     }
     if (createRedirectIntent === 'wizard') {
-      redirectTo = `/tours/${created.id}?section=product-category`;
+      redirectTo = `/tours/${created.id}?section=create-new-product`;
     }
     return {
       status: 'success',

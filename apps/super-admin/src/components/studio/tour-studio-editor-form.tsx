@@ -69,6 +69,32 @@ import {
 import { getTourStudioOwnership } from './tour-studio-ownership';
 
 const initialState: StudioMutationState = { status: 'idle', message: '' };
+const LOCKED_PRODUCT_LANGUAGES = [
+  'English',
+  'Turkish',
+  'German',
+  'French',
+  'Spanish',
+  'Italian',
+  'Arabic',
+  'Russian',
+] as const;
+const LOCKED_PRODUCT_CATEGORY_LABELS = [
+  'Entry ticket',
+  'Tour',
+  'City card',
+  'Hop-on hop-off ticket',
+  'Transport experience',
+  'Rental experience',
+  'Other',
+] as const;
+
+function normalizeCatalogLabel(value: string) {
+  return value
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ');
+}
 
 // --- Serialisers for InlineRepeaterTable initial values ----------------------
 
@@ -240,6 +266,28 @@ export function TourStudioEditorForm({
   const summary = asRecord(tourContent?.summary);
   const importantDetails = asRecord(tourContent?.important);
   const seo = asRecord(tourContent?.seo);
+  const productLanguageValue = asString(admin?.productLanguage) ?? '';
+  const productCategoryOptions = useMemo(() => {
+    const options: Array<{ id: string; label: string }> = [];
+
+    for (const label of LOCKED_PRODUCT_CATEGORY_LABELS) {
+      const matchedCategory = studio.categories.find(
+        (category) => normalizeCatalogLabel(category.name) === normalizeCatalogLabel(label)
+      );
+      if (matchedCategory) {
+        options.push({ id: matchedCategory.id, label });
+      }
+    }
+
+    for (const category of studio.categories) {
+      const alreadyIncluded = options.some((option) => option.id === category.id);
+      if (!alreadyIncluded) {
+        options.push({ id: category.id, label: category.name });
+      }
+    }
+
+    return options;
+  }, [studio.categories]);
 
   // -- Controlled InlineRepeaterTable state ---------------------------------
   const [itineraryRows, setItineraryRows] = useState<RowData[]>(() =>
@@ -335,13 +383,14 @@ export function TourStudioEditorForm({
       {isCreate && createRedirectIntent ? (
         <input type="hidden" name="createRedirectIntent" value={createRedirectIntent} />
       ) : null}
+      <input type="hidden" name="status" value={studio.status || 'draft'} />
       {showInternalHeader ? (
         <header className="studio-guided-form-header">
           <div>
             <span className="panel-kicker">Tour Studio</span>
             <h2>{isCreate ? 'Create product' : 'Product workflow'}</h2>
             <p className="field-hint">
-              Follow the approved 9-step product flow, then manage sellable options from the final
+              Follow the approved 8-step product flow, then manage sellable options from the final
               step.
             </p>
             {!dialogMode && (
@@ -399,133 +448,71 @@ export function TourStudioEditorForm({
           </p>
         </aside>
         <div className="ts-product-wizard-main">
-          {/* -- Basics ----------------------------------------------------------- */}
+          {/* -- Product foundation ----------------------------------------------- */}
           <section
             id="tour-product-category"
             className="studio-guided-section"
-            data-collapsed={currentSection !== 'product-category' ? 'true' : 'false'}
+            data-collapsed={currentSection !== 'create-new-product' ? 'true' : 'false'}
           >
             <div className="studio-guided-section-head">
-              <h3>Product category</h3>
-              <StatusBadge tone={sectionStatus['product-category']}>
-                {sectionStatus['product-category']}
+              <h3>Create a new product</h3>
+              <StatusBadge tone={sectionStatus['create-new-product']}>
+                {sectionStatus['create-new-product']}
               </StatusBadge>
             </div>
             <p>
-              Classify the product first so the rest of the authoring flow follows the correct
-              structure.
+              Set the product language and category first. This foundation step controls the
+              structure of the rest of the supplier-facing wizard.
             </p>
-            <div className="studio-form-grid">
+            <div className="studio-form-grid" style={{ alignItems: 'start' }}>
               <label className="field">
-                <span>Status</span>
-                <select name="status" defaultValue={studio.status}>
-                  <option value="draft">Draft</option>
-                  <option value="active">Active</option>
-                  <option value="inactive">Inactive</option>
-                </select>
-              </label>
-              <label className="field">
-                <span>Slug</span>
-                <input type="text" name="slug" defaultValue={studio.slug ?? ''} />
-              </label>
-              <label className="field">
-                <span>Category</span>
-                <select name="categoryId" defaultValue={studio.categoryId ?? ''}>
-                  <option value="">Select category</option>
-                  {studio.categories.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
+                <span>Product language</span>
+                <select name="productLanguage" defaultValue={productLanguageValue}>
+                  <option value="">Select language</option>
+                  {LOCKED_PRODUCT_LANGUAGES.map((language) => (
+                    <option key={language} value={language}>
+                      {language}
                     </option>
                   ))}
                 </select>
               </label>
-              <label className="field">
-                <span>Destination</span>
-                <select name="destinationId" defaultValue={studio.destinationId ?? ''}>
-                  <option value="">Select destination</option>
-                  {studio.destinations.map((d) => (
-                    <option key={d.id} value={d.id}>
-                      {d.name}
-                    </option>
+              <div className="field field-span-full">
+                <span>Product category</span>
+                <div className="studio-checkbox-grid">
+                  {productCategoryOptions.map((category) => (
+                    <label key={category.id} className="studio-checkbox">
+                      <input
+                        type="radio"
+                        name="categoryId"
+                        value={category.id}
+                        defaultChecked={studio.categoryId === category.id}
+                      />
+                      <span>{category.label}</span>
+                    </label>
                   ))}
-                </select>
-              </label>
-              <label className="field">
-                <span>Location</span>
-                <select name="locationId" defaultValue={studio.locationId ?? ''}>
-                  <option value="">Select location</option>
-                  {studio.locations.map((l) => (
-                    <option key={l.id} value={l.id}>
-                      {l.name}
-                      {l.country ? ` (${l.country})` : ''}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                </div>
+              </div>
+              <div className="field field-span-full">
+                <span>Activity review process</span>
+                <div className="studio-locked-rows">
+                  <ul className="studio-locked-row-list">
+                    <li>Start with the product language and category.</li>
+                    <li>Complete the guided product steps one at a time.</li>
+                    <li>Add bookable options from the final step before release review.</li>
+                  </ul>
+                </div>
+              </div>
             </div>
             <ValidationSummaryPanel
-              title="Basics validation"
+              title="Foundation validation"
               hideWhenClean
               issues={[
-                ...(!studio.slug ? issues(['Slug is still missing.'], 'warning') : []),
+                ...(productLanguageValue
+                  ? []
+                  : issues(['Product language is still missing.'], 'warning')),
                 ...(!studio.categoryId ? issues(['Category is still missing.'], 'warning') : []),
-                ...(!studio.destinationId
-                  ? issues(['Destination is still missing.'], 'warning')
-                  : []),
-                ...(!studio.locationId ? issues(['Location is still missing.'], 'warning') : []),
               ]}
             />
-          </section>
-
-          {/* -- Summary & Trust ------------------------------------------- */}
-          <section
-            id="tour-ai-content-creator"
-            className="studio-guided-section"
-            data-collapsed={currentSection !== 'ai-content-creator' ? 'true' : 'false'}
-          >
-            <div className="studio-guided-section-head">
-              <h3>AI content creator</h3>
-              <StatusBadge tone={sectionStatus['ai-content-creator']}>
-                {sectionStatus['ai-content-creator']}
-              </StatusBadge>
-            </div>
-            <p>
-              Use AI as an enrichment step, not as the source of truth for the final product copy.
-            </p>
-            <div className="studio-form-grid">
-              <label className="studio-checkbox">
-                <input
-                  type="checkbox"
-                  name="aiEnabled"
-                  defaultChecked={Boolean(asRecord(tourContent?.ai)?.aiEnabled)}
-                />
-                <span>Enable AI-assisted drafting for this product</span>
-              </label>
-              <label className="field field-span-full">
-                <span>AI prompt</span>
-                <textarea
-                  name="aiPrompt"
-                  rows={3}
-                  defaultValue={asString(asRecord(tourContent?.ai)?.aiPrompt)}
-                />
-              </label>
-              <label className="field field-span-full">
-                <span>AI-generated draft</span>
-                <textarea
-                  name="aiGeneratedDraft"
-                  rows={4}
-                  defaultValue={asString(asRecord(tourContent?.ai)?.aiGeneratedDraft)}
-                />
-              </label>
-              <label className="field field-span-full">
-                <span>Review notes</span>
-                <textarea
-                  name="aiReviewNotes"
-                  rows={3}
-                  defaultValue={asString(asRecord(tourContent?.ai)?.aiReviewNotes)}
-                />
-              </label>
-            </div>
           </section>
 
           {/* -- Media ------------------------------------------------------------ */}
@@ -697,6 +684,10 @@ export function TourStudioEditorForm({
                 <span>Marketing duration label</span>
                 <input type="text" name="durationText" defaultValue={studio.durationText ?? ''} />
               </label>
+              <label className="field">
+                <span>Slug</span>
+                <input type="text" name="slug" defaultValue={studio.slug ?? ''} />
+              </label>
               <label className="field field-span-full">
                 <span>Highlights</span>
                 <textarea name="highlights" rows={4} defaultValue={joinLines(studio.highlights)} />
@@ -814,6 +805,31 @@ export function TourStudioEditorForm({
               Map the main destination and supporting route points so the product stays
               geographically clear.
             </p>
+            <div className="studio-form-grid">
+              <label className="field">
+                <span>Destination</span>
+                <select name="destinationId" defaultValue={studio.destinationId ?? ''}>
+                  <option value="">Select destination</option>
+                  {studio.destinations.map((destination) => (
+                    <option key={destination.id} value={destination.id}>
+                      {destination.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="field">
+                <span>Primary location</span>
+                <select name="locationId" defaultValue={studio.locationId ?? ''}>
+                  <option value="">Select location</option>
+                  {studio.locations.map((location) => (
+                    <option key={location.id} value={location.id}>
+                      {location.name}
+                      {location.country ? ` (${location.country})` : ''}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
 
             <div className="itinerary-stop-adder">
               {!addStopOpen ? (
@@ -1274,7 +1290,7 @@ export function TourStudioEditorForm({
               <StatusBadge tone={sectionStatus.options}>{sectionStatus.options}</StatusBadge>
             </div>
             <p>
-              Finish sellable setup in Option Studio using the approved 5-step option wizard. Review
+              Finish sellable setup in Option Studio using the approved 4-step option wizard. Review
               rollout readiness here, then open the drawer to edit each option.
             </p>
             <div className="studio-fact-grid">

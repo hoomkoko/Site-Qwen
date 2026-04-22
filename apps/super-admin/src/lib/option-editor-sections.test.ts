@@ -3,11 +3,10 @@ import { getOptionEditorSectionCompletion } from './option-consistency-checks';
 import { OPTION_EDITOR_SECTIONS } from './option-editor-sections';
 
 describe('OPTION_EDITOR_SECTIONS', () => {
-  it('keeps the locked 5-step option wizard order', () => {
+  it('keeps the locked 4-step option wizard order', () => {
     expect(OPTION_EDITOR_SECTIONS.map((section) => section.label)).toEqual([
       'Option setup',
       'Meeting point or pickup',
-      'Connectivity settings',
       'Availability & Pricing',
       'Cut-off',
     ]);
@@ -53,7 +52,6 @@ describe('getOptionEditorSectionCompletion', () => {
     expect(getOptionEditorSectionCompletion(option)).toEqual({
       'option-setup': 'ready',
       'meeting-point-pickup': 'ready',
-      'connectivity-settings': 'ready',
       'availability-pricing': 'ready',
       cutoff: 'ready',
     });

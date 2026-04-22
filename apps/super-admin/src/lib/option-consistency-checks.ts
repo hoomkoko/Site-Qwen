@@ -372,14 +372,6 @@ export function getOptionEditorSectionCompletion(
       option.pricingTiers.length > 0 ||
       travelerTypePricing.length > 0 ||
       addons.length > 0);
-  const hasConnectivitySignals =
-    requiredQuestions.length > 0 ||
-    conditionalQuestions.length > 0 ||
-    Boolean(asString(guestExperience?.guideModeNotes)) ||
-    Boolean(asString(operations?.pricingPosture)) ||
-    Boolean(asString(pricing?.channelPricingOverride)) ||
-    option.reserveNowPay;
-
   return {
     'option-setup': !hasOptionSetupBasics
       ? 'blocked'
@@ -392,7 +384,6 @@ export function getOptionEditorSectionCompletion(
         : meetingConfigured || pickupEnabled
           ? 'ready'
           : 'blocked',
-    'connectivity-settings': hasConnectivitySignals || pickupEnabled ? 'ready' : 'watch',
     'availability-pricing': availabilityPricingBlocked
       ? 'blocked'
       : availabilityPricingReady

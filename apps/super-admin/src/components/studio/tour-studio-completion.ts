@@ -11,12 +11,15 @@ export function getTourStudioSectionCompletion(
   const optionSummary = summarizeOptionConsistency(studio.options, {
     requireDefaultOption: studio.status.toLowerCase() !== 'draft',
   });
-
   const tourContent =
     studio.tourContent &&
     typeof studio.tourContent === 'object' &&
     !Array.isArray(studio.tourContent)
       ? (studio.tourContent as Record<string, unknown>)
+      : null;
+  const adminContent =
+    tourContent?.admin && typeof tourContent.admin === 'object' && !Array.isArray(tourContent.admin)
+      ? (tourContent.admin as Record<string, unknown>)
       : null;
   const importantDetails =
     tourContent?.important &&
@@ -29,10 +32,6 @@ export function getTourStudioSectionCompletion(
     typeof tourContent.taxonomy === 'object' &&
     !Array.isArray(tourContent.taxonomy)
       ? (tourContent.taxonomy as Record<string, unknown>)
-      : null;
-  const aiContent =
-    tourContent?.ai && typeof tourContent.ai === 'object' && !Array.isArray(tourContent.ai)
-      ? (tourContent.ai as Record<string, unknown>)
       : null;
   const mediaContent =
     tourContent?.media && typeof tourContent.media === 'object' && !Array.isArray(tourContent.media)
@@ -53,20 +52,17 @@ export function getTourStudioSectionCompletion(
     (Array.isArray(taxonomyContent?.audienceTags) ? taxonomyContent.audienceTags.length : 0) +
     (Array.isArray(taxonomyContent?.travelStyleTags) ? taxonomyContent.travelStyleTags.length : 0) +
     (Array.isArray(taxonomyContent?.seasonalityTags) ? taxonomyContent.seasonalityTags.length : 0);
-  const hasAiDrafting =
-    Boolean(aiContent?.aiPrompt) ||
-    Boolean(aiContent?.aiGeneratedDraft) ||
-    aiContent?.aiEnabled === true;
   const hasPhotoGuidance =
     Boolean(mediaContent?.qualityNotes) || Boolean(mediaContent?.copyrightConfirmed);
+  const productLanguage =
+    typeof adminContent?.productLanguage === 'string' ? adminContent.productLanguage.trim() : '';
   return {
-    'product-category':
-      !studio.categoryId || !studio.destinationId
+    'create-new-product':
+      !studio.categoryId || productLanguage.length === 0
         ? 'blocked'
-        : !studio.locationId
+        : !studio.destinationId || !studio.locationId
           ? 'watch'
           : 'ready',
-    'ai-content-creator': hasAiDrafting ? 'ready' : 'watch',
     'main-information': !hasDescription
       ? 'blocked'
       : !hasEnoughHighlights || !studio.tour.title
