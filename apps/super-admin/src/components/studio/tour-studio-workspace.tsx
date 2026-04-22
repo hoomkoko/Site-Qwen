@@ -6,6 +6,11 @@ import { useRouter } from 'next/navigation';
 import type { StudioMutationState } from '@/app/(protected)/tours/actions';
 import type { MediaPickerAsset } from '@/components/feature/media/media-picker-field';
 import type { SuperAdminTourStudio } from '@/lib/super-admin-studio-data';
+import {
+  resolveInitialOptionDrawerState,
+  type TourStudioDrawerState,
+  type TourStudioOnboardingStep,
+} from '@/lib/tour-studio-workspace-state';
 
 import { OptionStudioDrawer } from './option-studio-drawer';
 import { PreviewDialog } from './preview-dialog';
@@ -16,9 +21,8 @@ import { WorkspaceHeader } from './workspace-header';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-type OnboardingStep = 'option' | 'media' | 'pricing' | 'studio';
-
-type DrawerState = 'closed' | 'list' | string; // 'closed' | 'list' | optionId
+type OnboardingStep = TourStudioOnboardingStep;
+type DrawerState = TourStudioDrawerState;
 
 // ─── Main workspace ───────────────────────────────────────────────────────────
 
@@ -69,15 +73,14 @@ export function TourStudioWorkspace({
   const [previewOpen, setPreviewOpen] = useState(initialPreviewOpen);
   const [editorDirty, setEditorDirty] = useState(false);
   const [drawerState, setDrawerState] = useState<DrawerState>(
-    initialOptionId
-      ? initialOptionId
-      : createOptionInDrawer || requiresFirstOption
-        ? 'create'
-        : openOptionsDrawer || (onboarding && onboardingStep === 'option')
-          ? requiresFirstOption
-            ? 'create'
-            : 'list'
-          : 'closed'
+    resolveInitialOptionDrawerState({
+      createOptionInDrawer,
+      initialOptionId,
+      onboarding,
+      onboardingStep,
+      openOptionsDrawer,
+      optionsCount: studio.options.length,
+    })
   );
 
   const handleFocusSection = useCallback((section: FormSection) => {
@@ -91,28 +94,17 @@ export function TourStudioWorkspace({
   );
   const handleOpenOption = useCallback((optionId: string) => setDrawerState(optionId), []);
   const handleCloseDrawer = useCallback(() => {
-    if (requiresFirstOption) {
-      setDrawerState('create');
-      return;
-    }
-
     setDrawerState('closed');
-  }, [requiresFirstOption]);
+    handleFocusSection('options');
+  }, [handleFocusSection]);
   const handleAfterOptionSave = useCallback(
     (result?: Pick<StudioMutationState, 'entityId'>) => {
-      const completedFirstOption = requiresFirstOption && Boolean(result?.entityId);
-
-      if (completedFirstOption) {
-        setOnboardingActive(false);
-        setDrawerState('closed');
-        handleFocusSection('options');
-        router.replace(`/tours/${studio.tour.id}?section=options`);
-        return;
-      }
-
+      void result;
+      setOnboardingActive(false);
+      handleFocusSection('options');
       router.refresh();
     },
-    [handleFocusSection, requiresFirstOption, router, studio.tour.id]
+    [handleFocusSection, router]
   );
   const handleDismissOnboarding = useCallback(() => {
     setOnboardingActive(false);

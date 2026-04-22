@@ -45,6 +45,10 @@ import {
   canContinueFromOptionSection,
   type OptionEditorLiveSnapshot,
 } from '@/lib/option-editor-live-validation';
+import {
+  parseMeetingAddressRows,
+  serializeMeetingAddressRows,
+} from '@/lib/option-logistics-serialization';
 
 import type { TourStudioOptionCard } from '@/lib/super-admin-studio-data';
 import type {
@@ -66,6 +70,11 @@ import {
 } from './studio-data-helpers';
 
 const initialState: StudioMutationState = { status: 'idle', message: '' };
+
+export type OptionStudioSubmitIntent =
+  | { type: 'stay' }
+  | { type: 'exit' }
+  | { type: 'continue'; nextSection: OptionEditorSectionId };
 
 // ─── Data helpers ─────────────────────────────────────────────────────────────
 
@@ -139,13 +148,7 @@ function buildLiveSnapshotFromFormData(args: {
   const conditionalQuestionRows = parseJsonRecordArrayFromFormValue(
     formData.get('conditionalQuestions')
   );
-  const meetingAddressesCount =
-    typeof formData.get('meetingAddresses') === 'string'
-      ? (formData.get('meetingAddresses') as string)
-          .split('\n')
-          .map((value) => value.trim())
-          .filter(Boolean).length
-      : 0;
+  const meetingAddressesCount = parseMeetingAddressRows(formData.get('meetingAddresses')).length;
   const hasRecurrence =
     (typeof formData.get('recurrenceStartDate') === 'string' &&
       (formData.get('recurrenceStartDate') as string).trim().length > 0) ||
@@ -773,6 +776,7 @@ export function OptionStudioEditorForm({
   seasonPresets,
   initialSection,
   drawerMode,
+  onBackToProduct,
   onSaveSuccess,
   onDirtyChange,
 }: {
@@ -785,10 +789,12 @@ export function OptionStudioEditorForm({
   seasonPresets?: SuperAdminSeasonPreset[];
   initialSection?: OptionEditorSectionId;
   drawerMode?: boolean;
-  onSaveSuccess?: (result: StudioMutationState) => void;
+  onBackToProduct?: () => void;
+  onSaveSuccess?: (result: StudioMutationState, intent: OptionStudioSubmitIntent) => void;
   onDirtyChange?: (dirty: boolean) => void;
 }) {
   const formRef = useRef<HTMLFormElement>(null);
+  const submitIntentRef = useRef<OptionStudioSubmitIntent>({ type: 'stay' });
   const isCreate = !option.id;
   const [state, formAction] = useActionState(
     isCreate ? createOptionStudioAction : updateOptionStudioAction,
@@ -967,9 +973,13 @@ export function OptionStudioEditorForm({
 
   useEffect(() => {
     if (state.status === 'success') {
+      const submitIntent = submitIntentRef.current;
       toast.success(state.message);
       markClean();
-      onSaveSuccess?.(state);
+      if (submitIntent.type === 'continue') {
+        setCurrentSection(submitIntent.nextSection);
+      }
+      onSaveSuccess?.(state, submitIntent);
     }
 
     if (state.status === 'error') {
@@ -994,6 +1004,14 @@ export function OptionStudioEditorForm({
     currentSectionIndex >= 0 && currentSectionIndex < OPTION_EDITOR_SECTIONS.length - 1
       ? OPTION_EDITOR_SECTIONS[currentSectionIndex + 1]?.id
       : null;
+  const handleBackToProduct = () => {
+    if (!confirmDiscard()) return;
+    onBackToProduct?.();
+  };
+
+  const setSubmitIntent = (intent: OptionStudioSubmitIntent) => {
+    submitIntentRef.current = intent;
+  };
 
   return (
     <form
@@ -1017,8 +1035,11 @@ export function OptionStudioEditorForm({
             pricing, and cut-off details.
           </p>
           {!drawerMode && (
-            <GuardedBackLink href={`/tours/${tourId}`} confirmDiscard={confirmDiscard}>
-              ← Back to tour
+            <GuardedBackLink
+              href={`/tours/${tourId}?section=options`}
+              confirmDiscard={confirmDiscard}
+            >
+              ← Back to product
             </GuardedBackLink>
           )}
         </div>
@@ -1065,8 +1086,15 @@ export function OptionStudioEditorForm({
               </button>
             ))}
           </div>
-          {!drawerMode && (
-            <GuardedBackLink href={`/tours/${tourId}`} confirmDiscard={confirmDiscard}>
+          {drawerMode ? (
+            <button type="button" className="control-secondary-link" onClick={handleBackToProduct}>
+              Back to product
+            </button>
+          ) : (
+            <GuardedBackLink
+              href={`/tours/${tourId}?section=options`}
+              confirmDiscard={confirmDiscard}
+            >
               ← Back to product
             </GuardedBackLink>
           )}
@@ -2222,11 +2250,7 @@ export function OptionStudioEditorForm({
                     <input
                       type="hidden"
                       name="meetingAddresses"
-                      value={joinLines(
-                        meetingAddressRows
-                          .map((row) => asString(row.address))
-                          .filter((value): value is string => Boolean(value))
-                      )}
+                      value={serializeMeetingAddressRows(meetingAddressRows)}
                     />
                     <InlineRepeaterTable
                       name="_meetingAddressesTable"
@@ -2800,22 +2824,24 @@ export function OptionStudioEditorForm({
               Continue
             </button>
           ) : null}
-          {!isCreate && !drawerMode ? (
+          {!isCreate || drawerMode ? (
             <StudioSubmitButton
               idleLabel="Save and exit"
               pendingLabel="Saving..."
               name="saveIntent"
               value="exit"
               className="control-secondary-link"
+              onClick={() => setSubmitIntent({ type: 'exit' })}
             />
           ) : null}
-          {!isCreate && !drawerMode && nextSection ? (
+          {nextSection ? (
             <StudioSubmitButton
               idleLabel="Save and continue"
               pendingLabel="Saving..."
               name="saveIntent"
               value={`continue:${nextSection}`}
               className="control-ghost-button"
+              onClick={() => setSubmitIntent({ type: 'continue', nextSection })}
             />
           ) : null}
           <StudioSubmitButton
@@ -2823,6 +2849,7 @@ export function OptionStudioEditorForm({
             pendingLabel={isCreate ? 'Creating option...' : 'Saving option...'}
             name="saveIntent"
             value="stay"
+            onClick={() => setSubmitIntent({ type: 'stay' })}
           />
         </div>
       </div>

@@ -16,7 +16,8 @@ import {
 } from '@/lib/super-admin-studio-data';
 import { deriveOptionDrawerWarnings } from '@/lib/option-consistency-checks';
 
-import { OptionStudioEditorForm } from './option-studio-editor-form';
+import { OptionStudioEditorForm, type OptionStudioSubmitIntent } from './option-studio-editor-form';
+import type { OptionEditorSectionId } from '@/lib/option-editor-sections';
 
 // ─── Warnings helper ──────────────────────────────────────────────────────────
 
@@ -390,6 +391,7 @@ export function OptionStudioDrawer({
   const [confirmArchiveId, setConfirmArchiveId] = useState<string | null>(null);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [actionPending, startActionTransition] = useTransition();
+  const [initialEditorSection, setInitialEditorSection] = useState<OptionEditorSectionId>();
   const [actionFeedback, setActionFeedback] = useState<{ message: string; ok: boolean } | null>(
     null
   );
@@ -442,12 +444,9 @@ export function OptionStudioDrawer({
     setPendingNav(null);
     setEditorDirty(false);
     setConfirmArchiveId(null);
+    setInitialEditorSection(undefined);
 
     if (nav.type === 'close') {
-      if (requiresFirstOption) {
-        setActionFeedback({ message: 'Create the first option before closing.', ok: false });
-        return;
-      }
       onClose();
       return;
     }
@@ -475,13 +474,27 @@ export function OptionStudioDrawer({
 
   // ── Option actions ──────────────────────────────────────────────────────────
 
-  function handleSaveSuccess(result?: { entityId?: string; message: string }) {
+  function handleSaveSuccess(
+    result: { entityId?: string; message: string },
+    submitIntent: OptionStudioSubmitIntent
+  ) {
     setEditorDirty(false);
+    if (submitIntent.type === 'continue') {
+      setInitialEditorSection(submitIntent.nextSection);
+    } else {
+      setInitialEditorSection(undefined);
+    }
     onAfterSave(result);
     if (result?.entityId) {
       setSelectedId(result.entityId);
       setView('edit');
     }
+
+    if (submitIntent.type === 'exit') {
+      onClose();
+      return;
+    }
+
     setActionFeedback({ message: result?.message ?? 'Option saved.', ok: true });
   }
 
@@ -814,7 +827,9 @@ export function OptionStudioDrawer({
                   datePlans={studio.datePlans}
                   ageRanges={studio.ageRanges}
                   seasonPresets={studio.seasonPresets}
+                  initialSection={initialEditorSection}
                   drawerMode
+                  onBackToProduct={() => requestNav({ type: 'close' })}
                   onSaveSuccess={handleSaveSuccess}
                   onDirtyChange={setEditorDirty}
                 />

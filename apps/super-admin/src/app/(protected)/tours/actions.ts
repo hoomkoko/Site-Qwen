@@ -16,6 +16,7 @@ import { redirect } from 'next/navigation';
 
 import { AdminGatewayError, fetchAdminGateway } from '@/lib/admin-gateway';
 import { normalizeWeekdayCode, normalizeWeekdayCodes } from '@/lib/availability-rule-engine';
+import { buildMeetingAddressPayload } from '@/lib/option-logistics-serialization';
 import {
   SYSTEM_HOTEL_ADDRESS_QUESTION,
   SYSTEM_HOTEL_NAME_QUESTION,
@@ -797,7 +798,7 @@ async function buildOptionPayload(formData: FormData) {
     expressSecurity: parseCheckbox(formData.get('skipTheLineSecurity')),
     expressElevators: parseCheckbox(formData.get('skipTheLineElevator')),
   };
-  const meetingAddresses = normalizeMultilineInput(formData.get('meetingAddresses'));
+  const meetingAddresses = buildMeetingAddressPayload(formData.get('meetingAddresses'));
   const meetingPointPhotoUrl = parseOptionalText(formData.get('meetingPointPhotoUrl'));
   const arrivalTimingNote = parseOptionalText(formData.get('arrivalTimingNote'));
   const pickupTimingNote = parseOptionalText(formData.get('pickupTimingNote'));
@@ -1191,13 +1192,7 @@ async function buildOptionPayload(formData: FormData) {
             ? {
                 maxGroupSize,
                 durationValidityMode,
-                meetingAddresses:
-                  meetingAddresses.length > 0
-                    ? meetingAddresses.map((address, index) => ({
-                        id: `meeting-address-${index + 1}`,
-                        address,
-                      }))
-                    : undefined,
+                meetingAddresses: meetingAddresses.length > 0 ? meetingAddresses : undefined,
                 pickupAreas: pickupAreas.length > 0 ? pickupAreas : undefined,
                 meetingPointPhotoUrl,
                 arrivalTimingNote,
