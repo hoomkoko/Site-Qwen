@@ -1,28 +1,33 @@
-﻿# SUPER_ADMIN_PRODUCT_READY_AUDIT_REPORT
+# SUPER_ADMIN_PRODUCT_READY_AUDIT_REPORT
 
 ## 1. Summary
 
-- Overall implementation status: the approved Tours/Product/Options structure is in place, but the live authoring flow still had three product-readiness defects in the actual product/option handoff and option logistics persistence path.
+- Overall implementation status: the current super-admin tours/products/options implementation is structurally aligned with the approved GYG-style SeaLand flow and is clean at unit-test, lint, typecheck, and production-build level.
 - Product-ready status: **conditionally product ready**.
-- Major risks found:
-  - the product-first flow still forced first-option creation immediately after creating a product draft
-  - the live drawer-based option editor hid the required `Back to product`, `Save and exit`, and `Save and continue` actions even though those behaviors existed only in dead page-mode code
-  - additional meeting-point rows lost note metadata during save/load cycles
-  - authenticated browser journeys could not be fully exercised in this environment because the configured Playwright suite had no super-admin credentials available
-- Major fixes made:
-  - stopped auto-opening/trapping the option drawer on products that do not yet have options unless the route explicitly requests option creation
-  - restored the required option drawer action pattern for the real live path, including `Back to product`, `Save and exit`, and `Save and continue`
-  - preserved structured meeting-address notes through form serialization and API payload building
-  - added focused unit tests for the new drawer-state and meeting-address persistence behavior
+- What is already correct:
+  - product wizard follows the locked 9-step product flow with left progress navigation and save/continue actions
+  - option editor follows the locked 5-step GYG-style grouping with availability/pricing substructure, back-to-product affordances, and guarded step continuation
+  - core taxonomy-backed controls are wired for keywords, food/dietary, restrictions, guide materials, transport types, and pricing-related structured inputs
+  - product/option ownership is separated in the UI and derived summaries remain product-level/read-only
+  - product and option save paths, drawer handoff, and meeting-address serialization are already fixed in the live code
+- What is broken: no new high-confidence live implementation bug was reproduced in this pass.
+- What is partial:
+  - authenticated runtime verification of create/edit product and option journeys could not be completed in this environment
+  - Playwright coverage is still surface-level and does not automate the required product/option authoring journeys end to end
+- What is risky:
+  - release confidence still depends on one authenticated browser pass in CI/staging/local with working super-admin credentials
+  - the existing automated suite does not yet cover all requested authoring flows at browser level
+- Major fixes made in this pass:
+  - added targeted regression coverage for product progress/completion logic
+  - added targeted regression coverage for option step completion logic, including pickup coverage gating
 
 ## 2. Findings
 
 | Title | Category | Affected files | Impact | Fix applied or reason not fixed |
 |---|---|---|---|---|
-| Product-first flow still forced first-option creation | bug | `apps/super-admin/src/components/studio/tour-studio-workspace.tsx`, `apps/super-admin/src/lib/tour-studio-workspace-state.ts` | After creating a product draft, the editor immediately opened the option drawer and effectively blocked staying in the product flow, which contradicted the approved long GYG-style product-first flow | Fixed by removing the implicit `no options => open create drawer` behavior and keeping the drawer closed unless the route or onboarding explicitly asks for option creation |
-| Live option drawer hid required wizard actions | partial implementation / ui regression | `apps/super-admin/src/components/studio/option-studio-editor-form.tsx`, `apps/super-admin/src/components/studio/option-studio-drawer.tsx` | The actual drawer-based option editor had no visible `Back to product`, `Save and exit`, or `Save and continue` actions, so real users could not follow the approved option flow even though dead page-mode branches contained that logic | Fixed by restoring those actions in drawer mode and wiring save-intent handling so drawer saves can continue to the next step or return to the product surface |
-| Additional meeting-point rows lost note metadata on save | data mismatch | `apps/super-admin/src/components/studio/option-studio-editor-form.tsx`, `apps/super-admin/src/app/(protected)/tours/actions.ts`, `apps/super-admin/src/lib/option-logistics-serialization.ts` | The UI collected structured extra meeting addresses with notes, but the submitted hidden field flattened them to plain addresses only, dropping the note content on save/load | Fixed by switching meeting-address form serialization to JSON and preserving `id`, `address`, and `note` in the payload builder |
-| No focused automated coverage for the fixed authoring defects | test gap | `apps/super-admin/src/lib/tour-studio-workspace-state.test.ts`, `apps/super-admin/src/lib/option-logistics-serialization.test.ts` | Regressions in the product/option handoff and meeting-address persistence behavior could recur unnoticed | Fixed by adding targeted unit tests for drawer-state resolution and meeting-address round-trip preservation |
+| Product section completion logic had no direct regression coverage | test gap | `apps/super-admin/src/components/studio/tour-studio-completion.test.ts` | Regressions in the product progress card and section readiness logic could silently break guided authoring behavior | Fixed by adding direct tests for a fully ready product flow and the no-options watch state |
+| Option step completion logic had no direct regression coverage | test gap | `apps/super-admin/src/lib/option-consistency-checks.test.ts` | Regressions in option wizard step readiness, especially pickup coverage blocking, could bypass or break required guidance | Fixed by adding tests for a sellable pickup option and for blocked pickup-without-coverage behavior |
+| Authenticated product/option journeys remain unverified in-browser | test gap | `apps/super-admin/tests/e2e/smoke.spec.ts`, `apps/super-admin/tests/e2e/accessibility.spec.ts` | The requested create/edit product and option flows, meeting-point flow, pickup flow, schedule/pricing flow, cut-off flow, and product-return path were not exercised interactively in this environment | Not fixed here because the environment does not provide super-admin credentials or an interactive authenticated browser/MCP session |
 
 ## 3. Validation results
 
@@ -36,7 +41,7 @@
 
 ### Results
 
-- Unit tests: **pass** (`15` files, `58` tests)
+- Unit tests: **pass** (`18` files, `66` tests)
 - Typecheck: **pass**
 - Lint: **pass** (`ADR-07 style governance verification passed`)
 - Build: **pass** (Next.js production build succeeded)
@@ -44,24 +49,27 @@
 
 ### Browser / MCP validation notes
 
-- Relevant local browser/runtime tooling available: Playwright via `apps/super-admin/playwright.config.ts`
-- Browser suite outcome: the configured Playwright tests booted and ran, but all authenticated tests skipped because `SUPER_ADMIN_SMOKE_EMAIL` / `SUPER_ADMIN_SMOKE_PASSWORD` (or the Playwright equivalents) were not present in this environment
-- No interactive authenticated MCP/browser session was available to complete create/edit product and option journeys end to end in this pass
+- Relevant local validation tooling available: Playwright via `apps/super-admin/playwright.config.ts`
+- No separate browser-validation MCP or authenticated interactive browser session was configured in this environment, so validation relied on local repo inspection and the existing automated suite
+- The configured Playwright suite started successfully, but all authenticated tests skipped because `SUPER_ADMIN_SMOKE_EMAIL` / `SUPER_ADMIN_SMOKE_PASSWORD` (or equivalent Playwright env vars) were not present
+- Because of that limitation, the following requested journeys remain unverified at runtime in this pass:
+  - product wizard happy path
+  - option wizard happy path
+  - meeting point flow with multiple addresses
+  - pickup flow
+  - availability & pricing flow with schedule creation
+  - cut-off save/load
+  - photos step basic behavior
+  - editing an existing product
+  - editing an existing option
+  - navigation back to product after option save
 
 ## 4. Remaining risks
 
-- Authenticated runtime verification is still pending for the core journeys requested in the audit scope:
-  - create product
-  - edit product
-  - create option
-  - edit option
-  - meeting-point flow
-  - pickup flow
-  - availability & pricing flow
-  - cutoff save/load
-  - return-to-product after option save
-- Existing Playwright coverage is still surface-level smoke/accessibility coverage only; it does not yet automate the critical product/option authoring journeys
-- Route-level smoke via `scripts/super-admin-smoke.mjs` was not runnable here because the required authenticated/base-URL environment variables were not supplied
+- Authenticated browser verification is still required before calling the feature fully release-ready
+- Existing Playwright coverage is limited to route smoke and accessibility checks; it does not yet automate the critical authoring journeys listed in the requested audit scope
+- This pass did not validate external services such as real media upload backends, Google Maps/autocomplete dependencies, or authenticated admin gateway behavior under live credentials
+- I did not use external docs/browser MCPs because none were configured for a usable authenticated super-admin session in this environment
 
 ## 5. Final verdict
 
@@ -69,6 +77,6 @@
 
 Justification:
 
-- The main high-confidence implementation defects found in the live product/options flow have been fixed.
-- The super-admin app now passes unit tests, typecheck, lint, and production build after the fixes.
-- The remaining release blocker is confidence in authenticated runtime behavior, not compile-time correctness. Because the environment did not provide the credentials and service context needed to execute the requested end-to-end product/option journeys, final release approval should still be gated on one authenticated browser pass in CI, staging, or a local environment with valid super-admin credentials.
+- The current implementation matches the approved product/option structure closely enough to pass code-level audit and all available local validation gates.
+- I did not reproduce a current high-confidence logic, data-contract, or build-breaking defect in the live code paths I inspected.
+- The remaining blocker is validation confidence, not compile-time stability: the mandatory authenticated product/option journeys still need one real browser pass with credentials before this should be treated as fully product ready.
