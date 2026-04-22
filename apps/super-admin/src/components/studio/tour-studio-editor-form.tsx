@@ -1,7 +1,6 @@
 ﻿'use client';
 
 import { useActionState, useCallback, useEffect, useMemo, useState } from 'react';
-import { useRouter } from 'next/navigation';
 
 import {
   createTourStudioAction,
@@ -201,7 +200,6 @@ export function TourStudioEditorForm({
   const { isDirty, markDirty, markClean } = useUnsavedChanges();
   const { confirmDiscard } = useUnsavedChangesGuard(isDirty);
   const toast = useToast();
-  const router = useRouter();
   const handleSectionSelect = useCallback(
     (section: TourStudioSection) => {
       setActiveSection(section);
@@ -215,11 +213,8 @@ export function TourStudioEditorForm({
       toast.success(state.message || 'Tour saved.');
       markClean();
       if (state.redirectTo) {
-        router.push(state.redirectTo);
+        window.location.assign(state.redirectTo);
         return;
-      }
-      if (state.shouldRefresh) {
-        router.refresh();
       }
       onSaveSuccess?.();
       return;
@@ -228,7 +223,7 @@ export function TourStudioEditorForm({
     if (state.status === 'error') {
       toast.error(state.message || 'Save failed. Please try again.');
     }
-  }, [markClean, onSaveSuccess, router, state, toast]);
+  }, [markClean, onSaveSuccess, state, toast]);
 
   useEffect(() => {
     onDirtyChange?.(isDirty);

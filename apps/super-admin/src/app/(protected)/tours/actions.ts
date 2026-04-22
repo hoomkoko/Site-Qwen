@@ -31,7 +31,6 @@ export interface StudioMutationState {
   message: string;
   entityId?: string;
   redirectTo?: string;
-  shouldRefresh?: boolean;
 }
 
 async function requireToursSurfaceAccess() {
@@ -1477,7 +1476,6 @@ export async function updateTourStudioAction(
     return {
       status: 'success',
       message: 'Tour studio changes saved to the shared admin gateway.',
-      shouldRefresh: true,
     };
   } catch (error) {
     return {
