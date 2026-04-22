@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 export interface NotificationItem {
   id: string;
@@ -16,6 +17,13 @@ interface NotificationCenterProps {
   notifications: NotificationItem[];
   onMarkAllRead: () => void;
   onItemRead: (id: string) => void;
+}
+
+interface PopupPosition {
+  top: number;
+  left: number;
+  width: number;
+  maxHeight: number;
 }
 
 const SEVERITY_ORDER: Record<string, number> = { blocker: 0, warning: 1, info: 2 };
@@ -41,45 +49,80 @@ export function NotificationCenter({
   onItemRead,
 }: NotificationCenterProps) {
   const [open, setOpen] = useState(false);
-  const drawerRef = useRef<HTMLDivElement>(null);
+  const [mounted, setMounted] = useState(false);
+  const [position, setPosition] = useState<PopupPosition | null>(null);
+  const popupRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const unreadCount = notifications.filter((n) => n.unread).length;
+
+  const updatePosition = useCallback(() => {
+    const trigger = triggerRef.current;
+    if (!trigger) return;
+
+    const rect = trigger.getBoundingClientRect();
+    const viewportPadding = 16;
+    const popupWidth = Math.min(420, window.innerWidth - viewportPadding * 2);
+    const left = Math.min(
+      Math.max(viewportPadding, rect.right - popupWidth),
+      window.innerWidth - popupWidth - viewportPadding
+    );
+    const top = Math.max(viewportPadding, rect.bottom + 12);
+    const maxHeight = Math.max(260, window.innerHeight - top - viewportPadding);
+
+    setPosition({ top, left, width: popupWidth, maxHeight });
+  }, []);
 
   const close = useCallback(() => {
     setOpen(false);
     triggerRef.current?.focus();
   }, []);
 
-  // Close on Escape
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   useEffect(() => {
     if (!open) return;
+
+    updatePosition();
+
     const handle = (e: KeyboardEvent) => {
       if (e.key === 'Escape') close();
     };
-    document.addEventListener('keydown', handle);
-    return () => document.removeEventListener('keydown', handle);
-  }, [open, close]);
 
-  // Close on outside click
+    const handleViewportChange = () => updatePosition();
+
+    document.addEventListener('keydown', handle);
+    window.addEventListener('resize', handleViewportChange);
+    window.addEventListener('scroll', handleViewportChange, true);
+    return () => {
+      document.removeEventListener('keydown', handle);
+      window.removeEventListener('resize', handleViewportChange);
+      window.removeEventListener('scroll', handleViewportChange, true);
+    };
+  }, [open, close, updatePosition]);
+
   useEffect(() => {
     if (!open) return;
-    const handle = (e: MouseEvent) => {
+
+    const handle = (e: PointerEvent) => {
       if (
-        drawerRef.current &&
-        !drawerRef.current.contains(e.target as Node) &&
+        popupRef.current &&
+        !popupRef.current.contains(e.target as Node) &&
         !triggerRef.current?.contains(e.target as Node)
       ) {
         close();
       }
     };
-    document.addEventListener('mousedown', handle);
-    return () => document.removeEventListener('mousedown', handle);
+
+    document.addEventListener('pointerdown', handle);
+    return () => document.removeEventListener('pointerdown', handle);
   }, [open, close]);
 
-  // Trap focus inside drawer
   useEffect(() => {
-    if (!open || !drawerRef.current) return;
-    const first = drawerRef.current.querySelector<HTMLElement>(
+    if (!open || !popupRef.current) return;
+
+    const first = popupRef.current.querySelector<HTMLElement>(
       'button, [href], input, [tabindex]:not([tabindex="-1"])'
     );
     first?.focus();
@@ -87,41 +130,32 @@ export function NotificationCenter({
 
   const grouped = groupBySeverity(notifications);
 
-  return (
-    <>
-      <div className="notification-shell">
-        <button
-          ref={triggerRef}
-          type="button"
-          className="notification-bell"
-          aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ''}`}
-          aria-expanded={open}
-          aria-controls="notification-center-drawer"
-          onClick={() => setOpen((p) => !p)}
-        >
-          <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-            <path
-              d="M10 2a6 6 0 0 0-6 6v2.5L2.5 12v1h15v-1L16 10.5V8a6 6 0 0 0-6-6zm0 16a2 2 0 0 0 2-2H8a2 2 0 0 0 2 2z"
-              fill="currentColor"
-            />
-          </svg>
-          {unreadCount > 0 && <span className="notification-count">{unreadCount}</span>}
-        </button>
-      </div>
-
-      {open && (
-        <>
-          <div className="notification-backdrop" aria-hidden="true" onClick={close} />
-          <aside
-            ref={drawerRef}
-            id="notification-center-drawer"
-            className="notification-center-drawer"
+  const popup =
+    open && mounted && position
+      ? createPortal(
+          <div
+            ref={popupRef}
+            id="notification-center-popup"
+            className="notification-center-popup"
             role="dialog"
-            aria-modal="true"
+            aria-modal="false"
             aria-label="Notification center"
+            style={{
+              top: `${position.top}px`,
+              left: `${position.left}px`,
+              width: `${position.width}px`,
+              maxHeight: `${position.maxHeight}px`,
+            }}
           >
             <div className="notification-center-header">
-              <h2 className="notification-center-title">Notifications</h2>
+              <div>
+                <h2 className="notification-center-title">Notifications</h2>
+                <p className="notification-center-subtitle">
+                  {notifications.length > 0
+                    ? `${notifications.length} updates in your queue`
+                    : 'No new updates right now'}
+                </p>
+              </div>
               <div className="notification-center-actions">
                 {unreadCount > 0 && (
                   <button
@@ -200,9 +234,39 @@ export function NotificationCenter({
                 Open reviews
               </Link>
             </div>
-          </aside>
-        </>
-      )}
+          </div>,
+          document.body
+        )
+      : null;
+
+  return (
+    <>
+      <div className="notification-shell">
+        <button
+          ref={triggerRef}
+          type="button"
+          className="notification-bell"
+          aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ''}`}
+          aria-expanded={open}
+          aria-haspopup="dialog"
+          aria-controls="notification-center-popup"
+          onClick={() => {
+            if (!open) {
+              updatePosition();
+            }
+            setOpen((prev) => !prev);
+          }}
+        >
+          <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path
+              d="M10 2a6 6 0 0 0-6 6v2.5L2.5 12v1h15v-1L16 10.5V8a6 6 0 0 0-6-6zm0 16a2 2 0 0 0 2-2H8a2 2 0 0 0 2 2z"
+              fill="currentColor"
+            />
+          </svg>
+          {unreadCount > 0 && <span className="notification-count">{unreadCount}</span>}
+        </button>
+      </div>
+      {popup}
     </>
   );
 }

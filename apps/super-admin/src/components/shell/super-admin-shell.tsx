@@ -14,15 +14,6 @@ import { SuperAdminShortcutsOverlay } from './super-admin-shortcuts-overlay';
 
 const SIDEBAR_COLLAPSED_KEY = 'super-admin-sidebar-collapsed';
 
-function loadSidebarCollapsedState() {
-  if (typeof window === 'undefined') return false;
-  try {
-    return localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === 'true';
-  } catch {
-    return false;
-  }
-}
-
 export function SuperAdminShell({
   session,
   children,
@@ -32,12 +23,20 @@ export function SuperAdminShell({
 }) {
   const { language, setLanguage } = useSuperAdminUiLanguage();
   const pathname = usePathname();
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(loadSidebarCollapsedState);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
 
   const gPressed = useRef(false);
   const gTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    try {
+      setSidebarCollapsed(localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === 'true');
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
 
   const toggleSidebarCollapsed = useCallback(() => {
     setSidebarCollapsed((prev) => {
