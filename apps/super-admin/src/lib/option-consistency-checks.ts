@@ -181,7 +181,7 @@ export function summarizeOptionConsistency(
   };
 }
 
-export function deriveOptionDrawerWarnings(
+export function deriveOptionWizardWarnings(
   option: TourStudioOptionCard,
   allOptions: TourStudioOptionCard[]
 ): OptionConsistencyIssue[] {

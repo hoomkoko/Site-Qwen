@@ -4,49 +4,26 @@ import { ControlPageHeader, ErrorState } from '@/components/ui/control-plane-pri
 import { TourStudioWorkspace } from '@/components/studio/tour-studio-workspace';
 import type { TourStudioSection } from '@/components/studio/tour-studio-sections';
 import { resolveTourStudioSection } from '@/components/studio/tour-studio-sections';
-import { resolveStudioTab } from '@/components/studio/tour-studio-tab-defs';
 import { AdminGatewayError } from '@/lib/admin-gateway';
 import { getSuperAdminTourStudio } from '@/lib/super-admin-studio-data';
-import { getMediaLibraryData, getSuperAdminMigrationFlags } from '@/lib/super-admin-control-data';
+import { getMediaLibraryData } from '@/lib/super-admin-control-data';
 import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
 
 interface TourStudioPageProps {
   params: Promise<{ tourId: string }>;
   searchParams: Promise<{
-    actionStatus?: string;
-    actionMessage?: string;
-    releaseStatus?: string;
-    releaseMessage?: string;
     section?: string;
-    tab?: string;
-    preview?: string;
   }>;
 }
 
 export default async function TourStudioPageContent({ params, searchParams }: TourStudioPageProps) {
   await requireSuperAdminSurfaceAccess('tours');
-  const migrationFlags = getSuperAdminMigrationFlags();
 
   const { tourId } = await params;
   const feedback = await searchParams;
-  const feedbackStatusValue = feedback.actionStatus ?? feedback.releaseStatus;
-  const feedbackMessageValue = feedback.actionMessage ?? feedback.releaseMessage;
-  const releaseFeedbackStatus =
-    feedbackStatusValue === 'success'
-      ? 'success'
-      : feedbackStatusValue === 'error'
-        ? 'error'
-        : null;
-  const releaseFeedbackMessage =
-    typeof feedbackMessageValue === 'string' && feedbackMessageValue.trim().length > 0
-      ? feedbackMessageValue.trim()
-      : null;
   const requestedSection: TourStudioSection | undefined = resolveTourStudioSection(
     feedback.section
   );
-  const previewRequested =
-    feedback.preview === '1' || feedback.preview === 'true' || feedback.preview === 'yes';
-  const initialTab = resolveStudioTab(feedback.tab);
 
   const studio = await getSuperAdminTourStudio(tourId).catch((error) => {
     if (error instanceof AdminGatewayError) return error;
@@ -90,12 +67,7 @@ export default async function TourStudioPageContent({ params, searchParams }: To
     <TourStudioWorkspace
       studio={studio}
       mediaAssets={mediaAssets}
-      releaseFeedbackStatus={releaseFeedbackStatus}
-      releaseFeedbackMessage={releaseFeedbackMessage}
       initialSection={requestedSection}
-      initialTab={initialTab}
-      showPhase3Nav={migrationFlags.tourStudioPhase3Nav}
-      initialPreviewOpen={previewRequested}
     />
   );
 }

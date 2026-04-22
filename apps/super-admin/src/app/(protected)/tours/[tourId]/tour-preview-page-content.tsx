@@ -6,10 +6,7 @@ import { MediaImage } from '@/components/ui';
 import { ControlPageHeader, SeverityBadge } from '@/components/ui/control-plane-primitives';
 import { analyzePreviewQa } from '@/components/studio/preview-qa-engine';
 import { AdminGatewayError } from '@/lib/admin-gateway';
-import {
-  getResolvedOptionPickupZones,
-  isPickupEnabledFromMeetingOverride,
-} from '@/lib/operational-master-data';
+import { isPickupEnabledFromMeetingOverride } from '@/lib/operational-master-data';
 import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
 import { getSuperAdminTourStudio } from '@/lib/super-admin-studio-data';
 
@@ -52,9 +49,6 @@ export default async function TourPreviewPageContent({ params, searchParams }: P
   const defaultPickupEnabled = defaultOption
     ? isPickupEnabledFromMeetingOverride(defaultOption.meetingOverride, defaultOption.meetingPoint)
     : false;
-  const defaultPickupZones = defaultOption
-    ? getResolvedOptionPickupZones(defaultOption.optionContent)
-    : [];
 
   const sectionHref = (section: string) => `/tours/${tourId}?section=${section}`;
   const warningItems: {
@@ -349,14 +343,8 @@ export default async function TourPreviewPageContent({ params, searchParams }: P
                     {defaultPickupEnabled ? (
                       <>
                         <div className="preview-cart-row">
-                          <span>Pickup zone</span>
-                          <strong>
-                            {defaultPickupZones.length > 0 ? (
-                              defaultPickupZones.map((zone) => zone.label).join(', ')
-                            ) : (
-                              <span className="preview-missing">Shared zone required</span>
-                            )}
-                          </strong>
+                          <span>Pickup</span>
+                          <strong>{studio.pickupSummary ?? 'Pickup configured'}</strong>
                         </div>
                         <div className="preview-cart-row">
                           <span>Hotel name</span>

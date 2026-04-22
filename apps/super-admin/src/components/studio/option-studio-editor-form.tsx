@@ -625,8 +625,6 @@ export function OptionStudioEditorForm({
   ageRanges,
   seasonPresets,
   initialSection,
-  drawerMode,
-  onBackToProduct,
   onSaveSuccess,
   onDirtyChange,
 }: {
@@ -637,8 +635,6 @@ export function OptionStudioEditorForm({
   ageRanges?: SuperAdminAgeRange[];
   seasonPresets?: SuperAdminSeasonPreset[];
   initialSection?: OptionEditorSectionId;
-  drawerMode?: boolean;
-  onBackToProduct?: () => void;
   onSaveSuccess?: (result: StudioMutationState, intent: OptionStudioSubmitIntent) => void;
   onDirtyChange?: (dirty: boolean) => void;
 }) {
@@ -819,10 +815,6 @@ export function OptionStudioEditorForm({
     currentSectionIndex >= 0 && currentSectionIndex < OPTION_EDITOR_SECTIONS.length - 1
       ? OPTION_EDITOR_SECTIONS[currentSectionIndex + 1]?.id
       : null;
-  const handleBackToProduct = () => {
-    if (!confirmDiscard()) return;
-    onBackToProduct?.();
-  };
 
   const setSubmitIntent = (intent: OptionStudioSubmitIntent) => {
     submitIntentRef.current = intent;
@@ -837,8 +829,6 @@ export function OptionStudioEditorForm({
     >
       <input type="hidden" name="tourId" value={tourId} />
       {!isCreate ? <input type="hidden" name="optionId" value={option.id} /> : null}
-      {drawerMode && isCreate ? <input type="hidden" name="createMode" value="drawer" /> : null}
-      <input type="hidden" name="editorContext" value={drawerMode ? 'drawer' : 'page'} />
       {shouldAutoDefault ? <input type="hidden" name="isDefault" value="on" /> : null}
 
       <header className="studio-guided-form-header">
@@ -849,14 +839,12 @@ export function OptionStudioEditorForm({
             Use the approved 4-step flow to define setup, logistics, availability, pricing, and
             cut-off details.
           </p>
-          {!drawerMode && (
-            <GuardedBackLink
-              href={`/tours/${tourId}?section=options`}
-              confirmDiscard={confirmDiscard}
-            >
-              ← Back to product
-            </GuardedBackLink>
-          )}
+          <GuardedBackLink
+            href={`/tours/${tourId}?section=options`}
+            confirmDiscard={confirmDiscard}
+          >
+            ← Back to product
+          </GuardedBackLink>
         </div>
         <StatusBadge tone={option.state}>{option.state}</StatusBadge>
       </header>
@@ -901,18 +889,12 @@ export function OptionStudioEditorForm({
               </button>
             ))}
           </div>
-          {drawerMode ? (
-            <button type="button" className="control-secondary-link" onClick={handleBackToProduct}>
-              Back to product
-            </button>
-          ) : (
-            <GuardedBackLink
-              href={`/tours/${tourId}?section=options`}
-              confirmDiscard={confirmDiscard}
-            >
-              ← Back to product
-            </GuardedBackLink>
-          )}
+          <GuardedBackLink
+            href={`/tours/${tourId}?section=options`}
+            confirmDiscard={confirmDiscard}
+          >
+            ← Back to product
+          </GuardedBackLink>
         </aside>
 
         <div className="ts-option-wizard-main">
@@ -1626,7 +1608,7 @@ export function OptionStudioEditorForm({
             </div>
             <div className="ts-option-step-cluster-head">
               <h4>Capacity</h4>
-              <p>Set passenger limits, release windows, and slot-level overrides.</p>
+              <p>Set passenger limits and per-slot capacity overrides.</p>
             </div>
             <div className="studio-form-grid">
               <label className="field">
@@ -1667,16 +1649,6 @@ export function OptionStudioEditorForm({
                   step="1"
                   name="perBookingMax"
                   defaultValue={toInputValue(capacityRules?.perBookingMax)}
-                />
-              </label>
-              <label className="field">
-                <span>Release window hours</span>
-                <input
-                  type="number"
-                  min="0"
-                  step="1"
-                  name="releaseWindowHours"
-                  defaultValue={toInputValue(capacityRules?.releaseWindowHours)}
                 />
               </label>
             </div>
@@ -2457,9 +2429,7 @@ export function OptionStudioEditorForm({
       {isDirty ? (
         <UnsavedChangesBar message="You have unsaved option changes. Save before leaving this editor." />
       ) : null}
-      <div
-        className={`sticky-action-bar sticky-action-bar-save-only${drawerMode ? 'ts-drawer-sticky-bar' : ''}`}
-      >
+      <div className="sticky-action-bar sticky-action-bar-save-only">
         <div>
           <strong>
             {nextSection ? 'Save this step' : isCreate ? 'Create option' : 'Finish option setup'}
@@ -2467,7 +2437,7 @@ export function OptionStudioEditorForm({
           <span>Current step: {currentSection.replaceAll('-', ' ')}</span>
         </div>
         <div className="sticky-action-bar-actions">
-          {!isCreate || drawerMode ? (
+          {!isCreate ? (
             <StudioSubmitButton
               idleLabel="Save and exit"
               pendingLabel="Saving..."

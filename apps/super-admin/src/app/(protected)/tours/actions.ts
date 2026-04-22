@@ -678,7 +678,6 @@ async function buildOptionPayload(formData: FormData) {
   const minGuests = parseOptionalInteger(formData.get('minGuests'));
   const maxGuests = parseOptionalInteger(formData.get('maxGuests'));
   const perBookingMax = parseOptionalInteger(formData.get('perBookingMax'));
-  const releaseWindowHours = parseOptionalInteger(formData.get('releaseWindowHours'));
   const slotOverrides = parseCapacitySlotOverrides(formData.get('slotOverrides'));
   const logisticsMode = parseOptionalText(formData.get('logisticsMode'));
   const pickupEnabled = logisticsMode
@@ -972,7 +971,6 @@ async function buildOptionPayload(formData: FormData) {
     minGuests !== null ||
     maxGuests !== null ||
     perBookingMax !== null ||
-    releaseWindowHours !== null ||
     slotOverrides.length > 0;
 
   return {
@@ -1040,7 +1038,6 @@ async function buildOptionPayload(formData: FormData) {
           minGuests,
           maxGuests,
           perBookingMax,
-          releaseWindowHours,
           slotOverrides,
         }
       : null,
@@ -1382,8 +1379,6 @@ export async function createOptionStudioAction(
   formData: FormData
 ): Promise<StudioMutationState> {
   await requireToursSurfaceAccess();
-  const createMode =
-    typeof formData.get('createMode') === 'string' ? String(formData.get('createMode')) : null;
   const payload = await buildOptionPayload(formData);
   const parsed = superAdminOptionStudioCreateSchema.safeParse(payload);
 
@@ -1445,14 +1440,6 @@ export async function createOptionStudioAction(
     }
 
     revalidateCatalogPaths(parsed.data.tourId, created.id);
-    if (createMode === 'drawer') {
-      return {
-        status: 'success',
-        message: 'Option created and synced to Tour Studio.',
-        entityId: created.id,
-      };
-    }
-
     return {
       status: 'success',
       message: 'Option created and synced to Tour Studio.',
@@ -1496,10 +1483,6 @@ export async function updateOptionStudioAction(
     const saveIntent = rawSaveIntent.startsWith('continue:') ? 'continue' : rawSaveIntent;
     const continueSection =
       saveIntent === 'continue' ? rawSaveIntent.slice('continue:'.length) : null;
-    const editorContext =
-      typeof formData.get('editorContext') === 'string'
-        ? String(formData.get('editorContext')).trim().toLowerCase()
-        : 'page';
     const existingOptions = await listTourOptionDefaults(parsed.data.tourId);
     const hasAnotherDefault = existingOptions.some(
       (option) =>
@@ -1553,14 +1536,14 @@ export async function updateOptionStudioAction(
     }
 
     revalidateCatalogPaths(parsed.data.tourId, parsed.data.optionId);
-    if (saveIntent === 'exit' && editorContext !== 'drawer') {
+    if (saveIntent === 'exit') {
       return {
         status: 'success',
         message: 'Option changes saved to the shared admin gateway.',
         redirectTo: `/tours/${parsed.data.tourId}?section=options`,
       };
     }
-    if (saveIntent === 'continue' && editorContext !== 'drawer' && continueSection) {
+    if (saveIntent === 'continue' && continueSection) {
       return {
         status: 'success',
         message: 'Option changes saved to the shared admin gateway.',
@@ -1979,7 +1962,7 @@ export async function deleteChannelMappingAction(formData: FormData) {
   );
 }
 
-// ─── Option quick actions (drawer) ───────────────────────────────────────────
+// ─── Option quick actions ────────────────────────────────────────────────────
 
 interface OptionActionResult {
   success: boolean;
