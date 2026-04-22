@@ -320,8 +320,6 @@ export function getOptionEditorSectionCompletion(
     (option.timeSlots.length > 0 ? 'START_TIME' : 'OPENING_HOURS');
   const datePlanIds = getOptionReusableDatePlanIds(option.optionContent);
   const slotDefinitions = asRecordArray(operations?.slotDefinitions);
-  const requiredQuestions = asRecordArray(guestExperience?.requiredQuestions);
-  const conditionalQuestions = asRecordArray(guestExperience?.conditionalQuestions);
   const addons = asRecordArray(guestExperience?.addons);
   const travelerTypePricing = asRecordArray(pricing?.travelerTypePricing);
   const pricingDateBlocks = asRecordArray(pricing?.pricingDateBlocks);

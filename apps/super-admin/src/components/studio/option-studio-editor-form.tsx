@@ -591,87 +591,6 @@ const optionAddonColumns: ColumnDef[] = [
   { key: 'description', label: 'Description', type: 'text', placeholder: 'Optional' },
 ];
 
-const requiredQuestionColumns: ColumnDef[] = [
-  {
-    key: 'question',
-    label: 'Question',
-    type: 'text',
-    placeholder: 'e.g. Dietary requirements?',
-  },
-  { key: 'hint', label: 'Hint', type: 'text', placeholder: 'Optional helper text' },
-  {
-    key: 'questionType',
-    label: 'Type',
-    type: 'select',
-    options: [
-      { value: 'short_text', label: 'Short text' },
-      { value: 'long_text', label: 'Long text' },
-      { value: 'single_select', label: 'Select' },
-      { value: 'yes_no', label: 'Yes / No' },
-      { value: 'number', label: 'Number' },
-    ],
-    width: '130px',
-  },
-  {
-    key: 'selectOptions',
-    label: 'Select choices',
-    type: 'text',
-    placeholder: 'Comma-separated (for Select type)',
-  },
-];
-
-const conditionalQuestionColumns: ColumnDef[] = [
-  {
-    key: 'question',
-    label: 'Question',
-    type: 'text',
-    placeholder: 'e.g. Confirm you can swim',
-  },
-  {
-    key: 'hint',
-    label: 'Hint',
-    type: 'text',
-    placeholder: 'Optional helper text',
-  },
-  {
-    key: 'questionType',
-    label: 'Type',
-    type: 'select',
-    options: [
-      { value: 'short_text', label: 'Short text' },
-      { value: 'long_text', label: 'Long text' },
-      { value: 'single_select', label: 'Select' },
-      { value: 'yes_no', label: 'Yes / No' },
-      { value: 'number', label: 'Number' },
-    ],
-    width: '130px',
-  },
-  {
-    key: 'selectOptions',
-    label: 'Select choices',
-    type: 'text',
-    placeholder: 'Comma-separated (for Select type)',
-  },
-  {
-    key: 'visibilityRule',
-    label: 'Visibility',
-    type: 'select',
-    options: [
-      { value: 'none', label: 'Custom condition' },
-      { value: 'logistics_mode_pickup', label: 'When pickup mode' },
-      { value: 'logistics_mode_meeting_point', label: 'When meeting-point mode' },
-      { value: 'logistics_mode_none', label: 'When logistics not set' },
-    ],
-    width: '190px',
-  },
-  {
-    key: 'condition',
-    label: 'Condition',
-    type: 'text',
-    placeholder: 'e.g. when addOn:photo_package=yes',
-  },
-];
-
 const slotDefinitionColumns: ColumnDef[] = [
   { key: 'label', label: 'Label', type: 'text', placeholder: 'e.g. Morning' },
   { key: 'startTime', label: 'Start time', type: 'text', placeholder: '09:00', width: '100px' },
@@ -832,9 +751,6 @@ export function OptionStudioEditorForm({
     asString(operationsContent?.availabilityType) ??
     (option.timeSlots.length > 0 ? 'START_TIME' : 'OPENING_HOURS');
   const [availabilityTypeState, setAvailabilityTypeState] = useState(derivedAvailabilityType);
-  const [conditionalQuestionsEnabled, setConditionalQuestionsEnabled] = useState(
-    asRecordArray(guestExperienceContent?.conditionalQuestions).length > 0
-  );
   const [pricingTypeState, setPricingTypeState] = useState(option.pricingType);
   const [selectedAgeRangeIds, setSelectedAgeRangeIds] = useState<TravelerCategoryId[]>(
     initialTravelerCategoryIds
@@ -849,11 +765,18 @@ export function OptionStudioEditorForm({
   ].includes(pricingTypeState);
   const derivedLogisticsMode: 'none' | 'pickup' | 'meeting-point' = pickupEnabledDefault
     ? 'pickup'
-    : option.meetingPoint || asString(meetingOverride?.label)
-      ? 'meeting-point'
-      : 'none';
+    : 'meeting-point';
   const [logisticsMode, setLogisticsMode] = useState<'none' | 'pickup' | 'meeting-point'>(
     derivedLogisticsMode
+  );
+  const [privateActivityState, setPrivateActivityState] = useState(
+    asBoolean(identityContent?.isPrivate ?? identityContent?.privateFlag) === true
+  );
+  const [wheelchairAccessibilityState, setWheelchairAccessibilityState] = useState(
+    asBoolean(asRecord(guestExperienceContent?.accessibility)?.wheelchairAccessible) === true
+  );
+  const [skipTheLineEnabled, setSkipTheLineEnabled] = useState(
+    Object.values(asRecord(guestExperienceContent?.skipTheLine) ?? {}).some(Boolean)
   );
   const [pickupZoneSelectionRows, setPickupZoneSelectionRows] = useState<RowData[]>(() =>
     parsePickupZoneSelections(operationsContent, pickupZoneIds)
@@ -905,13 +828,6 @@ export function OptionStudioEditorForm({
   const [addonRows, setAddonRows] = useState<RowData[]>(() =>
     parseOptionAddons(guestExperienceContent?.addons)
   );
-  const [requiredQuestionRows, setRequiredQuestionRows] = useState<RowData[]>(() =>
-    parseRows(
-      guestExperienceContent?.requiredQuestions,
-      ['question', 'hint', 'questionType', 'selectOptions'],
-      'required-question'
-    )
-  );
   const [slotDefinitionRows, setSlotDefinitionRows] = useState<RowData[]>(() => {
     const structuredRows = parseRows(
       operationsContent?.slotDefinitions,
@@ -949,14 +865,6 @@ export function OptionStudioEditorForm({
     )
   );
   const [selectedSlotTemplateId, setSelectedSlotTemplateId] = useState('');
-  const [conditionalQuestionRows, setConditionalQuestionRows] = useState<RowData[]>(() =>
-    parseRows(
-      guestExperienceContent?.conditionalQuestions,
-      ['question', 'hint', 'questionType', 'selectOptions', 'visibilityRule', 'condition'],
-      'conditional-question'
-    )
-  );
-
   useEffect(() => {
     if (state.status === 'success') {
       const submitIntent = submitIntentRef.current;
@@ -1105,15 +1013,15 @@ export function OptionStudioEditorForm({
               </StatusBadge>
             </div>
             <p>
-              Define the option identity, traveler setup, and guide coverage before moving into
-              operational details.
+              Define the customer-facing option setup first, then handle schedule, pricing, and
+              logistics in the next steps.
             </p>
             <div className="ts-option-step-cluster">
               <div className="ts-option-step-cluster-head">
                 <h4>Identity</h4>
                 <p>
-                  Keep the option easy to scan, easy to distinguish, and clear in storefront
-                  summaries.
+                  Keep the option easy to scan, distinct from other options, and grounded in the
+                  setup details guests need first.
                 </p>
               </div>
               <div className="studio-form-grid">
@@ -1122,46 +1030,12 @@ export function OptionStudioEditorForm({
                   <input type="text" name="title" defaultValue={option.title} required />
                 </label>
                 <label className="field">
-                  <span>Reference code</span>
+                  <span>Option reference code</span>
                   <input
                     type="text"
                     name="internalLabel"
                     defaultValue={asString(identityContent?.internalLabel)}
-                    placeholder="Internal option reference"
-                  />
-                </label>
-                <label className="field">
-                  <span>Variant label</span>
-                  <input
-                    type="text"
-                    name="variantLabel"
-                    defaultValue={asString(merchandisingContent?.variantLabel)}
-                  />
-                </label>
-                <label className="field">
-                  <span>Status</span>
-                  <select name="status" defaultValue={option.status}>
-                    <option value="active">Active</option>
-                    <option value="draft">Draft</option>
-                    <option value="inactive">Inactive</option>
-                  </select>
-                </label>
-                <label className="field">
-                  <span>Sort order</span>
-                  <input
-                    type="number"
-                    min="0"
-                    step="1"
-                    name="sortOrder"
-                    defaultValue={option.sortOrder ?? ''}
-                  />
-                </label>
-                <label className="field">
-                  <span>Option category (internal)</span>
-                  <input
-                    type="text"
-                    name="optionType"
-                    defaultValue={asString(identityContent?.optionType)}
+                    placeholder="Supplier or operational reference"
                   />
                 </label>
                 <label className="field field-span-full">
@@ -1211,6 +1085,22 @@ export function OptionStudioEditorForm({
                   />
                 </label>
               </div>
+              <input type="hidden" name="status" value={option.status} />
+              <input
+                type="hidden"
+                name="sortOrder"
+                value={option.sortOrder !== null ? String(option.sortOrder) : ''}
+              />
+              <input
+                type="hidden"
+                name="optionType"
+                value={asString(identityContent?.optionType) ?? ''}
+              />
+              <input
+                type="hidden"
+                name="variantLabel"
+                value={asString(merchandisingContent?.variantLabel) ?? ''}
+              />
               <input type="hidden" name="summaryBullets" value={joinLines(option.summaryBullets)} />
               <input
                 type="hidden"
@@ -1247,82 +1137,137 @@ export function OptionStudioEditorForm({
               <div className="studio-checkbox-grid">
                 <label className="studio-checkbox">
                   <input
-                    type="checkbox"
+                    type="radio"
                     name="privateFlag"
-                    defaultChecked={asBoolean(
-                      identityContent?.isPrivate ?? identityContent?.privateFlag
-                    )}
+                    value="true"
+                    checked={privateActivityState}
+                    onChange={() => {
+                      setPrivateActivityState(true);
+                      markDirty();
+                    }}
                   />
                   <span>Private activity</span>
                 </label>
                 <label className="studio-checkbox">
                   <input
-                    type="checkbox"
-                    name="isDefault"
-                    defaultChecked={shouldAutoDefault ? true : option.isDefault}
-                    disabled={shouldAutoDefault}
+                    type="radio"
+                    name="privateFlag"
+                    value="false"
+                    checked={!privateActivityState}
+                    onChange={() => {
+                      setPrivateActivityState(false);
+                      markDirty();
+                    }}
                   />
-                  <span>Default option</span>
-                </label>
-                <label className="studio-checkbox">
-                  <input type="checkbox" name="isPopular" defaultChecked={option.isPopular} />
-                  <span>Popular option</span>
+                  <span>Shared activity</span>
                 </label>
                 <label className="studio-checkbox">
                   <input
-                    type="checkbox"
+                    type="radio"
                     name="wheelchairAccessible"
-                    defaultChecked={asBoolean(
-                      asRecord(guestExperienceContent?.accessibility)?.wheelchairAccessible
-                    )}
+                    value="true"
+                    checked={wheelchairAccessibilityState}
+                    onChange={() => {
+                      setWheelchairAccessibilityState(true);
+                      markDirty();
+                    }}
                   />
                   <span>Wheelchair accessible</span>
                 </label>
+                <label className="studio-checkbox">
+                  <input
+                    type="radio"
+                    name="wheelchairAccessible"
+                    value="false"
+                    checked={!wheelchairAccessibilityState}
+                    onChange={() => {
+                      setWheelchairAccessibilityState(false);
+                      markDirty();
+                    }}
+                  />
+                  <span>Not wheelchair accessible</span>
+                </label>
               </div>
+              <input
+                type="hidden"
+                name="isDefault"
+                value={shouldAutoDefault || option.isDefault ? 'on' : ''}
+              />
+              <input type="hidden" name="isPopular" value={option.isPopular ? 'on' : ''} />
               <div className="field field-span-full">
                 <span>Skip-the-line access</span>
                 <div className="studio-checkbox-grid">
                   <label className="studio-checkbox">
                     <input
-                      type="checkbox"
-                      name="skipTheLineTickets"
-                      defaultChecked={asBoolean(
-                        asRecord(guestExperienceContent?.skipTheLine)?.tickets
-                      )}
+                      type="radio"
+                      name="skipTheLineEnabled"
+                      value="yes"
+                      checked={skipTheLineEnabled}
+                      onChange={() => {
+                        setSkipTheLineEnabled(true);
+                        markDirty();
+                      }}
                     />
-                    <span>Skip the line to get tickets</span>
+                    <span>Yes</span>
                   </label>
                   <label className="studio-checkbox">
                     <input
-                      type="checkbox"
-                      name="skipTheLineEntrance"
-                      defaultChecked={asBoolean(
-                        asRecord(guestExperienceContent?.skipTheLine)?.separateEntrance
-                      )}
+                      type="radio"
+                      name="skipTheLineEnabled"
+                      value="no"
+                      checked={!skipTheLineEnabled}
+                      onChange={() => {
+                        setSkipTheLineEnabled(false);
+                        markDirty();
+                      }}
                     />
-                    <span>Separate entrance</span>
-                  </label>
-                  <label className="studio-checkbox">
-                    <input
-                      type="checkbox"
-                      name="skipTheLineSecurity"
-                      defaultChecked={asBoolean(
-                        asRecord(guestExperienceContent?.skipTheLine)?.expressSecurity
-                      )}
-                    />
-                    <span>Express security</span>
-                  </label>
-                  <label className="studio-checkbox">
-                    <input
-                      type="checkbox"
-                      name="skipTheLineElevator"
-                      defaultChecked={asBoolean(
-                        asRecord(guestExperienceContent?.skipTheLine)?.expressElevators
-                      )}
-                    />
-                    <span>Express elevators</span>
+                    <span>No</span>
                   </label>
                 </div>
+                {skipTheLineEnabled ? (
+                  <div className="studio-checkbox-grid" style={{ marginTop: 12 }}>
+                    <label className="studio-checkbox">
+                      <input
+                        type="checkbox"
+                        name="skipTheLineTickets"
+                        defaultChecked={asBoolean(
+                          asRecord(guestExperienceContent?.skipTheLine)?.tickets
+                        )}
+                      />
+                      <span>Skip the line to get tickets</span>
+                    </label>
+                    <label className="studio-checkbox">
+                      <input
+                        type="checkbox"
+                        name="skipTheLineEntrance"
+                        defaultChecked={asBoolean(
+                          asRecord(guestExperienceContent?.skipTheLine)?.separateEntrance
+                        )}
+                      />
+                      <span>Separate entrance</span>
+                    </label>
+                    <label className="studio-checkbox">
+                      <input
+                        type="checkbox"
+                        name="skipTheLineSecurity"
+                        defaultChecked={asBoolean(
+                          asRecord(guestExperienceContent?.skipTheLine)?.expressSecurity
+                        )}
+                      />
+                      <span>Express security</span>
+                    </label>
+                    <label className="studio-checkbox">
+                      <input
+                        type="checkbox"
+                        name="skipTheLineElevator"
+                        defaultChecked={asBoolean(
+                          asRecord(guestExperienceContent?.skipTheLine)?.expressElevators
+                        )}
+                      />
+                      <span>Express elevators</span>
+                    </label>
+                  </div>
+                ) : null}
               </div>
             </div>
           </section>
@@ -1330,14 +1275,14 @@ export function OptionStudioEditorForm({
           <section
             id="option-pricing-basis"
             className="studio-guided-section"
-            data-collapsed={currentSection !== 'option-setup' ? 'true' : undefined}
-            aria-hidden={currentSection !== 'option-setup'}
+            data-collapsed={currentSection !== 'availability-pricing' ? 'true' : undefined}
+            aria-hidden={currentSection !== 'availability-pricing'}
           >
             <div className="ts-option-step-cluster-head">
-              <h4>Pricing categories</h4>
+              <h4>Entry screen</h4>
               <p>
-                Choose one pricing basis for this option, then define which traveler types are
-                priced.
+                Start by defining the availability posture and the pricing structure this option
+                should use.
               </p>
             </div>
             <div className="studio-form-grid">
@@ -2169,7 +2114,7 @@ export function OptionStudioEditorForm({
                   Choose how guests reach the tour. Meeting point and pickup are mutually exclusive.
                 </p>
                 <div className="studio-radio-group">
-                  {(['none', 'meeting-point', 'pickup'] as const).map((mode) => (
+                  {(['meeting-point', 'pickup'] as const).map((mode) => (
                     <label key={mode} className="studio-checkbox">
                       <input
                         type="radio"
@@ -2182,11 +2127,9 @@ export function OptionStudioEditorForm({
                         }}
                       />
                       <span>
-                        {mode === 'none'
-                          ? 'None'
-                          : mode === 'meeting-point'
-                            ? 'Meeting point'
-                            : 'Pickup'}
+                        {mode === 'meeting-point'
+                          ? 'Customer goes to the starting point'
+                          : 'Customer gets picked up'}
                       </span>
                     </label>
                   ))}
@@ -2269,14 +2212,18 @@ export function OptionStudioEditorForm({
                   </label>
                   <label className="field">
                     <span>Arrival timing</span>
-                    <input
-                      type="text"
+                    <select
                       name="arrivalTimingNote"
-                      defaultValue={asString(
-                        asRecord(operationsContent?.logistics)?.arrivalTimingNote
-                      )}
-                      placeholder="e.g. Arrive 15 minutes before start"
-                    />
+                      defaultValue={
+                        asString(asRecord(operationsContent?.logistics)?.arrivalTimingNote) ??
+                        '15_minutes'
+                      }
+                    >
+                      <option value="at_start_time">Arrive at start time</option>
+                      <option value="10_minutes">Arrive 10 minutes before</option>
+                      <option value="15_minutes">Arrive 15 minutes before</option>
+                      <option value="30_minutes">Arrive 30 minutes before</option>
+                    </select>
                   </label>
                 </>
               ) : null}
@@ -2343,26 +2290,32 @@ export function OptionStudioEditorForm({
                     )}
                   </div>
                   <label className="field">
-                    <span>Pickup timing</span>
-                    <input
-                      type="text"
+                    <span>Pickup timing mode</span>
+                    <select
                       name="pickupTimingNote"
-                      defaultValue={asString(
-                        asRecord(operationsContent?.logistics)?.pickupTimingNote
-                      )}
-                      placeholder="e.g. 30 to 60 minutes before start"
-                    />
+                      defaultValue={
+                        asString(asRecord(operationsContent?.logistics)?.pickupTimingNote) ??
+                        'shared_window'
+                      }
+                    >
+                      <option value="shared_window">Shared time window</option>
+                      <option value="specific_time">Specific pickup time</option>
+                      <option value="provided_later">Provided after booking</option>
+                    </select>
                   </label>
                   <label className="field">
-                    <span>Pickup confirmation</span>
-                    <input
-                      type="text"
+                    <span>Pickup confirmation timing</span>
+                    <select
                       name="pickupConfirmationNote"
-                      defaultValue={asString(
-                        asRecord(operationsContent?.logistics)?.pickupConfirmationNote
-                      )}
-                      placeholder="e.g. Confirmed the evening before departure"
-                    />
+                      defaultValue={
+                        asString(asRecord(operationsContent?.logistics)?.pickupConfirmationNote) ??
+                        'day_before'
+                      }
+                    >
+                      <option value="instant">Instantly after booking</option>
+                      <option value="day_before">The day before the activity</option>
+                      <option value="same_day">On the day of the activity</option>
+                    </select>
                   </label>
                   <label className="field field-span-full">
                     <span>Pickup description</span>
@@ -2377,21 +2330,34 @@ export function OptionStudioEditorForm({
                 </>
               ) : null}
 
-              {logisticsMode !== 'none' ? (
+              {logisticsMode === 'meeting-point' || logisticsMode === 'pickup' ? (
                 <>
                   <label className="field">
-                    <span>Drop-off available</span>
-                    <select
-                      name="dropoffAvailable"
-                      defaultValue={
-                        asBoolean(asRecord(operationsContent?.logistics)?.dropoffAvailable)
-                          ? 'yes'
-                          : 'no'
-                      }
-                    >
-                      <option value="no">No</option>
-                      <option value="yes">Yes</option>
-                    </select>
+                    <span>Drop-off choice</span>
+                    <div className="studio-radio-group">
+                      <label className="studio-checkbox">
+                        <input
+                          type="radio"
+                          name="dropoffAvailable"
+                          value="no"
+                          defaultChecked={
+                            !asBoolean(asRecord(operationsContent?.logistics)?.dropoffAvailable)
+                          }
+                        />
+                        <span>No drop-off</span>
+                      </label>
+                      <label className="studio-checkbox">
+                        <input
+                          type="radio"
+                          name="dropoffAvailable"
+                          value="yes"
+                          defaultChecked={asBoolean(
+                            asRecord(operationsContent?.logistics)?.dropoffAvailable
+                          )}
+                        />
+                        <span>Drop-off is included</span>
+                      </label>
+                    </div>
                   </label>
                   <label className="field field-span-full">
                     <span>Drop-off details</span>
@@ -2417,12 +2383,6 @@ export function OptionStudioEditorForm({
                     onChange={markDirty}
                   />
                 </>
-              ) : null}
-
-              {logisticsMode === 'none' ? (
-                <p className="field-hint field-span-full">
-                  No meeting or pickup posture is configured yet for this option.
-                </p>
               ) : null}
             </div>
           </section>

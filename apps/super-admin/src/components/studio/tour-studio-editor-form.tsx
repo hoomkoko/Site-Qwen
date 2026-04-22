@@ -1,6 +1,6 @@
 ﻿'use client';
 
-import { useActionState, useCallback, useEffect, useMemo, useState } from 'react';
+import { useActionState, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import {
   createTourStudioAction,
@@ -217,6 +217,7 @@ export function TourStudioEditorForm({
   const [activeSection, setActiveSection] = useState<TourStudioSection | null>(
     initialSection ?? DEFAULT_TOUR_STUDIO_SECTION
   );
+  const formRef = useRef<HTMLFormElement>(null);
   const currentSection: TourStudioSection | null = requestedSection
     ? toCanonicalTourStudioSection(requestedSection)
     : activeSection
@@ -371,9 +372,42 @@ export function TourStudioEditorForm({
     currentSectionIndex >= 0 && currentSectionIndex < TOUR_STUDIO_SECTIONS.length - 1
       ? TOUR_STUDIO_SECTIONS[currentSectionIndex + 1]?.[0]
       : null;
+  const canContinueFromSection = useCallback(
+    (section: TourStudioSection | null) => {
+      const form = formRef.current;
+      if (!form || !section) return true;
+
+      const formData = new FormData(form);
+      if (section === 'create-new-product') {
+        const productLanguage = (formData.get('productLanguage') as string | null)?.trim();
+        const categoryId = (formData.get('categoryId') as string | null)?.trim();
+        if (!productLanguage || !categoryId) {
+          toast.error('Select the product language and category before continuing.');
+          return false;
+        }
+      }
+
+      if (section === 'locations') {
+        const destinationId = (formData.get('destinationId') as string | null)?.trim();
+        const locationId = (formData.get('locationId') as string | null)?.trim();
+        if (!destinationId || !locationId) {
+          toast.error('Select the destination and primary location before continuing.');
+          return false;
+        }
+      }
+
+      return true;
+    },
+    [toast]
+  );
 
   return (
-    <form action={formAction} className="studio-form studio-guided-form" onChange={markDirty}>
+    <form
+      ref={formRef}
+      action={formAction}
+      className="studio-form studio-guided-form"
+      onChange={markDirty}
+    >
       {!isCreate ? <input type="hidden" name="tourId" value={studio.tour.id} /> : null}
       {isCreate && createRedirectIntent ? (
         <input type="hidden" name="createRedirectIntent" value={createRedirectIntent} />
@@ -1411,7 +1445,10 @@ export function TourStudioEditorForm({
             <button
               type="button"
               className="control-ghost-button"
-              onClick={() => handleSectionSelect(nextSection)}
+              onClick={() => {
+                if (!canContinueFromSection(currentSection)) return;
+                handleSectionSelect(nextSection);
+              }}
             >
               Continue
             </button>
