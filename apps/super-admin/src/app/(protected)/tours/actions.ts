@@ -90,6 +90,18 @@ function parseJsonRows<T>(value: FormDataEntryValue | null): T[] {
 }
 
 function parseFaqEntries(value: FormDataEntryValue | null) {
+  const jsonRows = parseJsonRows<{ question?: unknown; answer?: unknown }>(value);
+  if (jsonRows.length > 0) {
+    return jsonRows
+      .map((row) => ({
+        question: parseOptionalText(row.question),
+        answer: parseOptionalText(row.answer),
+      }))
+      .filter((row): row is { question: string; answer: string } =>
+        Boolean(row.question && row.answer)
+      );
+  }
+
   return parseDelimitedRows(value, (parts) => {
     const [question, answer] = parts;
     if (!question || !answer) {
@@ -101,6 +113,31 @@ function parseFaqEntries(value: FormDataEntryValue | null) {
 }
 
 function parseItineraryEntries(value: FormDataEntryValue | null) {
+  const jsonRows = parseJsonRows<{
+    title?: unknown;
+    description?: unknown;
+    duration?: unknown;
+    type?: unknown;
+    lat?: unknown;
+    lng?: unknown;
+  }>(value);
+  if (jsonRows.length > 0) {
+    return jsonRows.map((row, index) => {
+      const lat =
+        typeof row.lat === 'string' || typeof row.lat === 'number' ? Number(row.lat) : null;
+      const lng =
+        typeof row.lng === 'string' || typeof row.lng === 'number' ? Number(row.lng) : null;
+
+      return {
+        title: parseOptionalText(row.title) || `Stop ${index + 1}`,
+        description: parseOptionalText(row.description) || '',
+        duration: parseOptionalText(row.duration) || '',
+        type: parseOptionalText(row.type) || 'Stop',
+        ...(Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : {}),
+      };
+    });
+  }
+
   return parseDelimitedRows(value, (parts, index) => {
     const [title, description, duration, type, latRaw, lngRaw] = parts;
     const lat = latRaw ? Number(latRaw) : null;

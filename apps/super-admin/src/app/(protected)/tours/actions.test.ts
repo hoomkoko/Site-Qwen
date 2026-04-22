@@ -76,4 +76,47 @@ describe('updateTourStudioAction', () => {
     });
     expect(revalidatePathMock).toHaveBeenCalledWith('/tours/tour-1');
   });
+
+  it('parses JSON itinerary rows from the inline repeater payload', async () => {
+    fetchAdminGatewayMock.mockResolvedValueOnce({} as never);
+
+    const formData = new FormData();
+    formData.set('tourId', 'tour-1');
+    formData.set('title', 'Bosphorus Sunset Cruise');
+    formData.set('status', 'draft');
+    formData.set(
+      'itineraryEntries',
+      JSON.stringify([
+        {
+          id: 'itinerary-1',
+          title: 'Galata Port',
+          description: 'Boarding point',
+          duration: '30 min',
+          type: 'visit',
+          lat: '41.0256',
+          lng: '28.9817',
+        },
+      ])
+    );
+
+    const result = await updateTourStudioAction({ status: 'idle', message: '' }, formData);
+
+    expect(result.status).toBe('success');
+
+    const [, init] = fetchAdminGatewayMock.mock.calls[0] ?? [];
+    const body = JSON.parse(String(init?.body)) as {
+      itinerary?: Array<Record<string, unknown>>;
+    };
+
+    expect(body.itinerary).toEqual([
+      {
+        title: 'Galata Port',
+        description: 'Boarding point',
+        duration: '30 min',
+        type: 'visit',
+        lat: 41.0256,
+        lng: 28.9817,
+      },
+    ]);
+  });
 });
