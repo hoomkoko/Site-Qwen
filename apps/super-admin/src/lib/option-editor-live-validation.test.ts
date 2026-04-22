@@ -27,7 +27,6 @@ function baseSnapshot(): OptionEditorLiveSnapshot {
     pricingTierCount: 1,
     pricingDateBlockCount: 0,
     addonCount: 1,
-    hasConnectivitySignals: true,
     hasCutoffSignals: true,
   };
 }
@@ -39,7 +38,6 @@ describe('option-editor-live-validation', () => {
     expect(completion).toEqual({
       'option-setup': 'ready',
       'meeting-point-pickup': 'ready',
-      'connectivity-settings': 'ready',
       'availability-pricing': 'ready',
       cutoff: 'ready',
     });

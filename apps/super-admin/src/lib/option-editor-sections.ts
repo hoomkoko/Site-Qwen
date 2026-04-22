@@ -1,7 +1,6 @@
 export const OPTION_EDITOR_SECTIONS = [
   { id: 'option-setup', label: 'Option setup' },
   { id: 'meeting-point-pickup', label: 'Meeting point or pickup' },
-  { id: 'connectivity-settings', label: 'Connectivity settings' },
   { id: 'availability-pricing', label: 'Availability & Pricing' },
   { id: 'cutoff', label: 'Cut-off' },
 ] as const;
@@ -18,7 +17,8 @@ const LEGACY_OPTION_SECTION_MAP = {
   'pricing-basis-traveler-types': 'option-setup',
   languages: 'option-setup',
   'meeting-pickup': 'meeting-point-pickup',
-  'booking-questions': 'connectivity-settings',
+  'booking-questions': 'availability-pricing',
+  'connectivity-settings': 'availability-pricing',
   'scheduling-date-plans': 'availability-pricing',
   'time-slots': 'availability-pricing',
   'pricing-tiers-date-pricing': 'availability-pricing',

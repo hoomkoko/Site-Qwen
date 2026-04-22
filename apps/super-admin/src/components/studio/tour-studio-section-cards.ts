@@ -19,45 +19,45 @@ export interface SectionCardDef {
   getCompletionState: (studio: SuperAdminTourStudio) => 'ready' | 'watch' | 'blocked';
 }
 
+function getProductLanguage(studio: SuperAdminTourStudio) {
+  if (
+    !studio.tourContent ||
+    typeof studio.tourContent !== 'object' ||
+    Array.isArray(studio.tourContent)
+  )
+    return '';
+  const admin =
+    'admin' in studio.tourContent &&
+    studio.tourContent.admin &&
+    typeof studio.tourContent.admin === 'object' &&
+    !Array.isArray(studio.tourContent.admin)
+      ? (studio.tourContent.admin as Record<string, unknown>)
+      : null;
+  return typeof admin?.productLanguage === 'string' ? admin.productLanguage.trim() : '';
+}
+
 export const SECTION_CARDS: SectionCardDef[] = [
   {
-    id: 'product-category',
-    overviewId: 'product-category',
-    label: 'Product category',
-    kicker: 'Identity and catalog placement',
+    id: 'create-new-product',
+    overviewId: 'create-new-product',
+    label: 'Create a new product',
+    kicker: 'Foundation and classification',
     getSummary: (s) =>
       [
         s.tour.category,
         s.tour.city,
-        s.destinationId ? 'Destination set' : null,
-        s.locationId ? 'Location set' : null,
+        s.categoryId ? 'Category set' : null,
+        getProductLanguage(s) ? 'Language set' : null,
       ]
         .filter(Boolean)
         .join(' · '),
     getWarnings: (s) => {
       const warnings: string[] = [];
-      if (!s.slug) warnings.push('Slug not set');
+      if (!getProductLanguage(s)) warnings.push('Product language missing');
       if (!s.categoryId) warnings.push('Category missing');
-      if (!s.destinationId) warnings.push('Destination missing');
-      if (!s.locationId) warnings.push('Location missing');
       return warnings;
     },
-    getCompletionState: (s) => getTourStudioSectionCompletion(s)['product-category'],
-  },
-  {
-    id: 'ai-content-creator',
-    overviewId: 'ai-content-creator',
-    label: 'AI content creator',
-    kicker: 'Drafting assistance',
-    getSummary: (s) =>
-      s.activeOptionsCount > 0
-        ? [s.fromPriceSummary, s.aggregatedLanguageSummary].filter(Boolean).join(' · ')
-        : 'No option rollup available yet',
-    getWarnings: (s) =>
-      s.activeOptionsCount > 0
-        ? []
-        : ['Create an option before relying on derived drafting context'],
-    getCompletionState: (s) => getTourStudioSectionCompletion(s)['ai-content-creator'],
+    getCompletionState: (s) => getTourStudioSectionCompletion(s)['create-new-product'],
   },
   {
     id: 'main-information',
@@ -84,7 +84,13 @@ export const SECTION_CARDS: SectionCardDef[] = [
       s.itineraryStops.length > 0
         ? `${s.itineraryStops.length} stop${s.itineraryStops.length === 1 ? '' : 's'} configured`
         : 'No itinerary stops configured',
-    getWarnings: (s) => (s.itineraryStops.length > 0 ? [] : ['Itinerary is missing']),
+    getWarnings: (s) => {
+      const warnings: string[] = [];
+      if (!s.destinationId) warnings.push('Destination missing');
+      if (!s.locationId) warnings.push('Primary location missing');
+      if (s.itineraryStops.length === 0) warnings.push('Itinerary is missing');
+      return warnings;
+    },
     getCompletionState: (s) => getTourStudioSectionCompletion(s).locations,
   },
   {
@@ -169,8 +175,7 @@ export const SECTION_CARDS: SectionCardDef[] = [
 ];
 
 export const SECTION_TO_TAB: Record<FormSection, TourStudioTabId> = {
-  'product-category': 'basics',
-  'ai-content-creator': 'basics',
+  'create-new-product': 'basics',
   'main-information': 'content',
   locations: 'content',
   keywords: 'seo-merch',
@@ -187,6 +192,6 @@ export function resolveTabForSection(section: FormSection) {
 export function getFirstSectionForTab(tabId: TourStudioTabId): FormSection {
   return (
     SECTION_CARDS.find((card) => TAB_OVERVIEW_IDS[tabId].includes(card.overviewId))?.id ??
-    'product-category'
+    'create-new-product'
   );
 }

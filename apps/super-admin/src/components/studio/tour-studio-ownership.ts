@@ -7,17 +7,10 @@ interface SectionOwnership {
 }
 
 const TOUR_STUDIO_OWNERSHIP: Record<TourStudioSection, SectionOwnership> = {
-  'product-category': {
-    summary: 'Product-owned shell identity and catalog placement.',
-    tourOwned: [
-      'Title, subtitle, slug, lifecycle, category, destination, location, marketing duration',
-    ],
+  'create-new-product': {
+    summary: 'Product-owned foundation settings and catalog classification.',
+    tourOwned: ['Product language, product category, initial draft posture, catalog placement'],
     optionOwned: [],
-  },
-  'ai-content-creator': {
-    summary: 'Product-owned AI drafting inputs and editorial review controls.',
-    tourOwned: ['AI prompt, generated drafts, review notes'],
-    optionOwned: ['Derived rollups can inform copy but do not own it'],
   },
   'main-information': {
     summary: 'Product-owned long-form and short-form marketing copy.',
@@ -56,7 +49,7 @@ const TOUR_STUDIO_OWNERSHIP: Record<TourStudioSection, SectionOwnership> = {
   options: {
     summary: 'Read-only product rollup derived from option-owned operations.',
     tourOwned: ['Derived from-price, language/logistics/cancellation summaries'],
-    optionOwned: ['Pricing, schedule, logistics, languages, policy, booking questions, add-ons'],
+    optionOwned: ['Pricing, schedule, logistics, languages, policy, cut-off, add-ons'],
   },
 };
 

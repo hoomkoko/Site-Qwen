@@ -48,7 +48,6 @@ describe('option-consistency-checks', () => {
     expect(getOptionEditorSectionCompletion(option)).toEqual({
       'option-setup': 'ready',
       'meeting-point-pickup': 'ready',
-      'connectivity-settings': 'ready',
       'availability-pricing': 'ready',
       cutoff: 'ready',
     });

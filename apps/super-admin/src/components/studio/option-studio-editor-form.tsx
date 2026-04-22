@@ -144,10 +144,6 @@ function buildLiveSnapshotFromFormData(args: {
   const pricingTierRows = parseJsonRecordArrayFromFormValue(formData.get('pricingTiers'));
   const pricingDateBlockRows = parseJsonRecordArrayFromFormValue(formData.get('pricingDateBlocks'));
   const addonRows = parseJsonRecordArrayFromFormValue(formData.get('optionAddons'));
-  const requiredQuestionRows = parseJsonRecordArrayFromFormValue(formData.get('requiredQuestions'));
-  const conditionalQuestionRows = parseJsonRecordArrayFromFormValue(
-    formData.get('conditionalQuestions')
-  );
   const meetingAddressesCount = parseMeetingAddressRows(formData.get('meetingAddresses')).length;
   const hasRecurrence =
     (typeof formData.get('recurrenceStartDate') === 'string' &&
@@ -171,15 +167,6 @@ function buildLiveSnapshotFromFormData(args: {
     const value = parseOptionalNumberFromFormValue(formData.get(fieldName));
     return value !== null && value >= 0;
   }).length;
-  const hasConnectivitySignals =
-    requiredQuestionRows.length > 0 ||
-    conditionalQuestionRows.length > 0 ||
-    (typeof formData.get('acceptancePosture') === 'string' &&
-      (formData.get('acceptancePosture') as string).trim().length > 0) ||
-    (typeof formData.get('engineBehavior') === 'string' &&
-      (formData.get('engineBehavior') as string).trim().length > 0) ||
-    (typeof formData.get('internalOperationalSetup') === 'string' &&
-      (formData.get('internalOperationalSetup') as string).trim().length > 0);
   const hasCutoffSignals =
     (typeof formData.get('defaultCutoffLabel') === 'string' &&
       (formData.get('defaultCutoffLabel') as string).trim().length > 0) ||
@@ -226,7 +213,6 @@ function buildLiveSnapshotFromFormData(args: {
     pricingTierCount: pricingTierRows.length,
     pricingDateBlockCount: pricingDateBlockRows.length,
     addonCount: addonRows.length,
-    hasConnectivitySignals,
     hasCutoffSignals,
   };
 }
@@ -1036,8 +1022,8 @@ export function OptionStudioEditorForm({
           <span className="panel-kicker">Option Studio</span>
           <h2>{isCreate ? 'Create booking option' : 'Option workflow'}</h2>
           <p className="field-hint">
-            Use the approved 5-step flow to define setup, logistics, connectivity, availability,
-            pricing, and cut-off details.
+            Use the approved 4-step flow to define setup, logistics, availability, pricing, and
+            cut-off details.
           </p>
           {!drawerMode && (
             <GuardedBackLink
@@ -2438,122 +2424,6 @@ export function OptionStudioEditorForm({
                   No meeting or pickup posture is configured yet for this option.
                 </p>
               ) : null}
-            </div>
-          </section>
-
-          <section
-            id="option-booking-questions"
-            className="studio-guided-section"
-            data-collapsed={currentSection !== 'connectivity-settings' ? 'true' : undefined}
-            aria-hidden={currentSection !== 'connectivity-settings'}
-          >
-            <div className="studio-guided-section-head">
-              <h3>Connectivity settings</h3>
-              <StatusBadge tone={sectionStatus['connectivity-settings']}>
-                {sectionStatus['connectivity-settings']}
-              </StatusBadge>
-            </div>
-            <p>
-              Keep integration-facing booking requirements and guest data capture together before
-              the option goes live.
-            </p>
-            <div className="field field-span-full">
-              <span>Acceptance posture</span>
-              <select
-                name="acceptancePosture"
-                defaultValue={
-                  asString(asRecord(operationsContent?.connectivity)?.acceptancePosture) || ''
-                }
-              >
-                <option value="">Select posture</option>
-                <option value="instant_confirmation">Instant confirmation</option>
-                <option value="manual_confirmation">Manual confirmation</option>
-                <option value="request_only">Request only</option>
-              </select>
-            </div>
-
-            <div className="field field-span-full">
-              <span>Engine behavior</span>
-              <textarea
-                name="engineBehavior"
-                rows={3}
-                defaultValue={asString(asRecord(operationsContent?.connectivity)?.engineBehavior)}
-                placeholder="Describe any integration or operational engine behavior."
-              />
-            </div>
-
-            <div className="field field-span-full">
-              <span>Internal operational setup</span>
-              <textarea
-                name="internalOperationalSetup"
-                rows={3}
-                defaultValue={asString(
-                  asRecord(operationsContent?.connectivity)?.internalOperationalSetup
-                )}
-                placeholder="Internal notes about supplier confirmation, voucher handling, or API dependencies."
-              />
-            </div>
-
-            <div className="field field-span-full">
-              <span>Required questions</span>
-              <p className="field-hint">
-                Questions every booking must answer. Use Short/Long text, Select, Yes/No, or Number.
-              </p>
-              {logisticsMode === 'pickup' ? (
-                <div className="studio-locked-rows">
-                  <p className="field-hint">Auto-added for pickup options (read-only):</p>
-                  <ul className="studio-locked-row-list">
-                    <li>Pickup zone (auto)</li>
-                    <li>Hotel name (auto)</li>
-                    <li>Hotel address (auto)</li>
-                  </ul>
-                </div>
-              ) : null}
-              <InlineRepeaterTable
-                name="requiredQuestions"
-                value={requiredQuestionRows}
-                onChange={(next) => {
-                  setRequiredQuestionRows(next);
-                  markDirty();
-                }}
-                columns={requiredQuestionColumns}
-                addLabel="Add required question"
-                emptyMessage="No required questions configured."
-              />
-            </div>
-
-            <div className="field field-span-full">
-              <span>Conditional questions</span>
-              <p className="field-hint">
-                Questions shown only when required by rule. Use a visibility rule and/or a custom
-                condition expression.
-              </p>
-              <label className="studio-checkbox">
-                <input
-                  type="checkbox"
-                  checked={conditionalQuestionsEnabled}
-                  onChange={(event) => {
-                    setConditionalQuestionsEnabled(event.target.checked);
-                    markDirty();
-                  }}
-                />
-                <span>Enable conditional questions</span>
-              </label>
-              {conditionalQuestionsEnabled ? (
-                <InlineRepeaterTable
-                  name="conditionalQuestions"
-                  value={conditionalQuestionRows}
-                  onChange={(next) => {
-                    setConditionalQuestionRows(next);
-                    markDirty();
-                  }}
-                  columns={conditionalQuestionColumns}
-                  addLabel="Add conditional question"
-                  emptyMessage="No conditional questions configured."
-                />
-              ) : (
-                <p className="field-hint">Conditional question rows are suppressed.</p>
-              )}
             </div>
           </section>
 

@@ -90,8 +90,8 @@ describe('TourStudioEditorForm', () => {
 
   it('advances to the next section when the workspace controls the requested section', async () => {
     function ControlledHarness() {
-      const [section, setSection] = useState<'product-category' | 'ai-content-creator'>(
-        'product-category'
+      const [section, setSection] = useState<'create-new-product' | 'main-information'>(
+        'create-new-product'
       );
 
       return (
@@ -112,8 +112,8 @@ describe('TourStudioEditorForm', () => {
       root?.render(<ControlledHarness />);
     });
 
-    const aiSection = container.querySelector('#tour-ai-content-creator');
-    expect(aiSection?.getAttribute('data-collapsed')).toBe('true');
+    const mainInformationSection = container.querySelector('#tour-highlights');
+    expect(mainInformationSection?.getAttribute('data-collapsed')).toBe('true');
 
     const continueButton = Array.from(container.querySelectorAll('button')).find(
       (button) => button.textContent?.trim() === 'Continue'
@@ -125,6 +125,6 @@ describe('TourStudioEditorForm', () => {
       continueButton?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
 
-    expect(aiSection?.getAttribute('data-collapsed')).toBe('false');
+    expect(mainInformationSection?.getAttribute('data-collapsed')).toBe('false');
   });
 });

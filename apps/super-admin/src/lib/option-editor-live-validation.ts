@@ -22,7 +22,6 @@ export interface OptionEditorLiveSnapshot {
   pricingTierCount: number;
   pricingDateBlockCount: number;
   addonCount: number;
-  hasConnectivitySignals: boolean;
   hasCutoffSignals: boolean;
 }
 
@@ -77,8 +76,6 @@ export function getOptionEditorLiveSectionCompletion(
           : hasMeetingCoverage
             ? 'ready'
             : 'blocked',
-    'connectivity-settings':
-      snapshot.hasConnectivitySignals || snapshot.logisticsMode === 'pickup' ? 'ready' : 'watch',
     'availability-pricing': availabilityPricingBlocked
       ? 'blocked'
       : availabilityPricingReady

@@ -39,9 +39,8 @@ describe('tour-studio-completion', () => {
       }),
     ];
     studio.tourContent = {
-      ai: {
-        aiEnabled: true,
-        aiPrompt: 'Draft premium Bosphorus cruise copy.',
+      admin: {
+        productLanguage: 'English',
       },
       taxonomy: {
         tags: ['Boat tours', 'Sunset'],
@@ -60,8 +59,7 @@ describe('tour-studio-completion', () => {
     };
 
     expect(getTourStudioSectionCompletion(studio)).toEqual({
-      'product-category': 'ready',
-      'ai-content-creator': 'ready',
+      'create-new-product': 'ready',
       'main-information': 'ready',
       locations: 'ready',
       keywords: 'ready',
