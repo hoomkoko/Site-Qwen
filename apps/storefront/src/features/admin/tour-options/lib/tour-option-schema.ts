@@ -11,11 +11,11 @@ const weekdayCodeSchema = z.enum(['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU']);
 
 export const meetingOverrideSchema = z
   .object({
-    label: z.string().max(160).optional().default(''),
-    address: z.string().max(500).optional().default(''),
-    instructions: z.string().max(1000).optional().default(''),
-    lat: z.number().min(-90).max(90).optional().default(0),
-    lng: z.number().min(-180).max(180).optional().default(0),
+    label: z.string().max(160).optional().nullable(),
+    address: z.string().max(500).optional().nullable(),
+    instructions: z.string().max(1000).optional().nullable(),
+    lat: z.number().min(-90).max(90).optional().nullable(),
+    lng: z.number().min(-180).max(180).optional().nullable(),
     mapUrl: z.string().url().optional().nullable(),
   })
   .nullable()
@@ -123,7 +123,7 @@ export const createTourOptionSchema = z.object({
   meetingPoint: z.string().max(500).optional().nullable(),
   cancellationHrs: z.number().int().min(0).optional().nullable(),
   reserveNowPay: z.boolean().optional().default(true),
-  sortOrder: z.number().int().min(0).optional(),
+  sortOrder: z.number().int().min(0).optional().nullable(),
   status: z.string().max(50).optional().default('active'),
   languages: stringArraySchema,
   timeSlots: stringArraySchema,

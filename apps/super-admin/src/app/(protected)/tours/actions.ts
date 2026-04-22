@@ -1567,7 +1567,12 @@ export async function createOptionStudioAction(
       };
     }
 
-    redirect(`/tours/${parsed.data.tourId}?section=options&optionId=${created.id}`);
+    return {
+      status: 'success',
+      message: 'Option created and synced to Tour Studio.',
+      entityId: created.id,
+      redirectTo: `/tours/${parsed.data.tourId}?section=options&optionId=${created.id}`,
+    };
   } catch (error) {
     return {
       status: 'error',
@@ -1666,12 +1671,18 @@ export async function updateOptionStudioAction(
 
     revalidateCatalogPaths(parsed.data.tourId, parsed.data.optionId);
     if (saveIntent === 'exit' && editorContext !== 'drawer') {
-      redirect(`/tours/${parsed.data.tourId}?section=options`);
+      return {
+        status: 'success',
+        message: 'Option changes saved to the shared admin gateway.',
+        redirectTo: `/tours/${parsed.data.tourId}?section=options`,
+      };
     }
     if (saveIntent === 'continue' && editorContext !== 'drawer' && continueSection) {
-      redirect(
-        `/tours/${parsed.data.tourId}?section=options&optionId=${parsed.data.optionId}&optionSection=${encodeURIComponent(continueSection)}`
-      );
+      return {
+        status: 'success',
+        message: 'Option changes saved to the shared admin gateway.',
+        redirectTo: `/tours/${parsed.data.tourId}?section=options&optionId=${parsed.data.optionId}&optionSection=${encodeURIComponent(continueSection)}`,
+      };
     }
 
     return {
@@ -1679,7 +1690,6 @@ export async function updateOptionStudioAction(
       message: 'Option changes saved to the shared admin gateway.',
     };
   } catch (error) {
-    if (isRedirectError(error)) throw error;
     return {
       status: 'error',
       message:

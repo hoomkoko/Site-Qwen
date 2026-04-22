@@ -976,10 +976,15 @@ export function OptionStudioEditorForm({
       const submitIntent = submitIntentRef.current;
       toast.success(state.message);
       markClean();
+      if (state.redirectTo) {
+        window.location.assign(state.redirectTo);
+        return;
+      }
       if (submitIntent.type === 'continue') {
         setCurrentSection(submitIntent.nextSection);
       }
       onSaveSuccess?.(state, submitIntent);
+      return;
     }
 
     if (state.status === 'error') {
@@ -2268,7 +2273,8 @@ export function OptionStudioEditorForm({
                   <label className="field">
                     <span>Meeting point picture URL</span>
                     <input
-                      type="url"
+                      type="text"
+                      inputMode="url"
                       name="meetingPointPhotoUrl"
                       defaultValue={asString(
                         asRecord(operationsContent?.logistics)?.meetingPointPhotoUrl
