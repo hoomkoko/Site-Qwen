@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useTransition } from 'react';
+import { createPortal } from 'react-dom';
 
 import {
   updateTourInlineFieldAction,
@@ -530,6 +531,139 @@ function TourRowActions({
     };
   }, [open]);
 
+  useLayoutEffect(() => {
+    if (!open) return;
+
+    const updateMenuPosition = () => {
+      const trigger = triggerRef.current;
+      const menu = menuRef.current;
+      if (!trigger || !menu) return;
+
+      const triggerRect = trigger.getBoundingClientRect();
+      const menuRect = menu.getBoundingClientRect();
+      const viewportWidth = window.innerWidth;
+      const viewportHeight = window.innerHeight;
+      const gap = 8;
+
+      let left = triggerRect.right - menuRect.width;
+      left = Math.max(gap, Math.min(left, viewportWidth - menuRect.width - gap));
+
+      let top = triggerRect.bottom + gap;
+      if (top + menuRect.height > viewportHeight - gap) {
+        top = Math.max(gap, triggerRect.top - menuRect.height - gap);
+      }
+
+      menu.style.position = 'fixed';
+      menu.style.top = `${Math.round(top)}px`;
+      menu.style.left = `${Math.round(left)}px`;
+      menu.style.visibility = 'visible';
+    };
+
+    updateMenuPosition();
+    window.addEventListener('resize', updateMenuPosition);
+    window.addEventListener('scroll', updateMenuPosition, true);
+
+    return () => {
+      window.removeEventListener('resize', updateMenuPosition);
+      window.removeEventListener('scroll', updateMenuPosition, true);
+    };
+  }, [open]);
+
+  const actionMenu =
+    open && typeof document !== 'undefined'
+      ? createPortal(
+          <div
+            ref={menuRef}
+            className="row-action-popover"
+            role="menu"
+            style={{ position: 'fixed', visibility: 'hidden' }}
+            onClick={(event) => event.stopPropagation()}
+          >
+            {actionError ? (
+              <p className="tour-inline-error" role="status">
+                {actionError}
+              </p>
+            ) : null}
+            <Link
+              href={`/tours/${tour.id}`}
+              className="row-action-item row-action-link"
+              role="menuitem"
+              onClick={() => setOpen(false)}
+            >
+              Open Tour Studio
+            </Link>
+            <Link
+              href={`/tours/${tour.id}/preview`}
+              className="row-action-item row-action-link"
+              role="menuitem"
+              onClick={() => setOpen(false)}
+            >
+              Preview
+            </Link>
+            <Link
+              href={`/tours/${tour.id}?section=media`}
+              className="row-action-item row-action-link"
+              role="menuitem"
+              onClick={() => setOpen(false)}
+            >
+              Open media
+            </Link>
+            <Link
+              href={`/tours/${tour.id}?section=options`}
+              className="row-action-item row-action-link"
+              role="menuitem"
+              onClick={() => setOpen(false)}
+            >
+              Options
+            </Link>
+            <div className="row-action-sep" />
+
+            <button
+              type="button"
+              className="row-action-item"
+              role="menuitem"
+              onClick={() => {
+                onInspect(tour);
+                setOpen(false);
+                triggerRef.current?.focus();
+              }}
+            >
+              Inspect
+            </button>
+
+            <div className="row-action-sep" />
+
+            <button
+              type="button"
+              className="row-action-item"
+              role="menuitem"
+              onClick={() => runQuickAction('duplicate')}
+              disabled={actionPending}
+            >
+              Duplicate
+            </button>
+
+            <button
+              type="button"
+              className="row-action-item"
+              role="menuitem"
+              data-tone={tour.statusLabel !== 'Inactive' ? 'danger' : undefined}
+              onClick={() => {
+                if (tour.statusLabel === 'Inactive') {
+                  runQuickAction('unarchive');
+                  return;
+                }
+                setConfirmArchiveOpen(true);
+              }}
+              disabled={actionPending}
+            >
+              {tour.statusLabel === 'Inactive' ? 'Unarchive' : 'Archive'}
+            </button>
+          </div>,
+          document.body
+        )
+      : null;
+
   return (
     <div className="row-action-menu">
       <Tooltip content="Tour actions">
@@ -548,96 +682,7 @@ function TourRowActions({
           ...
         </button>
       </Tooltip>
-
-      {open && (
-        <div
-          ref={menuRef}
-          className="row-action-popover"
-          role="menu"
-          onClick={(event) => event.stopPropagation()}
-        >
-          {actionError ? (
-            <p className="tour-inline-error" role="status">
-              {actionError}
-            </p>
-          ) : null}
-          <Link
-            href={`/tours/${tour.id}`}
-            className="row-action-item row-action-link"
-            role="menuitem"
-            onClick={() => setOpen(false)}
-          >
-            Open Tour Studio
-          </Link>
-          <Link
-            href={`/tours/${tour.id}/preview`}
-            className="row-action-item row-action-link"
-            role="menuitem"
-            onClick={() => setOpen(false)}
-          >
-            Preview
-          </Link>
-          <Link
-            href={`/tours/${tour.id}?section=media`}
-            className="row-action-item row-action-link"
-            role="menuitem"
-            onClick={() => setOpen(false)}
-          >
-            Open media
-          </Link>
-          <Link
-            href={`/tours/${tour.id}?section=options`}
-            className="row-action-item row-action-link"
-            role="menuitem"
-            onClick={() => setOpen(false)}
-          >
-            Options
-          </Link>
-          <div className="row-action-sep" />
-
-          <button
-            type="button"
-            className="row-action-item"
-            role="menuitem"
-            onClick={() => {
-              onInspect(tour);
-              setOpen(false);
-              triggerRef.current?.focus();
-            }}
-          >
-            Inspect
-          </button>
-
-          <div className="row-action-sep" />
-
-          <button
-            type="button"
-            className="row-action-item"
-            role="menuitem"
-            onClick={() => runQuickAction('duplicate')}
-            disabled={actionPending}
-          >
-            Duplicate
-          </button>
-
-          <button
-            type="button"
-            className="row-action-item"
-            role="menuitem"
-            data-tone={tour.statusLabel !== 'Inactive' ? 'danger' : undefined}
-            onClick={() => {
-              if (tour.statusLabel === 'Inactive') {
-                runQuickAction('unarchive');
-                return;
-              }
-              setConfirmArchiveOpen(true);
-            }}
-            disabled={actionPending}
-          >
-            {tour.statusLabel === 'Inactive' ? 'Unarchive' : 'Archive'}
-          </button>
-        </div>
-      )}
+      {actionMenu}
       <AlertDialog
         open={confirmArchiveOpen}
         onClose={() => setConfirmArchiveOpen(false)}
