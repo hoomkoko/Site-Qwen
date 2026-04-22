@@ -13,8 +13,13 @@ const TOUR_STUDIO_OWNERSHIP: Record<TourStudioSection, SectionOwnership> = {
     optionOwned: [],
   },
   locations: {
-    summary: 'Product-owned destination framing, itinerary, and location notes.',
-    tourOwned: ['Itinerary and FAQs'],
+    summary: 'Product-owned destination and primary location framing.',
+    tourOwned: ['Destination and primary location'],
+    optionOwned: [],
+  },
+  itinerary: {
+    summary: 'Product-owned route planning and guest-facing itinerary notes.',
+    tourOwned: ['Itinerary stops and FAQs'],
     optionOwned: [],
   },
   keywords: {

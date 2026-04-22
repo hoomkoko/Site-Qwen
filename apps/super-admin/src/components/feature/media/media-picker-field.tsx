@@ -1,6 +1,11 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useActionState, useEffect, useMemo, useRef, useState } from 'react';
+
+import {
+  uploadMediaInlineAction,
+  type MediaUploadQueueState,
+} from '@/app/(protected)/media/actions';
 
 export interface MediaPickerAsset {
   id: string;
@@ -22,6 +27,8 @@ interface MediaPickerFieldProps {
   hint?: string;
   placeholder?: string;
   assets?: MediaPickerAsset[];
+  uploadCategory?: string;
+  mediaKind?: 'image' | 'video';
   onChange?: () => void;
   onValueChange?: (value: string) => void;
 }
@@ -32,6 +39,8 @@ interface MediaPickerMultiFieldProps {
   defaultValue?: string;
   hint?: string;
   assets?: MediaPickerAsset[];
+  uploadCategory?: string;
+  mediaKind?: 'image' | 'video';
   onChange?: () => void;
   onValueChange?: (value: string[]) => void;
 }
@@ -56,6 +65,18 @@ function dedupeAssets(assets: MediaPickerAsset[]) {
     seen.add(key);
     return true;
   });
+}
+
+const initialUploadState: MediaUploadQueueState = {
+  status: 'idle',
+  message: '',
+  processed: 0,
+  failed: 0,
+  items: [],
+};
+
+function isVideoUrl(value: string) {
+  return /\.(mp4|mov|webm|ogg|m4v)(\?.*)?$/i.test(value);
 }
 
 function filterAssets(
@@ -119,6 +140,8 @@ export function MediaPickerField({
   hint,
   placeholder = 'Paste image URL',
   assets,
+  uploadCategory,
+  mediaKind = 'image',
   onChange,
   onValueChange,
 }: MediaPickerFieldProps) {
@@ -126,9 +149,15 @@ export function MediaPickerField({
   const [modalOpen, setModalOpen] = useState(false);
   const [filter, setFilter] = useState<PickerFilter>('all');
   const [query, setQuery] = useState('');
+  const [uploadedAssets, setUploadedAssets] = useState<MediaPickerAsset[]>([]);
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const uploadInputRef = useRef<HTMLInputElement>(null);
+  const [uploadState, uploadAction] = useActionState(uploadMediaInlineAction, initialUploadState);
 
-  const libraryAssets = useMemo(() => dedupeAssets(assets ?? []), [assets]);
+  const libraryAssets = useMemo(
+    () => dedupeAssets([...(assets ?? []), ...uploadedAssets]),
+    [assets, uploadedAssets]
+  );
   const visible = useMemo(
     () => filterAssets(libraryAssets, filter, query),
     [libraryAssets, filter, query]
@@ -169,6 +198,18 @@ export function MediaPickerField({
     return () => dialog.removeEventListener('close', handleClose);
   }, []);
 
+  useEffect(() => {
+    const uploaded = uploadState.items
+      .filter((item) => item.status === 'uploaded' && item.asset)
+      .map((item) => item.asset as MediaPickerAsset);
+    if (!uploaded.length) return;
+
+    setUploadedAssets((current) => dedupeAssets([...uploaded, ...current]));
+    if (!url.trim() && uploadState.items[0]?.asset?.url) {
+      handleUrlChange(uploadState.items[0].asset.url);
+    }
+  }, [uploadState, url]);
+
   function handleUrlChange(nextUrl: string) {
     setUrl(nextUrl);
     onChange?.();
@@ -191,15 +232,25 @@ export function MediaPickerField({
 
       {url ? (
         <div className="mpf-preview">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={url}
-            alt="Selected media"
-            className="mpf-preview-img"
-            loading="lazy"
-            width={1280}
-            height={720}
-          />
+          {isVideoUrl(url) ? (
+            <video
+              src={url}
+              className="mpf-preview-video"
+              controls
+              playsInline
+              preload="metadata"
+            />
+          ) : (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src={url}
+              alt="Selected media"
+              className="mpf-preview-img"
+              loading="lazy"
+              width={1280}
+              height={720}
+            />
+          )}
           <button
             type="button"
             className="mpf-clear-btn"
@@ -234,7 +285,7 @@ export function MediaPickerField({
 
       <div className="mpf-input-row">
         <input
-          type="url"
+          type={mediaKind === 'video' ? 'text' : 'url'}
           className="mpf-url-input"
           name={`${name}-url`}
           value={url}
@@ -245,7 +296,33 @@ export function MediaPickerField({
         <button type="button" className="mpf-browse-btn" onClick={() => setModalOpen(true)}>
           Browse Library
         </button>
+        <form action={uploadAction} className="mpf-inline-upload-form">
+          <input type="hidden" name="category" value={uploadCategory ?? ''} />
+          <input type="hidden" name="author" value="Tour studio" />
+          <input
+            ref={uploadInputRef}
+            type="file"
+            name="files"
+            accept={mediaKind === 'video' ? 'video/*' : 'image/*'}
+            className="mpf-upload-input"
+            onChange={(event) => {
+              const form = event.currentTarget.form;
+              if (!form || !event.currentTarget.files?.length) return;
+              form.requestSubmit();
+            }}
+          />
+          <button
+            type="button"
+            className="mpf-browse-btn"
+            onClick={() => uploadInputRef.current?.click()}
+          >
+            Upload
+          </button>
+        </form>
       </div>
+      {uploadState.status !== 'idle' && uploadState.message ? (
+        <p className={`form-alert form-alert-${uploadState.status}`}>{uploadState.message}</p>
+      ) : null}
 
       <dialog
         ref={dialogRef}
@@ -321,15 +398,25 @@ export function MediaPickerField({
                   onClick={() => selectAsset(asset)}
                   title={asset.alt ?? asset.id}
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={asset.url}
-                    alt={asset.alt ?? ''}
-                    className="mpf-asset-img"
-                    loading="lazy"
-                    width={320}
-                    height={180}
-                  />
+                  {isVideoUrl(asset.url) ? (
+                    <video
+                      src={asset.url}
+                      className="mpf-asset-video"
+                      muted
+                      playsInline
+                      preload="metadata"
+                    />
+                  ) : (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={asset.url}
+                      alt={asset.alt ?? ''}
+                      className="mpf-asset-img"
+                      loading="lazy"
+                      width={320}
+                      height={180}
+                    />
+                  )}
                   <span className="mpf-asset-label">{asset.alt?.trim() || asset.id}</span>
                   <AssetFlags asset={asset} />
                 </button>
@@ -348,6 +435,8 @@ export function MediaPickerMultiField({
   defaultValue = '',
   hint,
   assets,
+  uploadCategory,
+  mediaKind = 'image',
   onChange,
   onValueChange,
 }: MediaPickerMultiFieldProps) {
@@ -360,9 +449,15 @@ export function MediaPickerMultiField({
   const [modalOpen, setModalOpen] = useState(false);
   const [filter, setFilter] = useState<PickerFilter>('all');
   const [query, setQuery] = useState('');
+  const [uploadedAssets, setUploadedAssets] = useState<MediaPickerAsset[]>([]);
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const uploadInputRef = useRef<HTMLInputElement>(null);
+  const [uploadState, uploadAction] = useActionState(uploadMediaInlineAction, initialUploadState);
 
-  const libraryAssets = useMemo(() => dedupeAssets(assets ?? []), [assets]);
+  const libraryAssets = useMemo(
+    () => dedupeAssets([...(assets ?? []), ...uploadedAssets]),
+    [assets, uploadedAssets]
+  );
   const visible = useMemo(
     () => filterAssets(libraryAssets, filter, query),
     [libraryAssets, filter, query]
@@ -402,6 +497,22 @@ export function MediaPickerMultiField({
     dialog.addEventListener('close', handleClose);
     return () => dialog.removeEventListener('close', handleClose);
   }, []);
+
+  useEffect(() => {
+    const uploaded = uploadState.items
+      .filter((item) => item.status === 'uploaded' && item.asset)
+      .map((item) => item.asset as MediaPickerAsset);
+    if (!uploaded.length) return;
+
+    setUploadedAssets((current) => dedupeAssets([...uploaded, ...current]));
+    updateUrls(
+      dedupeAssets([...uploaded, ...libraryAssets])
+        .filter(
+          (asset) => uploaded.some((entry) => entry.url === asset.url) || urls.includes(asset.url)
+        )
+        .map((asset) => asset.url)
+    );
+  }, [uploadState]);
 
   const [draggingUrl, setDraggingUrl] = useState<string | null>(null);
 
@@ -471,14 +582,24 @@ export function MediaPickerMultiField({
                 onDragEnd={() => setDraggingUrl(null)}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={url}
-                  alt=""
-                  className="mpf-chip-thumb"
-                  loading="lazy"
-                  width={144}
-                  height={108}
-                />
+                {isVideoUrl(url) ? (
+                  <video
+                    src={url}
+                    className="mpf-chip-video"
+                    muted
+                    playsInline
+                    preload="metadata"
+                  />
+                ) : (
+                  <img
+                    src={url}
+                    alt=""
+                    className="mpf-chip-thumb"
+                    loading="lazy"
+                    width={144}
+                    height={108}
+                  />
+                )}
                 <button
                   type="button"
                   className="mpf-chip-remove"
@@ -511,6 +632,33 @@ export function MediaPickerMultiField({
           ? 'Browse Media Library'
           : `Browse Media Library (${selectedCount} selected)`}
       </button>
+      <form action={uploadAction} className="mpf-inline-upload-form">
+        <input type="hidden" name="category" value={uploadCategory ?? ''} />
+        <input type="hidden" name="author" value="Tour studio" />
+        <input
+          ref={uploadInputRef}
+          type="file"
+          name="files"
+          accept={mediaKind === 'video' ? 'video/*' : 'image/*'}
+          multiple
+          className="mpf-upload-input"
+          onChange={(event) => {
+            const form = event.currentTarget.form;
+            if (!form || !event.currentTarget.files?.length) return;
+            form.requestSubmit();
+          }}
+        />
+        <button
+          type="button"
+          className="mpf-browse-btn mpf-browse-btn-multi"
+          onClick={() => uploadInputRef.current?.click()}
+        >
+          Upload
+        </button>
+      </form>
+      {uploadState.status !== 'idle' && uploadState.message ? (
+        <p className={`form-alert form-alert-${uploadState.status}`}>{uploadState.message}</p>
+      ) : null}
 
       <dialog
         ref={dialogRef}
@@ -593,15 +741,24 @@ export function MediaPickerMultiField({
                     onClick={() => toggleAsset(asset)}
                     title={asset.alt ?? asset.id}
                   >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={asset.url}
-                      alt={asset.alt ?? ''}
-                      className="mpf-asset-img"
-                      loading="lazy"
-                      width={320}
-                      height={180}
-                    />
+                    {isVideoUrl(asset.url) ? (
+                      <video
+                        src={asset.url}
+                        className="mpf-asset-video"
+                        muted
+                        playsInline
+                        preload="metadata"
+                      />
+                    ) : (
+                      <img
+                        src={asset.url}
+                        alt={asset.alt ?? ''}
+                        className="mpf-asset-img"
+                        loading="lazy"
+                        width={320}
+                        height={180}
+                      />
+                    )}
                     {selected ? <span className="mpf-asset-selected-mark">Selected</span> : null}
                     <span className="mpf-asset-label">{asset.alt?.trim() || asset.id}</span>
                     <AssetFlags asset={asset} />

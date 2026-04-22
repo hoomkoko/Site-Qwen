@@ -47,7 +47,7 @@ export function LanguageMultiSelect({
   name,
   value: selected,
   onChange,
-  placeholder = 'Add language…',
+  placeholder = 'Add language...',
 }: LanguageMultiSelectProps) {
   const id = useId();
   const [query, setQuery] = useState('');
@@ -78,29 +78,13 @@ export function LanguageMultiSelect({
     <div className="tci-root">
       <input type="hidden" name={name} value={selected.join('\n')} />
       <div className="tci-field" onClick={() => document.getElementById(`${id}-in`)?.focus()}>
-        {selected.map((code) => (
-          <span key={code} className="tci-chip">
-            {getName(code)}
-            <button
-              type="button"
-              className="tci-chip-remove"
-              aria-label={`Remove ${getName(code)}`}
-              onClick={(e) => {
-                e.stopPropagation();
-                remove(code);
-              }}
-            >
-              ×
-            </button>
-          </span>
-        ))}
         <div className="tci-input-wrap">
           <input
             id={`${id}-in`}
             type="text"
             className="tci-input"
             value={query}
-            placeholder={selected.length === 0 ? placeholder : ''}
+            placeholder={placeholder}
             autoComplete="off"
             onChange={(e) => {
               setQuery(e.target.value);
@@ -140,6 +124,26 @@ export function LanguageMultiSelect({
           )}
         </div>
       </div>
+      {selected.length > 0 ? (
+        <div className="tci-chip-list">
+          {selected.map((code) => (
+            <span key={code} className="tci-chip">
+              {getName(code)}
+              <button
+                type="button"
+                className="tci-chip-remove"
+                aria-label={`Remove ${getName(code)}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  remove(code);
+                }}
+              >
+                x
+              </button>
+            </span>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 export const TOUR_STUDIO_SECTIONS = [
   ['main-information', 'Main information'],
   ['locations', 'Locations'],
+  ['itinerary', 'Itinerary'],
   ['keywords', 'Keywords'],
   ['inclusions', 'Inclusions'],
   ['extra-information', 'Extra information'],
@@ -29,7 +30,8 @@ export function resolveTourStudioSection(value: string | undefined): TourStudioS
   if (value === 'summary-trust' || value === 'ai-content-creator') return 'main-information';
   if (value === 'highlights' || value === 'description' || value === 'content')
     return 'main-information';
-  if (value === 'itinerary') return 'locations';
+  if (value === 'itinerary') return 'itinerary';
+  if (value === 'route' || value === 'location-notes') return 'itinerary';
   if (value === 'merchandising-seo' || value === 'homepage-merchandising') return 'keywords';
   if (value === 'includes-excludes') return 'inclusions';
   if (value === 'important-info') return 'extra-information';

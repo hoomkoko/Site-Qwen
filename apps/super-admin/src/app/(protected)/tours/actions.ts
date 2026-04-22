@@ -670,6 +670,7 @@ function buildTourPayload(formData: FormData) {
         whatToBring: normalizeMultilineInput(formData.get('whatToBring')),
         notAllowed: normalizeMultilineInput(formData.get('notAllowed')),
         notSuitableFor: normalizeMultilineInput(formData.get('notSuitableFor')),
+        petPolicy: parseOptionalText(formData.get('petPolicy')),
         knowBeforeYouGo: normalizeMultilineInput(formData.get('knowBeforeYouGo')),
         accessibilityNotes: normalizeMultilineInput(formData.get('accessibilityNotes')),
         ageRestrictions: normalizeMultilineInput(formData.get('ageRestrictions')),
