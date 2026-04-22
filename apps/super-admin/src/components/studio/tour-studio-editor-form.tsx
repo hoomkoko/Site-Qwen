@@ -138,6 +138,38 @@ function getCompletionPercent(
   return Math.round((readyCount / TOUR_STUDIO_SECTIONS.length) * 100);
 }
 
+function generateSlugFromTitle(value: string) {
+  return value
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+function splitEmergencyContact(value: string) {
+  const trimmed = value.trim();
+  const match = trimmed.match(/^(\+\d+)\s*(.*)$/);
+  if (!match) {
+    return { code: '+90', detail: trimmed };
+  }
+
+  return {
+    code: match[1],
+    detail: match[2].trim(),
+  };
+}
+
+function deriveMediaAltText(title: string, subtitle: string) {
+  const parts = [title.trim(), subtitle.trim()].filter(Boolean);
+  return parts.join(' - ');
+}
+
+function deriveMediaTags(title: string, subtitle: string, highlights: string[]) {
+  return [title.trim(), subtitle.trim(), ...highlights.map((item) => item.trim())].filter(Boolean);
+}
+
 // --- Tour Studio form ---------------------------------------------------------
 
 // --- Main component -----------------------------------------------------------
@@ -216,6 +248,7 @@ export function TourStudioEditorForm({
   const admin = asRecord(tourContent?.admin);
   const media = asRecord(tourContent?.media);
   const summary = asRecord(tourContent?.summary);
+  const inclusions = asRecord(tourContent?.inclusions);
   const importantDetails = asRecord(tourContent?.important);
   const seo = asRecord(tourContent?.seo);
   const productLanguageValue = asString(admin?.productLanguage) ?? '';
@@ -230,7 +263,68 @@ export function TourStudioEditorForm({
   const [isFeaturedState, setIsFeaturedState] = useState<boolean>(() => studio.isFeatured);
   const [videoUrlState, setVideoUrlState] = useState<string>(studio.videoUrl ?? '');
   const [verticalVideoState, setVerticalVideoState] = useState<string>(studio.verticalVideo ?? '');
+  const [foodIncludedState, setFoodIncludedState] = useState<boolean>(() =>
+    Boolean(inclusions?.foodIncluded)
+  );
+  const [drinksIncludedState, setDrinksIncludedState] = useState<boolean>(() =>
+    Boolean(asString(inclusions?.drinksIncluded))
+  );
+  const [showDietaryRestrictionsState, setShowDietaryRestrictionsState] = useState<boolean>(
+    () => asStringList(inclusions?.dietaryRestrictions).length > 0
+  );
+  const emergencyContactInitial = useMemo(
+    () => splitEmergencyContact(asString(importantDetails?.emergencyContact)),
+    [importantDetails]
+  );
+  const [petFriendlyState, setPetFriendlyState] = useState<boolean>(
+    () => asString(importantDetails?.petPolicy).trim().length > 0
+  );
+  const [petPolicyValue, setPetPolicyValue] = useState<string>(() =>
+    asString(importantDetails?.petPolicy)
+  );
+  const [knowBeforeYouGoValue, setKnowBeforeYouGoValue] = useState<string>(() =>
+    joinLines(asStringList(importantDetails?.knowBeforeYouGo))
+  );
+  const [voucherNotesValue, setVoucherNotesValue] = useState<string>(() =>
+    asString(importantDetails?.voucherNotes)
+  );
+  const [emergencyContactCode, setEmergencyContactCode] = useState<string>(
+    emergencyContactInitial.code
+  );
+  const [emergencyContactDetail, setEmergencyContactDetail] = useState<string>(
+    emergencyContactInitial.detail
+  );
+  const [titleValue, setTitleValue] = useState<string>(studio.tour.title);
+  const [subtitleValue, setSubtitleValue] = useState<string>(studio.subtitle ?? '');
+  const [highlightsValue, setHighlightsValue] = useState<string>(joinLines(studio.highlights));
+  const [slugValue, setSlugValue] = useState<string>(
+    studio.slug?.trim() || generateSlugFromTitle(studio.tour.title)
+  );
+  const [slugManuallyEdited, setSlugManuallyEdited] = useState<boolean>(() => {
+    const currentSlug = studio.slug?.trim() ?? '';
+    if (!currentSlug) {
+      return false;
+    }
+
+    return currentSlug !== generateSlugFromTitle(studio.tour.title);
+  });
   const defaultOption = useMemo(() => getDefaultOption(studio), [studio]);
+  const generatedMediaAltText = useMemo(
+    () => deriveMediaAltText(titleValue, subtitleValue),
+    [titleValue, subtitleValue]
+  );
+  const generatedMediaTags = useMemo(
+    () =>
+      deriveMediaTags(
+        titleValue,
+        subtitleValue,
+        highlightsValue
+          .split('\n')
+          .map((item) => item.trim())
+          .filter(Boolean)
+      ),
+    [titleValue, subtitleValue, highlightsValue]
+  );
 
   const [addStopOpen, setAddStopOpen] = useState(false);
   const [pendingStopLocation, setPendingStopLocation] = useState<{
@@ -430,6 +524,7 @@ export function TourStudioEditorForm({
                   label="Hero image"
                   defaultValue={studio.heroImage ?? ''}
                   assets={mediaAssets}
+                  uploadCategory="tour-hero"
                   hint="Primary hero shown on listing cards and tour detail pages."
                   onChange={markDirty}
                 />
@@ -440,30 +535,21 @@ export function TourStudioEditorForm({
                   label="Gallery images"
                   defaultValue={joinLines(studio.gallery)}
                   assets={mediaAssets}
+                  uploadCategory="tour-gallery"
                   hint="Additional images for the gallery carousel (one per line, or browse to select)."
                   onChange={markDirty}
                 />
               </div>
-              <label className="field">
-                <span>Media alt text</span>
-                <input type="text" name="mediaAltText" defaultValue={asString(media?.altText)} />
-              </label>
-              <label className="field">
-                <span>Media tags</span>
-                <textarea
-                  name="mediaTags"
-                  rows={3}
-                  defaultValue={joinLines(asStringList(media?.tags))}
-                />
-              </label>
-              <label className="field">
-                <span>Quality notes</span>
-                <textarea
-                  name="mediaQualityNotes"
-                  rows={3}
-                  defaultValue={asString(media?.qualityNotes)}
-                />
-              </label>
+              <input type="hidden" name="mediaAltText" value={generatedMediaAltText} />
+              <input type="hidden" name="mediaTags" value={joinLines(generatedMediaTags)} />
+              <input type="hidden" name="mediaQualityNotes" value="" />
+              <div className="field field-span-full">
+                <span>Media details</span>
+                <span className="field-hint">
+                  Alt text and media tags are generated automatically from the tour title and
+                  content.
+                </span>
+              </div>
               <label className="studio-checkbox field-span-full">
                 <input
                   type="checkbox"
@@ -495,15 +581,15 @@ export function TourStudioEditorForm({
               </label>
               <label className="field">
                 <span>Vertical video</span>
-                <input
-                  type="text"
-                  inputMode="url"
+                <MediaPickerField
                   name="verticalVideo"
                   defaultValue={studio.verticalVideo ?? ''}
-                  onChange={(event) => {
-                    setVerticalVideoState(event.target.value);
-                    markDirty();
-                  }}
+                  assets={mediaAssets}
+                  uploadCategory="tour-vertical-video"
+                  mediaKind="video"
+                  placeholder="Paste video URL"
+                  onChange={markDirty}
+                  onValueChange={setVerticalVideoState}
                 />
               </label>
             </div>
@@ -552,11 +638,34 @@ export function TourStudioEditorForm({
             <div className="studio-form-grid">
               <label className="field field-span-full">
                 <span>Title</span>
-                <input type="text" name="title" defaultValue={studio.tour.title} required />
+                <input
+                  type="text"
+                  name="title"
+                  value={titleValue}
+                  onChange={(event) => {
+                    const nextTitle = event.target.value;
+                    const nextGeneratedSlug = generateSlugFromTitle(nextTitle);
+
+                    setTitleValue(nextTitle);
+                    if (!slugManuallyEdited || !slugValue.trim()) {
+                      setSlugValue(nextGeneratedSlug);
+                    }
+                    markDirty();
+                  }}
+                  required
+                />
               </label>
               <label className="field field-span-full">
                 <span>Subtitle</span>
-                <input type="text" name="subtitle" defaultValue={studio.subtitle ?? ''} />
+                <input
+                  type="text"
+                  name="subtitle"
+                  value={subtitleValue}
+                  onChange={(event) => {
+                    setSubtitleValue(event.target.value);
+                    markDirty();
+                  }}
+                />
               </label>
               <label className="field">
                 <span>Marketing duration label</span>
@@ -564,11 +673,31 @@ export function TourStudioEditorForm({
               </label>
               <label className="field">
                 <span>Slug</span>
-                <input type="text" name="slug" defaultValue={studio.slug ?? ''} />
+                <input
+                  type="text"
+                  name="slug"
+                  value={slugValue}
+                  onChange={(event) => {
+                    const nextSlug = event.target.value;
+                    const generatedSlug = generateSlugFromTitle(titleValue);
+
+                    setSlugValue(nextSlug);
+                    setSlugManuallyEdited(Boolean(nextSlug.trim()) && nextSlug !== generatedSlug);
+                    markDirty();
+                  }}
+                />
               </label>
               <label className="field field-span-full">
                 <span>Highlights</span>
-                <textarea name="highlights" rows={4} defaultValue={joinLines(studio.highlights)} />
+                <textarea
+                  name="highlights"
+                  rows={4}
+                  value={highlightsValue}
+                  onChange={(event) => {
+                    setHighlightsValue(event.target.value);
+                    markDirty();
+                  }}
+                />
               </label>
             </div>
           </section>
@@ -618,54 +747,106 @@ export function TourStudioEditorForm({
                 <span>Includes</span>
                 <textarea name="includes" rows={4} defaultValue={joinLines(studio.includes)} />
               </label>
+              <div className="field field-span-full inclusion-detail-panel">
+                <div className="studio-checkbox-grid">
+                  <label className="studio-checkbox field-span-full">
+                    <input
+                      type="checkbox"
+                      name="foodIncluded"
+                      checked={foodIncludedState}
+                      onChange={(event) => {
+                        const checked = event.target.checked;
+                        setFoodIncludedState(checked);
+                        if (!checked) {
+                          setDrinksIncludedState(false);
+                          setShowDietaryRestrictionsState(false);
+                        }
+                        markDirty();
+                      }}
+                    />
+                    <span>Food is included</span>
+                  </label>
+                </div>
+                {!foodIncludedState ? (
+                  <>
+                    <input type="hidden" name="mealTypes" value="" />
+                    <input type="hidden" name="mealFormat" value="" />
+                    <input type="hidden" name="drinksIncluded" value="" />
+                    <input type="hidden" name="dietaryRestrictions" value="" />
+                  </>
+                ) : (
+                  <>
+                    <TaxonomyMultiSelect
+                      name="mealTypes"
+                      label="Type of meal"
+                      options={GYG_MEAL_TYPES}
+                      defaultValue={joinLines(asStringList(inclusions?.mealTypes))}
+                      hint="Choose one or more meal categories for this activity."
+                      maxItems={13}
+                      onChange={markDirty}
+                    />
+                    <label className="field">
+                      <span>Format</span>
+                      <input
+                        type="text"
+                        name="mealFormat"
+                        defaultValue={asString(inclusions?.mealFormat)}
+                        placeholder="e.g. buffet, tasting menu, family-style"
+                      />
+                    </label>
+                    <div className="field">
+                      <span className="field-label">Drinks included</span>
+                      <input
+                        type="hidden"
+                        name="drinksIncluded"
+                        value={drinksIncludedState ? 'included' : ''}
+                      />
+                      <label className="studio-checkbox">
+                        <input
+                          type="checkbox"
+                          checked={drinksIncludedState}
+                          onChange={(event) => {
+                            setDrinksIncludedState(event.target.checked);
+                            markDirty();
+                          }}
+                        />
+                        <span>Drinks are included</span>
+                      </label>
+                    </div>
+                    <div className="field field-span-full">
+                      <span className="field-label">Dietary restrictions</span>
+                      <label className="studio-checkbox">
+                        <input
+                          type="checkbox"
+                          checked={showDietaryRestrictionsState}
+                          onChange={(event) => {
+                            setShowDietaryRestrictionsState(event.target.checked);
+                            markDirty();
+                          }}
+                        />
+                        <span>Show dietary restrictions</span>
+                      </label>
+                    </div>
+                    {!showDietaryRestrictionsState ? (
+                      <input type="hidden" name="dietaryRestrictions" value="" />
+                    ) : (
+                      <TaxonomyMultiSelect
+                        name="dietaryRestrictions"
+                        label="Dietary restrictions supported"
+                        options={GYG_DIETARY_RESTRICTIONS}
+                        defaultValue={joinLines(asStringList(inclusions?.dietaryRestrictions))}
+                        hint="Select supported dietary restrictions from controlled values."
+                        maxItems={13}
+                        onChange={markDirty}
+                      />
+                    )}
+                  </>
+                )}
+              </div>
               <label className="field">
                 <span>Excludes</span>
                 <textarea name="excludes" rows={4} defaultValue={joinLines(studio.excludes)} />
               </label>
-              <label className="studio-checkbox field-span-full">
-                <input
-                  type="checkbox"
-                  name="foodIncluded"
-                  defaultChecked={Boolean(asRecord(tourContent?.inclusions)?.foodIncluded)}
-                />
-                <span>Food is included</span>
-              </label>
-              <TaxonomyMultiSelect
-                name="mealTypes"
-                label="Meal types"
-                options={GYG_MEAL_TYPES}
-                defaultValue={joinLines(asStringList(asRecord(tourContent?.inclusions)?.mealTypes))}
-                hint="Structured list aligned with GYG meal taxonomy."
-                maxItems={12}
-                onChange={markDirty}
-              />
-              <label className="field">
-                <span>Meal format</span>
-                <input
-                  type="text"
-                  name="mealFormat"
-                  defaultValue={asString(asRecord(tourContent?.inclusions)?.mealFormat)}
-                />
-              </label>
-              <label className="field">
-                <span>Drinks included</span>
-                <input
-                  type="text"
-                  name="drinksIncluded"
-                  defaultValue={asString(asRecord(tourContent?.inclusions)?.drinksIncluded)}
-                />
-              </label>
-              <TaxonomyMultiSelect
-                name="dietaryRestrictions"
-                label="Dietary restrictions supported"
-                options={GYG_DIETARY_RESTRICTIONS}
-                defaultValue={joinLines(
-                  asStringList(asRecord(tourContent?.inclusions)?.dietaryRestrictions)
-                )}
-                hint="Select supported dietary restrictions from controlled values."
-                maxItems={13}
-                onChange={markDirty}
-              />
             </div>
           </section>
 
@@ -708,7 +889,21 @@ export function TourStudioEditorForm({
                 </select>
               </label>
             </div>
+          </section>
 
+          <section
+            id="tour-itinerary-step"
+            className="studio-guided-section"
+            data-collapsed={currentSection !== 'itinerary' ? 'true' : 'false'}
+          >
+            <div className="studio-guided-section-head">
+              <h3>Itinerary</h3>
+              <StatusBadge tone={sectionStatus.itinerary}>{sectionStatus.itinerary}</StatusBadge>
+            </div>
+            <p>
+              Build the route, stops, and supporting guest-facing notes as a dedicated itinerary
+              step.
+            </p>
             <div className="itinerary-stop-adder">
               {!addStopOpen ? (
                 <button
@@ -814,92 +1009,199 @@ export function TourStudioEditorForm({
               Capture guest-facing restrictions, support notes, and operational expectations before
               booking.
             </p>
-            <div className="studio-form-grid">
-              <label className="field">
-                <span>Important info</span>
-                <textarea
-                  name="importantInfo"
-                  rows={4}
-                  defaultValue={joinLines(studio.importantInfo)}
+            <div className="extra-info-stack">
+              <div className="extra-info-panel">
+                <TaxonomyMultiSelect
+                  name="notSuitableFor"
+                  label="Who is this activity not suitable for? (optional)"
+                  options={GYG_NOT_SUITABLE_FOR}
+                  defaultValue={joinLines(asStringList(importantDetails?.notSuitableFor))}
+                  hint="Add the types of travelers who should not join this activity, like under 18s or pregnant women. This information appears on the activity details page."
+                  maxItems={64}
+                  placeholder="Search for items"
+                  onChange={markDirty}
                 />
-              </label>
-              <TaxonomyMultiSelect
-                name="whatToBring"
-                label="What to bring"
-                options={GYG_MUST_BRING}
-                defaultValue={joinLines(asStringList(importantDetails?.whatToBring))}
-                hint="Controlled pre-booking checklist values."
-                maxItems={16}
-                onChange={markDirty}
+              </div>
+              <div className="extra-info-panel">
+                <TaxonomyMultiSelect
+                  name="notAllowed"
+                  label="What's not allowed? (optional)"
+                  options={GYG_NOT_ALLOWED}
+                  defaultValue={joinLines(asStringList(importantDetails?.notAllowed))}
+                  hint="List any object, clothing, or action that's not allowed on your activity, such as sleeveless shirts. This information appears on the activity details page and voucher."
+                  maxItems={64}
+                  placeholder="Search for items"
+                  onChange={markDirty}
+                />
+              </div>
+              <div className="extra-info-panel">
+                <div className="field field-span-full">
+                  <span>What is the pet policy? (optional)</span>
+                  <span className="field-hint">
+                    Add any additional information about certain pet policies, including
+                    restrictions.
+                  </span>
+                  <label className="studio-checkbox">
+                    <input
+                      type="checkbox"
+                      checked={petFriendlyState}
+                      onChange={(event) => {
+                        const checked = event.target.checked;
+                        setPetFriendlyState(checked);
+                        if (!checked) {
+                          setPetPolicyValue('');
+                        }
+                        markDirty();
+                      }}
+                    />
+                    <span>Pet-friendly</span>
+                  </label>
+                  {petFriendlyState ? (
+                    <>
+                      <textarea
+                        name="petPolicy"
+                        rows={4}
+                        value={petPolicyValue}
+                        onChange={(event) => {
+                          setPetPolicyValue(event.target.value);
+                          markDirty();
+                        }}
+                        placeholder="Please insert your text in English"
+                        maxLength={1000}
+                      />
+                      <span className="field-hint extra-info-counter">
+                        {petPolicyValue.length} / 1000
+                      </span>
+                    </>
+                  ) : (
+                    <input type="hidden" name="petPolicy" value="" />
+                  )}
+                </div>
+              </div>
+              <div className="extra-info-panel">
+                <TaxonomyMultiSelect
+                  name="whatToBring"
+                  label="What mandatory items must the customer bring with them? (optional)"
+                  options={GYG_MUST_BRING}
+                  defaultValue={joinLines(asStringList(importantDetails?.whatToBring))}
+                  hint="Such as a towel for a boat tour, or comfortable shoes for a hike. This information appears on the activity details page and voucher."
+                  maxItems={64}
+                  placeholder="Search for items"
+                  onChange={markDirty}
+                />
+              </div>
+              <div className="extra-info-panel">
+                <label className="field field-span-full">
+                  <span>Know before you go (optional)</span>
+                  <span className="field-hint">
+                    Add anything else that customers should know before making a booking. If you
+                    need something from the customer after booking, this should go on the voucher
+                    instead.
+                  </span>
+                  <textarea
+                    name="knowBeforeYouGo"
+                    rows={4}
+                    value={knowBeforeYouGoValue}
+                    onChange={(event) => {
+                      setKnowBeforeYouGoValue(event.target.value);
+                      markDirty();
+                    }}
+                    placeholder="Please insert your text in English"
+                    maxLength={1000}
+                  />
+                  <span className="field-hint extra-info-counter">
+                    {knowBeforeYouGoValue.length} / 1000
+                  </span>
+                </label>
+              </div>
+              <div className="extra-info-panel">
+                <div className="studio-form-grid extra-info-contact-grid">
+                  <label className="field field-span-full">
+                    <span>How can customers contact you in case of an emergency? (optional)</span>
+                    <span className="field-hint">This information appears on the voucher.</span>
+                  </label>
+                  <input
+                    type="hidden"
+                    name="emergencyContact"
+                    value={
+                      emergencyContactDetail.trim()
+                        ? `${emergencyContactCode} ${emergencyContactDetail.trim()}`
+                        : ''
+                    }
+                  />
+                  <label className="field">
+                    <span className="sr-only">Country code</span>
+                    <select
+                      value={emergencyContactCode}
+                      onChange={(event) => {
+                        setEmergencyContactCode(event.target.value);
+                        markDirty();
+                      }}
+                    >
+                      <option value="+90">+90</option>
+                      <option value="+44">+44</option>
+                      <option value="+1">+1</option>
+                      <option value="+49">+49</option>
+                      <option value="+33">+33</option>
+                    </select>
+                  </label>
+                  <label className="field">
+                    <span className="sr-only">Contact details</span>
+                    <input
+                      type="text"
+                      value={emergencyContactDetail}
+                      onChange={(event) => {
+                        setEmergencyContactDetail(event.target.value);
+                        markDirty();
+                      }}
+                      placeholder="Phone number"
+                      maxLength={35}
+                    />
+                    <span className="field-hint extra-info-counter">
+                      {emergencyContactDetail.length} / 35
+                    </span>
+                  </label>
+                </div>
+              </div>
+              <div className="extra-info-panel">
+                <label className="field field-span-full">
+                  <span>What information needs to appear on the voucher? (optional)</span>
+                  <span className="field-hint">
+                    Provide any other logistical information that hasn't been covered elsewhere.
+                    Customers will only see it after making a booking.
+                  </span>
+                  <textarea
+                    name="voucherNotes"
+                    rows={4}
+                    value={voucherNotesValue}
+                    onChange={(event) => {
+                      setVoucherNotesValue(event.target.value);
+                      markDirty();
+                    }}
+                    placeholder="Please insert your text in English"
+                    maxLength={1000}
+                  />
+                  <span className="field-hint extra-info-counter">
+                    {voucherNotesValue.length} / 1000
+                  </span>
+                </label>
+              </div>
+              <input type="hidden" name="importantInfo" value={joinLines(studio.importantInfo)} />
+              <input
+                type="hidden"
+                name="accessibilityNotes"
+                value={joinLines(asStringList(importantDetails?.accessibilityNotes))}
               />
-              <TaxonomyMultiSelect
-                name="notAllowed"
-                label="Not allowed"
-                options={GYG_NOT_ALLOWED}
-                defaultValue={joinLines(asStringList(importantDetails?.notAllowed))}
-                hint="Use controlled restriction tags instead of free-form values."
-                maxItems={16}
-                onChange={markDirty}
+              <input
+                type="hidden"
+                name="ageRestrictions"
+                value={joinLines(asStringList(importantDetails?.ageRestrictions))}
               />
-              <TaxonomyMultiSelect
-                name="notSuitableFor"
-                label="Not suitable for"
-                options={GYG_NOT_SUITABLE_FOR}
-                defaultValue={joinLines(asStringList(importantDetails?.notSuitableFor))}
-                hint="Use controlled suitability tags."
-                maxItems={16}
-                onChange={markDirty}
+              <input
+                type="hidden"
+                name="weatherNotes"
+                value={joinLines(asStringList(importantDetails?.weatherNotes))}
               />
-              <label className="field">
-                <span>Know before you go</span>
-                <textarea
-                  name="knowBeforeYouGo"
-                  rows={4}
-                  defaultValue={joinLines(asStringList(importantDetails?.knowBeforeYouGo))}
-                />
-              </label>
-              <label className="field">
-                <span>Accessibility notes</span>
-                <textarea
-                  name="accessibilityNotes"
-                  rows={4}
-                  defaultValue={joinLines(asStringList(importantDetails?.accessibilityNotes))}
-                />
-              </label>
-              <label className="field">
-                <span>Age restrictions</span>
-                <textarea
-                  name="ageRestrictions"
-                  rows={4}
-                  defaultValue={joinLines(asStringList(importantDetails?.ageRestrictions))}
-                />
-              </label>
-              <label className="field">
-                <span>Weather notes</span>
-                <textarea
-                  name="weatherNotes"
-                  rows={4}
-                  defaultValue={joinLines(asStringList(importantDetails?.weatherNotes))}
-                />
-              </label>
-              <label className="field">
-                <span>Emergency contact</span>
-                <input
-                  type="text"
-                  name="emergencyContact"
-                  defaultValue={asString(importantDetails?.emergencyContact)}
-                  placeholder="Local support line or escalation contact"
-                />
-              </label>
-              <label className="field">
-                <span>Voucher notes</span>
-                <textarea
-                  name="voucherNotes"
-                  rows={4}
-                  defaultValue={asString(importantDetails?.voucherNotes)}
-                  placeholder="What guests need to show at check-in"
-                />
-              </label>
             </div>
           </section>
 
@@ -923,8 +1225,9 @@ export function TourStudioEditorForm({
                 label="Keyword tags"
                 options={GYG_KEYWORD_TAXONOMY}
                 defaultValue={joinLines(asStringList(asRecord(tourContent?.taxonomy)?.tags))}
-                hint="Search and select from the controlled master keyword taxonomy."
+                hint="Search, select, or type a custom keyword tag."
                 maxItems={32}
+                allowFreeEntry
                 onChange={markDirty}
               />
               <TaxonomyMultiSelect

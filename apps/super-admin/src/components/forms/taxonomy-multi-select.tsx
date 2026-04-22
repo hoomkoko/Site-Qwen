@@ -85,26 +85,13 @@ export function TaxonomyMultiSelect({
       <input type="hidden" name={name} value={selected.join('\n')} />
       <div className="tci-root">
         <div className="tci-field">
-          {selected.map((value) => (
-            <span key={value} className="tci-chip">
-              {value}
-              <button
-                type="button"
-                className="tci-chip-remove"
-                aria-label={`Remove ${value}`}
-                onClick={() => removeValue(value)}
-              >
-                x
-              </button>
-            </span>
-          ))}
           <div className="tci-input-wrap">
             <input
               id={`${id}-input`}
               type="text"
               className="tci-input"
               value={query}
-              placeholder={selected.length === 0 ? placeholder : ''}
+              placeholder={placeholder}
               autoComplete="off"
               onFocus={() => setOpen(true)}
               onBlur={() => setTimeout(() => setOpen(false), 150)}
@@ -146,6 +133,23 @@ export function TaxonomyMultiSelect({
             ) : null}
           </div>
         </div>
+        {selected.length > 0 ? (
+          <div className="tci-chip-list">
+            {selected.map((value) => (
+              <span key={value} className="tci-chip">
+                {value}
+                <button
+                  type="button"
+                  className="tci-chip-remove"
+                  aria-label={`Remove ${value}`}
+                  onClick={() => removeValue(value)}
+                >
+                  x
+                </button>
+              </span>
+            ))}
+          </div>
+        ) : null}
       </div>
       {maxItems ? (
         <span className="field-hint">

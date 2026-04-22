@@ -68,6 +68,7 @@ export interface NormalizedTourAuthoringModel {
         whatToBring: string[];
         notAllowed: string[];
         notSuitableFor: string[];
+        petPolicy: string | null;
         knowBeforeYouGo: string[];
       };
       faqs: Array<Record<string, unknown>>;
@@ -210,6 +211,7 @@ export function normalizeTourStudioPayloadForAuthoring(
           whatToBring: asStringArray(important?.whatToBring),
           notAllowed: asStringArray(important?.notAllowed),
           notSuitableFor: asStringArray(important?.notSuitableFor),
+          petPolicy: asString(important?.petPolicy) || null,
           knowBeforeYouGo: asStringArray(important?.knowBeforeYouGo),
         },
         faqs,

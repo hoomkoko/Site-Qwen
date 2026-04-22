@@ -56,6 +56,9 @@ export function getTourStudioSectionCompletion(
     Boolean(mediaContent?.qualityNotes) || Boolean(mediaContent?.copyrightConfirmed);
   const productLanguage =
     typeof adminContent?.productLanguage === 'string' ? adminContent.productLanguage.trim() : '';
+  const hasItineraryStops = studio.itineraryStops.length > 0;
+  const hasFaqEntries =
+    Array.isArray(tourContent?.faqs) && (tourContent.faqs as unknown[]).length > 0;
   return {
     'main-information': !hasDescription
       ? 'blocked'
@@ -65,12 +68,8 @@ export function getTourStudioSectionCompletion(
           productLanguage.length === 0
         ? 'watch'
         : 'ready',
-    locations:
-      !studio.destinationId || !studio.locationId
-        ? 'blocked'
-        : studio.itineraryStops.length > 0
-          ? 'ready'
-          : 'watch',
+    locations: !studio.destinationId || !studio.locationId ? 'blocked' : 'ready',
+    itinerary: hasItineraryStops ? 'ready' : hasFaqEntries ? 'watch' : 'blocked',
     keywords: keywordCount >= 3 ? 'ready' : keywordCount > 0 ? 'watch' : 'blocked',
     inclusions:
       studio.includes.length >= 2 ? 'ready' : studio.includes.length > 0 ? 'watch' : 'blocked',
