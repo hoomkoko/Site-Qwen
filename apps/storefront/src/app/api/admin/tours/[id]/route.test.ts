@@ -1,14 +1,26 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const findUniqueMock = vi.fn();
-const updateMock = vi.fn();
-const transactionMock = vi.fn();
-const revalidatePathMock = vi.fn();
-const requireAdminCapabilityMock = vi.fn();
-const createCatalogEntityVersionMock = vi.fn();
-const getLatestCatalogEntityVersionMock = vi.fn();
-const sanitizeTourGalleryMediaSnapshotMock = vi.fn();
-const logAuditMock = vi.fn();
+const {
+  findUniqueMock,
+  updateMock,
+  transactionMock,
+  revalidatePathMock,
+  requireAdminCapabilityMock,
+  createCatalogEntityVersionMock,
+  getLatestCatalogEntityVersionMock,
+  sanitizeTourGalleryMediaSnapshotMock,
+  logAuditMock,
+} = vi.hoisted(() => ({
+  findUniqueMock: vi.fn(),
+  updateMock: vi.fn(),
+  transactionMock: vi.fn(),
+  revalidatePathMock: vi.fn(),
+  requireAdminCapabilityMock: vi.fn(),
+  createCatalogEntityVersionMock: vi.fn(),
+  getLatestCatalogEntityVersionMock: vi.fn(),
+  sanitizeTourGalleryMediaSnapshotMock: vi.fn(),
+  logAuditMock: vi.fn(),
+}));
 
 vi.mock('next/cache', () => ({
   revalidatePath: revalidatePathMock,
