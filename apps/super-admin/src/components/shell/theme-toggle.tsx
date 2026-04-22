@@ -18,16 +18,23 @@ function getInitialTheme(): Theme {
 }
 
 export function ThemeToggle() {
-  const [theme, setTheme] = useState<Theme>(getInitialTheme);
+  const [theme, setTheme] = useState<Theme>('light');
+  const [hydrated, setHydrated] = useState(false);
+
+  useEffect(() => {
+    setTheme(getInitialTheme());
+    setHydrated(true);
+  }, []);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
+    if (!hydrated) return;
     try {
       localStorage.setItem(STORAGE_KEY, theme);
     } catch {
       // ignore
     }
-  }, [theme]);
+  }, [hydrated, theme]);
 
   const toggle = useCallback(() => {
     setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
