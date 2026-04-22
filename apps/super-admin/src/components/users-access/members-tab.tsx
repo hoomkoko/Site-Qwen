@@ -56,7 +56,12 @@ function InlineRoleEditor({ user, onDone }: { user: StaffUserRecord; onDone: () 
   return (
     <form action={dispatch} className="ur-inline-role-form">
       <input type="hidden" name="userId" value={user.id} />
-      <select name="role" defaultValue={user.role} className="ur-role-select">
+      <select
+        name="role"
+        defaultValue={user.role}
+        className="ur-role-select"
+        aria-label={`Role for ${user.email ?? user.name ?? 'selected user'}`}
+      >
         {ADMIN_ROLES.map((r) => (
           <option key={r.value} value={r.value}>
             {r.label}
@@ -212,6 +217,7 @@ export function MembersTab({ users, showSuspended }: MembersTabProps) {
               className="ur-role-select"
               value={roleFilter}
               onChange={(e) => setRoleFilter(e.target.value)}
+              aria-label="Filter users by role"
             >
               <option value="all">All roles</option>
               {ADMIN_ROLES.map((r) => (
@@ -225,6 +231,7 @@ export function MembersTab({ users, showSuspended }: MembersTabProps) {
                 className="ur-role-select"
                 value={filter}
                 onChange={(e) => setFilter(e.target.value as typeof filter)}
+                aria-label="Filter users by status"
               >
                 <option value="all">All users</option>
                 <option value="active">Active</option>
