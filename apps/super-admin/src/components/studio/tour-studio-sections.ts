@@ -1,5 +1,4 @@
 export const TOUR_STUDIO_SECTIONS = [
-  ['create-new-product', 'Create a new product'],
   ['main-information', 'Main information'],
   ['locations', 'Locations'],
   ['keywords', 'Keywords'],
@@ -11,7 +10,7 @@ export const TOUR_STUDIO_SECTIONS = [
 
 export type TourStudioSection = (typeof TOUR_STUDIO_SECTIONS)[number][0];
 
-export const DEFAULT_TOUR_STUDIO_SECTION: TourStudioSection = 'create-new-product';
+export const DEFAULT_TOUR_STUDIO_SECTION: TourStudioSection = 'main-information';
 
 export const TOUR_STUDIO_SECTION_LABELS: Record<TourStudioSection, string> = Object.fromEntries(
   TOUR_STUDIO_SECTIONS
@@ -26,7 +25,7 @@ export function resolveTourStudioSection(value: string | undefined): TourStudioS
   if (!value) return undefined;
   if (isTourStudioSection(value)) return value;
   if (value === 'basics' || value === 'taxonomy' || value === 'product-category')
-    return 'create-new-product';
+    return 'main-information';
   if (value === 'summary-trust' || value === 'ai-content-creator') return 'main-information';
   if (value === 'highlights' || value === 'description' || value === 'content')
     return 'main-information';

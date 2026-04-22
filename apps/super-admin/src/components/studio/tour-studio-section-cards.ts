@@ -24,8 +24,10 @@ function getProductLanguage(studio: SuperAdminTourStudio) {
     !studio.tourContent ||
     typeof studio.tourContent !== 'object' ||
     Array.isArray(studio.tourContent)
-  )
+  ) {
     return '';
+  }
+
   const admin =
     'admin' in studio.tourContent &&
     studio.tourContent.admin &&
@@ -33,44 +35,33 @@ function getProductLanguage(studio: SuperAdminTourStudio) {
     !Array.isArray(studio.tourContent.admin)
       ? (studio.tourContent.admin as Record<string, unknown>)
       : null;
+
   return typeof admin?.productLanguage === 'string' ? admin.productLanguage.trim() : '';
 }
 
 export const SECTION_CARDS: SectionCardDef[] = [
-  {
-    id: 'create-new-product',
-    overviewId: 'create-new-product',
-    label: 'Create a new product',
-    kicker: 'Foundation and classification',
-    getSummary: (s) =>
-      [
-        s.tour.category,
-        s.tour.city,
-        s.categoryId ? 'Category set' : null,
-        getProductLanguage(s) ? 'Language set' : null,
-      ]
-        .filter(Boolean)
-        .join(' · '),
-    getWarnings: (s) => {
-      const warnings: string[] = [];
-      if (!getProductLanguage(s)) warnings.push('Product language missing');
-      if (!s.categoryId) warnings.push('Category missing');
-      return warnings;
-    },
-    getCompletionState: (s) => getTourStudioSectionCompletion(s)['create-new-product'],
-  },
   {
     id: 'main-information',
     overviewId: 'main-information',
     label: 'Main information',
     kicker: 'Headline copy and editorial description',
     getSummary: (s) =>
-      [s.tour.title, s.subtitle, `${s.highlights.length} highlights`].filter(Boolean).join(' · '),
+      [
+        s.tour.title,
+        s.subtitle,
+        s.categoryId ? 'Category set' : 'Category missing',
+        getProductLanguage(s) || 'Language missing',
+        `${s.highlights.length} highlights`,
+      ]
+        .filter(Boolean)
+        .join(' · '),
     getWarnings: (s) => {
       const warnings: string[] = [];
       if (!s.tour.title) warnings.push('Title missing');
       if (!s.description) warnings.push('Description missing');
       if (s.highlights.length < 3) warnings.push('Add at least 3 highlights');
+      if (!getProductLanguage(s)) warnings.push('Product language missing');
+      if (!s.categoryId) warnings.push('Category missing');
       return warnings;
     },
     getCompletionState: (s) => getTourStudioSectionCompletion(s)['main-information'],
@@ -102,8 +93,9 @@ export const SECTION_CARDS: SectionCardDef[] = [
       const parts: string[] = [];
       parts.push(s.isFeatured ? 'Featured' : 'Not featured');
       if (s.badge) parts.push(`Badge: ${s.badge}${isKnownBadge(s.badge) ? '' : ' (custom)'}`);
-      if (s.customTag)
+      if (s.customTag) {
         parts.push(`Tag: ${s.customTag}${isKnownTag(s.customTag) ? '' : ' (custom)'}`);
+      }
       return parts.join(' · ');
     },
     getWarnings: (s) => {
@@ -175,7 +167,6 @@ export const SECTION_CARDS: SectionCardDef[] = [
 ];
 
 export const SECTION_TO_TAB: Record<FormSection, TourStudioTabId> = {
-  'create-new-product': 'basics',
   'main-information': 'content',
   locations: 'content',
   keywords: 'seo-merch',
@@ -192,6 +183,6 @@ export function resolveTabForSection(section: FormSection) {
 export function getFirstSectionForTab(tabId: TourStudioTabId): FormSection {
   return (
     SECTION_CARDS.find((card) => TAB_OVERVIEW_IDS[tabId].includes(card.overviewId))?.id ??
-    'create-new-product'
+    'main-information'
   );
 }

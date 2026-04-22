@@ -2,17 +2,10 @@
 
 import { useActionState, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import {
-  createTourStudioAction,
-  type StudioMutationState,
-  updateTourStudioAction,
-} from '@/app/(protected)/tours/actions';
+import { type StudioMutationState, updateTourStudioAction } from '@/app/(protected)/tours/actions';
 import { useUnsavedChanges } from '@/lib/use-unsaved-changes';
 import { StatusBadge } from '@/components/shell/status-badge';
-import {
-  UnsavedChangesBar,
-  ValidationSummaryPanel,
-} from '@/components/ui/control-plane-primitives';
+import { UnsavedChangesBar } from '@/components/ui/control-plane-primitives';
 import { InlineRepeaterTable, type RowData } from '@/components/data/inline-repeater-table';
 import {
   MediaPickerField,
@@ -57,7 +50,6 @@ import {
   asString,
   asStringList,
   createRowId,
-  issues,
   joinLines,
 } from './studio-data-helpers';
 import {
@@ -68,32 +60,6 @@ import {
 import { getTourStudioOwnership } from './tour-studio-ownership';
 
 const initialState: StudioMutationState = { status: 'idle', message: '' };
-const LOCKED_PRODUCT_LANGUAGES = [
-  'English',
-  'Turkish',
-  'German',
-  'French',
-  'Spanish',
-  'Italian',
-  'Arabic',
-  'Russian',
-] as const;
-const LOCKED_PRODUCT_CATEGORY_LABELS = [
-  'Entry ticket',
-  'Tour',
-  'City card',
-  'Hop-on hop-off ticket',
-  'Transport experience',
-  'Rental experience',
-  'Other',
-] as const;
-
-function normalizeCatalogLabel(value: string) {
-  return value
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, ' ');
-}
 
 // --- Serialisers for InlineRepeaterTable initial values ----------------------
 
@@ -182,8 +148,6 @@ export function TourStudioEditorForm({
   mediaAssets,
   initialSection,
   requestedSection,
-  createRedirectIntent,
-  createCta,
   dialogMode,
   showInternalHeader = true,
   onSectionChange,
@@ -195,12 +159,6 @@ export function TourStudioEditorForm({
   mediaAssets?: MediaPickerAsset[];
   initialSection?: TourStudioSection;
   requestedSection?: TourStudioSection;
-  createRedirectIntent?: string;
-  createCta?: {
-    heading: string;
-    idleLabel: string;
-    pendingLabel: string;
-  };
   dialogMode?: boolean;
   showInternalHeader?: boolean;
   showInternalSectionNav?: boolean;
@@ -209,11 +167,7 @@ export function TourStudioEditorForm({
   onOpenOptions?: (optionId?: string) => void;
   onSaveSuccess?: () => void;
 }) {
-  const isCreate = !studio.tour.id;
-  const [state, formAction] = useActionState(
-    isCreate ? createTourStudioAction : updateTourStudioAction,
-    initialState
-  );
+  const [state, formAction] = useActionState(updateTourStudioAction, initialState);
   const [activeSection, setActiveSection] = useState<TourStudioSection | null>(
     initialSection ?? DEFAULT_TOUR_STUDIO_SECTION
   );
@@ -263,27 +217,6 @@ export function TourStudioEditorForm({
   const importantDetails = asRecord(tourContent?.important);
   const seo = asRecord(tourContent?.seo);
   const productLanguageValue = asString(admin?.productLanguage) ?? '';
-  const productCategoryOptions = useMemo(() => {
-    const options: Array<{ id: string; label: string }> = [];
-
-    for (const label of LOCKED_PRODUCT_CATEGORY_LABELS) {
-      const matchedCategory = studio.categories.find(
-        (category) => normalizeCatalogLabel(category.name) === normalizeCatalogLabel(label)
-      );
-      if (matchedCategory) {
-        options.push({ id: matchedCategory.id, label });
-      }
-    }
-
-    for (const category of studio.categories) {
-      const alreadyIncluded = options.some((option) => option.id === category.id);
-      if (!alreadyIncluded) {
-        options.push({ id: category.id, label: category.name });
-      }
-    }
-
-    return options;
-  }, [studio.categories]);
 
   // -- Controlled InlineRepeaterTable state ---------------------------------
   const [itineraryRows, setItineraryRows] = useState<RowData[]>(() =>
@@ -378,15 +311,6 @@ export function TourStudioEditorForm({
       if (!form || !section) return true;
 
       const formData = new FormData(form);
-      if (section === 'create-new-product') {
-        const productLanguage = (formData.get('productLanguage') as string | null)?.trim();
-        const categoryId = (formData.get('categoryId') as string | null)?.trim();
-        if (!productLanguage || !categoryId) {
-          toast.error('Select the product language and category before continuing.');
-          return false;
-        }
-      }
-
       if (section === 'locations') {
         const destinationId = (formData.get('destinationId') as string | null)?.trim();
         const locationId = (formData.get('locationId') as string | null)?.trim();
@@ -408,18 +332,17 @@ export function TourStudioEditorForm({
       className="studio-form studio-guided-form"
       onChange={markDirty}
     >
-      {!isCreate ? <input type="hidden" name="tourId" value={studio.tour.id} /> : null}
-      {isCreate && createRedirectIntent ? (
-        <input type="hidden" name="createRedirectIntent" value={createRedirectIntent} />
-      ) : null}
+      <input type="hidden" name="tourId" value={studio.tour.id} />
       <input type="hidden" name="status" value={studio.status || 'draft'} />
+      <input type="hidden" name="productLanguage" value={productLanguageValue} />
+      <input type="hidden" name="categoryId" value={studio.categoryId ?? ''} />
       {showInternalHeader ? (
         <header className="studio-guided-form-header">
           <div>
             <span className="panel-kicker">Tour Studio</span>
-            <h2>{isCreate ? 'Create product' : 'Product workflow'}</h2>
+            <h2>Product workflow</h2>
             <p className="field-hint">
-              Follow the approved 8-step product flow, then manage sellable options from the final
+              Follow the approved 7-step product flow, then manage sellable options from the final
               step.
             </p>
             {!dialogMode && (
@@ -439,9 +362,7 @@ export function TourStudioEditorForm({
       <div className="ts-product-wizard-shell">
         <aside className="ts-product-progress-card" aria-label="Product progress">
           <div className="ts-product-progress-top">
-            <span className="ts-option-progress-kicker">
-              {isCreate ? 'New product' : 'Current product'}
-            </span>
+            <span className="ts-option-progress-kicker">Current product</span>
             <strong>{studio.tour.title || 'Untitled product'}</strong>
             <p>{completionPct}% complete</p>
           </div>
@@ -477,73 +398,6 @@ export function TourStudioEditorForm({
           </p>
         </aside>
         <div className="ts-product-wizard-main">
-          {/* -- Product foundation ----------------------------------------------- */}
-          <section
-            id="tour-product-category"
-            className="studio-guided-section"
-            data-collapsed={currentSection !== 'create-new-product' ? 'true' : 'false'}
-          >
-            <div className="studio-guided-section-head">
-              <h3>Create a new product</h3>
-              <StatusBadge tone={sectionStatus['create-new-product']}>
-                {sectionStatus['create-new-product']}
-              </StatusBadge>
-            </div>
-            <p>
-              Set the product language and category first. This foundation step controls the
-              structure of the rest of the supplier-facing wizard.
-            </p>
-            <div className="studio-form-grid" style={{ alignItems: 'start' }}>
-              <label className="field">
-                <span>Product language</span>
-                <select name="productLanguage" defaultValue={productLanguageValue}>
-                  <option value="">Select language</option>
-                  {LOCKED_PRODUCT_LANGUAGES.map((language) => (
-                    <option key={language} value={language}>
-                      {language}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <div className="field field-span-full">
-                <span>Product category</span>
-                <div className="studio-checkbox-grid">
-                  {productCategoryOptions.map((category) => (
-                    <label key={category.id} className="studio-checkbox">
-                      <input
-                        type="radio"
-                        name="categoryId"
-                        value={category.id}
-                        defaultChecked={studio.categoryId === category.id}
-                      />
-                      <span>{category.label}</span>
-                    </label>
-                  ))}
-                </div>
-              </div>
-              <div className="field field-span-full">
-                <span>Activity review process</span>
-                <div className="studio-locked-rows">
-                  <ul className="studio-locked-row-list">
-                    <li>Start with the product language and category.</li>
-                    <li>Complete the guided product steps one at a time.</li>
-                    <li>Add bookable options from the final step before release review.</li>
-                  </ul>
-                </div>
-              </div>
-            </div>
-            <ValidationSummaryPanel
-              title="Foundation validation"
-              hideWhenClean
-              issues={[
-                ...(productLanguageValue
-                  ? []
-                  : issues(['Product language is still missing.'], 'warning')),
-                ...(!studio.categoryId ? issues(['Category is still missing.'], 'warning') : []),
-              ]}
-            />
-          </section>
-
           {/* -- Media ------------------------------------------------------------ */}
           <section
             id="tour-media"
@@ -1402,10 +1256,10 @@ export function TourStudioEditorForm({
               <button
                 type="button"
                 className="control-secondary-link"
-                disabled={isCreate || !onOpenOptions}
+                disabled={!onOpenOptions}
                 onClick={() => onOpenOptions?.()}
               >
-                {isCreate ? 'Create product first to open Option Studio' : 'Open Option Studio'}
+                Open Option Studio
               </button>
             </div>
           </section>
@@ -1420,11 +1274,7 @@ export function TourStudioEditorForm({
         className={`sticky-action-bar sticky-action-bar-save-only${dialogMode ? 'ts-dialog-sticky-bar' : ''}`}
       >
         <div>
-          <strong>
-            {isCreate
-              ? (createCta?.heading ?? 'Create draft and continue in studio')
-              : 'Save changes safely'}
-          </strong>
+          <strong>Save changes safely</strong>
           <span>
             {studio.blockers.length
               ? `${studio.blockers.length} blocker(s) remain.`
@@ -1453,16 +1303,14 @@ export function TourStudioEditorForm({
               Continue
             </button>
           ) : null}
-          {!isCreate ? (
-            <StudioSubmitButton
-              idleLabel="Save and exit"
-              pendingLabel="Saving..."
-              name="saveIntent"
-              value="exit"
-              className="control-secondary-link"
-            />
-          ) : null}
-          {!isCreate && nextSection ? (
+          <StudioSubmitButton
+            idleLabel="Save and exit"
+            pendingLabel="Saving..."
+            name="saveIntent"
+            value="exit"
+            className="control-secondary-link"
+          />
+          {nextSection ? (
             <StudioSubmitButton
               idleLabel="Save and continue"
               pendingLabel="Saving..."
@@ -1472,12 +1320,8 @@ export function TourStudioEditorForm({
             />
           ) : null}
           <StudioSubmitButton
-            idleLabel={
-              isCreate ? (createCta?.idleLabel ?? 'Create draft tour') : 'Save studio changes'
-            }
-            pendingLabel={
-              isCreate ? (createCta?.pendingLabel ?? 'Creating draft...') : 'Saving changes...'
-            }
+            idleLabel="Save studio changes"
+            pendingLabel="Saving changes..."
             name="saveIntent"
             value="stay"
           />

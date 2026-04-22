@@ -2,13 +2,11 @@
 
 import Link from 'next/link';
 
-import { createEmptyTourStudio, type TourEditorReferenceData } from '@/lib/super-admin-studio-data';
+import type { TourEditorReferenceData } from '@/lib/super-admin-studio-data';
 
-import { TourStudioEditorForm } from './tour-studio-editor-form';
+import { NewProductEntryForm } from './new-product-entry-form';
 
 export function NewTourShellWizard({ references }: { references: TourEditorReferenceData }) {
-  const studio = createEmptyTourStudio(references);
-
   return (
     <div className="cp-page ts-new-page">
       <header className="ts-new-header">
@@ -17,11 +15,11 @@ export function NewTourShellWizard({ references }: { references: TourEditorRefer
             Back to tours
           </Link>
           <div>
-            <span className="ts-new-eyebrow">Tours / New tour</span>
-            <h1 className="ts-new-title">Create product</h1>
+            <span className="ts-new-eyebrow">Tours / New product</span>
+            <h1 className="ts-new-title">Create a new product</h1>
             <p className="ts-new-subtitle">
-              Build the full product in the approved GYG-style order, then add and manage options
-              from the final step.
+              Set the language and category first. SeaLand creates the product record, then hands
+              off to the editable product wizard.
             </p>
           </div>
         </div>
@@ -30,15 +28,7 @@ export function NewTourShellWizard({ references }: { references: TourEditorRefer
       <div className="ts-new-body">
         <main className="ts-new-canvas">
           <section className="cp-panel ts-new-form-panel">
-            <TourStudioEditorForm
-              studio={studio}
-              createRedirectIntent="wizard"
-              createCta={{
-                heading: 'Create product draft',
-                idleLabel: 'Create product',
-                pendingLabel: 'Creating product...',
-              }}
-            />
+            <NewProductEntryForm references={references} />
           </section>
         </main>
       </div>

@@ -7,11 +7,6 @@ interface SectionOwnership {
 }
 
 const TOUR_STUDIO_OWNERSHIP: Record<TourStudioSection, SectionOwnership> = {
-  'create-new-product': {
-    summary: 'Product-owned foundation settings and catalog classification.',
-    tourOwned: ['Product language, product category, initial draft posture, catalog placement'],
-    optionOwned: [],
-  },
   'main-information': {
     summary: 'Product-owned long-form and short-form marketing copy.',
     tourOwned: ['Title, subtitle, highlights, descriptions'],

@@ -61,7 +61,7 @@ export function TourStudioWorkspace({
     option: 'options',
     media: 'photos',
     pricing: 'options',
-    studio: 'create-new-product',
+    studio: 'main-information',
   };
   const initialFocusedSection = onboarding
     ? sectionByOnboardingStep[onboardingStep]
@@ -127,7 +127,7 @@ export function TourStudioWorkspace({
         handleFocusSection('options');
         return;
       }
-      handleFocusSection('create-new-product');
+      handleFocusSection('main-information');
     },
     [handleFocusSection, requiresFirstOption]
   );

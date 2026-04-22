@@ -16,7 +16,6 @@ vi.mock('next/navigation', () => ({
 }));
 
 vi.mock('@/app/(protected)/tours/actions', () => ({
-  createTourStudioAction: vi.fn(async () => ({ status: 'idle', message: '' })),
   updateTourStudioAction: vi.fn(async () => ({ status: 'idle', message: '' })),
 }));
 
@@ -49,7 +48,6 @@ vi.mock('@/components/shell/status-badge', () => ({
 
 vi.mock('@/components/ui/control-plane-primitives', () => ({
   UnsavedChangesBar: () => null,
-  ValidationSummaryPanel: () => null,
 }));
 
 vi.mock('@/components/data/inline-repeater-table', () => ({
@@ -88,71 +86,9 @@ describe('TourStudioEditorForm', () => {
     container = null;
   });
 
-  it('advances to the next section when the workspace controls the requested section', async () => {
+  it('starts the editable wizard at main information and advances to locations', async () => {
     function ControlledHarness() {
-      const [section, setSection] = useState<'create-new-product' | 'main-information'>(
-        'create-new-product'
-      );
-
-      return (
-        <TourStudioEditorForm
-          studio={createEmptyTourStudio({
-            categories: [{ id: 'cat-tour', name: 'Tour' }],
-          })}
-          requestedSection={section}
-          onSectionChange={setSection}
-          showInternalHeader={false}
-        />
-      );
-    }
-
-    container = document.createElement('div');
-    document.body.appendChild(container);
-    root = createRoot(container);
-
-    await act(async () => {
-      root?.render(<ControlledHarness />);
-    });
-
-    const mainInformationSection = container.querySelector('#tour-highlights');
-    expect(mainInformationSection?.getAttribute('data-collapsed')).toBe('true');
-
-    const languageSelect = container.querySelector(
-      'select[name="productLanguage"]'
-    ) as HTMLSelectElement | null;
-    const categoryRadio = container.querySelector(
-      'input[name="categoryId"]'
-    ) as HTMLInputElement | null;
-
-    await act(async () => {
-      if (languageSelect) {
-        languageSelect.value = 'English';
-        languageSelect.dispatchEvent(new Event('change', { bubbles: true }));
-      }
-      if (categoryRadio) {
-        categoryRadio.checked = true;
-        categoryRadio.dispatchEvent(new Event('change', { bubbles: true }));
-      }
-    });
-
-    const continueButton = Array.from(container.querySelectorAll('button')).find(
-      (button) => button.textContent?.trim() === 'Continue'
-    );
-
-    expect(continueButton).toBeInstanceOf(HTMLButtonElement);
-
-    await act(async () => {
-      continueButton?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    });
-
-    expect(mainInformationSection?.getAttribute('data-collapsed')).toBe('false');
-  });
-
-  it('does not advance past the foundation step when language and category are missing', async () => {
-    function ControlledHarness() {
-      const [section, setSection] = useState<'create-new-product' | 'main-information'>(
-        'create-new-product'
-      );
+      const [section, setSection] = useState<'main-information' | 'locations'>('main-information');
 
       return (
         <TourStudioEditorForm
@@ -172,17 +108,46 @@ describe('TourStudioEditorForm', () => {
       root?.render(<ControlledHarness />);
     });
 
-    const mainInformationSection = container.querySelector('#tour-highlights');
-    expect(mainInformationSection?.getAttribute('data-collapsed')).toBe('true');
+    expect(container.textContent).not.toContain('Create a new product');
+
+    const locationsSection = container.querySelector('#tour-itinerary');
+    expect(locationsSection?.getAttribute('data-collapsed')).toBe('true');
 
     const continueButton = Array.from(container.querySelectorAll('button')).find(
       (button) => button.textContent?.trim() === 'Continue'
     );
 
+    expect(continueButton).toBeInstanceOf(HTMLButtonElement);
+
     await act(async () => {
       continueButton?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
 
-    expect(mainInformationSection?.getAttribute('data-collapsed')).toBe('true');
+    expect(locationsSection?.getAttribute('data-collapsed')).toBe('false');
+  });
+
+  it('preserves hidden foundation fields without showing the create-entry UI', async () => {
+    const studio = createEmptyTourStudio();
+    studio.categoryId = 'cat-1';
+    studio.tourContent = {
+      admin: {
+        productLanguage: 'English',
+      },
+    };
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+
+    await act(async () => {
+      root?.render(<TourStudioEditorForm studio={studio} showInternalHeader={false} />);
+    });
+
+    expect(container.textContent).not.toContain('Create a new product');
+    expect(
+      (container.querySelector('input[name="productLanguage"]') as HTMLInputElement | null)?.value
+    ).toBe('English');
+    expect(
+      (container.querySelector('input[name="categoryId"]') as HTMLInputElement | null)?.value
+    ).toBe('cat-1');
   });
 });
