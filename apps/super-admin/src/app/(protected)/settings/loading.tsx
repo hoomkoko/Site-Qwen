@@ -2,7 +2,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 export default function SettingsLoading() {
   return (
-    <div className="control-page-loading" aria-label="Loading settings…">
+    <div className="control-page-loading" role="status" aria-live="polite" aria-busy="true">
+      <span className="sr-only">Loading settings…</span>
       <div className="control-page-header-skeleton">
         <Skeleton width={100} height={14} />
         <Skeleton width={180} height={28} />

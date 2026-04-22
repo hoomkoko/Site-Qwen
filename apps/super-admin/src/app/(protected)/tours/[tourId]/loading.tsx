@@ -2,7 +2,8 @@ import { Skeleton, SkeletonRow } from '@/components/ui/skeleton';
 
 export default function TourStudioLoading() {
   return (
-    <div className="control-page-loading" aria-label="Loading tour studio…">
+    <div className="control-page-loading" role="status" aria-live="polite" aria-busy="true">
+      <span className="sr-only">Loading tour studio…</span>
       <div className="control-page-header-skeleton">
         <Skeleton width={120} height={12} />
         <Skeleton width={320} height={28} />

@@ -2,7 +2,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 export default function HomepageLoading() {
   return (
-    <div className="control-page-loading" aria-label="Loading homepage editor…">
+    <div className="control-page-loading" role="status" aria-live="polite" aria-busy="true">
+      <span className="sr-only">Loading homepage editor…</span>
       <div className="control-page-header-skeleton">
         <Skeleton width={140} height={14} />
         <Skeleton width={260} height={28} />

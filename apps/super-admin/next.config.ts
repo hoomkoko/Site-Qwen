@@ -17,6 +17,7 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   output: 'standalone',
   poweredByHeader: false,
+  allowedDevOrigins: ['127.0.0.1'],
   typescript: {
     // Docker deploy pipeline runs explicit `npm run typecheck` first.
     // Skip Next's second TS pass in constrained builders to avoid opaque TS-stage crashes.

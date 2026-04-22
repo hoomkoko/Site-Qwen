@@ -9,6 +9,7 @@ const workspaceRoot = path.resolve(appRoot, '../..');
 const appPort = process.env.PLAYWRIGHT_APP_PORT ?? '3001';
 const pgPort = process.env.SEALAND_PLAYWRIGHT_PG_PORT ?? '55432';
 const dbName = process.env.SEALAND_PLAYWRIGHT_DB_NAME ?? 'sealand_playwright';
+const jwtSecret = process.env.JWT_SECRET ?? 'playwright-local-jwt-secret-value-0123456789';
 const databaseUrl = `postgresql://postgres@127.0.0.1:${pgPort}/${dbName}`;
 const postgresRoot = path.join(appRoot, '.tmp', 'playwright-postgres');
 const postgresDataDir = path.join(postgresRoot, 'data');
@@ -252,6 +253,7 @@ function ensureDatabase() {
 function runMigrationsAndSeed() {
   const setupEnv = {
     DATABASE_URL: databaseUrl,
+    JWT_SECRET: jwtSecret,
     PRISMA_HIDE_UPDATE_MESSAGE: '1',
   };
 
@@ -280,6 +282,7 @@ function startNextServer() {
     env: {
       ...process.env,
       DATABASE_URL: databaseUrl,
+      JWT_SECRET: jwtSecret,
       NEXT_PUBLIC_BASE_URL: `http://127.0.0.1:${appPort}`,
       PLAYWRIGHT_BASE_URL: `http://127.0.0.1:${appPort}`,
       NEXT_PUBLIC_ENABLE_MATERIAL_SYMBOLS: 'false',

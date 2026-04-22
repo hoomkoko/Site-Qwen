@@ -11,6 +11,10 @@ export function DevAxeAudit() {
       return;
     }
 
+    if (typeof navigator !== 'undefined' && navigator.webdriver) {
+      return;
+    }
+
     let cancelled = false;
 
     void import('axe-core').then((axe) => {

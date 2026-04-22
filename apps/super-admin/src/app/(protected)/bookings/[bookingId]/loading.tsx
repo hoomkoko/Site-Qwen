@@ -2,7 +2,8 @@ import { Skeleton, SkeletonRow } from '@/components/ui/skeleton';
 
 export default function BookingDetailLoading() {
   return (
-    <div className="control-page-loading" aria-label="Loading booking detail…">
+    <div className="control-page-loading" role="status" aria-live="polite" aria-busy="true">
+      <span className="sr-only">Loading booking detail…</span>
       <div className="control-page-header-skeleton">
         <Skeleton width={140} height={12} />
         <Skeleton width={300} height={28} />

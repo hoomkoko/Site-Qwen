@@ -15,6 +15,10 @@ import {
   type TourStudioOptionCard,
 } from '@/lib/super-admin-studio-data';
 import { deriveOptionDrawerWarnings } from '@/lib/option-consistency-checks';
+import {
+  NEW_OPTION_DRAFT_ID,
+  resolveOptionStudioDrawerState,
+} from '@/lib/option-studio-drawer-state';
 
 import { OptionStudioEditorForm, type OptionStudioSubmitIntent } from './option-studio-editor-form';
 import type { OptionEditorSectionId } from '@/lib/option-editor-sections';
@@ -363,7 +367,6 @@ type PendingNav =
 // ─── Main modal ───────────────────────────────────────────────────────────────
 
 type ModalView = 'idle' | 'edit' | 'create' | 'compare';
-const NEW_OPTION_DRAFT_ID = '__new_option__';
 
 export function OptionStudioDrawer({
   studio,
@@ -377,13 +380,15 @@ export function OptionStudioDrawer({
   onAfterSave: (result?: { entityId?: string }) => void;
 }) {
   const requiresFirstOption = studio.options.length === 0;
+  const optionIds = studio.options.map((option) => option.id);
+  const initialDrawerState = resolveOptionStudioDrawerState({
+    optionIds,
+    preferredOptionId: initialOptionId,
+    allowCreateDraft: true,
+  });
 
-  const [view, setView] = useState<ModalView>(
-    initialOptionId ? 'edit' : requiresFirstOption ? 'create' : 'idle'
-  );
-  const [selectedId, setSelectedId] = useState<string | null>(
-    initialOptionId ?? (requiresFirstOption ? NEW_OPTION_DRAFT_ID : null)
-  );
+  const [view, setView] = useState<ModalView>(initialDrawerState.view);
+  const [selectedId, setSelectedId] = useState<string | null>(initialDrawerState.selectedId);
   const [compareLeftId, setCompareLeftId] = useState<string | null>(null);
   const [compareRightId, setCompareRightId] = useState<string | null>(null);
   const [editorDirty, setEditorDirty] = useState(false);
@@ -466,8 +471,12 @@ export function OptionStudioDrawer({
         setSelectedId(NEW_OPTION_DRAFT_ID);
         setView('create');
       } else {
-        setSelectedId(nav.targetId);
-        setView('edit');
+        const nextState = resolveOptionStudioDrawerState({
+          optionIds,
+          preferredOptionId: nav.targetId,
+        });
+        setSelectedId(nextState.selectedId);
+        setView(nextState.view);
       }
     }
   }
@@ -529,8 +538,11 @@ export function OptionStudioDrawer({
       if (result.success) {
         onAfterSave();
         if ((view === 'edit' || view === 'create') && selectedId === optionId) {
-          setSelectedId(null);
-          setView('idle');
+          const nextState = resolveOptionStudioDrawerState({
+            optionIds: optionIds.filter((existingOptionId) => existingOptionId !== optionId),
+          });
+          setSelectedId(nextState.selectedId);
+          setView(nextState.view);
         }
       }
     });
@@ -700,8 +712,12 @@ export function OptionStudioDrawer({
                     type="button"
                     className="control-secondary-link"
                     onClick={() => {
-                      setView('idle');
-                      setSelectedId(null);
+                      const nextState = resolveOptionStudioDrawerState({
+                        optionIds,
+                        preferredOptionId: selectedId,
+                      });
+                      setSelectedId(nextState.selectedId);
+                      setView(nextState.view);
                     }}
                   >
                     Close compare
