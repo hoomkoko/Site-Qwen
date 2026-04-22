@@ -27,9 +27,7 @@ export function NewTourShellWizard({ references }: { references: TourEditorRefer
 
       <div className="ts-new-body">
         <main className="ts-new-canvas">
-          <section className="cp-panel ts-new-form-panel">
-            <NewProductEntryForm references={references} />
-          </section>
+          <NewProductEntryForm references={references} />
         </main>
       </div>
     </div>

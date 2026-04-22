@@ -15540,13 +15540,19 @@ body {
 /* -- New tour wizard ----------------------------------------------------------- */
 
 .ts-new-page {
+  min-height: calc(100vh - var(--toolbar-height));
   padding: 0;
+  background:
+    radial-gradient(circle at 16% 0%, rgba(164, 93, 56, 0.08), transparent 34%),
+    linear-gradient(180deg, rgba(255, 251, 245, 0.94), rgba(247, 241, 232, 0.86));
 }
 
 .ts-new-header {
-  padding: 24px 24px 20px;
-  border-bottom: 1px solid var(--color-border-default);
-  background: var(--surface-sticky-rail);
+  width: min(100%, 1060px);
+  margin-inline: auto;
+  padding: clamp(24px, 4vw, 44px) clamp(20px, 4vw, 32px) 22px;
+  border-bottom: 1px solid rgba(16, 32, 48, 0.1);
+  background: transparent;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -15569,19 +15575,20 @@ body {
 }
 
 .ts-new-title {
-  font-size: 22px;
+  font-size: clamp(28px, 4vw, 44px);
   font-weight: 800;
   color: var(--text-primary);
   margin: 0 0 4px;
-  line-height: 1.2;
+  line-height: 1.04;
+  letter-spacing: -0.04em;
 }
 
 .ts-new-subtitle {
-  font-size: var(--text-meta);
-  color: var(--text-muted);
-  max-width: 540px;
+  font-size: var(--text-body);
+  color: var(--text-secondary);
+  max-width: 620px;
   margin: 0;
-  line-height: 1.5;
+  line-height: 1.65;
 }
 
 /* Wizard step track */
@@ -15656,11 +15663,9 @@ body {
 /* New tour body */
 
 .ts-new-body {
-  display: grid;
-  grid-template-columns: 1fr 280px;
-  gap: 24px;
-  padding: 24px;
-  max-width: 1200px;
+  display: block;
+  padding: clamp(20px, 4vw, 36px) clamp(16px, 4vw, 32px) 48px;
+  max-width: 1060px;
   width: 100%;
   margin: 0 auto;
   box-sizing: border-box;
@@ -15668,7 +15673,44 @@ body {
 
 @media (max-width: 900px) {
   .ts-new-body {
+    padding-inline: 16px;
+  }
+
+  .ts-new-entry-shell {
     grid-template-columns: 1fr;
+  }
+
+  .ts-new-entry-guidance {
+    position: static;
+    order: -1;
+    padding: 16px;
+    border: 1px solid rgba(16, 32, 48, 0.1);
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.72);
+  }
+
+  .ts-new-entry-actions {
+    width: 100%;
+  }
+}
+
+@media (max-width: 640px) {
+  .ts-new-header-left {
+    display: grid;
+  }
+
+  .ts-new-entry-card {
+    padding: 18px;
+    border-radius: 18px;
+  }
+
+  .ts-new-category-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ts-new-entry-actions {
+    display: grid;
+    gap: var(--space-3);
   }
 }
 
@@ -15676,14 +15718,81 @@ body {
   min-width: 0;
 }
 
-.ts-new-form-panel {
+.ts-new-entry-form {
+  display: grid;
+  gap: var(--space-5);
+  max-width: none;
+}
+
+.ts-new-entry-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 680px) minmax(230px, 280px);
+  align-items: start;
+  justify-content: center;
+  gap: clamp(24px, 4vw, 44px);
+}
+
+.ts-new-entry-main {
   min-width: 0;
 }
 
-.ts-new-sidebar {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+.ts-new-entry-card {
+  display: grid;
+  gap: var(--space-4);
+  padding: clamp(22px, 4vw, 34px);
+  border: 1px solid rgba(16, 32, 48, 0.12);
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.88);
+  box-shadow: 0 24px 80px rgba(31, 24, 18, 0.08);
+}
+
+.ts-new-entry-card > p {
+  margin: 0;
+  max-width: 64ch;
+  color: var(--text-secondary);
+  line-height: 1.65;
+}
+
+.ts-new-entry-fields {
+  align-items: start;
+  grid-template-columns: 1fr;
+  gap: 22px;
+}
+
+.ts-new-category-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.ts-new-entry-guidance {
+  position: sticky;
+  top: calc(var(--toolbar-height) + var(--space-4));
+  display: grid;
+  gap: var(--space-4);
+  padding: 18px 0 0;
+  border-top: 1px solid rgba(16, 32, 48, 0.12);
+}
+
+.ts-new-entry-guidance .studio-locked-row-list {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.ts-new-entry-guidance .studio-locked-row-list li {
+  color: var(--text-secondary);
+  line-height: 1.55;
+}
+
+.sticky-action-bar.ts-new-entry-actions {
+  position: static;
+  width: min(100%, 680px);
+  margin: 0;
+  padding: 14px 0 0;
+  border: 0;
+  border-top: 1px solid rgba(16, 32, 48, 0.1);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
 }
 
 .ts-new-checklist {
