@@ -16,6 +16,11 @@ import { GoogleMapsPicker } from '@/components/forms/google-maps-picker';
 import { TaxonomyMultiSelect } from '@/components/forms/taxonomy-multi-select';
 import { useToast } from '@/components/ui/toast';
 import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
+import {
+  FAQ_ROW_KEYS,
+  ITINERARY_ROW_KEYS,
+  recoverSerializedRepeaterRow,
+} from '@/lib/inline-repeater-row-recovery';
 import type { SuperAdminTourStudio, TourStudioOptionCard } from '@/lib/super-admin-studio-data';
 import {
   GYG_AUDIENCE_TAGS,
@@ -63,23 +68,31 @@ const initialState: StudioMutationState = { status: 'idle', message: '' };
 // --- Serialisers for InlineRepeaterTable initial values ----------------------
 
 function parseItineraryRows(value: SuperAdminTourStudio['itineraryDraft']): RowData[] {
-  return value.map((item, i) => ({
-    id: createRowId('itinerary', i),
-    title: asString(item.title),
-    description: asString(item.description),
-    duration: asString(item.duration),
-    type: asString(item.type),
-    lat: asString(item.lat),
-    lng: asString(item.lng),
-  }));
+  return value.map((item, i) => {
+    const recovered = recoverSerializedRepeaterRow(item, 'title', ITINERARY_ROW_KEYS);
+
+    return {
+      id: createRowId('itinerary', i),
+      title: asString(recovered.title),
+      description: asString(recovered.description),
+      duration: asString(recovered.duration),
+      type: asString(recovered.type),
+      lat: asString(recovered.lat),
+      lng: asString(recovered.lng),
+    };
+  });
 }
 
 function parseFaqRows(value: unknown): RowData[] {
-  return asRecordArray(value).map((record, i) => ({
-    id: createRowId('faq', i),
-    question: asString(record.question),
-    answer: asString(record.answer),
-  }));
+  return asRecordArray(value).map((record, i) => {
+    const recovered = recoverSerializedRepeaterRow(record, 'question', FAQ_ROW_KEYS);
+
+    return {
+      id: createRowId('faq', i),
+      question: asString(recovered.question),
+      answer: asString(recovered.answer),
+    };
+  });
 }
 
 // --- Column definitions for InlineRepeaterTable ------------------------------

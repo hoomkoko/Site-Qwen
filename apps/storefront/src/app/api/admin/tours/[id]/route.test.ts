@@ -189,4 +189,49 @@ describe('PUT /api/admin/tours/[id]', () => {
     expect(revalidatePathMock).toHaveBeenCalledWith('/tours/updated-tour');
     expect(logAuditMock).toHaveBeenCalledTimes(1);
   });
+
+  it('preserves newer draft snapshot fields when a partial save updates the tour', async () => {
+    getLatestCatalogEntityVersionMock.mockResolvedValue({
+      snapshot: {
+        id: 'tour-1',
+        title: 'Draft title',
+        slug: 'original-tour',
+        status: 'draft',
+        subtitle: 'Draft subtitle',
+        description: 'Draft description',
+        tourContent: {
+          summary: {
+            shortDescription: 'Draft short description',
+          },
+        },
+      },
+    });
+
+    const request = new Request('http://localhost/api/admin/tours/tour-1', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        title: 'Retitled from studio',
+      }),
+    });
+
+    const response = await PUT(request as never, {
+      params: Promise.resolve({ id: 'tour-1' }),
+    });
+
+    expect(response.status).toBe(200);
+    expect(updateMock).toHaveBeenCalledWith({
+      where: { id: 'tour-1' },
+      data: expect.objectContaining({
+        title: 'Retitled from studio',
+        subtitle: 'Draft subtitle',
+        description: 'Draft description',
+        tourContent: {
+          summary: {
+            shortDescription: 'Draft short description',
+          },
+        },
+      }),
+    });
+  });
 });

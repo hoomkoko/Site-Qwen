@@ -16,6 +16,11 @@ import { redirect } from 'next/navigation';
 
 import { AdminGatewayError, fetchAdminGateway } from '@/lib/admin-gateway';
 import { normalizeWeekdayCode, normalizeWeekdayCodes } from '@/lib/availability-rule-engine';
+import {
+  FAQ_ROW_KEYS,
+  ITINERARY_ROW_KEYS,
+  recoverSerializedRepeaterRow,
+} from '@/lib/inline-repeater-row-recovery';
 import { buildMeetingAddressPayload } from '@/lib/option-logistics-serialization';
 import {
   SYSTEM_HOTEL_ADDRESS_QUESTION,
@@ -93,10 +98,14 @@ function parseFaqEntries(value: FormDataEntryValue | null) {
   const jsonRows = parseJsonRows<{ question?: unknown; answer?: unknown }>(value);
   if (jsonRows.length > 0) {
     return jsonRows
-      .map((row) => ({
-        question: parseOptionalText(row.question),
-        answer: parseOptionalText(row.answer),
-      }))
+      .map((row) => {
+        const recovered = recoverSerializedRepeaterRow(row, 'question', FAQ_ROW_KEYS);
+
+        return {
+          question: parseOptionalText(recovered.question),
+          answer: parseOptionalText(recovered.answer),
+        };
+      })
       .filter((row): row is { question: string; answer: string } =>
         Boolean(row.question && row.answer)
       );
@@ -123,16 +132,21 @@ function parseItineraryEntries(value: FormDataEntryValue | null) {
   }>(value);
   if (jsonRows.length > 0) {
     return jsonRows.map((row, index) => {
+      const recovered = recoverSerializedRepeaterRow(row, 'title', ITINERARY_ROW_KEYS);
       const lat =
-        typeof row.lat === 'string' || typeof row.lat === 'number' ? Number(row.lat) : null;
+        typeof recovered.lat === 'string' || typeof recovered.lat === 'number'
+          ? Number(recovered.lat)
+          : null;
       const lng =
-        typeof row.lng === 'string' || typeof row.lng === 'number' ? Number(row.lng) : null;
+        typeof recovered.lng === 'string' || typeof recovered.lng === 'number'
+          ? Number(recovered.lng)
+          : null;
 
       return {
-        title: parseOptionalText(row.title) || `Stop ${index + 1}`,
-        description: parseOptionalText(row.description) || '',
-        duration: parseOptionalText(row.duration) || '',
-        type: parseOptionalText(row.type) || 'Stop',
+        title: parseOptionalText(recovered.title) || `Stop ${index + 1}`,
+        description: parseOptionalText(recovered.description) || '',
+        duration: parseOptionalText(recovered.duration) || '',
+        type: parseOptionalText(recovered.type) || 'Stop',
         ...(Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : {}),
       };
     });
