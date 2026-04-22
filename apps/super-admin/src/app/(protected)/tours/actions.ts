@@ -584,6 +584,8 @@ function buildTourPayload(formData: FormData) {
     tourContent: {
       admin: {
         productLanguage: parseOptionalText(formData.get('productLanguage')),
+        merchPriority: parseOptionalInteger(formData.get('merchPriority')),
+        listingPosture: parseOptionalText(formData.get('listingPosture')),
       },
       taxonomy: {
         destinationId: parseOptionalText(formData.get('destinationId')),
