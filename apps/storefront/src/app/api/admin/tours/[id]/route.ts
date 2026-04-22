@@ -94,6 +94,16 @@ const adminTourDetailSelect = {
 
 type Params = { params: Promise<{ id: string }> };
 
+function toJsonField(value: unknown) {
+  return value === null || value === undefined ? Prisma.DbNull : (value as Prisma.InputJsonValue);
+}
+
+function toStringArray(value: unknown) {
+  return Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === 'string')
+    : [];
+}
+
 function mapTourStatusToVersionStatus(status?: string | null) {
   switch ((status ?? '').toLowerCase()) {
     case 'inactive':
@@ -289,6 +299,78 @@ export async function PUT(req: NextRequest, { params }: Params) {
         locationId: data.locationId ?? baseSnapshot.locationId ?? existing.locationId,
       });
 
+      const liveTour = await tx.tour.update({
+        where: { id },
+        data: {
+          title: typeof tourSnapshot.title === 'string' ? tourSnapshot.title : existing.title,
+          slug: typeof tourSnapshot.slug === 'string' ? tourSnapshot.slug : null,
+          status: typeof tourSnapshot.status === 'string' ? tourSnapshot.status : existing.status,
+          subtitle: typeof tourSnapshot.subtitle === 'string' ? tourSnapshot.subtitle : null,
+          videoUrl: typeof tourSnapshot.videoUrl === 'string' ? tourSnapshot.videoUrl : null,
+          verticalVideo:
+            typeof tourSnapshot.verticalVideo === 'string' ? tourSnapshot.verticalVideo : null,
+          description:
+            typeof tourSnapshot.description === 'string' ? tourSnapshot.description : null,
+          price: typeof tourSnapshot.price === 'number' ? tourSnapshot.price : existing.price,
+          durationText:
+            typeof tourSnapshot.durationText === 'string' ? tourSnapshot.durationText : null,
+          durationHours:
+            typeof tourSnapshot.durationHours === 'number' ? tourSnapshot.durationHours : null,
+          currency:
+            typeof tourSnapshot.currency === 'string' ? tourSnapshot.currency : existing.currency,
+          capacity: typeof tourSnapshot.capacity === 'number' ? tourSnapshot.capacity : null,
+          mainImage: typeof tourSnapshot.mainImage === 'string' ? tourSnapshot.mainImage : null,
+          sideImages: toStringArray(tourSnapshot.sideImages),
+          images: toStringArray(tourSnapshot.images),
+          gallery: toStringArray(tourSnapshot.gallery),
+          badge: typeof tourSnapshot.badge === 'string' ? tourSnapshot.badge : null,
+          highlights: toStringArray(tourSnapshot.highlights),
+          itinerary: toJsonField(tourSnapshot.itinerary),
+          includes: toStringArray(tourSnapshot.includes),
+          excludes: toStringArray(tourSnapshot.excludes),
+          pricingType:
+            typeof tourSnapshot.pricingType === 'string' ? tourSnapshot.pricingType : null,
+          customTag: typeof tourSnapshot.customTag === 'string' ? tourSnapshot.customTag : null,
+          adultPrice: typeof tourSnapshot.adultPrice === 'number' ? tourSnapshot.adultPrice : null,
+          adultDiscount:
+            typeof tourSnapshot.adultDiscount === 'number' ? tourSnapshot.adultDiscount : null,
+          childPrice: typeof tourSnapshot.childPrice === 'number' ? tourSnapshot.childPrice : null,
+          childDiscount:
+            typeof tourSnapshot.childDiscount === 'number' ? tourSnapshot.childDiscount : null,
+          infantPrice:
+            typeof tourSnapshot.infantPrice === 'number' ? tourSnapshot.infantPrice : null,
+          infantDiscount:
+            typeof tourSnapshot.infantDiscount === 'number' ? tourSnapshot.infantDiscount : null,
+          basePriceDiscount:
+            typeof tourSnapshot.basePriceDiscount === 'number'
+              ? tourSnapshot.basePriceDiscount
+              : null,
+          isGroupPackage: Boolean(tourSnapshot.isGroupPackage),
+          isFeatured: Boolean(tourSnapshot.isFeatured),
+          packageTourIds: toStringArray(tourSnapshot.packageTourIds),
+          comboDiscount:
+            typeof tourSnapshot.comboDiscount === 'number' ? tourSnapshot.comboDiscount : null,
+          otaPrice: typeof tourSnapshot.otaPrice === 'number' ? tourSnapshot.otaPrice : null,
+          importantInfo: toStringArray(tourSnapshot.importantInfo),
+          bookingQuestions: toJsonField(tourSnapshot.bookingQuestions),
+          addons: toJsonField(tourSnapshot.addons),
+          guideInfo: toJsonField(tourSnapshot.guideInfo),
+          meetingInfo: toJsonField(tourSnapshot.meetingInfo),
+          tourContent: toJsonField(tourSnapshot.tourContent),
+          durationParams: toJsonField(tourSnapshot.durationParams),
+          startDate:
+            typeof tourSnapshot.startDate === 'string' || tourSnapshot.startDate === null
+              ? tourSnapshot.startDate
+              : null,
+          endDate:
+            typeof tourSnapshot.endDate === 'string' || tourSnapshot.endDate === null
+              ? tourSnapshot.endDate
+              : null,
+          categoryId: typeof tourSnapshot.categoryId === 'string' ? tourSnapshot.categoryId : null,
+          locationId: typeof tourSnapshot.locationId === 'string' ? tourSnapshot.locationId : null,
+        },
+      });
+
       const version = await createCatalogEntityVersion({
         tx,
         entityType: 'Tour',
@@ -302,7 +384,7 @@ export async function PUT(req: NextRequest, { params }: Params) {
         createdByEmail: admin.email,
       });
 
-      return { tour: tourSnapshot, version };
+      return { tour: liveTour, version, snapshot: tourSnapshot };
     });
 
     await logAudit({
@@ -313,7 +395,7 @@ export async function PUT(req: NextRequest, { params }: Params) {
       targetId: id,
       metadata: {
         before: existing,
-        after: result.tour,
+        after: result.snapshot,
         version: result.version,
         summary: result.version.diffSummary,
       },
@@ -322,6 +404,9 @@ export async function PUT(req: NextRequest, { params }: Params) {
 
     revalidatePath('/');
     revalidatePath('/tours');
+    if (typeof existing.slug === 'string' && existing.slug.length > 0) {
+      revalidatePath(`/tours/${existing.slug}`);
+    }
     if (typeof result.tour.slug === 'string' && result.tour.slug.length > 0) {
       revalidatePath(`/tours/${result.tour.slug}`);
     }
