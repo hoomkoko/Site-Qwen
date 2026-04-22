@@ -89,23 +89,25 @@ export function NotificationCenter({
 
   return (
     <>
-      <button
-        ref={triggerRef}
-        type="button"
-        className="notification-bell"
-        aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ''}`}
-        aria-expanded={open}
-        aria-controls="notification-center-drawer"
-        onClick={() => setOpen((p) => !p)}
-      >
-        <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-          <path
-            d="M10 2a6 6 0 0 0-6 6v2.5L2.5 12v1h15v-1L16 10.5V8a6 6 0 0 0-6-6zm0 16a2 2 0 0 0 2-2H8a2 2 0 0 0 2 2z"
-            fill="currentColor"
-          />
-        </svg>
-        {unreadCount > 0 && <span className="notification-count">{unreadCount}</span>}
-      </button>
+      <div className="notification-shell">
+        <button
+          ref={triggerRef}
+          type="button"
+          className="notification-bell"
+          aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ''}`}
+          aria-expanded={open}
+          aria-controls="notification-center-drawer"
+          onClick={() => setOpen((p) => !p)}
+        >
+          <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path
+              d="M10 2a6 6 0 0 0-6 6v2.5L2.5 12v1h15v-1L16 10.5V8a6 6 0 0 0-6-6zm0 16a2 2 0 0 0 2-2H8a2 2 0 0 0 2 2z"
+              fill="currentColor"
+            />
+          </svg>
+          {unreadCount > 0 && <span className="notification-count">{unreadCount}</span>}
+        </button>
+      </div>
 
       {open && (
         <>

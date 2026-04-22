@@ -5438,6 +5438,9 @@ body {
 /* -- Notification Shell ------------------------------------ */
 .notification-shell {
   position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+  padding: 2px;
 }
 
 .notification-bell {
@@ -5452,6 +5455,7 @@ body {
   justify-content: center;
   position: relative;
   cursor: pointer;
+  overflow: visible;
 }
 
 .notification-bell:hover {
@@ -5461,18 +5465,23 @@ body {
 
 .notification-count {
   position: absolute;
-  top: -4px;
-  right: -4px;
-  min-width: 17px;
-  height: 17px;
+  top: 2px;
+  right: 2px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
   border-radius: var(--radius-pill);
   background: var(--danger);
   color: #fff;
-  font-size: 0.6rem;
+  border: 2px solid rgba(255, 255, 255, 0.96);
+  box-shadow: 0 6px 14px rgba(176, 74, 56, 0.24);
+  font-size: 0.66rem;
   font-weight: 700;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  line-height: 1;
+  transform: translate(22%, -22%);
 }
 
 .notification-action-link {
