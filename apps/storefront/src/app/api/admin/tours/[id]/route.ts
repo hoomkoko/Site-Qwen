@@ -217,8 +217,8 @@ export async function PUT(req: NextRequest, { params }: Params) {
     });
 
     const baseSnapshot = {
-      ...(latestDraftVersion?.snapshot as Record<string, unknown> | undefined),
       ...existing,
+      ...(latestDraftVersion?.snapshot as Record<string, unknown> | undefined),
       id,
     };
 
@@ -318,7 +318,8 @@ export async function PUT(req: NextRequest, { params }: Params) {
             typeof tourSnapshot.durationHours === 'number' ? tourSnapshot.durationHours : null,
           currency:
             typeof tourSnapshot.currency === 'string' ? tourSnapshot.currency : existing.currency,
-          capacity: typeof tourSnapshot.capacity === 'number' ? tourSnapshot.capacity : null,
+          capacity:
+            typeof tourSnapshot.capacity === 'number' ? tourSnapshot.capacity : existing.capacity,
           mainImage: typeof tourSnapshot.mainImage === 'string' ? tourSnapshot.mainImage : null,
           sideImages: toStringArray(tourSnapshot.sideImages),
           images: toStringArray(tourSnapshot.images),

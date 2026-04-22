@@ -73,8 +73,8 @@ export async function PUT(req: NextRequest, { params }: Params) {
 
     const result = await prisma.$transaction(async (tx) => {
       const baseSnapshot = {
-        ...(latestDraftVersion?.snapshot as Record<string, unknown> | undefined),
         ...existing,
+        ...(latestDraftVersion?.snapshot as Record<string, unknown> | undefined),
         id: optionId,
         tourId,
       };

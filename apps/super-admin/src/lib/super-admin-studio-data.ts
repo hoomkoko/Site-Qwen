@@ -31,6 +31,7 @@ import {
   type FieldMappingReport,
   type NormalizedTourAuthoringModel,
 } from './tour-authoring-normalizers';
+import { ITINERARY_ROW_KEYS, recoverSerializedRepeaterRows } from './inline-repeater-row-recovery';
 import { resolveOptionContent } from './option-content';
 import { getOperationalMasterData } from './super-admin-control-data';
 import {
@@ -501,7 +502,7 @@ function humanizeLabel(value: string) {
 }
 
 function extractItineraryRows(itinerary: unknown) {
-  return asRecordArray(itinerary);
+  return recoverSerializedRepeaterRows(itinerary, 'title', ITINERARY_ROW_KEYS);
 }
 
 function extractItineraryStops(itinerary: unknown) {
