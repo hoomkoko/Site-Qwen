@@ -36,6 +36,7 @@
 - `npm run test:e2e --workspace @sealand/super-admin -- tests/e2e/accessibility.spec.ts --grep 'primary routes have no serious or critical axe violations'`
 - `npm run test:e2e --workspace @sealand/super-admin -- tests/e2e/accessibility.spec.ts --grep 'keyboard-only navigation reaches primary shell actions'`
 - `npm run test:e2e --workspace @sealand/super-admin -- tests/e2e/smoke.spec.ts`
+- authenticated live browser probe on an existing tour to open the options drawer from the studio header menu and verify it resolved directly into a selected option editor state
 
 ### Results
 
@@ -44,18 +45,20 @@
 - Primary-routes serious/critical axe scan: **pass**
 - Keyboard-only shell navigation: **pass**
 - Super-admin smoke suite: **pass** (`11/11`)
+- Existing-tour option drawer live browser verification: **pass** (`idleCount=0`, `editorCount=1`, `selectedSidebarCount=1` on the verified tour)
 
 ### Browser/runtime notes
 
 - Authenticated Playwright validation was run with working super-admin credentials and explicit gateway/base URL environment variables.
 - The serious accessibility blocker was not a single-page issue; it moved route-by-route until the shared contrast owners were corrected.
 - After the final contrast pass, the audited primary routes no longer reported serious or critical axe violations in the focused route scan.
+- The option drawer regression fix was also confirmed in the running UI by opening an existing tour, launching the drawer from the `•••` studio menu, and verifying that the drawer selected a concrete option editor instead of rendering the idle placeholder.
 
 ## 4. Remaining Risks
 
 - Deep CRUD flows were not exhaustively automated in this pass. Route smoke confirms loadability, but not every create/edit/save permutation for tours, options, taxonomy, homepage, media, bookings, or settings.
 - Mobile responsiveness was improved substantially in the shell and studio chrome, but there is still no dedicated mobile Playwright suite covering full authoring flows.
-- The option drawer state regression is unit-tested and the route-level browser suite is green, but there is still no dedicated credentialed E2E that walks an existing tour through option open, save, archive, and return-to-product interactions.
+- The option drawer state regression is unit-tested and browser-verified for the open-state fix, but there is still no dedicated credentialed E2E that walks an existing tour through option save, archive, and return-to-product interactions.
 - Accessibility confidence is strong for the audited primary route set, but it is still driven by focused Playwright coverage rather than a broader app-wide CI accessibility matrix.
 
 ## 5. Final Verdict
