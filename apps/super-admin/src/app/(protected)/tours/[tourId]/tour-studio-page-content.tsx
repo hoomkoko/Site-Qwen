@@ -17,8 +17,6 @@ interface TourStudioPageProps {
     actionMessage?: string;
     releaseStatus?: string;
     releaseMessage?: string;
-    onboarding?: string;
-    step?: string;
     section?: string;
     tab?: string;
     optionId?: string;
@@ -45,15 +43,6 @@ export default async function TourStudioPageContent({ params, searchParams }: To
     typeof feedbackMessageValue === 'string' && feedbackMessageValue.trim().length > 0
       ? feedbackMessageValue.trim()
       : null;
-  const onboarding =
-    feedback.onboarding === '1' || feedback.onboarding === 'true' || feedback.onboarding === 'yes';
-  const onboardingStep =
-    feedback.step === 'option' ||
-    feedback.step === 'media' ||
-    feedback.step === 'pricing' ||
-    feedback.step === 'studio'
-      ? feedback.step
-      : 'option';
   const requestedSection: TourStudioSection | undefined = resolveTourStudioSection(
     feedback.section
   );
@@ -114,8 +103,6 @@ export default async function TourStudioPageContent({ params, searchParams }: To
       mediaAssets={mediaAssets}
       releaseFeedbackStatus={releaseFeedbackStatus}
       releaseFeedbackMessage={releaseFeedbackMessage}
-      onboarding={onboarding}
-      onboardingStep={onboardingStep}
       initialSection={requestedSection}
       initialTab={initialTab}
       showPhase3Nav={migrationFlags.tourStudioPhase3Nav}

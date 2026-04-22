@@ -8,8 +8,6 @@ describe('resolveInitialOptionDrawerState', () => {
       resolveInitialOptionDrawerState({
         createOptionInDrawer: false,
         initialOptionId: null,
-        onboarding: false,
-        onboardingStep: 'option',
         openOptionsDrawer: false,
         optionsCount: 0,
       })
@@ -21,22 +19,18 @@ describe('resolveInitialOptionDrawerState', () => {
       resolveInitialOptionDrawerState({
         createOptionInDrawer: true,
         initialOptionId: null,
-        onboarding: false,
-        onboardingStep: 'option',
         openOptionsDrawer: false,
         optionsCount: 0,
       })
     ).toBe('create');
   });
 
-  it('opens the drawer in list mode for onboarding when options already exist', () => {
+  it('opens the drawer in list mode when the route explicitly requests options', () => {
     expect(
       resolveInitialOptionDrawerState({
         createOptionInDrawer: false,
         initialOptionId: null,
-        onboarding: true,
-        onboardingStep: 'option',
-        openOptionsDrawer: false,
+        openOptionsDrawer: true,
         optionsCount: 2,
       })
     ).toBe('list');

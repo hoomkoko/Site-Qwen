@@ -17,7 +17,6 @@ function baseSnapshot(): OptionEditorLiveSnapshot {
     meetingOverrideAddress: '',
     meetingAddressesCount: 0,
     pickupAreasCount: 0,
-    pickupZoneSelectionCount: 0,
     availabilityType: 'START_TIME',
     slotDefinitionCount: 1,
     operatingWindowCount: 0,
@@ -49,7 +48,6 @@ describe('option-editor-live-validation', () => {
       logisticsMode: 'pickup' as const,
       meetingPoint: '',
       pickupAreasCount: 0,
-      pickupZoneSelectionCount: 0,
     };
 
     expect(getOptionEditorLiveSectionCompletion(snapshot)['meeting-point-pickup']).toBe('blocked');

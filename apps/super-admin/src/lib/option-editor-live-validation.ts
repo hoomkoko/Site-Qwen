@@ -12,7 +12,6 @@ export interface OptionEditorLiveSnapshot {
   meetingOverrideAddress: string;
   meetingAddressesCount: number;
   pickupAreasCount: number;
-  pickupZoneSelectionCount: number;
   availabilityType: 'START_TIME' | 'OPENING_HOURS';
   slotDefinitionCount: number;
   operatingWindowCount: number;
@@ -38,7 +37,6 @@ export function getOptionEditorLiveSectionCompletion(
     snapshot.pricingType.trim().length > 0 &&
     snapshot.selectedAgeRangeIds.length > 0;
   const hasStructuredTravelerPricing = snapshot.travelerPricingCount > 0;
-  const pickupCoverageCount = snapshot.pickupAreasCount + snapshot.pickupZoneSelectionCount;
   const hasMeetingCoverage =
     snapshot.meetingPoint.trim().length > 0 ||
     snapshot.meetingOverrideAddress.trim().length > 0 ||
@@ -70,7 +68,7 @@ export function getOptionEditorLiveSectionCompletion(
       snapshot.logisticsMode === 'none'
         ? 'blocked'
         : snapshot.logisticsMode === 'pickup'
-          ? pickupCoverageCount > 0
+          ? snapshot.pickupAreasCount > 0
             ? 'ready'
             : 'blocked'
           : hasMeetingCoverage

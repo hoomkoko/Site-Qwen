@@ -41,6 +41,9 @@ describe('getOptionEditorSectionCompletion', () => {
         operations: {
           datePlanIds: ['summer-evenings'],
           slotDefinitions: [{ label: 'Sunset', startTime: '19:00' }],
+          cutoff: {
+            defaultCutoffLabel: '24h',
+          },
         },
         guestExperience: {
           requiredQuestions: [{ question: 'Lead traveler name' }],

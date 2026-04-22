@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import type { StudioMutationState } from '@/app/(protected)/tours/actions';
@@ -9,7 +9,6 @@ import type { SuperAdminTourStudio } from '@/lib/super-admin-studio-data';
 import {
   resolveInitialOptionDrawerState,
   type TourStudioDrawerState,
-  type TourStudioOnboardingStep,
 } from '@/lib/tour-studio-workspace-state';
 
 import { OptionStudioDrawer } from './option-studio-drawer';
@@ -19,20 +18,13 @@ import { type FormSection, getFirstSectionForTab } from './tour-studio-section-c
 import { DEFAULT_TAB, type TourStudioTabId } from './tour-studio-tab-defs';
 import { WorkspaceHeader } from './workspace-header';
 
-// ─── Types ────────────────────────────────────────────────────────────────────
-
-type OnboardingStep = TourStudioOnboardingStep;
 type DrawerState = TourStudioDrawerState;
-
-// ─── Main workspace ───────────────────────────────────────────────────────────
 
 export function TourStudioWorkspace({
   studio,
   mediaAssets,
   releaseFeedbackStatus,
   releaseFeedbackMessage,
-  onboarding = false,
-  onboardingStep = 'option',
   initialSection,
   initialTab = DEFAULT_TAB,
   showPhase3Nav = true,
@@ -45,8 +37,6 @@ export function TourStudioWorkspace({
   mediaAssets?: MediaPickerAsset[];
   releaseFeedbackStatus: 'success' | 'error' | null;
   releaseFeedbackMessage: string | null;
-  onboarding?: boolean;
-  onboardingStep?: OnboardingStep;
   initialSection?: FormSection;
   initialTab?: TourStudioTabId;
   showPhase3Nav?: boolean;
@@ -57,17 +47,8 @@ export function TourStudioWorkspace({
 }) {
   const router = useRouter();
   void showPhase3Nav;
-  const sectionByOnboardingStep: Record<OnboardingStep, FormSection> = {
-    option: 'options',
-    media: 'photos',
-    pricing: 'options',
-    studio: 'main-information',
-  };
-  const initialFocusedSection = onboarding
-    ? sectionByOnboardingStep[onboardingStep]
-    : (initialSection ?? getFirstSectionForTab(initialTab));
 
-  const [onboardingActive, setOnboardingActive] = useState(onboarding);
+  const initialFocusedSection = initialSection ?? getFirstSectionForTab(initialTab);
   const [focusedSection, setFocusedSection] = useState<FormSection>(initialFocusedSection);
   const requiresFirstOption = studio.options.length === 0;
   const [previewOpen, setPreviewOpen] = useState(initialPreviewOpen);
@@ -76,8 +57,6 @@ export function TourStudioWorkspace({
     resolveInitialOptionDrawerState({
       createOptionInDrawer,
       initialOptionId,
-      onboarding,
-      onboardingStep,
       openOptionsDrawer,
       optionsCount: studio.options.length,
     })
@@ -86,6 +65,7 @@ export function TourStudioWorkspace({
   const handleFocusSection = useCallback((section: FormSection) => {
     setFocusedSection(section);
   }, []);
+
   const handleOpenPreview = useCallback(() => setPreviewOpen(true), []);
   const handleClosePreview = useCallback(() => setPreviewOpen(false), []);
   const handleOpenOptions = useCallback(
@@ -100,80 +80,15 @@ export function TourStudioWorkspace({
   const handleAfterOptionSave = useCallback(
     (result?: Pick<StudioMutationState, 'entityId'>) => {
       void result;
-      setOnboardingActive(false);
       handleFocusSection('options');
       router.refresh();
     },
     [handleFocusSection, router]
   );
-  const handleDismissOnboarding = useCallback(() => {
-    setOnboardingActive(false);
-    router.replace(`/tours/${studio.tour.id}`);
-  }, [router, studio.tour.id]);
-  const handleOnboardingStep = useCallback(
-    (step: OnboardingStep) => {
-      if (step === 'option') {
-        handleFocusSection('options');
-        setPreviewOpen(false);
-        setDrawerState(requiresFirstOption ? 'create' : 'list');
-        return;
-      }
-      setDrawerState('closed');
-      if (step === 'media') {
-        handleFocusSection('photos');
-        return;
-      }
-      if (step === 'pricing') {
-        handleFocusSection('options');
-        return;
-      }
-      handleFocusSection('main-information');
-    },
-    [handleFocusSection, requiresFirstOption]
-  );
-
-  const onboardingProgress = useMemo(() => {
-    const activeOptions = studio.options.filter(
-      (option) => option.status.toLowerCase() !== 'inactive'
-    );
-    const hasFirstOption = activeOptions.length > 0;
-    const hasHeroMedia = Boolean(studio.heroImage && studio.heroImage.trim().length > 0);
-    const hasSellablePricedOption = activeOptions.some((option) => option.price > 0);
-    const hasSellableSchedule = activeOptions.some(
-      (option) => option.scheduleSummary !== 'Schedule needed'
-    );
-    const pricingPostureComplete =
-      hasFirstOption && hasHeroMedia && hasSellablePricedOption && hasSellableSchedule;
-
-    const currentStep: OnboardingStep = !hasFirstOption
-      ? 'option'
-      : !hasHeroMedia
-        ? 'media'
-        : !pricingPostureComplete
-          ? 'pricing'
-          : 'studio';
-
-    return {
-      hasFirstOption,
-      hasHeroMedia,
-      pricingPostureComplete,
-      currentStep,
-    };
-  }, [studio.options, studio.heroImage]);
-  const activeOnboardingStep = onboardingActive ? onboardingProgress.currentStep : onboardingStep;
-
-  useEffect(() => {
-    if (!onboardingActive) {
-      return;
-    }
-
-    queueMicrotask(() => {
-      handleOnboardingStep(onboardingProgress.currentStep);
-    });
-  }, [onboardingActive, onboardingProgress.currentStep, handleOnboardingStep]);
 
   const drawerOpen = drawerState !== 'closed';
   const drawerInitialOptionId = drawerState === 'list' ? null : drawerState;
+
   return (
     <div className="ts-workspace">
       <WorkspaceHeader
@@ -187,79 +102,6 @@ export function TourStudioWorkspace({
         <p className={`form-alert form-alert-${releaseFeedbackStatus} ts-release-alert`}>
           {releaseFeedbackMessage}
         </p>
-      )}
-
-      {onboardingActive && (
-        <section className="cp-panel ts-onboarding-strip" aria-label="New tour onboarding">
-          <div className="ts-onboarding-head">
-            <div>
-              <span className="panel-kicker">Guided handoff</span>
-              <h2>New draft created. Complete the remaining setup in Tour Studio.</h2>
-            </div>
-            <button
-              type="button"
-              className="control-secondary-link"
-              onClick={handleDismissOnboarding}
-              disabled={!onboardingProgress.hasFirstOption}
-            >
-              {onboardingProgress.hasFirstOption ? 'Exit onboarding' : 'Create first option first'}
-            </button>
-          </div>
-          <ol className="ts-onboarding-steps">
-            {(
-              [
-                {
-                  id: 'option' as const,
-                  index: 3,
-                  label: 'Create first option',
-                  hint: 'Open Option Studio drawer and define a sellable default option.',
-                  done: onboardingProgress.hasFirstOption,
-                },
-                {
-                  id: 'media' as const,
-                  index: 4,
-                  label: 'Add first media',
-                  hint: 'Set a hero image and initial gallery so storefront preview is usable.',
-                  done: onboardingProgress.hasHeroMedia,
-                },
-                {
-                  id: 'pricing' as const,
-                  index: 5,
-                  label: 'Confirm pricing and availability posture',
-                  hint: 'Validate price bands, schedule readiness, and reservation notes.',
-                  done: onboardingProgress.pricingPostureComplete,
-                },
-                {
-                  id: 'studio' as const,
-                  index: 6,
-                  label: 'Enter full studio workflow',
-                  hint: 'Continue with itinerary, logistics, quality checks, and publish decisions.',
-                  done: onboardingProgress.currentStep === 'studio',
-                },
-              ] as const
-            ).map((step) => (
-              <li
-                key={step.id}
-                className="ts-onboarding-step"
-                data-active={activeOnboardingStep === step.id ? 'true' : undefined}
-                data-done={step.done ? 'true' : undefined}
-              >
-                <span className="ts-onboarding-step-num">{step.done ? '✓' : step.index}</span>
-                <div className="ts-onboarding-step-body">
-                  <strong>{step.label}</strong>
-                  <span>{step.hint}</span>
-                </div>
-                <button
-                  type="button"
-                  className="ts-section-action-link"
-                  onClick={() => handleOnboardingStep(step.id)}
-                >
-                  {step.done ? 'Review' : 'Open'}
-                </button>
-              </li>
-            ))}
-          </ol>
-        </section>
       )}
 
       <div className="ts-body">

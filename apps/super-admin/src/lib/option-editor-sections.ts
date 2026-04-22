@@ -18,7 +18,6 @@ const LEGACY_OPTION_SECTION_MAP = {
   languages: 'option-setup',
   'meeting-pickup': 'meeting-point-pickup',
   'booking-questions': 'availability-pricing',
-  'connectivity-settings': 'availability-pricing',
   'scheduling-date-plans': 'availability-pricing',
   'time-slots': 'availability-pricing',
   'pricing-tiers-date-pricing': 'availability-pricing',

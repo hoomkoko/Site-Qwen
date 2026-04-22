@@ -29,7 +29,6 @@ import { GYG_GUIDE_MATERIALS, GYG_TRANSPORTATION_TYPES } from '@/lib/gyg-taxonom
 import { resolveOptionContent } from '@/lib/option-content';
 import {
   getOptionAgeRangeIds,
-  getOptionPickupZoneIds,
   getOptionReusableDatePlanIds,
   getOptionSeasonPresetIds,
   isPickupEnabledFromMeetingOverride,
@@ -53,7 +52,6 @@ import {
 import type { TourStudioOptionCard } from '@/lib/super-admin-studio-data';
 import type {
   SuperAdminAgeRange,
-  SuperAdminPickupZone,
   SuperAdminReusableDatePlan,
   SuperAdminSeasonPreset,
 } from '@sealand/validation';
@@ -138,7 +136,6 @@ function buildLiveSnapshotFromFormData(args: {
     .map((value) => (typeof value === 'string' ? value.trim() : ''))
     .filter((value) => value.length > 0);
   const pickupAreaRows = parseJsonRecordArrayFromFormValue(formData.get('pickupAreas'));
-  const pickupZoneRows = parseJsonRecordArrayFromFormValue(formData.get('pickupZoneSelections'));
   const slotDefinitionRows = parseJsonRecordArrayFromFormValue(formData.get('slotDefinitions'));
   const operatingWindowRows = parseJsonRecordArrayFromFormValue(formData.get('operatingWindows'));
   const pricingTierRows = parseJsonRecordArrayFromFormValue(formData.get('pricingTiers'));
@@ -198,7 +195,6 @@ function buildLiveSnapshotFromFormData(args: {
     meetingAddressesCount,
     pickupAreasCount: pickupAreaRows.filter((row) => asString(row.label) || asString(row.address))
       .length,
-    pickupZoneSelectionCount: pickupZoneRows.filter((row) => asString(row.zoneId)).length,
     availabilityType,
     slotDefinitionCount: slotDefinitionRows.filter((row) => asString(row.startTime)).length,
     operatingWindowCount: operatingWindowRows.filter(
@@ -218,19 +214,9 @@ function buildLiveSnapshotFromFormData(args: {
 }
 
 type OptionAddonPricingMode = 'per_person' | 'per_booking' | 'quantity_based';
-type OptionLateArrivalPolicy = 'allow_join_if_possible' | 'contact_support' | 'no_show';
 type LanguageMode = { language: string; inPerson: boolean; audio: boolean; written: boolean };
 type TravelerCategoryId = SuperAdminAgeRange['id'];
 type TravelerPricingDefaults = Partial<Record<TravelerCategoryId, number | null>>;
-
-const OPTION_LATE_ARRIVAL_POLICY_OPTIONS: Array<{
-  value: OptionLateArrivalPolicy;
-  label: string;
-}> = [
-  { value: 'allow_join_if_possible', label: 'Allow late join if operationally possible' },
-  { value: 'contact_support', label: 'Contact guest / ops team for handling' },
-  { value: 'no_show', label: 'Treat as missed departure / no-show' },
-];
 
 function normalizeOptionAddonPricingMode(value: unknown): OptionAddonPricingMode {
   if (typeof value === 'boolean') {
@@ -250,43 +236,6 @@ function normalizeOptionAddonPricingMode(value: unknown): OptionAddonPricingMode
     return 'quantity_based';
   }
   return 'per_person';
-}
-
-function normalizeOptionLateArrivalPolicy(value: unknown): OptionLateArrivalPolicy | '' {
-  const normalized = asString(value)?.toLowerCase() ?? '';
-  if (!normalized) return '';
-
-  if (
-    normalized === 'allow_join_if_possible' ||
-    normalized === 'allow-join-if-possible' ||
-    normalized === 'allow_join' ||
-    normalized.includes('join if possible') ||
-    normalized.includes('grace')
-  ) {
-    return 'allow_join_if_possible';
-  }
-
-  if (
-    normalized === 'contact_support' ||
-    normalized === 'contact-support' ||
-    normalized === 'contact_required' ||
-    normalized.includes('contact')
-  ) {
-    return 'contact_support';
-  }
-
-  if (
-    normalized === 'no_show' ||
-    normalized === 'no-show' ||
-    normalized.includes('missed') ||
-    normalized.includes('boarding closes') ||
-    normalized.includes('no refund') ||
-    normalized.includes('closed')
-  ) {
-    return 'no_show';
-  }
-
-  return '';
 }
 
 function parseOptionAddons(value: unknown): RowData[] {
@@ -439,26 +388,6 @@ function parsePricingDateBlocksToRows(blocks: unknown): RowData[] {
     adjustmentValue: toInputValue(record.adjustmentValue),
     appliesTo: asString(record.appliesTo),
     note: asString(record.note),
-  }));
-}
-
-function parsePickupZoneSelections(
-  operationsContent: Record<string, unknown> | null,
-  pickupZoneIds: string[]
-): RowData[] {
-  const selections = asRecordArray(operationsContent?.pickupZoneSelections);
-  if (selections.length > 0) {
-    return selections.map((s, i) => ({
-      id: asString(s.id) || createRowId('pickup-zone', i),
-      zoneId: asString(s.zoneId) ?? '',
-      fee: toInputValue(s.fee),
-    }));
-  }
-  // Backward compat: seed from stored pickupZoneIds with no fee
-  return pickupZoneIds.map((id, i) => ({
-    id: createRowId('pickup-zone', i),
-    zoneId: id,
-    fee: '',
   }));
 }
 
@@ -675,7 +604,6 @@ export function OptionStudioEditorForm({
   tourId,
   option,
   optionCount,
-  pickupZones,
   datePlans,
   ageRanges,
   seasonPresets,
@@ -688,7 +616,6 @@ export function OptionStudioEditorForm({
   tourId: string;
   option: TourStudioOptionCard;
   optionCount?: number;
-  pickupZones?: SuperAdminPickupZone[];
   datePlans?: SuperAdminReusableDatePlan[];
   ageRanges?: SuperAdminAgeRange[];
   seasonPresets?: SuperAdminSeasonPreset[];
@@ -717,15 +644,12 @@ export function OptionStudioEditorForm({
   const scheduleRules = asRecord(option.scheduleRules);
   const recurrence = asRecord(scheduleRules?.recurrence);
   const capacityRules = asRecord(option.capacityRules);
-  const policyOverrides = asRecord(option.policyOverrides);
   const optionContent = resolveOptionContent(option.optionContent);
   const identityContent = optionContent.identity;
   const merchandisingContent = optionContent.merchandising;
   const pricingContent = optionContent.pricing;
   const operationsContent = optionContent.operations;
   const guestExperienceContent = optionContent.guestExperience;
-  const releaseContent = optionContent.release;
-  const policyMeta = optionContent.policyMeta;
   const normalizedCapacityMode =
     (asString(capacityRules?.mode) || 'fixed_total') === 'inherits_tour'
       ? 'fixed_total'
@@ -734,10 +658,8 @@ export function OptionStudioEditorForm({
     option.meetingOverride,
     option.meetingPoint
   );
-  const pickupZoneIds = getOptionPickupZoneIds(option.optionContent);
   const datePlanIds = getOptionReusableDatePlanIds(option.optionContent);
   const seasonPresetIds = getOptionSeasonPresetIds(option.optionContent);
-  const activePickupZones = (pickupZones ?? []).filter((zone) => zone.isActive);
   const activeDatePlans = (datePlans ?? []).filter((plan) => plan.isActive);
   const activeAgeRanges = (ageRanges ?? []).filter((ageRange) => ageRange.isActive);
   const activeSeasonPresets = (seasonPresets ?? []).filter((preset) => preset.isActive);
@@ -778,33 +700,11 @@ export function OptionStudioEditorForm({
   const [skipTheLineEnabled, setSkipTheLineEnabled] = useState(
     Object.values(asRecord(guestExperienceContent?.skipTheLine) ?? {}).some(Boolean)
   );
-  const [pickupZoneSelectionRows, setPickupZoneSelectionRows] = useState<RowData[]>(() =>
-    parsePickupZoneSelections(operationsContent, pickupZoneIds)
-  );
   const [pickupAreaRows, setPickupAreaRows] = useState<RowData[]>(() =>
     parsePickupAreas(operationsContent)
   );
   const [meetingAddressRows, setMeetingAddressRows] = useState<RowData[]>(() =>
     parseMeetingAddresses(operationsContent)
-  );
-  const pickupZoneColumns: ColumnDef[] = useMemo(
-    () => [
-      {
-        key: 'zoneId',
-        label: 'Pickup zone',
-        type: 'select' as const,
-        options: activePickupZones.map((z) => ({ value: z.id, label: z.label })),
-      },
-      {
-        key: 'fee',
-        label: 'Fee (optional)',
-        type: 'number' as const,
-        min: 0,
-        step: 0.01,
-        width: '130px',
-      },
-    ],
-    [activePickupZones]
   );
   const [languageModes, setLanguageModes] = useState<LanguageMode[]>(() =>
     parseLanguageModes(guestExperienceContent?.languageModes, option.languages ?? [])
@@ -1863,24 +1763,6 @@ export function OptionStudioEditorForm({
                   defaultValue={option.discountPct ?? ''}
                 />
               </label>
-              <label className="field field-span-full">
-                <span>Pricing posture note</span>
-                <input
-                  type="text"
-                  name="pricingPosture"
-                  defaultValue={asString(operationsContent?.pricingPosture)}
-                  placeholder="e.g. Weekend sunset sail with premium pricing"
-                />
-              </label>
-              <label className="field field-span-full">
-                <span>Date-based pricing note</span>
-                <input
-                  type="text"
-                  name="channelPricingOverride"
-                  defaultValue={asString(optionContent.pricing?.channelPricingOverride)}
-                  placeholder="Optional note about how pricing varies by season or channel"
-                />
-              </label>
               <p className="field-hint field-span-full">
                 Date plans above decide when the option is sellable. Pricing tiers below decide how
                 each traveler or package is priced on those dates.
@@ -2254,41 +2136,6 @@ export function OptionStudioEditorForm({
                       maxRows={24}
                     />
                   </div>
-                  <div className="field field-span-full">
-                    <span>Shared pickup zones (optional)</span>
-                    <p className="field-hint">
-                      Optional reusable zone templates. Keep these in sync only if your team still
-                      uses central zone definitions.
-                    </p>
-                    <input
-                      type="hidden"
-                      name="pickupZoneSelections"
-                      value={JSON.stringify(pickupZoneSelectionRows)}
-                    />
-                    {activePickupZones.length > 0 ? (
-                      <InlineRepeaterTable
-                        name="_pickupZoneSelectionsTable"
-                        columns={pickupZoneColumns}
-                        value={pickupZoneSelectionRows}
-                        onChange={(next) => {
-                          setPickupZoneSelectionRows(next);
-                          markDirty();
-                        }}
-                        addLabel="Add shared zone"
-                        emptyMessage="No shared pickup zones selected."
-                        maxRows={24}
-                      />
-                    ) : (
-                      <p className="field-hint">
-                        No shared zone templates are configured. You can continue with inline pickup
-                        locations only, or{' '}
-                        <Link href="/settings/pickup-zones" className="control-secondary-link">
-                          manage shared zones
-                        </Link>
-                        .
-                      </p>
-                    )}
-                  </div>
                   <label className="field">
                     <span>Pickup timing mode</span>
                     <select
@@ -2430,10 +2277,7 @@ export function OptionStudioEditorForm({
               <h3>Cut-off</h3>
               <StatusBadge tone={sectionStatus.cutoff}>{sectionStatus.cutoff}</StatusBadge>
             </div>
-            <p>
-              Set the booking cut-off posture and keep the related operational policies in the same
-              final review step.
-            </p>
+            <p>Set the booking cut-off posture for this option.</p>
             <div className="studio-form-grid">
               <label className="field">
                 <span>Default cut-off</span>
@@ -2466,17 +2310,6 @@ export function OptionStudioEditorForm({
                   <option value="block">Do not allow</option>
                 </select>
               </label>
-              <label className="field">
-                <span>Free cancellation until (hours before start)</span>
-                <p className="field-hint">This is the main cancellation model for v1.</p>
-                <input
-                  type="number"
-                  step="1"
-                  min="0"
-                  name="cancellationHrs"
-                  defaultValue={option.cancellationHrs ?? ''}
-                />
-              </label>
               <label className="field field-span-full">
                 <span>Time-slot cut-off overrides</span>
                 <select
@@ -2501,110 +2334,6 @@ export function OptionStudioEditorForm({
                   )}
                   placeholder="Explain how slot-level overrides should work operationally."
                 />
-              </label>
-              <label className="field field-span-full">
-                <span>Weather policy</span>
-                <textarea
-                  name="policyWeatherPolicy"
-                  rows={3}
-                  defaultValue={asString(policyOverrides?.weatherPolicy)}
-                />
-              </label>
-              <label className="field field-span-full">
-                <span>Child policy</span>
-                <textarea
-                  name="policyChildPolicy"
-                  rows={3}
-                  defaultValue={asString(policyOverrides?.childPolicy)}
-                />
-              </label>
-              <label className="field field-span-full">
-                <span>Accessibility policy</span>
-                <textarea
-                  name="policyAccessibilityPolicy"
-                  rows={3}
-                  defaultValue={asString(policyOverrides?.accessibilityPolicy)}
-                />
-              </label>
-              <label className="field field-span-full">
-                <span>Late arrival policy</span>
-                <select
-                  name="policyLateArrivalPolicy"
-                  defaultValue={normalizeOptionLateArrivalPolicy(
-                    policyOverrides?.lateArrivalPolicy
-                  )}
-                >
-                  <option value="">Select policy</option>
-                  {OPTION_LATE_ARRIVAL_POLICY_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="field field-span-full">
-                <span>Reschedule policy</span>
-                <textarea
-                  name="policyReschedulePolicy"
-                  rows={3}
-                  defaultValue={asString(policyOverrides?.reschedulePolicy)}
-                />
-              </label>
-              <label className="field field-span-full">
-                <span>Private booking policy</span>
-                <textarea
-                  name="policyPrivateBookingPolicy"
-                  rows={3}
-                  defaultValue={asString(policyOverrides?.privateBookingPolicy)}
-                />
-              </label>
-              <label className="field">
-                <span>Stock warning threshold</span>
-                <input
-                  type="number"
-                  step="1"
-                  min="0"
-                  name="stockWarningThreshold"
-                  defaultValue={toInputValue(releaseContent?.stockWarningThreshold)}
-                />
-              </label>
-              <label className="field field-span-full">
-                <span>Release notes</span>
-                <textarea
-                  name="releaseNotes"
-                  rows={3}
-                  defaultValue={asString(releaseContent?.releaseNotes)}
-                />
-              </label>
-              <label className="field field-span-full">
-                <span>Age restriction override</span>
-                <textarea
-                  name="ageRestrictionOverride"
-                  rows={3}
-                  defaultValue={asString(policyMeta?.ageRestrictionOverride)}
-                />
-              </label>
-              <label className="field field-span-full">
-                <span>Important note override</span>
-                <textarea
-                  name="importantNoteOverride"
-                  rows={3}
-                  defaultValue={asString(policyMeta?.importantNoteOverride)}
-                />
-              </label>
-            </div>
-            <div className="studio-checkbox-grid">
-              <label className="studio-checkbox">
-                <input type="checkbox" name="reserveNowPay" defaultChecked={option.reserveNowPay} />
-                <span>Reserve now pay later</span>
-              </label>
-              <label className="studio-checkbox">
-                <input
-                  type="checkbox"
-                  name="manualSoldOutOverride"
-                  defaultChecked={asBoolean(releaseContent?.manualSoldOutOverride)}
-                />
-                <span>Manual sold-out override</span>
               </label>
             </div>
           </section>

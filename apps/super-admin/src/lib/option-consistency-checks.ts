@@ -2,7 +2,7 @@
 import type { OptionEditorSectionId } from './option-editor-sections';
 import {
   getOptionAgeRangeIds,
-  getOptionPickupCoverageCount,
+  getOptionPickupAreas,
   getOptionReusableDatePlanIds,
   isPickupEnabledFromMeetingOverride,
 } from './operational-master-data';
@@ -311,8 +311,6 @@ export function getOptionEditorSectionCompletion(
   const operations = asRecord(optionContent.operations);
   const guestExperience = asRecord(optionContent.guestExperience);
   const pricing = asRecord(optionContent.pricing);
-  const release = asRecord(optionContent.release);
-  const policyMeta = asRecord(optionContent.policyMeta);
   const scheduleRules = asRecord(option.scheduleRules);
   const recurrence = asRecord(scheduleRules?.recurrence);
   const availabilityType =
@@ -330,16 +328,19 @@ export function getOptionEditorSectionCompletion(
     option.meetingOverride,
     option.meetingPoint
   );
-  const pickupCoverageCount = getOptionPickupCoverageCount(option.optionContent);
+  const pickupCoverageCount = getOptionPickupAreas(option.optionContent).length;
   const meetingConfigured =
     option.meetingSummary !== 'Meeting setup needed' &&
     option.meetingSummary !== PICKUP_COVERAGE_NEEDED;
-  const hasPolicySignals =
-    option.cancellationHrs !== null ||
-    option.policyOverrides !== null ||
-    release !== null ||
-    policyMeta !== null;
   const hasBookingCutoff = typeof recurrence?.bookingCutoffHours === 'number';
+  const hasCutoffSignals =
+    hasBookingCutoff ||
+    Boolean(
+      asString(asRecord(operations?.cutoff)?.defaultCutoffLabel) ||
+      asString(asRecord(operations?.cutoff)?.lastMinuteBookingBehavior) ||
+      asString(asRecord(operations?.cutoff)?.slotCutoffOverrideNotes) ||
+      asBoolean(asRecord(operations?.cutoff)?.slotCutoffOverridesEnabled)
+    );
   const hasDurationSignal =
     asString(merchandisingContent?.durationOverride) !== null ||
     slotDefinitions.length > 0 ||
@@ -387,6 +388,6 @@ export function getOptionEditorSectionCompletion(
       : availabilityPricingReady
         ? 'ready'
         : 'watch',
-    cutoff: hasBookingCutoff || hasPolicySignals ? 'ready' : 'watch',
+    cutoff: hasCutoffSignals ? 'ready' : 'watch',
   };
 }

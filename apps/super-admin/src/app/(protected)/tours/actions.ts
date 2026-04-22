@@ -179,16 +179,6 @@ function parsePricingTierRows(value: FormDataEntryValue | null) {
   });
 }
 
-function parsePickupZoneSelectionRows(value: FormDataEntryValue | null) {
-  return parseJsonRows<{ zoneId: string; fee: unknown }>(value)
-    .filter((row) => row.zoneId)
-    .map((row) => ({
-      zoneId: row.zoneId,
-      fee: row.fee !== '' && row.fee !== null && row.fee !== undefined ? Number(row.fee) : null,
-    }))
-    .map((row) => ({ ...row, fee: Number.isFinite(row.fee as number) ? row.fee : null }));
-}
-
 function parsePickupAreaRows(value: FormDataEntryValue | null) {
   return parseJsonRows<{ id?: string; label?: string; address?: string; note?: string }>(value)
     .map((row, index) => ({
@@ -257,7 +247,6 @@ function parseTextListValues(values: FormDataEntryValue[]) {
 }
 
 type OptionAddonPricingMode = 'per_person' | 'per_booking' | 'quantity_based';
-type OptionLateArrivalPolicy = 'allow_join_if_possible' | 'contact_support' | 'no_show';
 type BookingQuestionType = 'short_text' | 'long_text' | 'single_select' | 'yes_no' | 'number';
 type BookingQuestionVisibilityRule =
   | 'none'
@@ -283,43 +272,6 @@ function normalizeOptionAddonPricingMode(value: unknown): OptionAddonPricingMode
     return 'quantity_based';
   }
   return 'per_person';
-}
-
-function normalizeOptionLateArrivalPolicy(value: unknown): OptionLateArrivalPolicy | null {
-  const normalized = typeof value === 'string' ? value.trim().toLowerCase() : '';
-  if (!normalized) return null;
-
-  if (
-    normalized === 'allow_join_if_possible' ||
-    normalized === 'allow-join-if-possible' ||
-    normalized === 'allow_join' ||
-    normalized.includes('join if possible') ||
-    normalized.includes('grace')
-  ) {
-    return 'allow_join_if_possible';
-  }
-
-  if (
-    normalized === 'contact_support' ||
-    normalized === 'contact-support' ||
-    normalized === 'contact_required' ||
-    normalized.includes('contact')
-  ) {
-    return 'contact_support';
-  }
-
-  if (
-    normalized === 'no_show' ||
-    normalized === 'no-show' ||
-    normalized.includes('missed') ||
-    normalized.includes('boarding closes') ||
-    normalized.includes('no refund') ||
-    normalized.includes('closed')
-  ) {
-    return 'no_show';
-  }
-
-  return null;
 }
 
 function normalizeBookingQuestionType(value: unknown): BookingQuestionType {
@@ -732,18 +684,10 @@ async function buildOptionPayload(formData: FormData) {
   const pickupEnabled = logisticsMode
     ? logisticsMode === 'pickup'
     : parseCheckbox(formData.get('pickupOverrideEnabled'));
-  const pickupZoneSelections = parsePickupZoneSelectionRows(formData.get('pickupZoneSelections'));
   const pickupAreas = parsePickupAreaRows(formData.get('pickupAreas'));
-  const pickupZoneIds =
-    pickupZoneSelections.length > 0
-      ? [...new Set(pickupZoneSelections.map((s) => s.zoneId))]
-      : parseTextListValues(formData.getAll('pickupZoneIds'));
   const datePlanIds = parseTextListValues(formData.getAll('datePlanIds'));
   const ageRangeIds = parseTextListValues(formData.getAll('ageRangeIds')) as TravelerCategoryId[];
   const seasonPresetIds = parseTextListValues(formData.getAll('seasonPresetIds'));
-  const selectedPickupZones = masterData.pickupZones.filter((zone) =>
-    pickupZoneIds.includes(zone.id)
-  );
   const selectedDatePlans = masterData.datePlans.filter((plan) => datePlanIds.includes(plan.id));
   const selectedAgeRanges = masterData.ageRanges.filter((ageRange) =>
     ageRangeIds.includes(ageRange.id)
@@ -751,14 +695,6 @@ async function buildOptionPayload(formData: FormData) {
   const selectedSeasonPresets = masterData.seasonPresets.filter((preset) =>
     seasonPresetIds.includes(preset.id)
   );
-  const weatherPolicy = parseOptionalText(formData.get('policyWeatherPolicy'));
-  const childPolicy = parseOptionalText(formData.get('policyChildPolicy'));
-  const accessibilityPolicy = parseOptionalText(formData.get('policyAccessibilityPolicy'));
-  const lateArrivalPolicy = normalizeOptionLateArrivalPolicy(
-    formData.get('policyLateArrivalPolicy')
-  );
-  const reschedulePolicy = parseOptionalText(formData.get('policyReschedulePolicy'));
-  const privateBookingPolicy = parseOptionalText(formData.get('policyPrivateBookingPolicy'));
   const basePrice = parseOptionalNumber(formData.get('price')) ?? 0;
   const childPrice = parseOptionalNumber(formData.get('childPrice'));
   const infantPrice = parseOptionalNumber(formData.get('infantPrice'));
@@ -782,7 +718,6 @@ async function buildOptionPayload(formData: FormData) {
   const variantLabel = parseOptionalText(formData.get('variantLabel'));
   const differenceFromBase = parseOptionalText(formData.get('differenceFromBase'));
   const merchandisingBadgeOverride = parseOptionalText(formData.get('merchandisingBadgeOverride'));
-  const channelPricingOverride = parseOptionalText(formData.get('channelPricingOverride'));
   const guideModeNotes = parseOptionalText(formData.get('guideModeNotes'));
   const guideMaterials = normalizeMultilineInput(formData.get('guideMaterials'));
   const guideMaterialLanguages = normalizeMultilineInput(formData.get('guideMaterialLanguages'));
@@ -791,7 +726,6 @@ async function buildOptionPayload(formData: FormData) {
   );
   const availabilityType = parseOptionalText(formData.get('availabilityType'));
   const scheduleTimezone = parseOptionalText(formData.get('scheduleTimezone'));
-  const pricingPosture = parseOptionalText(formData.get('pricingPosture'));
   const maxGroupSize = parseOptionalInteger(formData.get('maxGroupSize'));
   const durationValidityMode = parseOptionalText(formData.get('durationValidityMode'));
   const wheelchairAccessible = parseCheckbox(formData.get('wheelchairAccessible'));
@@ -810,9 +744,6 @@ async function buildOptionPayload(formData: FormData) {
   const dropoffAvailable = parseOptionalText(formData.get('dropoffAvailable')) === 'yes';
   const dropoffDetails = parseOptionalText(formData.get('dropoffDetails'));
   const transportationTypes = normalizeMultilineInput(formData.get('transportationTypes'));
-  const acceptancePosture = parseOptionalText(formData.get('acceptancePosture'));
-  const engineBehavior = parseOptionalText(formData.get('engineBehavior'));
-  const internalOperationalSetup = parseOptionalText(formData.get('internalOperationalSetup'));
   const defaultCutoffLabel = parseOptionalText(formData.get('defaultCutoffLabel'));
   const lastMinuteBookingBehavior = parseOptionalText(formData.get('lastMinuteBookingBehavior'));
   const slotCutoffOverridesEnabled =
@@ -1024,11 +955,6 @@ async function buildOptionPayload(formData: FormData) {
         }))
     : null;
   const ctaCopy = parseOptionalText(formData.get('ctaCopy'));
-  const manualSoldOutOverride = parseCheckbox(formData.get('manualSoldOutOverride'));
-  const stockWarningThreshold = parseOptionalInteger(formData.get('stockWarningThreshold'));
-  const releaseNotes = parseOptionalText(formData.get('releaseNotes'));
-  const ageRestrictionOverride = parseOptionalText(formData.get('ageRestrictionOverride'));
-  const importantNoteOverride = parseOptionalText(formData.get('importantNoteOverride'));
   const hasRecurrenceDetails =
     recurrenceFrequency !== 'manual' ||
     recurrenceInterval !== null ||
@@ -1048,13 +974,6 @@ async function buildOptionPayload(formData: FormData) {
     perBookingMax !== null ||
     releaseWindowHours !== null ||
     slotOverrides.length > 0;
-  const hasPolicyOverrides =
-    weatherPolicy !== null ||
-    childPolicy !== null ||
-    accessibilityPolicy !== null ||
-    lateArrivalPolicy !== null ||
-    reschedulePolicy !== null ||
-    privateBookingPolicy !== null;
 
   return {
     tourId: formData.get('tourId'),
@@ -1072,10 +991,10 @@ async function buildOptionPayload(formData: FormData) {
     childMustBeWithAdult,
     isDefault: parseCheckbox(formData.get('isDefault')),
     isPopular: parseCheckbox(formData.get('isPopular')),
-    reserveNowPay: parseCheckbox(formData.get('reserveNowPay')),
+    reserveNowPay: undefined,
     sortOrder: parseOptionalInteger(formData.get('sortOrder')),
     meetingPoint: formData.get('meetingPoint'),
-    cancellationHrs: parseOptionalNumber(formData.get('cancellationHrs')),
+    cancellationHrs: undefined,
     languages: normalizeMultilineInput(formData.get('languages')),
     timeSlots:
       derivedTimeSlots.length > 0
@@ -1088,8 +1007,7 @@ async function buildOptionPayload(formData: FormData) {
       meetingOverrideAddress ||
       meetingOverrideLabel ||
       meetingOverrideInstructions ||
-      pickupEnabled ||
-      pickupZoneIds.length > 0
+      pickupEnabled
         ? {
             label: meetingOverrideLabel,
             address: meetingOverrideAddress,
@@ -1126,16 +1044,7 @@ async function buildOptionPayload(formData: FormData) {
           slotOverrides,
         }
       : null,
-    policyOverrides: hasPolicyOverrides
-      ? {
-          weatherPolicy,
-          childPolicy,
-          accessibilityPolicy,
-          lateArrivalPolicy,
-          reschedulePolicy,
-          privateBookingPolicy,
-        }
-      : null,
+    policyOverrides: undefined,
     addons: addonRows,
     optionContent: {
       identity: {
@@ -1155,7 +1064,6 @@ async function buildOptionPayload(formData: FormData) {
         ctaCopy,
       },
       pricing: {
-        channelPricingOverride,
         pricingBasis: pricingType,
         ageRangeIds,
         ageRanges: selectedAgeRanges,
@@ -1165,12 +1073,8 @@ async function buildOptionPayload(formData: FormData) {
       },
       operations: {
         availabilityType,
-        pricingPosture,
         timezone: scheduleTimezone,
         logisticsMode: logisticsMode ?? undefined,
-        pickupZoneIds,
-        pickupZones: selectedPickupZones,
-        pickupZoneSelections: pickupZoneSelections.length > 0 ? pickupZoneSelections : undefined,
         datePlanIds,
         datePlans: selectedDatePlans,
         ageRangeIds,
@@ -1213,14 +1117,6 @@ async function buildOptionPayload(formData: FormData) {
                     : undefined,
               }
             : undefined,
-        connectivity:
-          acceptancePosture || engineBehavior || internalOperationalSetup
-            ? {
-                acceptancePosture,
-                engineBehavior,
-                internalOperationalSetup,
-              }
-            : undefined,
         cutoff:
           defaultCutoffLabel ||
           lastMinuteBookingBehavior ||
@@ -1251,15 +1147,6 @@ async function buildOptionPayload(formData: FormData) {
         languageModes: parsedLanguageModes ?? undefined,
         accessibility: wheelchairAccessible ? { wheelchairAccessible: true } : undefined,
         skipTheLine: Object.values(skipTheLine).some(Boolean) ? skipTheLine : undefined,
-      },
-      release: {
-        manualSoldOutOverride,
-        stockWarningThreshold,
-        releaseNotes,
-      },
-      policy: {
-        ageRestrictionOverride,
-        importantNoteOverride,
       },
     },
     requiredQuestions,
@@ -1537,11 +1424,9 @@ export async function createOptionStudioAction(
           pricingType: parsed.data.pricingType,
           isDefault: effectiveIsDefault,
           isPopular: parsed.data.isPopular,
-          reserveNowPay: parsed.data.reserveNowPay,
           sortOrder: parsed.data.sortOrder,
           greetingLang: null,
           meetingPoint: parsed.data.meetingPoint || null,
-          cancellationHrs: parsed.data.cancellationHrs,
           languages: parsed.data.languages,
           timeSlots: parsed.data.timeSlots,
           summaryBullets: parsed.data.summaryBullets,
@@ -1550,7 +1435,6 @@ export async function createOptionStudioAction(
           pricingTiers: parsed.data.pricingTiers,
           scheduleRules: parsed.data.scheduleRules,
           capacityRules: parsed.data.capacityRules,
-          policyOverrides: parsed.data.policyOverrides,
           optionContent: parsed.data.optionContent,
         }),
       }
@@ -1648,11 +1532,9 @@ export async function updateOptionStudioAction(
           pricingType: parsed.data.pricingType,
           isDefault: effectiveIsDefault,
           isPopular: parsed.data.isPopular,
-          reserveNowPay: parsed.data.reserveNowPay,
           sortOrder: parsed.data.sortOrder,
           greetingLang: null,
           meetingPoint: parsed.data.meetingPoint || null,
-          cancellationHrs: parsed.data.cancellationHrs,
           languages: parsed.data.languages,
           timeSlots: parsed.data.timeSlots,
           summaryBullets: parsed.data.summaryBullets,
@@ -1661,7 +1543,6 @@ export async function updateOptionStudioAction(
           pricingTiers: parsed.data.pricingTiers,
           scheduleRules: parsed.data.scheduleRules,
           capacityRules: parsed.data.capacityRules,
-          policyOverrides: parsed.data.policyOverrides,
           optionContent: parsed.data.optionContent,
         }),
       }

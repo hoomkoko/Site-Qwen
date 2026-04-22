@@ -1,12 +1,8 @@
-export type TourStudioOnboardingStep = 'option' | 'media' | 'pricing' | 'studio';
-
 export type TourStudioDrawerState = 'closed' | 'list' | 'create' | string;
 
 interface ResolveInitialOptionDrawerStateArgs {
   createOptionInDrawer: boolean;
   initialOptionId: string | null;
-  onboarding: boolean;
-  onboardingStep: TourStudioOnboardingStep;
   openOptionsDrawer: boolean;
   optionsCount: number;
 }
@@ -14,8 +10,6 @@ interface ResolveInitialOptionDrawerStateArgs {
 export function resolveInitialOptionDrawerState({
   createOptionInDrawer,
   initialOptionId,
-  onboarding,
-  onboardingStep,
   openOptionsDrawer,
   optionsCount,
 }: ResolveInitialOptionDrawerStateArgs): TourStudioDrawerState {
@@ -29,7 +23,7 @@ export function resolveInitialOptionDrawerState({
     return 'create';
   }
 
-  if (openOptionsDrawer || (onboarding && onboardingStep === 'option')) {
+  if (openOptionsDrawer) {
     return requiresFirstOption ? 'create' : 'list';
   }
 
