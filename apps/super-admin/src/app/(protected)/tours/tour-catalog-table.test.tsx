@@ -142,14 +142,14 @@ describe('TourCatalogTable row actions', () => {
     });
 
     expect(pushMock).not.toHaveBeenCalled();
-    expect(container.textContent).toContain('Open Tour Studio');
-    expect(container.textContent).toContain('Duplicate');
-    expect(container.querySelector('.row-action-popover form')).toBeNull();
+    expect(document.body.textContent).toContain('Open Tour Studio');
+    expect(document.body.textContent).toContain('Duplicate');
+    expect(document.body.querySelector('.row-action-popover form')).toBeNull();
 
     await act(async () => {
       document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
     });
 
-    expect(container.textContent).not.toContain('Open Tour Studio');
+    expect(document.body.textContent).not.toContain('Open Tour Studio');
   });
 });
