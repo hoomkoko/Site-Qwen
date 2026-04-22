@@ -201,6 +201,13 @@ export function TourStudioEditorForm({
   const { confirmDiscard } = useUnsavedChangesGuard(isDirty);
   const toast = useToast();
   const prevStatus = useRef<string>('idle');
+  const handleSectionSelect = useCallback(
+    (section: TourStudioSection) => {
+      setActiveSection(section);
+      onSectionChange?.(section);
+    },
+    [onSectionChange]
+  );
 
   // Fire toast on save result and mark form clean on success
   useEffect(() => {
@@ -215,10 +222,6 @@ export function TourStudioEditorForm({
       }
     }
   }, [state.status, state.message, toast, markClean, onSaveSuccess]);
-
-  useEffect(() => {
-    if (currentSection) onSectionChange?.(currentSection);
-  }, [currentSection, onSectionChange]);
 
   useEffect(() => {
     onDirtyChange?.(isDirty);
@@ -368,10 +371,7 @@ export function TourStudioEditorForm({
                 className="ts-option-progress-step"
                 data-active={currentSection === id ? 'true' : undefined}
                 data-state={sectionStatus[id]}
-                onClick={() => {
-                  setActiveSection(id);
-                  onSectionChange?.(id);
-                }}
+                onClick={() => handleSectionSelect(id)}
               >
                 <span className="ts-option-progress-step-num">{index + 1}</span>
                 <span className="ts-option-progress-step-copy">
@@ -1383,7 +1383,7 @@ export function TourStudioEditorForm({
             <button
               type="button"
               className="control-secondary-link"
-              onClick={() => setActiveSection(previousSection)}
+              onClick={() => handleSectionSelect(previousSection)}
             >
               Back
             </button>
@@ -1392,7 +1392,7 @@ export function TourStudioEditorForm({
             <button
               type="button"
               className="control-ghost-button"
-              onClick={() => setActiveSection(nextSection)}
+              onClick={() => handleSectionSelect(nextSection)}
             >
               Continue
             </button>
