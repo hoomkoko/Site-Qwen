@@ -3699,9 +3699,9 @@ tr:hover .row-action-trigger {
   padding: 5px 12px;
   border: 1px solid var(--line);
   border-radius: 20px;
-  background: rgba(255, 255, 255, 0.72);
+  background: #ffffff;
   font-size: 0.82rem;
-  color: var(--ink);
+  color: #221c18;
   cursor: pointer;
   transition:
     background 120ms,
@@ -3715,8 +3715,8 @@ tr:hover .row-action-trigger {
 }
 
 .filter-chip[data-active='true'] {
-  background: var(--sidebar);
-  border-color: var(--sidebar);
+  background: #142331;
+  border-color: #142331;
   color: #fff;
 }
 
@@ -5888,9 +5888,9 @@ body {
 }
 
 .cp-severity-badge[data-severity='blocker'] {
-  color: var(--danger);
-  background: var(--danger-soft);
-  border-color: rgba(161, 63, 51, 0.3);
+  color: #6d1f16;
+  background: #f2d3cd;
+  border-color: rgba(109, 31, 22, 0.22);
 }
 
 .cp-severity-badge[data-severity='warning'] {
@@ -13900,8 +13900,8 @@ body {
 }
 
 .ds-date-preset-btn[data-active='true'] {
-  background: var(--surface-raised);
-  color: var(--text-primary);
+  background: #ece3da !important;
+  color: #221c18 !important;
   box-shadow: var(--shadow-sm);
 }
 
@@ -17017,8 +17017,8 @@ body {
 }
 
 .ds-media-pill-issue {
-  background: var(--danger-soft);
-  color: var(--danger);
+  background: #f2d3cd;
+  color: #6d1f16;
 }
 
 /* -- Stacked-cell (title + meta div)  -  prevent row height blowout ----------- */
@@ -21697,6 +21697,11 @@ textarea::placeholder {
   min-width: 0;
 }
 
+.homepage-block-heading .panel-kicker {
+  background: #f2e5d7 !important;
+  color: #2a1307 !important;
+}
+
 .homepage-block-heading h3 {
   font-size: var(--text-panel-title);
   font-weight: 700;
@@ -21713,10 +21718,10 @@ textarea::placeholder {
 
 .homepage-block-summary span {
   font-size: var(--text-helper);
-  color: var(--text-secondary);
+  color: #2e2722 !important;
   padding: 2px 7px;
   border-radius: var(--radius-pill);
-  background: rgba(16, 32, 48, 0.08);
+  background: #f8f5f2 !important;
 }
 
 .homepage-block-body {
@@ -21752,8 +21757,8 @@ textarea::placeholder {
 }
 
 .homepage-schedule-chip[data-active='true'] {
-  background: var(--accent-strong);
-  border-color: var(--accent-strong);
+  background: #5a2915 !important;
+  border-color: #5a2915 !important;
   color: #fff;
 }
 
@@ -22426,12 +22431,16 @@ dialog::backdrop {
   flex-direction: column;
   gap: var(--space-2);
   font-size: var(--text-body);
-  color: var(--text-secondary);
+  color: #2a241f !important;
 }
 
 .rp-support-card strong {
   font-weight: 700;
-  color: var(--text-primary);
+  color: #111111 !important;
+}
+
+.rp-support-card small {
+  color: #3d342d !important;
 }
 
 /* -- Taxonomy page ------------------------------------------------------------ */
@@ -22448,6 +22457,26 @@ dialog::backdrop {
   border-radius: var(--radius-md);
   padding: var(--space-4);
   background: var(--surface-raised);
+}
+
+.taxonomy-pane .taxonomy-editor-form label > span,
+.taxonomy-pane .taxonomy-editor-form .field-hint,
+.taxonomy-pane .taxonomy-editor-form .mpf-preview-placeholder,
+.taxonomy-selected-card .taxonomy-editor-form label > span,
+.taxonomy-selected-card .taxonomy-editor-form .field-hint,
+.taxonomy-selected-card .taxonomy-editor-form .mpf-preview-placeholder {
+  color: #3f332a !important;
+}
+
+.taxonomy-pane .taxonomy-editor-form .control-primary-link {
+  background: #5d2d18;
+  border-color: #5d2d18;
+  color: #fff;
+}
+
+.taxonomy-pane .taxonomy-editor-form .control-primary-link:hover {
+  background: #4b2312;
+  border-color: #4b2312;
 }
 
 .taxonomy-selected-card {

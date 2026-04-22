@@ -79,18 +79,20 @@ export interface TabProps {
   id: string;
   children: React.ReactNode;
   disabled?: boolean;
+  controlsId?: string | null;
 }
 
-export function Tab({ id, children, disabled }: TabProps) {
+export function Tab({ id, children, disabled, controlsId }: TabProps) {
   const { activeTab, onTabChange, baseId } = useTabsContext();
   const isActive = activeTab === id;
+  const resolvedControlsId = controlsId ?? `${baseId}-panel-${id}`;
 
   return (
     <button
       role="tab"
       type="button"
       id={`${baseId}-tab-${id}`}
-      aria-controls={`${baseId}-panel-${id}`}
+      aria-controls={controlsId === null ? undefined : resolvedControlsId}
       aria-selected={isActive}
       tabIndex={isActive ? 0 : -1}
       data-active={isActive ? 'true' : undefined}

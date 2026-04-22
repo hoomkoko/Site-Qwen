@@ -120,7 +120,7 @@ export function ControlPageTabs({
     <Tabs activeTab={value} onTabChange={onValueChange} className="cp-page-tabs">
       <TabList className="cp-page-tab-list">
         {tabs.map((tab) => (
-          <Tab key={tab.id} id={tab.id}>
+          <Tab key={tab.id} id={tab.id} controlsId={null}>
             {tab.label}
           </Tab>
         ))}

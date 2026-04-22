@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "db:generate": "prisma generate",
-    "dev": "next dev",
+    "dev": "node scripts/dev-server.mjs",
     "dev:playwright": "node scripts/dev-playwright-server.mjs",
     "build": "next build",
     "start": "next start",
