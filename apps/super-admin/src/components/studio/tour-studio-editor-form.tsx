@@ -194,10 +194,9 @@ export function TourStudioEditorForm({
       toast.success(state.message || 'Tour saved.');
       markClean();
       if (state.redirectTo) {
-        const target = state.redirectTo;
-        // Defer navigation one tick so React can process markClean()
-        // before the beforeunload handler checks isDirty.
-        setTimeout(() => window.location.assign(target), 0);
+        // markClean() synchronously sets isDirtyRef.current = false so the
+        // beforeunload handler won't block navigation.
+        window.location.assign(state.redirectTo);
         return;
       }
       onSaveSuccess?.();
