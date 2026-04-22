@@ -124,15 +124,6 @@
   opacity: 1;
 }
 
-/* ── Popover positioning fix ─────────────────────────────────────────────────── */
-
-.bookings-data-table .row-action-popover {
-  position: absolute;
-  top: calc(100% + 4px);
-  right: 0;
-  left: auto;
-}
-
 /* ── Responsive: collapse metric strip to 3-col on narrow screens ────────────── */
 
 @media (max-width: 1024px) {

@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from 'react';
+import { createPortal } from 'react-dom';
 
 import type { BookingRecord } from '@/lib/super-admin-bookings-data';
 
@@ -162,6 +163,104 @@ export function BookingRowActions({
     };
   }, [open]);
 
+  useLayoutEffect(() => {
+    if (!open) return;
+
+    const updateMenuPosition = () => {
+      const trigger = triggerRef.current;
+      const menu = menuRef.current;
+      if (!trigger || !menu) return;
+
+      const triggerRect = trigger.getBoundingClientRect();
+      const menuRect = menu.getBoundingClientRect();
+      const viewportWidth = window.innerWidth;
+      const viewportHeight = window.innerHeight;
+      const gap = 8;
+
+      let left = triggerRect.right - menuRect.width;
+      left = Math.max(gap, Math.min(left, viewportWidth - menuRect.width - gap));
+
+      let top = triggerRect.bottom + gap;
+      if (top + menuRect.height > viewportHeight - gap) {
+        top = Math.max(gap, triggerRect.top - menuRect.height - gap);
+      }
+
+      menu.style.position = 'fixed';
+      menu.style.top = `${Math.round(top)}px`;
+      menu.style.left = `${Math.round(left)}px`;
+      menu.style.visibility = 'visible';
+    };
+
+    updateMenuPosition();
+    window.addEventListener('resize', updateMenuPosition);
+    window.addEventListener('scroll', updateMenuPosition, true);
+
+    return () => {
+      window.removeEventListener('resize', updateMenuPosition);
+      window.removeEventListener('scroll', updateMenuPosition, true);
+    };
+  }, [open]);
+
+  const actionMenu =
+    open && typeof document !== 'undefined'
+      ? createPortal(
+          <div
+            ref={menuRef}
+            className="row-action-popover"
+            role="menu"
+            style={{ position: 'fixed', visibility: 'hidden' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            {inlineError ? (
+              <p className="tour-inline-error" role="status">
+                {inlineError}
+              </p>
+            ) : null}
+            <button
+              type="button"
+              className="row-action-item"
+              role="menuitem"
+              onClick={() => {
+                onViewDetail(booking);
+                setOpen(false);
+                triggerRef.current?.focus();
+              }}
+            >
+              {primaryLabel}
+            </button>
+            <div className="row-action-sep" />
+            {availableActions.map((action) => (
+              <button
+                key={action.key}
+                type="button"
+                className="row-action-item"
+                role="menuitem"
+                onClick={() => runAction(action.run)}
+                disabled={pendingAction}
+              >
+                {action.label}
+              </button>
+            ))}
+            {booking.status !== 'cancelled' && (
+              <>
+                <div className="row-action-sep" />
+                <button
+                  type="button"
+                  className="row-action-item"
+                  role="menuitem"
+                  data-tone="danger"
+                  onClick={() => setCancelOpen(true)}
+                  disabled={pendingAction}
+                >
+                  Cancel booking
+                </button>
+              </>
+            )}
+          </div>,
+          document.body
+        )
+      : null;
+
   return (
     <div className="row-action-menu">
       <button
@@ -191,61 +290,7 @@ export function BookingRowActions({
           ...
         </button>
       </Tooltip>
-
-      {open && (
-        <div
-          ref={menuRef}
-          className="row-action-popover"
-          role="menu"
-          onClick={(e) => e.stopPropagation()}
-        >
-          {inlineError ? (
-            <p className="tour-inline-error" role="status">
-              {inlineError}
-            </p>
-          ) : null}
-          <button
-            type="button"
-            className="row-action-item"
-            role="menuitem"
-            onClick={() => {
-              onViewDetail(booking);
-              setOpen(false);
-              triggerRef.current?.focus();
-            }}
-          >
-            {primaryLabel}
-          </button>
-          <div className="row-action-sep" />
-          {availableActions.map((action) => (
-            <button
-              key={action.key}
-              type="button"
-              className="row-action-item"
-              role="menuitem"
-              onClick={() => runAction(action.run)}
-              disabled={pendingAction}
-            >
-              {action.label}
-            </button>
-          ))}
-          {booking.status !== 'cancelled' && (
-            <>
-              <div className="row-action-sep" />
-              <button
-                type="button"
-                className="row-action-item"
-                role="menuitem"
-                data-tone="danger"
-                onClick={() => setCancelOpen(true)}
-                disabled={pendingAction}
-              >
-                Cancel booking
-              </button>
-            </>
-          )}
-        </div>
-      )}
+      {actionMenu}
 
       <AlertDialog
         open={cancelOpen}
