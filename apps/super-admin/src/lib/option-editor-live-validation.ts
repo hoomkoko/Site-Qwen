@@ -7,6 +7,7 @@ export interface OptionEditorLiveSnapshot {
   price: number | null;
   pricingType: string;
   selectedAgeRangeIds: string[];
+  languageModeCount: number;
   logisticsMode: 'none' | 'meeting-point' | 'pickup';
   meetingPoint: string;
   meetingOverrideAddress: string;
@@ -31,12 +32,7 @@ function hasPositivePrice(value: number | null) {
 export function getOptionEditorLiveSectionCompletion(
   snapshot: OptionEditorLiveSnapshot
 ): Record<OptionEditorSectionId, OptionLiveSectionCompletionState> {
-  const hasOptionSetupBasics =
-    snapshot.title.trim().length > 0 &&
-    hasPositivePrice(snapshot.price) &&
-    snapshot.pricingType.trim().length > 0 &&
-    snapshot.selectedAgeRangeIds.length > 0;
-  const hasStructuredTravelerPricing = snapshot.travelerPricingCount > 0;
+  const hasOptionSetupBasics = snapshot.languageModeCount > 0;
   const hasMeetingCoverage =
     snapshot.meetingPoint.trim().length > 0 ||
     snapshot.meetingOverrideAddress.trim().length > 0 ||
@@ -59,11 +55,7 @@ export function getOptionEditorLiveSectionCompletion(
       snapshot.addonCount > 0);
 
   return {
-    'option-setup': !hasOptionSetupBasics
-      ? 'blocked'
-      : hasStructuredTravelerPricing
-        ? 'ready'
-        : 'watch',
+    'option-setup': !hasOptionSetupBasics ? 'blocked' : 'ready',
     'meeting-point-pickup':
       snapshot.logisticsMode === 'none'
         ? 'blocked'

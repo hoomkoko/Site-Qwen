@@ -12,6 +12,7 @@ function baseSnapshot(): OptionEditorLiveSnapshot {
     price: 95,
     pricingType: 'PER_PERSON',
     selectedAgeRangeIds: ['adult', 'child'],
+    languageModeCount: 1,
     logisticsMode: 'meeting-point',
     meetingPoint: 'Kabatas Pier',
     meetingOverrideAddress: '',
@@ -66,12 +67,12 @@ describe('option-editor-live-validation', () => {
     expect(getOptionEditorLiveSectionCompletion(snapshot)['availability-pricing']).toBe('blocked');
   });
 
-  it('keeps option setup at watch without structured traveler pricing rows', () => {
+  it('blocks option setup when no language delivery modes are configured', () => {
     const snapshot = {
       ...baseSnapshot(),
-      travelerPricingCount: 0,
+      languageModeCount: 0,
     };
 
-    expect(getOptionEditorLiveSectionCompletion(snapshot)['option-setup']).toBe('watch');
+    expect(getOptionEditorLiveSectionCompletion(snapshot)['option-setup']).toBe('blocked');
   });
 });
