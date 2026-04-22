@@ -409,9 +409,8 @@ function TourRowActions({
   const [confirmArchiveOpen, setConfirmArchiveOpen] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionPending, startActionTransition] = useTransition();
-  const [popoverPosition, setPopoverPosition] = useState({ top: 0, left: 0 });
   const triggerRef = useRef<HTMLButtonElement | null>(null);
-  const popoverRef = useRef<HTMLDivElement | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
 
   function runQuickAction(action: 'archive' | 'unarchive') {
     const data = new FormData();
@@ -441,30 +440,15 @@ function TourRowActions({
   useEffect(() => {
     if (!open) return;
 
-    const syncPosition = () => {
-      const trigger = triggerRef.current;
-      if (!trigger) return;
-
-      const rect = trigger.getBoundingClientRect();
-      const estimatedWidth = 192;
-      const viewportPadding = 12;
-      const nextLeft = Math.min(
-        Math.max(viewportPadding, rect.right - estimatedWidth),
-        window.innerWidth - estimatedWidth - viewportPadding
-      );
-
-      setPopoverPosition({
-        top: rect.bottom + 6,
-        left: nextLeft,
-      });
-    };
+    const menuItems = menuRef.current?.querySelectorAll<HTMLElement>(
+      '[role="menuitem"]:not([disabled])'
+    );
+    menuItems?.[0]?.focus();
 
     const handlePointerDown = (event: PointerEvent) => {
       const target = event.target as Node | null;
-      if (
-        target &&
-        (triggerRef.current?.contains(target) || popoverRef.current?.contains(target))
-      ) {
+      if (!target) return;
+      if (triggerRef.current?.contains(target) || menuRef.current?.contains(target)) {
         return;
       }
 
@@ -483,12 +467,12 @@ function TourRowActions({
         return;
       }
 
-      if (!popoverRef.current?.contains(document.activeElement)) {
+      if (!menuRef.current?.contains(document.activeElement)) {
         return;
       }
 
       const menuItems = Array.from(
-        popoverRef.current.querySelectorAll<HTMLElement>('[role="menuitem"]:not([disabled])')
+        menuRef.current.querySelectorAll<HTMLElement>('[role="menuitem"]:not([disabled])')
       );
       if (menuItems.length === 0) return;
 
@@ -509,23 +493,12 @@ function TourRowActions({
       menuItems[nextIndex]?.focus();
     };
 
-    syncPosition();
-    window.setTimeout(() => {
-      const menuItems = popoverRef.current?.querySelectorAll<HTMLElement>(
-        '[role="menuitem"]:not([disabled])'
-      );
-      menuItems?.[0]?.focus();
-    }, 0);
-    window.addEventListener('resize', syncPosition);
-    window.addEventListener('scroll', syncPosition, true);
-    window.addEventListener('pointerdown', handlePointerDown);
-    window.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
 
     return () => {
-      window.removeEventListener('resize', syncPosition);
-      window.removeEventListener('scroll', syncPosition, true);
-      window.removeEventListener('pointerdown', handlePointerDown);
-      window.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
     };
   }, [open]);
 
@@ -538,16 +511,6 @@ function TourRowActions({
           className="row-action-trigger"
           onClick={(event) => {
             event.stopPropagation();
-            const rect = triggerRef.current?.getBoundingClientRect();
-            if (rect) {
-              const estimatedWidth = 192;
-              const viewportPadding = 12;
-              const nextLeft = Math.min(
-                Math.max(viewportPadding, rect.right - estimatedWidth),
-                window.innerWidth - estimatedWidth - viewportPadding
-              );
-              setPopoverPosition({ top: rect.bottom + 6, left: nextLeft });
-            }
             setOpen((prev) => !prev);
           }}
           aria-label="Tour actions"
@@ -560,10 +523,9 @@ function TourRowActions({
 
       {open && (
         <div
-          ref={popoverRef}
+          ref={menuRef}
           className="row-action-popover"
           role="menu"
-          style={popoverPosition}
           onClick={(event) => event.stopPropagation()}
         >
           {actionError ? (

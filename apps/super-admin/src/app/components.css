@@ -7322,6 +7322,13 @@ body {
   min-width: 1300px;
 }
 
+.tours-data-table .row-action-popover {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  left: auto;
+}
+
 .tour-table-row {
   cursor: pointer;
 }
