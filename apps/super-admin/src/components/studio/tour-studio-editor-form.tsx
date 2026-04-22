@@ -57,7 +57,6 @@ import {
   TOUR_STUDIO_SECTIONS,
   type TourStudioSection,
 } from './tour-studio-sections';
-import { getTourStudioOwnership } from './tour-studio-ownership';
 
 const initialState: StudioMutationState = { status: 'idle', message: '' };
 
@@ -293,14 +292,8 @@ export function TourStudioEditorForm({
   );
 
   const sectionStatus = useMemo(() => getTourStudioSectionCompletion(studio), [studio]);
-  const ownership = useMemo(
-    () => getTourStudioOwnership(currentSection ?? DEFAULT_TOUR_STUDIO_SECTION),
-    [currentSection]
-  );
   const completionPct = getCompletionPercent(sectionStatus);
   const currentSectionIndex = TOUR_STUDIO_SECTIONS.findIndex(([id]) => id === currentSection);
-  const previousSection =
-    currentSectionIndex > 0 ? TOUR_STUDIO_SECTIONS[currentSectionIndex - 1]?.[0] : null;
   const nextSection =
     currentSectionIndex >= 0 && currentSectionIndex < TOUR_STUDIO_SECTIONS.length - 1
       ? TOUR_STUDIO_SECTIONS[currentSectionIndex + 1]?.[0]
@@ -393,9 +386,6 @@ export function TourStudioEditorForm({
               </button>
             ))}
           </div>
-          <p className="field-hint">
-            <strong>Ownership:</strong> {ownership.summary}
-          </p>
         </aside>
         <div className="ts-product-wizard-main">
           {/* -- Media ------------------------------------------------------------ */}
@@ -1173,8 +1163,8 @@ export function TourStudioEditorForm({
               <StatusBadge tone={sectionStatus.options}>{sectionStatus.options}</StatusBadge>
             </div>
             <p>
-              Finish sellable setup in Option Studio using the approved 4-step option wizard. Review
-              rollout readiness here, then open the drawer to edit each option.
+              Finish sellable setup in the primary 4-step option wizard. This product step gives a
+              compact status overview and opens each option in its full-page flow.
             </p>
             <div className="studio-fact-grid">
               <div>
@@ -1259,7 +1249,7 @@ export function TourStudioEditorForm({
                 disabled={!onOpenOptions}
                 onClick={() => onOpenOptions?.()}
               >
-                Open Option Studio
+                Create option
               </button>
             </div>
           </section>
@@ -1274,35 +1264,12 @@ export function TourStudioEditorForm({
         className={`sticky-action-bar sticky-action-bar-save-only${dialogMode ? 'ts-dialog-sticky-bar' : ''}`}
       >
         <div>
-          <strong>Save changes safely</strong>
+          <strong>{nextSection ? 'Save this step' : 'Finish product setup'}</strong>
           <span>
-            {studio.blockers.length
-              ? `${studio.blockers.length} blocker(s) remain.`
-              : `${studio.warnings.length} warning(s) remain.`}
+            {currentSection ? `Current step: ${currentSection.replaceAll('-', ' ')}` : ''}
           </span>
         </div>
         <div className="sticky-action-bar-actions">
-          {previousSection ? (
-            <button
-              type="button"
-              className="control-secondary-link"
-              onClick={() => handleSectionSelect(previousSection)}
-            >
-              Back
-            </button>
-          ) : null}
-          {nextSection ? (
-            <button
-              type="button"
-              className="control-ghost-button"
-              onClick={() => {
-                if (!canContinueFromSection(currentSection)) return;
-                handleSectionSelect(nextSection);
-              }}
-            >
-              Continue
-            </button>
-          ) : null}
           <StudioSubmitButton
             idleLabel="Save and exit"
             pendingLabel="Saving..."
@@ -1316,15 +1283,19 @@ export function TourStudioEditorForm({
               pendingLabel="Saving..."
               name="saveIntent"
               value={`continue:${nextSection}`}
-              className="control-ghost-button"
+              onClick={(event) => {
+                if (canContinueFromSection(currentSection)) return;
+                event.preventDefault();
+              }}
             />
-          ) : null}
-          <StudioSubmitButton
-            idleLabel="Save studio changes"
-            pendingLabel="Saving changes..."
-            name="saveIntent"
-            value="stay"
-          />
+          ) : (
+            <StudioSubmitButton
+              idleLabel="Save product"
+              pendingLabel="Saving..."
+              name="saveIntent"
+              value="stay"
+            />
+          )}
         </div>
       </div>
     </form>

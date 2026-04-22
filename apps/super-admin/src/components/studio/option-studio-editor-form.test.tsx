@@ -146,7 +146,7 @@ describe('OptionStudioEditorForm', () => {
     expect(container.textContent).not.toContain('None');
   });
 
-  it('advances from option setup to meeting point or pickup when setup fields are valid', async () => {
+  it('uses save-and-continue as the only forward footer action', async () => {
     function ControlledHarness() {
       const [initialSection] = useState<'option-setup'>('option-setup');
 
@@ -188,11 +188,11 @@ describe('OptionStudioEditorForm', () => {
     const continueButton = Array.from(container.querySelectorAll('button')).find(
       (button) => button.textContent?.trim() === 'Continue'
     );
+    const saveContinueButton = Array.from(container.querySelectorAll('button')).find(
+      (button) => button.textContent?.trim() === 'Save and continue'
+    );
 
-    await act(async () => {
-      continueButton?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    });
-
-    expect(meetingSection?.getAttribute('data-collapsed')).not.toBe('true');
+    expect(continueButton).toBeUndefined();
+    expect(saveContinueButton).toBeTruthy();
   });
 });

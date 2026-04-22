@@ -1,5 +1,6 @@
 'use client';
 
+import type { MouseEvent } from 'react';
 import { useFormStatus } from 'react-dom';
 
 export function StudioSubmitButton({
@@ -16,7 +17,7 @@ export function StudioSubmitButton({
   disabled?: boolean;
   name?: string;
   value?: string;
-  onClick?: () => void;
+  onClick?: (event: MouseEvent<HTMLButtonElement>) => void;
   className?: string;
 }) {
   const { pending } = useFormStatus();

@@ -74,6 +74,23 @@ export type OptionStudioSubmitIntent =
   | { type: 'exit' }
   | { type: 'continue'; nextSection: OptionEditorSectionId };
 
+type AvailabilitySubstepId =
+  | 'entry'
+  | 'schedule'
+  | 'pricing-categories'
+  | 'capacity'
+  | 'price'
+  | 'addons';
+
+const AVAILABILITY_SUBSTEPS: Array<{ id: AvailabilitySubstepId; label: string }> = [
+  { id: 'entry', label: 'Entry screen' },
+  { id: 'schedule', label: 'Schedule' },
+  { id: 'pricing-categories', label: 'Pricing Categories' },
+  { id: 'capacity', label: 'Capacity' },
+  { id: 'price', label: 'Price' },
+  { id: 'addons', label: 'Add-ons' },
+];
+
 // ─── Data helpers ─────────────────────────────────────────────────────────────
 
 function toInputValue(value: unknown) {
@@ -635,6 +652,7 @@ export function OptionStudioEditorForm({
   const [currentSection, setCurrentSection] = useState<OptionEditorSectionId>(
     normalizeOptionEditorSectionId(initialSection)
   );
+  const [availabilitySubstep, setAvailabilitySubstep] = useState<AvailabilitySubstepId>('entry');
 
   const { isDirty, markDirty, markClean } = useUnsavedChanges();
   const { confirmDiscard } = useUnsavedChangesGuard(isDirty);
@@ -797,8 +815,6 @@ export function OptionStudioEditorForm({
   const currentSectionIndex = OPTION_EDITOR_SECTIONS.findIndex(
     (section) => section.id === currentSection
   );
-  const previousSection =
-    currentSectionIndex > 0 ? OPTION_EDITOR_SECTIONS[currentSectionIndex - 1]?.id : null;
   const nextSection =
     currentSectionIndex >= 0 && currentSectionIndex < OPTION_EDITOR_SECTIONS.length - 1
       ? OPTION_EDITOR_SECTIONS[currentSectionIndex + 1]?.id
@@ -1172,12 +1188,42 @@ export function OptionStudioEditorForm({
             </div>
           </section>
 
+          <div
+            className="ts-availability-subnav"
+            data-collapsed={currentSection !== 'availability-pricing' ? 'true' : undefined}
+            aria-label="Availability and pricing substeps"
+          >
+            {AVAILABILITY_SUBSTEPS.map((substep, index) => (
+              <button
+                key={substep.id}
+                type="button"
+                data-active={availabilitySubstep === substep.id ? 'true' : undefined}
+                onClick={() => setAvailabilitySubstep(substep.id)}
+              >
+                <span>{index + 1}</span>
+                {substep.label}
+              </button>
+            ))}
+          </div>
+
           <section
             id="option-pricing-basis"
             className="studio-guided-section"
-            data-collapsed={currentSection !== 'availability-pricing' ? 'true' : undefined}
-            aria-hidden={currentSection !== 'availability-pricing'}
+            data-collapsed={
+              currentSection !== 'availability-pricing' || availabilitySubstep !== 'entry'
+                ? 'true'
+                : undefined
+            }
+            aria-hidden={
+              currentSection !== 'availability-pricing' || availabilitySubstep !== 'entry'
+            }
           >
+            <div className="studio-guided-section-head">
+              <h3>Availability &amp; Pricing</h3>
+              <StatusBadge tone={sectionStatus['availability-pricing']}>
+                {sectionStatus['availability-pricing']}
+              </StatusBadge>
+            </div>
             <div className="ts-option-step-cluster-head">
               <h4>Entry screen</h4>
               <p>
@@ -1221,7 +1267,32 @@ export function OptionStudioEditorForm({
                 </p>
               ) : null}
             </div>
+          </section>
 
+          <section
+            id="option-pricing-categories"
+            className="studio-guided-section"
+            data-collapsed={
+              currentSection !== 'availability-pricing' ||
+              availabilitySubstep !== 'pricing-categories'
+                ? 'true'
+                : undefined
+            }
+            aria-hidden={
+              currentSection !== 'availability-pricing' ||
+              availabilitySubstep !== 'pricing-categories'
+            }
+          >
+            <div className="studio-guided-section-head">
+              <h3>Availability &amp; Pricing</h3>
+              <StatusBadge tone={sectionStatus['availability-pricing']}>
+                {sectionStatus['availability-pricing']}
+              </StatusBadge>
+            </div>
+            <div className="ts-option-step-cluster-head">
+              <h4>Pricing Categories</h4>
+              <p>Select the traveler categories and category-level prices this option sells.</p>
+            </div>
             <div className="field field-span-full">
               <span>Traveler categories</span>
               <p className="field-hint">
@@ -1325,8 +1396,14 @@ export function OptionStudioEditorForm({
           <section
             id="option-scheduling"
             className="studio-guided-section"
-            data-collapsed={currentSection !== 'availability-pricing' ? 'true' : undefined}
-            aria-hidden={currentSection !== 'availability-pricing'}
+            data-collapsed={
+              currentSection !== 'availability-pricing' || availabilitySubstep !== 'schedule'
+                ? 'true'
+                : undefined
+            }
+            aria-hidden={
+              currentSection !== 'availability-pricing' || availabilitySubstep !== 'schedule'
+            }
           >
             <div className="studio-guided-section-head">
               <h3>Availability &amp; Pricing</h3>
@@ -1334,10 +1411,7 @@ export function OptionStudioEditorForm({
                 {sectionStatus['availability-pricing']}
               </StatusBadge>
             </div>
-            <p>
-              Build the sellable schedule, traveler pricing, capacity rules, and optional add-ons in
-              one structured flow.
-            </p>
+            <p>Build the operating schedule and date coverage for this option.</p>
             <div className="ts-option-step-cluster-head">
               <h4>Schedule</h4>
               <p>
@@ -1530,7 +1604,30 @@ export function OptionStudioEditorForm({
                 emptyMessage="No blackout dates configured."
               />
             </div>
+          </section>
 
+          <section
+            id="option-capacity"
+            className="studio-guided-section"
+            data-collapsed={
+              currentSection !== 'availability-pricing' || availabilitySubstep !== 'capacity'
+                ? 'true'
+                : undefined
+            }
+            aria-hidden={
+              currentSection !== 'availability-pricing' || availabilitySubstep !== 'capacity'
+            }
+          >
+            <div className="studio-guided-section-head">
+              <h3>Availability &amp; Pricing</h3>
+              <StatusBadge tone={sectionStatus['availability-pricing']}>
+                {sectionStatus['availability-pricing']}
+              </StatusBadge>
+            </div>
+            <div className="ts-option-step-cluster-head">
+              <h4>Capacity</h4>
+              <p>Set passenger limits, release windows, and slot-level overrides.</p>
+            </div>
             <div className="studio-form-grid">
               <label className="field">
                 <span>Capacity mode</span>
@@ -1602,8 +1699,14 @@ export function OptionStudioEditorForm({
           <section
             id="option-time-slots"
             className="studio-guided-section"
-            data-collapsed={currentSection !== 'availability-pricing' ? 'true' : undefined}
-            aria-hidden={currentSection !== 'availability-pricing'}
+            data-collapsed={
+              currentSection !== 'availability-pricing' || availabilitySubstep !== 'capacity'
+                ? 'true'
+                : undefined
+            }
+            aria-hidden={
+              currentSection !== 'availability-pricing' || availabilitySubstep !== 'capacity'
+            }
           >
             <div className="ts-option-step-cluster-head">
               <h4>Capacity &amp; schedule slots</h4>
@@ -1731,8 +1834,14 @@ export function OptionStudioEditorForm({
           <section
             id="option-pricing-tiers"
             className="studio-guided-section"
-            data-collapsed={currentSection !== 'availability-pricing' ? 'true' : undefined}
-            aria-hidden={currentSection !== 'availability-pricing'}
+            data-collapsed={
+              currentSection !== 'availability-pricing' || availabilitySubstep !== 'price'
+                ? 'true'
+                : undefined
+            }
+            aria-hidden={
+              currentSection !== 'availability-pricing' || availabilitySubstep !== 'price'
+            }
           >
             <div className="ts-option-step-cluster-head">
               <h4>Price</h4>
@@ -2237,8 +2346,14 @@ export function OptionStudioEditorForm({
           <section
             id="option-addons"
             className="studio-guided-section"
-            data-collapsed={currentSection !== 'availability-pricing' ? 'true' : undefined}
-            aria-hidden={currentSection !== 'availability-pricing'}
+            data-collapsed={
+              currentSection !== 'availability-pricing' || availabilitySubstep !== 'addons'
+                ? 'true'
+                : undefined
+            }
+            aria-hidden={
+              currentSection !== 'availability-pricing' || availabilitySubstep !== 'addons'
+            }
           >
             <div className="ts-option-step-cluster-head">
               <h4>Add-ons</h4>
@@ -2346,49 +2461,12 @@ export function OptionStudioEditorForm({
         className={`sticky-action-bar sticky-action-bar-save-only${drawerMode ? 'ts-drawer-sticky-bar' : ''}`}
       >
         <div>
-          <strong>{isCreate ? 'Create option draft' : 'Save option changes'}</strong>
-          <span>
-            Readiness: {option.readinessScore}% | Default: {option.isDefault ? 'yes' : 'no'} |
-            Popular: {option.isPopular ? 'yes' : 'no'}
-          </span>
+          <strong>
+            {nextSection ? 'Save this step' : isCreate ? 'Create option' : 'Finish option setup'}
+          </strong>
+          <span>Current step: {currentSection.replaceAll('-', ' ')}</span>
         </div>
         <div className="sticky-action-bar-actions">
-          {previousSection ? (
-            <button
-              type="button"
-              className="control-secondary-link"
-              onClick={() => setCurrentSection(previousSection)}
-            >
-              Back
-            </button>
-          ) : null}
-          {nextSection ? (
-            <button
-              type="button"
-              className="control-secondary-link"
-              onClick={() => {
-                const formEl = formRef.current;
-                if (formEl) {
-                  const snapshot = buildLiveSnapshotFromFormData({
-                    formData: new FormData(formEl),
-                    logisticsMode,
-                    availabilityType: availabilityTypeState as 'START_TIME' | 'OPENING_HOURS',
-                  });
-                  if (!canContinueFromOptionSection(snapshot, currentSection)) {
-                    toast.error('Complete required fields in this step before continuing.');
-                    return;
-                  }
-                } else if (sectionStatus[currentSection] === 'blocked') {
-                  toast.error('Complete required fields in this step before continuing.');
-                  return;
-                }
-
-                setCurrentSection(nextSection);
-              }}
-            >
-              Continue
-            </button>
-          ) : null}
           {!isCreate || drawerMode ? (
             <StudioSubmitButton
               idleLabel="Save and exit"
@@ -2405,17 +2483,37 @@ export function OptionStudioEditorForm({
               pendingLabel="Saving..."
               name="saveIntent"
               value={`continue:${nextSection}`}
-              className="control-ghost-button"
-              onClick={() => setSubmitIntent({ type: 'continue', nextSection })}
+              onClick={(event) => {
+                const formEl = formRef.current;
+                if (formEl) {
+                  const snapshot = buildLiveSnapshotFromFormData({
+                    formData: new FormData(formEl),
+                    logisticsMode,
+                    availabilityType: availabilityTypeState as 'START_TIME' | 'OPENING_HOURS',
+                  });
+                  if (!canContinueFromOptionSection(snapshot, currentSection)) {
+                    event.preventDefault();
+                    toast.error('Complete required fields in this step before continuing.');
+                    return;
+                  }
+                } else if (sectionStatus[currentSection] === 'blocked') {
+                  event.preventDefault();
+                  toast.error('Complete required fields in this step before continuing.');
+                  return;
+                }
+
+                setSubmitIntent({ type: 'continue', nextSection });
+              }}
             />
-          ) : null}
-          <StudioSubmitButton
-            idleLabel={isCreate ? 'Create option' : 'Save option changes'}
-            pendingLabel={isCreate ? 'Creating option...' : 'Saving option...'}
-            name="saveIntent"
-            value="stay"
-            onClick={() => setSubmitIntent({ type: 'stay' })}
-          />
+          ) : (
+            <StudioSubmitButton
+              idleLabel={isCreate ? 'Create option' : 'Save option'}
+              pendingLabel={isCreate ? 'Creating option...' : 'Saving option...'}
+              name="saveIntent"
+              value="stay"
+              onClick={() => setSubmitIntent({ type: 'stay' })}
+            />
+          )}
         </div>
       </div>
     </form>

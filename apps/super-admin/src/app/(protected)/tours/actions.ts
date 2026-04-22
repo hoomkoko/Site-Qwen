@@ -1457,7 +1457,7 @@ export async function createOptionStudioAction(
       status: 'success',
       message: 'Option created and synced to Tour Studio.',
       entityId: created.id,
-      redirectTo: `/tours/${parsed.data.tourId}?section=options&optionId=${created.id}`,
+      redirectTo: `/tours/${parsed.data.tourId}/options/${created.id}`,
     };
   } catch (error) {
     return {
@@ -1564,7 +1564,7 @@ export async function updateOptionStudioAction(
       return {
         status: 'success',
         message: 'Option changes saved to the shared admin gateway.',
-        redirectTo: `/tours/${parsed.data.tourId}?section=options&optionId=${parsed.data.optionId}&optionSection=${encodeURIComponent(continueSection)}`,
+        redirectTo: `/tours/${parsed.data.tourId}/options/${parsed.data.optionId}?optionSection=${encodeURIComponent(continueSection)}`,
       };
     }
 

@@ -142,7 +142,7 @@ export function WorkspaceHeader({
                   onOpenOptions();
                 }}
               >
-                Options (drawer)
+                Options
               </button>
               <div className="ts-more-sep" />
               <form action={updateTourReleaseAction}>

@@ -3,22 +3,14 @@
 import { useCallback, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-import type { StudioMutationState } from '@/app/(protected)/tours/actions';
 import type { MediaPickerAsset } from '@/components/feature/media/media-picker-field';
 import type { SuperAdminTourStudio } from '@/lib/super-admin-studio-data';
-import {
-  resolveInitialOptionDrawerState,
-  type TourStudioDrawerState,
-} from '@/lib/tour-studio-workspace-state';
 
-import { OptionStudioDrawer } from './option-studio-drawer';
 import { PreviewDialog } from './preview-dialog';
 import { TourStudioEditorForm } from './tour-studio-editor-form';
 import { type FormSection, getFirstSectionForTab } from './tour-studio-section-cards';
 import { DEFAULT_TAB, type TourStudioTabId } from './tour-studio-tab-defs';
 import { WorkspaceHeader } from './workspace-header';
-
-type DrawerState = TourStudioDrawerState;
 
 export function TourStudioWorkspace({
   studio,
@@ -28,9 +20,6 @@ export function TourStudioWorkspace({
   initialSection,
   initialTab = DEFAULT_TAB,
   showPhase3Nav = true,
-  initialOptionId = null,
-  createOptionInDrawer = false,
-  openOptionsDrawer = false,
   initialPreviewOpen = false,
 }: {
   studio: SuperAdminTourStudio;
@@ -40,9 +29,6 @@ export function TourStudioWorkspace({
   initialSection?: FormSection;
   initialTab?: TourStudioTabId;
   showPhase3Nav?: boolean;
-  initialOptionId?: string | null;
-  createOptionInDrawer?: boolean;
-  openOptionsDrawer?: boolean;
   initialPreviewOpen?: boolean;
 }) {
   const router = useRouter();
@@ -50,17 +36,8 @@ export function TourStudioWorkspace({
 
   const initialFocusedSection = initialSection ?? getFirstSectionForTab(initialTab);
   const [focusedSection, setFocusedSection] = useState<FormSection>(initialFocusedSection);
-  const requiresFirstOption = studio.options.length === 0;
   const [previewOpen, setPreviewOpen] = useState(initialPreviewOpen);
   const [editorDirty, setEditorDirty] = useState(false);
-  const [drawerState, setDrawerState] = useState<DrawerState>(
-    resolveInitialOptionDrawerState({
-      createOptionInDrawer,
-      initialOptionId,
-      openOptionsDrawer,
-      optionsCount: studio.options.length,
-    })
-  );
 
   const handleFocusSection = useCallback((section: FormSection) => {
     setFocusedSection(section);
@@ -69,25 +46,13 @@ export function TourStudioWorkspace({
   const handleOpenPreview = useCallback(() => setPreviewOpen(true), []);
   const handleClosePreview = useCallback(() => setPreviewOpen(false), []);
   const handleOpenOptions = useCallback(
-    () => setDrawerState(requiresFirstOption ? 'create' : 'list'),
-    [requiresFirstOption]
+    () => router.push(`/tours/${studio.tour.id}/options/new`),
+    [router, studio.tour.id]
   );
-  const handleOpenOption = useCallback((optionId: string) => setDrawerState(optionId), []);
-  const handleCloseDrawer = useCallback(() => {
-    setDrawerState('closed');
-    handleFocusSection('options');
-  }, [handleFocusSection]);
-  const handleAfterOptionSave = useCallback(
-    (result?: Pick<StudioMutationState, 'entityId'>) => {
-      void result;
-      handleFocusSection('options');
-      router.refresh();
-    },
-    [handleFocusSection, router]
+  const handleOpenOption = useCallback(
+    (optionId: string) => router.push(`/tours/${studio.tour.id}/options/${optionId}`),
+    [router, studio.tour.id]
   );
-
-  const drawerOpen = drawerState !== 'closed';
-  const drawerInitialOptionId = drawerState === 'list' ? null : drawerState;
 
   return (
     <div className="ts-workspace">
@@ -128,14 +93,6 @@ export function TourStudioWorkspace({
           onFocusSection={handleFocusSection}
           onOpenOptions={handleOpenOptions}
           onClose={handleClosePreview}
-        />
-      )}
-      {drawerOpen && (
-        <OptionStudioDrawer
-          studio={studio}
-          initialOptionId={drawerInitialOptionId}
-          onClose={handleCloseDrawer}
-          onAfterSave={handleAfterOptionSave}
         />
       )}
     </div>

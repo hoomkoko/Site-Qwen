@@ -19,8 +19,6 @@ interface TourStudioPageProps {
     releaseMessage?: string;
     section?: string;
     tab?: string;
-    optionId?: string;
-    createOption?: string;
     preview?: string;
   }>;
 }
@@ -46,15 +44,6 @@ export default async function TourStudioPageContent({ params, searchParams }: To
   const requestedSection: TourStudioSection | undefined = resolveTourStudioSection(
     feedback.section
   );
-  const initialOptionId =
-    typeof feedback.optionId === 'string' && feedback.optionId.trim().length > 0
-      ? feedback.optionId.trim()
-      : null;
-  const createOptionInDrawer =
-    feedback.createOption === '1' ||
-    feedback.createOption === 'true' ||
-    feedback.createOption === 'yes';
-  const openOptionsDrawer = initialOptionId !== null;
   const previewRequested =
     feedback.preview === '1' || feedback.preview === 'true' || feedback.preview === 'yes';
   const initialTab = resolveStudioTab(feedback.tab);
@@ -106,9 +95,6 @@ export default async function TourStudioPageContent({ params, searchParams }: To
       initialSection={requestedSection}
       initialTab={initialTab}
       showPhase3Nav={migrationFlags.tourStudioPhase3Nav}
-      initialOptionId={initialOptionId}
-      createOptionInDrawer={createOptionInDrawer}
-      openOptionsDrawer={openOptionsDrawer}
       initialPreviewOpen={previewRequested}
     />
   );
