@@ -45,11 +45,16 @@ body {
 .status-badge[data-tone='draft'],
 .status-badge[data-tone='review'],
 .status-badge[data-tone='watch'],
-.status-badge[data-tone='environment'],
 .ui-badge[data-variant='warning'] {
   background: var(--warning-soft);
   color: var(--warning);
   border-color: rgba(202, 138, 4, 0.18);
+}
+
+.status-badge[data-tone='environment'] {
+  background: rgba(59, 130, 246, 0.12);
+  color: var(--accent-strong);
+  border-color: rgba(59, 130, 246, 0.18);
 }
 
 .status-badge[data-tone='qa-blocked'],

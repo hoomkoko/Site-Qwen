@@ -6,7 +6,7 @@ type Theme = 'light' | 'dark';
 
 const STORAGE_KEY = 'super-admin-theme';
 
-function getInitialTheme(): Theme {
+function getPreferredTheme(): Theme {
   if (typeof window === 'undefined') return 'light';
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
@@ -18,16 +18,29 @@ function getInitialTheme(): Theme {
 }
 
 export function ThemeToggle() {
-  const [theme, setTheme] = useState<Theme>(() => getInitialTheme());
+  const [theme, setTheme] = useState<Theme>('light');
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
+    const handle = window.setTimeout(() => {
+      const preferredTheme = getPreferredTheme();
+      setTheme(preferredTheme);
+      setMounted(true);
+      document.documentElement.setAttribute('data-theme', preferredTheme);
+    }, 0);
+
+    return () => window.clearTimeout(handle);
+  }, []);
+
+  useEffect(() => {
+    if (!mounted) return;
     document.documentElement.setAttribute('data-theme', theme);
     try {
       localStorage.setItem(STORAGE_KEY, theme);
     } catch {
       // ignore
     }
-  }, [theme]);
+  }, [mounted, theme]);
 
   const toggle = useCallback(() => {
     setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));

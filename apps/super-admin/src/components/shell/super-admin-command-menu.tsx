@@ -29,9 +29,12 @@ function saveRecent(item: CommandItem) {
     const raw = sessionStorage.getItem(RECENT_KEY);
     const recent: CommandItem[] = raw ? JSON.parse(raw) : [];
     const deduped = recent.filter((entry) => entry.href !== item.href);
-    sessionStorage.setItem(RECENT_KEY, JSON.stringify([item, ...deduped].slice(0, MAX_RECENT)));
+    const next = [item, ...deduped].slice(0, MAX_RECENT);
+    sessionStorage.setItem(RECENT_KEY, JSON.stringify(next));
+    return next;
   } catch {
     // ignore storage errors
+    return [];
   }
 }
 
@@ -69,6 +72,7 @@ export function SuperAdminCommandMenu() {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
+  const [recentItems, setRecentItems] = useState<CommandItem[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
@@ -78,10 +82,9 @@ export function SuperAdminCommandMenu() {
   const filtered = useMemo<GroupedResults[]>(() => {
     const q = query.trim().toLowerCase();
     if (!q) {
-      const recent = readRecent();
       const groups: GroupedResults[] = [];
-      if (recent.length > 0) {
-        groups.push({ group: 'Recent', items: recent });
+      if (recentItems.length > 0) {
+        groups.push({ group: 'Recent', items: recentItems });
       }
 
       const groupedDefaults = groupInventory(commandItems).map((group) => ({
@@ -99,7 +102,7 @@ export function SuperAdminCommandMenu() {
     );
 
     return groupInventory(matched);
-  }, [commandItems, query]);
+  }, [commandItems, query, recentItems]);
 
   const flatItems = filtered.flatMap((group) => group.items);
 
@@ -120,6 +123,14 @@ export function SuperAdminCommandMenu() {
     if (restoreTarget?.isConnected) {
       window.setTimeout(() => restoreTarget.focus(), 0);
     }
+  }, []);
+
+  useEffect(() => {
+    const handle = window.setTimeout(() => {
+      setRecentItems(readRecent());
+    }, 0);
+
+    return () => window.clearTimeout(handle);
   }, []);
 
   useEffect(() => {
@@ -197,7 +208,7 @@ export function SuperAdminCommandMenu() {
         event.preventDefault();
         const selected = flatItems[activeIndex];
         if (selected) {
-          saveRecent(selected);
+          setRecentItems(saveRecent(selected));
           closeMenu();
           trackAction('command_menu_navigated', {
             destination: selected.href,
@@ -343,7 +354,7 @@ export function SuperAdminCommandMenu() {
                     tabIndex={active ? 0 : -1}
                     onMouseEnter={() => setActiveIndex(index)}
                     onClick={() => {
-                      saveRecent(item);
+                      setRecentItems(saveRecent(item));
                       closeMenu();
                       trackAction('command_menu_navigated', {
                         destination: item.href,

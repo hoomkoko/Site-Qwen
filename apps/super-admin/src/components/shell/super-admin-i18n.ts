@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 export type SuperAdminUiLanguage = 'en' | 'tr';
 
@@ -63,14 +63,23 @@ function normalizeLanguage(value: string | null | undefined): SuperAdminUiLangua
 }
 
 export function useSuperAdminUiLanguage() {
-  const [language, setLanguageState] = useState<SuperAdminUiLanguage>(() => {
-    if (typeof window === 'undefined') return 'en';
-    try {
-      return normalizeLanguage(localStorage.getItem(LANGUAGE_STORAGE_KEY));
-    } catch {
-      return 'en';
-    }
-  });
+  const [language, setLanguageState] = useState<SuperAdminUiLanguage>('en');
+
+  useEffect(() => {
+    const handle = window.setTimeout(() => {
+      try {
+        setLanguageState(normalizeLanguage(localStorage.getItem(LANGUAGE_STORAGE_KEY)));
+      } catch {
+        // ignore storage errors
+      }
+    }, 0);
+
+    return () => window.clearTimeout(handle);
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
 
   const setLanguage = (next: SuperAdminUiLanguage) => {
     setLanguageState(next);

@@ -7,7 +7,6 @@ import { logoutAction } from '@/app/login/actions';
 import type { SuperAdminSession } from '@/lib/super-admin-auth';
 
 import { useSuperAdminTelemetry } from '@/components/telemetry/super-admin-telemetry';
-import { Tooltip } from '@/components/ui';
 import { buildSuperAdminBreadcrumbs } from './super-admin-route-inventory';
 import { NotificationCenter, type NotificationItem } from './notification-center';
 import { StatusBadge } from './status-badge';
@@ -193,16 +192,16 @@ export function AppHeader({
       <div className="toolbar-right">
         <StatusBadge tone="environment">{environmentLabel}</StatusBadge>
         <ThemeToggle />
-        <Tooltip content="Keyboard shortcuts (?)">
-          <button
-            type="button"
-            className="control-ghost-button toolbar-shortcuts-help"
-            onClick={onOpenShortcuts}
-            aria-label="Open keyboard shortcuts help"
-          >
-            ?
-          </button>
-        </Tooltip>
+        <button
+          type="button"
+          className="control-ghost-button toolbar-shortcuts-help"
+          onClick={onOpenShortcuts}
+          aria-label="Open keyboard shortcuts help"
+          aria-keyshortcuts="?"
+          title="Keyboard shortcuts (?)"
+        >
+          ?
+        </button>
         <div className="toolbar-lang-switch" role="group" aria-label={tLabel('Interface language')}>
           <button
             type="button"

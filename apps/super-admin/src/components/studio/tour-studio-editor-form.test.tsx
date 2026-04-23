@@ -113,14 +113,14 @@ describe('TourStudioEditorForm', () => {
     const locationsSection = container.querySelector('#tour-itinerary');
     expect(locationsSection?.getAttribute('data-collapsed')).toBe('true');
 
-    const continueButton = Array.from(container.querySelectorAll('button')).find(
-      (button) => button.textContent?.trim() === 'Continue'
+    const locationsButton = Array.from(container.querySelectorAll('button')).find((button) =>
+      button.textContent?.includes('Locations')
     );
 
-    expect(continueButton).toBeInstanceOf(HTMLButtonElement);
+    expect(locationsButton).toBeInstanceOf(HTMLButtonElement);
 
     await act(async () => {
-      continueButton?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      locationsButton?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
 
     expect(locationsSection?.getAttribute('data-collapsed')).toBe('false');

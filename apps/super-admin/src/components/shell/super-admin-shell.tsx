@@ -23,14 +23,7 @@ export function SuperAdminShell({
 }) {
   const { language, setLanguage } = useSuperAdminUiLanguage();
   const pathname = usePathname();
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
-    if (typeof window === 'undefined') return false;
-    try {
-      return localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === 'true';
-    } catch {
-      return false;
-    }
-  });
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
 
@@ -47,6 +40,18 @@ export function SuperAdminShell({
       }
       return next;
     });
+  }, []);
+
+  useEffect(() => {
+    const handle = window.setTimeout(() => {
+      try {
+        setSidebarCollapsed(localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === 'true');
+      } catch {
+        // ignore storage errors
+      }
+    }, 0);
+
+    return () => window.clearTimeout(handle);
   }, []);
 
   useEffect(() => {
