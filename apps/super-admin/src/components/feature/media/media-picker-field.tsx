@@ -106,6 +106,20 @@ function filterAssets(
   });
 }
 
+function buildInlineUploadPayload(files: FileList | null, uploadCategory?: string) {
+  const payload = new FormData();
+  payload.set('category', uploadCategory ?? '');
+  payload.set('author', 'Tour studio');
+
+  Array.from(files ?? []).forEach((file) => {
+    if (file.size > 0) {
+      payload.append('files', file);
+    }
+  });
+
+  return payload;
+}
+
 function AssetFlags({ asset }: { asset: MediaPickerAsset }) {
   return (
     <div className="mpf-asset-flags">
@@ -220,10 +234,7 @@ export function MediaPickerField({
   function submitInlineUpload(files: FileList | null) {
     if (!files?.length) return;
 
-    const uploadForm = new FormData();
-    uploadForm.set('category', uploadCategory ?? '');
-    uploadForm.set('author', 'Tour studio');
-    Array.from(files).forEach((file) => uploadForm.append('files', file));
+    const uploadForm = buildInlineUploadPayload(files, uploadCategory);
 
     startUpload(async () => {
       try {
@@ -314,25 +325,27 @@ export function MediaPickerField({
         <button type="button" className="mpf-browse-btn" onClick={() => setModalOpen(true)}>
           Browse Library
         </button>
-        <input
-          ref={uploadInputRef}
-          type="file"
-          name="files"
-          accept={mediaKind === 'video' ? 'video/*' : 'image/*'}
-          className="mpf-upload-input"
-          onChange={(event) => {
-            submitInlineUpload(event.currentTarget.files);
-            event.currentTarget.value = '';
-          }}
-        />
-        <button
-          type="button"
-          className="mpf-browse-btn"
-          onClick={() => uploadInputRef.current?.click()}
-          disabled={isUploading}
-        >
-          {isUploading ? 'Uploading...' : 'Upload'}
-        </button>
+        <div className="mpf-inline-upload-form">
+          <input
+            ref={uploadInputRef}
+            type="file"
+            name="files"
+            accept={mediaKind === 'video' ? 'video/*' : 'image/*'}
+            className="mpf-upload-input"
+            onChange={(event) => {
+              submitInlineUpload(event.currentTarget.files);
+              event.currentTarget.value = '';
+            }}
+          />
+          <button
+            type="button"
+            className="mpf-browse-btn"
+            onClick={() => uploadInputRef.current?.click()}
+            disabled={isUploading}
+          >
+            {isUploading ? 'Uploading...' : 'Upload'}
+          </button>
+        </div>
       </div>
       {uploadState.status !== 'idle' && uploadState.message ? (
         <p className={`form-alert form-alert-${uploadState.status}`}>{uploadState.message}</p>
@@ -542,10 +555,7 @@ export function MediaPickerMultiField({
   function submitInlineUpload(files: FileList | null) {
     if (!files?.length) return;
 
-    const uploadForm = new FormData();
-    uploadForm.set('category', uploadCategory ?? '');
-    uploadForm.set('author', 'Tour studio');
-    Array.from(files).forEach((file) => uploadForm.append('files', file));
+    const uploadForm = buildInlineUploadPayload(files, uploadCategory);
 
     startUpload(async () => {
       try {
@@ -658,26 +668,28 @@ export function MediaPickerMultiField({
           ? 'Browse Media Library'
           : `Browse Media Library (${selectedCount} selected)`}
       </button>
-      <input
-        ref={uploadInputRef}
-        type="file"
-        name="files"
-        accept={mediaKind === 'video' ? 'video/*' : 'image/*'}
-        multiple
-        className="mpf-upload-input"
-        onChange={(event) => {
-          submitInlineUpload(event.currentTarget.files);
-          event.currentTarget.value = '';
-        }}
-      />
-      <button
-        type="button"
-        className="mpf-browse-btn mpf-browse-btn-multi"
-        onClick={() => uploadInputRef.current?.click()}
-        disabled={isUploading}
-      >
-        {isUploading ? 'Uploading...' : 'Upload'}
-      </button>
+      <div className="mpf-inline-upload-form">
+        <input
+          ref={uploadInputRef}
+          type="file"
+          name="files"
+          accept={mediaKind === 'video' ? 'video/*' : 'image/*'}
+          multiple
+          className="mpf-upload-input"
+          onChange={(event) => {
+            submitInlineUpload(event.currentTarget.files);
+            event.currentTarget.value = '';
+          }}
+        />
+        <button
+          type="button"
+          className="mpf-browse-btn mpf-browse-btn-multi"
+          onClick={() => uploadInputRef.current?.click()}
+          disabled={isUploading}
+        >
+          {isUploading ? 'Uploading...' : 'Upload'}
+        </button>
+      </div>
       {uploadState.status !== 'idle' && uploadState.message ? (
         <p className={`form-alert form-alert-${uploadState.status}`}>{uploadState.message}</p>
       ) : null}
