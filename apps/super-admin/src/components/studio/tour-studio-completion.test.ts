@@ -38,6 +38,18 @@ describe('tour-studio-completion', () => {
         timeSlots: ['19:00'],
       }),
     ];
+    studio.meetingInfo = {
+      meetingType: 'MEET_AT_POINT',
+      pickupDetails: 'Meet at Kabatas Pier 15 minutes before departure.',
+      meetingPoints: [
+        {
+          address: 'Kabatas Pier',
+          instructions: 'Wait beside the ferry turnstiles.',
+          lat: 41.0337,
+          lng: 28.9921,
+        },
+      ],
+    };
     studio.tourContent = {
       admin: {
         productLanguage: 'English',

@@ -174,4 +174,64 @@ describe('updateTourStudioAction', () => {
       },
     ]);
   });
+
+  it('serializes tour-level meeting info from the locations step', async () => {
+    fetchAdminGatewayMock.mockResolvedValueOnce({} as never);
+
+    const formData = new FormData();
+    formData.set('tourId', 'tour-1');
+    formData.set('title', 'Bosphorus Sunset Cruise');
+    formData.set('status', 'draft');
+    formData.set('meetingType', 'MEET_OR_PICKUP');
+    formData.set('pickupDetails', 'Meet at Kabatas or request hotel pickup.');
+    formData.set('pickupGeneralAreas', 'on');
+    formData.set('allowCustomPickup', 'on');
+    formData.set('pickupSpecificLocs', 'Kabatas\nGalataport');
+    formData.set('pickupStartValue', '45');
+    formData.set('pickupStartUnit', 'minutes');
+    formData.set(
+      'meetingPoints',
+      JSON.stringify([
+        {
+          id: 'meeting-point-1',
+          address: 'Kabatas Pier',
+          instructions: 'Wait beside the ferry turnstiles.',
+          lat: '41.0337',
+          lng: '28.9921',
+        },
+      ])
+    );
+
+    const result = await updateTourStudioAction({ status: 'idle', message: '' }, formData);
+
+    expect(result.status).toBe('success');
+
+    const [, init] = fetchAdminGatewayMock.mock.calls[0] ?? [];
+    const body = JSON.parse(String(init?.body)) as {
+      meetingInfo?: Record<string, unknown> | null;
+    };
+
+    expect(body.meetingInfo).toEqual({
+      meetingType: 'MEET_OR_PICKUP',
+      pickupGeneralAreas: true,
+      pickupSpecificLocs: ['Kabatas', 'Galataport'],
+      allowCustomPickup: true,
+      customPickupToggle: true,
+      pickupStartValue: 45,
+      pickupStartUnit: 'minutes',
+      pickupTimingOffset: 45,
+      pickupDetails: 'Meet at Kabatas or request hotel pickup.',
+      arrivalGuidance: 'Meet at Kabatas or request hotel pickup.',
+      meetingPoints: [
+        {
+          address: 'Kabatas Pier',
+          instructions: 'Wait beside the ferry turnstiles.',
+          lat: 41.0337,
+          lng: 28.9921,
+          mapUrl: 'https://www.google.com/maps?q=41.0337%2C28.9921',
+        },
+      ],
+      endAtMeetingPoint: false,
+    });
+  });
 });

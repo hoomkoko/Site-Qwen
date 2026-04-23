@@ -37,6 +37,12 @@ export function getTourStudioSectionCompletion(
     tourContent?.media && typeof tourContent.media === 'object' && !Array.isArray(tourContent.media)
       ? (tourContent.media as Record<string, unknown>)
       : null;
+  const meetingInfo =
+    studio.meetingInfo &&
+    typeof studio.meetingInfo === 'object' &&
+    !Array.isArray(studio.meetingInfo)
+      ? (studio.meetingInfo as Record<string, unknown>)
+      : null;
   const hasImportantInfo =
     (Array.isArray(importantDetails?.whatToBring) && importantDetails.whatToBring.length > 0) ||
     (Array.isArray(importantDetails?.notAllowed) && importantDetails.notAllowed.length > 0) ||
@@ -59,6 +65,12 @@ export function getTourStudioSectionCompletion(
   const hasItineraryStops = studio.itineraryStops.length > 0;
   const hasFaqEntries =
     Array.isArray(tourContent?.faqs) && (tourContent.faqs as unknown[]).length > 0;
+  const meetingPoints = Array.isArray(meetingInfo?.meetingPoints)
+    ? (meetingInfo.meetingPoints as unknown[])
+    : [];
+  const hasMeetingCoverage =
+    meetingPoints.length > 0 ||
+    (typeof meetingInfo?.pickupDetails === 'string' && meetingInfo.pickupDetails.trim().length > 0);
   return {
     'main-information': !hasDescription
       ? 'blocked'
@@ -68,7 +80,12 @@ export function getTourStudioSectionCompletion(
           productLanguage.length === 0
         ? 'watch'
         : 'ready',
-    locations: !studio.destinationId || !studio.locationId ? 'blocked' : 'ready',
+    locations:
+      !studio.destinationId || !studio.locationId
+        ? 'blocked'
+        : hasMeetingCoverage
+          ? 'ready'
+          : 'watch',
     itinerary: hasItineraryStops ? 'ready' : hasFaqEntries ? 'watch' : 'blocked',
     keywords: keywordCount >= 3 ? 'ready' : keywordCount > 0 ? 'watch' : 'blocked',
     inclusions:

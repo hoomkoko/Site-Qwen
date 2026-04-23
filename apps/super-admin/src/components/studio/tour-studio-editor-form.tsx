@@ -183,6 +183,97 @@ function deriveMediaTags(title: string, subtitle: string, highlights: string[]) 
   return [title.trim(), subtitle.trim(), ...highlights.map((item) => item.trim())].filter(Boolean);
 }
 
+type TourMeetingType = 'MEET_AT_POINT' | 'PICKUP_ONLY' | 'MEET_OR_PICKUP';
+
+type MapLocationSelection = {
+  lat: string;
+  lng: string;
+  address: string;
+};
+
+type MeetingPointRow = {
+  id: string;
+  address: string;
+  instructions: string;
+  lat: string;
+  lng: string;
+  mapUrl: string;
+};
+
+function normalizeTourMeetingType(value: string): TourMeetingType {
+  if (value === 'PICKUP_ONLY' || value === 'MEET_OR_PICKUP') {
+    return value;
+  }
+
+  return 'MEET_AT_POINT';
+}
+
+function toNumericFieldString(value: unknown) {
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    return String(value);
+  }
+
+  if (typeof value === 'string' && value.trim().length > 0) {
+    return value.trim();
+  }
+
+  return '';
+}
+
+function buildMeetingPointMapUrl(lat: string, lng: string) {
+  const normalizedLat = lat.trim();
+  const normalizedLng = lng.trim();
+
+  if (!normalizedLat || !normalizedLng) {
+    return '';
+  }
+
+  return `https://www.google.com/maps?q=${encodeURIComponent(`${normalizedLat},${normalizedLng}`)}`;
+}
+
+function parseMeetingPointRows(value: unknown): MeetingPointRow[] {
+  return asRecordArray(value)
+    .map((record, index) => {
+      const address = asString(record.address);
+      if (!address) {
+        return null;
+      }
+
+      const lat = toNumericFieldString(record.lat);
+      const lng = toNumericFieldString(record.lng);
+
+      return {
+        id: asString(record.id) || createRowId('meeting-point', index),
+        address,
+        instructions: asString(record.instructions),
+        lat,
+        lng,
+        mapUrl: asString(record.mapUrl) || buildMeetingPointMapUrl(lat, lng),
+      };
+    })
+    .filter((row): row is MeetingPointRow => Boolean(row));
+}
+
+function serializeMeetingPointRows(rows: MeetingPointRow[]) {
+  return rows
+    .map((row) => {
+      const latValue = row.lat.trim();
+      const lngValue = row.lng.trim();
+      const lat = latValue ? Number(latValue) : null;
+      const lng = lngValue ? Number(lngValue) : null;
+
+      return {
+        id: row.id,
+        address: row.address.trim(),
+        instructions: row.instructions.trim() || null,
+        lat: Number.isFinite(lat) ? lat : null,
+        lng: Number.isFinite(lng) ? lng : null,
+        mapUrl: row.mapUrl.trim() || buildMeetingPointMapUrl(row.lat, row.lng) || null,
+      };
+    })
+    .filter((row) => row.address.length > 0);
+}
+
 // --- Tour Studio form ---------------------------------------------------------
 
 // --- Main component -----------------------------------------------------------
@@ -263,6 +354,7 @@ export function TourStudioEditorForm({
   const inclusions = asRecord(tourContent?.inclusions);
   const importantDetails = asRecord(tourContent?.important);
   const seo = asRecord(tourContent?.seo);
+  const meetingInfoRecord = asRecord(studio.meetingInfo);
   const productLanguageValue = asString(admin?.productLanguage) ?? '';
 
   // -- Controlled InlineRepeaterTable state ---------------------------------
@@ -270,6 +362,45 @@ export function TourStudioEditorForm({
     parseItineraryRows(studio.itineraryDraft)
   );
   const [faqRows, setFaqRows] = useState<RowData[]>(() => parseFaqRows(tourContent?.faqs));
+  const [meetingTypeValue, setMeetingTypeValue] = useState<TourMeetingType>(() =>
+    normalizeTourMeetingType(asString(meetingInfoRecord?.meetingType))
+  );
+  const [pickupDetailsValue, setPickupDetailsValue] = useState<string>(() =>
+    asString(meetingInfoRecord?.pickupDetails)
+  );
+  const [pickupGeneralAreasState, setPickupGeneralAreasState] = useState<boolean>(() =>
+    asBoolean(meetingInfoRecord?.pickupGeneralAreas)
+  );
+  const [pickupSpecificLocationsValue, setPickupSpecificLocationsValue] = useState<string>(() =>
+    joinLines(asStringList(meetingInfoRecord?.pickupSpecificLocs))
+  );
+  const [allowCustomPickupState, setAllowCustomPickupState] = useState<boolean>(
+    () =>
+      asBoolean(meetingInfoRecord?.allowCustomPickup) ||
+      asBoolean(meetingInfoRecord?.customPickupToggle)
+  );
+  const [pickupStartValueState, setPickupStartValueState] = useState<string>(() => {
+    const explicitValue = toNumericFieldString(meetingInfoRecord?.pickupStartValue);
+    if (explicitValue) {
+      return explicitValue;
+    }
+
+    return toNumericFieldString(meetingInfoRecord?.pickupTimingOffset);
+  });
+  const [pickupStartUnitState, setPickupStartUnitState] = useState<'minutes' | 'hours'>(() =>
+    asString(meetingInfoRecord?.pickupStartUnit) === 'hours' ? 'hours' : 'minutes'
+  );
+  const [endAtMeetingPointState, setEndAtMeetingPointState] = useState<boolean>(
+    () => meetingInfoRecord?.endAtMeetingPoint !== false
+  );
+  const [meetingPointRows, setMeetingPointRows] = useState<MeetingPointRow[]>(() =>
+    parseMeetingPointRows(meetingInfoRecord?.meetingPoints)
+  );
+  const [meetingMapEditor, setMeetingMapEditor] = useState<{
+    mode: 'create' | 'edit';
+    pointId: string | null;
+    location: MapLocationSelection;
+  } | null>(null);
 
   // -- Conditional form behavior state --------------------------------------
   const [isFeaturedState, setIsFeaturedState] = useState<boolean>(() => studio.isFeatured);
@@ -344,6 +475,10 @@ export function TourStudioEditorForm({
     address: string;
   } | null>(null);
   const [pendingStopTitle, setPendingStopTitle] = useState('');
+  const meetingPointsValue = useMemo(
+    () => JSON.stringify(serializeMeetingPointRows(meetingPointRows)),
+    [meetingPointRows]
+  );
 
   const handleItineraryLocationPicked = useCallback(
     (location: { lat: string; lng: string; address: string }) => {
@@ -378,6 +513,127 @@ export function TourStudioEditorForm({
     setPendingStopLocation(null);
     setPendingStopTitle('');
   }, []);
+
+  const updateMeetingPointRow = useCallback(
+    (pointId: string, patch: Partial<MeetingPointRow>) => {
+      setMeetingPointRows((rows) =>
+        rows.map((row) => {
+          if (row.id !== pointId) {
+            return row;
+          }
+
+          const nextRow = {
+            ...row,
+            ...patch,
+          };
+
+          return {
+            ...nextRow,
+            mapUrl: buildMeetingPointMapUrl(nextRow.lat, nextRow.lng),
+          };
+        })
+      );
+      markDirty();
+    },
+    [markDirty]
+  );
+
+  const handleOpenMeetingPointMap = useCallback(
+    (pointId?: string) => {
+      setMeetingMapEditor(() => {
+        if (!pointId) {
+          return {
+            mode: 'create' as const,
+            pointId: null,
+            location: { lat: '', lng: '', address: '' },
+          };
+        }
+
+        const selectedPoint = meetingPointRows.find((point) => point.id === pointId);
+        return {
+          mode: 'edit' as const,
+          pointId,
+          location: {
+            lat: selectedPoint?.lat ?? '',
+            lng: selectedPoint?.lng ?? '',
+            address: selectedPoint?.address ?? '',
+          },
+        };
+      });
+    },
+    [meetingPointRows]
+  );
+
+  const handleMeetingMapLocationChange = useCallback((location: MapLocationSelection) => {
+    setMeetingMapEditor((current) =>
+      current
+        ? {
+            ...current,
+            location,
+          }
+        : {
+            mode: 'create',
+            pointId: null,
+            location,
+          }
+    );
+  }, []);
+
+  const handleApplyMeetingPointMap = useCallback(() => {
+    if (!meetingMapEditor) {
+      return;
+    }
+
+    if (!meetingMapEditor.location.address.trim()) {
+      toast.error('Select a point on the map before saving the meeting location.');
+      return;
+    }
+
+    setMeetingPointRows((rows) => {
+      const nextMapUrl = buildMeetingPointMapUrl(
+        meetingMapEditor.location.lat,
+        meetingMapEditor.location.lng
+      );
+
+      if (meetingMapEditor.mode === 'edit' && meetingMapEditor.pointId) {
+        return rows.map((row) =>
+          row.id === meetingMapEditor.pointId
+            ? {
+                ...row,
+                address: meetingMapEditor.location.address,
+                lat: meetingMapEditor.location.lat,
+                lng: meetingMapEditor.location.lng,
+                mapUrl: nextMapUrl,
+              }
+            : row
+        );
+      }
+
+      return [
+        ...rows,
+        {
+          id: createRowId('meeting-point', rows.length),
+          address: meetingMapEditor.location.address,
+          instructions: '',
+          lat: meetingMapEditor.location.lat,
+          lng: meetingMapEditor.location.lng,
+          mapUrl: nextMapUrl,
+        },
+      ];
+    });
+
+    setMeetingMapEditor(null);
+    markDirty();
+  }, [markDirty, meetingMapEditor, toast]);
+
+  const handleRemoveMeetingPoint = useCallback(
+    (pointId: string) => {
+      setMeetingPointRows((rows) => rows.filter((row) => row.id !== pointId));
+      setMeetingMapEditor((current) => (current?.pointId === pointId ? null : current));
+      markDirty();
+    },
+    [markDirty]
+  );
 
   // -- Controlled merchandising preset state --------------------------------
   const [selectedMarketingBadges, setSelectedMarketingBadges] = useState<Set<string>>(() => {
@@ -646,96 +902,116 @@ export function TourStudioEditorForm({
               Write the product title, subtitle, selling highlights, and editorial overview like a
               guided supplier-facing content step.
             </p>
-            <div className="studio-form-grid">
-              <label className="field field-span-full">
-                <span>Title</span>
-                <input
-                  type="text"
-                  name="title"
-                  value={titleValue}
-                  onChange={(event) => {
-                    const nextTitle = event.target.value;
-                    const nextGeneratedSlug = generateSlugFromTitle(nextTitle);
+            <div className="studio-balanced-grid">
+              <div className="field-group studio-section-card">
+                <div className="studio-section-card-head">
+                  <div>
+                    <h4>Identity</h4>
+                    <p>Keep the core storefront fields aligned and easy to scan.</p>
+                  </div>
+                </div>
+                <div className="studio-form-grid studio-form-grid-compact">
+                  <label className="field field-span-full">
+                    <span>Title</span>
+                    <input
+                      type="text"
+                      name="title"
+                      value={titleValue}
+                      onChange={(event) => {
+                        const nextTitle = event.target.value;
+                        const nextGeneratedSlug = generateSlugFromTitle(nextTitle);
 
-                    setTitleValue(nextTitle);
-                    if (!slugManuallyEdited || !slugValue.trim()) {
-                      setSlugValue(nextGeneratedSlug);
-                    }
-                    markDirty();
-                  }}
-                  required
-                />
-              </label>
-              <label className="field field-span-full">
-                <span>Subtitle</span>
-                <input
-                  type="text"
-                  name="subtitle"
-                  value={subtitleValue}
-                  onChange={(event) => {
-                    setSubtitleValue(event.target.value);
-                    markDirty();
-                  }}
-                />
-              </label>
-              <label className="field">
-                <span>Marketing duration label</span>
-                <input type="text" name="durationText" defaultValue={studio.durationText ?? ''} />
-              </label>
-              <label className="field">
-                <span>Slug</span>
-                <input
-                  type="text"
-                  name="slug"
-                  value={slugValue}
-                  onChange={(event) => {
-                    const nextSlug = event.target.value;
-                    const generatedSlug = generateSlugFromTitle(titleValue);
+                        setTitleValue(nextTitle);
+                        if (!slugManuallyEdited || !slugValue.trim()) {
+                          setSlugValue(nextGeneratedSlug);
+                        }
+                        markDirty();
+                      }}
+                      required
+                    />
+                  </label>
+                  <label className="field field-span-full">
+                    <span>Subtitle</span>
+                    <input
+                      type="text"
+                      name="subtitle"
+                      value={subtitleValue}
+                      onChange={(event) => {
+                        setSubtitleValue(event.target.value);
+                        markDirty();
+                      }}
+                    />
+                  </label>
+                  <label className="field">
+                    <span>Marketing duration label</span>
+                    <input
+                      type="text"
+                      name="durationText"
+                      defaultValue={studio.durationText ?? ''}
+                    />
+                  </label>
+                  <label className="field">
+                    <span>Slug</span>
+                    <input
+                      type="text"
+                      name="slug"
+                      value={slugValue}
+                      onChange={(event) => {
+                        const nextSlug = event.target.value;
+                        const generatedSlug = generateSlugFromTitle(titleValue);
 
-                    setSlugValue(nextSlug);
-                    setSlugManuallyEdited(Boolean(nextSlug.trim()) && nextSlug !== generatedSlug);
-                    markDirty();
-                  }}
-                />
-              </label>
-              <label className="field field-span-full">
-                <span>Highlights</span>
-                <textarea
-                  name="highlights"
-                  rows={4}
-                  value={highlightsValue}
-                  onChange={(event) => {
-                    setHighlightsValue(event.target.value);
-                    markDirty();
-                  }}
-                />
-              </label>
-            </div>
-          </section>
-
-          {/* Description */}
-          <section
-            id="tour-description"
-            className="studio-guided-section"
-            data-collapsed={currentSection !== 'main-information' ? 'true' : 'false'}
-          >
-            <div className="ts-option-step-cluster-head">
-              <h4>Editorial overview</h4>
-              <p>Maintain short and long marketing copy for storefront detail pages.</p>
-            </div>
-            <div className="studio-form-grid">
-              <label className="field field-span-full">
-                <span>Short description</span>
-                <textarea
-                  name="shortDescription"
-                  rows={3}
-                  defaultValue={asString(summary?.shortDescription)}
-                />
-              </label>
-              <label className="field field-span-full">
-                <span>Long description</span>
-                <textarea name="description" rows={5} defaultValue={studio.description ?? ''} />
-              </label>
+                        setSlugValue(nextSlug);
+                        setSlugManuallyEdited(
+                          Boolean(nextSlug.trim()) && nextSlug !== generatedSlug
+                        );
+                        markDirty();
+                      }}
+                    />
+                  </label>
+                </div>
+              </div>
+              <div className="field-group studio-section-card">
+                <div className="studio-section-card-head">
+                  <div>
+                    <h4>Editorial overview</h4>
+                    <p>Balance short selling copy with the long-form storefront narrative.</p>
+                  </div>
+                </div>
+                <div className="studio-form-grid studio-form-grid-single">
+                  <label className="field field-span-full">
+                    <span>Short description</span>
+                    <textarea
+                      name="shortDescription"
+                      rows={3}
+                      defaultValue={asString(summary?.shortDescription)}
+                    />
+                  </label>
+                  <label className="field field-span-full">
+                    <span>Long description</span>
+                    <textarea name="description" rows={6} defaultValue={studio.description ?? ''} />
+                  </label>
+                </div>
+              </div>
+              <div className="field-group studio-section-card field-span-full">
+                <div className="studio-section-card-head">
+                  <div>
+                    <h4>Selling highlights</h4>
+                    <p>Keep the strongest guest-facing bullets together in one readable block.</p>
+                  </div>
+                </div>
+                <label className="field field-span-full">
+                  <span>Highlights</span>
+                  <textarea
+                    name="highlights"
+                    rows={4}
+                    value={highlightsValue}
+                    onChange={(event) => {
+                      setHighlightsValue(event.target.value);
+                      markDirty();
+                    }}
+                  />
+                </label>
+              </div>
             </div>
           </section>
 
@@ -871,34 +1147,288 @@ export function TourStudioEditorForm({
               <h3>Locations</h3>
               <StatusBadge tone={sectionStatus.locations}>{sectionStatus.locations}</StatusBadge>
             </div>
-            <p>
-              Map the main destination and supporting route points so the product stays
-              geographically clear.
-            </p>
-            <div className="studio-form-grid">
-              <label className="field">
-                <span>Destination</span>
-                <select name="destinationId" defaultValue={studio.destinationId ?? ''}>
-                  <option value="">Select destination</option>
-                  {studio.destinations.map((destination) => (
-                    <option key={destination.id} value={destination.id}>
-                      {destination.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="field">
-                <span>Primary location</span>
-                <select name="locationId" defaultValue={studio.locationId ?? ''}>
-                  <option value="">Select location</option>
-                  {studio.locations.map((location) => (
-                    <option key={location.id} value={location.id}>
-                      {location.name}
-                      {location.country ? ` (${location.country})` : ''}
-                    </option>
-                  ))}
-                </select>
-              </label>
+            <p>Set the storefront geography first, then attach a clear meeting or pickup plan.</p>
+            <div className="studio-balanced-grid studio-balanced-grid-locations">
+              <div className="field-group studio-section-card">
+                <div className="studio-section-card-head">
+                  <div>
+                    <h4>Storefront geography</h4>
+                    <p>
+                      Anchor the tour to the destination and primary city shown across admin and
+                      storefront views.
+                    </p>
+                  </div>
+                </div>
+                <div className="studio-form-grid studio-form-grid-compact studio-form-grid-meeting">
+                  <label className="field">
+                    <span>Destination</span>
+                    <select name="destinationId" defaultValue={studio.destinationId ?? ''}>
+                      <option value="">Select destination</option>
+                      {studio.destinations.map((destination) => (
+                        <option key={destination.id} value={destination.id}>
+                          {destination.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="field">
+                    <span>Primary location</span>
+                    <select name="locationId" defaultValue={studio.locationId ?? ''}>
+                      <option value="">Select location</option>
+                      {studio.locations.map((location) => (
+                        <option key={location.id} value={location.id}>
+                          {location.name}
+                          {location.country ? ` (${location.country})` : ''}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+              </div>
+              <div className="field-group studio-section-card">
+                <div className="studio-section-card-head">
+                  <div>
+                    <h4>Meeting & pickup</h4>
+                    <p>
+                      Describe the guest handoff clearly, and use map pins for public meeting
+                      points.
+                    </p>
+                  </div>
+                  <span className="studio-inline-pill">
+                    {meetingPointRows.length} point{meetingPointRows.length === 1 ? '' : 's'}
+                  </span>
+                </div>
+                <div className="studio-form-grid studio-form-grid-compact">
+                  <label className="field">
+                    <span>Meeting type</span>
+                    <select
+                      name="meetingType"
+                      value={meetingTypeValue}
+                      onChange={(event) => {
+                        setMeetingTypeValue(normalizeTourMeetingType(event.target.value));
+                        markDirty();
+                      }}
+                    >
+                      <option value="MEET_AT_POINT">Meet at point</option>
+                      <option value="PICKUP_ONLY">Pickup only</option>
+                      <option value="MEET_OR_PICKUP">Meet or pickup</option>
+                    </select>
+                  </label>
+                  <label className="field">
+                    <span>Pickup starts</span>
+                    <div className="studio-inline-input-row">
+                      <input
+                        type="number"
+                        min="0"
+                        name="pickupStartValue"
+                        value={pickupStartValueState}
+                        onChange={(event) => {
+                          setPickupStartValueState(event.target.value);
+                          markDirty();
+                        }}
+                        placeholder="30"
+                      />
+                      <select
+                        name="pickupStartUnit"
+                        value={pickupStartUnitState}
+                        onChange={(event) => {
+                          setPickupStartUnitState(
+                            event.target.value === 'hours' ? 'hours' : 'minutes'
+                          );
+                          markDirty();
+                        }}
+                      >
+                        <option value="minutes">Minutes before</option>
+                        <option value="hours">Hours before</option>
+                      </select>
+                    </div>
+                  </label>
+                  <label className="field field-span-full">
+                    <span>Meeting and pickup details</span>
+                    <textarea
+                      name="pickupDetails"
+                      rows={4}
+                      value={pickupDetailsValue}
+                      onChange={(event) => {
+                        setPickupDetailsValue(event.target.value);
+                        markDirty();
+                      }}
+                      placeholder="Explain pickup areas, arrival timing, and how guests should find the host."
+                    />
+                  </label>
+                  <label className="field field-span-full">
+                    <span>Specific pickup locations</span>
+                    <textarea
+                      name="pickupSpecificLocs"
+                      rows={3}
+                      value={pickupSpecificLocationsValue}
+                      onChange={(event) => {
+                        setPickupSpecificLocationsValue(event.target.value);
+                        markDirty();
+                      }}
+                      placeholder="One hotel area or pickup note per line"
+                    />
+                  </label>
+                  <div className="studio-toggle-grid field-span-full">
+                    <label className="studio-checkbox">
+                      <input
+                        type="checkbox"
+                        name="pickupGeneralAreas"
+                        checked={pickupGeneralAreasState}
+                        onChange={(event) => {
+                          setPickupGeneralAreasState(event.target.checked);
+                          markDirty();
+                        }}
+                      />
+                      <span>Pickup across general areas</span>
+                    </label>
+                    <label className="studio-checkbox">
+                      <input
+                        type="checkbox"
+                        name="allowCustomPickup"
+                        checked={allowCustomPickupState}
+                        onChange={(event) => {
+                          setAllowCustomPickupState(event.target.checked);
+                          markDirty();
+                        }}
+                      />
+                      <span>Allow custom pickup requests</span>
+                    </label>
+                    <label className="studio-checkbox">
+                      <input
+                        type="checkbox"
+                        name="endAtMeetingPoint"
+                        checked={endAtMeetingPointState}
+                        onChange={(event) => {
+                          setEndAtMeetingPointState(event.target.checked);
+                          markDirty();
+                        }}
+                      />
+                      <span>End at meeting point</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+              <div className="field-group studio-section-card field-span-full">
+                <input type="hidden" name="meetingPoints" value={meetingPointsValue} />
+                <div className="studio-section-card-head">
+                  <div>
+                    <h4>Meeting points</h4>
+                    <p>
+                      Add each public handoff location from the map, then refine the guest
+                      instructions inline.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    className="control-secondary-link"
+                    onClick={() => handleOpenMeetingPointMap()}
+                  >
+                    Add point from map
+                  </button>
+                </div>
+                {meetingPointRows.length === 0 ? (
+                  <div className="meeting-points-empty">
+                    No meeting points added yet. Use the map to drop the guest handoff location.
+                  </div>
+                ) : (
+                  <div className="meeting-point-cards">
+                    {meetingPointRows.map((point, index) => (
+                      <div key={point.id} className="meeting-point-card">
+                        <span className="meeting-point-card-num">{index + 1}</span>
+                        <div className="meeting-point-card-fields">
+                          <label className="field field-span-full">
+                            <span>Address</span>
+                            <input
+                              type="text"
+                              value={point.address}
+                              onChange={(event) =>
+                                updateMeetingPointRow(point.id, { address: event.target.value })
+                              }
+                            />
+                          </label>
+                          <label className="field field-span-full">
+                            <span>Guest instructions</span>
+                            <textarea
+                              rows={3}
+                              value={point.instructions}
+                              onChange={(event) =>
+                                updateMeetingPointRow(point.id, {
+                                  instructions: event.target.value,
+                                })
+                              }
+                              placeholder="Explain where guests should wait and how to spot the host."
+                            />
+                          </label>
+                          <div className="meeting-point-card-status">
+                            <span>Coordinates</span>
+                            <strong>
+                              {point.lat && point.lng
+                                ? `${point.lat}, ${point.lng}`
+                                : 'Pending map pin'}
+                            </strong>
+                          </div>
+                        </div>
+                        <div className="meeting-point-card-actions">
+                          <button
+                            type="button"
+                            className="control-secondary-link"
+                            onClick={() => handleOpenMeetingPointMap(point.id)}
+                          >
+                            Update on map
+                          </button>
+                          <button
+                            type="button"
+                            className="meeting-point-card-delete"
+                            onClick={() => handleRemoveMeetingPoint(point.id)}
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {meetingMapEditor ? (
+                  <div className="meeting-point-map-panel">
+                    <div className="meeting-point-map-head">
+                      <div>
+                        <strong>
+                          {meetingMapEditor.mode === 'create'
+                            ? 'Add meeting point from map'
+                            : 'Update meeting point location'}
+                        </strong>
+                        <p>
+                          Search for the place or click directly on the map. The selected address
+                          will fill the active meeting point.
+                        </p>
+                      </div>
+                      <div className="meeting-point-map-actions">
+                        <button
+                          type="button"
+                          className="control-secondary-link"
+                          onClick={() => setMeetingMapEditor(null)}
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="button"
+                          className="control-primary-link"
+                          onClick={handleApplyMeetingPointMap}
+                        >
+                          {meetingMapEditor.mode === 'create' ? 'Add point' : 'Apply map update'}
+                        </button>
+                      </div>
+                    </div>
+                    <GoogleMapsPicker
+                      lat={meetingMapEditor.location.lat}
+                      lng={meetingMapEditor.location.lng}
+                      address={meetingMapEditor.location.address}
+                      onLocationChange={handleMeetingMapLocationChange}
+                    />
+                  </div>
+                ) : null}
+              </div>
             </div>
           </section>
 

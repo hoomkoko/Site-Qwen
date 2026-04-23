@@ -529,6 +529,13 @@ export interface DerivedTourOperationalSummary {
   meetingInfo: Record<string, unknown> | null;
 }
 
+interface PersistedMeetingInfoSummary {
+  meetingMode: string;
+  meetingPointsCount: number;
+  pickupSummary: string | null;
+  meetingInfo: Record<string, unknown> | null;
+}
+
 function dedupeByKey<T>(values: T[], getKey: (value: T) => string | null) {
   const seen = new Set<string>();
   const deduped: T[] = [];
@@ -794,6 +801,55 @@ export function deriveTourOperationalSummary(
     addons,
     guideInfo,
     meetingInfo,
+  };
+}
+
+function summarizePersistedMeetingInfo(
+  meetingInfoRaw: unknown
+): PersistedMeetingInfoSummary | null {
+  const meetingInfo = asRecord(meetingInfoRaw);
+  if (!meetingInfo) return null;
+
+  const normalizedMeetingPoints = asRecordArray(meetingInfo.meetingPoints)
+    .map((point) => {
+      const address = asString(point.address);
+      if (!address) return null;
+
+      return {
+        address,
+        instructions: asString(point.instructions),
+        lat: asNumber(point.lat),
+        lng: asNumber(point.lng),
+        mapUrl: asString(point.mapUrl),
+      };
+    })
+    .filter((point): point is NonNullable<typeof point> => Boolean(point));
+  const pickupSummary = asString(meetingInfo.pickupDetails);
+  const meetingType = asString(meetingInfo.meetingType);
+
+  const meetingMode =
+    meetingType === 'PICKUP_ONLY'
+      ? 'Pickup managed on tour'
+      : meetingType === 'MEET_OR_PICKUP'
+        ? 'Meet or pickup'
+        : normalizedMeetingPoints.length > 1
+          ? 'Multiple meeting points'
+          : normalizedMeetingPoints.length === 1
+            ? 'Meeting point'
+            : pickupSummary
+              ? 'Pickup summary'
+              : 'Meeting logistics pending';
+
+  return {
+    meetingMode,
+    meetingPointsCount: normalizedMeetingPoints.length,
+    pickupSummary,
+    meetingInfo: {
+      ...meetingInfo,
+      meetingType,
+      pickupDetails: pickupSummary,
+      meetingPoints: normalizedMeetingPoints,
+    },
   };
 }
 
@@ -1570,6 +1626,7 @@ export async function getSuperAdminTourStudio(
     rawOptions.map((option) => mapOptionCard(option, detail.currency))
   );
   const operationalSummary = deriveTourOperationalSummary(options, detail.currency ?? 'TRY');
+  const persistedMeetingInfo = summarizePersistedMeetingInfo(detail.meetingInfo);
   const legacyBlockers = getTourBlockers();
   const legacyWarnings = getTourWarnings(detail, options, operationalSummary);
   const badges = [detail.badge, detail.customTag]
@@ -1627,9 +1684,10 @@ export async function getSuperAdminTourStudio(
     guideLanguages: operationalSummary.guideLanguages,
     itineraryStops: extractItineraryStops(detail.itinerary),
     itineraryDraft: extractItineraryRows(detail.itinerary),
-    meetingMode: operationalSummary.meetingMode,
-    meetingPointsCount: operationalSummary.meetingPointsCount,
-    pickupSummary: operationalSummary.pickupSummary,
+    meetingMode: persistedMeetingInfo?.meetingMode ?? operationalSummary.meetingMode,
+    meetingPointsCount:
+      persistedMeetingInfo?.meetingPointsCount ?? operationalSummary.meetingPointsCount,
+    pickupSummary: persistedMeetingInfo?.pickupSummary ?? operationalSummary.pickupSummary,
     bookingQuestionsCount: operationalSummary.bookingQuestionsCount,
     bookingQuestions: operationalSummary.bookingQuestions,
     addonsCount: operationalSummary.addonsCount,
@@ -1668,7 +1726,7 @@ export async function getSuperAdminTourStudio(
     versions,
     tourContent: extractTourContent(detail),
     guideInfo: operationalSummary.guideInfo,
-    meetingInfo: operationalSummary.meetingInfo,
+    meetingInfo: persistedMeetingInfo?.meetingInfo ?? operationalSummary.meetingInfo,
     normalizedAuthoring: {} as NormalizedTourAuthoringModel,
     publishReadiness: {
       ready: false,

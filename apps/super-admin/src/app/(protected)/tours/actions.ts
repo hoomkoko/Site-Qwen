@@ -242,6 +242,41 @@ function parsePickupAreaRows(value: FormDataEntryValue | null) {
     .filter((row) => Boolean(row.label || row.address));
 }
 
+function parseMeetingPointRows(value: FormDataEntryValue | null) {
+  return parseJsonRows<{
+    id?: string;
+    address?: string;
+    instructions?: string;
+    lat?: string | number;
+    lng?: string | number;
+    mapUrl?: string;
+  }>(value)
+    .map((row, index) => {
+      const lat =
+        typeof row.lat === 'string' || typeof row.lat === 'number' ? Number(row.lat) : null;
+      const lng =
+        typeof row.lng === 'string' || typeof row.lng === 'number' ? Number(row.lng) : null;
+
+      return {
+        id: parseOptionalText(row.id) ?? `meeting-point-${index + 1}`,
+        address: parseOptionalText(row.address),
+        instructions: parseOptionalText(row.instructions),
+        lat: lat !== null && Number.isFinite(lat) ? lat : null,
+        lng: lng !== null && Number.isFinite(lng) ? lng : null,
+        mapUrl: parseOptionalText(row.mapUrl),
+      };
+    })
+    .filter((row) => Boolean(row.address));
+}
+
+function buildMeetingPointMapUrl(lat: number | null, lng: number | null) {
+  if (lat === null || lng === null) {
+    return null;
+  }
+
+  return `https://www.google.com/maps?q=${encodeURIComponent(`${lat},${lng}`)}`;
+}
+
 function parsePricingDateBlockRows(value: FormDataEntryValue | null) {
   const parseAppliesToCategories = (input: string | null | undefined) => {
     if (!input) return [];
@@ -563,6 +598,53 @@ function buildTourPayload(formData: FormData) {
   const travelStyleTags = normalizeMultilineInput(formData.get('travelStyleTags'));
   const seasonalityTags = normalizeMultilineInput(formData.get('seasonalityTags'));
   const photoExamples = normalizeMultilineInput(formData.get('photoExamples'));
+  const meetingType = parseOptionalText(formData.get('meetingType'));
+  const pickupDetails = parseOptionalText(formData.get('pickupDetails'));
+  const pickupSpecificLocs = normalizeMultilineInput(formData.get('pickupSpecificLocs'));
+  const pickupStartValue = parseOptionalInteger(formData.get('pickupStartValue')) ?? 0;
+  const pickupStartUnit =
+    parseOptionalText(formData.get('pickupStartUnit')) === 'hours' ? 'hours' : 'minutes';
+  const pickupGeneralAreas = parseCheckbox(formData.get('pickupGeneralAreas'));
+  const allowCustomPickup = parseCheckbox(formData.get('allowCustomPickup'));
+  const endAtMeetingPoint = parseCheckbox(formData.get('endAtMeetingPoint'));
+  const meetingPoints = parseMeetingPointRows(formData.get('meetingPoints'));
+  const pickupTimingOffset =
+    pickupStartValue > 0
+      ? pickupStartUnit === 'hours'
+        ? pickupStartValue * 60
+        : pickupStartValue
+      : 0;
+  const hasMeetingInfo =
+    Boolean(meetingType) ||
+    Boolean(pickupDetails) ||
+    pickupGeneralAreas ||
+    allowCustomPickup ||
+    !endAtMeetingPoint ||
+    pickupSpecificLocs.length > 0 ||
+    pickupStartValue > 0 ||
+    meetingPoints.length > 0;
+  const meetingInfo = hasMeetingInfo
+    ? {
+        meetingType,
+        pickupGeneralAreas,
+        pickupSpecificLocs,
+        allowCustomPickup,
+        customPickupToggle: allowCustomPickup,
+        pickupStartValue,
+        pickupStartUnit,
+        pickupTimingOffset,
+        pickupDetails,
+        arrivalGuidance: pickupDetails,
+        meetingPoints: meetingPoints.map((point) => ({
+          address: point.address,
+          instructions: point.instructions,
+          lat: point.lat,
+          lng: point.lng,
+          mapUrl: point.mapUrl ?? buildMeetingPointMapUrl(point.lat, point.lng),
+        })),
+        endAtMeetingPoint,
+      }
+    : null;
 
   return {
     title: formData.get('title'),
@@ -603,7 +685,7 @@ function buildTourPayload(formData: FormData) {
     bookingQuestions: [],
     addons: [],
     guideInfo: null,
-    meetingInfo: null,
+    meetingInfo,
     tourContent: {
       admin: {
         productLanguage: parseOptionalText(formData.get('productLanguage')),
@@ -1156,6 +1238,7 @@ export async function createTourStudioAction(
         destinationId: parsed.data.destinationId || null,
         locationId: parsed.data.locationId || null,
         itinerary: parsed.data.itinerary,
+        meetingInfo: parsed.data.meetingInfo ?? null,
         tourContent: parsed.data.tourContent,
       }),
     });
@@ -1240,6 +1323,7 @@ export async function updateTourStudioAction(
         excludes: parsed.data.excludes,
         importantInfo: parsed.data.importantInfo,
         itinerary: parsed.data.itinerary,
+        meetingInfo: parsed.data.meetingInfo ?? null,
         tourContent: parsed.data.tourContent,
       }),
     });

@@ -430,6 +430,7 @@ export const superAdminTourStudioUpdateSchema = z.object({
   excludes: multilineItemsSchema,
   importantInfo: multilineItemsSchema,
   itinerary: z.unknown().optional().nullable(),
+  meetingInfo: z.unknown().optional().nullable(),
   tourContent: z.unknown().optional().nullable(),
 });
 

@@ -2101,8 +2101,31 @@ textarea {
   gap: 10px;
 }
 
+.studio-balanced-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+
+.studio-balanced-grid-locations {
+  grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
+}
+
 .studio-form-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.studio-form-grid-compact {
+  gap: 12px;
+}
+
+.studio-form-grid-meeting {
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+}
+
+.studio-form-grid-single {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .field-group {
@@ -2114,8 +2137,57 @@ textarea {
   background: rgba(255, 255, 255, 0.76);
 }
 
+.studio-section-card {
+  gap: 14px;
+}
+
+.studio-section-card-head {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.studio-section-card-head h4 {
+  margin: 0;
+  font-size: 0.95rem;
+  color: var(--text-primary);
+}
+
+.studio-section-card-head p {
+  margin: 4px 0 0;
+  color: var(--text-muted);
+  font-size: var(--text-helper);
+  line-height: 1.5;
+}
+
+.studio-inline-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 10px;
+  border: 1px solid rgba(59, 130, 246, 0.18);
+  border-radius: 999px;
+  background: rgba(59, 130, 246, 0.08);
+  color: var(--accent-strong);
+  font-size: var(--text-meta);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 .field-span-full {
   grid-column: 1 / -1;
+}
+
+.studio-inline-input-row {
+  display: grid;
+  grid-template-columns: minmax(96px, 112px) minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+}
+
+.studio-inline-input-row select {
+  min-width: 0;
 }
 
 .studio-checkbox-grid {
@@ -2124,6 +2196,12 @@ textarea {
   gap: 8px;
   position: relative;
   z-index: 1;
+}
+
+.studio-toggle-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(176px, 1fr));
+  gap: 8px;
 }
 
 .studio-checkbox {
@@ -2449,6 +2527,10 @@ textarea {
 /* Visually separate the destructive Back link from the primary Save action */
 .sticky-action-bar-actions .control-secondary-link {
   margin-right: 80px;
+}
+
+.sticky-action-bar-save-only .sticky-action-bar-actions .control-secondary-link {
+  margin-right: 0;
 }
 
 .support-list {
@@ -4056,6 +4138,7 @@ tr:hover .row-action-trigger {
   .options-metric-strip,
   .studio-fact-grid,
   .studio-grid-two,
+  .studio-balanced-grid,
   .studio-form-grid,
   .selection-grid,
   .selection-grid-compact {
@@ -4131,6 +4214,7 @@ tr:hover .row-action-trigger {
   .login-support-grid,
   .readiness-grid,
   .release-lane-grid,
+  .studio-balanced-grid,
   .studio-fact-grid,
   .studio-grid-two,
   .studio-grid-three,
@@ -11052,6 +11136,27 @@ body {
     align-items: start;
   }
 
+  .studio-section-card-head,
+  .meeting-point-map-head {
+    flex-direction: column;
+    align-items: start;
+  }
+
+  .meeting-point-card {
+    flex-direction: column;
+  }
+
+  .meeting-point-card-actions,
+  .meeting-point-map-actions {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .studio-inline-input-row,
+  .studio-toggle-grid {
+    grid-template-columns: 1fr;
+  }
+
   .studio-section-nav-inline {
     position: static;
   }
@@ -11906,6 +12011,16 @@ textarea::placeholder {
   gap: var(--space-2);
 }
 
+.meeting-points-empty {
+  padding: var(--space-4);
+  border: 1px dashed var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.55);
+  color: var(--text-muted);
+  font-size: var(--text-helper);
+  line-height: 1.6;
+}
+
 .meeting-point-card {
   display: flex;
   align-items: flex-start;
@@ -11933,26 +12048,92 @@ textarea::placeholder {
 .meeting-point-card-fields {
   flex: 1;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
   min-width: 0;
 }
 
-.meeting-point-card-delete {
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-size: 0.8rem;
-  color: var(--text-muted);
-  padding: 4px;
-  line-height: 1;
+.meeting-point-card-status {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-sm);
-  flex-shrink: 0;
-  margin-top: 2px;
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.meeting-point-card-status span {
+  font-size: var(--text-meta);
+  color: var(--text-muted);
+}
+
+.meeting-point-card-status strong {
+  font-size: 0.88rem;
+  color: var(--text-primary);
+}
+
+.meeting-point-card-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  min-width: 132px;
+}
+
+.meeting-point-card-delete {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid rgba(161, 63, 51, 0.24);
+  background: rgba(255, 255, 255, 0.9);
+  cursor: pointer;
+  font-size: var(--text-meta);
+  font-weight: 600;
+  color: var(--danger);
+  line-height: 1.2;
+  border-radius: 999px;
   font-family: inherit;
 }
 
 .meeting-point-card-delete:hover {
-  background: var(--surface-raised);
+  background: var(--danger-soft);
   color: var(--danger);
+}
+
+.meeting-point-map-panel {
+  display: grid;
+  gap: 12px;
+  padding: var(--space-4);
+  border: 1px solid rgba(59, 130, 246, 0.14);
+  border-radius: var(--radius-md);
+  background:
+    radial-gradient(circle at top right, rgba(59, 130, 246, 0.08), transparent 40%),
+    rgba(255, 255, 255, 0.88);
+}
+
+.meeting-point-map-head {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.meeting-point-map-head strong {
+  display: block;
+  color: var(--text-primary);
+  font-size: 0.96rem;
+}
+
+.meeting-point-map-head p {
+  margin: 4px 0 0;
+  color: var(--text-muted);
+  font-size: var(--text-helper);
+  line-height: 1.5;
+}
+
+.meeting-point-map-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
 }
