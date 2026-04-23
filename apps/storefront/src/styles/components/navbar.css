@@ -424,8 +424,7 @@
   background: #fefffe;
 }
 
-.public-site-shell .mob-icon-btn,
-.public-site-shell .mob-burger {
+.public-site-shell .mob-icon-btn {
   border: 1px solid var(--color-border-soft);
   border-radius: 50%;
   background: var(--color-brand-mineral-deep);
@@ -2074,50 +2073,6 @@
     align-items: center;
     justify-content: center;
     border: 2px solid var(--secondary);
-  }
-
-  /* Hamburger */
-  .mob-burger {
-    background: rgba(255, 255, 255, 0.12);
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    width: 44px;
-    height: 44px;
-    min-width: 44px;
-    min-height: 44px;
-    border-radius: 10px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 5px;
-    cursor: pointer;
-    padding: 0;
-    transition: background 0.2s;
-  }
-  .mob-burger:hover {
-    background: rgba(255, 255, 255, 0.22);
-  }
-  .mob-burger span {
-    display: block;
-    width: 18px;
-    height: 2px;
-    background: white;
-    border-radius: 2px;
-    transition:
-      transform 0.12s cubic-bezier(0.4, 0, 0.2, 1),
-      opacity 0.1s ease;
-    transform-origin: center;
-    will-change: transform;
-  }
-  .mob-burger.open span:nth-child(1) {
-    transform: translateY(7px) rotate(45deg);
-  }
-  .mob-burger.open span:nth-child(2) {
-    opacity: 0;
-    transform: scaleX(0);
-  }
-  .mob-burger.open span:nth-child(3) {
-    transform: translateY(-7px) rotate(-45deg);
   }
 
   /* ── Full-screen slide-from-left overlay ── */

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
@@ -23,7 +23,6 @@ import {
 } from 'lucide-react';
 import { LangCurrencyModal } from './LangCurrencyModal';
 import { MegaMenu } from './MegaMenu';
-import { MobileDrawer } from './MobileDrawer';
 import { AuthModal } from '@/components/auth/AuthModal';
 import { CartSidebar } from '@/components/cart/CartSidebar';
 import { useSiteSettings } from '@/context/SiteSettingsContext';
@@ -52,8 +51,6 @@ export default function Navbar() {
   const [profileOpen, setProfileOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [authModal, setAuthModal] = useState<'login' | 'signup' | null>(null);
-  const [mobOpen, setMobOpen] = useState(false);
-  const [mobExpanded, setMobExpanded] = useState<string | null>(null);
   const [scrolled, setScrolled] = useState(false);
 
   const pathname = usePathname();
@@ -89,20 +86,8 @@ export default function Navbar() {
       setMegaOpen(false);
       setLangModalOpen(false);
       setProfileOpen(false);
-      setMobOpen(false);
     });
   }, [pathname]);
-
-  useEffect(() => {
-    if (!mobOpen) return;
-
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-
-    return () => {
-      document.body.style.overflow = previousOverflow;
-    };
-  }, [mobOpen]);
 
   useEffect(() => {
     const click = (e: MouseEvent) => {
@@ -115,7 +100,6 @@ export default function Navbar() {
         setMegaOpen(false);
         setLangModalOpen(false);
         setProfileOpen(false);
-        setMobOpen(false);
       }
     };
     document.addEventListener('click', click);
@@ -161,12 +145,10 @@ export default function Navbar() {
       .catch(() => {});
   }, []);
 
-  const closeMob = useCallback(() => setMobOpen(false), []);
   const navClass = `navbar site-header${scrolled || !isHomePage ? ' scrolled' : ''}`;
   const mobileNavClass = cn('navbar-mobile site-mobile-header', {
     'is-home': isHomePage,
     scrolled: scrolled || !isHomePage,
-    'menu-open': mobOpen,
   });
   const mobileCartBadgeKey = useMemo(() => `mobile-cart-${cartCount}`, [cartCount]);
   const desktopCartBadgeKey = useMemo(() => `desktop-cart-${cartCount}`, [cartCount]);
@@ -200,7 +182,7 @@ export default function Navbar() {
           <span style={{ fontSize: '0.72rem', opacity: 0.85 }}>Chat on WhatsApp</span>
         </a>
         <div className="mob-topbar">
-          <Link href="/" onClick={closeMob} aria-label="Go to homepage">
+          <Link href="/" aria-label="Go to homepage">
             <Image
               src="/logolar/SealandLogo.png"
               alt="SeaLand Trip"
@@ -210,8 +192,16 @@ export default function Navbar() {
             />
           </Link>
           <div className="mob-topbar-right">
+            <Link
+              href="/wishlist"
+              className="mob-icon-btn mob-wishlist-btn"
+              aria-label="View wishlist"
+            >
+              <Heart size={20} color="white" aria-hidden="true" />
+            </Link>
             <button
               className="mob-icon-btn"
+              type="button"
               onClick={() => setCartOpen(true)}
               aria-label={`Shopping cart, ${cartCount} items`}
             >
@@ -226,29 +216,8 @@ export default function Navbar() {
                 </span>
               )}
             </button>
-            <button
-              className={cn('mob-burger', { open: mobOpen })}
-              onClick={() => setMobOpen((o) => !o)}
-              aria-label={mobOpen ? 'Close navigation menu' : 'Open navigation menu'}
-              aria-expanded={mobOpen}
-            >
-              <span />
-              <span />
-              <span />
-            </button>
           </div>
         </div>
-        <MobileDrawer
-          open={mobOpen}
-          onClose={closeMob}
-          user={user}
-          isAdmin={isAdmin}
-          onLogout={logout}
-          onOpenAuth={setAuthModal}
-          mobExpanded={mobExpanded}
-          setMobExpanded={setMobExpanded}
-          recentPosts={recentPosts}
-        />
       </nav>
 
       {/* DESKTOP NAVBAR */}
